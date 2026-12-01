@@ -219,12 +219,27 @@ export namespace IAutoMoviePhysicalBalance {
     pair?: readonly [string, string];
   }
 
-  /** The swing object of {@link IAssessInput}. */
+  /**
+   * A recovery step's timing from the leg. The assessment ignores the timing
+   * unless `acceleration` is positive and the other values are nonnegative.
+   */
   export interface IAssessInputSwing {
+    /** Unloading ramp before the foot lifts, seconds. */
     ramp: number;
+
+    /** Peak acceleration bound of the swing, metres per second squared. */
     acceleration: number;
+
+    /** Swing clearance, metres. */
     height: number;
+
+    /** Seconds already spent by a swing under way; absent counts none. */
     elapsed?: number;
+
+    /**
+     * Ramp-in after touchdown before the landed foot bears its share, seconds;
+     * absent counts none.
+     */
     landing?: number;
   }
 }

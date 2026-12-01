@@ -44,17 +44,30 @@ export namespace IAutoMovieAdvancePhysicalBalance {
     swing?: IResultSwing;
   }
 
-  /** The swing object of {@link IResult}. */
+  /** A lifted swing's path as its drive takes it, metres. */
   export interface IResultSwing {
+    /** Clearance the swing rises by, metres. */
     height: number;
+
+    /**
+     * How much further the limb's lowest point hangs below its endpoint than
+     * when planted, metres.
+     */
     hang: number;
+
+    /** The second lifted swing's path; absent with one swing. */
     pair?: IResultSwingPair;
   }
 
-  /**
-   * The second lifted swing's path, metres: `height` is the clearance it rises
-   * by and `hang` how much further its lowest point hangs below its endpoint
-   * than when planted.
-   */
-  export interface IResultSwingPair { height: number; hang: number }
+  /** The second lifted swing's path, metres. */
+  export interface IResultSwingPair {
+    /** Clearance the swing rises by, metres. */
+    height: number;
+
+    /**
+     * How much further the limb's lowest point hangs below its endpoint than
+     * when planted, metres.
+     */
+    hang: number;
+  }
 }

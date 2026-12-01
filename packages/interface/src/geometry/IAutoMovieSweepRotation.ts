@@ -6,22 +6,34 @@ export namespace IAutoMovieSweepRotation {
    *
    * Input and output may share the same storage.
    */
-  export interface IMultiplyOut { [index: number]: number }
+  export interface IMultiplyOut {
+    /** Product component; `x, y, z, w` from the offset. */
+    [index: number]: number;
+  }
 
   /**
    * Writable four-component quaternion storage normalized in place at the
    * supplied offset.
    */
-  export interface INormalizeQ { [index: number]: number }
+  export interface INormalizeQ {
+    /** Quaternion component; `x, y, z, w` from the offset. */
+    [index: number]: number;
+  }
 
   /** Caller-owned x, y, z, w destination for a unit quaternion conjugate. */
-  export interface IConjugateOut { [index: number]: number }
+  export interface IConjugateOut {
+    /** Conjugate component; `x, y, z, w` from the offset. */
+    [index: number]: number;
+  }
 
   /**
    * Caller-owned four-component rotation destination for an orthonormal
    * right-handed basis.
    */
-  export interface IFromBasisOut { [index: number]: number }
+  export interface IFromBasisOut {
+    /** Rotation component; `x, y, z, w` from the offset. */
+    [index: number]: number;
+  }
 
   /**
    * Caller-owned three-component XYZ destination for one quaternion-rotated
@@ -30,7 +42,10 @@ export namespace IAutoMovieSweepRotation {
    * Supply three writable consecutive scalar positions beginning at the
    * operation's offset.
    */
-  export interface IRotateOut { [index: number]: number }
+  export interface IRotateOut {
+    /** Rotated vector component; `x, y, z` from the offset. */
+    [index: number]: number;
+  }
 
   /**
    * Caller-owned four-component destination for shortest-arc quaternion
@@ -39,5 +54,8 @@ export namespace IAutoMovieSweepRotation {
    * The kernel evaluates the supplied parameter directly, including
    * extrapolation.
    */
-  export interface ISlerpOut { [index: number]: number }
+  export interface ISlerpOut {
+    /** Interpolated component; `x, y, z, w` from the offset. */
+    [index: number]: number;
+  }
 }

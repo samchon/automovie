@@ -124,6 +124,12 @@ export namespace IAutoMovieConstructionSplitCompose {
     composition: IAutoMovieConstructionComposedEnd.IComposition;
   }
 
-  /** The host object of {@link IDerived}. */
-  export interface IDerivedHost { max: number; mean: number }
+  /** Distance of the host's end ring from the composed outline, mm. */
+  export interface IDerivedHost {
+    /** Greatest distance over the ring's samples, mm. */
+    max: number;
+
+    /** Mean distance over the ring's samples, mm. */
+    mean: number;
+  }
 }

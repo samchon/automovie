@@ -41,6 +41,12 @@ export namespace IAutoMoviePlanFilmSamples {
     eye: ISampleEye | null;
   }
 
-  /** The eye object of {@link ISample}. */
-  export interface ISampleEye { x: number; y: number }
+  /** The eye's offset on the aperture disk, metres. */
+  export interface ISampleEye {
+    /** Offset along the camera's local right axis, metres. */
+    x: number;
+
+    /** Offset along the camera's local up axis, metres. */
+    y: number;
+  }
 }
