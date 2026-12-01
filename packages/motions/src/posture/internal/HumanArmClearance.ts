@@ -324,27 +324,10 @@ export namespace HumanArmClearance {
     baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
     source?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanArmClearance.IArm {
-    let prepared:
-      | IAutoMoviePoseResolution
-      | undefined;
-    let borrowed: IAutoMoviePoseResolution.Getter | undefined;
-    let first: boolean = true;
+    const reader: IAutoMoviePoseResolution =
+      prepareHumanPoseResolution(source)();
     function over(of: IAutoMovieMotionHumanArmClearance.IArm): number {
-      const value: number = room(
-        body,
-        pose,
-        side,
-        of,
-        others,
-        baseline,
-        source === undefined
-          ? first
-            ? undefined
-            : (prepared ??= AutoMovieEngineKinematics.preparePoseResolution())
-          : (borrowed ??= prepareHumanPoseResolution(source))(),
-      );
-      first = false;
-      return value - allowed;
+      return room(body, pose, side, of, others, baseline, reader) - allowed;
     }
     const outside: ReturnType<typeof prepareHumanJointRom> =
       prepareHumanJointRom(body);

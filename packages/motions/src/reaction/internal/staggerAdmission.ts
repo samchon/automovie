@@ -19,7 +19,8 @@ import { walkReach } from "../../compose/locomotion/walkReach";
 import { walkReachGround } from "../../compose/locomotion/walkReachGround";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanLegChain } from "../../posture/internal/HumanLegChain";
+import { fitHumanLegSwivel } from "../../posture/internal/fitHumanLegSwivel";
+import { placeHumanLeg } from "../../posture/internal/placeHumanLeg";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
@@ -327,7 +328,7 @@ export function staggerAdmission(
           side,
           HumanFoot.heading(foot.rotation),
         );
-        const swivel: IAutoMovieMotionHumanLegChain.ISwivel = HumanLegChain.fit(
+        const swivel: IAutoMovieMotionHumanLegChain.ISwivel = fitHumanLegSwivel(
           body,
           side,
           pelvis,
@@ -337,7 +338,7 @@ export function staggerAdmission(
           foot.rotation,
         );
         const posed: IAutoMovieMotionHumanLegChain.IPosed | null =
-          HumanLegChain.pose(
+          placeHumanLeg(
             body,
             side,
             pelvis,
