@@ -10,21 +10,33 @@ import type {
 
 /** The vocabulary's mutual actions, for `AutoMovieMotionHumanChain.mutual`. */
 export namespace AutoMovieMotionHumanMutual {
+  /** The roles of a handshake: the first partner and the other. */
+  export type HandshakeRole = "one" | "other";
+
+  /**
+   * A handshake's parameters: those of `handshake` without the `partner`, which
+   * the cast names.
+   */
+  export type IHandshakeParams = Omit<
+    IAutoMovieMotionHumanHandshake.IParams,
+    "partner"
+  >;
+
   /**
    * Two people shake hands; both perform `handshake`. The `outcome` is role
    * `one`'s part and `other` takes its complement: a `shake` on both, or for a
    * declined handshake `offer` and `refuse` the other way round.
    */
   export const handshake: IAutoMovieMotionHumanMutual<
-    Omit<IAutoMovieMotionHumanHandshake.IParams, "partner">,
-    Handshake
+    IHandshakeParams,
+    HandshakeRole
   > = {
     name: "handshake",
     roles: ["one", "other"],
     act: (
       role: HandshakeRole,
-      params: Omit<IAutoMovieMotionHumanHandshake.IParams, "partner">,
-      cast: Readonly<Record<CastEntryItem, string>>,
+      params: IHandshakeParams,
+      cast: Readonly<Record<HandshakeRole, string>>,
     ): IAutoMovieMotionHumanMutual.IAct => ({
       name: "handshake",
       params: {
@@ -45,37 +57,61 @@ export namespace AutoMovieMotionHumanMutual {
     >
   > = { shake: "shake", offer: "refuse", refuse: "offer" };
 
+  /** The roles of a high five: the first partner and the other. */
+  export type HighFiveRole = "one" | "other";
+
+  /**
+   * A high five's parameters: those of `highFive` without the `partner`, which
+   * the cast names.
+   */
+  export type IHighFiveParams = Omit<
+    IAutoMovieMotionHumanHighFive.IParams,
+    "partner"
+  >;
+
   /** Two people slap palms; both perform `highFive`. */
   export const highFive: IAutoMovieMotionHumanMutual<
-    Omit<IAutoMovieMotionHumanHighFive.IParams, "partner">,
-    HighFive
+    IHighFiveParams,
+    HighFiveRole
   > = {
     name: "highFive",
     roles: ["one", "other"],
     act: (
       role: HighFiveRole,
-      params: Omit<IAutoMovieMotionHumanHighFive.IParams, "partner">,
-      cast: Readonly<Record<CastEntryItem2, string>>,
+      params: IHighFiveParams,
+      cast: Readonly<Record<HighFiveRole, string>>,
     ): IAutoMovieMotionHumanMutual.IAct => ({
       name: "highFive",
       params: { ...params, partner: cast[role === "one" ? "other" : "one"] },
     }),
   };
 
+  /** The roles of a hand-over: the giver and the receiver. */
+  export type HandOverRole = "giver" | "receiver";
+
+  /**
+   * A hand-over's parameters: those of `handOver` without the receiver `to`,
+   * which the cast names.
+   */
+  export type IHandOverParams = Omit<
+    IAutoMovieMotionHumanHandoverAction.IParams,
+    "to"
+  >;
+
   /**
    * One person hands an object to another: the giver performs `handOver`, the
    * receiver `receive`.
    */
   export const handOver: IAutoMovieMotionHumanMutual<
-    Omit<IAutoMovieMotionHumanHandoverAction.IParams, "to">,
-    HandOver
+    IHandOverParams,
+    HandOverRole
   > = {
     name: "handOver",
     roles: ["giver", "receiver"],
     act: (
       role: HandOverRole,
-      params: Omit<IAutoMovieMotionHumanHandoverAction.IParams, "to">,
-      cast: Readonly<Record<CastEntryItem3, string>>,
+      params: IHandOverParams,
+      cast: Readonly<Record<HandOverRole, string>>,
     ): IAutoMovieMotionHumanMutual.IAct =>
       role === "giver"
         ? { name: "handOver", params: { ...params, to: cast.receiver } }
@@ -97,21 +133,30 @@ export namespace AutoMovieMotionHumanMutual {
           },
   };
 
+  /** The roles of a kiss: the kisser and the kissed. */
+  export type KissRole = "kisser" | "kissed";
+
+  /**
+   * A kiss's parameters: those of `kiss` without the `partner` and the
+   * `handRole`, which the cast and the role set.
+   */
+  export type IKissParams = Omit<
+    IAutoMovieMotionHumanKiss.IParams,
+    "partner" | "handRole"
+  >;
+
   /**
    * One person kisses another: the kisser performs `kiss` on the partner's
    * region. A hand kiss presents the named hand and brings both roles to a
    * shared point. For other regions the kissed turns its gaze with `look`.
    */
-  export const kiss: IAutoMovieMotionHumanMutual<
-    Omit<IAutoMovieMotionHumanKiss.IParams, Kiss>,
-    Kiss2
-  > = {
+  export const kiss: IAutoMovieMotionHumanMutual<IKissParams, KissRole> = {
     name: "kiss",
     roles: ["kisser", "kissed"],
     act: (
       role: KissRole,
-      params: Omit<IAutoMovieMotionHumanKiss.IParams, KissParams>,
-      cast: Readonly<Record<CastEntryItem4, string>>,
+      params: IKissParams,
+      cast: Readonly<Record<KissRole, string>>,
     ): IAutoMovieMotionHumanMutual.IAct =>
       params.region === "handBackLeft" || params.region === "handBackRight"
         ? {
@@ -136,6 +181,19 @@ export namespace AutoMovieMotionHumanMutual {
             },
   };
 
+  /** The roles of a pass: the thrower and the catcher. */
+  export type PassRole = "thrower" | "catcher";
+
+  /**
+   * A pass's parameters: the catch's, without the `partner` the anchor names,
+   * and the throw's `style` and `manner`.
+   */
+  export type IPassParams = Omit<
+    IAutoMovieMotionHumanCatchObject.IParams,
+    "partner"
+  > &
+    Pick<IAutoMovieMotionHumanThrowObjectParams, "style" | "manner">;
+
   /**
    * One person throws a ball to another, who catches it: the thrower performs
    * `throwObject` at the catcher's right palm with the ball it holds, and the
@@ -143,18 +201,13 @@ export namespace AutoMovieMotionHumanMutual {
    * (`${anchor}.thrower`), so the catch plans from the throw's own flight. The
    * join needs an anchor for that reason.
    */
-  export const pass: IAutoMovieMotionHumanMutual<
-    Omit<IAutoMovieMotionHumanCatchObject.IParams, "partner"> &
-      Pick<IAutoMovieMotionHumanThrowObjectParams, Pass>,
-    Pass2
-  > = {
+  export const pass: IAutoMovieMotionHumanMutual<IPassParams, PassRole> = {
     name: "pass",
     roles: ["thrower", "catcher"],
     act: (
       role: PassRole,
-      params: Omit<IAutoMovieMotionHumanCatchObject.IParams, "partner"> &
-        Pick<IAutoMovieMotionHumanThrowObjectParams, PassParams>,
-      cast: Readonly<Record<CastEntryItem5, string>>,
+      params: IPassParams,
+      cast: Readonly<Record<PassRole, string>>,
       anchor?: string,
     ): IAutoMovieMotionHumanMutual.IAct => {
       if (anchor === undefined)
@@ -188,60 +241,3 @@ export namespace AutoMovieMotionHumanMutual {
     },
   };
 }
-
-/** The alternatives of `CastEntryItem5`'s site. */
-type CastEntryItem5 = "thrower" | "catcher";
-
-/** The alternatives of `PassParams`'s site. */
-type PassParams = "style" | "manner";
-
-/** The alternatives of `PassRole`'s site. */
-type PassRole = "thrower" | "catcher";
-
-/** The alternatives of `Pass2`'s site. */
-type Pass2 = "thrower" | "catcher";
-
-/** The alternatives of `Pass`'s site. */
-type Pass = "style" | "manner";
-
-/** The alternatives of `CastEntryItem4`'s site. */
-type CastEntryItem4 = "kisser" | "kissed";
-
-/** The alternatives of `KissParams`'s site. */
-type KissParams = "partner" | "handRole";
-
-/** The alternatives of `KissRole`'s site. */
-type KissRole = "kisser" | "kissed";
-
-/** The alternatives of `Kiss2`'s site. */
-type Kiss2 = "kisser" | "kissed";
-
-/** The alternatives of `Kiss`'s site. */
-type Kiss = "partner" | "handRole";
-
-/** The alternatives of `CastEntryItem3`'s site. */
-type CastEntryItem3 = "giver" | "receiver";
-
-/** The alternatives of `HandOverRole`'s site. */
-type HandOverRole = "giver" | "receiver";
-
-/** The alternatives of `HandOver`'s site. */
-type HandOver = "giver" | "receiver";
-
-/** The alternatives of `CastEntryItem2`'s site. */
-type CastEntryItem2 = "one" | "other";
-
-/** The alternatives of `HighFiveRole`'s site. */
-type HighFiveRole = "one" | "other";
-
-/** The alternatives of `HighFive`'s site. */
-type HighFive = "one" | "other";
-
-/** The alternatives of `CastEntryItem`'s site. */
-type CastEntryItem = "one" | "other";
-
-/** The alternatives of `HandshakeRole`'s site. */
-type HandshakeRole = "one" | "other";
-
-/** The alternatives of `Handshake`'s site. */
-type Handshake = "one" | "other";
