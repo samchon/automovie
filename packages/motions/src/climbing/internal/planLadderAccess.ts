@@ -183,18 +183,14 @@ export function planLadderAccess(
     ladderProp.prop.hasArticulations === true
   )
     return refuse("the ladder must remain fixed through the transfer");
-  const readRails: ladderAccessRails.IPair | undefined = ladderAccessRails.read(
-    ladderProp,
-    frame,
-    context.start,
-  );
+  const readRails: ladderAccessRails.IPair | undefined =
+    ladderAccessRails.prepareRead(ladderProp, frame)(context.start);
   if (readRails === undefined)
     return refuse("the top transfer needs two fixed side rails on the ladder");
   // Bound after narrowing: the hoisted `hand` below reads it.
   const sideRails: ladderAccessRails.IPair = readRails;
 
   type Points = Record<AutoMovieHumanSide, IAutoMovieVector3>;
-  const staged: ILadderPoint[] = [];
   const rung: ReturnType<typeof HumanLadder.prepareRung> =
     HumanLadder.prepareRung(ladder);
   const dip: number = Math.abs(body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x);
@@ -215,22 +211,19 @@ export function planLadderAccess(
   )
     return refuse("the rung or landing does not leave room for both soles");
 
-  function placed(
-    subject: string,
-    key: string | undefined,
-  ): IAutoMovieVector3 | undefined {
-    let point: IAutoMovieVector3 | undefined;
-    for (const one of staged)
-      if (one.subject === subject && one.key === key) point = one.point;
-    return point;
-  }
-  function target(
-    subject: string,
-    key: string,
-    point: IAutoMovieVector3,
-  ): IAutoMovieMotionTarget {
-    staged.push({ subject, key, point });
-    return { kind: "prop", subject, point: key };
+  function stage(
+    part: IAutoMovieMotionHumanSupport.IContact["part"],
+    kind: IAutoMovieMotionHumanSupport.IContact["kind"],
+    point: ILadderPoint,
+  ): ILadderPlacing {
+    return {
+      contact: {
+        part,
+        kind,
+        target: { kind: "prop", subject: point.subject, point: point.key },
+      },
+      staged: point,
+    };
   }
   const floor: IAutoMovieMotionHumanPosture = standPosture(
     body,
@@ -256,9 +249,13 @@ export function planLadderAccess(
       rotation: leg.rotation!,
     });
   }
+  const neutral: Points = {
+    left: neutralToe("left"),
+    right: neutralToe("right"),
+  };
   const soleLift: Readonly<Record<AutoMovieHumanSide, number>> = {
-    left: neutralToe("left").y - ladder.frame.origin.y,
-    right: neutralToe("right").y - ladder.frame.origin.y,
+    left: neutral.left.y - ladder.frame.origin.y,
+    right: neutral.right.y - ladder.frame.origin.y,
   };
   for (const side of planLadderAccessBounds.SIDES) {
     const sole: number = Math.min(

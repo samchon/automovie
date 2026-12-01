@@ -124,17 +124,11 @@ export namespace HumanPrehension {
     distance: number,
     width: number,
   ): number {
-    return HumanSkill.jitter(skill, random, nominal(distance, width));
-  }
-
-  /*
-   * The two-factor movement time without variability.
-   * Parameter distance: Wrist travel, metres.
-   * Parameter width: Grasped width, metres.
-   * Returns: Seconds.
-   */
-  export function nominal(distance: number, width: number): number {
-    return humanTimingAimed(distance, width);
+    return HumanSkill.jitter(
+      skill,
+      random,
+      humanTimingAimed(distance, width),
+    );
   }
 
   /*
@@ -145,7 +139,10 @@ export namespace HumanPrehension {
    * Returns: Seconds.
    */
   export function carry(distance: number): number {
-    return Math.max(nominal(distance, 0), (1.875 * distance) / CARRY_PEAK);
+    return Math.max(
+      humanTimingAimed(distance, 0),
+      (1.875 * distance) / CARRY_PEAK,
+    );
   }
 
   /*
@@ -181,19 +178,19 @@ export namespace HumanPrehension {
    * Parameter setback: How far back along the approach the first unit ends, metres;
    * 0 for a direct reach.
    * Parameter rotation: The hand's world rotation at the start and at the grasp.
-   * Parameter seconds: The transport's duration.
+   * Parameter duration: The transport's duration.
    * Returns: The transport.
    * When duration is not positive.
    */
-  export function transport(
+  export function prepareTransport(
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
     approach: IAutoMovieVector3,
     setback: number,
     rotation: IAutoMovieMotionHumanPrehension.ITransportRotation,
-    seconds: number,
+    duration: number,
   ): IAutoMovieMotionHumanPrehension.ITransport {
-    if (seconds <= 0) throw new Error("A transport lasts a positive time");
+    if (duration <= 0) throw new Error("A transport lasts a positive time");
     const via: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       to,
       AutoMovieEngineVector3.scale(
@@ -210,39 +207,38 @@ export namespace HumanPrehension {
             {
               displacement: AutoMovieEngineVector3.subtract(to, from),
               start: 0,
-              duration: seconds,
+              duration,
             },
           ]
         : [
             {
               displacement: AutoMovieEngineVector3.subtract(via, from),
               start: 0,
-              duration: APPROACH.end * seconds,
+              duration: APPROACH.end * duration,
             },
             {
               displacement: AutoMovieEngineVector3.subtract(to, via),
-              start: APPROACH.start * seconds,
-              duration: (1 - APPROACH.start) * seconds,
+              start: APPROACH.start * duration,
+              duration: (1 - APPROACH.start) * duration,
             },
           ];
     // The hand is oriented by the time the approach unit starts; a direct
     // reach has no approach unit, so its turn spans the whole transport, as
     // its one position unit does.
-    const turning: number = setback === 0 ? seconds : APPROACH.start * seconds;
+    const turning: number =
+      setback === 0 ? duration : APPROACH.start * duration;
+    const turned: (ratio: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(rotation.from, rotation.to);
     return {
-      duration: seconds,
+      duration,
       wrist: (t: number): IAutoMovieVector3 =>
         AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
           from,
           units,
-          Math.min(seconds, Math.max(0, t)),
+          Math.min(duration, Math.max(0, t)),
         ),
       turn: (t: number): IAutoMovieQuaternion =>
-        AutoMovieEngineQuaternion.slerp(
-          rotation.from,
-          rotation.to,
-          AutoMovieEngineMotionSampling.minimumJerkShare(t / turning),
-        ),
+        turned(AutoMovieEngineMotionSampling.minimumJerkShare(t / turning)),
     };
   }
 
@@ -250,14 +246,14 @@ export namespace HumanPrehension {
    * The finger angles of a grasp at a share of its transport: from the entry
    * shape to the open pre-shape by the peak share, then closing onto the grasp
    * by the end, each phase on a minimum-jerk profile so the digits start and
-   * stop smoothly.
+   * stop smoothly. Both phases' blends are prepared once.
    * Parameter shapes: The entry, pre-shape and grasp angles of the hand's digits,
-   * clinical degrees.
+   * clinical degrees; unchanged through the plan.
    * Parameter peak: The share of the peak aperture.
-   * Parameter u: The share of the transport, clamped to [0, 1].
-   * Returns: The angles.
+   * Returns: The angles at a share of the transport, clamped to [0, 1], fresh
+   * tuples.
    */
-  export function shape(
+  export function prepareShape(
     shapes: Readonly<
       Record<
         ShapesEntryItem,
@@ -267,49 +263,19 @@ export namespace HumanPrehension {
       >
     >,
     peak: number,
-    u: number,
-  ): Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
-    const s: number = Math.min(1, Math.max(0, u));
-    const [a, b, w]: [
-      ReturnType<typeof shape>,
-      ReturnType<typeof shape>,
-      number,
-    ] =
-      s <= peak
-        ? [
-            shapes.entry,
-            shapes.open,
-            AutoMovieEngineMotionSampling.minimumJerkShare(s / peak),
-          ]
-        : [
-            shapes.open,
-            shapes.closed,
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              (s - peak) / (1 - peak),
-            ),
-          ];
-    return prepareHumanShapeBlend(a, b)(w);
-  }
-
-  /*
-   * The schedule of shape prepared for a plan that samples it at many
-   * shares: each phase's blend is prepared on its first use.
-   * Parameter shapes: The entry, pre-shape and grasp angles, clinical degrees;
-   * unchanged through the plan.
-   * Parameter peak: The share of the peak aperture.
-   * Returns: The angles at a share of the transport, clamped to [0, 1], fresh
-   * tuples.
-   */
-  export function prepareShape(
-    shapes: Parameters<typeof shape>[0],
-    peak: number,
-  ): (u: number) => ReturnType<typeof shape> {
+  ): (
+    ratio: number,
+  ) => Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
     const opening: ReturnType<typeof prepareHumanShapeBlend> =
       prepareHumanShapeBlend(shapes.entry, shapes.open);
     const closing: ReturnType<typeof prepareHumanShapeBlend> =
       prepareHumanShapeBlend(shapes.open, shapes.closed);
-    return (u: number): ReturnType<typeof shape> => {
-      const s: number = Math.min(1, Math.max(0, u));
+    return (
+      ratio: number,
+    ): Partial<
+      Record<AutoMovieHumanoidBone, readonly [number, number, number]>
+    > => {
+      const s: number = Math.min(1, Math.max(0, ratio));
       const opens: boolean = s <= peak;
       const w: number = opens
         ? AutoMovieEngineMotionSampling.minimumJerkShare(s / peak)

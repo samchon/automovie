@@ -62,26 +62,25 @@ export namespace ladderAccessRails {
   }
 
   /*
-   * Read the ladder's upright side rails.
+   * Prepare the reading of the ladder's upright side rails.
    * Parameter ladder: The ladder prop's reader.
    * Parameter frame: The ladder's frame.
-   * Parameter seconds: When to read the prop, film seconds.
-   * Returns: Both rails, or undefined when either side lacks an upright rail.
+   * Returns: At a film second `t`, both rails, or undefined when either side
+   * lacks an upright rail.
    */
-  export function read(
+  export function prepareRead(
     ladder: Pick<IAutoMovieMotionHumanPropReader, "prop" | "frame">,
     frame: Pick<IHumanFramePrepared, "local">,
-    seconds: number,
-  ): IPair | undefined {
-    const model: IAutoMovieRigidTransform = ladder.frame(seconds);
-    const rails: IRail[] = (ladder.prop.affordances ?? [])
-      .filter(
-        (item: IAutoMovieAffordance): boolean =>
-          item.kind === "bar" &&
-          item.id.endsWith("Rail") &&
-          (item.length ?? 0) > 0,
-      )
-      .map((bar: IAutoMovieAffordance): IRail => {
+  ): (t: number) => IPair | undefined {
+    const bars: IAutoMovieAffordance[] = (ladder.prop.affordances ?? []).filter(
+      (item: IAutoMovieAffordance): boolean =>
+        item.kind === "bar" &&
+        item.id.endsWith("Rail") &&
+        (item.length ?? 0) > 0,
+    );
+    return (t: number): IPair | undefined => {
+      const model: IAutoMovieRigidTransform = ladder.frame(t);
+      const rails: IRail[] = bars.map((bar: IAutoMovieAffordance): IRail => {
         const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           model.position,
           AutoMovieEngineQuaternion.rotateVector(model.rotation, bar.frame.translation),
@@ -98,15 +97,16 @@ export namespace ladderAccessRails {
           half: (bar.length! - (bar.aperture ?? 0)) / 2,
         };
       });
-    const left: IRail | undefined = rails.find(
-      (rail: IRail): boolean => rail.x > 0 && Math.abs(rail.axis.y) > UPRIGHT,
-    );
-    const right: IRail | undefined = rails.find(
-      (rail: IRail): boolean => rail.x < 0 && Math.abs(rail.axis.y) > UPRIGHT,
-    );
-    return left === undefined || right === undefined
-      ? undefined
-      : { left, right };
+      const left: IRail | undefined = rails.find(
+        (rail: IRail): boolean => rail.x > 0 && Math.abs(rail.axis.y) > UPRIGHT,
+      );
+      const right: IRail | undefined = rails.find(
+        (rail: IRail): boolean => rail.x < 0 && Math.abs(rail.axis.y) > UPRIGHT,
+      );
+      return left === undefined || right === undefined
+        ? undefined
+        : { left, right };
+    };
   }
 }
 

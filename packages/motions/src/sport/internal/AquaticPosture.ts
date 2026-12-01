@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -74,27 +75,26 @@ export namespace AquaticPosture {
     body: Context["body"],
     from: IAutoMovieMotionHumanPosture,
     to: IAutoMovieMotionHumanPosture,
-  ): (share: number) => IAutoMovieMotionHumanPosture {
+  ): (weight: number) => IAutoMovieMotionHumanPosture {
+    const bones: AutoMovieHumanoidBone[] = [];
+    const taken: boolean[] = [];
+    for (const bone of [
+      ...Object.keys(from.joints),
+      ...Object.keys(to.joints),
+    ] as AutoMovieHumanoidBone[]) {
+      if (taken[AutoMovieEngineBoneIndex[bone]] === true) continue;
+      taken[AutoMovieEngineBoneIndex[bone]] = true;
+      bones.push(bone);
+    }
     const reads: readonly [
       AutoMovieHumanoidBone,
-      (share: number) => readonly [number, number, number],
-    ][] = [
-      ...[
-        ...(Object.keys(from.joints) as AutoMovieHumanoidBone[]),
-        ...(Object.keys(to.joints) as AutoMovieHumanoidBone[]),
-      ].filter(
-        (
-          value: AutoMovieHumanoidBone,
-          at: number,
-          list: readonly AutoMovieHumanoidBone[],
-        ): boolean => list.indexOf(value) === at,
-      ),
-    ].map(
+      (weight: number) => readonly [number, number, number],
+    ][] = bones.map(
       (
         bone: AutoMovieHumanoidBone,
       ): [
         AutoMovieHumanoidBone,
-        (share: number) => readonly [number, number, number],
+        (weight: number) => readonly [number, number, number],
       ] => [
         bone,
         blendHumanJointBetween(
@@ -105,22 +105,19 @@ export namespace AquaticPosture {
         ),
       ],
     );
-    function joints(share: number): IAutoMovieMotionHumanPosture["joints"] {
-      const out: IAutoMovieMotionHumanPosture["joints"] = {};
-      for (const [bone, read] of reads) out[bone] = [...read(share)];
-      return out;
-    }
-    return (share: number): IAutoMovieMotionHumanPosture => {
+    return (weight: number): IAutoMovieMotionHumanPosture => {
       const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, share)),
+        Math.min(1, Math.max(0, weight)),
       );
+      const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+      for (const [bone, read] of reads) joints[bone] = [...read(u)];
       return {
         ...to,
         root: AutoMovieEngineVector3.lerp(from.root, to.root, u),
         yaw: from.yaw + (to.yaw - from.yaw) * u,
         pitch: from.pitch + (to.pitch - from.pitch) * u,
         roll: from.roll + (to.roll - from.roll) * u,
-        joints: joints(u),
+        joints,
         rotation:
           from.rotation === undefined && to.rotation === undefined
             ? undefined
@@ -149,13 +146,13 @@ export namespace AquaticPosture {
     body: Context["body"],
     bones: readonly AutoMovieHumanoidBone[],
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones {
-    const requested: readonly AutoMovieHumanoidBone[] = bones.filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    );
+    const requested: AutoMovieHumanoidBone[] = [];
+    const seen: boolean[] = [];
+    for (const bone of bones) {
+      if (seen[AutoMovieEngineBoneIndex[bone]] === true) continue;
+      seen[AutoMovieEngineBoneIndex[bone]] = true;
+      requested.push(bone);
+    }
     const read: IHumanPoseBones = preparePoseBones(body, requested);
     // A bone's place depends only on its ancestors' turns. A limb fit sets
     // only its own chain's joints, so a limb whose chain holds no ancestor of
@@ -172,9 +169,6 @@ export namespace AquaticPosture {
           pattern.test(bone),
         ),
       ),
-    ).filter(
-      (value: Limb, at: number, list: readonly Limb[]): boolean =>
-        list.indexOf(value) === at,
     );
     const digits: boolean = bones.some((bone: AutoMovieHumanoidBone): boolean =>
       DIGIT.test(bone),
@@ -202,9 +196,9 @@ export namespace AquaticPosture {
       for (const limb of kept)
         if (posture.limbs[limb] !== undefined)
           limbs[limb] = posture.limbs[limb];
-      const out: IAutoMovieMotionHumanPosture = { ...posture, limbs };
-      if (!digits) delete out.digits;
-      return out;
+      if (digits) return { ...posture, limbs };
+      const { digits: _digits, ...undigited } = posture;
+      return { ...undigited, limbs };
     }
     // A demanded posture left with no limb goal and no digit goal resolves to
     // its own assembly: the refit of no goals returns the assembled pose and
@@ -234,9 +228,11 @@ export namespace AquaticPosture {
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanArmAngles.IAngles {
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    delete limbs.leftArm;
-    delete limbs.rightArm;
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
+    if (posture.limbs.leftLeg !== undefined)
+      limbs.leftLeg = posture.limbs.leftLeg;
+    if (posture.limbs.rightLeg !== undefined)
+      limbs.rightLeg = posture.limbs.rightLeg;
     return humanArmAnglesAngles(
       resolveHumanPosture(body, { ...posture, limbs }).pose,
       side,

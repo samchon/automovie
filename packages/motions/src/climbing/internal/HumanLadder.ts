@@ -193,25 +193,10 @@ export namespace HumanLadder {
   export const UPRIGHT: number = 5;
 
   /*
-   * A rung's centre at a lateral place.
-   * Parameter ladder: The ladder.
-   * Parameter index: The rung, 1 the lowest; 0 is the floor under the rungs.
-   * Parameter x: The lateral place in the ladder's frame, metres, `x` left.
-   * Returns: World metres.
-   */
-  export function rung(
-    ladder: IAutoMovieMotionHumanLadder.ILadder,
-    index: number,
-    x: number,
-  ): IAutoMovieVector3 {
-    return prepareRung(ladder)(index, x);
-  }
-
-  /*
    * Prepare the rung material read by one climb's footprint and grip plan.
    * Parameter ladder: The unchanged resolved ladder at the action's start.
-   * Returns: A fresh world-metre rung centre for a rung index and local lateral
-   * x in metres.
+   * Returns: A fresh world-metre rung centre for a rung index, 1 the lowest and
+   * 0 the floor under the rungs, and local lateral x in metres, `x` left.
    */
   export function prepareRung(
     ladder: IAutoMovieMotionHumanLadder.ILadder,
@@ -223,6 +208,7 @@ export namespace HumanLadder {
     const frame: IHumanFramePrepared = humanFramePrepare(ladder.frame);
     const spacing: number = ladder.spacing;
     const ahead: number = ladder.ahead;
+    const radius: number = ladder.radius;
     const rungs: readonly IAutoMovieMotionHumanLadder.IRung[] | undefined =
       ladder.rungs;
     return (
@@ -235,7 +221,7 @@ export namespace HumanLadder {
       if (rung === undefined)
         return frame.point({
           x,
-          y: index * spacing + (surface === "crown" ? ladder.radius : 0),
+          y: index * spacing + (surface === "crown" ? radius : 0),
           z: ahead,
         });
       const lane: number = Math.max(
