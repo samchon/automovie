@@ -30,7 +30,7 @@ export function poleVaultTakeoffFrame(
   const shoulderBones: readonly AutoMovieHumanoidBone[] = pole.hands
     .map(
       (hand: IWalkPoleFrameHand): AutoMovieHumanoidBone =>
-        `${hand.side}UpperArm`,
+        hand.side === "left" ? "leftUpperArm" : "rightUpperArm",
     )
     .filter(
       (
@@ -53,7 +53,11 @@ export function poleVaultTakeoffFrame(
   const shoulders: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
   for (const hand of pole.hands)
     shoulders[hand.side] =
-      bones[AutoMovieEngineBoneIndex[`${hand.side}UpperArm`]]!.worldPosition;
+      bones[
+        hand.side === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperArm
+          : AutoMovieEngineBoneIndex.rightUpperArm
+      ]!.worldPosition;
   return { shoulders, root: raw.root };
 }
 

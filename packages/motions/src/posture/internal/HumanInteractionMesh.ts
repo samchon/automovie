@@ -85,112 +85,36 @@ export function humanInteractionMeshAdapt(
           (entry): number => 3 * entry.point + axis,
         );
         const coef: number[] = row.map((entry): number => entry.value);
-        return { index, coef, goal: coordinate(reference, index, coef) };
+        const read: ILaplace["read"] = prepareCoordinate(index, coef);
+        return { index, coef, read, goal: read(reference) };
       }),
   );
-  // Each side's altitude at the last model, at the sides near it then.
-  let nearSides: (number | undefined)[] = [];
-  function evaluate(
-    x: Float64Array,
-    penalty: number,
-    stiffness: number,
-    model?: IHumanInteractionMeshStepRow[],
-  ): IEvaluation {
-    let energy: number = 0;
-    let barrier: number = 0;
-    let worst: number = 0;
-    function squared(
-      residual: number,
-      weight: number,
-      index: readonly number[],
-      coef: readonly number[],
-    ): void {
-      energy += (weight * residual * residual) / 2;
-      model?.push({
-        index,
-        coef,
-        slope: weight * residual,
-        curvature: weight,
-      });
-    }
-    for (const term of laplace)
-      squared(
-        coordinate(x, term.index, term.coef) - term.goal,
-        1,
-        term.index,
-        term.coef,
-      );
-    for (const bone of props.bones) {
-      const first: number = 3 * bone.from;
-      const second: number = 3 * bone.to;
-      const dx: number = x[first]! - x[second]!;
-      const dy: number = x[first + 1]! - x[second + 1]!;
-      const dz: number = x[first + 2]! - x[second + 2]!;
-      const length: number = Math.hypot(dx, dy, dz);
-      const miss: number = length - bone.length;
-      worst = Math.max(worst, Math.abs(miss));
-      if (model === undefined) energy += (penalty * miss * miss) / 2;
-      else {
-        const unit: readonly number[] =
-          length > 0 ? [dx / length, dy / length, dz / length] : [0, 1, 0];
-        squared(
-          miss,
-          penalty,
-          [first, first + 1, first + 2, second, second + 1, second + 2],
-          [unit[0]!, unit[1]!, unit[2]!, -unit[0]!, -unit[1]!, -unit[2]!],
-        );
-      }
-    }
-    for (const [i, contact] of props.contacts.entries())
-      for (const axis of AXES) {
-        const a: number = 3 * contact.a + axis;
-        const b: number = 3 * contact.b + axis;
-        const miss: number = x[a]! - x[b]! - contactOffsets[i]![axis]!;
-        worst = Math.max(worst, Math.abs(miss));
-        if (model === undefined) energy += (penalty * miss * miss) / 2;
-        else squared(miss, penalty, [a, b], [1, -1]);
-      }
-    let flipped: number = 0;
-    let closing: boolean = false;
-    if (model !== undefined) nearSides = [];
-    for (const [place, side] of sides.entries()) {
-      const altitude: number = humanInteractionMeshSideValue(x, side);
-      if (altitude < NEAR * extent) {
-        if (model !== undefined) nearSides[place] = altitude;
-        else if (altitude < (nearSides[place] ?? -Infinity)) closing = true;
-      }
-      if (altitude <= 0) ++flipped;
-      else if (altitude < side.activation) {
-        const log: number = Math.log(altitude / side.activation);
-        const gap: number = altitude - side.activation;
-        barrier -= gap * gap * log;
-        if (model === undefined) continue;
-
-        // The positive term of the barrier's projected Hessian is the
-        // rank-one curvature along the altitude's exact gradient.
-        const ratio: number = gap / altitude;
-        model.push({
-          ...humanInteractionMeshSideGradient(x, side),
-          slope: -stiffness * gap * (2 * log + ratio),
-          curvature: stiffness * (-2 * log - 4 * ratio + ratio * ratio),
-        });
-      }
-    }
-    return {
-      energy: flipped === 0 ? energy + stiffness * barrier : Infinity,
-      barrier,
-      worst,
-      flipped,
-      closing,
-    };
-  }
+  const evaluate: Evaluate = prepareEvaluate(
+    laplace,
+    props.bones.map(prepareBone),
+    props.contacts.flatMap(
+      (
+        contact: IAutoMovieMotionHumanInteractionMesh.IContact,
+        i: number,
+      ): IContactAxis[] =>
+        AXES.map((axis: number): IContactAxis => {
+          const a: number = 3 * contact.a + axis;
+          const b: number = 3 * contact.b + axis;
+          return { a, b, offset: contactOffsets[i]![axis]!, index: [a, b] };
+        }),
+    ),
+    sides,
+    NEAR * extent,
+  );
+  const points: ReturnType<typeof preparePoints> = preparePoints(n);
   function feasible(at: IEvaluation): boolean {
     return at.worst <= accuracy && at.flipped === 0;
   }
-  const original: IEvaluation = evaluate(
+  const original: IEvaluation = evaluate.energy(
     reference,
     baseStiffness,
     baseStiffness,
+    [],
   );
   if (feasible(original))
     return {
@@ -207,7 +131,12 @@ export function humanInteractionMeshAdapt(
   let current: IEvaluation = original;
   if (props.start !== undefined) {
     const guess: Float64Array = flat(props.start);
-    const observed: IEvaluation = evaluate(guess, baseStiffness, baseStiffness);
+    const observed: IEvaluation = evaluate.energy(
+      guess,
+      baseStiffness,
+      baseStiffness,
+      [],
+    );
     if (observed.flipped === 0) {
       x = guess;
       current = observed;
@@ -234,12 +163,13 @@ export function humanInteractionMeshAdapt(
           : x.map(
               (v: number, i: number): number => v + safe * displacement[i]!,
             );
-      const observed: IEvaluation = evaluate(
+      const observed: IEvaluation = evaluate.energy(
         candidate,
         baseStiffness,
         baseStiffness,
+        [],
       );
-      if (feasible(observed)) return { points: points(candidate, n), mesh };
+      if (feasible(observed)) return { points: points(candidate), mesh };
       if (
         props.start === undefined &&
         observed.flipped === 0 &&
@@ -261,8 +191,12 @@ export function humanInteractionMeshAdapt(
   // The loop gate reads only feasibility, independent of either
   // stiffness. Its first model evaluates the energy with its own weights.
   for (let round: number = 0; round < x.length && !feasible(current); round++) {
-    const terms: IHumanInteractionMeshStepRow[] = [];
-    current = evaluate(x, penalty, round === 0 ? 1 : stiffness, terms);
+    const { evaluation, terms, near }: IModel = evaluate.model(
+      x,
+      penalty,
+      round === 0 ? 1 : stiffness,
+    );
+    current = evaluation;
     if (round === 0) {
       const constraints: number =
         laplace.length + props.bones.length + 3 * props.contacts.length;
@@ -301,7 +235,12 @@ export function humanInteractionMeshAdapt(
         (value: number, i: number): number =>
           value + fraction * displacement[i]!,
       );
-      const result: IEvaluation = evaluate(candidate, penalty, stiffness);
+      const result: IEvaluation = evaluate.energy(
+        candidate,
+        penalty,
+        stiffness,
+        near,
+      );
       if (result.energy < current.energy || feasible(result)) {
         if (result.closing) stiffness = Math.min(upperBarrier, 2 * stiffness);
         const settled: boolean =
@@ -325,21 +264,175 @@ export function humanInteractionMeshAdapt(
     throw new Error(
       `The interaction mesh could not preserve its contacts and bone lengths: ${current.worst} m residual, ${current.flipped} inverted tetrahedra`,
     );
-  return { points: points(x, n), mesh };
+  return { points: points(x), mesh };
+}
+
+/*
+ * The deformation's two readers.
+ * Parameter laplace: The Laplacian rows.
+ * Parameter bones: The bones.
+ * Parameter contacts: Each contact's axes.
+ * Parameter sides: The recorded sides.
+ * Parameter nearBelow: The altitude below which a side is near its barrier.
+ * Returns: The energy reader and the model reader at a deformation.
+ */
+function prepareEvaluate(
+  laplace: readonly ILaplace[],
+  bones: readonly IBone[],
+  contacts: readonly IContactAxis[],
+  sides: readonly IHumanInteractionMeshSideSide[],
+  nearBelow: number,
+): Evaluate {
+  return {
+    energy: (
+      x: Float64Array,
+      penalty: number,
+      stiffness: number,
+      near: readonly (number | undefined)[],
+    ): IEvaluation => {
+      let energy: number = 0;
+      let barrier: number = 0;
+      let worst: number = 0;
+      for (const { read, goal } of laplace) {
+        const residual: number = read(x) - goal;
+        energy += (residual * residual) / 2;
+      }
+      for (const bone of bones) {
+        const { miss }: IBoneRead = bone.read(x);
+        worst = Math.max(worst, Math.abs(miss));
+        energy += (penalty * miss * miss) / 2;
+      }
+      for (const { a, b, offset } of contacts) {
+        const miss: number = x[a]! - x[b]! - offset;
+        worst = Math.max(worst, Math.abs(miss));
+        energy += (penalty * miss * miss) / 2;
+      }
+      let flipped: number = 0;
+      let closing: boolean = false;
+      for (const [place, side] of sides.entries()) {
+        const altitude: number = humanInteractionMeshSideValue(x, side);
+        if (altitude < nearBelow && altitude < (near[place] ?? -Infinity))
+          closing = true;
+        if (altitude <= 0) ++flipped;
+        else if (altitude < side.activation) {
+          const log: number = Math.log(altitude / side.activation);
+          const gap: number = altitude - side.activation;
+          barrier -= gap * gap * log;
+        }
+      }
+      return {
+        energy: flipped === 0 ? energy + stiffness * barrier : Infinity,
+        barrier,
+        worst,
+        flipped,
+        closing,
+      };
+    },
+    model: (x: Float64Array, penalty: number, stiffness: number): IModel => {
+      let energy: number = 0;
+      let barrier: number = 0;
+      let worst: number = 0;
+      const terms: IHumanInteractionMeshStepRow[] = [];
+      for (const { read, goal, index, coef } of laplace) {
+        const residual: number = read(x) - goal;
+        energy += (residual * residual) / 2;
+        terms.push({ index, coef, slope: residual, curvature: 1 });
+      }
+      for (const bone of bones) {
+        const { dx, dy, dz, length, miss }: IBoneRead = bone.read(x);
+        worst = Math.max(worst, Math.abs(miss));
+        const unit: readonly number[] =
+          length > 0 ? [dx / length, dy / length, dz / length] : [0, 1, 0];
+        energy += (penalty * miss * miss) / 2;
+        terms.push({
+          index: bone.index,
+          coef: [unit[0]!, unit[1]!, unit[2]!, -unit[0]!, -unit[1]!, -unit[2]!],
+          slope: penalty * miss,
+          curvature: penalty,
+        });
+      }
+      for (const { a, b, offset, index } of contacts) {
+        const miss: number = x[a]! - x[b]! - offset;
+        worst = Math.max(worst, Math.abs(miss));
+        energy += (penalty * miss * miss) / 2;
+        terms.push({
+          index,
+          coef: CONTACT,
+          slope: penalty * miss,
+          curvature: penalty,
+        });
+      }
+      let flipped: number = 0;
+      const near: (number | undefined)[] = [];
+      for (const [place, side] of sides.entries()) {
+        const altitude: number = humanInteractionMeshSideValue(x, side);
+        if (altitude < nearBelow) near[place] = altitude;
+        if (altitude <= 0) ++flipped;
+        else if (altitude < side.activation) {
+          const log: number = Math.log(altitude / side.activation);
+          const gap: number = altitude - side.activation;
+          barrier -= gap * gap * log;
+
+          // The positive term of the barrier's projected Hessian is the
+          // rank-one curvature along the altitude's exact gradient.
+          const ratio: number = gap / altitude;
+          terms.push({
+            ...humanInteractionMeshSideGradient(x, side),
+            slope: -stiffness * gap * (2 * log + ratio),
+            curvature: stiffness * (-2 * log - 4 * ratio + ratio * ratio),
+          });
+        }
+      }
+      return {
+        evaluation: {
+          energy: flipped === 0 ? energy + stiffness * barrier : Infinity,
+          barrier,
+          worst,
+          flipped,
+          closing: false,
+        },
+        terms,
+        near,
+      };
+    },
+  };
+}
+
+/*
+ * A bone's places in the coordinates, and its reader.
+ */
+function prepareBone(
+  bone: IAutoMovieMotionHumanInteractionMesh.IProps["bones"][number],
+): IBone {
+  const first: number = 3 * bone.from;
+  const second: number = 3 * bone.to;
+  return {
+    index: [first, first + 1, first + 2, second, second + 1, second + 2],
+    read: (x: Float64Array): IBoneRead => {
+      const dx: number = x[first]! - x[second]!;
+      const dy: number = x[first + 1]! - x[second + 1]!;
+      const dz: number = x[first + 2]! - x[second + 2]!;
+      const length: number = Math.hypot(dx, dy, dz);
+      return { dx, dy, dz, length, miss: length - bone.length };
+    },
+  };
 }
 
 /*
  * The solved Cartesian points, indexed as in the reference.
+ * Parameter n: How many.
+ * Returns: The reader of the points from the coordinates.
  */
-function points(x: Float64Array, n: number): IAutoMovieVector3[] {
-  return Array.from(
-    { length: n },
-    (_: unknown, i: number): IAutoMovieVector3 => ({
-      x: x[3 * i]!,
-      y: x[3 * i + 1]!,
-      z: x[3 * i + 2]!,
-    }),
-  );
+function preparePoints(n: number): (x: Float64Array) => IAutoMovieVector3[] {
+  return (x: Float64Array): IAutoMovieVector3[] =>
+    Array.from(
+      { length: n },
+      (_: unknown, i: number): IAutoMovieVector3 => ({
+        x: x[3 * i]!,
+        y: x[3 * i + 1]!,
+        z: x[3 * i + 2]!,
+      }),
+    );
 }
 
 /*
@@ -396,6 +489,67 @@ function stiffnessFloor(
 }
 
 /*
+ * The relative derivative of a contact's two coordinates.
+ */
+const CONTACT: readonly number[] = [1, -1];
+
+/*
+ * The readers at a deformation: its energy, against the sides near at the last
+ * model; and its model, with the sides near then.
+ */
+interface Evaluate {
+  energy: (
+    x: Float64Array,
+    penalty: number,
+    stiffness: number,
+    near: readonly (number | undefined)[],
+  ) => IEvaluation;
+  model: (x: Float64Array, penalty: number, stiffness: number) => IModel;
+}
+
+/*
+ * A deformation's evaluation with its model's rows.
+ */
+interface IModel {
+  evaluation: IEvaluation;
+  terms: IHumanInteractionMeshStepRow[];
+
+  /*
+   * Each near side's altitude, at the side's own place.
+   */
+  near: readonly (number | undefined)[];
+}
+
+/*
+ * A bone's coordinates and its reader.
+ */
+interface IBone {
+  index: readonly number[];
+  read: (x: Float64Array) => IBoneRead;
+}
+
+/*
+ * A bone's difference, its length and how far the length misses its own.
+ */
+interface IBoneRead {
+  dx: number;
+  dy: number;
+  dz: number;
+  length: number;
+  miss: number;
+}
+
+/*
+ * One axis of a contact.
+ */
+interface IContactAxis {
+  a: number;
+  b: number;
+  offset: number;
+  index: readonly number[];
+}
+
+/*
  * One unchanged Cartesian Laplacian row and its reference coordinate.
  */
 interface ILaplace {
@@ -408,6 +562,11 @@ interface ILaplace {
    * Linear coefficients in those coordinates.
    */
   coef: readonly number[];
+
+  /*
+   * The reader of the row's coordinate.
+   */
+  read: (x: Float64Array) => number;
 
   /*
    * Reference differential coordinate, metres.
@@ -447,15 +606,19 @@ interface IEvaluation {
 
 /*
  * A sparse linear coordinate.
+ * Parameter index: Which coordinates it reads.
+ * Parameter coef: Their coefficients.
+ * Returns: The reader of the coordinate's value.
  */
-function coordinate(
-  x: Float64Array,
+function prepareCoordinate(
   index: readonly number[],
   coef: readonly number[],
-): number {
-  let value: number = 0;
-  for (const [i, c] of index.entries()) value += coef[i]! * x[c]!;
-  return value;
+): (x: Float64Array) => number {
+  return (x: Float64Array): number => {
+    let value: number = 0;
+    for (const [i, c] of index.entries()) value += coef[i]! * x[c]!;
+    return value;
+  };
 }
 
 /*

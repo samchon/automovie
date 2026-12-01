@@ -7,7 +7,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanWalkFacing,
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
@@ -19,17 +18,17 @@ import { WalkTurn } from "./WalkTurn";
 import { walkStepsFootprints } from "./walkStepsFootprints";
 import { walkStepsPelvis } from "./walkStepsPelvis";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { walkStrideAirborne } from "./walkStride";
 import { walkStrideFlight } from "./walkStride";
 import { walkStridePace } from "./walkStride";
-import { walkHeadingUncrossed } from "./walkHeading";
-import { walkHeadingOpening } from "./walkHeading";
-import { walkHeadingClosing } from "./walkHeading";
+import { prepareWalkHeadingUncrossed } from "./walkHeading";
+import { prepareWalkHeadingOpening } from "./walkHeading";
+import { prepareWalkHeadingClosing } from "./walkHeading";
 import { walkFootStanceLanding } from "./walkFootStance";
-import { planRunStance } from "./runStance";
-import { walkHeadingCapped } from "./walkHeading";
-import { walkHeadingAbout } from "./walkHeading";
+import { preparePlanRunStance } from "./runStance";
+import { prepareWalkHeadingCapped } from "./walkHeading";
+import { prepareWalkHeadingAbout } from "./walkHeading";
 import { walkStepFootWindows } from "./walkStepFoot";
 import type { IWalkStrideFlight } from "./walkStride";
 import { WALK_REACH_TWIST } from "./walkReach";
@@ -39,8 +38,8 @@ import { WALK_FOOT_STANCE_HEEL_SHARE } from "./walkFootStance";
 import type { IRunStanceStance } from "./runStance";
 import type { IWalkStepsFootprintsFootprints } from "./walkStepsFootprints";
 import type { IWalkStepsPelvisPelvis } from "./walkStepsPelvis";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 
@@ -136,23 +135,21 @@ export function planWalkSteps(
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const l: number = m.hipHeight;
   const yaw0: number = input.entry.posture.yaw;
-  function flatten(
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
+  function flatten({
+    ankle,
+    rotation,
+  }: IAutoMovieMotionHumanFoot.IPlacement): IAutoMovieMotionHumanFoot.IPlacement {
     return {
-      ankle: { ...input.entry.feet[side].ankle, y: m.ankleHeight },
-      rotation: HumanFootRotation(
-        humanFootHeading(input.entry.feet[side].rotation),
-        0,
-      ),
+      ankle: { ...ankle, y: m.ankleHeight },
+      rotation: HumanFootRotation(humanFootHeading(rotation), 0),
     };
   }
   const start: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanFoot.IPlacement
   > = {
-    left: flatten("left"),
-    right: flatten("right"),
+    left: flatten(input.entry.feet.left),
+    right: flatten(input.entry.feet.right),
   };
   const S: IAutoMovieVector3 = {
     x: (start.left.ankle.x + start.right.ankle.x) / 2,
@@ -160,17 +157,25 @@ export function planWalkSteps(
     z: (start.left.ankle.z + start.right.ankle.z) / 2,
   };
   const placement: IAutoMovieVector3 = input.entry.posture.root;
-  function floorOf(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    const goal: IAutoMovieVector3 =
-      input.entry.posture.limbs[`${side}Leg`]?.point ?? start[side].ankle;
-    const offset: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: yaw0 },
-      body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
-    );
+  const faces: (rest: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: yaw0 });
+  function floorOf(
+    goal: IAutoMovieVector3,
+    rest: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    const offset: IAutoMovieVector3 = faces(rest);
     return { x: goal.x - offset.x, y: 0, z: goal.z - offset.z };
   }
-  const leftFloor: IAutoMovieVector3 = floorOf("left");
-  const rightFloor: IAutoMovieVector3 = floorOf("right");
+  const { limbs }: IAutoMovieMotionHumanWalkSteps.IInput["entry"]["posture"] =
+    input.entry.posture;
+  const leftFloor: IAutoMovieVector3 = floorOf(
+    limbs.leftLeg?.point ?? start.left.ankle,
+    body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+  );
+  const rightFloor: IAutoMovieVector3 = floorOf(
+    limbs.rightLeg?.point ?? start.right.ankle,
+    body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+  );
   const roundoff: number =
     Math.sqrt(Number.EPSILON) *
     Math.max(body.measure.stature, Math.hypot(placement.x, placement.z));
@@ -203,12 +208,11 @@ export function planWalkSteps(
   // the ball of a foot whose heel is held up; the middle of that way lies
   // ahead of the ankle.
   const raised: number = input.gait?.heels ?? 0;
+  const ball: number = prepareHumanFootOffset(body, "left", "mtp")().z;
   const rolled: number =
     raised > 0
-      ? humanFootOffset(body, "left", "mtp").z
-      : (humanFootOffset(body, "left", "heel").z +
-          humanFootOffset(body, "left", "mtp").z) /
-        2;
+      ? ball
+      : (prepareHumanFootOffset(body, "left", "heel")().z + ball) / 2;
   // A gait entered moving (a run out of a hurdle clearance) keeps the
   // pelvis's horizontal speed along the way's opening direction.
   const ahead: IAutoMovieVector3 = path.at(Math.min(D, WalkPace.FLOOR));
@@ -234,7 +238,6 @@ export function planWalkSteps(
       ...input,
       distance: D,
       share: input.swing ?? 0.8,
-      period: (seconds: number): number => input.period(seconds),
       ...(input.gait?.called === true ? { called: true } : {}),
       lead: rolled,
       entrySpeed,
@@ -247,53 +250,35 @@ export function planWalkSteps(
     inherited,
   );
   const delta: number = D / pace.steps;
-  // The equivalent of an angle nearest a reference heading, so the headings
-  // read along the path never jump by a full turn between footprints.
-  function unwrap(angle: number, near: number): number {
-    return near + AutoMovieEngineMath.wrapDegrees(angle - near);
-  }
-  const heading: number =
-    D < 1e-6 ? yaw0 : unwrap(path.heading(0, delta / 2), yaw0);
-  function along$(s: number): number {
-    return D < 1e-6 ? heading : unwrap(path.heading(s, delta / 2), heading);
-  }
+  const still: boolean = D < 1e-6;
+  const headingAt: (s: number) => number = path.prepareHeading(delta / 2);
+  const heading: number = still ? yaw0 : unwrap(headingAt(0), yaw0);
+  const along$: (s: number) => number = still
+    ? (): number => heading
+    : prepareAlong(headingAt, heading);
   // The heading faced at a floor point, nearest the starting heading.
   // Callers read it only with a facing; without one it keeps that heading.
-  function faced$(at: IAutoMovieVector3): number {
-    return facing === undefined
-      ? yaw0
-      : unwrap(
-          facing.type === "yaw"
-            ? facing.yaw
-            : (Math.atan2(facing.toward.x - at.x, facing.toward.z - at.z) *
-                180) /
-                Math.PI +
-                (facing.turn ?? 0),
-          yaw0,
-        );
-  }
+  const faced$: (point: IAutoMovieVector3) => number =
+    facing === undefined ? (): number => yaw0 : prepareFaced(facing, yaw0);
   const ending: number =
     facing === undefined
-      ? unwrap(
-          input.face ?? (D < 1e-6 ? heading : path.heading(D, delta / 2)),
-          along$(D),
-        )
+      ? unwrap(input.face ?? (still ? heading : headingAt(D)), along$(D))
       : unwrap(input.face ?? faced$(path.at(D)), yaw0);
-  const frame: IAutoMovieMotionHumanFrame = { origin: S, yaw: heading };
-  function along(side: AutoMovieHumanSide): number {
-    return humanFrameLocal(frame, start[side].ankle).z;
-  }
+  const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareHumanFrameLocal({ origin: S, yaw: heading });
   const half: number = ((input.gait?.width ?? WALK_STEPS_WIDTH) / 2) * l;
-  const restWidth: Record<AutoMovieHumanSide, number> = {
-    left: Math.abs(body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x),
-    right: Math.abs(body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x),
-  };
+  const leftRest: number = Math.abs(
+    body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x,
+  );
+  const rightRest: number = Math.abs(
+    body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x,
+  );
   const hipWidth: Record<AutoMovieHumanSide, number> = {
     left: Math.abs(body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.x),
     right: Math.abs(body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!.x),
   };
   function rest(side: AutoMovieHumanSide): number {
-    return restWidth[side];
+    return side === "left" ? leftRest : rightRest;
   }
   const T: number = pace.period;
   const swing: number = pace.swing;
@@ -309,7 +294,9 @@ export function planWalkSteps(
   // standing foot (`walkHeading.uncrossed`): then the inside foot steps
   // first and the walk turns in place before it sets off.
   const behind: AutoMovieHumanSide =
-    along("left") < along("right") - 1e-6 ? "left" : "right";
+    local(start.left.ankle).z < local(start.right.ankle).z - 1e-6
+      ? "left"
+      : "right";
   const lead: AutoMovieHumanSide =
     inherited?.side ??
     opening?.lead ??
@@ -318,23 +305,21 @@ export function planWalkSteps(
       ? ending >= yaw0
         ? "left"
         : "right"
-      : walkHeadingUncrossed(
+      : prepareWalkHeadingUncrossed(half)(
           behind,
           { left: start.left.ankle, right: start.right.ankle },
           facings,
           path.at(Math.min(D, pace.progress(first + swing + pace.front * T))),
           heading,
-          half,
         ));
   const turning: number =
     (inherited === undefined ? opening?.turning : 0) ??
     (facing === undefined
-      ? walkHeadingOpening(
+      ? prepareWalkHeadingOpening(WALK_REACH_TWIST)(
           heading,
           lead,
           facings,
           yaw0,
-          WALK_REACH_TWIST,
           !inPlace && lead !== behind,
         )
       : 0);
@@ -366,7 +351,7 @@ export function planWalkSteps(
       (Math.asin(Math.min(1, half / Math.max(stridden, half))) * 180) / Math.PI;
   const closing: number = flightTurn
     ? Math.ceil(Math.abs(arrival) / turnStep)
-    : walkHeadingClosing(arrival, turnStep);
+    : prepareWalkHeadingClosing(turnStep)(arrival);
 
   // Each of the two travelling footfalls before the closing pair can take
   // one supported turn. A larger rotation needs steps around the standing
@@ -413,7 +398,7 @@ export function planWalkSteps(
   }
   const flight: IRunStanceStance | undefined =
     swing > T
-      ? planRunStance(body, {
+      ? preparePlanRunStance(body)({
           stride: pace.stride,
           share: swing / T,
           front,
@@ -435,14 +420,15 @@ export function planWalkSteps(
   // The `closing` footfalls turn by equal shares, a third and two thirds
   // for an ordinary arrival; the pair faces the arrival. A walk that sets off away from its facing turns
   // about over its first footfalls, each foot as far as a swing turns it.
+  const capped: ReturnType<typeof prepareWalkHeadingCapped> =
+    prepareWalkHeadingCapped(yaw0);
   const asked: number[] = Array.from(
     { length: n + 1 },
     (_: unknown, i: number): number => {
       const d: number = place(i + 1);
       if (inPlace) return yaw0 + (ending - yaw0) * Math.min(1, (i + 1) / n);
       if (facing !== undefined)
-        return walkHeadingCapped(
-          yaw0,
+        return capped(
           i >= n - 1 ? ending : faced$(path.at(d)),
           turnStep * (i + 1),
         );
@@ -456,12 +442,12 @@ export function planWalkSteps(
   const towards: number[] =
     inPlace || facing !== undefined
       ? asked
-      : walkHeadingAbout(asked, lead, facings, yaw0, 2);
+      : prepareWalkHeadingAbout(2)(asked, lead, facings, yaw0);
   function towardAt(j: number): number {
     return towards[j - 1]!;
   }
 
-  const { steps, knots, turnedAt, walked }: IWalkStepsFootprintsFootprints =
+  const { steps, knots, walked }: IWalkStepsFootprintsFootprints =
     walkStepsFootprints({
       body,
       m,
@@ -530,18 +516,13 @@ export function planWalkSteps(
     duration,
     opening: { lead, turning, seconds: lag },
     events,
-    stances: stances.map(
-      (
-        s: IAutoMovieMotionHumanWalkSteps.IStance,
-      ): IAutoMovieMotionHumanWalkSteps.IStance =>
-        turnedAt.includes(s.from) ? { ...s, inPlace: true } : s,
-    ),
+    stances,
     root,
     yaw: yawAt,
     // The stride's phase, a quarter at the first left heel strike, where
     // `sin(2 pi phase)` peaks: the arms are swung furthest, opposite the
     // legs, as the left leg lands ahead.
-    phase: (t: number): number => (t - firstLeft) / (2 * T) + 0.25,
+    phase: preparePhase(firstLeft, 2 * T),
     amount,
     foot,
     inPlace,
@@ -552,4 +533,52 @@ export function planWalkSteps(
     rockers,
     walked,
   };
+}
+
+/*
+ * The stride's phase, a quarter at the first left heel strike.
+ */
+function preparePhase(
+  firstLeft: number,
+  stride: number,
+): (t: number) => number {
+  return (t: number): number => (t - firstLeft) / stride + 0.25;
+}
+
+/*
+ * The equivalent of an angle nearest a reference heading, so the headings
+ * read along the path never jump by a full turn between footprints.
+ */
+function unwrap(angle: number, near: number): number {
+  return near + AutoMovieEngineMath.wrapDegrees(angle - near);
+}
+
+/*
+ * The path's heading at a distance, nearest the starting heading.
+ */
+function prepareAlong(
+  headingAt: (s: number) => number,
+  heading: number,
+): (s: number) => number {
+  return (s: number): number => unwrap(headingAt(s), heading);
+}
+
+/*
+ * The heading faced at a floor point, nearest the starting heading.
+ */
+function prepareFaced(
+  facing: IAutoMovieMotionHumanWalkFacing.IFacing,
+  yaw: number,
+): (point: IAutoMovieVector3) => number {
+  if (facing.type === "yaw") {
+    const faced: number = unwrap(facing.yaw, yaw);
+    return (): number => faced;
+  }
+  const { toward }: typeof facing = facing;
+  const turn: number = facing.turn ?? 0;
+  return ({ x, z }: IAutoMovieVector3): number =>
+    unwrap(
+      (Math.atan2(toward.x - x, toward.z - z) * 180) / Math.PI + turn,
+      yaw,
+    );
 }

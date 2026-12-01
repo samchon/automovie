@@ -816,13 +816,10 @@ function prepareHeldSite(
   const prop: IHumanFrameReader = prepareHumanFrame(context, {
     type: "held",
     prop: effector.prop,
-  });
+  })((): IAutoMovieMotionHumanPosture => posture);
   return (t: number): IAutoMovieRigidTransform => {
     const film: number = context.start + t;
-    const held: IAutoMovieRigidTransform = prop.at(
-      t,
-      (): IAutoMovieMotionHumanPosture => posture,
-    );
+    const held: IAutoMovieRigidTransform = prop.at(t);
     if (effector.site === undefined) return relative(hand, held);
     const site: IAutoMovieRigidTransform | undefined = reader.site?.(
       effector.site,

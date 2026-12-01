@@ -24,11 +24,6 @@ export interface IHumanBodyFitMeritEvaluation
    */
   touching: readonly number[];
 
-  /*
-   * Membership of those same selected indices, shared read-only by floor
-   * misses and convexification without changing the ordered touching rows.
-   */
-  touchingSet: readonly number[];
 
   /*
    * Actual gap and both current closest witnesses in the fit's unchanged pair

@@ -95,19 +95,19 @@ export namespace HumanAttribute {
   }
 
   /*
-   * An effect's value at an attribute's value (`HUMAN_ATTRIBUTE_EFFECTS`):
-   * linear between its ends; the neutral value when the attribute is absent.
+   * Prepare an effect's value at an attribute's value
+   * (`HUMAN_ATTRIBUTE_EFFECTS`): linear between its ends; the neutral value
+   * when the attribute is absent.
    * Parameter effect: The effect.
-   * Parameter value: The attribute, in [0, 1]; absent reads `neutral`.
-   * Parameter neutral: The value an absent attribute reads as.
-   * Returns: The effect's value.
+   * Returns: The effect's value at an attribute in [0, 1]; an absent one reads
+   * as `neutral`.
    */
-  export function effect(
+  export function prepareEffect(
     effect: IAutoMovieMotionHumanAttributeEffects.IEffect,
-    value: number | undefined,
-    neutral: number,
-  ): number {
-    const x: number = value ?? neutral;
-    return effect.low + (effect.high - effect.low) * x;
+  ): (value: number | undefined, neutral: number) => number {
+    const low: number = effect.low;
+    const change: number = effect.high - effect.low;
+    return (value: number | undefined, neutral: number): number =>
+      low + change * (value ?? neutral);
   }
 }

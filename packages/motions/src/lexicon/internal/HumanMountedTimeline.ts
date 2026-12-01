@@ -90,51 +90,75 @@ export function prepareHumanMountedTimeline(
       entry: readonly HumanMountedMembers.ISupport[],
     ): IAutoMovieMotionHumanContactWindow[] => {
       const out: IAutoMovieMotionHumanContactWindow[] = [];
-      // The supports held by the figure before, and from what share each is.
+      // Each support is told apart once, where the figures' lists enter: the
+      // one scan that pairs two supports of one part and point (`same`) gives
+      // each distinct support its number, and every later step reads by it.
+      const distinct: HumanMountedMembers.ISupport[] = [];
+      const numberOf = (support: HumanMountedMembers.ISupport): number => {
+        for (const [k, known] of distinct.entries())
+          if (HumanMountedMembers.same(known, support)) return k;
+        distinct.push(support);
+        return distinct.length - 1;
+      };
+      const numbers: number[][] = members.map(
+        (figure: readonly HumanMountedMembers.ISupport[]): number[] =>
+          figure.map(numberOf),
+      );
+      const entering: boolean[] = [];
+      for (const held of entry) entering[numberOf(held)] = true;
+      // The supports held by the figure before, by number, and from what ratio each is.
       let open: IOpen[] = [];
+      let opened: boolean[] = [];
       members.forEach(
         (
           figure: readonly HumanMountedMembers.ISupport[],
           i: number,
         ): void => {
-          const holds = (one: HumanMountedMembers.ISupport): boolean =>
-            figure.some(
-              (other: HumanMountedMembers.ISupport): boolean =>
-                HumanMountedMembers.same(one, other),
-            );
-          for (const { support, from } of open)
-            if (!holds(support))
+          const present: boolean[] = [];
+          for (const id of numbers[i]!) present[id] = true;
+          const kept: IOpen[] = [];
+          const stays: boolean[] = [];
+          for (const one of open)
+            if (present[one.id] === true) {
+              kept.push(one);
+              stays[one.id] = true;
+            } else
               out.push({
-                ...support.window,
-                from,
+                ...one.support.window,
+                from: one.from,
                 to: starts[i]! / duration,
               });
-          open = open.filter(({ support }: IOpen): boolean => holds(support));
-          for (const support of figure)
-            if (
-              !open.some((one: IOpen): boolean =>
-                HumanMountedMembers.same(one.support, support),
-              )
-            )
+          open = kept;
+          opened = stays;
+          figure.forEach(
+            (support: HumanMountedMembers.ISupport, k: number): void => {
+              const id: number = numbers[i]![k]!;
+              if (opened[id] === true) return;
+              opened[id] = true;
               open.push({
                 support,
+                id,
                 from:
-                  i === 0 &&
-                  entry.some(
-                    (held: HumanMountedMembers.ISupport): boolean =>
-                      HumanMountedMembers.same(held, support),
-                  )
+                  i === 0 && entering[id] === true
                     ? 0
                     : arrivals[i]! / duration,
               });
+            },
+          );
         },
       );
-      for (const { support, from } of open)
+      // What the last figure holds, by number.
+      const last: HumanMountedMembers.ISupport[] = [];
+      const lastNumbers: number[] = numbers[members.length - 1]!;
+      members[members.length - 1]!.forEach(
+        (support: HumanMountedMembers.ISupport, k: number): void => {
+          if (last[lastNumbers[k]!] === undefined)
+            last[lastNumbers[k]!] = support;
+        },
+      );
+      for (const { id, from } of open)
         out.push({
-          ...members[members.length - 1]!.find(
-            (one: HumanMountedMembers.ISupport): boolean =>
-              HumanMountedMembers.same(one, support),
-          )!.window,
+          ...last[id]!.window,
           from,
           to: 1,
         });
@@ -198,5 +222,6 @@ export interface HumanMountedTimeline {
  */
 interface IOpen {
   support: HumanMountedMembers.ISupport;
+  id: number;
   from: number;
 }

@@ -48,14 +48,14 @@ export function prepareHumanSampledTrajectory(
   const marks: number[] = inside(props.marks ?? []);
   const pieces: IPiece[] = breaks
     .slice(1)
-    .map((to: number, i: number): IPiece => {
-      const from: number = breaks[i]!;
+    .map((end: number, i: number): IPiece => {
+      const start: number = breaks[i]!;
       const forced: number[] = [
-        from,
+        start,
         ...marks.filter(
-          (t: number): boolean => t > from + gap && t < to - gap,
+          (t: number): boolean => t > start + gap && t < end - gap,
         ),
-        to,
+        end,
       ];
       const knots: IPrepareHumanSampledTrajectoryKnot[] = forced
         .slice(1)
@@ -79,7 +79,7 @@ export function prepareHumanSampledTrajectory(
             return j === 0 ? stretch : stretch.slice(1);
           },
         );
-      return { end: to, trajectory: joinHumanSampledKnots(knots) };
+      return { end, trajectory: joinHumanSampledKnots(knots) };
     });
   const last: IPiece = pieces[pieces.length - 1]!;
   // A break belongs to the piece it starts, whose first knot is the value there.

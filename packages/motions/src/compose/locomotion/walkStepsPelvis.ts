@@ -10,11 +10,11 @@ import type {
 
 import type { WalkPace } from "./WalkPace";
 import type { WalkPath } from "./WalkPath";
-import { walkRoot } from "./walkRoot";
+import { prepareWalkRoot } from "./walkRoot";
 import { walkStepFootPushed } from "./walkStepFoot";
 import { walkFootStanceLanding } from "./walkFootStance";
-import { walkStepFootSchedule } from "./walkStepFoot";
-import { walkStrideFlying } from "./walkStride";
+import { prepareWalkStepFootSchedule } from "./walkStepFoot";
+import { prepareWalkStrideFlying } from "./walkStride";
 import { walkStepFootRockers } from "./walkStepFoot";
 import type { IWalkStepFootStep } from "./walkStepFoot";
 import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
@@ -62,23 +62,21 @@ export function walkStepsPelvis(
   // place after them (`extra`) turn a body already at rest, as an opening
   // turn does before its travel.
   const braking: number = Math.max(0, steps.length - 2 - (extra ?? 0));
-  const firstLeft: number = steps.find(
-    (s: IWalkStepFootStep): boolean => s.side === "left",
-  )!.heelStrike;
   // A flight gait's straight push is its stance's own (`runStance`).
-  if (!inPlace)
-    walkStepFootPushed(
-      steps,
-      start,
-      yawAt,
-      flight?.push ?? WALK_STEP_FOOT_PUSH,
-      input.gait?.stiff,
-      // A walking step shorter than the full one pushes off less; a flight
-      // gait's push is its stance's own.
-      flight === undefined
-        ? { leg: body.measure.hipHeight, full: input.longest }
-        : undefined,
-    );
+  const pushed: readonly IWalkStepFootStep[] = inPlace
+    ? steps
+    : walkStepFootPushed(
+        steps,
+        start,
+        yawAt,
+        flight?.push ?? WALK_STEP_FOOT_PUSH,
+        input.gait?.stiff,
+        // A walking step shorter than the full one pushes off less; a flight
+        // gait's push is its stance's own.
+        flight === undefined
+          ? { leg: body.measure.hipHeight, full: input.longest }
+          : undefined,
+      );
   const gaitBob: IPlanGaitBob | undefined = flight?.bob ?? input.gait?.bob;
   // A cruising stance runs from a heel strike to the same foot's toe-off
   // two steps on: two periods less a swing.
@@ -86,35 +84,42 @@ export function walkStepsPelvis(
   // A raised gait's closing stance lands heel first, a walking stance's
   // rockers at the gait's period (`walkFootStance.landing`).
   const landing: number = walkFootStanceLanding(T);
-  const own: Record<AutoMovieHumanSide, IWalkStepFootStep[]> = {
-    left: steps.filter((s: IWalkStepFootStep): boolean => s.side === "left"),
-    right: steps.filter((s: IWalkStepFootStep): boolean => s.side === "right"),
-  };
+  const left: IWalkStepFootStep[] = pushed.filter(
+    (s: IWalkStepFootStep): boolean => s.side === "left",
+  );
+  const right: IWalkStepFootStep[] = pushed.filter(
+    (s: IWalkStepFootStep): boolean => s.side === "right",
+  );
+  const firstLeft: number = left[0]!.heelStrike;
   // A gait entered in stride swings the foot in the air from where it is (`walkStride`).
+  const flying: ReturnType<typeof prepareWalkStrideFlying> =
+    prepareWalkStrideFlying(input.entry, doubleFlight);
   function scheduled(
     side: AutoMovieHumanSide,
+    start: IAutoMovieMotionHumanFoot.IPlacement,
+    own: readonly IWalkStepFootStep[],
   ): (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled {
-    return walkStepFootSchedule(
+    return prepareWalkStepFootSchedule(
       body,
       side,
-      start[side],
-      own[side],
+      start,
+      own,
       typical,
       raised,
       inPlace,
-      walkStrideFlying(input.entry, side, doubleFlight),
+      flying(side),
       landing,
     );
   }
-  const schedules: Record<
-    AutoMovieHumanSide,
-    (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled
-  > = { left: scheduled("left"), right: scheduled("right") };
+  const leftFoot: (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled =
+    scheduled("left", start.left, left);
+  const rightFoot: (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled =
+    scheduled("right", start.right, right);
   function foot(
     side: AutoMovieHumanSide,
     t: number,
   ): IAutoMovieMotionHumanWalkFoot.IScheduled {
-    return schedules[side](t);
+    return side === "left" ? leftFoot(t) : rightFoot(t);
   }
   const { root, amount }: Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "root" | "amount"> =
     inPlace
@@ -122,7 +127,7 @@ export function walkStepsPelvis(
           root: (): IAutoMovieVector3 => ({ ...placement }),
           amount: (): number => 0,
         }
-      : walkRoot({
+      : prepareWalkRoot({
           body,
           start: input.entry.posture.root,
           period: T,
@@ -142,16 +147,19 @@ export function walkStepsPelvis(
           progress,
           yaw: yawAt,
           at: (s: number): IAutoMovieVector3 => path.at(s),
-          heading: (s: number, point: IAutoMovieVector3): number =>
-            facing === undefined ? along$(s) : faced$(point),
+          heading:
+            facing === undefined
+              ? along$
+              : (_s: number, point: IAutoMovieVector3): number =>
+                  faced$(point),
         });
 
   // Each foot's rocker hand-overs, the knots its stance pitch is solved at.
   const rockers: Record<AutoMovieHumanSide, number[]> = {
-    left: walkStepFootRockers(own.left, typical, raised, inPlace, landing),
-    right: walkStepFootRockers(own.right, typical, raised, inPlace, landing),
+    left: walkStepFootRockers(left, typical, raised, inPlace, landing),
+    right: walkStepFootRockers(right, typical, raised, inPlace, landing),
   };
-  return { firstLeft, own, foot, root, amount, rockers };
+  return { firstLeft, own: { left, right }, foot, root, amount, rockers };
 }
 
 /*
@@ -323,4 +331,7 @@ export interface IWalkStepsPelvisPelvis {
   rockers: Record<AutoMovieHumanSide, number[]>;
 }
 
-interface IPlanGaitBob { mean: number; amplitude: number }
+interface IPlanGaitBob {
+  mean: number;
+  amplitude: number;
+}

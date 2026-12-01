@@ -352,18 +352,18 @@ export namespace receive {
       let rotation: IAutoMovieQuaternion;
       let digits: IAutoMovieMotionHumanPosture["joints"];
       let ratio: number = 0;
-      if (shared.outcome === "decline" || read <= shared.reachStart) {
+      if (shared.outcome === "decline" || read < shared.reachStart) {
         wrist = shared.receiverFrom.point;
         rotation = shared.receiverFrom.rotation;
         digits = shapes.entry;
-      } else if (read <= shared.gripClosed) {
+      } else if (read < shared.gripClosed) {
         wrist = out.wrist(read - shared.reachStart);
         rotation = out.turn(read - shared.reachStart);
         digits = shapeAt((read - shared.reachStart) / shared.reach);
         ratio = AutoMovieEngineMotionSampling.minimumJerkShare(
           (read - shared.reachStart) / shared.reach,
         );
-      } else if (read <= leave) {
+      } else if (read < leave) {
         wrist = arrive;
         rotation = shared.receiverAt.rotation;
         digits = closed;
@@ -396,7 +396,7 @@ export namespace receive {
           // less as it leaves: at the carrying place the arm is another
           // arm, and a full reference there is paid for by the hand's
           // rotation, which tips what it carries.
-          ...(takes && read > leave
+          ...(takes && leave <= read
             ? {
                 reference: {
                   ...shared.receiverReference,
@@ -405,9 +405,9 @@ export namespace receive {
                   weight: ratio,
                 },
               }
-            : takes && read >= shared.gripClosed
+            : takes && shared.gripClosed <= read
               ? { reference: shared.receiverReference }
-              : takes && read > shared.reachStart
+              : takes && shared.reachStart <= read
                 ? {
                     reference: {
                       ...shared.receiverReference,
@@ -415,12 +415,12 @@ export namespace receive {
                     },
                   }
                 : {}),
-          ...(takes && read >= shared.gripClosed && read <= leave
+          ...(takes && shared.gripClosed <= read && read < leave
             ? { planted: true }
             : {}),
         },
         rotation: (yaw: number): IAutoMovieQuaternion =>
-          takes && read > leave
+          takes && leave <= read
             ? AutoMovieEngineQuaternion.multiply(
                 AutoMovieEngineQuaternion.fromAxisAngle(
                   { x: 0, y: 1, z: 0 },

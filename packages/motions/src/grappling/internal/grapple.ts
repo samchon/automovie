@@ -137,24 +137,24 @@ export namespace grapple {
     function stancesAt(pitch?: number): ReturnType<typeof grappleStances.keys> {
       return grappleStances.keys(p, duration, context.body, partnerBody, pitch);
     }
-    let keys: ReturnType<typeof grappleStances.keys> = stancesAt();
-    let supportPlan: IAutoMovieMotionHumanActionPlan = planSupport({
+    const asked: ReturnType<typeof grappleStances.keys> = stancesAt();
+    const askedPlan: IAutoMovieMotionHumanActionPlan = planSupport({
       ...context,
-      params: { stances: keys },
+      params: { stances: asked },
     });
     // A sumo tachiai's contact gap is read at the trunk's pitch the support
     // fit takes there, not the charge pose's asked one: asked 35 degrees, the
     // fit took 28 on the small body and the chests stopped 37 mm apart. The
     // keys are laid again on that pitch.
-    if (grappleSumo.is(p.kind)) {
-      const fitted: number | undefined = supportPlan.posture(
-        duration * grappleSumo.window().take,
-      ).pitch;
-      if (fitted !== undefined) {
-        keys = stancesAt(fitted);
-        supportPlan = planSupport({ ...context, params: { stances: keys } });
-      }
-    }
+    const fitted: number | undefined = grappleSumo.is(p.kind)
+      ? askedPlan.posture(duration * grappleSumo.window().take).pitch
+      : undefined;
+    const keys: ReturnType<typeof grappleStances.keys> =
+      fitted === undefined ? asked : stancesAt(fitted);
+    const supportPlan: IAutoMovieMotionHumanActionPlan =
+      fitted === undefined
+        ? askedPlan
+        : planSupport({ ...context, params: { stances: keys } });
     const shoulder: boolean = p.kind === "seoiNage" && p.outcome !== "denied";
     const floor: IAutoMovieMotionHumanActionPlan =
       shoulder && p.role === "receiver"
@@ -162,14 +162,13 @@ export namespace grapple {
         : supportPlan;
     const ending: ReturnType<typeof grappleStances.keys>[number] =
       keys[keys.length - 1]!;
+    let lying: boolean = false;
+    let kneeling: boolean = false;
+    for (const contact of ending.contacts)
+      if (contact.part === "back") lying = true;
+      else if (contact.part.endsWith("Knee")) kneeling = true;
     const base: IAutoMovieMotionHumanBase = {
-      kind: ending.contacts.some((contact): boolean => contact.part === "back")
-        ? "lying"
-        : ending.contacts.some((contact): boolean =>
-              contact.part.endsWith("Knee"),
-            )
-          ? "kneeling"
-          : "standing",
+      kind: lying ? "lying" : kneeling ? "kneeling" : "standing",
     };
     const timing: IWindow = window(p);
     const control: boolean =

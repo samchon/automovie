@@ -51,8 +51,8 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
   }
 
   /**
-   * Prepare a support by its margin, `MARGIN` for a stance, which reads what the
-   * bearing feet can carry, each foot's bearing set: a seated foot's
+   * Prepare the support, which reads what the bearing feet can carry, each
+   * foot's bearing set: a seated foot's
    * outline; an unseated foot that still bears, its edge where it bears now,
    * the vertices of its bearing face at its present pose (Koolen et al.,
    * Section III-B: the hull of the points in contact); its ankle point only
@@ -65,12 +65,14 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
    * foot with a bearing share under one is drawn that share of the way out from
    * the fully bearing feet's hull; an absent share is one.
    */
-  export function prepareSupport(
-    margin: number,
-  ): <T>(feet: readonly ISupportFeetItem<T>[]) => ISupportResult<T> {
+  export function prepareSupport(): <T>(
+    feet: readonly ISupportFeetItem<T>[],
+  ) => ISupportResult<T> {
     const shrink: (
       polygon: readonly IAutoMovieVector3[],
-    ) => IAutoMovieVector3[] = prepareShrink(margin);
+    ) => IAutoMovieVector3[] = prepareShrink(
+      AutoMovieEnginePhysicalStanceBalance.MARGIN,
+    );
     return <T>(feet: readonly ISupportFeetItem<T>[]): ISupportResult<T> => {
     const drawn = feet.map(({ limb, outline, flat, ankle, edge }) => ({
       limb,
@@ -89,7 +91,10 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
     const contacts: IAutoMovieVector3[][] = feet.map((foot, i: number) =>
       foot.flat > 0
         ? drawn[i]!.points
-        : shorten(drawn[i]!.points, margin),
+        : shorten(
+            drawn[i]!.points,
+            AutoMovieEnginePhysicalStanceBalance.MARGIN,
+          ),
     );
     // A foot whose bearing share is ramping, leaving the stance or joining
     // it, has its contacts drawn from the fully bearing feet's hull toward

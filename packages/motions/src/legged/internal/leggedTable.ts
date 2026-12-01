@@ -136,18 +136,27 @@ export namespace leggedTable {
     name: Gait,
   ): (speed: number) => IAutoMovieGaitTable.IPair {
     const rows: readonly IAutoMovieGaitTable.IRow[] = gait(reading, name).rows;
+    // Each row's speed and duty factors: its stance over its stride time.
+    const points: { speed: number; fore: number; hind: number }[] = rows.map(
+      (
+        row: IAutoMovieGaitTable.IRow,
+      ): { speed: number; fore: number; hind: number } => ({
+        speed: row.speed,
+        fore: row.stance / row.stride,
+        hind: (row.hindStance ?? row.stance) / row.stride,
+      }),
+    );
     return (speed: number): IAutoMovieGaitTable.IPair => {
       const at: number = speed / reading.scale;
       // The first row pair whose upper row the speed does not pass; the last
       // pair when it passes them all.
       const k: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-        rows.length - 2,
-        (index: number): number => rows[index + 1]!.speed,
+        points.length - 2,
+        (index: number): number => points[index + 1]!.speed,
         at,
       );
-      const low: IAutoMovieGaitTable.IRow = rows[k]!;
-      const high: IAutoMovieGaitTable.IRow =
-        rows[Math.min(k + 1, rows.length - 1)]!;
+      const low = points[k]!;
+      const high = points[Math.min(k + 1, points.length - 1)]!;
       const ratio: number =
         high === low
           ? 0
@@ -155,12 +164,8 @@ export namespace leggedTable {
               1,
               Math.max(0, (at - low.speed) / (high.speed - low.speed)),
             );
-      const fore: number =
-        (1 - ratio) * (low.stance / low.stride) +
-        ratio * (high.stance / high.stride);
-      const hind: number =
-        (1 - ratio) * ((low.hindStance ?? low.stance) / low.stride) +
-        ratio * ((high.hindStance ?? high.stance) / high.stride);
+      const fore: number = (1 - ratio) * low.fore + ratio * high.fore;
+      const hind: number = (1 - ratio) * low.hind + ratio * high.hind;
       return { fore, hind };
     };
   }

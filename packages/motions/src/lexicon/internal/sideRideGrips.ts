@@ -18,7 +18,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * Parameter seated: The seated posture the hold begins from.
  * Returns: Each holding hand's side, for the grips that have an axis.
  */
-export function prepareSideRideGrips(
+export function sideRideGrips(
   grips: Partial<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanMountRider.IHoldGrip>
   >,

@@ -54,41 +54,39 @@ import { selectMotionKnots } from "./internal/selectMotionKnots";
 /** Public operations for Auto Movie Engine Motion Clip. */
 export namespace AutoMovieEngineMotionClip {
   /**
-   * Evaluate one gait row's clinical-axis angle in degrees at cycle time t in
+   * Prepare one gait row's clinical-axis angle in degrees by cycle time in
    * seconds. Stance sweeps +amplitude to -amplitude, swing returns, phase offsets
    * the wrapped cycle and neutral shifts both halves; optional easing shapes each
    * half.
    */
-  export function gaitLimbFlexion(
+  export function prepareGaitLimbFlexion(
     limb: IAutoMovieGaitLimb,
-    seconds: number,
     period: number,
-  ): number {
+  ): (t: number) => number {
     if (period <= 0) throw new Error("gait period must be positive");
     if (limb.duty <= 0) throw new Error("gait limb duty must be in (0, 1)");
     if (limb.duty >= 1) throw new Error("gait limb duty must be in (0, 1)");
 
-    const u: number = wrap01(seconds / period + limb.phase);
-    const a: number = limb.amplitude;
-    const swing: number =
-      u < limb.duty
-        ? a *
-          (1 -
-            2 *
-              gaitPhaseEase(
-                limb.stanceEasing,
-                limb.stanceBezier,
-                u / limb.duty,
-              ))
-        : -a +
-          2 *
-            a *
-            gaitPhaseEase(
-              limb.swingEasing,
-              limb.swingBezier,
-              (u - limb.duty) / (1 - limb.duty),
-            );
-    return (limb.neutral ?? 0) + swing;
+    const { duty, phase, amplitude }: IAutoMovieGaitLimb = limb;
+    const neutral: number = limb.neutral ?? 0;
+    const swinging: number = 1 - duty;
+    const stance: (u: number) => number = prepareGaitPhaseEase(
+      limb.stanceEasing,
+      limb.stanceBezier,
+    );
+    const swing: (u: number) => number = prepareGaitPhaseEase(
+      limb.swingEasing,
+      limb.swingBezier,
+    );
+    return (t: number): number => {
+      const u: number = wrap01(t / period + phase);
+      return (
+        neutral +
+        (u < duty
+          ? amplitude * (1 - 2 * stance(u / duty))
+          : -amplitude + 2 * amplitude * swing((u - duty) / swinging))
+      );
+    };
   }
 
   /**
@@ -120,19 +118,20 @@ export namespace AutoMovieEngineMotionClip {
         `motionToClip motion "${motion.id}" must have keyframes to bake`,
       );
 
-    const boneNames: AutoMovieHumanoidBone[] = skeleton.bones.map(
-      (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
-    );
-    const articulated: boolean[] = boneNames.map((): boolean => false);
+    const records: (IAutoMovieBone | undefined)[] = [];
+    for (const bone of skeleton.bones)
+      records[AutoMovieEngineBoneIndex[bone.bone]] = bone;
+    // The last record the keys give each bone, by the bone's index.
+    const articulated: (IAutoMovieJointPose | undefined)[] = [];
     let hasRoot: boolean = false;
     for (const frame of motion.keyframes) {
       for (const joint of frame.pose.joints) {
-        const at: number = boneNames.indexOf(joint.bone);
-        if (at < 0)
+        const index: number = AutoMovieEngineBoneIndex[joint.bone];
+        if (records[index] === undefined)
           throw new Error(
             `motionToClip motion "${motion.id}" articulates bone "${joint.bone}" that skeleton "${skeleton.id}" does not have`,
           );
-        articulated[at] = true;
+        articulated[index] = joint;
       }
       if (frame.pose.root !== null) hasRoot = true;
     }
@@ -148,7 +147,8 @@ export namespace AutoMovieEngineMotionClip {
     const grid: IReferenceGrid =
       tolerance === undefined
         ? {
-            times: AutoMovieEngineMotionSampling.sampleTimes(
+            times: AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+              0,
               motion.duration,
               sampleRate,
             ),
@@ -157,8 +157,16 @@ export namespace AutoMovieEngineMotionClip {
         : referenceGrid(motion, sampleRate);
     const times: number[] = grid.times;
     const samples: IAutoMoviePose[] = times.map(
-      (time: number): IAutoMoviePose =>
-        AutoMovieEngineMotionSampling.samplePose(motion, time),
+      AutoMovieEngineMotionSampling.prepareSamplePose(motion),
+    );
+    // Each sample's first record of a bone, by the bone's index.
+    const posed: (IAutoMovieJointPose | undefined)[][] = samples.map(
+      ({ joints }: IAutoMoviePose): (IAutoMovieJointPose | undefined)[] => {
+        const own: (IAutoMovieJointPose | undefined)[] = [];
+        for (let k: number = joints.length - 1; k >= 0; --k)
+          own[AutoMovieEngineBoneIndex[joints[k]!.bone]] = joints[k];
+        return own;
+      },
     );
 
     const tracks: IAutoMovieTrack[] = [];
@@ -172,21 +180,20 @@ export namespace AutoMovieEngineMotionClip {
     // An unarticulated bone keeps its node rest transform, which already equals
     // resolvePose's identity-articulation local rotation.
     for (const bone of skeleton.bones) {
-      if (!articulated[boneNames.indexOf(bone.bone)]) continue;
-      const values: number[] = [];
-      for (const { joints } of samples) {
-        const joint: IAutoMovieJointPose | undefined = joints.find(
-          (candidate: IAutoMovieJointPose): boolean =>
-            candidate.bone === bone.bone,
+      const index: number = AutoMovieEngineBoneIndex[bone.bone];
+      if (articulated[index] === undefined) continue;
+      const compose: (joint: IAutoMovieJointPose) => IAutoMovieQuaternion =
+        AutoMovieEngineKinematics.prepareJointToQuaternion(
+          jointAxes[bone.bone],
+          props.restFrames?.[bone.bone],
         );
+      const values: number[] = [];
+      for (const joints of posed) {
+        const joint: IAutoMovieJointPose | undefined = joints[index];
         const articulation: IAutoMovieQuaternion =
           joint === undefined
             ? AutoMovieEngineQuaternion.identity()
-            : AutoMovieEngineKinematics.jointToQuaternion(
-                joint,
-                jointAxes[bone.bone],
-                props.restFrames?.[bone.bone],
-              );
+            : compose(joint);
         const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
           bone.rest.rotation,
           articulation,
@@ -264,18 +271,15 @@ export namespace AutoMovieEngineMotionClip {
     const filmTimes: number[] = (
       sampleRate === null
         ? [start, end]
-        : AutoMovieEngineMotionSampling.windowSampleTimes(
+        : AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
             start,
             end,
             sampleRate,
           )
     ).slice();
+    // The end is a key already, and equal keys are written once below.
     for (const instant of plan.instants)
-      if (
-        instant.seconds >= start &&
-        instant.seconds <= end &&
-        !filmTimes.includes(instant.seconds)
-      )
+      if (start <= instant.seconds && instant.seconds < end)
         filmTimes.push(instant.seconds);
 
     const articulation: IPreparedLinks<Link> | undefined =
@@ -286,15 +290,16 @@ export namespace AutoMovieEngineMotionClip {
     const root: ITransformKeys = { node, positions: [], rotations: [] };
     let previous: number = -Infinity;
     filmTimes.sort((a, b) => a - b);
-    for (const [at, seconds] of filmTimes.entries()) {
-      if (seconds === filmTimes[at - 1]) continue;
-      const local: number = seconds - window.from;
+    for (let k: number = 0; k < filmTimes.length; ++k) {
+      const film: number = filmTimes[k]!;
+      if (film === filmTimes[k - 1]) continue;
+      const local: number = film - window.from;
       if (local <= previous)
         throw new RangeError(
           "The shot clock cannot represent distinct entity keys.",
         );
       previous = local;
-      const pose: IAutoMovieMotionPose<Link> = plan.pose(seconds);
+      const pose: IAutoMovieMotionPose<Link> = plan.pose(film);
       times.push(local);
       appendEntityFrame(root, pose.root);
       if (articulation !== undefined) {
@@ -308,7 +313,7 @@ export namespace AutoMovieEngineMotionClip {
             keys,
             keys.parent === null
               ? frame
-              : relativeTransform(frames[keys.parent], frame),
+              : prepareRelativeTransform(frames[keys.parent])(frame),
           );
         }
       }
@@ -424,15 +429,8 @@ export namespace AutoMovieEngineMotionClip {
     duration: number,
   ): IAutoMovieMotion {
     const rest: IAutoMoviePose = { skeleton, root: null, joints: [] };
-    function key(time: number, p: IAutoMoviePose): IAutoMovieKeyframe {
-      return {
-        time,
-        pose: p,
-        expression: null,
-        easing: "easeInOut",
-        bezier: null,
-      };
-    }
+    const key: (time: number, pose: IAutoMoviePose) => IAutoMovieKeyframe =
+      prepareKey("easeInOut");
     return {
       id,
       skeleton,
@@ -454,28 +452,15 @@ export namespace AutoMovieEngineMotionClip {
     duration: number,
   ): IAutoMovieMotion {
     const rest: IAutoMoviePose = { skeleton, root: null, joints: [] };
-    function key(
-      time: number,
-      p: IAutoMoviePose,
-      easing: IAutoMovieKeyframe["easing"],
-    ): IAutoMovieKeyframe {
-      return {
-        time,
-        pose: p,
-        expression: null,
-        easing,
-        bezier: null,
-      };
-    }
     return {
       id,
       skeleton,
       duration,
       loop: false,
       keyframes: [
-        key(0, rest, "easeIn"),
-        key(duration * 0.4, pose, "easeOut"),
-        key(duration, rest, "easeInOut"),
+        prepareKey("easeIn")(0, rest),
+        prepareKey("easeOut")(duration * 0.4, pose),
+        prepareKey("easeInOut")(duration, rest),
       ],
     };
   }
@@ -488,20 +473,16 @@ export namespace AutoMovieEngineMotionClip {
   export function createDynamicActorExtendClip(
     props: IAutoMovieCreateDynamicActorExtendClip.IProps,
   ): IAutoMovieMotion | null {
-    const extendedAt: number = props.duration * 0.5;
+    const extended: number = props.duration * 0.5;
+    const ease: (ratio: number) => number =
+      AutoMovieEngineMotionSampling.prepareEase("easeInOut");
     return AutoMovieEngineMotionClip.createDynamicActorPoseClip({
       ...props,
-      landmarks: [extendedAt],
-      poseAt: (time: number): IAutoMoviePose | null => {
-        const pose: IAutoMoviePose | null = props.poseAt(time);
+      landmarks: [extended],
+      poseAt: (t: number): IAutoMoviePose | null => {
+        const pose: IAutoMoviePose | null = props.poseAt(t);
         if (pose === null) return null;
-        const weight: number =
-          time >= extendedAt
-            ? 1
-            : AutoMovieEngineMotionSampling.ease(
-                "easeInOut",
-                time / extendedAt,
-              );
+        const weight: number = t >= extended ? 1 : ease(t / extended);
         return actorWeightedArmPose(props.skeleton, pose, weight);
       },
     });
@@ -515,21 +496,21 @@ export namespace AutoMovieEngineMotionClip {
   export function createDynamicActorJabClip(
     props: IAutoMovieCreateDynamicActorJabClip.IProps,
   ): IAutoMovieMotion | null {
-    const peakAt: number = props.duration * 0.4;
+    const peak: number = props.duration * 0.4;
+    const span: number = props.duration - peak;
+    const rise: (ratio: number) => number =
+      AutoMovieEngineMotionSampling.prepareEase("easeIn");
+    const retract: (ratio: number) => number =
+      AutoMovieEngineMotionSampling.prepareEase("easeOut");
     return AutoMovieEngineMotionClip.createDynamicActorPoseClip({
       ...props,
-      landmarks: [peakAt],
-      poseAt: (time: number): IAutoMoviePose | null => {
-        const pose: IAutoMoviePose | null = props.poseAt(time);
+      landmarks: [peak],
+      poseAt: (t: number): IAutoMoviePose | null => {
+        const pose: IAutoMoviePose | null = props.poseAt(t);
         if (pose === null) return null;
+        // Both pieces meet at 1 on the peak.
         const weight: number =
-          time <= peakAt
-            ? AutoMovieEngineMotionSampling.ease("easeIn", time / peakAt)
-            : 1 -
-              AutoMovieEngineMotionSampling.ease(
-                "easeOut",
-                (time - peakAt) / (props.duration - peakAt),
-              );
+          t < peak ? rise(t / peak) : 1 - retract((t - peak) / span);
         return actorWeightedArmPose(props.skeleton, pose, weight);
       },
     });
@@ -543,17 +524,13 @@ export namespace AutoMovieEngineMotionClip {
   export function createDynamicActorPoseClip(
     props: IAutoMovieCreateDynamicActorPoseClip.IProps,
   ): IAutoMovieMotion | null {
+    const key: (time: number, pose: IAutoMoviePose) => IAutoMovieKeyframe =
+      prepareKey("linear");
     const keyframes: IAutoMovieKeyframe[] = [];
     for (const time of boneTargetTimes(props.duration, props.landmarks)) {
       const pose: IAutoMoviePose | null = props.poseAt(time);
       if (pose === null) return null;
-      keyframes.push({
-        time,
-        pose,
-        expression: null,
-        easing: "linear",
-        bezier: null,
-      });
+      keyframes.push(key(time, pose));
     }
     return {
       id: props.id,
@@ -592,13 +569,7 @@ export namespace AutoMovieEngineMotionClip {
         a.start - b.start,
     );
     const keyframes: IAutoMovieKeyframe[] = [];
-    function push(k: IAutoMovieKeyframe): void {
-      const last: IAutoMovieKeyframe | undefined =
-        keyframes[keyframes.length - 1];
-      if (last !== undefined && k.time <= last.time) return; // keep strictly increasing
-      keyframes.push(k);
-    }
-
+    let latest: number = -Infinity;
     for (let i: number = 0; i < sorted.length; ++i) {
       const p: IAutoMoviePlacement = sorted[i]!;
       const shifted: IAutoMovieKeyframe[] = p.motion.keyframes.map(
@@ -607,14 +578,15 @@ export namespace AutoMovieEngineMotionClip {
           time: k.time + p.start,
         }),
       );
-      for (const k of shifted) push(k);
-
       const end: number = p.start + p.motion.duration;
       const next: IAutoMoviePlacement | undefined = sorted[i + 1];
-      if (next !== undefined && next.start > end) {
-        // hold this clip's final pose until the next clip begins
-        const tail: IAutoMovieKeyframe = shifted[shifted.length - 1]!;
-        push({ ...tail, time: next.start });
+      // hold this clip's final pose until the next clip begins
+      if (next !== undefined && next.start > end)
+        shifted.push({ ...shifted[shifted.length - 1]!, time: next.start });
+      for (const key of shifted) {
+        if (key.time <= latest) continue; // keep strictly increasing
+        keyframes.push(key);
+        latest = key.time;
       }
     }
 
@@ -652,86 +624,73 @@ export namespace AutoMovieEngineMotionClip {
 
   /**
    * Synthesize each uniquely named profile gait into a clip targeting the
-   * supplied skeleton id, keyed by the exact gait name; absent gaits yield an
-   * empty object. This assigns clinical controls and identity without
+   * supplied skeleton id, in the profile's own gait order; absent gaits yield an
+   * empty list. This assigns clinical controls and identity without
    * inspecting body geometry.
    */
   export function bindProfileGaits(
     profile: IAutoMovieProfile,
     skeleton: string,
     samples: number,
-  ): Record<string, IAutoMovieMotion> {
+  ): IAutoMovieMotion[] {
     const gaits: IAutoMovieGait[] = profile.gaits ?? [];
     assertUniqueProfileGaitNames(gaits);
-    const clips: Record<string, IAutoMovieMotion> = {};
-    for (const gait of gaits)
-      Object.defineProperty(clips, gait.name, {
-        value: AutoMovieEngineMotionClip.gaitMotion(
+    return gaits.map(
+      (gait: IAutoMovieGait): IAutoMovieMotion =>
+        prepareGaitMotion(skeleton, gait, samples)(
           `${profile.id}:${gait.name}`,
-          skeleton,
-          gait,
-          samples,
         ),
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
-    return clips;
+    );
   }
 
   /**
-   * Bake one declarative gait cycle into samples+1 evenly timed clinical poses,
-   * including a closing copy of cycle phase. Optional phase is seconds into the
-   * cycle; gaitCycle records the wrapped seed, and rig-specific ROM validation
-   * remains the consumer's responsibility.
+   * Prepare the bake of one declarative gait cycle into samples+1 evenly timed
+   * clinical poses, including a closing copy of cycle phase, by the clip's id
+   * and the seconds into the cycle it starts at. gaitCycle records the wrapped
+   * seed, and rig-specific ROM validation remains the consumer's responsibility.
    */
-  export function gaitMotion(
-    id: string,
+  export function prepareGaitMotion(
     skeleton: string,
     gait: IAutoMovieGait,
     samples: number,
-    phase: number = 0,
-  ): IAutoMovieMotion {
+  ): (id: string, phase?: number) => IAutoMovieMotion {
+    const { period, limbs }: IAutoMovieGait = gait;
     if (samples < 1) throw new Error("gait samples must be a positive integer");
-    if (gait.period <= 0) throw new Error("gait period must be positive");
-    assertUniqueGaitAxes(gait.limbs);
-    const phaseAt: number = AutoMovieEngineMath.positiveModulo(
-      phase,
-      gait.period,
+    if (period <= 0) throw new Error("gait period must be positive");
+    assertUniqueGaitAxes(limbs);
+    const root: (t: number) => IAutoMovieTransform | null =
+      prepareGaitRoot(gait);
+    const joints: (t: number) => IAutoMovieJointPose[] = prepareGaitJoints(
+      limbs,
+      period,
     );
-    const keyframes: IAutoMovieKeyframe[] = [];
-    for (let i: number = 0; i <= samples; ++i) {
-      const time: number = (i / samples) * gait.period;
-      const sampleTime: number = AutoMovieEngineMath.addPositiveModulo(
-        phaseAt,
-        time,
-        gait.period,
-      );
-      keyframes.push({
-        time,
-        pose: {
-          skeleton,
-          root: gaitRoot(gait, sampleTime),
-          joints: gaitJoints(gait.limbs, sampleTime, gait.period),
-        },
-        expression: null,
-        easing: "linear",
-        bezier: null,
-      });
-    }
-    return {
-      id,
-      skeleton,
-      duration: gait.period,
-      loop: true,
-      keyframes,
-      // The bake IS one cycle; a phase-seeded bake starts mid-stride, so its
-      // local t = 0 sits at `phase` within the cycle: phase(t) = (phase + t) %
-      // period, and the NEXT beat's end-state records the true stride position.
-      gaitCycle: {
-        period: gait.period,
-        phaseAt,
-      },
+    const key: (time: number, pose: IAutoMoviePose) => IAutoMovieKeyframe =
+      prepareKey("linear");
+    return (id: string, phase: number = 0): IAutoMovieMotion => {
+      const phaseAt: number = AutoMovieEngineMath.positiveModulo(phase, period);
+      const keyframes: IAutoMovieKeyframe[] = [];
+      for (let i: number = 0; i <= samples; ++i) {
+        const time: number = (i / samples) * period;
+        const cycle: number = AutoMovieEngineMath.addPositiveModulo(
+          phaseAt,
+          time,
+          period,
+        );
+        keyframes.push(
+          key(time, { skeleton, root: root(cycle), joints: joints(cycle) }),
+        );
+      }
+      return {
+        id,
+        skeleton,
+        duration: period,
+        loop: true,
+        keyframes,
+        // The bake IS one cycle; a phase-seeded bake starts mid-stride, so its
+        // local t = 0 sits at `phase` within the cycle: phase(t) = (phase + t) %
+        // period, and the NEXT beat's end-state records the true stride position.
+        gaitCycle: { period, phaseAt },
+      };
     };
   }
 
@@ -747,45 +706,26 @@ export namespace AutoMovieEngineMotionClip {
     kind: string,
     duration: number,
   ): IAutoMovieMotion | null {
+    const key: (time: number, pose: IAutoMoviePose) => IAutoMovieKeyframe =
+      prepareKey("easeInOut");
     if (kind === "jump") {
       const keyframes: IAutoMovieKeyframe[] = JUMP_STOPS.map(
-        ([fraction, rootY, legFlex]: [
-          number,
-          number,
-          number,
-        ]): IAutoMovieKeyframe => ({
-          time: fraction * duration,
-          pose: jumpPose(skeleton, rootY, legFlex),
-          expression: null,
-          easing: "easeInOut",
-          bezier: null,
-        }),
+        ({ ratio, rootY, legFlex }: IJumpStop): IAutoMovieKeyframe =>
+          key(ratio * duration, jumpPose(skeleton, rootY, legFlex)),
       );
       return { id, skeleton, duration, loop: false, keyframes };
     }
-    if (!GENERIC_GESTURE.includes(kind)) return null;
-    const shape: [number, IAutoMovieJointPose[]][] =
-      GESTURE_SHAPES[kind as AutoMovieGenericGesture];
+    const shape: readonly IGestureStop[] | null = gestureShape(kind);
+    if (shape === null) return null;
     const keyframes: IAutoMovieKeyframe[] = shape.map(
-      ([fraction, joints]: [
-        number,
-        IAutoMovieJointPose[],
-      ]): IAutoMovieKeyframe => {
-        const pose: IAutoMoviePose = {
+      ({ ratio, joints }: IGestureStop): IAutoMovieKeyframe =>
+        key(ratio * duration, {
           skeleton,
           root: null,
           joints: joints.map(
             (joint: IAutoMovieJointPose): IAutoMovieJointPose => ({ ...joint }),
           ),
-        };
-        return {
-          time: fraction * duration,
-          pose,
-          expression: null,
-          easing: "easeInOut",
-          bezier: null,
-        };
-      },
+        }),
     );
     return { id, skeleton, duration, loop: false, keyframes };
   }
@@ -803,21 +743,17 @@ export namespace AutoMovieEngineMotionClip {
   ): IAutoMovieMotion {
     if (duration <= 0) throw new Error("hold duration must be positive");
 
-    function frame(time: number): IAutoMovieKeyframe {
-      return {
-        time,
-        pose: { ...pose, skeleton },
-        expression: null,
-        easing: "linear",
-        bezier: null,
-      };
-    }
+    const key: (time: number, pose: IAutoMoviePose) => IAutoMovieKeyframe =
+      prepareKey("linear");
     return {
       id,
       skeleton,
       duration,
       loop: false,
-      keyframes: [frame(0), frame(duration)],
+      keyframes: [
+        key(0, { ...pose, skeleton }),
+        key(duration, { ...pose, skeleton }),
+      ],
     };
   }
 
@@ -857,28 +793,17 @@ export namespace AutoMovieEngineMotionClip {
       joints: neutral,
     };
     const flinch: IAutoMoviePose = AutoMovieEnginePhysics.impactRecoil(push, chain, skeleton);
-    function key(
-      time: number,
-      pose: IAutoMoviePose,
-      easing: IAutoMovieKeyframe["easing"],
-    ): IAutoMovieKeyframe {
-      return {
-        time,
-        pose,
-        expression: null,
-        easing,
-        bezier: null,
-      };
-    }
+    const key: (time: number, pose: IAutoMoviePose) => IAutoMovieKeyframe =
+      prepareKey("easeOut");
     return {
       id,
       skeleton: skeleton.id,
       duration,
       loop: false,
       keyframes: [
-        key(0, rest, "easeOut"),
-        key(peak, flinch, "easeOut"),
-        key(duration, rest, "easeInOut"),
+        key(0, rest),
+        key(peak, flinch),
+        prepareKey("easeInOut")(duration, rest),
       ],
     };
   }
@@ -952,17 +877,33 @@ function wrap01(x: number): number {
   return AutoMovieEngineMath.positiveModulo(x, 1);
 }
 
-function gaitPhaseEase(
+/*
+ * Prepare the keys of one easing: each key eases out of itself.
+ */
+function prepareKey(
+  easing: IAutoMovieKeyframe["easing"],
+): (time: number, pose: IAutoMoviePose) => IAutoMovieKeyframe {
+  return (time: number, pose: IAutoMoviePose): IAutoMovieKeyframe => ({
+    time,
+    pose,
+    expression: null,
+    easing,
+    bezier: null,
+  });
+}
+
+function prepareGaitPhaseEase(
   curve: IAutoMovieGaitLimb["stanceEasing"],
   bezier: IAutoMovieGaitLimb["stanceBezier"],
-  t: number,
-): number {
+): (u: number) => number {
   return curve === "cubicBezier" && bezier !== undefined && bezier !== null
-    ? AutoMovieEngineMotionSampling.cubicBezierEasing(
-        [bezier.x1, bezier.y1, bezier.x2, bezier.y2],
-        t,
-      )
-    : AutoMovieEngineMotionSampling.ease(curve ?? "linear", t);
+    ? AutoMovieEngineMotionSampling.prepareCubicBezierEasing([
+        bezier.x1,
+        bezier.y1,
+        bezier.x2,
+        bezier.y2,
+      ])
+    : AutoMovieEngineMotionSampling.prepareEase(curve ?? "linear");
 }
 
 const DEFAULT_SAMPLE_RATE: number = 24;
@@ -993,15 +934,24 @@ function referenceGrid(
 ): IReferenceGrid {
   const branchTimes: number[] = motion.keyframes
     .map((frame: IAutoMovieKeyframe): number => frame.time)
-    .filter((time: number): boolean => time > 0 && time < motion.duration);
+    .filter((time: number): boolean => time > 0 && time < motion.duration)
+    .sort((a: number, b: number): number => a - b);
   const times: number[] = ascending([
-    ...AutoMovieEngineMotionSampling.sampleTimes(motion.duration, sampleRate),
+    ...AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+      0,
+      motion.duration,
+      sampleRate,
+    ),
     ...branchTimes,
   ]);
+  // Both lists ascend, so one walk meets every branch time on the grid.
   const branches: number[] = [];
-  times.forEach((time: number, index: number): void => {
-    if (branchTimes.includes(time)) branches.push(index);
-  });
+  let branch: number = 0;
+  for (let index: number = 0; index < times.length; ++index) {
+    while (branch < branchTimes.length && branchTimes[branch]! < times[index]!)
+      ++branch;
+    if (branchTimes[branch] === times[index]) branches.push(index);
+  }
   return { times, branches };
 }
 
@@ -1022,20 +972,21 @@ function reduceTrack(
     track.channel,
   );
   const width: number = rotation ? 4 : 3;
-  function at(index: number): number[] {
-    return values.slice(width * index, width * index + width);
-  }
+  const rows: readonly number[][] = times.map(
+    (_: number, index: number): number[] =>
+      values.slice(width * index, width * index + width),
+  );
   const knots: number[] = selectMotionKnots(
     times.length,
     branches,
     (from: number, to: number): selectMotionKnots.ISegment => {
-      const left: number[] = at(from);
-      const right: number[] = at(to);
+      const left: number[] = rows[from]!;
+      const right: number[] = rows[to]!;
       const start: number = times[from]!;
       const span: number = times[to]! - start;
       return (sample: number): number => {
         const u: number = (times[sample]! - start) / span;
-        const source: number[] = at(sample);
+        const source: number[] = rows[sample]!;
         return rotation
           ? geodesicDegrees(slerpChannelValues(left, right, u), source) /
               tolerance.rotation
@@ -1047,7 +998,7 @@ function reduceTrack(
   return {
     ...track,
     times: knots.map((index: number): number => times[index]!),
-    values: knots.flatMap((index: number): number[] => at(index)),
+    values: knots.flatMap((index: number): number[] => rows[index]!),
   };
 }
 
@@ -1135,37 +1086,34 @@ function prepareEntityLinks<Link extends string>(
   entity: IAutoMovieEntity<Link>,
   bindings: readonly IAutoMovieMotionToClip.IEntityLinkBinding<Link>[],
 ): IPreparedLinks<Link> {
-
-  const root: Link | undefined = entity.rig.bones.find(
+  // Each binding's authored link and joint node resolve here, once.
+  const { bones }: IAutoMovieEntity<Link>["rig"] = entity.rig;
+  const root: Link | undefined = bones.find(
     (bone) => bone.parent === null,
   )?.bone;
-  for (const [index, { link, node }] of bindings.entries()) {
-    if (!entity.rig.bones.some((bone) => bone.bone === link))
+  const records = bindings.map(({ link, node }, index) => {
+    const record = bones.find((bone) => bone.bone === link);
+    if (record === undefined)
       throw new RangeError(`Unknown entity clip link ${link}.`);
-    if (
-      bindings
-        .slice(0, index)
-        .some((earlier) => earlier.link === link || earlier.node.id === node.id)
-    )
-      throw new RangeError(
-        `Duplicate entity clip link or joint node ${link} (${node.id}).`,
-      );
+    for (let k: number = 0; k < index; ++k)
+      if (bindings[k]!.link === link || bindings[k]!.node.id === node.id)
+        throw new RangeError(
+          `Duplicate entity clip link or joint node ${link} (${node.id}).`,
+        );
     const scale: IAutoMovieVector3 = node.transform.scale;
     if (scale.x !== 1 || scale.y !== 1 || scale.z !== 1)
       throw new RangeError(
         `Entity clip joint node ${node.id} needs unit scale.`,
       );
+    return record;
+  });
 
-  }
-
-  const tracks: ILinkKeys<Link>[] = bindings.map(({ link, node }) => {
+  const tracks: ILinkKeys<Link>[] = bindings.map(({ link, node }, index) => {
     const parent: Link | null | undefined =
       node.parent === null
         ? null
         : bindings.find((other) => other.node.id === node.parent)?.link;
-    const rigParent: Link | null | undefined = entity.rig.bones.find(
-      (bone) => bone.bone === link,
-    )?.parent;
+    const rigParent: Link | null = records[index]!.parent;
     if (
       parent === undefined ||
       (parent === null
@@ -1186,20 +1134,19 @@ function prepareEntityLinks<Link extends string>(
   return { rig: AutoMovieEngineEntity.prepare(entity), tracks };
 }
 
-function relativeTransform(
+function prepareRelativeTransform(
   parent: IAutoMovieRigidTransform,
-  frame: IAutoMovieRigidTransform,
-): IAutoMovieRigidTransform {
+): (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     parent.rotation,
   );
-  return {
+  return (frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
     position: AutoMovieEngineQuaternion.rotateVector(
       inverse,
       AutoMovieEngineVector3.subtract(frame.position, parent.position),
     ),
     rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
-  };
+  });
 }
 
 function appendEntityFrame(
@@ -1254,97 +1201,92 @@ function ascending(times: readonly number[]): number[] {
   return [...times]
     .sort((a: number, b: number): number => a - b)
     .filter(
-      (time: number, at: number, sorted: readonly number[]): boolean =>
-        at === 0 || time !== sorted[at - 1],
+      (time: number, index: number, sorted: readonly number[]): boolean =>
+        index === 0 || time !== sorted[index - 1],
     );
 }
 
 function assertUniqueProfileGaitNames(gaits: readonly IAutoMovieGait[]): void {
-  for (const [index, gait] of gaits.entries())
-    if (
-      gaits
-        .slice(0, index)
-        .some((earlier): boolean => earlier.name === gait.name)
-    )
-      throw new Error(`duplicate profile gait name ${gait.name}`);
-
+  for (let i: number = 0; i < gaits.length; ++i)
+    for (let k: number = 0; k < i; ++k)
+      if (gaits[k]!.name === gaits[i]!.name)
+        throw new Error(`duplicate profile gait name ${gaits[i]!.name}`);
 }
 
-function gaitRoot(
+function prepareGaitRoot(
   gait: IAutoMovieGait,
-  time: number,
-): IAutoMovieTransform | null {
-  if (gait.rootBob === undefined) return null;
-  const rootBob: NonNullable<IAutoMovieGait["rootBob"]> = gait.rootBob;
-
-  const cycle: number = wrap01(time / gait.period + rootBob.phase);
-  return AutoMovieEngineTransform.of(
-    {
-      x: 0,
-      y: rootBob.center + rootBob.amplitude * Math.sin(cycle * Math.PI * 2),
-      z: 0,
-    },
-    AutoMovieEngineQuaternion.identity(),
-  );
+): (t: number) => IAutoMovieTransform | null {
+  if (gait.rootBob === undefined) return (): null => null;
+  const { period }: IAutoMovieGait = gait;
+  const { phase, center, amplitude }: NonNullable<IAutoMovieGait["rootBob"]> =
+    gait.rootBob;
+  return (t: number): IAutoMovieTransform => {
+    const cycle: number = wrap01(t / period + phase);
+    return AutoMovieEngineTransform.of(
+      {
+        x: 0,
+        y: center + amplitude * Math.sin(cycle * Math.PI * 2),
+        z: 0,
+      },
+      AutoMovieEngineQuaternion.identity(),
+    );
+  };
 }
 
-function gaitJoints(
+/* One bone a gait drives: each axis by cycle time, null where none drives it. */
+interface IGaitJoint {
+  bone: AutoMovieHumanoidBone;
+  flexion: (t: number) => number | null;
+  abduction: (t: number) => number | null;
+  twist: (t: number) => number | null;
+}
+
+function prepareGaitJoints(
   limbs: readonly IAutoMovieGaitLimb[],
-  time: number,
   period: number,
-): IAutoMovieJointPose[] {
-  const joints: IAutoMovieJointPose[] = [];
+): (t: number) => IAutoMovieJointPose[] {
+  const placed: (IGaitJoint | undefined)[] = [];
+  const joints: IGaitJoint[] = [];
   for (const limb of limbs) {
-    let joint: IAutoMovieJointPose | undefined = joints.find(
-      (candidate: IAutoMovieJointPose): boolean => candidate.bone === limb.bone,
-    );
-    if (joint === undefined) {
-      joint = {
-        bone: limb.bone,
-        flexion: null,
-        abduction: null,
-        twist: null,
-      };
-      joints.push(joint);
-    }
-    joint[limb.axis ?? "flexion"] = AutoMovieEngineMotionClip.gaitLimbFlexion(
-      limb,
-      time,
-      period,
-    );
+    const index: number = AutoMovieEngineBoneIndex[limb.bone];
+    const joint: IGaitJoint = placed[index] ?? {
+      bone: limb.bone,
+      flexion: (): null => null,
+      abduction: (): null => null,
+      twist: (): null => null,
+    };
+    if (placed[index] === undefined) joints.push(joint);
+    placed[index] = joint;
+    const angle: (t: number) => number =
+      AutoMovieEngineMotionClip.prepareGaitLimbFlexion(limb, period);
+    if (limb.axis === "abduction") joint.abduction = angle;
+    else if (limb.axis === "twist") joint.twist = angle;
+    else joint.flexion = angle;
   }
-  return joints;
+  return (t: number): IAutoMovieJointPose[] =>
+    joints.map(
+      (joint: IGaitJoint): IAutoMovieJointPose => ({
+        bone: joint.bone,
+        flexion: joint.flexion(t),
+        abduction: joint.abduction(t),
+        twist: joint.twist(t),
+      }),
+    );
 }
 
 function assertUniqueGaitAxes(limbs: readonly IAutoMovieGaitLimb[]): void {
-  for (const [index, limb] of limbs.entries()) {
+  for (let i: number = 0; i < limbs.length; ++i) {
+    const limb: IAutoMovieGaitLimb = limbs[i]!;
     const axis: NonNullable<IAutoMovieGaitLimb["axis"]> =
       limb.axis ?? "flexion";
-    if (
-      limbs
-        .slice(0, index)
-        .some(
-          (earlier: IAutoMovieGaitLimb): boolean =>
-            earlier.bone === limb.bone && (earlier.axis ?? "flexion") === axis,
-        )
-    )
-      throw new Error(`duplicate gait row for ${limb.bone}.${axis}`);
-
+    for (let k: number = 0; k < i; ++k)
+      if (
+        limbs[k]!.bone === limb.bone &&
+        (limbs[k]!.axis ?? "flexion") === axis
+      )
+        throw new Error(`duplicate gait row for ${limb.bone}.${axis}`);
   }
 }
-
-const GENERIC_GESTURE: readonly string[] = [
-  "bow",
-  "nod",
-  "shake",
-  "crouch",
-  "kick",
-  "stagger",
-  "wave",
-  "celebrate",
-  "draw",
-  "throw",
-];
 
 // A joint stop across the three articulation axes (unset axes stay null). The
 // arm gestures are authored in **clinical** space (abduction 0 = arm down, 90 =

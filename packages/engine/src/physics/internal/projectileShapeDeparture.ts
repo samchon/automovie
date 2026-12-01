@@ -16,7 +16,7 @@ import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
- * Certify a separating prefix for one resolved sphere and finite convex shape.
+ * Prepare a certified separating prefix for one resolved sphere and finite convex shape.
  *
  * Let `u` be the initial centre minus a point carried by the collider, and `v`
  * the initial projectile velocity minus the caller's reference velocity. Every
@@ -35,104 +35,112 @@ import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
  * 2013, slides 20–23). Completeness after the positive witness is the ordinary
  * contact scan's guarantee.
  */
-export function projectileShapeDeparture(
+export function prepareProjectileShapeDeparture(
   id: string,
   shape: IAutoMoviePhysicalShape,
-  read: (seconds: number) => IAutoMovieRigidTransform,
+  read: (t: number) => IAutoMovieRigidTransform,
   motion: IAutoMovieProjectileFirstContactContinuousPose,
   projectile: IAutoMovieProjectile,
   options: IAutoMovieProjectileFirstContact.IOptions,
+): (
   contact: IAutoMovieResolveContactEvents.IInitialContact,
-): IAutoMovieResolveContactEvents.IDeparture | undefined {
+) => IAutoMovieResolveContactEvents.IDeparture | undefined {
   if (
     options.departing !== id ||
     options.radius <= 0 ||
     options.tail !== undefined ||
-    projectile.drag !== undefined ||
-    contact.gap === Infinity
+    projectile.drag !== undefined
   )
-    return undefined;
-
-  const bound: IAutoMovieProjectileFirstContact.IMotionBound | undefined =
-    motion.bound(contact.from, contact.to);
-  if (bound === undefined) return undefined;
-  if (
-    bound.to <= contact.from ||
-    bound.to > contact.to ||
-    bound.velocityError < 0 ||
-    bound.angularSpeed < 0
-  )
-    throw new RangeError(
-      "Projectile shape departure needs a motion bound within its search.",
-    );
-
-  const centre: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
-    projectile,
-    contact.from,
-  );
-  const nearest: IAutoMoviePhysicalShapeNearest.IResult = AutoMovieEnginePhysics.physicalShapeNearest(
-    read(contact.from),
-    shape,
-    centre.position,
-    centre.position,
-  );
-  if (nearest.distance <= 0) return undefined;
-
-  const rotation: number =
-    bound.angularSpeed === 0
-      ? 0
-      : upper(bound.angularSpeed * shapeReach(shape));
+    return (): undefined => undefined;
+  const reach: number = shapeReach(shape);
   const acceleration: number = oneNorm(projectile.gravity);
-  const uncertainty: number = upper(bound.velocityError + rotation);
-  const initial: IProjectileShapeDepartureInitial = relativeMotion(
-    projectile,
-    contact.from,
-    nearest.point,
-    bound.referenceVelocity,
-  );
-  const opening: number = lower(
-    lower(initial.projection / initial.offsetNorm) - uncertainty,
-  );
-  if (opening === Infinity || opening <= 0 || initial.speed === Infinity)
-    return undefined;
+  const relativeMotion: (
+    start: number,
+    anchor: IAutoMovieVector3,
+    reference: IAutoMovieVector3,
+  ) => IRelativeMotionResult = prepareRelativeMotion(projectile);
+  return (
+    contact: IAutoMovieResolveContactEvents.IInitialContact,
+  ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
+    if (contact.gap === Infinity) return undefined;
+    const bound: IAutoMovieProjectileFirstContact.IMotionBound | undefined =
+      motion.bound(contact.from, contact.to);
+    if (bound === undefined) return undefined;
+    if (
+      bound.to <= contact.from ||
+      bound.to > contact.to ||
+      bound.velocityError < 0 ||
+      bound.angularSpeed < 0
+    )
+      throw new RangeError(
+        "Projectile shape departure needs a motion bound within its search.",
+      );
 
-  // Allocate half the available speed to direction variation and one quarter
-  // to acceleration. The remaining quarter makes all these projections grow.
-  const cone: number = lower(lower(opening / initial.speed) / 2);
-  const accelerationBudget: number = lower(opening / 4);
-  const movement: number = upper(
-    upper(initial.speed + uncertainty) + accelerationBudget,
-  );
-  const room: number = lower(
-    lower(options.radius - initial.offsetNorm) +
-      lower(lower(lower(initial.offsetNorm * cone) * cone) / 2),
-  );
-  if (movement === Infinity || room <= 0 || cone <= 0) return undefined;
+    const centre: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
+      projectile,
+      contact.from,
+    );
+    const nearest: IAutoMoviePhysicalShapeNearest.IResult =
+      AutoMovieEnginePhysics.physicalShapeNearest(
+        read(contact.from),
+        shape,
+        centre.position,
+        centre.position,
+      );
+    if (nearest.distance <= 0) return undefined;
 
-  const duration: number =
-    Math.min(
-      room / movement,
-      acceleration > 0 ? accelerationBudget / acceleration : Infinity,
-    ) / 2;
-  const seconds: number = Math.min(bound.to, contact.from + duration);
-  const elapsed: number = upper(seconds - contact.from);
-  if (
-    seconds <= contact.from ||
-    upper(elapsed * movement) > room ||
-    upper(elapsed * acceleration) > accelerationBudget
-  )
-    return undefined;
+    const rotation: number =
+      bound.angularSpeed === 0 ? 0 : upper(bound.angularSpeed * reach);
+    const uncertainty: number = upper(bound.velocityError + rotation);
+    const initial: IRelativeMotionResult = relativeMotion(
+      contact.from,
+      nearest.point,
+      bound.referenceVelocity,
+    );
+    const opening: number = lower(
+      lower(initial.projection / initial.offsetNorm) - uncertainty,
+    );
+    if (opening === Infinity || opening <= 0 || initial.speed === Infinity)
+      return undefined;
 
-  const gap: number = contact.at(seconds);
-  return gap !== Infinity && gap > 0
-    ? { kind: "clearance", seconds }
-    : undefined;
+    // Allocate half the available speed to direction variation and one quarter
+    // to acceleration. The remaining quarter makes all these projections grow.
+    const cone: number = lower(lower(opening / initial.speed) / 2);
+    const accelerationBudget: number = lower(opening / 4);
+    const movement: number = upper(
+      upper(initial.speed + uncertainty) + accelerationBudget,
+    );
+    const room: number = lower(
+      lower(options.radius - initial.offsetNorm) +
+        lower(lower(lower(initial.offsetNorm * cone) * cone) / 2),
+    );
+    if (movement === Infinity || room <= 0 || cone <= 0) return undefined;
+
+    const duration: number =
+      Math.min(
+        room / movement,
+        acceleration > 0 ? accelerationBudget / acceleration : Infinity,
+      ) / 2;
+    const t: number = Math.min(bound.to, contact.from + duration);
+    const travelled: number = upper(t - contact.from);
+    if (
+      t <= contact.from ||
+      upper(travelled * movement) > room ||
+      upper(travelled * acceleration) > accelerationBudget
+    )
+      return undefined;
+
+    const gap: number = contact.at(t);
+    return gap !== Infinity && gap > 0
+      ? { kind: "clearance", seconds: t }
+      : undefined;
+  };
 }
 
 /*
  * Frame admission for bounded projectile colliders.
  */
-export namespace projectileShapeDeparture {
+export namespace prepareProjectileShapeDeparture {
   /*
    * Admit a sampled rigid frame before the actual shape query uses it. The
    * returned borrowed metre translation and normalized rotation describe the
@@ -158,49 +166,63 @@ export namespace projectileShapeDeparture {
 }
 
 /*
- * Enclose the launch-clock relative vectors and their cross projection.
+ * Prepare the enclosure of a launch's relative vectors and their cross
+ * projection, read at a second of the launch clock.
  */
-function relativeMotion(
+function prepareRelativeMotion(
   projectile: IAutoMovieProjectile,
-  from: number,
+): (
+  start: number,
   anchor: IAutoMovieVector3,
   reference: IAutoMovieVector3,
-): IRelativeMotionResult {
-  let speed2: number = 0;
-  let offset2: number = 0;
-  let projection: number = 0;
-  const timeSquared: number = from * from;
-  const halfLow: number = Math.max(0, lower(lower(timeSquared) / 2));
-  const halfHigh: number = upper(upper(timeSquared) / 2);
-  for (const axis of AXES) {
-    const gravity: number = projectile.gravity[axis];
-    const initial: number = projectile.velocity[axis];
-    const origin: number = projectile.origin[axis];
-    const gain: number = gravity * from;
-    const vLow: number = lower(lower(initial + lower(gain)) - reference[axis]);
-    const vHigh: number = upper(upper(initial + upper(gain)) - reference[axis]);
-    const drift: number = initial * from;
-    const near: number = Math.min(gravity * halfLow, gravity * halfHigh);
-    const far: number = Math.max(gravity * halfLow, gravity * halfHigh);
-    const uLow: number = lower(
-      lower(lower(origin + lower(drift)) + lower(near)) - anchor[axis],
-    );
-    const uHigh: number = upper(
-      upper(upper(origin + upper(drift)) + upper(far)) - anchor[axis],
-    );
-    const vAbs: number = Math.max(Math.abs(vLow), Math.abs(vHigh));
-    const uAbs: number = Math.max(Math.abs(uLow), Math.abs(uHigh));
-    speed2 = upper(speed2 + upper(vAbs * vAbs));
-    offset2 = upper(offset2 + upper(uAbs * uAbs));
-    projection = lower(
-      projection +
-        lower(Math.min(uLow * vLow, uLow * vHigh, uHigh * vLow, uHigh * vHigh)),
-    );
-  }
-  return {
-    speed: sqrtUpper(speed2),
-    offsetNorm: sqrtUpper(offset2),
-    projection,
+) => IRelativeMotionResult {
+  return (
+    start: number,
+    anchor: IAutoMovieVector3,
+    reference: IAutoMovieVector3,
+  ): IRelativeMotionResult => {
+    let speed2: number = 0;
+    let offset2: number = 0;
+    let projection: number = 0;
+    const timeSquared: number = start * start;
+    const halfLow: number = Math.max(0, lower(lower(timeSquared) / 2));
+    const halfHigh: number = upper(upper(timeSquared) / 2);
+    for (const axis of AXES) {
+      const gravity: number = projectile.gravity[axis];
+      const initial: number = projectile.velocity[axis];
+      const origin: number = projectile.origin[axis];
+      const gain: number = gravity * start;
+      const vLow: number = lower(
+        lower(initial + lower(gain)) - reference[axis],
+      );
+      const vHigh: number = upper(
+        upper(initial + upper(gain)) - reference[axis],
+      );
+      const drift: number = initial * start;
+      const near: number = Math.min(gravity * halfLow, gravity * halfHigh);
+      const far: number = Math.max(gravity * halfLow, gravity * halfHigh);
+      const uLow: number = lower(
+        lower(lower(origin + lower(drift)) + lower(near)) - anchor[axis],
+      );
+      const uHigh: number = upper(
+        upper(upper(origin + upper(drift)) + upper(far)) - anchor[axis],
+      );
+      const vAbs: number = Math.max(Math.abs(vLow), Math.abs(vHigh));
+      const uAbs: number = Math.max(Math.abs(uLow), Math.abs(uHigh));
+      speed2 = upper(speed2 + upper(vAbs * vAbs));
+      offset2 = upper(offset2 + upper(uAbs * uAbs));
+      projection = lower(
+        projection +
+          lower(
+            Math.min(uLow * vLow, uLow * vHigh, uHigh * vLow, uHigh * vHigh),
+          ),
+      );
+    }
+    return {
+      speed: sqrtUpper(speed2),
+      offsetNorm: sqrtUpper(offset2),
+      projection,
+    };
   };
 }
 
@@ -267,12 +289,6 @@ function lower(rounded: number): number {
  * Fixed coordinate order for the componentwise enclosures.
  */
 const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
-
-interface IProjectileShapeDepartureInitial {
-  speed: number;
-  offsetNorm: number;
-  projection: number;
-}
 
 interface IRelativeMotionResult {
   speed: number;

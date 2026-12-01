@@ -114,7 +114,7 @@ export function racketStance(
         const shift: number =
           t < ready && widening > 0
             ? approach.offset(t)
-            : t > relax && widening + spread > 0
+            : t >= relax && widening + spread > 0
               ? recovery.offset(t)
               : 0;
         const root: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
@@ -183,12 +183,12 @@ export function racketStance(
           _: IAutoMovieMotionHumanPosture,
           t: number,
         ): IAutoMovieMotionHumanFoot.IPlacement => {
-          if (t <= outward.start || t >= inward.end) return rest;
+          if (t < outward.start || t >= inward.end) return rest;
           if (t < outward.end)
             return humanLegArc(rest, open, outClearance, outEase(t));
-          if (t > inward.start)
+          if (t >= inward.start)
             return humanLegArc(landed, rest, inClearance, inEase(t));
-          if (!split || t <= flight.start) return open;
+          if (!split || t < flight.start) return open;
           if (t >= flight.end) return landed;
           const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
             open.ankle,

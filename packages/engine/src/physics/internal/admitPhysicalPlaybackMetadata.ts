@@ -25,8 +25,8 @@ export function admitPhysicalPlaybackMetadata(
   const bodies: string[] = header.segments
     .map(([body]: (typeof header.segments)[number]): string => body)
     .filter((body, index, list) => list.indexOf(body) === index);
-  function time(value: number): boolean {
-    return value >= 0 && value <= header.duration;
+  function time(t: number): boolean {
+    return t >= 0 && t <= header.duration;
   }
   function identity(side: IAutoMovieContactReceipt["a"]): boolean {
     return (
@@ -158,8 +158,8 @@ export function admitPhysicalPlaybackMetadata(
         Object.values(state.seating).some(
           (seat: NonNullable<typeof state.seating>[string]): boolean =>
             [seat.bearing, seat.flat, seat.entry].some(
-              (share: number | undefined): boolean =>
-                share !== undefined && (share < 0 || share > 1),
+              (ratio: number | undefined): boolean =>
+                ratio !== undefined && (ratio < 0 || ratio > 1),
             ),
         ))
     )

@@ -241,17 +241,14 @@ export function prepareHumanBodyFitFit(
         price: coefficient,
         touching: e.touching,
       };
-      const touching: boolean[] = [];
-      for (const c of e.touching) touching[c] = true;
-      const rowed: number[] = [];
-      at.heights.forEach((h: number, c: number): void => {
+      const near: boolean[] = at.heights.map((h: number, c: number): boolean => {
         const low: number = at.lows[at.of[c]!]!;
-        if (
-          !touching[c] &&
-          (h < 0 || (low <= NEAR && h <= low + HUMAN_FOOT_BEARING))
-        )
-          rowed.push(c);
+        return h < 0 || (low <= NEAR && h <= low + HUMAN_FOOT_BEARING);
       });
+      for (const c of e.touching) near[c] = false;
+      const rowed: number[] = near.flatMap(
+        (floored: boolean, c: number): number[] => (floored ? [c] : []),
+      );
       const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] = [
         ...stepRows(step),
         ...humanBodyFitFloorRows(step, rowed),

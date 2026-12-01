@@ -33,16 +33,27 @@ import type { IAutoMoviePhysicalShape } from "@automovie/interface";
  * is N m, never a pose offset; equal opposite torques act on the joint bodies.
  */
 export namespace AutoMovieEnginePhysicalTracking {
-  /** Calculate a torque without retaining a controller state or changing inputs. */
-  export function torque(
+  /**
+   * Prepare a joint's axes, which read a torque without retaining a controller
+   * state or changing inputs.
+   */
+  export function prepareTorque(
+    axes: readonly IAutoMoviePhysicalJointAxis[],
+    dt: number,
+  ): (
     current: IAutoMovieQuaternion,
     target: IAutoMovieQuaternion,
     velocity: IAutoMovieVector3,
-    axes: readonly IAutoMoviePhysicalJointAxis[],
     inertia: IAutoMovieVector3,
-    dt: number,
     strength: number,
-  ): IAutoMoviePhysicalTracking.IResult {
+  ) => IAutoMoviePhysicalTracking.IResult {
+    return (
+      current: IAutoMovieQuaternion,
+      target: IAutoMovieQuaternion,
+      velocity: IAutoMovieVector3,
+      inertia: IAutoMovieVector3,
+      strength: number,
+    ): IAutoMoviePhysicalTracking.IResult => {
     if (dt <= 0 || strength < 0 || strength > 1)
       throw new Error("Invalid physical tracking timestep or strength");
     const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -78,20 +89,30 @@ export namespace AutoMovieEnginePhysicalTracking {
       result.torque[axis.axis] = Math.max(-limit, Math.min(limit, raw));
     }
     return result;
+    };
   }
   /**
-   * Root positional PD; gravity compensation is explicit in the caller's
-   * acceleration.
+   * Prepare root positional PD by its step; gravity compensation is explicit in
+   * the caller's acceleration.
    */
-  export function force(
+  export function prepareForce(
+    dt: number,
+  ): (
     error: IAutoMovieVector3,
     velocity: IAutoMovieVector3,
     mass: number,
     stiffness: number,
     damping: number,
     maximumForce: number,
-    dt: number,
-  ): IAutoMovieVector3 {
+  ) => IAutoMovieVector3 {
+    return (
+      error: IAutoMovieVector3,
+      velocity: IAutoMovieVector3,
+      mass: number,
+      stiffness: number,
+      damping: number,
+      maximumForce: number,
+    ): IAutoMovieVector3 => {
     /*
      * Root positional PD with the next-step damping term solved implicitly, capped
      * at the maximum force. Gravity compensation stays explicit in the caller's
@@ -109,22 +130,23 @@ export namespace AutoMovieEnginePhysicalTracking {
     return length > maximumForce
       ? AutoMovieEngineVector3.scale(value, maximumForce / length)
       : value;
+    };
   }
 
   /**
-   * Dense authored-relative joint errors at any cached film second, without
-   * retaining film-sized diagnostics. Error is the shortest relative-rotation
+   * Prepare a run's dense authored-relative joint errors at any cached film
+   * second, without retaining film-sized diagnostics. Error is the shortest relative-rotation
    * distance in radians. Recovery retargets can intentionally depart from the
    * original authored hint. Saturation entries remain the most recent completed
    * step's pre-solve demand forecasts, never a claim to a native motor impulse
    * that the pinned SDK does not expose.
    */
-  export function sample(
+  export function prepareSample(
     input: IAutoMoviePhysicalSimulationInput.IInput,
     cache: IAutoMoviePhysicsCache,
     diagnostics: readonly IAutoMoviePhysicalSimulationInput.IDiagnostic[],
-    seconds: number,
-  ): IAutoMoviePhysicalSimulationInput.IDiagnostic[] {
+  ): (t: number) => IAutoMoviePhysicalSimulationInput.IDiagnostic[] {
+    return (t: number): IAutoMoviePhysicalSimulationInput.IDiagnostic[] => {
     /*
      * Dense authored-relative joint errors at any cached film second, without
      * retaining film-sized diagnostics. Error is the shortest relative-rotation
@@ -133,8 +155,8 @@ export namespace AutoMovieEnginePhysicalTracking {
      * step's pre-solve demand forecasts, never a claim to a native motor impulse
      * that the pinned SDK does not expose.
      */
-    const frame: IAutoMoviePhysicalFrame = cache.at(seconds);
-    const sample: number = seconds * input.rate;
+    const frame: IAutoMoviePhysicalFrame = cache.at(t);
+    const sample: number = t * input.rate;
     const before: number = Math.floor(sample);
     const after: number = Math.ceil(sample);
     const completed: number = before / input.rate;
@@ -181,7 +203,7 @@ export namespace AutoMovieEnginePhysicalTracking {
             )
             .at(-1)?.saturated ?? [];
         result.push({
-          seconds,
+          seconds: t,
           body: body.id,
           joint: joint.id,
           error,
@@ -190,6 +212,7 @@ export namespace AutoMovieEnginePhysicalTracking {
       }
     }
     return result;
+    };
   }
 
   /**
@@ -218,44 +241,52 @@ export namespace AutoMovieEnginePhysicalTracking {
   }
 
   /**
-   * Resolve declared contact-triggered withdrawal from causal solver samples.
-   * Keep joint overrides for protective effort, and retain the transition in
-   * checkpoint-owned state. Geometric, future and zero-impulse observations
-   * cannot trigger release.
+   * Prepare a body's declared contact-triggered withdrawal, resolved from causal
+   * solver samples. Keep joint overrides for protective effort, and return the
+   * transition for the checkpoint-owned state. Geometric, future and
+   * zero-impulse observations cannot trigger release.
    */
-  export function sampleTarget(
+  export function prepareSampleTarget(
     body: IAutoMoviePhysicalSimulationInput.IBody,
+  ): (
     target: IAutoMoviePhysicalSimulationInput.ITarget,
     contacts: readonly IAutoMovieContactReceipt[],
-    seconds: number,
-    released: string[],
-  ): IAutoMoviePhysicalSimulationInput.ITarget {
-    /*
-     * Resolve declared contact-triggered withdrawal from causal solver samples.
-     * Keep joint overrides for protective effort, and retain the transition in
-     * checkpoint-owned state. Geometric, future and zero-impulse observations
-     * cannot trigger release.
-     */
+    t: number,
+    released: boolean,
+  ) => ISampledTarget {
     const declared: IAutoMoviePhysicalSimulationInput.IBody["releaseOnContact"] =
       body.releaseOnContact;
-    if (declared === undefined || body.mode.kind === "kinematic") return target;
+    if (declared === undefined || body.mode.kind === "kinematic")
+      return (
+        target: IAutoMoviePhysicalSimulationInput.ITarget,
+        _: readonly IAutoMovieContactReceipt[],
+        __: number,
+        released: boolean,
+      ): ISampledTarget => ({ target, released });
     // A hoisted function declaration does not see the narrowing above.
     const policy: NonNullable<
       IAutoMoviePhysicalSimulationInput.IBody["releaseOnContact"]
     > = declared;
-    if (!released.includes(body.id) && seconds >= policy.earliest) {
-      function matches(
-        own: IAutoMovieContactReceipt["a"],
-        other: IAutoMovieContactReceipt["a"],
-      ): boolean {
-        return (
-          own.body === body.id &&
-          policy.shapes.includes(own.shape) &&
-          other.body === policy.otherBody &&
-          policy.otherShapes.includes(other.shape)
-        );
-      }
-      if (
+    function matches(
+      own: IAutoMovieContactReceipt["a"],
+      other: IAutoMovieContactReceipt["a"],
+    ): boolean {
+      return (
+        own.body === body.id &&
+        policy.shapes.includes(own.shape) &&
+        other.body === policy.otherBody &&
+        policy.otherShapes.includes(other.shape)
+      );
+    }
+    return (
+      target: IAutoMoviePhysicalSimulationInput.ITarget,
+      contacts: readonly IAutoMovieContactReceipt[],
+      t: number,
+      before: boolean,
+    ): ISampledTarget => {
+      const released: boolean =
+        before ||
+        (t >= policy.earliest &&
         contacts.some(
           (receipt: IAutoMovieContactReceipt): boolean =>
             receipt.source === "solver" &&
@@ -267,7 +298,7 @@ export namespace AutoMovieEnginePhysicalTracking {
                       IAutoMovieContactReceipt["samples"]
                     >[number],
                   ): boolean =>
-                    sample.seconds <= seconds &&
+                    sample.seconds <= t &&
                     sample.seconds >= policy.earliest &&
                     sample.seconds <= policy.latest &&
                     sample.impulse > 0 &&
@@ -276,36 +307,48 @@ export namespace AutoMovieEnginePhysicalTracking {
                     ] ?? sample.impulse) > 0 &&
                     sample.separation <= 0,
                 )
-              : receipt.seconds <= seconds &&
+              : receipt.seconds <= t &&
                 receipt.seconds >= policy.earliest &&
                 receipt.seconds <= policy.latest &&
                 (receipt.impulse ?? 0) > 0 &&
                 receipt.separation <= 0),
-        )
-      )
-        released.push(body.id);
-    }
-    return released.includes(body.id)
-      ? {
-          ...target,
-          dynamicSegments: undefined,
-          strength: 0,
-          jointStrength: target.releasedJointStrength ?? target.jointStrength,
-        }
-      : target;
+        ));
+      return {
+        target: released
+          ? {
+              ...target,
+              dynamicSegments: undefined,
+              strength: 0,
+              jointStrength:
+                target.releasedJointStrength ?? target.jointStrength,
+            }
+          : target,
+        released,
+      };
+    };
+  }
+
+  /** A body's target at one tick and whether a contact has released it. */
+  export interface ISampledTarget {
+    /** The target the tick applies. */
+    target: IAutoMoviePhysicalSimulationInput.ITarget;
+
+    /** Whether a contact has released the body at or before the tick. */
+    released: boolean;
   }
 
   /**
-   * Withdraw all default actuator effort once: clear the body's forces and
+   * Prepare a body's withdrawal of all default actuator effort, applied once:
+   * clear the body's forces and
    * torques and set every joint's motors to zero strength, keeping passive
    * damping and the joint constraints. The caller verifies that no explicit
    * protective joint remains active.
    */
-  export function release(
+  export function prepareRelease(
     world: AutoMovieEngineXpbdWorld,
     body: IAutoMoviePhysicalSimulationInput.IBody,
     bound: IAutoMovieEnginePhysicalBinding,
-  ): void {
+  ): () => void {
     /*
      * Withdraw all default actuator effort once: clear the body's forces and
      * torques and set every joint's motors to zero strength, keeping passive
@@ -313,7 +356,12 @@ export namespace AutoMovieEnginePhysicalTracking {
      * protective joint remains active.
      */
     const at: number = bound.ids.indexOf(body.id);
-    for (const rigid of bound.segments[at]!) {
+    const segments: IAutoMovieEnginePhysicalBinding["segments"][number] =
+      bound.segments[at]!;
+    const joints: IAutoMovieEnginePhysicalBinding["joints"][number] =
+      bound.joints[at]!;
+    return (): void => {
+    for (const rigid of segments) {
       rigid.resetForces();
       rigid.resetTorques();
     }
@@ -321,7 +369,7 @@ export namespace AutoMovieEnginePhysicalTracking {
     for (const [index, joint] of body.profile.joints.entries())
       AutoMovieEnginePhysics.configurePhysicalJointMotor({
         world,
-        native: bound.joints[at]![index]!,
+        native: joints[index]!,
         joint,
         current: { x: 0, y: 0, z: 0, w: 1 },
         target: { x: 0, y: 0, z: 0, w: 1 },
@@ -330,6 +378,7 @@ export namespace AutoMovieEnginePhysicalTracking {
         strength: 0,
       });
     bound.released[at] = true;
+    };
   }
 
   /**

@@ -3,15 +3,14 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSupportCarry,
   IAutoMovieMotionHumanSurface,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -71,11 +70,15 @@ export function prepareSkateboardPhrase(
     board.at(end * ratio);
   const initial: IAutoMovieRigidTransform = frame(0);
   const start: IAutoMovieMotionHumanPosture = entry.posture;
-  function entryFoot(side: AutoMovieHumanSide): IAutoMovieVector3 {
+  function entryFoot(
+    side: AutoMovieHumanSide,
+    named: IAutoMovieMotionHumanContactWindow["part"],
+    foot: IAutoMovieMotionHumanEntryState.IFoot,
+  ): IAutoMovieVector3 {
     if (
       !entry.supports.some(
         ({ part, support }: (typeof entry.supports)[number]): boolean =>
-          part === side + "Foot" &&
+          part === named &&
           support.kind === "prop" &&
           support.subject === params.on,
       )
@@ -84,7 +87,6 @@ export function prepareSkateboardPhrase(
         params.on,
         "each foot must start on the skateboard",
       );
-    const foot: (typeof entry.feet)[AutoMovieHumanSide] = entry.feet[side];
     const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       foot.ankle,
       AutoMovieEngineQuaternion.rotateVector(
@@ -106,8 +108,16 @@ export function prepareSkateboardPhrase(
       );
     return local;
   }
-  const enteredFront: IAutoMovieVector3 = entryFoot(lead);
-  const enteredRear: IAutoMovieVector3 = entryFoot(other);
+  const enteredFront: IAutoMovieVector3 = entryFoot(
+    lead,
+    leadFoot,
+    lead === "left" ? entry.feet.left : entry.feet.right,
+  );
+  const enteredRear: IAutoMovieVector3 = entryFoot(
+    other,
+    pushFoot,
+    other === "left" ? entry.feet.left : entry.feet.right,
+  );
   const front: IAutoMovieVector3 = { ...enteredFront, y: board.centre.y };
   const behind: IAutoMovieVector3 = { ...enteredRear, y: board.centre.y };
   board.plant(front, leadFoot);
@@ -279,7 +289,7 @@ export function prepareSkateboardPhrase(
     HumanSurfaceBoardContact.prepareEase(phases.absorb, 1);
   const toeClearance: number =
     PrepareSkateboardPhraseData.TOE_CLEARANCE * footLength;
-  const carry: (ratio: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
+  const carry: ReturnType<typeof HumanSupportCarry.prepareOf> =
     HumanSupportCarry.prepareOf(frame, 0);
   const ankleLeft: ReturnType<typeof HumanSurfaceBoardContact.prepareAnkle> =
     HumanSurfaceBoardContact.prepareAnkle(body, "left");
@@ -293,7 +303,7 @@ export function prepareSkateboardPhrase(
       return HumanSurfaceBoardContact.world(placed, point);
     }
     const moving: IAutoMovieMotionHumanPosture = HumanSupportCarry.posture(
-      carry(ratio),
+      carry(ratio, placed),
       start,
     );
 
@@ -304,11 +314,8 @@ export function prepareSkateboardPhrase(
       tail,
       tailing(ratio),
     );
-    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: at(front),
-      right: at(front),
-    };
-    feet[lead] = at({
+    const leadsLeft: boolean = lead === "left";
+    const leadPoint: IAutoMovieVector3 = at({
       ...front,
       y:
         enteredFront.y +
@@ -320,35 +327,36 @@ export function prepareSkateboardPhrase(
     const recovery: number = recovering(ratio);
     const inStreet: number = departure - recovery;
     const shiftBack: number = shifting(ratio);
-    feet[other] = AutoMovieEngineVector3.lerp(
-      at(AutoMovieEngineVector3.lerp(tailFoot, rear, shiftBack)),
-      pushPoint,
-      inStreet,
-    );
-    if (ratio < phases.push)
-      feet[other] = AutoMovieEngineVector3.lerp(
-        at(AutoMovieEngineVector3.lerp(enteredRear, behind, settled)),
-        pushPoint,
-        departure,
-      );
-    feet[other] = {
-      ...feet[other],
+    const swung: IAutoMovieVector3 =
+      ratio < phases.push
+        ? AutoMovieEngineVector3.lerp(
+            at(AutoMovieEngineVector3.lerp(enteredRear, behind, settled)),
+            pushPoint,
+            departure,
+          )
+        : AutoMovieEngineVector3.lerp(
+            at(AutoMovieEngineVector3.lerp(tailFoot, rear, shiftBack)),
+            pushPoint,
+            inStreet,
+          );
+    const pushed: IAutoMovieVector3 = {
+      ...swung,
       y:
-        feet[other].y +
+        swung.y +
         toeClearance *
           (Math.sin(Math.PI * departure) +
             Math.sin(Math.PI * recovery) +
             PrepareSkateboardPhraseData.TAKEOFF_TOE_LIFT * takeoff),
     };
-    const footRotations: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
-      left: boardLeft(placed),
-      right: boardRight(placed),
-    };
-    footRotations[other] = AutoMovieEngineQuaternion.slerp(
-      footRotations[other],
-      pushRotation,
-      inStreet,
-    );
+    const leadRotation: IAutoMovieQuaternion = (
+      leadsLeft ? boardLeft : boardRight
+    )(placed);
+    const pushedRotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.slerp(
+        (leadsLeft ? boardRight : boardLeft)(placed),
+        pushRotation,
+        inStreet,
+      );
 
     // Compression prepares the pop and absorbs the landing. Let the
     // authored board carry the travel and keep the weight shift in the knees.
@@ -356,7 +364,7 @@ export function prepareSkateboardPhrase(
     const absorption: number = landing(ratio) - absorbing(ratio);
     const balance: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
       moving.root,
-      AutoMovieEngineVector3.lerp(feet[lead], pushPoint, 0.5),
+      AutoMovieEngineVector3.lerp(leadPoint, pushPoint, 0.5),
       inStreet,
     );
     const root: IAutoMovieVector3 = {
@@ -369,13 +377,18 @@ export function prepareSkateboardPhrase(
             PrepareSkateboardPhraseData.PUSH_DROP * inStreet) +
         toeClearance * takeoff,
     };
-    const goals: Record<
-      AutoMovieHumanSide,
-      Omit<IAutoMovieHumanLimbGoal, "bend">
-    > = {
-      left: ankleLeft(feet.left, footRotations.left, false),
-      right: ankleRight(feet.right, footRotations.right, false),
-    };
+    const leadGoal: Omit<IAutoMovieHumanLimbGoal, "bend"> = (
+      leadsLeft ? ankleLeft : ankleRight
+    )(leadPoint, leadRotation, false);
+    const pushGoal: Omit<IAutoMovieHumanLimbGoal, "bend"> = (
+      leadsLeft ? ankleRight : ankleLeft
+    )(pushed, pushedRotation, false);
+    const leftGoal: Omit<IAutoMovieHumanLimbGoal, "bend"> = leadsLeft
+      ? leadGoal
+      : pushGoal;
+    const rightGoal: Omit<IAutoMovieHumanLimbGoal, "bend"> = leadsLeft
+      ? pushGoal
+      : leadGoal;
     // Fit the stance before solving its knees. At the ground plant the
     // full drop follows the body's measured two-leg reach. Ease it through
     // the unplanted approach and return so the pelvis can follow both feet.
@@ -384,8 +397,8 @@ export function prepareSkateboardPhrase(
         ...moving,
         root,
         limbs: {
-          leftLeg: { ...goals.left, bend: root, planted: true },
-          rightLeg: { ...goals.right, bend: root, planted: true },
+          leftLeg: { ...leftGoal, bend: root, planted: true },
+          rightLeg: { ...rightGoal, bend: root, planted: true },
         },
       });
       root.y += inStreet * (lowered.root.y - root.y);
@@ -395,21 +408,26 @@ export function prepareSkateboardPhrase(
       root,
       moving.yaw,
       {
-        left: goals.left.point,
-        right: goals.right.point,
+        left: leftGoal.point,
+        right: rightGoal.point,
       },
     );
-    for (const side of ["left", "right"] as const) {
-      const leg: AutoMovieHumanLimb = side === "left" ? "leftLeg" : "rightLeg";
-      limbs[leg] = {
-        ...limbs[leg]!,
-        ...goals[side],
-        planted: contacts.some(
-          ({ part, from, to }: IAutoMovieMotionHumanContactWindow): boolean =>
-            part === side + "Foot" && ratio >= from && ratio <= to,
-        ),
-      };
-    }
+    // A foot is planted inside any of its contact windows.
+    const planted = (part: "leftFoot" | "rightFoot"): boolean =>
+      contacts.some(
+        (window: IAutoMovieMotionHumanContactWindow): boolean =>
+          window.part === part && ratio >= window.from && ratio <= window.to,
+      );
+    limbs.leftLeg = {
+      ...limbs.leftLeg!,
+      ...leftGoal,
+      planted: planted("leftFoot"),
+    };
+    limbs.rightLeg = {
+      ...limbs.rightLeg!,
+      ...rightGoal,
+      planted: planted("rightFoot"),
+    };
     return { ...moving, root, limbs: { ...moving.limbs, ...limbs } };
   }
   return {

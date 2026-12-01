@@ -7,12 +7,12 @@ export interface IPrepareHumanSampledTrajectoryProps {
   /*
    * The interval's first second.
    */
-  from: number;
+  start: number;
 
   /*
    * Its last second.
    */
-  to: number;
+  end: number;
 
   /*
    * The seconds a contact changes at while the value runs on, each a knot the
@@ -29,10 +29,10 @@ export interface IPrepareHumanSampledTrajectoryProps {
   /*
    * The exact value at a second, one number per component; each call is a
    * knot.
-   * Parameter seconds: The second.
+   * Parameter t: The second.
    * Returns: The value.
    */
-  sample(seconds: number): readonly number[];
+  sample(t: number): readonly number[];
 
   /*
    * The acceptance tolerance, the call site's own requirement.

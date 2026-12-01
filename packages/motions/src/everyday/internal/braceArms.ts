@@ -149,9 +149,10 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
     gestureHands.planned(
       body,
       { start: 0, ready: SET, relax: duration, end: duration },
-      ["left", "right"],
-      entryArms,
-      entryArms,
+      [
+        { side: "left", begin: entryArms.left, rest: entryArms.left },
+        { side: "right", begin: entryArms.right, rest: entryArms.right },
+      ],
       (
         at: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],

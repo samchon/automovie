@@ -31,21 +31,22 @@ import { humanBendStrainHalf } from "./humanBendStrainHalf";
  * Parameter chain: The prepared chain.
  * Parameter body: The body, for the hand's range.
  * Parameter side: The arm.
- * Parameter rotation: The hand's world rotation, when its turn counts as strain.
  * Parameter neutral: The hanging arm's shoulder angles; null leaves the shoulder's
  * strain at 0.
  * Parameter lowerAxes: The lower arm's axes.
- * Returns: The strain of the shoulder's clinical angles and the lower arm's
- * world rotation, read only with a hand rotation.
+ * Returns: At the hand's world rotation, when its turn counts as strain, the
+ * strain of the shoulder's clinical angles and the lower arm's world rotation,
+ * read only with a hand rotation.
  */
-export function motionHumanBendStrain(
+export function prepareHumanBendStrain(
   chain: IHumanBendChain,
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  rotation: IAutoMovieQuaternion | undefined,
   neutral: IHumanBendSearchAngles | null,
   lowerAxes: IAutoMovieJointAxes,
 ): (
+  rotation: IAutoMovieQuaternion | undefined,
+) => (
   u: IHumanBendSearchAngles,
   lowerWorld: () => IAutoMovieQuaternion,
 ) => number {
@@ -61,38 +62,64 @@ export function motionHumanBendStrain(
   const hand: IAutoMovieJointConstraint | null = wristOf.range;
   const wrist: number | null = humanBendStrainHalf(hand?.flexion ?? null);
   const handAxes: IAutoMovieJointAxes | undefined = wristOf.axes;
+  const bone: "leftHand" | "rightHand" =
+    side === "left" ? "leftHand" : "rightHand";
+  const bending:
+    | ((q: IAutoMovieQuaternion) => IHumanBendSearchAngles)
+    | undefined =
+    handAxes === undefined
+      ? undefined
+      : AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+          handAxes,
+          side === "left"
+            ? AutoMovieEngineHumanoidRestFrame.leftHand
+            : AutoMovieEngineHumanoidRestFrame.rightHand,
+          { bone, constraint: hand },
+        );
+  const splits: (q: IAutoMovieQuaternion) => IAutoMovieSwingTwistResult =
+    AutoMovieEngineMath.prepareDecomposeSwingTwist(lowerAxes.twist);
+  const about: (q: IAutoMovieQuaternion) => number = prepareAbout(
+    lowerAxes.twist,
+  );
+  const pastTwist: (value: number) => number = preparePast(
+    prepared.lowerDomain.constraint?.twist,
+  );
+  const pastFlexion: (value: number) => number = preparePast(hand?.flexion);
+  const pastAbduction: (value: number) => number = preparePast(
+    hand?.abduction,
+  );
+  const shoulder: (u: IHumanBendSearchAngles) => number =
+    neutral === null
+      ? (): number => 0
+      : (u: IHumanBendSearchAngles): number =>
+          humanBendStrainShare(u.flexion - neutral.flexion, halves[0]) +
+          humanBendStrainShare(u.abduction - neutral.abduction, halves[1]) +
+          humanBendStrainShare(u.twist - neutral.twist, halves[2]);
   return (
+    rotation: IAutoMovieQuaternion | undefined,
+  ): ((
     u: IHumanBendSearchAngles,
     lowerWorld: () => IAutoMovieQuaternion,
-  ): number => {
-    let strain: number =
-      neutral === null
-        ? 0
-        : humanBendStrainShare(
-            u.flexion - neutral.flexion,
-            halves[0],
-          ) +
-          humanBendStrainShare(
-            u.abduction - neutral.abduction,
-            halves[1],
-          ) +
-          humanBendStrainShare(
-            u.twist - neutral.twist,
-            halves[2],
-          );
-    if (rotation !== undefined) {
+  ) => number) => {
+    if (rotation === undefined) return shoulder;
+    return (
+      u: IHumanBendSearchAngles,
+      lowerWorld: () => IAutoMovieQuaternion,
+    ): number => {
       // The canonical rig rests unrotated, so the hand's rotation in the
       // forearm's frame is the turn the forearm and the wrist share.
-      const needed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(lowerWorld()), rotation),
+      const split: IAutoMovieSwingTwistResult = splits(
+        AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.inverse(lowerWorld()),
+            rotation,
+          ),
+        ),
       );
-      const split: IAutoMovieSwingTwistResult = AutoMovieEngineMath.decomposeSwingTwist(
-        needed,
-        lowerAxes.twist,
-      );
-      strain +=
-        humanBendStrainShare(degrees(split.twist), forearm) +
-        humanBendStrainShare(degrees(split.swing), wrist);
+      const strain: number =
+        shoulder(u) +
+        (humanBendStrainShare(degrees(split.twist), forearm) +
+          humanBendStrainShare(degrees(split.swing), wrist));
       // A turn the forearm and the wrist cannot make leaves the hand off its
       // rotation, so such a place ranks behind every place that makes it.
       // Each turn is read signed, since a wrist's range is not symmetric
@@ -100,27 +127,16 @@ export function motionHumanBendStrain(
       // the clinical angles of its joint (the engine's decomposition on the
       // hand's own chart), whose signs name the same motion on either hand,
       // where a sign read about a rig axis is the other hand's opposite.
-      const bent: IHumanBendSearchAngles | null =
-        handAxes === undefined
-          ? null
-          : AutoMovieEngineKinematics.decomposeJointRotation(
-              AutoMovieEngineQuaternion.normalize(split.swing),
-              handAxes,
-              AutoMovieEngineHumanoidRestFrame[`${side}Hand`],
-              { bone: `${side}Hand`, constraint: hand },
-            );
+      const bent: IHumanBendSearchAngles | undefined = bending?.(
+        AutoMovieEngineQuaternion.normalize(split.swing),
+      );
       const unmade: number =
-        past(
-          about(split.twist, lowerAxes.twist),
-          prepared.lowerDomain.constraint?.twist,
-        ) +
-        (bent === null
+        pastTwist(about(split.twist)) +
+        (bent === undefined
           ? 0
-          : past(bent.flexion, hand?.flexion) +
-            past(bent.abduction, hand?.abduction));
-      if (unmade > 0) strain = HUMAN_BEND_STRAIN_UNMADE + unmade;
-    }
-    return strain;
+          : pastFlexion(bent.flexion) + pastAbduction(bent.abduction));
+      return unmade > 0 ? HUMAN_BEND_STRAIN_UNMADE + unmade : strain;
+    };
   };
 }
 
@@ -137,34 +153,35 @@ function degrees(q: IAutoMovieQuaternion): number {
 /*
  * Original signed turn about the rig axis, preserving the near-zero branch.
  */
-function about(
-  q: IAutoMovieQuaternion,
+function prepareAbout(
   axis: IAutoMovieVector3 | undefined,
-): number {
-  const n: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(q);
-  const sign: number = n.w < 0 ? -1 : 1;
-  const sine: number = Math.hypot(n.x, n.y, n.z);
-  return axis === undefined || sine < 1e-9
-    ? 0
-    : ((AutoMovieEngineVector3.dot({ x: n.x, y: n.y, z: n.z }, axis) * sign) / sine) *
-        ((2 * Math.atan2(sine, Math.abs(n.w)) * 180) / Math.PI);
+): (q: IAutoMovieQuaternion) => number {
+  if (axis === undefined) return (): number => 0;
+  return (q: IAutoMovieQuaternion): number => {
+    const n: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(q);
+    const sign: number = n.w < 0 ? -1 : 1;
+    const sine: number = Math.hypot(n.x, n.y, n.z);
+    return sine < 1e-9
+      ? 0
+      : ((AutoMovieEngineVector3.dot({ x: n.x, y: n.y, z: n.z }, axis) *
+          sign) /
+          sine) *
+          ((2 * Math.atan2(sine, Math.abs(n.w)) * 180) / Math.PI);
+  };
 }
 
 /*
  * Original degree excess beyond the clinical range's reserved interior.
  */
-function past(value: number, range: IPastRange | null | undefined): number {
-  return range === null || range === undefined
-    ? 0
-    : Math.max(
-        0,
-        range.min +
-          HUMAN_BEND_STRAIN_RESERVE * (range.max - range.min) -
-          value,
-        value -
-          range.max +
-          HUMAN_BEND_STRAIN_RESERVE * (range.max - range.min),
-      );
+function preparePast(
+  range: IPastRange | null | undefined,
+): (value: number) => number {
+  if (range === null || range === undefined) return (): number => 0;
+  const { max }: IPastRange = range;
+  const reserve: number = HUMAN_BEND_STRAIN_RESERVE * (max - range.min);
+  const low: number = range.min + reserve;
+  return (value: number): number =>
+    Math.max(0, low - value, value - max + reserve);
 }
 
 type IPastRange = { min: number; max: number };

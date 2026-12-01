@@ -18,16 +18,16 @@ export interface IPrepareHumanKnotTrajectoryTrajectory {
   /*
    * The position at a second, the first knot's before the start and the
    * last's after the end.
-   * Parameter seconds: The instant.
+   * Parameter t: The instant, seconds.
    * Returns: Each coordinate's position.
    */
-  position(seconds: number): number[];
+  position(t: number): number[];
 
   /*
    * The position, velocity, acceleration and jerk at a second, at rest before
    * the start, after the end and in a hold.
-   * Parameter seconds: The instant.
+   * Parameter t: The instant, seconds.
    * Returns: The state there.
    */
-  state(seconds: number): IHumanQuinticSegmentState;
+  state(t: number): IHumanQuinticSegmentState;
 }

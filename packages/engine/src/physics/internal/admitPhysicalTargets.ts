@@ -15,6 +15,27 @@ export function admitPhysicalTargets(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   body: IAutoMoviePhysicalSimulationInput.IBody,
 ): void {
+  const bones: readonly string[] = body.profile.segments.map(
+    (segment: IAutoMoviePhysicalSegment): string => segment.bone,
+  );
+  const joints: readonly string[] = body.profile.joints.map(
+    (joint: IAutoMoviePhysicalJoint): string => joint.id,
+  );
+  const supports: readonly string[] = (
+    body.supportTracking?.pattern.limbs ?? []
+  ).map((limb): string => limb.bone);
+  const recoveries: readonly string[] = (
+    body.balance?.pattern.limbs ?? []
+  ).map((limb): string => limb.bone);
+  function strengths(
+    values: Record<string, number>,
+    names: readonly string[],
+  ): boolean {
+    return Object.entries(values).every(
+      ([name, value]: [string, number]): boolean =>
+        names.includes(name) && value >= 0 && value <= 1,
+    );
+  }
   for (const [step, target] of body.targets.entries()) {
     if (
       target.strength < 0 ||
@@ -30,11 +51,7 @@ export function admitPhysicalTargets(
             target.dynamicSegments!.indexOf(bone) !== index,
         ) ||
         target.dynamicSegments.some(
-          (bone: string): boolean =>
-            !body.profile.segments.some(
-              (segment: IAutoMoviePhysicalSegment): boolean =>
-                segment.bone === bone,
-            ),
+          (bone: string): boolean => !bones.includes(bone),
         ) ||
         body.profile.joints.some(
           (joint: IAutoMoviePhysicalJoint): boolean =>
@@ -49,18 +66,6 @@ export function admitPhysicalTargets(
       target.bindings,
       target.pointBounds,
     );
-    const joints: string[] = body.profile.joints.map(
-      (joint: IAutoMoviePhysicalJoint): string => joint.id,
-    );
-    function strengths(
-      values: Record<string, number>,
-      names: readonly string[],
-    ): boolean {
-      return Object.entries(values).every(
-        ([name, value]: [string, number]): boolean =>
-          names.includes(name) && value >= 0 && value <= 1,
-      );
-    }
     if (
       target.jointStrength !== undefined &&
       !strengths(target.jointStrength, joints)
@@ -76,16 +81,7 @@ export function admitPhysicalTargets(
       );
     if (
       target.supportStrength !== undefined &&
-      !strengths(
-        target.supportStrength,
-        (body.supportTracking?.pattern.limbs ?? []).map(
-          (
-            limb: NonNullable<
-              IAutoMoviePhysicalSimulationInput.IBody["supportTracking"]
-            >["pattern"]["limbs"][number],
-          ): string => limb.bone,
-        ),
-      )
+      !strengths(target.supportStrength, supports)
     )
       throw new Error(
         `${body.id}: invalid planted support strength at ${step}`,
@@ -97,14 +93,7 @@ export function admitPhysicalTargets(
           target.unavailableSupports!.indexOf(bone) !== index,
       ) ||
         target.unavailableSupports.some(
-          (bone: string): boolean =>
-            !body.balance?.pattern.limbs.some(
-              (
-                limb: NonNullable<
-                  IAutoMoviePhysicalSimulationInput.IBody["balance"]
-                >["pattern"]["limbs"][number],
-              ): boolean => limb.bone === bone,
-            ),
+          (bone: string): boolean => !recoveries.includes(bone),
         ))
     )
       throw new Error(

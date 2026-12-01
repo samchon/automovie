@@ -186,18 +186,16 @@ export function prepareMountOffFloor(
         };
       };
     });
+  const firstAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      times.length,
+      (i: number): number => times[i]!,
+    );
   return (t: number): prepareMountOffFloor.IPlaced => {
     // The last knot that has begun, kept within the knots that have a next.
     const low: number = Math.max(
       0,
-      Math.min(
-        times.length - 2,
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          times.length,
-          (i: number): number => times[i]!,
-          t,
-        ) - 1,
-      ),
+      Math.min(times.length - 2, firstAfter(t) - 1),
     );
     const high: number = Math.min(times.length - 1, low + 1);
     const u: number =

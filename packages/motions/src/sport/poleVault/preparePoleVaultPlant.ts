@@ -6,7 +6,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
@@ -19,6 +18,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
+import { prepareGymnasticsFrame } from "../internal/prepareGymnasticsFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
@@ -54,11 +54,15 @@ export function preparePoleVaultPlant(
     ).pose;
     return { posture, pose, bones: readGrip(pose) };
   }
+  const hand: number =
+    props.side === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand;
   function endOf(bones: ITrial["bones"]): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       HumanHand.frame(props.body, bones, props.side, "grip").point,
       AutoMovieEngineQuaternion.rotateVector(
-        bones[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!.worldRotation,
+        bones[hand]!.worldRotation,
         props.end,
       ),
     );
@@ -77,15 +81,13 @@ export function preparePoleVaultPlant(
     height = height - miss / slope;
     shown = trial(height);
   }
-  const requested: AutoMovieHumanoidBone[] = [];
-  for (const segment of props.model.segments)
-    if (!requested.includes(segment.bone)) requested.push(segment.bone);
   const bones: IAutoMovieResolvedBones = poseBones(
     props.body,
     shown.pose,
-    requested,
+    prepareGymnasticsFrame.requested([], props.model),
   );
   return {
+    height,
     posture: shown.posture,
     tip: endOf(shown.bones),
     grip: HumanHand.frame(props.body, shown.bones, props.side, "grip").point,
@@ -105,6 +107,7 @@ type IPreparePoleVaultPlantLast = { y: number; miss: number };
  * The record of `IPreparePoleVaultPlantResult`'s site.
  */
 type IPreparePoleVaultPlantResult = {
+  height: number;
   posture: IAutoMovieMotionHumanPosture;
   tip: IAutoMovieVector3;
   grip: IAutoMovieVector3;

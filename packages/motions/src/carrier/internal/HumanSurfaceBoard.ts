@@ -129,16 +129,12 @@ export function HumanSurfaceBoard(
     },
   );
 
-  const ankles: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: entry.feet.left.ankle,
-    right: entry.feet.right.ankle,
-  };
   const placed: IAutoMovieMotionHumanPosture = entry.posture;
   const knee: IAutoMovieMotionHumanPosture["limbs"] = standingLegs(
     body,
     placed.root,
     placed.yaw,
-    ankles,
+    { left: entry.feet.left.ankle, right: entry.feet.right.ankle },
   );
   const posture: IAutoMovieMotionHumanPosture = {
     ...placed,

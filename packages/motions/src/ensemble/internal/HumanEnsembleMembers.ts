@@ -116,7 +116,7 @@ export namespace HumanEnsembleMembers {
         preset?.proficiency ?? { mean: HumanSkill.LEVELS.trained, spread: 0 };
 
     // Each member's own draws, keyed by its index.
-    const members: IAutoMovieMotionHumanEnsemble.IMember[] = [];
+    const drawn: IAutoMovieMotionHumanEnsemble.IMember[] = [];
     for (let index: number = 0; index < input.count; ++index) {
       const subject: string = `${input.id}.${index}`;
       const attributes: Partial<
@@ -156,7 +156,7 @@ export namespace HumanEnsembleMembers {
         formation === undefined ? null : HumanFormation.local(formation, index);
       const place: IAutoMovieMotionHumanEnsemble.IPlace =
         placement.type === "formation"
-          ? placeOf(placement.prepared.slot(index, 0, read))
+          ? placeOf(placement.prepared.slot(index)(0, read))
           : placement.type === "rule"
             ? placement.read(index)
             : (placement.values[index] ??
@@ -166,7 +166,7 @@ export namespace HumanEnsembleMembers {
                 `${placement.values.length} places for ${input.count} members`,
                 "give a place for every member",
               ));
-      members.push({
+      drawn.push({
         index,
         subject,
         role: null,
@@ -185,9 +185,11 @@ export namespace HumanEnsembleMembers {
     }
 
     // Roles in the order given, each from the members its pick names that no earlier role took.
+    const roled: (string | null)[] = drawn.map((): string | null => null);
     for (const [role, spec] of Object.entries(input.roles ?? {})) {
-      const free: IAutoMovieMotionHumanEnsemble.IMember[] = members.filter(
-        (m: IAutoMovieMotionHumanEnsemble.IMember): boolean => m.role === null,
+      const free: IAutoMovieMotionHumanEnsemble.IMember[] = drawn.filter(
+        (m: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
+          roled[m.index] === null,
       );
       const pick: IAutoMovieMotionHumanEnsembleRolePick | undefined =
         normalizePick(spec.pick);
@@ -199,10 +201,10 @@ export namespace HumanEnsembleMembers {
                 k: number,
                 all: readonly number[],
               ): IAutoMovieMotionHumanEnsemble.IMember =>
-                members[i] !== undefined &&
-                members[i]!.role === null &&
+                drawn[i] !== undefined &&
+                roled[i] === null &&
                 all.indexOf(i) === k
-                  ? members[i]!
+                  ? drawn[i]!
                   : refuse(
                       `roles.${role}.pick`,
                       i,
@@ -237,18 +239,28 @@ export namespace HumanEnsembleMembers {
           "ask no more members than the pick offers",
           { kind: "range", minimum: 0, maximum: candidates.length, unit: "" },
         );
-      for (const m of candidates.slice(0, spec.count)) m.role = role;
+      for (const m of candidates.slice(0, spec.count)) roled[m.index] = role;
     }
 
-    // Each member's detail, read once its role is known.
-    if (input.detail !== undefined)
-      for (const m of members)
-        m.detail = input.detail({
-          index: m.index,
-          role: m.role,
-          block: m.slot?.block ?? null,
-          rank: m.slot?.rank ?? null,
-        });
+    // Each member with its role, and its detail read once the role is known.
+    const members: IAutoMovieMotionHumanEnsemble.IMember[] = drawn.map(
+      (m: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieMotionHumanEnsemble.IMember => {
+        const role: string | null = roled[m.index]!;
+        return {
+          ...m,
+          role,
+          detail:
+            input.detail === undefined
+              ? m.detail
+              : input.detail({
+                  index: m.index,
+                  role,
+                  block: m.slot?.block ?? null,
+                  rank: m.slot?.rank ?? null,
+                }),
+        };
+      },
+    );
     return { input, members };
   }
 }

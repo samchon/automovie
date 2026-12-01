@@ -1,5 +1,7 @@
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
+import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import type {
+  IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalRecoveryState,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -15,7 +17,8 @@ import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 /**
  * A planted limb as the capture-point planner reads it, for a body of any
  * number of limbs: its sole frame, its contact outline in that frame and its
- * side among the others.
+ * side among the others. A body's balance senses that body alone, so the profile
+ * and the limbs a sole is prepared with are those of every sense it reads.
  */
 export namespace AutoMovieEnginePhysicalSupportSole {
   /** A planted limb: its endpoint bone, side, sole frame and outline. */

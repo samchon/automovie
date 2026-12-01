@@ -48,7 +48,7 @@ export namespace WorkoutStanding {
         (
           body: IAutoMovieMotionHumanBody,
         ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-          WorkoutStance.rest(body, 1.2),
+          WorkoutStance.prepareRest(body)(1.2),
           WorkoutKind.step(
             ExerciseKey.from(
               body,
@@ -219,7 +219,7 @@ export namespace WorkoutStanding {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.4),
+        WorkoutStance.prepareRest(body)(0.4),
         WorkoutKind.step(
           ExerciseKey.from(body, {}, {}, {}, { hip: 60, knee: 5 }),
           0.4,
@@ -252,7 +252,7 @@ export namespace WorkoutStanding {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.2),
+        WorkoutStance.prepareRest(body)(0.2),
         WorkoutKind.step(
           ExerciseKey.from(body, {}, { elbow: 80 }, {}, { knee: 120 }),
           0.2,
@@ -275,7 +275,7 @@ export namespace WorkoutStanding {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.25),
+        WorkoutStance.prepareRest(body)(0.25),
         WorkoutKind.step(
           ExerciseKey.from(body, {}, { elbow: 80 }, {}, { hip: 90, knee: 90 }),
           0.25,

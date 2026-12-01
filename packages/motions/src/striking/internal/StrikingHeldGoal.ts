@@ -42,7 +42,7 @@ export namespace StrikingHeldGoal {
       grip,
       offset(tool, back),
     );
-    const planted: object =
+    const planted: Pick<IAutoMovieHumanLimbGoal, "limits" | "planted"> =
       tool.prop === undefined
         ? {}
         : {

@@ -341,9 +341,15 @@ export namespace stickBall {
     const lever: number = AutoMovieEngineVector3.length(outward);
     const levered: boolean =
       AutoMovieEngineVector3.length(hinge) > 1e-6 * lever && lever > 0;
-    const axis: IAutoMovieVector3 | undefined = levered
-      ? AutoMovieEngineVector3.normalize(hinge)
+    const turnAbout:
+      | ((angle: number) => IAutoMovieQuaternion)
+      | undefined = levered
+      ? AutoMovieEngineQuaternion.prepareAxisAngle(
+          AutoMovieEngineVector3.normalize(hinge),
+        )
       : undefined;
+    const approachTurn: (ratio: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(initial.rotation, impact.rotation);
     const arm0: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       impact.position,
       pivot,
@@ -355,15 +361,11 @@ export namespace stickBall {
       posture: IAutoMovieMotionHumanPosture,
       t: number,
     ): IAutoMovieRigidTransform {
-      if (t <= taken) return initial;
-      if (t <= time)
+      if (t < taken) return initial;
+      if (t < time)
         return {
           position: approachPath(approach.linear(t)),
-          rotation: AutoMovieEngineQuaternion.slerp(
-            initial.rotation,
-            impact.rotation,
-            approach.progress(t),
-          ),
+          rotation: approachTurn(approach.progress(t)),
         };
       const carried: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.subtract(posture.root, cue.root),
@@ -373,7 +375,7 @@ export namespace stickBall {
         followPath(follow.linear(t)),
         impact.position,
       );
-      if (axis === undefined)
+      if (turnAbout === undefined)
         return {
           position: AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.add(impact.position, moved),
@@ -383,8 +385,7 @@ export namespace stickBall {
         };
       // The working point's advance along the travel is an arc of the lever.
       const turn: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          axis,
+        turnAbout(
           (AutoMovieEngineVector3.dot(moved, along) / lever) * (180 / Math.PI),
         );
       return {

@@ -1,4 +1,7 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { poleVaultSwing } from "./poleVaultSwing";
@@ -43,10 +46,10 @@ export function poleVaultBend(
     ...hinges.map((h: IAutoMovieAffordance): number => h.frame.translation.y),
   ];
   const middles: readonly number[] = ends.map(
-    (at: number, j: number): number =>
+    (lower: number, j: number): number =>
       j + 1 < ends.length
-        ? (at + ends[j + 1]!) / 2
-        : at + (at - ends[j - 1]!) / 2,
+        ? (lower + ends[j + 1]!) / 2
+        : lower + (lower - ends[j - 1]!) / 2,
   );
   const parameters: readonly number[] = swing.samples.map(
     (sample: poleVaultSwing.ISample): number =>
@@ -57,44 +60,54 @@ export function poleVaultBend(
         ),
       ),
   );
-  function parameter(seconds: number): number {
-    if (seconds >= swing.duration) return parameters.at(-1)!;
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      swing.samples.length,
+      (index: number): number => swing.samples[index]!.time,
+    );
+  function parameter(t: number): number {
+    if (t >= swing.duration) return parameters.at(-1)!;
     const k: number = Math.min(
       parameters.length - 2,
-      Math.floor(Math.max(0, seconds) / poleVaultSwing.STEP),
+      Math.max(0, after(Math.max(0, t)) - 1),
     );
     if (k < 0) return parameters[0]!;
-    const from: number = swing.samples[k]!.seconds;
-    const to: number = swing.samples[k + 1]!.seconds;
-    const progress: number = Math.max(0, (seconds - from) / (to - from));
-    return parameters[k]! + (parameters[k + 1]! - parameters[k]!) * progress;
+    const from: number = swing.samples[k]!.time;
+    const to: number = swing.samples[k + 1]!.time;
+    const u: number = Math.max(0, (t - from) / (to - from));
+    return parameters[k]! + (parameters[k + 1]! - parameters[k]!) * u;
+  }
+  // Each link's fraction of the pole's length at its middle, and the runs of
+  // the links the chain keeps: those that run past their lower end.
+  const fractions: readonly number[] = middles.map(
+    (middle: number): number => Math.min(1, middle / length),
+  );
+  const runs: number[] = [];
+  for (let j: number = 0; j < ends.length; j++) {
+    const run: number =
+      Math.min(length, j + 1 < ends.length ? ends[j + 1]! : length) - ends[j]!;
+    if (run <= 0) break;
+    runs.push(run);
   }
   // A link's direction from the elastica's chord, toward the bow.
   function direction(m: number, j: number): number {
-    return AutoMovieEngineMath.pinnedElasticaSlope(
-      m,
-      Math.min(1, middles[j]! / length),
-    );
+    return AutoMovieEngineMath.pinnedElasticaSlope(m, fractions[j]!);
   }
   return {
     hinges: hinges.map((h: IAutoMovieAffordance): string => h.id),
-    turn: (k: number, seconds: number): number => {
-      const m: number = parameter(seconds);
+    turn: (k: number, t: number): number => {
+      const m: number = parameter(t);
       return ((direction(m, k) - direction(m, k + 1)) * 180) / Math.PI;
     },
-    chain: (seconds: number): poleVaultBend.IChain => {
-      const m: number = parameter(seconds);
+    chain: (t: number): poleVaultBend.IChain => {
+      const m: number = parameter(t);
       let along: number = 0;
       let across: number = 0;
       let grip: number = 0;
-      for (let j: number = 0; j < ends.length; j++) {
+      for (let j: number = 0; j < runs.length; j++) {
         const angle: number = direction(m, j);
-        const run: number =
-          Math.min(length, j + 1 < ends.length ? ends[j + 1]! : length) -
-          ends[j]!;
-        if (run <= 0) break;
-        along += run * Math.cos(angle);
-        across += run * Math.sin(angle);
+        along += runs[j]! * Math.cos(angle);
+        across += runs[j]! * Math.sin(angle);
         grip = angle;
       }
       const chord: number = Math.hypot(along, across);
@@ -136,16 +149,16 @@ export namespace poleVaultBend {
      * A hinge's travel at a second of the swing, degrees: the turn from the
      * link below it to the link above.
      * Parameter k: The hinge's index in `hinges`.
-     * Parameter seconds: Seconds after the plant.
+     * Parameter t: Seconds after the plant.
      * Returns: The travel.
      */
-    turn(k: number, seconds: number): number;
+    turn(k: number, t: number): number;
 
     /*
      * The chain at a second of the swing.
-     * Parameter seconds: Seconds after the plant.
+     * Parameter t: Seconds after the plant.
      * Returns: Its chord and the held link's direction.
      */
-    chain(seconds: number): IChain;
+    chain(t: number): IChain;
   }
 }

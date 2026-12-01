@@ -1,69 +1,62 @@
 import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieRigidTransform,
-  IAutoMovieSamplePhysicalAuthoredTargets,
   IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
 
-import type {
-  IAutoMovieEnginePhysicalBinding,
-} from "../IAutoMovieEnginePhysicalBinding";
 import { preparePhysicalTargetSampler } from "./preparePhysicalTargetSampler";
 
 /*
- * Read the interval's prepared bone samplers, held by the binding from the
- * interval's first tick, with the original authored interpolation clock and
- * rate arithmetic. A target in place of an admitted one is prepared again.
+ * Prepare a body's authored goals.
+ * Returns: The stage of one interval, given its target and the step that ends
+ * it; its reader samples every bone with the original authored interpolation
+ * clock and rate arithmetic.
  */
-export function samplePhysicalAuthoredTargets(
+export function prepareSamplePhysicalAuthoredTargets(
   body: IAutoMoviePhysicalSimulationInput.IBody,
-  target: IAutoMoviePhysicalSimulationInput.ITarget,
-  bound: IAutoMovieEnginePhysicalBinding,
-  step: number,
-  seconds: number,
   rate: number,
-): Record<string, IAutoMovieSamplePhysicalTarget.IResult> {
-  const from: Record<string, IAutoMovieRigidTransform> =
-    body.targets[step - 1]!.segments;
-  const at: number = bound.ids.indexOf(body.id);
-  let prepared: IAutoMovieSamplePhysicalAuthoredTargets.IPlan | undefined =
-    bound.authoredTargets[at];
-  if (
-    !prepared ||
-    prepared.step !== step ||
-    prepared.from !== from ||
-    prepared.targets !== target.segments ||
-    prepared.rate !== rate ||
-    prepared.bones.some(
-      ({ before, after }, index): boolean =>
-        before !== from[body.profile.segments[index]!.bone] ||
-        after !== target.segments[body.profile.segments[index]!.bone],
-    )
-  ) {
-    prepared = {
-      step,
-      rate,
-      from,
-      targets: target.segments,
-      bones: body.profile.segments.map(({ bone }) => ({
-        before: from[bone]!,
-        after: target.segments[bone]!,
+): (
+  target: IAutoMoviePhysicalSimulationInput.ITarget,
+  step: number,
+) => (t: number) => Record<string, IAutoMovieSamplePhysicalTarget.IResult> {
+  const bones: string[] = body.profile.segments.map(
+    ({ bone }): string => bone,
+  );
+  return (
+    target: IAutoMoviePhysicalSimulationInput.ITarget,
+    step: number,
+  ): ((t: number) => Record<
+    string,
+    IAutoMovieSamplePhysicalTarget.IResult
+  >) => {
+    const from: Record<string, IAutoMovieRigidTransform> =
+      body.targets[step - 1]!.segments;
+    const samplers: IAuthoredSampler[] = bones.map(
+      (bone: string): IAuthoredSampler => ({
+        bone,
         sample: preparePhysicalTargetSampler(
           from[bone]!,
           target.segments[bone]!,
           rate,
         ),
-      })),
+      }),
+    );
+    return (
+      t: number,
+    ): Record<string, IAutoMovieSamplePhysicalTarget.IResult> => {
+      const ratio: number = Math.max(0, Math.min(1, t * rate - (step - 1)));
+      const result: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
+        {};
+      for (const { bone, sample } of samplers) result[bone] = sample(ratio);
+      return result;
     };
-    bound.authoredTargets[at] = prepared;
-  }
-  const fraction: number = Math.max(
-    0,
-    Math.min(1, seconds * rate - (step - 1)),
-  );
-  const result: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
-    {};
-  for (const [index, { sample }] of prepared.bones.entries())
-    result[body.profile.segments[index]!.bone] = sample(fraction);
-  return result;
+  };
+}
+
+/*
+ * One bone's motion over the interval.
+ */
+interface IAuthoredSampler {
+  bone: string;
+  sample: (ratio: number) => IAutoMovieSamplePhysicalTarget.IResult;
 }

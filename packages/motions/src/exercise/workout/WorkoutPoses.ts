@@ -126,7 +126,7 @@ export namespace WorkoutPoses {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 1),
+        WorkoutStance.prepareRest(body)(1),
         WorkoutKind.step(
           WorkoutStance.stride(
             body,
@@ -234,7 +234,7 @@ export namespace WorkoutPoses {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 1.5),
+        WorkoutStance.prepareRest(body)(1.5),
         WorkoutKind.step(
           ExerciseKey.from(
             body,
@@ -372,7 +372,7 @@ export namespace WorkoutPoses {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.3),
+        WorkoutStance.prepareRest(body)(0.3),
         WorkoutKind.step(
           ExerciseKey.from(
             body,
@@ -407,7 +407,7 @@ export namespace WorkoutPoses {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.4),
+        WorkoutStance.prepareRest(body)(0.4),
         WorkoutKind.step(
           ExerciseKey.from(
             body,
@@ -434,7 +434,7 @@ export namespace WorkoutPoses {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.4),
+        WorkoutStance.prepareRest(body)(0.4),
         WorkoutKind.step(
           ExerciseKey.from(body, {}, { raise: 30 }, {}, { hip: 70, knee: 80 }),
           0.3,

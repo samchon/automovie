@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -13,7 +13,7 @@ import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFitVariablesVector } from "../../posture/internal/humanFitVariablesVector";
+import { prepareHumanFitVariablesVector } from "../../posture/internal/humanFitVariablesVector";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 
@@ -24,45 +24,49 @@ import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
  */
 export function preparePairedFloorSupport(
   body: IAutoMovieMotionHumanBody,
+): (
   preferred: IAutoMovieMotionHumanPosture,
   from: IAutoMovieMotionHumanPosture,
   contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
   targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
   bearing: readonly RegExp[],
   merit: IHumanBodyFitMeritMerit,
-): Candidate {
-  const feet: IAutoMovieMotionHumanSupport.IContact[] = contacts.filter(
-    (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
-      c.part.endsWith("Foot"),
+) => Candidate {
+  const vector: ReturnType<typeof prepareHumanFitVariablesVector> =
+    prepareHumanFitVariablesVector(HUMAN_FIT_VARIABLES_BODY);
+  return (preferred, from, contacts, targets, bearing, merit) => {
+  const placed: readonly IPlaced[] = contacts.map(
+    (contact: IAutoMovieMotionHumanSupport.IContact, i: number): IPlaced => ({
+      contact,
+      target: targets[i]!,
+    }),
   );
-  const hands: IAutoMovieMotionHumanSupport.IContact[] = contacts.filter(
-    (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
-      c.part.endsWith("Hand"),
+  const feet: readonly IPlaced[] = placed.filter(
+    ({ contact }: IPlaced): boolean => contact.part.endsWith("Foot"),
+  );
+  const hands: readonly IPlaced[] = placed.filter(
+    ({ contact }: IPlaced): boolean => contact.part.endsWith("Hand"),
   );
   if (
     feet.length !== 2 ||
     hands.length !== 2 ||
     contacts.length !== feet.length + hands.length ||
-    feet[0]!.part === feet[1]!.part ||
-    hands[0]!.part === hands[1]!.part ||
+    feet[0]!.contact.part === feet[1]!.contact.part ||
+    hands[0]!.contact.part === hands[1]!.contact.part ||
     feet.some(
-      (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
-        c.target !== undefined,
+      ({ contact }: IPlaced): boolean => contact.target !== undefined,
     ) ||
-    hands.some(
-      (c: IAutoMovieMotionHumanSupport.IContact): boolean => c.target !== "on",
-    ) ||
-    hands[0]!.kind !== hands[1]!.kind ||
-    feet[0]!.kind !== feet[1]!.kind
+    hands.some(({ contact }: IPlaced): boolean => contact.target !== "on") ||
+    hands[0]!.contact.kind !== hands[1]!.contact.kind ||
+    feet[0]!.contact.kind !== feet[1]!.contact.kind
   )
     return undefined;
   const forward: IAutoMovieVector3 = humanFrameForward(preferred.yaw);
   const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
-  const mid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    targets[contacts.indexOf(hands[0]!)]!.goal,
-    targets[contacts.indexOf(hands[1]!)]!.goal,
-    0.5,
-  );
+  const mid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    hands[0]!.target.goal,
+    hands[1]!.target.goal,
+  )(0.5);
   const left: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = targets.filter(
     (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
       t.bone.startsWith("left"),
@@ -71,16 +75,23 @@ export function preparePairedFloorSupport(
     (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
       t.bone.startsWith("right"),
   );
+  );
   if (
     left.length !== right.length ||
     left.length + right.length !== targets.length
   )
     return undefined;
+  // The right targets of each bone, in their order.
+  const mirrors: IAutoMovieMotionHumanBodyFitTypes.ITarget[][] = [];
+  for (const r of right) {
+    const index: number = AutoMovieEngineBoneIndex[r.bone];
+    mirrors[index] = [...(mirrors[index] ?? []), r];
+  }
   for (const l of left) {
-    const r: IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined = right.find(
-      (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
-        t.bone === HumanArmMirror.opposite(l.bone) &&
-        t.axes?.join() === l.axes?.join(),
+    const r: IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined = mirrors[
+      AutoMovieEngineBoneIndex[HumanArmMirror.opposite(l.bone)]
+    ]?.find((t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
+      sameAxes(t.axes, l.axes),
     );
     if (
       r === undefined ||
@@ -154,13 +165,30 @@ export function preparePairedFloorSupport(
     joints,
     limbs: {},
   };
-  return merit.holds(
-    merit.evaluate(humanFitVariablesVector(HUMAN_FIT_VARIABLES_BODY, pose))
-      .misses,
-  )
-    ? pose
-    : undefined;
+  return merit.holds(merit.evaluate(vector(pose)).misses) ? pose : undefined;
+  };
 }
 type Candidate = IAutoMovieMotionHumanPosture | undefined;
+
+/*
+ * A contact and its target.
+ */
+interface IPlaced {
+  contact: IAutoMovieMotionHumanSupport.IContact;
+  target: IAutoMovieMotionHumanBodyFitTypes.ITarget;
+}
+
+/*
+ * Whether two targets constrain the same axes, in the same order.
+ */
+function sameAxes(
+  a: IAutoMovieMotionHumanBodyFitTypes.ITarget["axes"],
+  b: IAutoMovieMotionHumanBodyFitTypes.ITarget["axes"],
+): boolean {
+  return a === undefined || b === undefined
+    ? a === b
+    : a.length === b.length &&
+        a.every((axis: "x" | "y" | "z", i: number): boolean => axis === b[i]);
+}
 
 type Angles = NonNullable<IAutoMovieMotionHumanPosture["joints"]["hips"]>;

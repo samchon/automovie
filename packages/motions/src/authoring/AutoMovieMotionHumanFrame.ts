@@ -392,22 +392,26 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IFaceProps, "prop" | "site">,
   ): (t: number) => IAutoMovieMotionHumanFrame.IFace | null {
-    const prop: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
-    return (t: number): IAutoMovieMotionHumanFrame.IFace | null => {
-      const site: IHumanMaterialContactSite | undefined =
-        humanMaterialContactPrepare(prop, props.site, context.start + t);
-      if (site === undefined) return null;
-      const read: IHumanMaterialContactFace = site.at(context.start + t);
-      return {
-        frame: {
-          position: { ...read.frame.position },
-          rotation: { ...read.frame.rotation },
-        },
-        outline: read.outline.map(
-          (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
-        ),
-      };
-    };
+    return prepareHeld(
+      (): ((t: number) => IAutoMovieMotionHumanFrame.IFace | null) => {
+        const prop: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
+        return (t: number): IAutoMovieMotionHumanFrame.IFace | null => {
+          const site: IHumanMaterialContactSite | undefined =
+            humanMaterialContactPrepare(prop, props.site, context.start + t);
+          if (site === undefined) return null;
+          const read: IHumanMaterialContactFace = site.at(context.start + t);
+          return {
+            frame: {
+              position: { ...read.frame.position },
+              rotation: { ...read.frame.rotation },
+            },
+            outline: read.outline.map(
+              (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
+            ),
+          };
+        };
+      },
+    );
   }
 
   /**
@@ -443,12 +447,14 @@ export namespace AutoMovieMotionHumanFrame {
     const target: IAutoMovieMotionFrameTarget = props.target;
     if (target.type === "world")
       return (): IAutoMovieRigidTransform => target.transform;
-    const frame: IHumanFrameReader = prepareHumanFrame(
-      context,
-      target,
-      props.delay,
-    );
-    return (t: number): IAutoMovieRigidTransform => frame.at(t);
+    return prepareHeld((): ((t: number) => IAutoMovieRigidTransform) => {
+      const frame: IHumanFrameReader = prepareHumanFrame(
+        context,
+        target,
+        props.delay,
+      )();
+      return (t: number): IAutoMovieRigidTransform => frame.at(t);
+    });
   }
 
   /**
@@ -474,12 +480,14 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
   ): (t: number) => IAutoMovieMotionFrameSample {
-    const frame: IHumanFrameReader = prepareHumanFrame(
-      context,
-      props.target,
-      props.delay,
-    );
-    return (t: number): IAutoMovieMotionFrameSample => frame.sample(t);
+    return prepareHeld((): ((t: number) => IAutoMovieMotionFrameSample) => {
+      const frame: IHumanFrameReader = prepareHumanFrame(
+        context,
+        props.target,
+        props.delay,
+      )();
+      return (t: number): IAutoMovieMotionFrameSample => frame.sample(t);
+    });
   }
 
   /**
@@ -806,6 +814,21 @@ export namespace AutoMovieMotionHumanFrame {
       "AutoMovieMotionHumanFrame.beyond",
       [context, props],
     );
+  }
+}
+
+/*
+ * A reader prepared once; what its preparation refuses is refused by each read.
+ */
+function prepareHeld<Value>(
+  prepare: () => (t: number) => Value,
+): (t: number) => Value {
+  try {
+    return prepare();
+  } catch (refusal: unknown) {
+    return (): never => {
+      throw refusal;
+    };
   }
 }
 

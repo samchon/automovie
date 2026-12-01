@@ -12,5 +12,5 @@ export interface IHumanMaterialContactSite {
   /*
    * The face's origin, rotation and fixed finite perimeter at a second.
    */
-  at(seconds: number): IHumanMaterialContactFace;
+  at(t: number): IHumanMaterialContactFace;
 }

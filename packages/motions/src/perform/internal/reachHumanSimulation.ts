@@ -46,51 +46,50 @@ export function reachHumanSimulation(
   );
   let speed: number = 0;
   let steps: number = 0;
-  const box: reachHumanSimulation.IBox = {
+  const { minimum, maximum }: reachHumanSimulation.IBox = {
     minimum: { x: Infinity, y: floor, z: Infinity },
     maximum: { x: -Infinity, y: -Infinity, z: -Infinity },
   };
-  for (const { body, targets: samples } of members) {
-    const root: string = body.skeleton.bones
-      .find(
-        (bone: IAutoMovieBone): boolean => bone.parent === null,
-      )!.bone;
-    steps = Math.max(steps, samples.length - 1);
-    samples.forEach(
-      (
-        segments: Record<string, IAutoMovieRigidTransform>,
-        step: number,
-      ): void => {
-        for (const pose of Object.values(segments))
-          for (const axis of AXES) {
-            box.minimum[axis] = Math.min(
-              box.minimum[axis],
-              pose.position[axis],
-            );
-            box.maximum[axis] = Math.max(
-              box.maximum[axis],
-              pose.position[axis],
-            );
-          }
-        if (step > 0)
-          speed = Math.max(
-            speed,
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(
-                segments[root]!.position,
-                samples[step - 1]![root]!.position,
-              ),
-            ) * rate,
-          );
-      },
-    );
+  for (const { body, profile, targets } of members) {
+    const root: string = body.skeleton.bones.find(
+      (bone: IAutoMovieBone): boolean => bone.parent === null,
+    )!.bone;
+    steps = Math.max(steps, targets.length - 1);
+    let last: IAutoMovieVector3 | undefined;
+    for (const segments of targets) {
+      for (const { bone } of profile.segments) {
+        const { position }: IAutoMovieRigidTransform = segments[bone]!;
+        minimum.x = Math.min(minimum.x, position.x);
+        minimum.y = Math.min(minimum.y, position.y);
+        minimum.z = Math.min(minimum.z, position.z);
+        maximum.x = Math.max(maximum.x, position.x);
+        maximum.y = Math.max(maximum.y, position.y);
+        maximum.z = Math.max(maximum.z, position.z);
+      }
+      const { position }: IAutoMovieRigidTransform = segments[root]!;
+      if (last !== undefined)
+        speed = Math.max(
+          speed,
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(position, last),
+          ) * rate,
+        );
+      last = position;
+    }
   }
   const margin: number = stature + (struck / mass + speed) * (steps / rate);
-  for (const axis of AXES) {
-    if (axis !== "y") box.minimum[axis] -= margin;
-    box.maximum[axis] += margin;
-  }
-  return box;
+  return {
+    minimum: {
+      x: minimum.x - margin,
+      y: minimum.y,
+      z: minimum.z - margin,
+    },
+    maximum: {
+      x: maximum.x + margin,
+      y: maximum.y + margin,
+      z: maximum.z + margin,
+    },
+  };
 }
 
 /*
@@ -112,8 +111,3 @@ export namespace reachHumanSimulation {
     maximum: IAutoMovieVector3;
   }
 }
-
-/*
- * The three world axes.
- */
-const AXES: readonly (keyof IAutoMovieVector3)[] = ["x", "y", "z"];

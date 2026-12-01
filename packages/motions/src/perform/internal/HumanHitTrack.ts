@@ -11,7 +11,7 @@ import {
 } from "@automovie/interface";
 
 import { HumanSegmentClock } from "./HumanSegmentClock";
-import { sweepHumanWeapon } from "./sweepHumanWeapon";
+import { prepareSweepHumanWeapon } from "./sweepHumanWeapon";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { humanColliderBones } from "../../posture/internal/humanColliderBones";
@@ -106,11 +106,8 @@ export namespace HumanHitTrack {
     const requested: readonly AutoMovieHumanoidBone[] = humanColliderBones(
       struck.performer.body,
     );
-    function readBones(
-      seconds: number,
-    ): ReturnType<typeof HumanPerformanceRead.bones> {
-      return HumanPerformanceRead.bones(self, on, seconds, requested);
-    }
+    const bones: ReturnType<typeof HumanPerformanceRead.prepareBones> =
+      HumanPerformanceRead.prepareBones(self, on, requested);
     const out: IAutoMovieInteractionEvent[] = [];
     for (const person of self.people) {
       if (person === struck) continue;
@@ -121,7 +118,7 @@ export namespace HumanHitTrack {
               (
                 weapon: IAutoMovieMotionHumanPreparedWeapon,
               ): IHumanSweptWeapon =>
-                sweepHumanWeapon(self, person.performer.subject, segment, weapon),
+                prepareSweepHumanWeapon(self, person, segment, weapon),
             )
             .filter(
               (weapon: IHumanSweptWeapon): boolean =>
@@ -137,7 +134,7 @@ export namespace HumanHitTrack {
                   distance: (p: IAutoMovieVector3, t: number): number =>
                     humanCollidersDistance(
                       struck.performer.body,
-                      readBones(t),
+                      bones(t),
                       p,
                     ).distance,
                   axis: (
@@ -149,7 +146,7 @@ export namespace HumanHitTrack {
                   ): number =>
                     humanCollidersDistanceToSegment(
                       struck.performer.body,
-                      readBones(t),
+                      bones(t),
                       a,
                       b,
                       taper,

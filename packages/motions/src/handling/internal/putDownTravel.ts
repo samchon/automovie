@@ -125,11 +125,11 @@ export function putDownTravel(
     return {
       duration: first.duration + insertion.duration,
       wrist: (t: number): IAutoMovieVector3 =>
-        t <= first.duration
+        t < first.duration
           ? first.wrist(t)
           : insertion.wrist(t - first.duration),
       turn: (t: number): IAutoMovieRigidTransform["rotation"] =>
-        t <= first.duration
+        t < first.duration
           ? first.turn(t)
           : insertion.turn(t - first.duration),
     };
@@ -219,7 +219,7 @@ function joinRoute(
   function active(t: number): IActiveSpan {
     let local: number = t;
     for (const span of spans) {
-      if (local <= span.duration) return { span, local };
+      if (local < span.duration) return { span, local };
       local -= span.duration;
     }
     return { span: last, local: last.duration };

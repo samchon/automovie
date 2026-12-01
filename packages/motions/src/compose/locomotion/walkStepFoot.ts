@@ -1,4 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -7,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkFootStance } from "./walkFootStance";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareWalkFootStance } from "./walkFootStance";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { walkFootStanceInstants } from "./walkFootStance";
 import { WALK_REACH_TWIST } from "./walkReach";
 import { WALK_FOOT_STIFF_PUSH } from "./walkFoot";
@@ -146,89 +152,110 @@ export interface IWalkStepFootReach {
   full: number;
 }
 
-interface IScheduleEndsResult {
-  from: IAutoMovieMotionHumanWalkFoot.IFoot;
-  to: IAutoMovieMotionHumanWalkFoot.IFoot;
+/*
+ * A footfall of a foot's schedule with the stance before it.
+ */
+interface IScheduled {
+  /*
+   * The footfall; none after the last.
+   */
+  step: IWalkStepFootStep | undefined;
+
+  /*
+   * The stance it leaves.
+   */
+  stance: (t: number) => IAutoMovieMotionHumanWalkFoot.IFoot;
+
+  /*
+   * Where its swing starts and ends; none after the last.
+   */
+  swing:
+    | {
+        from: IAutoMovieMotionHumanWalkFoot.IFoot;
+        to: IAutoMovieMotionHumanWalkFoot.IFoot;
+      }
+    | undefined;
 }
-
-interface IScheduleEndsItem {
-  from: IAutoMovieMotionHumanWalkFoot.IFoot;
-  to: IAutoMovieMotionHumanWalkFoot.IFoot;
-}
-
-interface IWindowsStancesItem {
-  side: AutoMovieHumanSide;
-  from: number;
-  to: number;
-}
-
-interface IWindowsB { name: string; seconds: number }
-
-interface IWindowsA { name: string; seconds: number }
-
-interface IWindowsEventsItem { name: string; seconds: number }
 
 interface IWindowsResult {
-  events: IWindowsEventsItemResult[];
-  stances: IWindowsStancesItemResult[];
+  events: IWindowsEvent[];
+  stances: IWindowsStance[];
 }
 
-interface IWindowsStancesItemResult {
+interface IWindowsStance extends IWindowsLanding {
   side: AutoMovieHumanSide;
-  from: number;
   to: number;
 }
 
-interface IWindowsEventsItemResult { name: string; seconds: number }
+interface IWindowsLanding {
+  from: number;
+  inPlace?: true;
+}
+
+interface IWindowsEvent {
+  name: string;
+  seconds: number;
+}
 
 /*
  * Ease a previously scheduled landing into its new gait about the same sole
  * datum.
  */
-function inheritedStance(
+function prepareInheritedStance(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   foot: IWalkStepFootInherited,
   strike: number,
   leaving: number,
   typical: number,
-  staged: (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot,
-): (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot {
+  staged: (t: number) => IAutoMovieMotionHumanWalkFoot.IFoot,
+): (t: number) => IAutoMovieMotionHumanWalkFoot.IFoot {
   const settle: number = Math.min(typical, leaving - strike) / 3;
   const placed: IAutoMovieMotionHumanWalkFoot.IFoot = staged(strike + settle);
-  const output: IAutoMovieVector3 = humanFootOffset(body, side, foot.socket);
+  const output: IAutoMovieVector3 = prepareHumanFootOffset(
+    body,
+    side,
+    foot.socket,
+  )();
   const input: IAutoMovieVector3 = foot.contact ?? output;
-  const contact: (t: number) => IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-    input,
-    output,
-  );
-  const anchor: (t: number) => IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-    foot.anchor,
-    AutoMovieEngineVector3.add(
-      placed.placement.ankle,
-      AutoMovieEngineQuaternion.rotateVector(placed.placement.rotation, output),
-    ),
-  );
-  return (seconds: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
-    if (seconds <= strike)
-      return { placement: foot.placement, toes: foot.toes };
-    if (seconds >= strike + settle) return staged(seconds);
-    const share: number = AutoMovieEngineMotionSampling.minimumJerkShare((seconds - strike) / settle);
+  const contact: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(input, output);
+  const anchor: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(
+      foot.anchor,
+      AutoMovieEngineVector3.add(
+        placed.placement.ankle,
+        AutoMovieEngineQuaternion.rotateVector(
+          placed.placement.rotation,
+          output,
+        ),
+      ),
+    );
+  const turn: (
+    ratio: number,
+  ) => IAutoMovieMotionHumanFoot.IPlacement["rotation"] =
+    AutoMovieEngineQuaternion.prepareSlerp(
+      foot.placement.rotation,
+      placed.placement.rotation,
+    );
+  const toes: number = placed.toes - foot.toes;
+  return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
+    if (t <= strike) return { placement: foot.placement, toes: foot.toes };
+    if (t >= strike + settle) return staged(t);
+    const ratio: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      (t - strike) / settle,
+    );
     const rotation: IAutoMovieMotionHumanFoot.IPlacement["rotation"] =
-      AutoMovieEngineQuaternion.slerp(
-        foot.placement.rotation,
-        placed.placement.rotation,
-        share,
-      );
+      turn(ratio);
     return {
       placement: {
         rotation,
         ankle: AutoMovieEngineVector3.subtract(
-          anchor(share),
-          AutoMovieEngineQuaternion.rotateVector(rotation, contact(share)),
+          anchor(ratio),
+          AutoMovieEngineQuaternion.rotateVector(rotation, contact(ratio)),
         ),
       },
-      toes: foot.toes + (placed.toes - foot.toes) * share,
+      toes: foot.toes + toes * ratio,
     };
   };
 }
@@ -254,70 +281,131 @@ function inheritedStance(
  * or a first step leaving from beside the other foot, leaves the floor
  * nearly flat, a full step at the full pitch, and a gap at or beyond the
  * full step keeps the full pitch.
- * Parameter steps: The footfalls, in order; each one's `push` is set.
+ * Parameter steps: The footfalls, in order.
  * Parameter start: Each foot flat where the walk begins.
  * Parameter yaw: The pelvis's heading at a second, degrees.
  * Parameter push: The straight full step's push-off pitch, degrees toes-down.
  * Parameter stiff: The leg kept straight, if any.
  * Parameter reach: The leg and the full step a shorter gap is scaled
  * against; every step pushes at the full pitch when absent.
+ * Returns: The footfalls with their push-offs.
  */
 export function walkStepFootPushed(
   steps: readonly IWalkStepFootStep[],
   start: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-  yaw: (seconds: number) => number,
+  yaw: (t: number) => number,
   push: number,
   stiff?: AutoMovieHumanSide,
   reach?: IWalkStepFootReach,
-): void {
+): IWalkStepFootStep[] {
+  const pitchOf: (gap: number) => number = preparePitch(push, reach);
+  const left: IFootprints = prepareFootprints(steps, start.left, "left");
+  const right: IFootprints = prepareFootprints(steps, start.right, "right");
+  return steps.map((step: IWalkStepFootStep): IWalkStepFootStep => {
+    const own: boolean = step.side === "left";
+    const { leaving, from }: ILeaving = (own ? left : right).before(step);
+    const turned: number = AutoMovieEngineMath.wrapDegrees(
+      leaving -
+        (yaw(step.toeOff) + (own ? STAND_TOE_OUT : -STAND_TOE_OUT)),
+    );
+    // The gap along the floor from the footprint the foot leaves to the
+    // other foot's footprint at its toe-off.
+    const ahead: IAutoMovieVector3 = (own ? right : left).stood(step.toeOff);
+    const gap: number = Math.hypot(ahead.x - from.x, ahead.z - from.z);
+    const pushed: number =
+      -pitchOf(gap) *
+      (1 -
+        (1 - WALK_STEP_FOOT_TURNED_SHARE) *
+          Math.min(1, Math.abs(turned) / WALK_REACH_TWIST));
+    return {
+      ...step,
+      push:
+        stiff === step.side ? Math.max(pushed, -WALK_FOOT_STIFF_PUSH) : pushed,
+    };
+  });
+}
+
+/*
+ * The push-off pitch at a gap between the feet, degrees toes-down.
+ */
+function preparePitch(
+  push: number,
+  reach: IWalkStepFootReach | undefined,
+): (gap: number) => number {
+  if (reach === undefined || reach.full === 0) return (): number => push;
+  const l: number = reach.leg;
   function lengthening(gap: number): number {
-    const l: number = reach!.leg;
     return Math.sqrt(l * l + (gap * gap) / 4) - l;
   }
-  const full: number =
-    reach === undefined || reach.full === 0 ? 0 : lengthening(reach.full);
-  // The footprint a foot stands on at a second: the last it landed on by
-  // then, or where it stood at the start.
-  function footprint(side: AutoMovieHumanSide, seconds: number): IAutoMovieVector3 {
-    let at: IAutoMovieVector3 = start[side].ankle;
-    for (const step of steps)
-      if (step.side === side && step.heelStrike <= seconds) at = step.flat.ankle;
-    return at;
-  }
-  for (const side of ["left", "right"] as const) {
-    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-    let leaving: number = humanFootHeading(start[side].rotation);
-    let from: IAutoMovieVector3 = start[side].ankle;
-    for (const step of steps.filter((x: IWalkStepFootStep): boolean => x.side === side)) {
-      const turned: number = AutoMovieEngineMath.wrapDegrees(
-        leaving -
-          (yaw(step.toeOff) +
-            (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT)),
-      );
-      // The gap along the floor from the footprint the foot leaves to the
-      // other foot's footprint at its toe-off.
-      const ahead: IAutoMovieVector3 = footprint(other, step.toeOff);
-      const gap: number = Math.hypot(ahead.x - from.x, ahead.z - from.z);
-      const pitch: number =
-        full === 0
-          ? push
-          : (Math.asin(
-              Math.sin((push * Math.PI) / 180) *
-                Math.min(1, lengthening(gap) / full),
-            ) *
-              180) /
-            Math.PI;
-      step.push =
-        -pitch *
-        (1 -
-          (1 - WALK_STEP_FOOT_TURNED_SHARE) *
-            Math.min(1, Math.abs(turned) / WALK_REACH_TWIST));
-      if (stiff === side)
-        step.push = Math.max(step.push, -WALK_FOOT_STIFF_PUSH);
-      leaving = step.heading;
-      from = step.flat.ankle;
-    }
-  }
+  const full: number = lengthening(reach.full);
+  if (full === 0) return (): number => push;
+  const sine: number = Math.sin((push * Math.PI) / 180);
+  return (gap: number): number =>
+    (Math.asin(sine * Math.min(1, lengthening(gap) / full)) * 180) / Math.PI;
+}
+
+/*
+ * A foot's footprints over its footfalls.
+ */
+interface IFootprints {
+  /*
+   * What it stands on before a footfall of its own.
+   */
+  before: (step: IWalkStepFootStep) => ILeaving;
+
+  /*
+   * Where it stands at a second: the last footprint it landed on by then, or
+   * where it stood at the start.
+   */
+  stood: (t: number) => IAutoMovieVector3;
+}
+
+/*
+ * A footprint a foot leaves.
+ */
+interface ILeaving {
+  /*
+   * Its heading, degrees.
+   */
+  leaving: number;
+
+  /*
+   * Its ankle, world metres.
+   */
+  from: IAutoMovieVector3;
+}
+
+/*
+ * A foot's footprints.
+ */
+function prepareFootprints(
+  steps: readonly IWalkStepFootStep[],
+  start: IAutoMovieMotionHumanFoot.IPlacement,
+  side: AutoMovieHumanSide,
+): IFootprints {
+  const own: readonly IWalkStepFootStep[] = steps.filter(
+    (step: IWalkStepFootStep): boolean => step.side === side,
+  );
+  const strike = (index: number): number => own[index]!.heelStrike;
+  const landed: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(own.length, strike);
+  const reached: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(own.length, strike);
+  const opening: ILeaving = {
+    leaving: humanFootHeading(start.rotation),
+    from: start.ankle,
+  };
+  return {
+    before: (step: IWalkStepFootStep): ILeaving => {
+      const previous: IWalkStepFootStep | undefined =
+        own[reached(step.heelStrike) - 1];
+      return previous === undefined
+        ? opening
+        : { leaving: previous.heading, from: previous.flat.ankle };
+    },
+    stood: (t: number): IAutoMovieVector3 =>
+      own[landed(t) - 1]?.flat.ankle ?? start.ankle,
+  };
 }
 
 /*
@@ -334,35 +422,37 @@ export function walkStepFootWindows(
   last: number,
   duration: number,
 ): IWindowsResult {
-  const counts: Record<string, number> = {};
-  const events: IWindowsEventsItem[] = [];
-  for (const step of steps) {
-    counts[step.side] = (counts[step.side] ?? 0) + 1;
+  let left: number = 0;
+  let right: number = 0;
+  const events: IWindowsEvent[] = [];
+  for (const { side, toeOff, heelStrike } of steps) {
+    const count: number = side === "left" ? ++left : ++right;
     events.push(
-      {
-        name: `${step.side}ToeOff${counts[step.side]}`,
-        seconds: step.toeOff,
-      },
-      {
-        name: `${step.side}HeelStrike${counts[step.side]}`,
-        seconds: step.heelStrike,
-      },
+      { name: `${side}ToeOff${count}`, seconds: toeOff },
+      { name: `${side}HeelStrike${count}`, seconds: heelStrike },
     );
   }
   events.push(
     { name: "lastFootfall", seconds: last },
     { name: "arrive", seconds: duration },
   );
-  events.sort((a: IWindowsA, b: IWindowsB): number => a.seconds - b.seconds);
-  const stances: IWindowsStancesItem[] = [];
+  events.sort(
+    (a: IWindowsEvent, b: IWindowsEvent): number => a.seconds - b.seconds,
+  );
+  const stances: IWindowsStance[] = [];
   for (const side of ["left", "right"] as const) {
-    let from: number = 0;
-    for (const step of steps.filter((s: IWalkStepFootStep): boolean => s.side === side)) {
+    let landed: IWindowsLanding = { from: 0 };
+    for (const step of steps) {
+      if (step.side !== side) continue;
       // A foot entered in the air swings from the start: no stance before it.
-      if (step.toeOff > from) stances.push({ side, from, to: step.toeOff });
-      from = step.heelStrike;
+      if (step.toeOff > landed.from)
+        stances.push({ side, ...landed, to: step.toeOff });
+      landed = {
+        from: step.heelStrike,
+        ...(step.inPlace === true ? { inPlace: true } : {}),
+      };
     }
-    stances.push({ side, from, to: duration });
+    stances.push({ side, ...landed, to: duration });
   }
   return { events, stances };
 }
@@ -387,7 +477,7 @@ export function walkStepFootWindows(
  * Returns: The foot's scheduled stance at a second, with its swing while it
  * swings.
  */
-export function walkStepFootSchedule(
+export function prepareWalkStepFootSchedule(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   start: IAutoMovieMotionHumanFoot.IPlacement,
@@ -398,10 +488,15 @@ export function walkStepFootSchedule(
   airborne?: IWalkStepFootAirborne,
   landing: number = typical,
 ): (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled {
-  const stances: ((t: number) => IAutoMovieMotionHumanWalkFoot.IFoot)[] = [];
-  for (let i: number = 0; i <= own.length; i++) {
+  const stance: ReturnType<typeof prepareWalkFootStance> =
+    prepareWalkFootStance(body, side);
+  const footfalls: readonly (IWalkStepFootStep | undefined)[] = [
+    ...own,
+    undefined,
+  ];
+  const stances: readonly IScheduled["stance"][] = footfalls.map(
+    (next: IWalkStepFootStep | undefined, i: number): IScheduled["stance"] => {
     const previous: IWalkStepFootStep | undefined = own[i - 1];
-    const next: IWalkStepFootStep | undefined = own[i];
     const flat: IAutoMovieMotionHumanFoot.IPlacement =
       previous?.flat ?? start;
     const facing: number =
@@ -420,9 +515,7 @@ export function walkStepFootSchedule(
             },
             toes: 0,
           })
-        : walkFootStance(
-            body,
-            side,
+        : stance(
             flat,
             facing,
             strike,
@@ -433,52 +526,53 @@ export function walkStepFootSchedule(
             backward,
             landing,
           );
-    stances.push(
-      previous?.inherited === undefined
-        ? staged
-        : inheritedStance(
-            body,
-            side,
-            previous.inherited,
-            strike,
-            next?.toeOff ?? Infinity,
-            typical,
-            staged,
-          ),
-    );
-  }
-  const ends: IScheduleEndsItem[] = own.map(
-    (step: IWalkStepFootStep, i: number): IScheduleEndsResult => ({
-      from:
-        i === 0 && airborne !== undefined
-          ? {
-              placement: {
-                ankle: { ...airborne.foot.placement.ankle },
-                rotation: { ...airborne.foot.placement.rotation },
-              },
-              toes: airborne.foot.toes,
-            }
-          : stances[i]!(step.toeOff),
-      to: stances[i + 1]!(step.heelStrike),
+    return previous?.inherited === undefined
+      ? staged
+      : prepareInheritedStance(
+          body,
+          side,
+          previous.inherited,
+          strike,
+          next?.toeOff ?? Infinity,
+          typical,
+          staged,
+        );
+    },
+  );
+  const scheduled: readonly IScheduled[] = footfalls.map(
+    (step: IWalkStepFootStep | undefined, i: number): IScheduled => ({
+      step,
+      stance: stances[i]!,
+      swing:
+        step === undefined
+          ? undefined
+          : {
+              from:
+                i === 0 && airborne !== undefined
+                  ? {
+                      placement: {
+                        ankle: { ...airborne.foot.placement.ankle },
+                        rotation: { ...airborne.foot.placement.rotation },
+                      },
+                      toes: airborne.foot.toes,
+                    }
+                  : stances[i]!(step.toeOff),
+              to: stances[i + 1]!(step.heelStrike),
+            },
     }),
   );
+  const next: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      own.length,
+      (index: number): number => own[index]!.heelStrike,
+    );
   return (t: number): IAutoMovieMotionHumanWalkFoot.IScheduled => {
-    let low: number = 0;
-    let high: number = own.length;
-    while (low < high) {
-      const middle: number = (low + high) >>> 1;
-      if (t < own[middle]!.heelStrike) high = middle;
-      else low = middle + 1;
-    }
-    const step: IWalkStepFootStep | undefined = own[low];
+    const place: number = next(t);
+    const { step, stance: stood, swing }: IScheduled = scheduled[place]!;
+    if (step === undefined || swing === undefined) return stood(t);
     // Before the start a foot entered in the air was moving as it entered,
     // so its swing leaves with the entry's velocity.
-    if (
-      low === 0 &&
-      airborne !== undefined &&
-      step !== undefined &&
-      t < step.toeOff
-    )
+    if (place === 0 && airborne !== undefined && t < step.toeOff)
       return {
         placement: {
           ankle: AutoMovieEngineVector3.add(
@@ -489,10 +583,10 @@ export function walkStepFootSchedule(
         },
         toes: airborne.foot.toes,
       };
-    if (step === undefined || t < step.toeOff) return stances[low]!(t);
+    if (t < step.toeOff) return stood(t);
     const u: number = (t - step.toeOff) / (step.heelStrike - step.toeOff);
     const end: IAutoMovieMotionHumanWalkFoot.IFoot =
-      u < 0.5 ? ends[low]!.from : ends[low]!.to;
+      u < 0.5 ? swing.from : swing.to;
     return {
       placement: {
         ankle: { ...end.placement.ankle },

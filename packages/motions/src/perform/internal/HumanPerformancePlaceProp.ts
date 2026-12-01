@@ -1,20 +1,21 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPlaying,
-  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropLaunch,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
-import { HumanPerformancePropSnapshot } from "./HumanPerformancePropSnapshot";
+import { prepareHumanPerformancePropSnapshot } from "./HumanPerformancePropSnapshot";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { refuseHumanMissing } from "./refuseHumanMissing";
-import { HumanPerformanceRest } from "./HumanPerformanceRest";
-import { HumanPerformanceSite } from "./HumanPerformanceSite";
+import { prepareHumanPerformanceRest } from "./HumanPerformanceRest";
+import { prepareHumanPerformanceSite } from "./HumanPerformanceSite";
 import type { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
@@ -28,6 +29,9 @@ import { findHumanProp } from "./findHumanProp";
  * material, launch, flight approach, mount, holder and articulation state.
  * Parameter self: The resolving performance.
  * Parameter own: The placed action's performer.
+ * Parameter laid: Over a carrier, the performer's displayed bones at a film
+ * second as the overlay is laid on them: the carrier and the overlays placed
+ * before it, without it and those after it; none for any other action.
  * Parameter named: The parameter an id was named through, for a refusal.
  * Parameter catching: The flying prop the action declares it takes and its
  * hands (`IAutoMovieMotionHumanPlaying.catching`); none when it takes none.
@@ -37,102 +41,104 @@ import { findHumanProp } from "./findHumanProp";
 export function HumanPerformancePlaceProp(
   self: IAutoMovieMotionHumanPerformanceState,
   own: string,
+  laid:
+    | ((
+        t: number,
+        requested?: readonly AutoMovieHumanoidBone[],
+      ) => IAutoMovieResolvedBones)
+    | undefined,
   named: (id: string, otherwise: string) => string,
   catching?: IAutoMovieMotionHumanPlaying.ICatching,
 ): (subject: string) => IAutoMovieMotionHumanPropReader {
   return (subject: string): IAutoMovieMotionHumanPropReader => {
-    const found: IAutoMovieMotionHumanProp | undefined =
-      findHumanProp(self, subject)?.prop;
-    if (found === undefined)
+    const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
+      findHumanProp(self, subject);
+    if (state === undefined)
       throw refuseHumanMissing(
         "prop",
         subject,
         self.props.map(({ prop }): string => prop.subject),
         named(subject, "prop"),
       );
-    // Bound after narrowing: the hoisted `driven` below reads it.
-    const prop: IAutoMovieMotionHumanProp = found;
-    function frame(seconds: number): IAutoMovieRigidTransform {
-      return HumanPerformanceRead.prop(self, subject, seconds);
-    }
+    const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
+    const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
+      HumanPerformanceRead.prepareProp(self, subject);
+    // Read a carried prop on the overlay's base pose for the prop frame and
+    // every named contact on it.
+    const frame: (t: number) => IAutoMovieRigidTransform = (
+      t: number,
+    ): IAutoMovieRigidTransform =>
+      displayed(
+        t,
+        laid === undefined
+          ? undefined
+          : {
+              subject: own,
+              bones: (
+                requested?: readonly AutoMovieHumanoidBone[],
+              ): IAutoMovieResolvedBones => laid(t, requested),
+            },
+      );
+    const travels: (t: number) => Readonly<Record<string, number>> =
+      HumanPerformanceObject.prepareState(self, prop);
+    const active: ReturnType<typeof HumanPropFlight.prepareActive> =
+      HumanPropFlight.prepareActive(self, subject);
 
-    function driven(
-      seconds: number,
-    ): IAutoMovieMotionHumanProp.IPosed | undefined {
-      return HumanPerformanceObject.driven(self, prop, seconds);
-    }
+    // The interception places its own catching hands. Its approaching ball
+    // leaves them out of the colliders from launch through interception.
+    const caught: readonly AutoMovieHumanSide[] =
+      catching?.prop === subject ? catching.hands : [];
     function flightApproach(
-      seconds: number,
+      t: number,
       before: number,
     ): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined {
       // A sweep reads placed colliders. While placing an interception, put
       // pending paths through its horizon on the same clock before the sweep.
       // The action being solved and a partner waiting on it keep their placed
       // poses under the schedule's existing cycle rule.
-      if (self.demand !== undefined && findHumanProp(self, subject)?.flying === undefined)
+      if (self.demand !== undefined && state!.flying === undefined)
         for (const actor of self.people)
           if (actor.performer.subject !== own)
             placeDemandedHumanPerformer(
               self,
               actor,
               actor.performer.subject,
-              seconds,
+              t,
               (): string => named(subject, "prop"),
               self.meeting?.(actor.performer.subject) !== undefined,
             );
 
-      // The interception places its own catching hands. Its approaching ball
-      // leaves them out of the colliders from launch through interception.
-      return HumanPropFlight.approach(
+      return HumanPropFlight.prepareApproach(
         self,
         subject,
-        seconds,
-        before,
-        (catching?.prop === subject ? catching.hands : []).map(
+        caught.map(
           (side: AutoMovieHumanSide): HumanPropCatchHands.IApproach => ({
             subject: own,
             side,
-            from: -Infinity,
-            until: seconds,
+            start: -Infinity,
+            end: t,
           }),
         ),
-      );
+      )(t, before);
     }
     return {
       prop,
       frame,
-      snapshot: (seconds: number): IAutoMovieMotionHumanPropReader.ISnapshot =>
-        HumanPerformancePropSnapshot(
-          prop,
-          seconds,
-          frame,
-          driven,
-          (at: number): Readonly<Record<string, number>> =>
-            HumanPerformanceObject.state(self, prop, at),
-        ),
-      site: (id: string, seconds: number): IAutoMovieRigidTransform =>
-        HumanPerformanceSite(self, subject, id, seconds, frame),
-      restsThrough: (seconds: number): boolean =>
-        HumanPerformanceRest(self, subject, seconds),
-      launchAt: (seconds: number): IAutoMovieMotionPropLaunch | undefined =>
-        HumanPropFlight.active(self, subject, seconds)?.published,
+      snapshot: prepareHumanPerformancePropSnapshot(
+        prop,
+        frame,
+        HumanPerformanceObject.prepareDriven(self, prop),
+        travels,
+      ),
+      site: (id: string, t: number): IAutoMovieRigidTransform =>
+        prepareHumanPerformanceSite(self, subject, id, frame)(t),
+      restsThrough: prepareHumanPerformanceRest(self, subject),
+      launchAt: (t: number): IAutoMovieMotionPropLaunch | undefined =>
+        active(t)?.published,
       flightApproach,
-      mountAt: (
-        seconds: number,
-      ):
-        | Pick<IAutoMovieMotionHumanProp.IMounted, PlaceDraftedResult>
-        | undefined => HumanPerformanceHold.mount(self, subject, seconds),
-      holderAt: (
-        seconds: number,
-      ): IAutoMovieMotionHumanPropReader.IHolder | undefined =>
-        HumanPerformanceHold.holder(self, subject, seconds),
-      state: (seconds: number): Readonly<Record<string, number>> =>
-        HumanPerformanceObject.state(self, prop, seconds),
+      mountAt: HumanPerformanceHold.prepareMount(self, subject),
+      holderAt: HumanPerformanceHold.prepareHolder(self, subject),
+      state: travels,
     };
   };
 }
-
-/*
- * The alternatives of `PlaceDraftedResult`'s site.
- */
-type PlaceDraftedResult = "prop" | "point";

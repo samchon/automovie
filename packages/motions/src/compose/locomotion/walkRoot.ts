@@ -12,14 +12,14 @@ import type {
 
 import { WalkPace } from "./WalkPace";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Prepare the fixed body/phase terms of a stepping take's root and gait amount.
  * Parameter props: The take's fixed measured body, entry root, path and clock.
  * Returns: The unconstrained root and the start/stop amount at each second.
  */
-export function walkRoot(
+export function prepareWalkRoot(
   props: IProps,
 ): Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "root" | "amount"> {
   const a: IAutoMovieVector3 =
@@ -48,9 +48,7 @@ export function walkRoot(
   // ramps of a short walk, a shuffle of a few centimetres) scales it by the
   // pendulum's own ratio, about the square of the step's share, and a walk
   // in place does not rise and fall at all.
-  function excursion(step: number): number {
-    return l - Math.sqrt(l * l - (step * step) / 4);
-  }
+  const excursion: (step: number) => number = prepareExcursion(l);
   const pendulum: number =
     props.full === 0 ? 0 : excursion(props.step) / excursion(props.full);
   const bobScale: number = similar * pendulum;
@@ -105,21 +103,18 @@ export function walkRoot(
     if (residual > 0 && fast > residual)
       contrast = (fast - residual) / (fast + residual);
   }
-  function amount(t: number): number {
-    const up: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      (t - props.lag) / gathers,
-    );
-    const down: number =
-      1 -
-      AutoMovieEngineMotionSampling.minimumJerkShare((t - props.stop) / sheds);
-    return Math.max(0, Math.min(1, Math.min(up, down)));
-  }
+  const amount: (t: number) => number = prepareAmount(
+    props.lag,
+    gathers,
+    props.stop,
+    sheds,
+  );
   function planned(t: number): IAutoMovieVector3 {
     const yaw: number = props.yaw(t);
-    const centre: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      rest,
-    );
+    const centre: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw,
+    })(rest);
     const a: number = amount(t);
     const phase: number = 2 * Math.PI * (t - over);
     const sway: number = swayScale * a * Math.cos(phase / stride);
@@ -148,10 +143,10 @@ export function walkRoot(
       }
     }
     const along: IAutoMovieVector3 = props.at(s);
-    const point: IAutoMovieVector3 = humanFramePoint(
-      { origin: along, yaw: props.heading(s, along) },
-      { x: sway, y: 0, z: 0 },
-    );
+    const point: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: along,
+      yaw: props.heading(s, along),
+    })({ x: sway, y: 0, z: 0 });
     return { x: point.x - centre.x, y: settle + bob, z: point.z - centre.z };
   }
   const initial: IAutoMovieVector3 = planned(0);
@@ -172,6 +167,34 @@ export function walkRoot(
         z: point.z + offset.z * fade,
       };
     },
+  };
+}
+
+/*
+ * How far a leg vaulting over a step lifts the hip, metres.
+ */
+function prepareExcursion(leg: number): (step: number) => number {
+  return (step: number): number =>
+    leg - Math.sqrt(leg * leg - (step * step) / 4);
+}
+
+/*
+ * How much the body is walking at a second: it gathers over a span from one
+ * second and sheds over another from a later one.
+ */
+function prepareAmount(
+  start: number,
+  gathers: number,
+  stop: number,
+  sheds: number,
+): (t: number) => number {
+  return (t: number): number => {
+    const up: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      (t - start) / gathers,
+    );
+    const down: number =
+      1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - stop) / sheds);
+    return Math.max(0, Math.min(1, Math.min(up, down)));
   };
 }
 
@@ -308,12 +331,12 @@ interface IProps {
   /*
    * Distance along the fixed path at each action second, metres.
    */
-  progress: (seconds: number) => number;
+  progress: (t: number) => number;
 
   /*
    * Pelvis heading at each second, degrees.
    */
-  yaw: (seconds: number) => number;
+  yaw: (t: number) => number;
 
   /*
    * Path point at an arc length, world metres.

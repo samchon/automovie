@@ -11,8 +11,8 @@ export function admitPhysicalOutcomes(
   function name(value: string): boolean {
     return !!value.trim();
   }
-  function time(seconds: number, tolerance: number): boolean {
-    return seconds >= 0 && tolerance >= 0;
+  function time(t: number, tolerance: number): boolean {
+    return t >= 0 && tolerance >= 0;
   }
   for (const action of input.actions)
     if (
@@ -33,8 +33,8 @@ export function admitPhysicalOutcomes(
       !time(fall.seconds, fall.tolerance)
     )
       throw new Error("Invalid physical fall promise");
-  for (const [body, seconds] of Object.entries(input.observedFalls))
-    if (!name(body) || seconds < 0)
+  for (const [body, time] of Object.entries(input.observedFalls))
+    if (!name(body) || time < 0)
       throw new Error("Invalid observed physical fall time");
   for (const receipt of input.contacts) AutoMovieEnginePhysics.samplePhysicalContactEvents(receipt, 0);
 }

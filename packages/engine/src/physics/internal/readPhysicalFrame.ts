@@ -10,20 +10,22 @@ import type {
 } from "../IAutoMovieEnginePhysicalBinding";
 
 /*
- * Copy display state without retaining solver bodies or changing solver order.
+ * Prepare a bound world's frames, each a copy of the display state at its second
+ * without retaining solver bodies or changing solver order.
  */
-export function readPhysicalFrame(
+export function prepareReadPhysicalFrame(
   bound: IAutoMovieEnginePhysicalBinding,
-  seconds: number,
-): IAutoMoviePhysicalFrame {
-  const bodies: IAutoMoviePhysicalFrame["bodies"] = {};
-  for (const [at, segments] of bound.segments.entries()) {
-    const placed: IAutoMoviePhysicalFrame["bodies"][string] = {};
-    for (const [segment, rigid] of segments.entries())
-      placed[bound.bones[at]![segment]!] = read(rigid);
-    bodies[bound.ids[at]!] = placed;
-  }
-  return { seconds, bodies };
+): (t: number) => IAutoMoviePhysicalFrame {
+  return (t: number): IAutoMoviePhysicalFrame => {
+    const bodies: IAutoMoviePhysicalFrame["bodies"] = {};
+    for (const [at, segments] of bound.segments.entries()) {
+      const placed: IAutoMoviePhysicalFrame["bodies"][string] = {};
+      for (const [segment, rigid] of segments.entries())
+        placed[bound.bones[at]![segment]!] = read(rigid);
+      bodies[bound.ids[at]!] = placed;
+    }
+    return { seconds: t, bodies };
+  };
 }
 
 /*

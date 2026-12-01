@@ -7,12 +7,12 @@ export interface IPrepareHumanAdaptiveKnotsProps {
   /*
    * The interval's first time.
    */
-  from: number;
+  start: number;
 
   /*
-   * The interval's last time, after `from`.
+   * The interval's last time, after `start`.
    */
-  to: number;
+  end: number;
 
   /*
    * The function at a time: one value per component, the same count at every

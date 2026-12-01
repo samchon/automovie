@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanContactWindow,
@@ -88,12 +89,12 @@ export function walkStrideFlight(
   if (next === undefined) return undefined;
   const side: AutoMovieHumanSide =
     next.part === "leftFoot" ? "left" : "right";
+  const leg: AutoMovieHumanLimb = side === "left" ? "leftLeg" : "rightLeg";
   const posture: IAutoMovieMotionHumanPosture = from.plan.posture(
     next.from * from.plan.duration,
-    ["root", "trunk", `${side}Leg`],
+    ["root", "trunk", leg],
   );
-  const planted: IAutoMovieHumanLimbGoal | undefined =
-    posture.limbs[`${side}Leg`];
+  const planted: IAutoMovieHumanLimbGoal | undefined = posture.limbs[leg];
   return {
     side,
     remaining: (next.from - from.share) * from.plan.duration,
@@ -102,7 +103,7 @@ export function walkStrideFlight(
       : {
           landing: {
             placement: { ankle: planted.point, rotation: planted.rotation },
-            toes: posture.joints[`${side}Toes`]?.[0] ?? 0,
+            toes: toesOf(posture, side),
             ...(planted.contact === undefined
               ? {}
               : { contact: planted.contact }),
@@ -164,25 +165,35 @@ export function walkStridePace(
 /*
  * The foot in the air as it entered, for its first swing.
  * Parameter entry: The entry state.
- * Parameter side: The foot.
- * Returns: Its placement, toes and velocity, or undefined for a standing
+ * Parameter doubleFlight: Whether both feet entered in the air.
+ * Returns: A foot's placement, toes and velocity, or undefined for a standing
  * foot.
  */
-export function walkStrideFlying(
+export function prepareWalkStrideFlying(
   entry: IAutoMovieMotionHumanEntryState,
-  side: AutoMovieHumanSide,
   doubleFlight: boolean,
-): IWalkStepFootAirborne | undefined {
-  return !doubleFlight && side !== walkStrideAirborne(entry)
-    ? undefined
-    : {
-        foot: {
-          placement: {
-            ankle: { ...entry.feet[side].ankle },
-            rotation: { ...entry.feet[side].rotation },
-          },
-          toes: entry.posture.joints[`${side}Toes`]?.[0] ?? 0,
-        },
-        velocity: { ...entry.feet[side].velocity },
-      };
+): (side: AutoMovieHumanSide) => IWalkStepFootAirborne | undefined {
+  const airborne: AutoMovieHumanSide | undefined = walkStrideAirborne(entry);
+  return (side: AutoMovieHumanSide): IWalkStepFootAirborne | undefined => {
+    if (!doubleFlight && side !== airborne) return undefined;
+    const { ankle, rotation, velocity }: IAutoMovieMotionHumanEntryState.IFoot =
+      entry.feet[side];
+    return {
+      foot: {
+        placement: { ankle: { ...ankle }, rotation: { ...rotation } },
+        toes: toesOf(entry.posture, side),
+      },
+      velocity: { ...velocity },
+    };
+  };
+}
+
+/*
+ * A foot's toe flexion in a posture, degrees.
+ */
+function toesOf(
+  { joints }: Pick<IAutoMovieMotionHumanPosture, "joints">,
+  side: AutoMovieHumanSide,
+): number {
+  return (side === "left" ? joints.leftToes : joints.rightToes)?.[0] ?? 0;
 }

@@ -24,13 +24,16 @@ export function prepareStaggerResolved(
   return {
     carriage: (
       posture: IAutoMovieMotionHumanPosture,
-    ): Record<AutoMovieHumanSide, number> => {
+      before: IStaggerResolvedSeeds | undefined,
+    ): IStaggerResolvedCarriage => {
       const assembled: IAutoMovieMotionHumanPosture.IAssembled =
         assembleHumanPosture(body, posture);
 
+      // The sample before's seeds start this sample's swept fits.
       const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
         fitHumanPosture(body, assembled, undefined, undefined, {
           assembled: true,
+          incumbents: before,
         });
       const cleared: IAutoMovieMotionHumanPosture = HumanArmSwing(
         body,
@@ -49,7 +52,10 @@ export function prepareStaggerResolved(
             (posture.joints[`${side}UpperArm`]?.[1] ?? 0),
         );
       }
-      return { left: added("left"), right: added("right") };
+      return {
+        need: { left: added("left"), right: added("right") },
+        seeds: seeded.seeds,
+      };
     },
     centre: (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
       humanBalanceCentre(body, posture),
@@ -66,11 +72,13 @@ export namespace staggerResolved {
   export interface IReader {
     /*
      * Each arm's added abduction that keeps it clear in the sample's posture,
-     * degrees (`HumanArmSwing.carriage` at one instant).
+     * degrees (`HumanArmSwing.carriage` at one instant), with the seeds of its
+     * fits for the next sample to start from.
      */
     carriage(
       posture: IAutoMovieMotionHumanPosture,
-    ): Record<AutoMovieHumanSide, number>;
+      before: IStaggerResolvedSeeds | undefined,
+    ): IStaggerResolvedCarriage;
 
     /*
      * The whole-body centre of mass of a posture of the sample, world metres
@@ -79,3 +87,17 @@ export namespace staggerResolved {
     centre(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3;
   }
 }
+
+/*
+ * The seeds of a sample's swept fits.
+ */
+type IStaggerResolvedSeeds =
+  IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
+
+/*
+ * A sample's let-out of each arm and the seeds of its fits.
+ */
+type IStaggerResolvedCarriage = {
+  need: Record<AutoMovieHumanSide, number>;
+  seeds: IStaggerResolvedSeeds;
+};

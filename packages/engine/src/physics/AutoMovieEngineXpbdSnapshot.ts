@@ -114,10 +114,10 @@ export namespace AutoMovieEngineXpbdSnapshot {
     AutoMovieEngineXpbdWorld.IContact,
     "a" | "b"
   > {
-    /** The first collider's handle. */
+    /** The first collider's index in the state's colliders. */
     a: number;
 
-    /** The second collider's handle. */
+    /** The second collider's index in the state's colliders. */
     b: number;
   }
 
@@ -194,8 +194,8 @@ export namespace AutoMovieEngineXpbdSnapshot {
       contacts: world.lastContacts().map(
         (contact: AutoMovieEngineXpbdWorld.IContact): IContactState => ({
           ...structuredClone({ ...contact, a: undefined, b: undefined }),
-          a: contact.a.handle,
-          b: contact.b.handle,
+          a: world.colliders.indexOf(contact.a),
+          b: world.colliders.indexOf(contact.b),
         }),
       ),
       activeSets: world.bodies.flatMap(
@@ -275,8 +275,8 @@ export namespace AutoMovieEngineXpbdSnapshot {
       state.contacts.map(
         (entry: IContactState): AutoMovieEngineXpbdWorld.IContact => ({
           ...entry,
-          a: world.colliders.find(({ handle }) => handle === entry.a)!,
-          b: world.colliders.find(({ handle }) => handle === entry.b)!,
+          a: world.colliders[entry.a]!,
+          b: world.colliders[entry.b]!,
         }),
       ),
     );

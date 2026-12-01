@@ -7,6 +7,7 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanCustodyDemands } from "../../compose/internal/humanCustodyDemands";
 import { admitPutDown } from "./admitPutDown";
+import { putDownPlan } from "./putDownPlan";
 
 /*
  * Setting a held prop down at a place and letting go.
@@ -101,6 +102,11 @@ export namespace putDown {
     { length: 24 },
     (_: unknown, i: number): number => -165 + 15 * i,
   );
+
+  /*
+   * The law's plan, the field a law carries: putDownPlan.
+   */
+  export const plan: typeof putDownPlan = putDownPlan;
 
   /*
    * A fixed socket placement asks the earlier grasp to align both sockets; a

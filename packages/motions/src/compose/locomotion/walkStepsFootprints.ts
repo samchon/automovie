@@ -11,19 +11,19 @@ import type {
 } from "@automovie/interface";
 
 import type { WalkPath } from "./WalkPath";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { walkHeadingAround } from "./walkHeading";
-import { walkHeadingSeparated } from "./walkHeading";
-import { walkHeadingLeaned } from "./walkHeading";
+import { prepareWalkHeadingAround } from "./walkHeading";
+import { prepareWalkHeadingSeparated } from "./walkHeading";
+import { prepareWalkHeadingLeaned } from "./walkHeading";
 import { WALK_HEADING_ROLL } from "./walkHeading";
 import type { IWalkStepFootStep } from "./walkStepFoot";
 import type { IWalkHeadingSeparated } from "./walkHeading";
 import type { IWalkStrideFlight } from "./walkStride";
 import { WALK_FOOT_STANCE_WALKING_SWING } from "./walkFootStance";
 import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
@@ -71,12 +71,13 @@ export function walkStepsFootprints(
   const leeway: number =
     Math.tan((WALK_HEADING_ROLL * Math.PI) / 180) *
     (m.hipHeight - m.ankleHeight);
+  const leaned: ReturnType<typeof prepareWalkHeadingLeaned> =
+    prepareWalkHeadingLeaned(leeway);
   const steps: IWalkStepFootStep[] = [];
-  const knots: IHeading[] = [{ seconds: 0, yaw: yaw0 }];
+  const knots: IHeading[] = [{ time: 0, yaw: yaw0 }];
   let faced: number = yaw0;
-  const lastOf: Partial<Record<AutoMovieHumanSide, IWalkHeadingSeparated>> = {};
-  // The heel strikes of the footfalls taken in place at the arrival.
-  const turnedAt: number[] = [];
+  let lastLeft: IWalkHeadingSeparated | undefined;
+  let lastRight: IWalkHeadingSeparated | undefined;
   // The heel strikes of a flight gait's footfalls taken in place, the opening
   // turn's and the arrival's: stepped as a walk steps them, with a walking
   // swing, so the body never flies over a foot it is turning on.
@@ -109,16 +110,19 @@ export function walkStepsFootprints(
     // until that foot has stepped: laid across the new facing from the path alone, a foot turned a quarter
     // of a turn landed with its heel against the standing foot.
     const opens: boolean = !inPlace && j <= turning;
-    const standing: AutoMovieHumanSide = side === "left" ? "right" : "left";
+    const left: boolean = side === "left";
     const other: IWalkHeadingSeparated | undefined =
-      lastOf[standing] ??
+      (left ? lastRight : lastLeft) ??
       (opens
-        ? { point: entered[standing].ankle, lateral: rest(standing) }
+        ? {
+            point: (left ? entered.right : entered.left).ankle,
+            lateral: rest(left ? "right" : "left"),
+          }
         : undefined);
-    const flat: IAutoMovieVector3 = humanFramePoint(
-      { origin: path.at(distance), yaw: toward },
-      { x: lateral, y: m.ankleHeight, z: 0 },
-    );
+    const flat: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: path.at(distance),
+      yaw: toward,
+    })({ x: lateral, y: m.ankleHeight, z: 0 });
     // An arrival's footfalls taken in place are a turn in place's: each lies
     // its rest separation across its own facing from the arrival point, as a
     // turn in place lays them (the travelling gait's narrower step width
@@ -129,13 +133,12 @@ export function walkStepsFootprints(
     // turn of an 83 degree arrival, and the legs slanted into each other.
     const laid: IAutoMovieVector3 =
       opens && other !== undefined
-        ? walkHeadingAround(other, toward, side, lateral, flat.y)
+        ? prepareWalkHeadingAround(side, lateral)(other, toward, flat.y)
         : flat;
     const authored: IAutoMovieVector3 =
       (facing === undefined || j > n) && !arriving
         ? laid
-        : walkHeadingSeparated(laid, other, toward, side, lateral);
-    if (arriving) turnedAt.push(heelStrike);
+        : prepareWalkHeadingSeparated(side, lateral)(laid, other, toward);
     const walking: boolean =
       swing > T &&
       !inPlace &&
@@ -158,21 +161,17 @@ export function walkStepsFootprints(
       inherited !== undefined
         ? humanFootHeading(inherited.placement.rotation)
         : !inPlace && j < n
-          ? walkHeadingLeaned(
+          ? leaned(
               toward + toeOut,
               authored,
-              humanFramePoint(
-                {
-                  origin: path.at(progress(first + (j + 1) * T)),
-                  yaw: (toward + towardAt(j + 1)) / 2,
-                },
-                {
-                  x: (side === "left" ? 1 : -1) * hipWidth[side],
-                  y: 0,
-                  z: 0,
-                },
-              ),
-              leeway,
+              prepareHumanFramePoint({
+                origin: path.at(progress(first + (j + 1) * T)),
+                yaw: (toward + towardAt(j + 1)) / 2,
+              })({
+                x: left ? hipWidth.left : -hipWidth.right,
+                y: 0,
+                z: 0,
+              }),
               facing !== undefined,
             )
           : toward + toeOut;
@@ -188,14 +187,15 @@ export function walkStepsFootprints(
             inherited.placement.ankle,
             AutoMovieEngineQuaternion.rotateVector(
               inherited.placement.rotation,
-              inherited.contact ?? humanFootOffset(body, side, socket),
+              inherited.contact ?? prepareHumanFootOffset(body, side, socket)(),
             ),
           );
     const point: IAutoMovieVector3 =
       contact === undefined
         ? authored
-        : prepareHumanFootAt(body, side, socket, footHeading, 0)(contact).ankle;
-    lastOf[side] = { point, lateral };
+        : prepareHumanFootAt(body, side, socket)(footHeading, 0)(contact).ankle;
+    if (left) lastLeft = { point, lateral };
+    else lastRight = { point, lateral };
     steps.push({
       side,
       heelStrike,
@@ -222,13 +222,13 @@ export function walkStepsFootprints(
         : {}),
     });
     knots.push({
-      seconds: heelStrike,
+      time: heelStrike,
       yaw: (faced + footHeading - toeOut) / 2,
     });
     faced = footHeading - toeOut;
   }
 
-  return { steps, knots, turnedAt, walked };
+  return { steps, knots, walked };
 }
 
 /*
@@ -386,11 +386,6 @@ export interface IWalkStepsFootprintsFootprints {
   knots: IWalkStepsFootprintsHeading[];
 
   /*
-   * The heel strikes of the footfalls taken in place at the arrival.
-   */
-  turnedAt: number[];
-
-  /*
    * The heel strikes of a flight gait's footfalls taken in place, stepped
    * with a walking swing.
    */
@@ -403,7 +398,7 @@ export interface IWalkStepsFootprintsHeading {
   /*
    * Action seconds.
    */
-  seconds: number;
+  time: number;
 
   /*
    * Pelvis heading in degrees.

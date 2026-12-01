@@ -9,7 +9,6 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanEffectorWorn,
@@ -27,7 +26,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { humanArmTargetGoal } from "./humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "./humanArmTargetGoal";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
@@ -35,7 +34,7 @@ import { HUMAN_REACH_AHEAD } from "./HUMAN_REACH_AHEAD";
 import { HUMAN_REACH_UP } from "./HUMAN_REACH_UP";
 import { foldHumanReach } from "./foldHumanReach";
 import { freeHumanReach } from "./freeHumanReach";
-import { humanReachEffectorFrame } from "./humanReachEffectorFrame";
+import { prepareHumanReachEffectorFrame } from "./humanReachEffectorFrame";
 import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
 
 /*
@@ -69,16 +68,19 @@ import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
  * does not carry, and with `affordance` (axis `goal.effector.prop`) for a
  * held prop the arm's hand does not hold at the entry.
  */
-export function humanReachTrajectoryArm(
+export function prepareHumanReachTrajectoryArm(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
 ): HumanReachTrajectoryRead {
   const effector: IAutoMovieMotionHumanEffector = props.goal.effector;
-  const frame: (
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-  ) => IAutoMovieRigidTransform = humanReachEffectorFrame(context, props);
+  const frame: ReturnType<typeof prepareHumanReachEffectorFrame> =
+    prepareHumanReachEffectorFrame(context, props);
+  const hint: ReturnType<typeof prepareHint> = prepareHint(context, props);
   if (effector.type === "hand") {
+    const armGoal: ReturnType<typeof prepareArmGoal> = prepareArmGoal(
+      context,
+      props,
+    );
     const surface: IAutoMovieMotionHumanHand.Surface =
       effector.surface ?? "palm";
     const rest: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
@@ -97,9 +99,9 @@ export function humanReachTrajectoryArm(
     });
     return (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieHumanLimbGoal => {
-      const at: IAutoMovieRigidTransform = frame(posture, seconds);
+      const at: IAutoMovieRigidTransform = frame(posture, t);
       const rotation: IAutoMovieQuaternion = align({
         normal: AutoMovieEngineQuaternion.rotateVector(
           at.rotation,
@@ -110,12 +112,12 @@ export function humanReachTrajectoryArm(
           HUMAN_REACH_AHEAD,
         ),
       });
-      return armGoal(context, props, posture, seconds, {
+      return armGoal(posture, t, {
         surface,
         shape: props.shape,
         point: at.position,
         rotation,
-        bend: hint(context, props, posture, seconds),
+        bend: hint(posture, t),
         offset,
       });
     };
@@ -133,11 +135,15 @@ export function humanReachTrajectoryArm(
       effector.type === "held" && effector.axis !== undefined
         ? heldLine(context, props.side, effector.prop, effector.axis)
         : undefined;
+    const armGoal: ReturnType<typeof prepareArmGoal> = prepareArmGoal(
+      context,
+      props,
+    );
     return (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieHumanLimbGoal => {
-      const at: IAutoMovieRigidTransform = frame(posture, seconds);
+      const at: IAutoMovieRigidTransform = frame(posture, t);
       // The hand's world turn that lays the held point's frame on the
       // effector frame: the frame less the point's turn in the hand.
       const whole: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
@@ -165,12 +171,12 @@ export function humanReachTrajectoryArm(
                 whole,
               ),
             );
-      return armGoal(context, props, posture, seconds, {
+      return armGoal(posture, t, {
         surface: "wrist",
         shape: props.shape,
         point: at.position,
         rotation,
-        bend: hint(context, props, posture, seconds),
+        bend: hint(posture, t),
         offset: offset.position,
       });
     };
@@ -182,8 +188,7 @@ export function humanReachTrajectoryArm(
       "arm",
       effector.type === "forearm" ? (effector.at ?? 0.5) : 0,
       frame,
-      (posture: IAutoMovieMotionHumanPosture, seconds: number) =>
-        hint(context, props, posture, seconds),
+      hint,
     );
   throw new AutoMovieMotionHumanRefusal({
     kind: "parameter",
@@ -204,47 +209,60 @@ export function humanReachTrajectoryArm(
  * upper arm or forearm placed by the bend law for the goal's wrist), and the
  * goal's freedom.
  */
-function armGoal(
+function prepareArmGoal(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
+): (
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
+  t: number,
   target: Omit<IAutoMovieMotionHumanArmTarget.ITarget, "curl">,
-): IAutoMovieHumanLimbGoal {
-  const goal: IAutoMovieHumanLimbGoal = humanArmTargetGoal(
-    context.body,
-    props.side,
-    target,
+) => IAutoMovieHumanLimbGoal {
+  const goalOf: ReturnType<typeof prepareHumanArmTargetGoal> =
+    prepareHumanArmTargetGoal(context.body, props.side);
+  const own: { restsOwn?: IAutoMovieHumanLimbGoal.OwnRests } = rested(
+    context,
+    props,
   );
   const rule: IAutoMovieMotionHumanReach.IElbow["type"] | undefined =
     props.bend?.type;
   if (rule === "level" || rule === "forearmLevel") {
-    const request: IAutoMovieMotionHumanBend.ISolve = {
-      body: context.body,
-      posture,
-      side: props.side,
-      point: goal.point,
-      ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
-    };
-    return {
-      ...goal,
-      bend:
-        rule === "level"
-          ? AutoMovieMotionHumanBend.level(request)
-          : AutoMovieMotionHumanBend.forearmLevel(request),
-      elbow: "placed",
-      ...rested(context, props),
-      ...freeHumanReach(context, props, seconds, target.point, target.rotation),
+    const bend: typeof AutoMovieMotionHumanBend.level =
+      rule === "level"
+        ? AutoMovieMotionHumanBend.level
+        : AutoMovieMotionHumanBend.forearmLevel;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+      target: Omit<IAutoMovieMotionHumanArmTarget.ITarget, "curl">,
+    ): IAutoMovieHumanLimbGoal => {
+      const goal: IAutoMovieHumanLimbGoal = goalOf(target);
+      return {
+        ...goal,
+        bend: bend({
+          body: context.body,
+          posture,
+          side: props.side,
+          point: goal.point,
+          ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
+        }),
+        elbow: "placed",
+        ...own,
+        ...freeHumanReach(context, props, t, target.point, target.rotation),
+      };
     };
   }
-  return {
-    ...goal,
-    ...(rule === undefined || rule === "strain"
-      ? { elbow: "strain" as const }
-      : {}),
-    ...rested(context, props),
-    ...freeHumanReach(context, props, seconds, target.point, target.rotation),
-  };
+  const elbow: Pick<IAutoMovieHumanLimbGoal, "elbow"> =
+    rule === undefined || rule === "strain" ? { elbow: "strain" } : {};
+  return (
+    _posture: IAutoMovieMotionHumanPosture,
+    t: number,
+    target: Omit<IAutoMovieMotionHumanArmTarget.ITarget, "curl">,
+  ): IAutoMovieHumanLimbGoal => ({
+    ...goalOf(target),
+    ...elbow,
+    ...own,
+    ...freeHumanReach(context, props, t, target.point, target.rotation),
+  });
 }
 
 /*
@@ -267,26 +285,31 @@ function rested(
  * The elbow's hint at a second: the named preset's place, the pole's origin,
  * or the hanging arm's place for an elbow placed by a rule.
  */
-function hint(
+function prepareHint(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
-  posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
-): IAutoMovieVector3 {
-  if (props.bend?.type === "preset")
-    return AutoMovieMotionHumanBend.arm(
-      context.body,
-      posture,
-      props.side,
-      props.bend.preset,
-    );
-  if (props.bend?.type === "pole")
-    return AutoMovieMotionHumanFrame.at(context, {
-      target: props.bend.target,
-      seconds,
-      before: (): IAutoMovieMotionHumanPosture => posture,
-    }).position;
-  return AutoMovieMotionHumanBend.hang(context.body, posture, props.side);
+): (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieVector3 {
+  const bend: IAutoMovieMotionHumanReach.IElbow | undefined = props.bend;
+  if (bend?.type === "preset")
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+      AutoMovieMotionHumanBend.arm(
+        context.body,
+        posture,
+        props.side,
+        bend.preset,
+      );
+  if (bend?.type === "pole")
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ): IAutoMovieVector3 =>
+      AutoMovieMotionHumanFrame.at(context, {
+        target: bend.target,
+        seconds: t,
+        before: (): IAutoMovieMotionHumanPosture => posture,
+      }).position;
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+    AutoMovieMotionHumanBend.hang(context.body, posture, props.side);
 }
 
 /*
@@ -304,7 +327,11 @@ function held(
     | IAutoMovieMotionHumanEffectorHeld
     | IAutoMovieMotionHumanEffectorWorn,
 ): IAutoMovieRigidTransform {
-  if (effector.type === "held" && context.entry.holds[side] !== effector.prop)
+  const { left, right } = context.entry.holds;
+  if (
+    effector.type === "held" &&
+    (side === "left" ? left : right) !== effector.prop
+  )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "goal.effector.prop",
@@ -322,7 +349,8 @@ function held(
     });
   // The hand as the entry displays it, the pose the prop's displayed frame
   // was carried on: the entry posture leaves out arms a custody displays.
-  const bone: AutoMovieHumanoidBone = `${side}Hand`;
+  const bone: AutoMovieHumanoidBone =
+    side === "left" ? "leftHand" : "rightHand";
   const shown: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
@@ -373,7 +401,7 @@ function heldLine(
     }).position;
   }
   const hand: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "link", link: `${side}Hand` },
+    target: { type: "link", link: side === "left" ? "leftHand" : "rightHand" },
     seconds: 0,
   });
   return AutoMovieEngineVector3.normalize(
@@ -423,6 +451,8 @@ function wears(
   return (
     worn !== undefined &&
     worn.subject === context.subject &&
-    (worn.bone === `${side}Hand` || worn.bone === `${side}LowerArm`)
+    (side === "left"
+      ? worn.bone === "leftHand" || worn.bone === "leftLowerArm"
+      : worn.bone === "rightHand" || worn.bone === "rightLowerArm")
   );
 }

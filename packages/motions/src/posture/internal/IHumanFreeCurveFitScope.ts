@@ -18,7 +18,7 @@ export interface IHumanFreeCurveFitScope {
    * Parameter share: The phase.
    * Returns: The authored posture.
    */
-  at: (share: number) => IAutoMovieMotionHumanPosture;
+  at: (ratio: number) => IAutoMovieMotionHumanPosture;
 
   /*
    * The velocity-continuation angular resolution, degrees.

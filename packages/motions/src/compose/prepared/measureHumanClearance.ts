@@ -9,8 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { humanLinkCertificateClearance } from "../../posture/internal/humanLinkCertificateClearance";
+import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanLinkCertificateClearance } from "../../posture/internal/humanLinkCertificateClearance";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { motionHumanChannel } from "../internal/motionHumanChannel";
 import type { IHumanClearance } from "./IHumanClearance";
@@ -48,40 +49,63 @@ export function prepareMeasureHumanClearance(
       held[other] = true;
     }),
   );
+  const rooms: readonly IRoom[] = pairs.map(
+    (pair: IHumanClearance.IPair): IRoom => prepareRoom(model, pair),
+  );
   const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
   return {
     pairs,
     held,
     rooms: (pose: IAutoMoviePose): readonly number[] => {
-      const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-        HumanColliderPlacement(body, bones(pose));
-      return pairs.map(({ part, other }: IHumanClearance.IPair): number => {
-        const apart: number = humanLinkCertificateClearance(
-          placed[part]!,
-          model.parts[part]!,
-          placed[other]!,
-          model.parts[other]!,
-        );
-        const depth: number =
-          apart > 0
-            ? -apart
-            : Math.max(
-                0,
-                ...AutoMovieMotionHumanAuditTangleModel.beyond(
-                  model,
-                  placed,
-                  part,
-                  other,
-                ),
-                ...AutoMovieMotionHumanAuditTangleModel.beyond(
-                  model,
-                  placed,
-                  other,
-                  part,
-                ),
-              );
-        return AutoMovieEngineFilmTolerance.SELF - depth;
-      });
+      const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] = place(
+        bones(pose),
+      );
+      return rooms.map((room: IRoom): number => room(placed));
     },
+  };
+}
+
+/*
+ * A pair's room with the parts placed.
+ */
+type IRoom = (
+  placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+) => number;
+
+/*
+ * A pair's room.
+ */
+function prepareRoom(
+  model: IAutoMovieMotionHumanAuditTangleModel.IModel,
+  { part, other }: IHumanClearance.IPair,
+): IRoom {
+  const clearance: ReturnType<typeof prepareHumanLinkCertificateClearance> =
+    prepareHumanLinkCertificateClearance(
+      model.parts[part]!,
+      model.parts[other]!,
+    );
+  const into: ReturnType<
+    typeof AutoMovieMotionHumanAuditTangleModel.prepareBeyond
+  > = AutoMovieMotionHumanAuditTangleModel.prepareBeyond(model, part, other);
+  const onto: ReturnType<
+    typeof AutoMovieMotionHumanAuditTangleModel.prepareBeyond
+  > = AutoMovieMotionHumanAuditTangleModel.prepareBeyond(model, other, part);
+  const mine: ReturnType<typeof prepareMotionHumanAuditDepths> =
+    prepareMotionHumanAuditDepths(model.parts[part]!.shapes);
+  const theirs: ReturnType<typeof prepareMotionHumanAuditDepths> =
+    prepareMotionHumanAuditDepths(model.parts[other]!.shapes);
+  return (
+    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+  ): number => {
+    const a: IAutoMovieMotionHumanColliders.IPlaced = placed[part]!;
+    const b: IAutoMovieMotionHumanColliders.IPlaced = placed[other]!;
+    const apart: number = clearance(a, b);
+    const depth: number =
+      apart > 0
+        ? -apart
+        : Math.max(0, ...into(a, theirs(b)), ...onto(b, mine(a)));
+    return AutoMovieEngineFilmTolerance.SELF - depth;
   };
 }

@@ -1452,17 +1452,25 @@ function prepareAffordance<Instant extends string>(
     AutoMovieMotionHumanVariation.quantity(context, {
       range: apertureMargin(),
     });
-  const rest: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
-    context.body,
-    props.side,
-    "grip",
-  );
-  // The grip socket's turn whose +Y and +Z are the socket's normal and
-  // forward, the alignment the reach reads a hand surface's goal by.
-  const aligned: IAutoMovieQuaternion = alignHumanHandSurface(
-    { normal: UP, forward: AHEAD },
-    { normal: rest.normal, forward: rest.forward },
-  );
+  // The grip socket in the hand, and its turn whose +Y and +Z are the socket's
+  // normal and forward, the alignment the reach reads a hand surface's goal by.
+  const gripSocket: () => {
+    point: IAutoMovieVector3;
+    aligned: IAutoMovieQuaternion;
+  } = prepareHeld(() => {
+    const rest: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+      context.body,
+      props.side,
+      "grip",
+    );
+    return {
+      point: rest.point,
+      aligned: alignHumanHandSurface(
+        { normal: UP, forward: AHEAD },
+        { normal: rest.normal, forward: rest.forward },
+      ),
+    };
+  });
   const siteFrame: (t: number) => IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
   const propFrame: (t: number) => IAutoMovieRigidTransform =
@@ -1520,13 +1528,14 @@ function prepareAffordance<Instant extends string>(
       freedom: chosen.freedom,
     };
     const rotation: IAutoMovieQuaternion = held.rotation;
+    const rest: ReturnType<typeof gripSocket> = gripSocket();
     const socket: IAutoMovieRigidTransform = {
       position: AutoMovieEngineVector3.add(
         held.point,
         AutoMovieEngineQuaternion.rotateVector(rotation, rest.point),
       ),
       rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(rotation, aligned),
+        AutoMovieEngineQuaternion.multiply(rotation, rest.aligned),
       ),
     };
     const site: IAutoMovieRigidTransform = siteFrame(t);
@@ -2478,6 +2487,20 @@ function readProp(
     return context.prop(subject);
   } catch {
     return undefined;
+  }
+}
+
+/**
+ * A value prepared once; what its preparation refuses is refused by each read.
+ */
+function prepareHeld<Value>(prepare: () => Value): () => Value {
+  try {
+    const value: Value = prepare();
+    return (): Value => value;
+  } catch (refusal: unknown) {
+    return (): never => {
+      throw refusal;
+    };
   }
 }
 

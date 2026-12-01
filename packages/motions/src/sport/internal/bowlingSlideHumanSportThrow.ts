@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { humanLegGoal } from "../../compose/internal/humanLegGoal";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { BowlingSlideData } from "./BowlingSlideData";
 import { bowlingSlideSchedule } from "./bowlingSlideSchedule";
@@ -167,6 +167,10 @@ function plan(
   const stood: number =
     lean(rest, feet[trail].ankle) + tilt(rest, feet[trail].ankle);
   const floor: number = lowest(feet[trail]);
+  const slidingGoal: ReturnType<typeof prepareHumanLegGoal> =
+    prepareHumanLegGoal(body, lead);
+  const trailedGoal: ReturnType<typeof prepareHumanLegGoal> =
+    prepareHumanLegGoal(body, trail);
   return {
     duration,
     events: schedule.events,
@@ -299,17 +303,13 @@ function plan(
               ankle: { ...pitched.ankle, y: pitched.ankle.y + under },
               rotation: pitched.rotation,
             };
-      const sliding: IAutoMovieHumanLimbGoal = humanLegGoal(
-        body,
+      const sliding: IAutoMovieHumanLimbGoal = slidingGoal(
         posture,
-        lead,
         { ...feet[lead], ankle: slidingAnkle },
         t >= to,
       );
-      const trailed: IAutoMovieHumanLimbGoal = humanLegGoal(
-        body,
+      const trailed: IAutoMovieHumanLimbGoal = trailedGoal(
         posture,
-        trail,
         trailingFoot,
         t >= settle,
       );

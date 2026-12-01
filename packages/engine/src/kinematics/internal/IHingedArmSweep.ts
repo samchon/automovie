@@ -2,8 +2,7 @@ import type { AutoMovieEngineHingedArmSwivel } from "../AutoMovieEngineHingedArm
 import type { IHingedArmScored } from "./IHingedArmScored";
 
 /*
- * One bend branch of the least shortfall, prepared for the solve's stages, with
- * the steps its sweeps have scored.
+ * One bend branch of the least shortfall, prepared for the solve's stages.
  */
 export interface IHingedArmSweep {
   /*
@@ -20,16 +19,6 @@ export interface IHingedArmSweep {
    * The actual scorer under that poser and this solve's unchanged policy.
    */
   probe: (angle: number) => IHingedArmScored;
-
-  /*
-   * Completed coarse candidates, indexed by their original sweep step.
-   */
-  steps: (IHingedArmScored | undefined)[];
-
-  /*
-   * Final actual candidate of each already-refined original step bracket.
-   */
-  refined: (IHingedArmScored | undefined)[];
 
   /*
    * The caller's certified refusal of swivel intervals on this branch

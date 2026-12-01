@@ -25,24 +25,13 @@ export interface IHingedArmScored extends IAutoMovieHingedArticulation {
   deviation: number;
 
   /*
-   * The exact tie-break, when `deviation` is only its lower bound; its value
-   * is kept in `known` once read.
+   * The exact tie-break, when `deviation` is only its lower bound.
    */
   exact?: () => number;
-
-  /*
-   * The exact tie-break once read.
-   */
-  known?: number;
 
   /*
    * The second key, compared between deviations within the sweep's `tie` of
    * each other.
    */
   tiebreak?: () => number;
-
-  /*
-   * The second key once read.
-   */
-  second?: number;
 }

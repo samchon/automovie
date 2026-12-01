@@ -16,10 +16,10 @@ export function auditPhysicalOutcomes(
 ): IAutoMovieAuditPhysicalOutcomes.IFinding[] {
   admitPhysicalOutcomes(input);
   const findings: IAutoMovieAuditPhysicalOutcomes.IFinding[] = [];
-  const used: string[] = [];
-  for (const action of input.actions) {
-    const contacts: IAutoMovieContactReceipt[] = input.contacts.filter(
-      (receipt: (typeof input.contacts)[number]): boolean =>
+  const promises: readonly ((receipt: IAutoMovieContactReceipt) => boolean)[] =
+    input.actions.map(
+      (action) =>
+        (receipt): boolean =>
         receipt.source === action.source &&
         receipt.separation <= 0 &&
         receipt.seconds <= action.seconds + action.tolerance &&
@@ -47,7 +47,10 @@ export function auditPhysicalOutcomes(
               )
             : (receipt.impulse ?? 0) > 0)),
     );
-    for (const receipt of contacts) used.push(receipt.id);
+  for (const [index, action] of input.actions.entries()) {
+    const contacts: IAutoMovieContactReceipt[] = input.contacts.filter(
+      promises[index]!,
+    );
     if (action.expected === "contact" && contacts.length === 0) {
       const distance: number = input.missDistance(action);
       findings.push({
@@ -82,7 +85,10 @@ export function auditPhysicalOutcomes(
       });
   }
   for (const receipt of input.contacts)
-    if (!used.includes(receipt.id) && !input.allowUnplanned(receipt))
+    if (
+      !promises.some((promise): boolean => promise(receipt)) &&
+      !input.allowUnplanned(receipt)
+    )
       findings.push({
         actionId: receipt.id,
         kind: "unplanned-contact",

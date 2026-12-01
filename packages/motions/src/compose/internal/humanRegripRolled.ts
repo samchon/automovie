@@ -48,9 +48,9 @@ export function humanRegripRolled(
     "relaxed",
   ).point;
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
-  const palm: IAutoMovieVector3 =
-    context.body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"]
-      .normal;
+  const { palmLeft, palmRight } = context.body.surfaces.sockets;
+  const palm: IAutoMovieVector3 = (side === "left" ? palmLeft : palmRight)
+    .normal;
   const roll: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
     palm,
     (AutoMovieEngineVector3.length(across) / affordance.radius) *

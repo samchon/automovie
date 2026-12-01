@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
@@ -68,7 +67,9 @@ export function humanFitExteriorPrepare(
   ): HumanFitExteriorReader => {
     const moving: IMovingShape[][] = segments.map((segment, s) => {
       const selected: readonly IHeldMember[] =
-        held?.bones[AutoMovieEngineBoneIndex[segment.bone]] ?? [];
+        held?.members.filter(
+          (member: IHeldMember): boolean => member.bone === segment.bone,
+        ) ?? [];
       const ordinary: IObstacle[] = scene.filter(
         (obstacle: IObstacle): boolean =>
           selected.every(
@@ -181,7 +182,7 @@ function bindContacts(
   contacts: readonly IAutoMovieMotionHumanBodyFitTypes.IExteriorContact[],
 ): IHeld {
   const groups: IHeld["groups"] = [];
-  const bones: IHeld["bones"] = [];
+  const members: IHeld["members"] = [];
   for (const declared of contacts) {
     const names: AutoMovieHumanoidBone[] = (
       typeof declared.bone === "string" ? [declared.bone] : declared.bone
@@ -217,20 +218,18 @@ function bindContacts(
       part: declared.part,
       bones: names,
     });
-    for (const bone of names) {
-      const selected: IHeldMember[] =
-        bones[AutoMovieEngineBoneIndex[bone]] ?? [];
-      bones[AutoMovieEngineBoneIndex[bone]] = selected;
+    for (const bone of names)
       for (const obstacle of matching) {
-        const member: IHeldMember | undefined = selected.find(
-          (known: IHeldMember): boolean => known.obstacle === obstacle,
+        const member: IHeldMember | undefined = members.find(
+          (known: IHeldMember): boolean =>
+            known.bone === bone && known.obstacle === obstacle,
         );
-        if (member === undefined) selected.push({ groups: [group], obstacle });
+        if (member === undefined)
+          members.push({ bone, groups: [group], obstacle });
         else member.groups.push(group);
       }
-    }
   }
-  return { groups, bones };
+  return { groups, members };
 }
 
 /*
@@ -327,9 +326,11 @@ interface IObstacle {
 }
 
 /*
- * A designated collider and the groups whose minima it can supply.
+ * A designated collider, the moving bone that holds it and the groups whose
+ * minima it can supply.
  */
 interface IHeldMember {
+  bone: AutoMovieHumanoidBone;
   groups: number[];
   obstacle: IObstacle;
 }
@@ -348,9 +349,9 @@ type IHeldGroup = Pick<
 };
 
 /*
- * Contact declarations by the moving bone, each bone's one a material shape.
+ * Contact declarations, one member a moving bone and a material shape.
  */
 interface IHeld {
   groups: IHeldGroup[];
-  bones: (IHeldMember[] | undefined)[];
+  members: IHeldMember[];
 }

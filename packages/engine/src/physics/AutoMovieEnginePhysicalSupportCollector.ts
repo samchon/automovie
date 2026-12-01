@@ -20,9 +20,10 @@ import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
  */
 export namespace AutoMovieEnginePhysicalSupportCollector {
   /**
-   * Read each limb's actual floor support: the rigid floor contacts the world's
-   * last step solved on the limb's patch colliders, then recent positive
-   * compliant-surface impulses on the same patch. No projected sole or future
+   * Prepare a body's limbs, which read each one's actual floor support: the
+   * rigid floor contacts the world's last step solved on the limb's patch
+   * colliders, then recent positive compliant-surface impulses on the same
+   * patch. No projected sole or future
    * contact is invented; a limb with no sample returns nothing.
    *
    * A rigid floor manifold supports the limb when its normal, taken from the
@@ -32,7 +33,7 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
    * the pair's combined friction as the step used it (`manifold.friction`), and
    * a point that received a positive normal impulse marks the limb loaded. A
    * compliant receipt counts only while its latest sample at or before
-   * `seconds` is still within its duration plus one substep, pressed with a
+   * `t` is still within its duration plus one substep, pressed with a
    * positive impulse that the limb's side actually received, with the floor on
    * the other side of the same 60-degree cone; it carries the mean of its
    * material's friction and the floor's 0.7, the coefficient the binding gives
@@ -40,18 +41,42 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
    * horizontal position on the same carrier are one application point.
    *
    * @param input The world, owner, patch pattern, segment bodies, collider
-   *   identities, receipts and clock.
-   * @returns One support per limb with samples: the limb's declared world
-   *   point, its sample points and samples, and whether it is loaded.
+   *   identities and substep.
+   * @returns From the receipts and the local time, one support per limb with
+   *   samples: the limb's declared world point, its sample points and samples,
+   *   and whether it is loaded.
    */
-  export function collect(
+  export function prepareCollect(
     input: AutoMovieEnginePhysicalSupportCollector.IInput,
-  ): IAutoMovieCollectPhysicalSupports.ISupport[] {
-    return input.pattern.limbs.flatMap(
-      (
-        limb: IAutoMovieFootfallPattern["limbs"][number],
-      ): IAutoMovieCollectPhysicalSupports.ISupport[] => {
-        const patches: readonly string[] = limb.contacts ?? [limb.bone];
+  ): (
+    contacts: readonly IAutoMovieContactReceipt[],
+    t: number,
+  ) => IAutoMovieCollectPhysicalSupports.ISupport[] {
+    const limbs: readonly ICollectLimb[] = input.pattern.limbs.map(
+      (limb: IAutoMovieFootfallPattern.ILimb): ICollectLimb => ({
+        limb,
+        patches: limb.contacts ?? [limb.bone],
+        rigid: input.segments[physicalSegmentIndex(input.profile, limb.bone)]!,
+      }),
+    );
+
+    // A compliant material's friction against the floor's 0.7.
+    const materials: readonly ICollectMaterial[] = input.profile.materials.map(
+      (material: IAutoMoviePhysicalMaterial): ICollectMaterial => ({
+        material,
+        friction: (material.friction + 0.7) / 2,
+      }),
+    );
+    return (
+      contacts: readonly IAutoMovieContactReceipt[],
+      t: number,
+    ): IAutoMovieCollectPhysicalSupports.ISupport[] =>
+      limbs.flatMap(
+      ({
+        limb,
+        patches,
+        rigid,
+      }: ICollectLimb): IAutoMovieCollectPhysicalSupports.ISupport[] => {
         const samples: IAutoMovieCollectPhysicalSupports.IPoint[] = [];
 
         let loaded: boolean = false;
@@ -63,8 +88,13 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
             input.colliders[manifold.a.handle];
           const second: IAutoMovieContactReceipt["a"] | undefined =
             input.colliders[manifold.b.handle];
-          const ours: boolean = owns(first) && second?.body === "floor";
-          if (!ours && !(owns(second) && first?.body === "floor")) continue;
+          const ours: boolean =
+            owns(input.body, patches, first) && second?.body === "floor";
+          if (
+            !ours &&
+            !(owns(input.body, patches, second) && first?.body === "floor")
+          )
+            continue;
 
           // The manifold normal runs from the first collider to the second.
           if (manifold.normal.y * (ours ? 1 : -1) >= -0.5) continue;
@@ -80,10 +110,15 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
               );
               weighted += point.impulse;
             }
-            append(point.point, manifold.friction, carrier);
+            if (!known(samples, point.point, carrier))
+              samples.push({
+                point: { ...point.point },
+                friction: manifold.friction,
+                carrier,
+              });
           }
         }
-        for (const receipt of input.contacts) {
+        for (const receipt of contacts) {
           const first: boolean =
             receipt.a.body === input.body &&
             patches.includes(receipt.a.bone) &&
@@ -92,10 +127,10 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
             receipt.b.body === input.body &&
             patches.includes(receipt.b.bone) &&
             receipt.a.body === "floor";
-          const material: IAutoMoviePhysicalMaterial | undefined =
-            input.profile.materials.find(
-              (candidate: IAutoMoviePhysicalMaterial): boolean =>
-                candidate.id ===
+          const found: ICollectMaterial | undefined =
+            materials.find(
+              (candidate: ICollectMaterial): boolean =>
+                candidate.material.id ===
                 (first
                   ? receipt.a.material
                   : second
@@ -104,8 +139,8 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
             );
           if (
             receipt.source !== "solver" ||
-            !material ||
-            material.compliance <= 0
+            !found ||
+            found.material.compliance <= 0
           )
             continue;
 
@@ -119,13 +154,13 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
             index >= 0;
             index--
           )
-            if (receipt.samples![index]!.seconds <= input.seconds) {
+            if (receipt.samples![index]!.seconds <= t) {
               sample = receipt.samples![index];
               break;
             }
           if (
             !sample ||
-            input.seconds - sample.seconds > sample.duration + input.dt ||
+            t - sample.seconds > sample.duration + input.dt ||
             sample.impulse <= 0 ||
             (sample.appliedImpulse?.[first ? "a" : "b"] ?? 0) <= 0 ||
             sample.separation > 0 ||
@@ -136,14 +171,14 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
           impulse +=
             (sample.appliedImpulse![first ? "a" : "b"]! * input.dt) /
             Math.max(input.dt, sample.duration);
-          append(
-            sample.point,
-            (material.friction + 0.7) / 2,
-            first ? receipt.a.bone : receipt.b.bone,
-          );
+          const carrier: string = first ? receipt.a.bone : receipt.b.bone;
+          if (!known(samples, sample.point, carrier))
+            samples.push({
+              point: { ...sample.point },
+              friction: found.friction,
+              carrier,
+            });
         }
-        const rigid: AutoMovieEngineXpbdBody =
-          input.segments[physicalSegmentIndex(input.profile, limb.bone)]!;
         return samples.length
           ? [
               {
@@ -171,38 +206,6 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
               },
             ]
           : [];
-
-        /*
-         * Whether an identified collider is one of this limb's patch colliders on
-         * the body.
-         */
-        function owns(
-          identity: IAutoMovieContactReceipt["a"] | undefined,
-        ): boolean {
-          return (
-            identity !== undefined &&
-            identity.body === input.body &&
-            patches.includes(identity.bone)
-          );
-        }
-
-        /*
-         * Equal horizontal witnesses on one carrier describe the same floor
-         * application point.
-         */
-        function append(
-          point: IAutoMovieVector3,
-          friction: number,
-          carrier: string,
-        ): void {
-          const known: boolean = samples.some(
-            (sample: IAutoMovieCollectPhysicalSupports.IPoint): boolean =>
-              sample.carrier === carrier &&
-              sample.point.x === point.x &&
-              sample.point.z === point.z,
-          );
-          if (!known) samples.push({ point: { ...point }, friction, carrier });
-        }
       },
     );
   }
@@ -227,13 +230,52 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
     /** Scene identity of every bound collider, by handle. */
     colliders: readonly (IAutoMovieContactReceipt["a"] | undefined)[];
 
-    /** The run's completed contact receipts. */
-    contacts: readonly IAutoMovieContactReceipt[];
-
-    /** Local seconds of the reading. */
-    seconds: number;
-
     /** The solver substep, seconds. */
     dt: number;
   }
+
+  /** One limb, its patch colliders' bones and its endpoint's body. */
+  interface ICollectLimb {
+    limb: IAutoMovieFootfallPattern.ILimb;
+    patches: readonly string[];
+    rigid: AutoMovieEngineXpbdBody;
+  }
+
+  /** One material and its friction against the floor's. */
+  interface ICollectMaterial {
+    material: IAutoMoviePhysicalMaterial;
+    friction: number;
+  }
+}
+
+/*
+ * Whether an identified collider is one of a limb's patch colliders on a body.
+ */
+function owns(
+  body: string,
+  patches: readonly string[],
+  identity: IAutoMovieContactReceipt["a"] | undefined,
+): boolean {
+  return (
+    identity !== undefined &&
+    identity.body === body &&
+    patches.includes(identity.bone)
+  );
+}
+
+/*
+ * Whether a witness is already sampled: equal horizontal witnesses on one
+ * carrier describe the same floor application point.
+ */
+function known(
+  samples: readonly IAutoMovieCollectPhysicalSupports.IPoint[],
+  point: IAutoMovieVector3,
+  carrier: string,
+): boolean {
+  return samples.some(
+    (sample: IAutoMovieCollectPhysicalSupports.IPoint): boolean =>
+      sample.carrier === carrier &&
+      sample.point.x === point.x &&
+      sample.point.z === point.z,
+  );
 }

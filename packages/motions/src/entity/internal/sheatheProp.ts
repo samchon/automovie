@@ -164,19 +164,21 @@ export function sheatheProp(
  */
 function prepareSockets(
   withdrawal: number,
-): (
-  mouth: IAutoMovieAffordance,
-  travel: number,
-) => IAutoMovieAffordance[] {
+): (mouth: IAutoMovieAffordance) => (travel: number) => IAutoMovieAffordance[] {
+  // The two turns are fixed whole: half a turn about `X`, a quarter about `Z`.
+  const flip: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    { x: 1, y: 0, z: 0 },
+    180,
+  );
+  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    { x: 0, y: 0, z: 1 },
+    90,
+  );
   return (
     mouth: IAutoMovieAffordance,
-    travel: number,
-  ): IAutoMovieAffordance[] => {
+  ): ((travel: number) => IAutoMovieAffordance[]) => {
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        mouth.frame.rotation,
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180),
-      ),
+      AutoMovieEngineQuaternion.multiply(mouth.frame.rotation, flip),
     );
     const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       mouth.frame.rotation,
@@ -192,7 +194,8 @@ function prepareSockets(
         AutoMovieEngineVector3.scale(out, distance),
       );
     }
-    return [
+    // The seat, the entry and the slider stay where the mouth puts them.
+    const fixed: IAutoMovieAffordance[] = [
       {
         id: SEAT,
         kind: "socket",
@@ -219,16 +222,16 @@ function prepareSockets(
         frame: {
           translation: mouth.frame.translation,
           rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              mouth.frame.rotation,
-              AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
-            ),
+            AutoMovieEngineQuaternion.multiply(mouth.frame.rotation, quarter),
           ),
           scale: mouth.frame.scale,
         },
         extent: null,
         travel: withdrawal,
       },
+    ];
+    return (travel: number): IAutoMovieAffordance[] => [
+      ...fixed,
       {
         id: SLIDE,
         kind: "socket",

@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
+  IAutoMovieMotionHumanTargetGrid,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanVariationPlace,
   IAutoMoviePose,
@@ -41,6 +42,8 @@ import { gestureJoints } from "./gestureJoints";
 import { gesturePlanned } from "./gesturePlanned";
 import { gestureStroke } from "./gestureStroke";
 import { gestureStrokeTables } from "./gestureStrokeTables";
+import { namedPlace } from "./gestureStrokeUpright";
+import { placeHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
 import { prepareGestureTransport } from "./prepareGestureTransport";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
@@ -235,6 +238,36 @@ export namespace gesture {
     function prepareInput(
       travel: IAutoMovieMotionHumanVariationPlace.ITravel | undefined,
     ): gesturePlanned.IScope["input"] {
+      // Each affected kind names one place per hand. Its seed and arrival
+      // geometry are fixed before any posture is sampled, so the hand's varied
+      // place is computed once, on the record of that named place, which the
+      // stroke reads first and keeps for the whole stroke.
+      const place: IAutoMovieMotionHumanTargetGrid.Place | undefined =
+        namedPlace(p.kind);
+      const varied: Record<
+        AutoMovieHumanSide,
+        IAutoMovieMotionHumanTarget.IDefault
+      > | undefined =
+        source === undefined || travel === undefined || place === undefined
+          ? undefined
+          : {
+              left: varyHumanVariationPlace(
+                source,
+                "place",
+                body,
+                "left",
+                placeHumanTargetGrid(body, "left", place),
+                travel,
+              ),
+              right: varyHumanVariationPlace(
+                source,
+                "place",
+                body,
+                "right",
+                placeHumanTargetGrid(body, "right", place),
+                travel,
+              ),
+            };
       return (
         base: IAutoMovieMotionHumanPosture,
         t: number,
@@ -249,23 +282,9 @@ export namespace gesture {
           extent,
           ...(bent === undefined ? {} : { bend: bent }),
           ...(point === undefined ? {} : { target: point }),
-          ...(source === undefined || travel === undefined
+          ...(varied === undefined
             ? {}
-            : {
-                vary: (
-                  record: IAutoMovieMotionHumanTarget.IDefault,
-                ): IAutoMovieMotionHumanTarget.IDefault =>
-                  // Each affected kind names one place per hand. Its seed and
-                  // arrival geometry are fixed before any posture is sampled.
-                  varyHumanVariationPlace(
-                    source,
-                    "place",
-                    body,
-                    side,
-                    record,
-                    travel,
-                  ),
-              }),
+            : { vary: (): IAutoMovieMotionHumanTarget.IDefault => varied[side] }),
         };
       };
     }
@@ -312,52 +331,48 @@ export namespace gesture {
           )(at0);
     const restPose: IAutoMoviePose | undefined =
       sides.length === 0 ? undefined : resolveHumanPosture(body, at0).pose;
-    const begin: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-    > = {};
-    const rest: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-    > = {};
-    // The aimed digit's own direction in each moving hand's frame, read once.
-    const digits: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
-    const hands: Partial<
-      Record<AutoMovieHumanSide, ReturnType<typeof gestureHands.prepare>>
-    > = {};
-    const shapes: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanHand.Shape>
-    > = {};
-    // Each moving hand's stroke, for the kind, the cycles and the body.
-    const strokes: gesturePlanned.IScope["strokes"] = {};
     // The stroke inputs before the place offsets know their arrival.
     const named: gesturePlanned.IScope["input"] = prepareInput(undefined);
-    for (const side of sides) {
-      begin[side] = humanArmAnglesAngles(context.entry.pose, side);
-      rest[side] = humanArmAnglesAngles(restPose!, side);
-      if (p.aim !== undefined && p.shape !== undefined)
-        digits[side] = humanHandDigit(
-          body,
-          side,
-          humanHandEmblem(side, p.shape),
-          p.aim.digit === "thumb" ? "Thumb" : "Index",
+    // Each moving hand, in the hands' order: its arm at the entry and at rest,
+    // its stroke for the kind, the cycles and the body, its writer and shape.
+    const moving: gesturePlanned.IMoving[] = sides.map(
+      (side: AutoMovieHumanSide): gesturePlanned.IMoving => {
+        // The aimed digit's own direction in the hand's frame, read once.
+        const digit: IAutoMovieVector3 | undefined =
+          p.aim !== undefined && p.shape !== undefined
+            ? humanHandDigit(
+                body,
+                side,
+                humanHandEmblem(side, p.shape),
+                p.aim.digit === "thumb" ? "Thumb" : "Index",
+              )
+            : undefined;
+        const stroke: ReturnType<typeof gestureStroke.prepareHand> =
+          gestureStroke.prepareHand(p.kind, body, side, cycles);
+        const first: IAutoMovieMotionHumanGestureStroke.IHand = stroke(
+          0,
+          named(at0, 0, side),
         );
-      strokes[side] = gestureStroke.prepareHand(p.kind, body, side, cycles);
-      const stroke: IAutoMovieMotionHumanGestureStroke.IHand = strokes[side]!(
-        0,
-        named(at0, 0, side),
-      );
-      shapes[side] = stroke.shape;
-      hands[side] = gestureHands.prepare(
-        body,
-        side,
-        p,
-        digits[side],
-        mods.elbow,
-        stroke,
-      );
-    }
+        return {
+          side,
+          begin: humanArmAnglesAngles(context.entry.pose, side),
+          rest: humanArmAnglesAngles(restPose!, side),
+          stroke,
+          hand: gestureHands.prepare(body, side, p, digit, mods.elbow, first),
+          shape: first.shape,
+        };
+      },
+    );
     // The farthest a hand travels from the entry to its stroke's start.
     const measure: ReturnType<typeof prepareGestureTransport> =
       prepareGestureTransport(body, context.entry.pose, sides);
+    // Each stroke by its hand, for the measure that asks by side.
+    const strokes: Partial<
+      Record<AutoMovieHumanSide, gesturePlanned.IMoving["stroke"]>
+    > = moving.reduce(
+      (all, one: gesturePlanned.IMoving) => ({ ...all, [one.side]: one.stroke }),
+      {},
+    );
     function span(input: gesturePlanned.IScope["input"]): number {
       return measure(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanGestureStroke.IHand =>
@@ -393,29 +408,30 @@ export namespace gesture {
     // audit's travel bound (`gestureHands.reaching`), from the entry to the
     // stroke's start and from its end to rest.
     const tempo: number = context.tempo ?? 1;
-    function arcs(u: number, from: typeof begin): number {
+    function arcs(u: number, from: "begin" | "rest"): number {
       return (
         tempo *
         Math.max(
           0,
-          ...sides.map((side: AutoMovieHumanSide): number =>
-            gestureHands.prepareReaching(
-              body,
-              side,
-              from[side]!,
-              hands[side]!,
-              p.kind === "wave" ? WAVE_TRANSPORT_SPEED : undefined,
-            )(at0, strokes[side]!(u, input(at0, 0, side))),
+          ...moving.map(
+            (one: gesturePlanned.IMoving): number =>
+              gestureHands.prepareReaching(
+                body,
+                one.side,
+                one[from],
+                one.hand,
+                p.kind === "wave" ? WAVE_TRANSPORT_SPEED : undefined,
+              )(at0, one.stroke(u, input(at0, 0, one.side))),
           ),
         )
       );
     }
     // A bow comes up slower than it goes down (Kawabata et al. 2009).
     const back: number = p.kind === "bow" ? (timed * BOW_DOWN) / BOW_UP : timed;
-    const retract: number = Math.max(back, arcs(1, rest));
+    const retract: number = Math.max(back, arcs(1, "rest"));
     const prepare: number = Math.max(
       humanVariationDuration(source, "prepare", timed),
-      arcs(0, begin),
+      arcs(0, "begin"),
     );
     const stroke: number = T * cycles * humanTimingSeconds(rhythm.period);
     const phases: IAutoMovieMotionHumanPhases<Instant> =
@@ -472,11 +488,7 @@ export namespace gesture {
       depth,
       sides,
       at0,
-      begin,
-      rest,
-      hands,
-      shapes,
-      strokes,
+      moving,
       input,
       phases,
       events,

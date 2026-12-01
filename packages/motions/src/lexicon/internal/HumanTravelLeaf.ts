@@ -168,8 +168,8 @@ export namespace HumanTravelLeaf {
                 recourse: ["lean"],
                 // The reach's recourse judges the handle on this base, as
                 // the reach check at prepare does.
-                beneath: (seconds: number): IAutoMovieMotionHumanPosture =>
-                  base.posture(seconds),
+                beneath: (t: number): IAutoMovieMotionHumanPosture =>
+                  base.posture(t),
                 // The closure opens the hand on the way, fitted to the
                 // leaning reach.
                 digits: { open: "closure" },

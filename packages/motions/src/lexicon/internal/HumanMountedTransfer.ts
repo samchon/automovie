@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 import { HumanMountedPaths } from "./HumanMountedPaths";
 
@@ -45,17 +46,13 @@ export function prepareHumanMountedTransfer(
 ) => IAutoMovieMotionHumanPosture {
   // A transfer between two keys turns each limb's end the same ratio as it moves it, rather than holding the earlier key's turn until it snaps at the arrival; a foot kept on its rest turns about the ball on it, so the ball stays on the rest.
   const turns: ITurn[] = [];
-  for (const limb of [
-    "leftArm",
-    "rightArm",
-    "leftLeg",
-    "rightLeg",
-  ] as const) {
-    const a: IAutoMovieHumanLimbGoal | undefined = from.limbs[limb];
-    const b: IAutoMovieHumanLimbGoal | undefined = to.limbs[limb];
+  for (const limb of HUMAN_POSTURE_LIMBS) {
+    const held: ILimb = prepareLimb(limb);
+    const a: IAutoMovieHumanLimbGoal | undefined = held.read(from.limbs);
+    const b: IAutoMovieHumanLimbGoal | undefined = held.read(to.limbs);
     if (a?.rotation === undefined || b?.rotation === undefined) continue;
     turns.push({
-      limb,
+      limb: held,
       from: a.rotation,
       to: b.rotation,
       ball:
@@ -66,11 +63,13 @@ export function prepareHumanMountedTransfer(
             : undefined,
     });
   }
-  const handoffs: IHandoff[] = (
-    Object.entries(handoff) as [AutoMovieHumanLimb, Joints][]
-  ).map(([limb, fitted]: [AutoMovieHumanLimb, Joints]): IHandoff => {
-    const goalFirst: boolean = from.limbs[limb] !== undefined;
-    return {
+  // The handed-off limbs, in the order the key postures list them.
+  const handoffs: IHandoff[] = [];
+  for (const limb of HUMAN_POSTURE_LIMBS) {
+    const fitted: Joints | undefined = handoff[limb];
+    if (fitted === undefined) continue;
+    const goalFirst: boolean = prepareLimb(limb).read(from.limbs) !== undefined;
+    handoffs.push({
       omit: prepareOmitHumanLimbs([limb]),
       bones: (
         Object.entries(fitted) as [
@@ -89,8 +88,8 @@ export function prepareHumanMountedTransfer(
           return { bone, a, b };
         },
       ),
-    };
-  });
+    });
+  }
   // The hips travel between the keys while the pelvis turns about them, swinging about feet kept on their stirrups so no leg is stretched or folded past both ends.
   const swing: (ratio: number) => IAutoMovieVector3 =
     HumanMountedPaths.prepareSwing(
@@ -98,16 +97,32 @@ export function prepareHumanMountedTransfer(
       after,
       HumanMountedPaths.pivot(from, to),
     );
-  const legs: IArc[] = (
-    Object.entries(arc) as [AutoMovieHumanSide, IAutoMovieVector3][]
-  ).map(([side, over]: [AutoMovieHumanSide, IAutoMovieVector3]): IArc => {
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      (side === "left" ? from.limbs.leftLeg : from.limbs.rightLeg)!.point,
-      (side === "left" ? to.limbs.leftLeg : to.limbs.rightLeg)!.point,
-      0.5,
-    );
-    return { side, rise: AutoMovieEngineVector3.subtract(over, middle) };
-  });
+  // The legs that rise over the carrier, the left first.
+  const legs: IArc[] = [];
+  if (arc.left !== undefined)
+    legs.push({
+      limb: prepareLimb("leftLeg"),
+      rise: AutoMovieEngineVector3.subtract(
+        arc.left,
+        AutoMovieEngineVector3.lerp(
+          from.limbs.leftLeg!.point,
+          to.limbs.leftLeg!.point,
+          0.5,
+        ),
+      ),
+    });
+  if (arc.right !== undefined)
+    legs.push({
+      limb: prepareLimb("rightLeg"),
+      rise: AutoMovieEngineVector3.subtract(
+        arc.right,
+        AutoMovieEngineVector3.lerp(
+          from.limbs.rightLeg!.point,
+          to.limbs.rightLeg!.point,
+          0.5,
+        ),
+      ),
+    });
   return (
     local: IAutoMovieMotionHumanPosture,
     ratio: number,
@@ -115,7 +130,9 @@ export function prepareHumanMountedTransfer(
     if (!(ratio > 0 && ratio < 1)) return local;
     let out: IAutoMovieMotionHumanPosture = local;
     for (const turn of turns) {
-      const goal: IAutoMovieHumanLimbGoal | undefined = out.limbs[turn.limb];
+      const goal: IAutoMovieHumanLimbGoal | undefined = turn.limb.read(
+        out.limbs,
+      );
       if (goal === undefined) continue;
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
         turn.from,
@@ -124,7 +141,7 @@ export function prepareHumanMountedTransfer(
       );
       out = {
         ...out,
-        limbs: lay(out.limbs, turn.limb, {
+        limbs: turn.limb.write(out.limbs, {
           ...goal,
           rotation,
           ...(turn.ball === undefined || goal.contact === undefined
@@ -157,13 +174,11 @@ export function prepareHumanMountedTransfer(
         AutoMovieEngineVector3.subtract(swing(ratio), hipsOf(out)),
       ),
     };
-    for (const { side, rise } of legs) {
-      const goal: IAutoMovieHumanLimbGoal = (
-        side === "left" ? out.limbs.leftLeg : out.limbs.rightLeg
-      )!;
+    for (const { limb, rise } of legs) {
+      const goal: IAutoMovieHumanLimbGoal = limb.read(out.limbs)!;
       out = {
         ...out,
-        limbs: lay(out.limbs, side === "left" ? "leftLeg" : "rightLeg", {
+        limbs: limb.write(out.limbs, {
           ...goal,
           point: AutoMovieEngineVector3.add(
             goal.point,
@@ -177,24 +192,52 @@ export function prepareHumanMountedTransfer(
 }
 
 /*
- * The limbs with one limb's goal set.
+ * A limb's field of a posture's limbs: the reader of its goal and the writer
+ * of a goal there.
  */
-function lay(
-  limbs: IAutoMovieMotionHumanPosture["limbs"],
-  limb: AutoMovieHumanLimb,
-  goal: IAutoMovieHumanLimbGoal,
-): IAutoMovieMotionHumanPosture["limbs"] {
-  if (limb === "leftArm") return { ...limbs, leftArm: goal };
-  if (limb === "rightArm") return { ...limbs, rightArm: goal };
-  if (limb === "leftLeg") return { ...limbs, leftLeg: goal };
-  return { ...limbs, rightLeg: goal };
+interface ILimb {
+  read: (
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+  ) => IAutoMovieHumanLimbGoal | undefined;
+  write: (
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+    goal: IAutoMovieHumanLimbGoal,
+  ) => IAutoMovieMotionHumanPosture["limbs"];
+}
+
+/*
+ * The reader and the writer of a limb's field.
+ */
+function prepareLimb(limb: AutoMovieHumanLimb): ILimb {
+  switch (limb) {
+    case "leftArm":
+      return {
+        read: (limbs) => limbs.leftArm,
+        write: (limbs, goal) => ({ ...limbs, leftArm: goal }),
+      };
+    case "rightArm":
+      return {
+        read: (limbs) => limbs.rightArm,
+        write: (limbs, goal) => ({ ...limbs, rightArm: goal }),
+      };
+    case "leftLeg":
+      return {
+        read: (limbs) => limbs.leftLeg,
+        write: (limbs, goal) => ({ ...limbs, leftLeg: goal }),
+      };
+    case "rightLeg":
+      return {
+        read: (limbs) => limbs.rightLeg,
+        write: (limbs, goal) => ({ ...limbs, rightLeg: goal }),
+      };
+  }
 }
 
 /*
  * A limb's end turned between the rotations of two keys.
  */
 interface ITurn {
-  limb: AutoMovieHumanLimb;
+  limb: ILimb;
   from: IAutoMovieQuaternion;
   to: IAutoMovieQuaternion;
   ball: IAutoMovieVector3 | undefined;
@@ -223,7 +266,7 @@ interface IBlend {
  * A leg's rise over the carrier, metres, from the middle of its way.
  */
 interface IArc {
-  side: AutoMovieHumanSide;
+  limb: ILimb;
   rise: IAutoMovieVector3;
 }
 

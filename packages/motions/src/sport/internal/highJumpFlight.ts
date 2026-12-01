@@ -62,7 +62,7 @@ export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
   function raw(t: number): IAutoMovieMotionHumanPosture {
     const ratio: number = ease(t / rising);
     const key: IAutoMovieMotionHumanExerciseKey.IKey =
-      t <= rising ? arching(ratio) : piking(ease((t - rising) / rising));
+      t < rising ? arching(ratio) : piking(ease((t - rising) / rising));
     return {
       ...from,
       joints: key.joints,

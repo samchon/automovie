@@ -54,11 +54,7 @@ export function gesturePlanned(
     depth,
     sides,
     at0,
-    begin,
-    rest,
-    hands,
-    shapes,
-    strokes,
+    moving,
     input,
     phases,
     events,
@@ -104,7 +100,10 @@ export function gesturePlanned(
       : gestureJoints.prepareAdd(p.kind, cycles, mods.extent);
   const curl: ReturnType<typeof gestureStroke.prepareCurl> =
     gestureStroke.prepareCurl(p.kind, cycles);
-  const goals: ReturnType<typeof prepareHandGoals> = prepareHandGoals(body);
+  const goals: ReturnType<typeof prepareHandGoals> = prepareHandGoals(
+    body,
+    sides,
+  );
   function prior(
     t: number,
     geometry: boolean = true,
@@ -126,18 +125,18 @@ export function gesturePlanned(
     if (add !== undefined) add(joints, u, envelope);
 
     const requests: IAutoMovieMotionHumanArmTarget.ISided[] = [];
-    for (const side of sides) {
+    for (const one of moving) {
       if (!geometry) {
-        hands[side]!.fingers(
-          { shape: shapes[side]!, curl: curl(u, mods.extent) },
+        one.hand.fingers(
+          { shape: one.shape, curl: curl(u, mods.extent) },
           envelope,
           joints,
         );
         continue;
       }
-      const hand: IPlanPriorHand = hands[side]!.hand(
+      const hand: IPlanPriorHand = one.hand.hand(
         posture,
-        strokes[side]!(u, input(posture, t, side)),
+        one.stroke(u, input(posture, t, one.side)),
         envelope,
         joints,
       );
@@ -153,9 +152,7 @@ export function gesturePlanned(
       : gestureHands.planned(
           body,
           { start: 0, ready: prepare, relax: retractAt, end: duration },
-          sides,
-          begin,
-          rest,
+          moving,
           (
             at: number,
             _channels?: readonly AutoMovieMotionHumanChannel[],
@@ -168,6 +165,25 @@ export function gesturePlanned(
 
   const written: ReturnType<typeof gestureHands.prepareWritten> | undefined =
     arms === undefined ? undefined : gestureHands.prepareWritten(sides, arms);
+  // The moving arms at the entry and at rest, as the carry reads them.
+  const entered: Partial<
+    Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
+  > = moving.reduce(
+    (angles, one: gestureHands.IMovingArm) => ({
+      ...angles,
+      [one.side]: one.begin,
+    }),
+    {},
+  );
+  const rested: Partial<
+    Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
+  > = moving.reduce(
+    (angles, one: gestureHands.IMovingArm) => ({
+      ...angles,
+      [one.side]: one.rest,
+    }),
+    {},
+  );
 
   const planned: IAutoMovieMotionHumanActionPlan = {
     duration,
@@ -207,7 +223,7 @@ export function gesturePlanned(
         : motionHumanArmJointCarry(
             body,
             goals(posture, requests),
-            clamped < prepare ? begin : rest,
+            clamped < prepare ? entered : rested,
             envelope,
             undefined,
           );
@@ -255,6 +271,27 @@ export function gesturePlanned(
  */
 export namespace gesturePlanned {
   /*
+   * One moving hand: its arm at the entry and at rest, its stroke, its
+   * prepared writer and its shape.
+   */
+  export interface IMoving extends gestureHands.IMovingArm {
+    /*
+     * The hand's stroke (`gestureStroke.prepareHand`).
+     */
+    stroke: ReturnType<typeof gestureStroke.prepareHand>;
+
+    /*
+     * The hand's prepared writer (`gestureHands.prepare`).
+     */
+    hand: ReturnType<typeof gestureHands.prepare>;
+
+    /*
+     * The hand's shape.
+     */
+    shape: IAutoMovieMotionHumanHand.Shape;
+  }
+
+  /*
    * What a gesture plan is built from.
    */
   export interface IScope {
@@ -299,39 +336,9 @@ export namespace gesturePlanned {
     at0: IAutoMovieMotionHumanPosture;
 
     /*
-     * Each moving arm's angles at entry.
+     * Each moving hand, in the hands' order.
      */
-    begin: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-    >;
-
-    /*
-     * Each moving arm's angles at rest.
-     */
-    rest: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-    >;
-
-    /*
-     * Each moving hand's prepared writer (`gestureHands.prepare`).
-     */
-    hands: Partial<
-      Record<AutoMovieHumanSide, ReturnType<typeof gestureHands.prepare>>
-    >;
-
-    /*
-     * Each moving hand's shape.
-     */
-    shapes: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanHand.Shape>
-    >;
-
-    /*
-     * Each moving hand's stroke (`gestureStroke.prepareHand`).
-     */
-    strokes: Partial<
-      Record<AutoMovieHumanSide, ReturnType<typeof gestureStroke.prepareHand>>
-    >;
+    moving: readonly IMoving[];
 
     /*
      * A moving hand's stroke input at a second.

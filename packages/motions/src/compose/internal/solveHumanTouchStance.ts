@@ -66,7 +66,10 @@ export function solveHumanTouchStance(
   props: IAutoMovieMotionHumanTouchStance.IProps,
 ): IAutoMovieMotionHumanTouchStance.IStance {
   const { body, standing, feet } = props;
-  const shoulder: "leftShoulder" | "rightShoulder" = `${props.side}Shoulder`;
+  const shoulder: "leftShoulder" | "rightShoulder" =
+    props.side === "left" ? "leftShoulder" : "rightShoulder";
+  const limb: "leftArm" | "rightArm" =
+    props.side === "left" ? "leftArm" : "rightArm";
   const {
     moved,
     twisted,
@@ -86,12 +89,12 @@ export function solveHumanTouchStance(
   const probes: readonly number[] = props.fixed === true ? [0] : [0, 0.5, 1];
   function reach(posture: IAutoMovieMotionHumanPosture): IReach {
     let worst: IReach = { beyond: -Infinity, above: 0 };
-    for (const progress of probes) {
-      const wrist: IAutoMovieVector3 = props.wrist(posture, progress);
+    for (const ratio of probes) {
+      const wrist: IAutoMovieVector3 = props.wrist(posture, ratio);
       const check: IAutoMovieMotionHumanReach.ICheck = checkHumanReach(
         body,
         posture,
-        `${props.side}Arm`,
+        limb,
         wrist,
       );
       const beyond: number = check.distance - props.share * check.length;
@@ -173,16 +176,17 @@ export function solveHumanTouchStance(
       );
       const next: number = angleTo(leaned, shoulders(leaned), props.faces);
       if (Math.abs(next - turn) <= SETTLED) break;
+      const on: IAutoMovieMotionHumanPosture = twisted(upright, next);
       turn = next;
-      lean = leanOn(twisted(upright, turn));
-      arrival = lean.pitch(twisted(upright, turn), 0);
+      lean = leanOn(on);
+      arrival = lean.pitch(on, 0);
     }
   const risen: IAutoMovieMotionHumanPosture = twisted(upright, turn);
   const leaning: boolean =
     arrival > 0 ||
     probes
       .slice(1)
-      .some((progress: number): boolean => lean.pitch(risen, progress) > 0);
+      .some((ratio: number): boolean => lean.pitch(risen, ratio) > 0);
   const tipped: IAutoMovieMotionHumanPosture = lean.tip(risen, arrival);
   const reached: IAutoMovieMotionHumanPosture =
     feet !== undefined && raise > 0

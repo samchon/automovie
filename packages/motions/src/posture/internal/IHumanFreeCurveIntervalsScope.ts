@@ -8,10 +8,10 @@ import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 export interface IHumanFreeCurveIntervalsScope {
   /*
    * The curve's authoring at a phase in [0,1].
-   * Parameter share: The phase.
+   * Parameter ratio: The phase.
    * Returns: The authored posture.
    */
-  at: (share: number) => IAutoMovieMotionHumanPosture;
+  at: (ratio: number) => IAutoMovieMotionHumanPosture;
 
   /*
    * The curve's correction (`IHumanFreeCurveFitFits.correct`).
@@ -21,15 +21,15 @@ export interface IHumanFreeCurveIntervalsScope {
   /*
    * The phase of the knot the chain starts from.
    */
-  from: number;
+  start: number;
 
   /*
    * The phase the chain heads to, 0 or 1.
    */
-  to: number;
+  end: number;
 
   /*
-   * The anchor at `from`.
+   * The anchor at `start`.
    */
   origin: IHumanFreeCurveFitAnchor;
 }

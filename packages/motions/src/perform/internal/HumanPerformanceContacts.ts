@@ -1,12 +1,11 @@
 import type {
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanMotionChannels } from "./humanMotionChannels";
+import { humanMotionDrives } from "./humanMotionChannels";
 
 /*
  * The holds a person's placed actions take, hand over and leave.
@@ -24,15 +23,15 @@ export namespace HumanPerformanceContacts {
     riding: boolean,
   ): void {
     const motion: IAutoMovieMotionHumanPrepared = segment.motion;
-    const written: readonly AutoMovieMotionHumanChannel[] =
-      humanMotionChannels(motion);
     for (const held of person.holds) {
       if (held.until !== Infinity) continue;
+      const hand: "leftHand" | "rightHand" =
+        held.side === "left" ? "leftHand" : "rightHand";
       const take:
         | IAutoMovieMotionHumanPreparedContact
         | undefined = motion.contacts.find(
         (c: IAutoMovieMotionHumanPreparedContact): boolean =>
-          c.part === `${held.side}Hand` &&
+          c.part === hand &&
           c.kind === "grip" &&
           c.support.kind === "prop" &&
           c.support.carries !== false &&
@@ -49,11 +48,7 @@ export namespace HumanPerformanceContacts {
         // A closed hold names the action that took it over, for cut rollback.
         held.takenBy = segment.entry;
         if (riding) held.riding = true;
-      } else if (written.includes(`${held.side}Arm`) &&
-        motion.contacts.some(
-          (c: IAutoMovieMotionHumanPreparedContact): boolean =>
-            c.part === `${held.side}Hand`,
-        ))
+      } else if (humanMotionDrives(motion, held.side))
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
           axis: "hand",

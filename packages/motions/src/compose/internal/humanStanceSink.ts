@@ -15,34 +15,64 @@ const HUMAN_STANCE_KNEE: number = 32;
  * thigh and the shank, its vertical part over the foot's horizontal offset
  * from the hip, and the lower of the two legs.
  * Parameter body: The body.
- * Parameter root: The root's floor position, world metres.
- * Parameter yaw: The body's heading, degrees.
- * Parameter ankles: The ankles, world metres.
- * Returns: The root's height, metres.
+ * Returns: The reader of the root's height, metres, from the root's floor
+ * position, world metres, the body's heading, degrees, and the ankles, world
+ * metres.
  */
-export function humanStanceSink(
+export function prepareHumanStanceSink(
   body: IAutoMovieMotionHumanBody,
+): (
   root: IAutoMovieVector3,
   yaw: number,
   ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>,
-): number {
+) => number {
   const t: number = body.measure.thigh;
   const k: number = body.measure.shank;
   const span: number = Math.sqrt(
     t * t + k * k + 2 * t * k * Math.cos((HUMAN_STANCE_KNEE * Math.PI) / 180),
   );
-  let lowest: number = Number.POSITIVE_INFINITY;
-  for (const side of ["left", "right"] as const) {
+  const left: ReturnType<typeof prepareLeg> = prepareLeg(
+    body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
+    span,
+  );
+  const right: ReturnType<typeof prepareLeg> = prepareLeg(
+    body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!,
+    span,
+  );
+  return (
+    root: IAutoMovieVector3,
+    yaw: number,
+    ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>,
+  ): number =>
+    Math.min(left(root, yaw, ankles.left), right(root, yaw, ankles.right));
+}
+
+/*
+ * The root's height at which a leg of a span, its hip joint at rest given,
+ * stands on an ankle.
+ */
+function prepareLeg(
+  rest: IAutoMovieVector3,
+  span: number,
+): (
+  root: IAutoMovieVector3,
+  yaw: number,
+  ankle: IAutoMovieVector3,
+) => number {
+  return (
+    root: IAutoMovieVector3,
+    yaw: number,
+    ankle: IAutoMovieVector3,
+  ): number => {
     const hip: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: root.x, y: 0, z: root.z }, yaw },
-      body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!,
+      rest,
     );
-    const dx: number = hip.x - ankles[side].x;
-    const dz: number = hip.z - ankles[side].z;
+    const dx: number = hip.x - ankle.x;
+    const dz: number = hip.z - ankle.z;
     const vertical: number = Math.sqrt(
       Math.max(0, span * span - dx * dx - dz * dz),
     );
-    lowest = Math.min(lowest, ankles[side].y + vertical - hip.y);
-  }
-  return lowest;
+    return ankle.y + vertical - hip.y;
+  };
 }

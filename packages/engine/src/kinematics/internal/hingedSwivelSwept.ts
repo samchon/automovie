@@ -17,16 +17,6 @@ export namespace hingedSwivelSwept {
     probe: (angle: number) => T;
 
     /*
-     * Completed step candidates, indexed by sweep step.
-     */
-    steps: (T | undefined)[];
-
-    /*
-     * Completed refinements, keyed by the step whose bracket they refine.
-     */
-    refined: (T | undefined)[];
-
-    /*
      * Whether every swivel from `low` to `high` degrees is certain to
      * overshoot; none to refuse nothing.
      */
@@ -37,32 +27,29 @@ export namespace hingedSwivelSwept {
    * The first candidate the sweep scores, in branch and step order: the first
    * step whose swivels within two steps of it are not all refused.
    * Parameter branches: The branches, in the sweep's order.
-   * Returns: That candidate, scored into its branch's cache, and whether a step
-   * before it was refused; no candidate when every step of every branch is
+   * Returns: That candidate with its branch's place and its step, and whether a
+   * step before it was refused; no candidate when every step of every branch is
    * refused.
    */
   export function first<T>(branches: readonly IBranch<T>[]): IFirstResult<T> {
     let skipped: boolean = false;
-    for (const branch of branches)
-      for (let step: number = 0; step * AutoMovieEngineHingedArmSwivel.STEP < 360; ++step) {
-        const angle: number = step * AutoMovieEngineHingedArmSwivel.STEP;
+    for (const [place, branch] of branches.entries())
+      for (let step: number = 0; step * STEP < 360; ++step) {
+        const angle: number = step * STEP;
         if (
           branch.refused !== null &&
-          branch.refused(angle - 2 * AutoMovieEngineHingedArmSwivel.STEP, angle + 2 * AutoMovieEngineHingedArmSwivel.STEP)
+          branch.refused(angle - 2 * STEP, angle + 2 * STEP)
         ) {
           skipped = true;
           continue;
         }
-        return {
-          candidate: (branch.steps[step] ??= branch.probe(angle)),
-          skipped,
-        };
+        return { candidate: branch.probe(angle), place, step, skipped };
       }
-    return { candidate: null, skipped };
+    return { candidate: null, place: -1, step: -1, skipped };
   }
 
   /*
-   * The sweep's choice over the branches, in their order.
+   * Prepare the sweep's choice over the branches, in their order.
    *
    * A step is skipped when the swivels within two steps of it are refused, and
    * a step whose bracket (a step either way) is refused, or one of whose
@@ -73,79 +60,90 @@ export namespace hingedSwivelSwept {
    * its bottom. A step level with both neighbours has nothing to refine. The
    * first scored candidate ends the search when the caller's certificate
    * accepts it (`certified`).
-   * Parameter props: The branches with their scorers, caches and refusals; the
-   * candidate order; the refinement; the first candidate's certificate when
-   * the caller has one.
-   * Returns: The chosen candidate, none when every step is refused, and whether
-   * any step was refused before the search ended.
+   * Parameter fixed: The candidate order; the refinement; the first candidate's
+   * certificate when the caller has one.
+   * Returns: A reader of the branches with their scorers and refusals, and of the
+   * first candidate where the caller read it (`first`): the chosen candidate,
+   * none when every step is refused, and whether any step was refused before
+   * the search ended.
    */
-  export function sweep<T>(props: ISweepProps<T>): ISweepResult<T> {
-    let chosen: T | null = null;
-    let skipped: boolean = false;
-    let opening: boolean = true;
-    for (const branch of props.branches) {
-      const swept: (T | null)[] = [];
-      for (let step: number = 0; step * AutoMovieEngineHingedArmSwivel.STEP < 360; ++step) {
-        const angle: number = step * AutoMovieEngineHingedArmSwivel.STEP;
-        const out: boolean =
-          branch.refused !== null &&
-          branch.refused(angle - 2 * AutoMovieEngineHingedArmSwivel.STEP, angle + 2 * AutoMovieEngineHingedArmSwivel.STEP);
-        if (out) {
-          skipped = true;
-          swept.push(null);
-          continue;
+  export function prepareSweep<T>(
+    fixed: ISweepFixed<T>,
+  ): (
+    branches: readonly IBranch<T>[],
+    first?: IFirstResult<T>,
+  ) => ISweepResult<T> {
+    const { better, refine, certified }: ISweepFixed<T> = fixed;
+    return (
+      branches: readonly IBranch<T>[],
+      first?: IFirstResult<T>,
+    ): ISweepResult<T> => {
+      let chosen: T | null = null;
+      let skipped: boolean = false;
+      let opening: boolean = true;
+      for (const [place, branch] of branches.entries()) {
+        const swept: (T | null)[] = [];
+        for (let step: number = 0; step * STEP < 360; ++step) {
+          const angle: number = step * STEP;
+          const out: boolean =
+            branch.refused !== null &&
+            branch.refused(angle - 2 * STEP, angle + 2 * STEP);
+          if (out) {
+            skipped = true;
+            swept.push(null);
+            continue;
+          }
+          const candidate: T =
+            first !== undefined &&
+            first.candidate !== null &&
+            first.place === place &&
+            first.step === step
+              ? first.candidate
+              : branch.probe(angle);
+          if (opening && certified !== undefined && certified(candidate))
+            return { chosen: candidate, skipped };
+          opening = false;
+          swept.push(candidate);
         }
-        const candidate: T = (branch.steps[step] ??= branch.probe(angle));
-        if (
-          opening &&
-          props.certified !== undefined &&
-          props.certified(candidate)
-        )
-          return { chosen: candidate, skipped };
-        opening = false;
-        swept.push(candidate);
-      }
-      for (let step: number = 0; step < swept.length; ++step) {
-        const at: T | null = swept[step]!;
-        if (at === null) continue;
-        const before: T | null =
-          swept[(step + swept.length - 1) % swept.length]!;
-        const after: T | null = swept[(step + 1) % swept.length]!;
-        if (chosen === null || props.better(at, chosen)) chosen = at;
-        if (before === null || after === null) continue;
-        if (
-          branch.refused !== null &&
-          branch.refused(step * AutoMovieEngineHingedArmSwivel.STEP - AutoMovieEngineHingedArmSwivel.STEP, step * AutoMovieEngineHingedArmSwivel.STEP + AutoMovieEngineHingedArmSwivel.STEP)
-        )
-          continue;
-        if (props.better(before, at) || props.better(after, at)) continue;
-        if (!props.better(at, before) && !props.better(at, after)) continue;
-        let refined: T | undefined = branch.refined[step];
-        if (refined === undefined) {
-          refined = props.refine(branch.probe, step * AutoMovieEngineHingedArmSwivel.STEP);
-          branch.refined[step] = refined;
+        for (let step: number = 0; step < swept.length; ++step) {
+          const at: T | null = swept[step]!;
+          if (at === null) continue;
+          const before: T | null =
+            swept[(step + swept.length - 1) % swept.length]!;
+          const after: T | null = swept[(step + 1) % swept.length]!;
+          if (chosen === null || better(at, chosen)) chosen = at;
+          if (before === null || after === null) continue;
+          if (
+            branch.refused !== null &&
+            branch.refused(step * STEP - STEP, step * STEP + STEP)
+          )
+            continue;
+          if (better(before, at) || better(after, at)) continue;
+          if (!better(at, before) && !better(at, after)) continue;
+          const least: T = refine(branch.probe, step * STEP);
+          if (better(least, chosen)) chosen = least;
         }
-        if (props.better(refined, chosen)) chosen = refined;
       }
-    }
-    return { chosen, skipped };
+      return { chosen, skipped };
+    };
   }
 
   /** The result of `first`. */
   export interface IFirstResult<T> {
     candidate: T | null;
+    place: number;
+    step: number;
     skipped: boolean;
   }
 
-  /** The `props` argument of `sweep`. */
-  export interface ISweepProps<T> {
-    branches: readonly IBranch<T>[];
+  /** The argument of `prepareSweep`. */
+  export interface ISweepFixed<T> {
     better: (a: T, b: T) => boolean;
     refine: (probe: (angle: number) => T, angle: number) => T;
     certified?: (candidate: T) => boolean;
   }
 
-  /** The result of `sweep`. */
+  /** The result of the prepared sweep. */
   export interface ISweepResult<T> {
     chosen: T | null;
     skipped: boolean;
@@ -153,5 +151,6 @@ export namespace hingedSwivelSwept {
 }
 
 /*
- * The articulation's swivel step, degrees (`AutoMovieEngineHingedArmSwivel.STEP`).
+ * The articulation's swivel step, degrees.
  */
+const STEP: number = AutoMovieEngineHingedArmSwivel.STEP;

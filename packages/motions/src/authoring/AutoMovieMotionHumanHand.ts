@@ -955,10 +955,12 @@ export namespace AutoMovieMotionHumanHand {
           digit,
           goal,
           flat: digitAngles(goal, flat),
-          shapes: shapes.map(({ shape, joints }) => ({
-            joints: digitAngles(goal, joints),
-            tip: HumanHand.offset(body, props.side, tip, shape).point,
-          })),
+          shapes: prepareHeld(() =>
+            shapes.map(({ shape, joints }) => ({
+              joints: digitAngles(goal, joints),
+              tip: HumanHand.offset(body, props.side, tip, shape).point,
+            })),
+          ),
         };
       },
     );
@@ -983,7 +985,7 @@ export namespace AutoMovieMotionHumanHand {
           Object.assign(joints, finger.flat);
           continue;
         }
-        const heights: readonly IClearance[] = finger.shapes.map(
+        const heights: readonly IClearance[] = finger.shapes().map(
           (shaped): IClearance => ({
             joints: shaped.joints,
             tip: shaped.tip,
@@ -1656,7 +1658,9 @@ function prepareWristAt(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
 ): (t: number) => IAutoMovieMotionHumanHand.IWrist {
-  const entry: IAutoMovieMotionHumanHand.IWrist = entryHand(context, side);
+  const entry: () => IAutoMovieMotionHumanHand.IWrist = prepareHeld(
+    (): IAutoMovieMotionHumanHand.IWrist => entryHand(context, side),
+  );
   const arm: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
   return (t: number): IAutoMovieMotionHumanHand.IWrist => {
     const beneath: IHumanLimbBeneath | undefined = humanLimbBeneath(
@@ -1664,7 +1668,7 @@ function prepareWristAt(
       arm,
       t,
     );
-    if (beneath === undefined) return entry;
+    if (beneath === undefined) return entry();
     const goal: IHumanLimbBeneathGoal = humanLimbBeneathGoal(
       context,
       beneath,
@@ -2165,7 +2169,21 @@ interface IPressFinger {
   digit: IAutoMovieMotionHumanGrip.Digit;
   goal: AutoMovieHumanDigit;
   flat: IAutoMovieMotionHumanPosture["joints"];
-  shapes: readonly Omit<IClearance, "height">[];
+  shapes: () => readonly Omit<IClearance, "height">[];
+}
+
+/*
+ * A value prepared once; what its preparation refuses is refused by each read.
+ */
+function prepareHeld<Value>(prepare: () => Value): () => Value {
+  try {
+    const value: Value = prepare();
+    return (): Value => value;
+  } catch (refusal: unknown) {
+    return (): never => {
+      throw refusal;
+    };
+  }
 }
 
 /* The fingers a press shapes, each with its tip. */

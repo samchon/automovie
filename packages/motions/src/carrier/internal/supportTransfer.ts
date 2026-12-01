@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
@@ -71,9 +72,7 @@ export function supportTransfer(
   const yaw: number = entry.posture.yaw;
   const forward: IAutoMovieVector3 = humanFrameForward(yaw);
   const lift: number = 0.065;
-  const sides: readonly ["left", "right"] = ["left", "right"];
   const lead: AutoMovieHumanSide = params.lead;
-  const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const leadOff: number = 0.18;
   const leadOn: number = 0.44;
   const trailOff: number = 0.55;
@@ -125,15 +124,15 @@ export function supportTransfer(
   const entryBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
     entry.pose,
   );
-  const targets: Partial<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
-  > = {};
-  const anchors: Partial<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket>
-  > = {};
-  for (const side of sides) {
+  // A foot's lowest sole at the entry and the placement it lands at, both
+  // admitted against the platform and the deck.
+  function land(
+    side: AutoMovieHumanSide,
+    part: "leftFoot" | "rightFoot",
+    standing: IAutoMovieMotionHumanEntryState.IFoot,
+  ): IStance {
     const support: IAutoMovieMotionHumanContactWindow.ISupport =
-      HumanSupportFrame.contact(context, `${side}Foot`);
+      HumanSupportFrame.contact(context, part);
     const sockets: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
       body,
       entryBones,
@@ -148,7 +147,7 @@ export function supportTransfer(
     );
     if (
       entry.base.kind !== "standing" ||
-      !feet[side].planted ||
+      !standing.planted ||
       support.kind !== "prop" ||
       support.subject !== params.from.prop ||
       Math.abs(sole.point.y - from.origin.y) > 0.006 ||
@@ -163,7 +162,6 @@ export function supportTransfer(
         "The entry sole does not stand on the named platform",
         "Start with both feet planted inside the platform surface",
       );
-    anchors[side] = sole;
 
     // Translate the entry's stance to the landing station, keeping its width.
     const mean: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
@@ -172,7 +170,7 @@ export function supportTransfer(
       0.5,
     );
     const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      feet[side].ankle,
+      standing.ankle,
       mean,
     );
     const goal: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
@@ -180,11 +178,11 @@ export function supportTransfer(
       side,
       { type: "socket", socket: "sole" },
       AutoMovieEngineVector3.add(at, { ...d, y: 0 }),
-      humanFootHeading(feet[side].rotation),
+      humanFootHeading(standing.rotation),
       0,
     );
     const distance: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(goal.ankle, feet[side].ankle),
+      AutoMovieEngineVector3.subtract(goal.ankle, standing.ankle),
     );
     if (distance > 0.45 * body.measure.hipHeight)
       refuse(
@@ -205,17 +203,24 @@ export function supportTransfer(
         "A landing sole extends past the named deck surface",
         "Move the station inward or use a wider deck surface",
       );
-    targets[side] = goal;
+    return { anchor: sole, target: goal };
   }
+  const leftStance: IStance = land("left", "leftFoot", feet.left);
+  const rightStance: IStance = land("right", "rightFoot", feet.right);
   const stanceShift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(feet[trail].ankle, feet[lead].ankle),
+    lead === "left"
+      ? AutoMovieEngineVector3.subtract(feet.right.ankle, feet.left.ankle)
+      : AutoMovieEngineVector3.subtract(feet.left.ankle, feet.right.ankle),
     0.3,
   );
   stanceShift.y = 0;
   const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.subtract(targets.left!.ankle, feet.left.ankle),
-      AutoMovieEngineVector3.subtract(targets.right!.ankle, feet.right.ankle),
+      AutoMovieEngineVector3.subtract(leftStance.target.ankle, feet.left.ankle),
+      AutoMovieEngineVector3.subtract(
+        rightStance.target.ankle,
+        feet.right.ankle,
+      ),
     ),
     0.5,
   );
@@ -235,34 +240,46 @@ export function supportTransfer(
     HumanSupportCarry.prepareOf(from.frame, start);
   const deckCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
     HumanSupportCarry.prepareOf(to.frame, start);
-  const dockedCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
-    HumanSupportCarry.prepareOf(to.frame, start + dockEnd);
   const lowerPosture: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
   // Each foot's windows and what its swing reads of the entry and the landing.
-  const legs: ILeg[] = sides.map((side: AutoMovieHumanSide): ILeg => {
+  function prepareLeg(
+    side: AutoMovieHumanSide,
+    standing: IAutoMovieMotionHumanEntryState.IFoot,
+    stance: IStance,
+    lower: number,
+    entryToes: number | undefined,
+  ): ILeg {
     const off: number = side === lead ? leadOff : trailOff;
     const on: number = side === lead ? leadOn : trailOn;
-    const lower: IAutoMovieVector3 =
-      body.rest[
-        side === "left"
-          ? AutoMovieEngineBoneIndex.leftLowerLeg
-          : AutoMovieEngineBoneIndex.rightLowerLeg
-      ]!;
+    const rest: IAutoMovieVector3 = body.rest[lower]!;
     return {
       side,
-      limb: side === "left" ? "leftLeg" : "rightLeg",
-      toes: `${side}Toes`,
+      standing,
       off,
       on,
       progress: prepareMotionIntervalProgress(off, on),
-      target: targets[side]!,
-      anchor: anchors[side]!.socket,
-      entryToes: entry.posture.joints[`${side}Toes`]?.[0] ?? 0,
-      knee: { ...lower, z: lower.z + 1 },
+      target: stance.target,
+      anchor: stance.anchor.socket,
+      entryToes: entryToes ?? 0,
+      knee: { ...rest, z: rest.z + 1 },
     };
-  });
+  }
+  const leftLeg: ILeg = prepareLeg(
+    "left",
+    feet.left,
+    leftStance,
+    AutoMovieEngineBoneIndex.leftLowerLeg,
+    entry.posture.joints.leftToes?.[0],
+  );
+  const rightLeg: ILeg = prepareLeg(
+    "right",
+    feet.right,
+    rightStance,
+    AutoMovieEngineBoneIndex.rightLowerLeg,
+    entry.posture.joints.rightToes?.[0],
+  );
   function motion(ratio: number): IAutoMovieMotionHumanPosture {
     // Move from the old stance into split support, then finish over the deck.
     const moved: number = 0.5 * crossing(ratio) + 0.5 * closing(ratio);
@@ -295,10 +312,11 @@ export function supportTransfer(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...entry.posture.joints,
     };
-    for (const leg of legs) {
+    // A foot's goal between the entry and the landing, and its toes' flexion.
+    function swing(leg: ILeg): { goal: IAutoMovieHumanLimbGoal; toes: number } {
       const s: number = leg.progress(ratio);
       const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        source.point(feet[leg.side].ankle),
+        source.point(leg.standing.ankle),
         deck.point(leg.target.ankle),
         s,
       );
@@ -311,7 +329,7 @@ export function supportTransfer(
         rotation: AutoMovieEngineQuaternion.slerp(
           AutoMovieEngineQuaternion.multiply(
             source.turn,
-            feet[leg.side].rotation,
+            leg.standing.rotation,
           ),
           AutoMovieEngineQuaternion.multiply(deck.turn, leg.target.rotation),
           s,
@@ -328,9 +346,16 @@ export function supportTransfer(
             }
           : {}),
       };
-      limbs[leg.limb] = goal;
-      joints[leg.toes] = [toes, 0, 0];
+      return { goal, toes };
     }
+    const left: { goal: IAutoMovieHumanLimbGoal; toes: number } =
+      swing(leftLeg);
+    const right: { goal: IAutoMovieHumanLimbGoal; toes: number } =
+      swing(rightLeg);
+    limbs.leftLeg = left.goal;
+    joints.leftToes = [left.toes, 0, 0];
+    limbs.rightLeg = right.goal;
+    joints.rightToes = [right.toes, 0, 0];
     // Keep both ankles in the reach envelope throughout the swing. A change
     // in bearing status must not change the pelvis height at that instant.
     const lowered: IAutoMovieMotionHumanPosture = lowerPosture({
@@ -344,12 +369,12 @@ export function supportTransfer(
     });
     return { ...lowered, limbs };
   }
-  const contacts: IAutoMovieMotionHumanContactWindow[] = sides.flatMap(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => [
-      plant(side, 0, side === lead ? leadOff : trailOff, params.from.prop),
-      plant(side, side === lead ? leadOn : trailOn, 1, params.to.prop),
-    ],
-  );
+  const contacts: IAutoMovieMotionHumanContactWindow[] = [
+    plant("leftFoot", 0, leftLeg.off, params.from.prop),
+    plant("leftFoot", leftLeg.on, 1, params.to.prop),
+    plant("rightFoot", 0, rightLeg.off, params.from.prop),
+    plant("rightFoot", rightLeg.on, 1, params.to.prop),
+  ];
   return {
     duration: end,
     base: { kind: "standing" },
@@ -366,7 +391,11 @@ export function supportTransfer(
         Math.min(trailOn, held / end),
       );
       if (held <= dockEnd) return posture;
-      return HumanSupportCarry.posture(dockedCarry(start + held), posture);
+      // The deck is read only after the dock, as a posture there asks.
+      return HumanSupportCarry.posture(
+        HumanSupportCarry.prepareOf(to.frame, start + dockEnd)(start + held),
+        posture,
+      );
     },
   };
 }
@@ -565,15 +594,22 @@ function prepareContains(
 }
 
 /*
- * One foot of the transfer: its limb and toe joint, the windows its swing takes
+ * A foot's lowest sole at the entry and the placement it lands at.
+ */
+interface IStance {
+  anchor: IAutoMovieMotionHumanFoot.ISocket;
+  target: IAutoMovieMotionHumanFoot.IPlacement;
+}
+
+/*
+ * One foot of the transfer: its side and entry stance, the windows its swing takes
  * between the stances, the reader of its progress, the placement it lands at,
  * the sole socket it starts on, its entry toe flexion and the lower leg's rest
  * point one metre ahead.
  */
 interface ILeg {
   side: AutoMovieHumanSide;
-  limb: "leftLeg" | "rightLeg";
-  toes: `${AutoMovieHumanSide}Toes`;
+  standing: IAutoMovieMotionHumanEntryState.IFoot;
   off: number;
   on: number;
   progress: (t: number) => number;
@@ -587,13 +623,13 @@ interface ILeg {
  * Declare a fixed foot contact in its bearing prop's frame.
  */
 function plant(
-  side: AutoMovieHumanSide,
+  part: "leftFoot" | "rightFoot",
   from: number,
   to: number,
   subject: string,
 ): IAutoMovieMotionHumanContactWindow {
   return {
-    part: `${side}Foot`,
+    part,
     kind: "plant",
     from,
     to,

@@ -13,21 +13,62 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
- * Seed a straight-chain singularity with the shared triangle solver, through
- * bounded coordinates only.
+ * Prepare the seeding of a chain's straight singularity with the shared triangle
+ * solver, through bounded coordinates only.
+ * Parameter fixed: The profile, the chain and its tolerance.
+ * Returns: The seeding of the targets a fit begins from, in place, toward its
+ * goal.
  */
-export function seedPhysicalChainTarget(
+export function prepareSeedPhysicalChainTarget(
+  fixed: Pick<
+    IAutoMovieSeedPhysicalChainTarget.IInput,
+    "profile" | "chain" | "localPoint" | "tolerance"
+  >,
+): (
+  moment: Omit<
+    IAutoMovieSeedPhysicalChainTarget.IInput,
+    "profile" | "chain" | "localPoint" | "tolerance"
+  >,
+) => void {
+  // The joint that carries each bone of the chain, in chain order.
+  const carriers: (IAutoMoviePhysicalJoint | undefined)[] = fixed.chain.map(
+    (bone: string): IAutoMoviePhysicalJoint | undefined =>
+      fixed.profile.joints.find(
+        (candidate: IAutoMoviePhysicalJoint): boolean =>
+          candidate.child === bone,
+      ),
+  );
+  return (
+    moment: Omit<
+      IAutoMovieSeedPhysicalChainTarget.IInput,
+      "profile" | "chain" | "localPoint" | "tolerance"
+    >,
+  ): void => seed({ ...fixed, ...moment }, carriers);
+}
+
+/*
+ * Seed one fit's targets.
+ */
+function seed(
   input: IAutoMovieSeedPhysicalChainTarget.IInput,
+  carriers: readonly (IAutoMoviePhysicalJoint | undefined)[],
 ): void {
-  const distinct: string[] = [];
-  for (const bone of input.chain)
+  // The chain's distinct anchors, by their places in the chain.
+  const places: number[] = [];
+  for (const [place, bone] of input.chain.entries())
     if (
-      !distinct.length ||
+      !places.length ||
       AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(point(bone), point(distinct.at(-1)!)),
+        AutoMovieEngineVector3.subtract(
+          point(bone),
+          point(input.chain[places.at(-1)!]!),
+        ),
       ) > input.tolerance
     )
-      distinct.push(bone);
+      places.push(place);
+  const distinct: string[] = places.map(
+    (place: number): string => input.chain[place]!,
+  );
   const endpoint: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
     input.targets[input.chain.at(-1)!]!,
     input.localPoint,
@@ -55,10 +96,7 @@ export function seedPhysicalChainTarget(
     input.tolerance ** 2
   )
     return;
-  const joint: IAutoMoviePhysicalJoint | undefined = input.profile.joints.find(
-    (candidate: (typeof input.profile.joints)[number]): boolean =>
-      candidate.child === middle,
-  );
+  const joint: IAutoMoviePhysicalJoint | undefined = carriers[places[1]!];
   if (!joint?.axes.length) return;
   const frame: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.multiply(
@@ -141,15 +179,15 @@ export function seedPhysicalChainTarget(
       upperWorld,
       AutoMovieEngineQuaternion.inverse(originalUpper),
     );
-  fit(first, upperWorld);
+  fit(0, upperWorld);
   fit(
-    middle,
+    1,
     AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.multiply(delta, originalLower),
       solution.lower,
     ),
   );
-  if (tip && originalTip) fit(tip, originalTip);
+  if (tip && originalTip) fit(2, originalTip);
 
   /*
    * Resolve actual anchors, including off-centre primitive origins.
@@ -159,18 +197,16 @@ export function seedPhysicalChainTarget(
   }
 
   /*
-   * Project the analytic orientation through only the declared bounded motor
-   * axes.
+   * Project the analytic orientation of one of the distinct anchors' bones
+   * through only the declared bounded motor axes.
    */
   function fit(
-    bone: string,
+    anchor: number,
     world: IAutoMovieRigidTransform["rotation"],
   ): void {
+    const bone: string = distinct[anchor]!;
     const targetJoint: IAutoMoviePhysicalJoint | undefined =
-      input.profile.joints.find(
-        (candidate: (typeof input.profile.joints)[number]): boolean =>
-          candidate.child === bone,
-      );
+      carriers[places[anchor]!];
     if (!targetJoint) return;
     for (let pass: number = 0; pass < 3; pass++)
       for (const axis of targetJoint.axes) {

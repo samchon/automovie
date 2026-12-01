@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -66,6 +67,11 @@ interface IBind {
 /*
  * A figure's key: its posture in the seat's frame and its limbs' bindings.
  */
+interface IBound {
+  limb: BindLimb;
+  point: (film: number) => IAutoMovieVector3;
+}
+
 interface IKey {
   /*
    * The posture, in the seat contact's frame.
@@ -82,12 +88,6 @@ interface IKey {
  * Admit the figures, lay each key once, then sample.
  */
 function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
-  return plan(context);
-}
-/*
- * Admit, lay the keys and sample.
- */
-function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const { on, frame, figures }: IAutoMovieMotionHumanTrick = context.params;
   const schedule: humanTrickSchedule.ISchedule = humanTrickSchedule(figures);
   const support: IAutoMovieMotionHumanPropReader = context.prop(on);
@@ -108,15 +108,15 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
 
   const { starts, duration } = schedule;
   const at: (t: number) => humanTrickSchedule.IAt = schedule.at;
-  function point(
+  const preparePoint = (
     contact: string,
     figure: IAutoMovieMotionHumanTrick.IFigure,
-    film: number,
-  ): IAutoMovieVector3 {
-    return contact === "object"
-      ? context.prop(figure.object!).frame(film).position
-      : HumanMountedFrame.contact(support, contact, film);
-  }
+  ): ((film: number) => IAutoMovieVector3) => {
+    if (contact !== "object")
+      return HumanMountedFrame.prepareContact(support, contact);
+    const prop: IAutoMovieMotionHumanPropReader = context.prop(figure.object!);
+    return (film: number): IAutoMovieVector3 => prop.frame(film).position;
+  };
 
   // A pickup's prop must lie within the leaning arm's reach at the figure's hold.
   figures.forEach((figure, i: number): void => {
@@ -135,7 +135,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     });
     const gap: number = AutoMovieEngineVector3.distance(
       shoulder,
-      point("object", figure, film),
+      preparePoint("object", figure)(film),
     );
     const reach: number =
       m.upperArm + m.forearm + m.hand + (m.shoulderHeight - m.hipHeight);
@@ -172,7 +172,10 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
               : bind.limb === "leftArm"
                 ? "leftHand"
                 : "rightHand",
-        kind: bind.limb.endsWith("Leg") ? "plant" : "grip",
+        kind:
+          bind.limb === "leftLeg" || bind.limb === "rightLeg"
+            ? "plant"
+            : "grip",
         from,
         to,
         support:
@@ -181,62 +184,71 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
             : { kind: "prop", subject: on },
       });
   });
+  // Each key's bound limbs with the reader of their contact's place, and the reach of each arm.
+  const reachLeft = HumanUnseatPose.prepareReach("left");
+  const reachRight = HumanUnseatPose.prepareReach("right");
+  const bound: IBound[][] = keys.map(
+    (k: IKey, i: number): IBound[] =>
+      k.binds.map(
+        (bind: IBind): IBound => ({
+          limb: bind.limb,
+          point: preparePoint(bind.contact, figures[i]!),
+        }),
+      ),
+  );
   const goals: IAutoMovieMotionHumanActionPlan = {
     duration,
     events: schedule.events,
 
     contacts,
     base: context.entry.base,
-    posture: (time: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, time));
+    posture: (requested: number): IAutoMovieMotionHumanPosture => {
+      const t: number = Math.max(0, Math.min(duration, requested));
       const film: number = context.start + t;
-      const { index, share } = at(t);
+      const { index, share: ratio } = at(t);
       const before: IAutoMovieMotionHumanPosture =
         index === 0 ? legsOnly(entry) : keys[index - 1]!.posture;
       const now: IAutoMovieRigidTransform = carrier(film);
       let shown: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
-        mixHumanPosture(before, keys[index]!.posture, share),
+        mixHumanPosture(before, keys[index]!.posture, ratio),
         HumanMountedFrame.LOCAL,
         now,
       );
       // Bound limbs take their contacts as the figure arrives.
-      for (const bind of keys[index]!.binds) {
-        const p: IAutoMovieVector3 = point(bind.contact, figures[index]!, film);
-        if (bind.limb.endsWith("Arm"))
-          shown = HumanUnseatPose.reach(
-            shown,
-            bind.limb === "leftArm" ? "left" : "right",
-            p,
-            share,
-          );
+      for (const { limb, point } of bound[index]!) {
+        const p: IAutoMovieVector3 = point(film);
+        if (limb === "leftArm") shown = reachLeft(shown, p, ratio);
+        else if (limb === "rightArm") shown = reachRight(shown, p, ratio);
         else {
-          const goal = shown.limbs[bind.limb];
+          const goal: IAutoMovieHumanLimbGoal | undefined =
+            limb === "leftLeg" ? shown.limbs.leftLeg : shown.limbs.rightLeg;
           const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.add(p, {
             x: 0,
             y: context.body.measure.ankleHeight,
             z: 0,
           });
+          const placed: IAutoMovieHumanLimbGoal = {
+            point:
+              goal === undefined
+                ? ankle
+                : AutoMovieEngineVector3.lerp(goal.point, ankle, ratio),
+            // The knee bends toward a point ahead of the foot at the knee's height.
+            bend: AutoMovieEngineVector3.add(
+              ankle,
+              AutoMovieEngineQuaternion.rotateVector(now.rotation, {
+                x: 0,
+                y: context.body.measure.shank,
+                z: context.body.measure.shank,
+              }),
+            ),
+            planted: ratio >= 1,
+          };
           shown = {
             ...shown,
-            limbs: {
-              ...shown.limbs,
-              [bind.limb]: {
-                point:
-                  goal === undefined
-                    ? ankle
-                    : AutoMovieEngineVector3.lerp(goal.point, ankle, share),
-                // The knee bends toward a point ahead of the foot at the knee's height.
-                bend: AutoMovieEngineVector3.add(
-                  ankle,
-                  AutoMovieEngineQuaternion.rotateVector(now.rotation, {
-                    x: 0,
-                    y: context.body.measure.shank,
-                    z: context.body.measure.shank,
-                  }),
-                ),
-                planted: share >= 1,
-              },
-            },
+            limbs:
+              limb === "leftLeg"
+                ? { ...shown.limbs, leftLeg: placed }
+                : { ...shown.limbs, rightLeg: placed },
           };
         }
       }

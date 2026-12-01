@@ -334,11 +334,13 @@ export namespace martialArt {
         body,
         chamber,
       );
-      // The aim stands at the chest's height and an arm's length ahead of the
-      // root, whatever the posture.
-      const aimHeight: number =
-        humanTargetGridHeight(body, "chest") * m.stature;
-      const aimReach: number = m.upperArm + m.forearm;
+      // The aim's place in the root's frame: the chest's height and an arm's
+      // length ahead.
+      const aimAhead: IAutoMovieVector3 = {
+        x: 0,
+        y: humanTargetGridHeight(body, "chest") * m.stature,
+        z: m.upperArm + m.forearm,
+      };
       const forwardAxis: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
       for (const side of ["left", "right"] as const) {
         const outward: number = side === "left" ? 1 : -1;
@@ -384,7 +386,7 @@ export namespace martialArt {
                   origin: { x: posture.root.x, y: 0, z: posture.root.z },
                   yaw: posture.yaw,
                 },
-                { x: 0, y: aimHeight, z: aimReach },
+                aimAhead,
               );
 
               // The fist's ratios of the way from chamber to aim, inward and

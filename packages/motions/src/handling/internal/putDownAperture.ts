@@ -23,7 +23,6 @@ import type {
 import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { putDown } from "./putDown";
-import { putDownPlan } from "./putDownPlan";
 import type { putDownTravel } from "./putDownTravel";
 
 /*
@@ -199,8 +198,8 @@ function plan(
       : undefined;
   const plan: IAutoMovieMotionHumanActionPlan =
     rested === undefined
-      ? putDownPlan(context, offset, route)
-      : putDownPlan(
+      ? putDown.plan(context, offset, route)
+      : putDown.plan(
           context,
           AutoMovieEngineVector3.subtract(offset, rested),
           route === undefined

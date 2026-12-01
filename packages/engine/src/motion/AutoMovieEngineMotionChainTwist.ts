@@ -130,7 +130,15 @@ type ISplit = (
  */
 type ISolve = (
   request: AutoMovieEngineMotionDistalTwist.IRequest,
-) => AutoMovieEngineMotionDistalTwist.IResult | { joint: IAutoMovieJointPose };
+) => ISolution;
+
+/*
+ * The mid joint, and in paired mode its completed effector projection.
+ */
+interface ISolution {
+  joint: IAutoMovieJointPose;
+  projection: AutoMovieEngineMotionDistalTwist.IProjection | undefined;
+}
 
 /*
  * A fitted pose's chain records: every record but the mid bone's, the mid bone's
@@ -258,7 +266,7 @@ function prepareSplitPose(
       AutoMovieEngineMotionDistalTwist.prepareSolve(body);
     return (
       request: AutoMovieEngineMotionDistalTwist.IRequest,
-    ): { joint: IAutoMovieJointPose } => ({ joint: solve(request) });
+    ): ISolution => ({ joint: solve(request), projection: undefined });
   }
   // A prepared chain fixes the effector's frame, so its solve is prepared here;
   // a chain without one reads that frame, and the mid bone's, from each pose.
@@ -314,7 +322,7 @@ function prepareSplitPose(
       twist: null,
     };
     const articulated: IAutoMovieQuaternion = composeLower(current);
-    const solution: ReturnType<ISolve> = solve({
+    const { joint, projection }: ISolution = solve({
       joint: current,
       effector: held,
       above: AutoMovieEngineQuaternion.multiply(
@@ -334,8 +342,8 @@ function prepareSplitPose(
       ...(near?.twist === undefined ? {} : { reference: near.twist }),
     });
     return {
-      pose: { ...pose, joints: [...others, solution.joint] },
-      projection: "projection" in solution ? solution.projection : undefined,
+      pose: { ...pose, joints: [...others, joint] },
+      projection,
     };
   };
 }

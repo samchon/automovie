@@ -9,12 +9,12 @@ import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparatio
 export interface IHumanFreeCurveFitFits {
   /*
    * The ordinary current admission and solve.
-   * Parameter share: The phase.
+   * Parameter ratio: The phase.
    * Parameter raw: The authored posture at the phase; read when absent.
    * Returns: The current preparation.
    */
   cold: (
-    share: number,
+    ratio: number,
     raw?: IAutoMovieMotionHumanPosture,
   ) => IHumanPosturePreparationPrepared;
 
@@ -31,13 +31,13 @@ export interface IHumanFreeCurveFitFits {
 
   /*
    * The actual target fitted from a prior anchor under the original gates.
-   * Parameter share: The phase.
+   * Parameter ratio: The phase.
    * Parameter prior: The prior anchor.
    * Parameter raw: The authored posture at the phase; read when absent.
    * Returns: The correction.
    */
   correct: (
-    share: number,
+    ratio: number,
     prior: IHumanFreeCurveFitAnchor,
     raw?: IAutoMovieMotionHumanPosture,
   ) => IHumanFreeCurveFitCorrection;

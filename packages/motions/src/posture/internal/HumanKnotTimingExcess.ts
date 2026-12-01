@@ -18,59 +18,107 @@ import { humanQuinticSegmentState } from "./humanQuinticSegmentState";
  * fifth derivative constant, so the bound is closed-form and never below the
  * true excess.
  * Parameter segment: The path's quintic over the interval, its duration in s.
- * Parameter a: The interval's start in the quintic's own s.
- * Parameter b: Its end.
- * Parameter xa: The squared path velocity at its start.
- * Parameter xb: At its end.
- * Parameter u: The constant path acceleration over it.
- * Returns: The acceleration's and the squared speed's greatest excess over the
- * coordinates.
+ * Returns: The stage of an interval, its start and end in the quintic's own s,
+ * giving the reader of the acceleration's and the squared speed's greatest
+ * excess over the coordinates from the squared path velocity at its start and
+ * at its end and the constant path acceleration over it.
  */
-export function humanKnotTimingExcess(
+export function prepareHumanKnotTimingExcess(
   segment: IHumanQuinticSegmentSegment,
+): (
   a: number,
   b: number,
-  xa: number,
-  xb: number,
-  u: number,
-): IHumanKnotTimingExcessExcess {
-  const delta: number = b - a;
-  const chord: number = (delta * delta) / 8;
+) => (xa: number, xb: number, u: number) => IHumanKnotTimingExcessExcess {
   const T: number = segment.duration;
-  const start: IHumanQuinticSegmentState = humanQuinticSegmentState(
-    segment,
-    a,
+  const coordinates: readonly ICoordinate[] = segment.coefficients.map(
+    (c: readonly number[]): ICoordinate => ({
+      snap: prepareSnap(c, T),
+      fifth: Math.abs((120 * c[5]!) / T ** 5),
+    }),
   );
-  const end: IHumanQuinticSegmentState = humanQuinticSegmentState(segment, b);
-  const x: number = Math.max(xa, xb);
-  let acceleration: number = 0;
-  let speed: number = 0;
-  segment.coefficients.forEach((c: readonly number[], k: number): void => {
-    function snap(s: number): number {
-      return Math.abs((24 * c[4]! + 120 * c[5]! * (s / T)) / T ** 4);
-    }
-    const fifth: number = Math.abs((120 * c[5]!) / T ** 5);
-    const m4: number = Math.max(snap(a), snap(b));
-    const m3: number =
-      Math.max(Math.abs(start.jerk[k]!), Math.abs(end.jerk[k]!)) +
-      chord * fifth;
-    const m2: number =
-      Math.max(
-        Math.abs(start.acceleration[k]!),
-        Math.abs(end.acceleration[k]!),
-      ) +
-      chord * m4;
-    const m1: number =
-      Math.max(Math.abs(start.velocity[k]!), Math.abs(end.velocity[k]!)) +
-      chord * m3;
-    acceleration = Math.max(
-      acceleration,
-      chord * (5 * m3 * Math.abs(u) + m4 * x),
+  return (a: number, b: number) => {
+    const delta: number = b - a;
+    const chord: number = (delta * delta) / 8;
+    const start: IHumanQuinticSegmentState = humanQuinticSegmentState(
+      segment,
+      a,
     );
-    speed = Math.max(
-      speed,
-      chord * (2 * (m2 * m2 + m1 * m3) * x + 8 * m1 * m2 * Math.abs(u)),
+    const end: IHumanQuinticSegmentState = humanQuinticSegmentState(segment, b);
+    const bounds: readonly IBound[] = coordinates.map(
+      ({ snap, fifth }: ICoordinate, k: number): IBound => {
+        const m4: number = Math.max(snap(a), snap(b));
+        const m3: number =
+          Math.max(Math.abs(start.jerk[k]!), Math.abs(end.jerk[k]!)) +
+          chord * fifth;
+        const m2: number =
+          Math.max(
+            Math.abs(start.acceleration[k]!),
+            Math.abs(end.acceleration[k]!),
+          ) +
+          chord * m4;
+        const m1: number =
+          Math.max(Math.abs(start.velocity[k]!), Math.abs(end.velocity[k]!)) +
+          chord * m3;
+        return {
+          snap: m4,
+          jerk: 5 * m3,
+          speed: 2 * (m2 * m2 + m1 * m3),
+          cross: 8 * m1 * m2,
+        };
+      },
     );
-  });
-  return { acceleration, speed };
+    return (
+      xa: number,
+      xb: number,
+      u: number,
+    ): IHumanKnotTimingExcessExcess => {
+      const x: number = Math.max(xa, xb);
+      let acceleration: number = 0;
+      let speed: number = 0;
+      for (const bound of bounds) {
+        acceleration = Math.max(
+          acceleration,
+          chord * (bound.jerk * Math.abs(u) + bound.snap * x),
+        );
+        speed = Math.max(
+          speed,
+          chord * (bound.speed * x + bound.cross * Math.abs(u)),
+        );
+      }
+      return { acceleration, speed };
+    };
+  };
+}
+
+/*
+ * A coordinate's fourth derivative's magnitude.
+ * Parameter c: Its coefficients.
+ * Parameter T: The quintic's duration.
+ * Returns: The reader at the quintic's own s.
+ */
+function prepareSnap(c: readonly number[], T: number): (s: number) => number {
+  const constant: number = 24 * c[4]!;
+  const linear: number = 120 * c[5]!;
+  const fourth: number = T ** 4;
+  return (s: number): number =>
+    Math.abs((constant + linear * (s / T)) / fourth);
+}
+
+/*
+ * A coordinate's fourth derivative and its constant fifth's magnitude.
+ */
+interface ICoordinate {
+  snap: (s: number) => number;
+  fifth: number;
+}
+
+/*
+ * A coordinate's bounds over an interval: the factors of the path's
+ * acceleration and squared velocity.
+ */
+interface IBound {
+  snap: number;
+  jerk: number;
+  speed: number;
+  cross: number;
 }

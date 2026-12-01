@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineRandom,
 } from "@automovie/engine";
@@ -14,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { WalkPath } from "./WalkPath";
-import { walkPaced } from "./walkPaced";
+import { prepareWalkPaced } from "./walkPaced";
 import { HumanFormation } from "../../ensemble/internal/HumanFormation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
@@ -48,27 +49,27 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Parameter plan: The walker's stepping plan at its own pace, laid along the
  * point's way.
  * Parameter where: Where the point is at a film second.
- * Parameter from: The film second the walker's plan begins.
+ * Parameter start: The film second the walker's plan begins.
  * Parameter rests: The film second the point comes to rest.
  * Returns: The plan at the point's speed.
  * When the clock would need more than `TICKS` entries, a
  * station kept past the longest walk timed.
  */
-export function walkStation(
+export function prepareWalkStation(
   plan: IWalkStationPlan,
-  where: (seconds: number) => IAutoMovieVector3,
-  from: number,
+  where: (t: number) => IAutoMovieVector3,
+  start: number,
   rests: number,
 ): IWalkStationPlan {
   // The point's speed between readings.
-  const count: number = Math.ceil((rests - from) / WALK_STATION_STEP);
+  const count: number = Math.ceil((rests - start) / WALK_STATION_STEP);
   if (count < 1) return plan;
-  const step: number = (rests - from) / count;
+  const step: number = (rests - start) / count;
   const speeds: number[] = [];
-  let before: IAutoMovieVector3 = where(from);
+  let before: IAutoMovieVector3 = where(start);
   let led: number = 0;
   for (let i: number = 1; i <= count; ++i) {
-    const now: IAutoMovieVector3 = where(from + i * step);
+    const now: IAutoMovieVector3 = where(start + i * step);
     const length: number = Math.hypot(now.x - before.x, now.z - before.z);
     speeds.push(length / step);
     led += length;
@@ -77,54 +78,26 @@ export function walkStation(
   if (led < 1e-6) return plan;
 
   // The plan's way: the length its root has travelled at each sampled second.
-  const seconds: number[] = [0];
-  const lengths: number[] = [0];
-  const rootAt: WalkStationHorizontalRoot =
+  const way: readonly IStretch[] = prepareWay(
+    plan.duration,
     plan.horizontalRoot ??
-    ((t: number): WalkStationHorizontalPoint =>
-      plan.posture(t, ["root"]).root);
-  let root: WalkStationHorizontalPoint = rootAt(0);
-  for (let i: number = 1; i <= WALK_STATION_SAMPLES; ++i) {
-    const t: number = (i / WALK_STATION_SAMPLES) * plan.duration;
-    const now: WalkStationHorizontalPoint = rootAt(t);
-    seconds.push(t);
-    lengths.push(lengths[i - 1]! + Math.hypot(now.x - root.x, now.z - root.z));
-    root = now;
-  }
-  const whole: number = lengths[WALK_STATION_SAMPLES]!;
+      ((t: number): WalkStationHorizontalPoint =>
+        plan.posture(t, ["root"]).root),
+  );
+  const whole: number = way[way.length - 1]!.to;
   if (whole < 1e-9) return plan;
-  function rate(i: number): number {
-    return (lengths[i]! - lengths[i - 1]!) / (seconds[i]! - seconds[i - 1]!);
-  }
-  const rates: number[] = seconds
-    .slice(1)
-    .map((_: number, i: number): number => rate(i + 1));
-  const cruise: number = [...rates].sort(
-    (a: number, b: number): number => a - b,
-  )[rates.length >> 1]!;
+  const cruise: number = way
+    .map(({ rate }: IStretch): number => rate)
+    .sort((a: number, b: number): number => a - b)[way.length >> 1]!;
 
   // Where the plan's own stop begins: the end of its last stretch at cruising speed.
   let brake: number = whole;
-  for (let i: number = WALK_STATION_SAMPLES; i >= 1; --i)
-    if (rates[i - 1]! >= WALK_STATION_CRUISE * cruise) {
-      brake = lengths[i]!;
+  for (let i: number = way.length; i >= 1; --i)
+    if (way[i - 1]!.rate >= WALK_STATION_CRUISE * cruise) {
+      brake = way[i - 1]!.to;
       break;
     }
-  function secondAt(length: number): number {
-    let i: number = 1;
-    let high: number = WALK_STATION_SAMPLES;
-    while (i < high) {
-      const middle: number = (i + high) >>> 1;
-      if (lengths[middle]! < length) i = middle + 1;
-      else high = middle;
-    }
-    const span: number = lengths[i]! - lengths[i - 1]!;
-    return (
-      seconds[i - 1]! +
-      (span < 1e-12 ? 0 : Math.min(1, (length - lengths[i - 1]!) / span)) *
-        (seconds[i]! - seconds[i - 1]!)
-    );
-  }
+  const secondAt: (length: number) => number = prepareSecondAt(way);
 
   // The walker's speed follows the point's while it moves and the plan's own stop has not begun.
   const tick: number = WALK_STATION_TICK;
@@ -134,7 +107,7 @@ export function walkStation(
   let speed: number = 0;
   for (
     let t: number = 0;
-    t < rests - from && travelled < brake && clock.length < WALK_STATION_TICKS;
+    t < rests - start && travelled < brake && clock.length < WALK_STATION_TICKS;
     t += tick
   ) {
     const asked: number = Math.min(
@@ -150,12 +123,12 @@ export function walkStation(
   // The rest of the way on the plan's own clock, its rate coming to 1 from the rate the speed has here.
   let planned: number = clock[clock.length - 1]!;
   const own: number =
-    rates[
+    way[
       Math.min(
         WALK_STATION_SAMPLES - 1,
         Math.floor((planned / plan.duration) * WALK_STATION_SAMPLES),
       )
-    ]!;
+    ]!.rate;
   let pace: number =
     own > 1e-6 ? Math.min(WALK_STATION_FASTEST, speed / own) : 1;
   while (planned < plan.duration - 1e-9 && clock.length < WALK_STATION_TICKS) {
@@ -175,7 +148,81 @@ export function walkStation(
       fix: "end the station sooner, or split the walk",
     });
   clock[clock.length - 1] = plan.duration;
-  return walkPaced(plan, tick, clock);
+  return prepareWalkPaced(plan, tick, clock);
+}
+
+/*
+ * A stretch of a plan's way between two of its sampled seconds.
+ */
+interface IStretch {
+  /*
+   * Its first second.
+   */
+  start: number;
+
+  /*
+   * Its last.
+   */
+  end: number;
+
+  /*
+   * The length travelled at its first second, metres.
+   */
+  from: number;
+
+  /*
+   * The length travelled at its last.
+   */
+  to: number;
+
+  /*
+   * Its speed, metres per second.
+   */
+  rate: number;
+}
+
+/*
+ * The stretches of a plan's way.
+ */
+function prepareWay(
+  duration: number,
+  rootAt: WalkStationHorizontalRoot,
+): readonly IStretch[] {
+  const way: IStretch[] = [];
+  let start: number = 0;
+  let from: number = 0;
+  let root: WalkStationHorizontalPoint = rootAt(0);
+  for (let i: number = 1; i <= WALK_STATION_SAMPLES; ++i) {
+    const end: number = (i / WALK_STATION_SAMPLES) * duration;
+    const now: WalkStationHorizontalPoint = rootAt(end);
+    const to: number = from + Math.hypot(now.x - root.x, now.z - root.z);
+    way.push({ start, end, from, to, rate: (to - from) / (end - start) });
+    root = now;
+    start = end;
+    from = to;
+  }
+  return way;
+}
+
+/*
+ * The second at which a plan has travelled a length.
+ */
+function prepareSecondAt(
+  way: readonly IStretch[],
+): (length: number) => number {
+  const reached: (length: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      way.length - 1,
+      (index: number): number => way[index]!.to,
+    );
+  return (length: number): number => {
+    const { start, end, from, to }: IStretch = way[reached(length)]!;
+    const span: number = to - from;
+    return (
+      start +
+      (span < 1e-12 ? 0 : Math.min(1, (length - from) / span)) * (end - start)
+    );
+  };
 }
 
 /*
@@ -193,7 +240,9 @@ export type WalkStationHorizontalPoint = Pick<
 /*
  * Read the displayed root's horizontal coordinates at an action-local second.
  */
-export type WalkStationHorizontalRoot = (seconds: number) => WalkStationHorizontalPoint;
+export type WalkStationHorizontalRoot = (
+  t: number,
+) => WalkStationHorizontalPoint;
 
 /*
  * The placed walking plan, with its exact horizontal-only projection when
@@ -260,7 +309,10 @@ export const WALK_STATION_DRESS_FREQUENCY: number = 0.25;
  * last).
  */
 export const WALK_STATION_SPACING: number = 1;
-export interface IWalkStationWalkStationPointDress { bound: number; seed: string }
+export interface IWalkStationWalkStationPointDress {
+  bound: number;
+  seed: string;
+}
 
 /*
  * A walk's context with a station resolved into its way: `to` the slot where
@@ -280,19 +332,22 @@ export function walkStationResolve<
   const station: IAutoMovieMotionHumanFormation.IStation | undefined =
     context.params.station;
   if (station === undefined) return context;
-  const from: number = context.start;
-  const until: number = walkStationRests(context, station);
+  const { start }: IAutoMovieMotionHumanActionContext<P> = context;
+  const end: number = walkStationRests(context, station);
   // The slot's way at the formation's sampling, each point the member's dressed place there.
-  const at: (seconds: number) => IAutoMovieVector3 = walkStationPoint(context, station);
+  const point: (t: number) => IAutoMovieVector3 = prepareWalkStationPoint(
+    context,
+    station,
+  );
   const samples: IAutoMovieMotionHumanFormation.ISample[] = [];
   const count: number =
-    until > from
-      ? Math.ceil((until - from) / HumanFormation.SAMPLE - 1e-9)
+    end > start
+      ? Math.ceil((end - start) / HumanFormation.SAMPLE - 1e-9)
       : 0;
   for (let k: number = 0; k <= count; ++k) {
-    const seconds: number =
-      k === count ? Math.max(from, until) : from + k * HumanFormation.SAMPLE;
-    samples.push({ seconds, ...at(seconds) });
+    const t: number =
+      k === count ? Math.max(start, end) : start + k * HumanFormation.SAMPLE;
+    samples.push({ seconds: t, ...point(t) });
   }
   const last: IAutoMovieMotionHumanFormation.ISample =
     samples[samples.length - 1]!;
@@ -328,11 +383,11 @@ export function walkStationRests(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkStation.IStationed>,
   station: IAutoMovieMotionHumanFormation.IStation,
 ): number {
-  const until: number | null =
+  const end: number | null =
     station.until ?? HumanFormation.prepare(station.formation).end;
-  if (until === null && station.formation.frame.kind === "fixed")
+  if (end === null && station.formation.frame.kind === "fixed")
     return context.start;
-  if (until === null)
+  if (end === null)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "station.until",
@@ -341,21 +396,21 @@ export function walkStationRests(
         "the station follows a guide, whose rest only the guide's own actions decide",
       fix: "give the station the film second it ends (until)",
     });
-  if (until < context.start)
+  if (end < context.start)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "station.until",
-      value: until,
+      value: end,
       feasible: {
         kind: "range",
         minimum: context.start,
         maximum: null,
         unit: "s",
       },
-      reason: `the station ends at ${until.toFixed(3)} s, before the walk starts at ${context.start.toFixed(3)} s`,
+      reason: `the station ends at ${end.toFixed(3)} s, before the walk starts at ${context.start.toFixed(3)} s`,
       fix: "start the walk before its station ends, or end the station later",
     });
-  return until;
+  return end;
 }
 
 /*
@@ -390,8 +445,8 @@ export function walkStationCadenced(
   const station: IAutoMovieMotionHumanFormation.IStation | undefined =
     context.params.station;
   if (station === undefined || gait.called !== true) return {};
-  const from: number = context.start;
-  const span: number = walkStationRests(context, station) - from;
+  const { start }: Pick<IAutoMovieMotionHumanActionContext, "start"> = context;
+  const span: number = walkStationRests(context, station) - start;
   if (span <= 0) return {};
 
   // The plan's own way, as the stepping plan lays it: from the feet's midpoint through `via` to `to`.
@@ -411,34 +466,45 @@ export function walkStationCadenced(
     ),
   );
   if (way.length < 1e-6) return {};
-  const where: (seconds: number) => IAutoMovieVector3 = walkStationPoint(
+  const where: (t: number) => IAutoMovieVector3 = prepareWalkStationPoint(
     context,
     station,
   );
-  const begins: IAutoMovieVector3 = where(from);
-  const ends: IAutoMovieVector3 = where(from + span);
+  const begins: IAutoMovieVector3 = where(start);
+  const ends: IAutoMovieVector3 = where(start + span);
   if (Math.hypot(ends.x - begins.x, ends.z - begins.z) < 1e-6) return {};
 
-  // The walker's share: where the slot projects onto the way, never back, no faster than it can step.
+  // The walker's ratio: where the slot projects onto the way, never back, no faster than it can step.
   const rate: number = (WALK_STATION_FASTEST * cruise) / way.length;
-  const shares: number[] = [0];
-  for (let k: number = 1; shares[k - 1]! < 1 - 1e-9 && k < WALK_STATION_TICKS; ++k) {
+  const ratios: number[] = [0];
+  for (
+    let k: number = 1;
+    ratios[k - 1]! < 1 - 1e-9 && k < WALK_STATION_TICKS;
+    ++k
+  ) {
     const slot: number =
-      way.nearest(where(from + Math.min(span, k * WALK_STATION_TICK))) / way.length;
-    const before: number = shares[k - 1]!;
-    shares.push(
+      way.nearest(where(start + Math.min(span, k * WALK_STATION_TICK))) /
+      way.length;
+    const before: number = ratios[k - 1]!;
+    ratios.push(
       k * WALK_STATION_TICK >= span
         ? Math.min(1, before + rate * WALK_STATION_TICK)
         : Math.max(before, Math.min(slot, before + rate * WALK_STATION_TICK)),
     );
   }
-  return {
-    travel: (seconds: number): number => {
-      const u: number = Math.max(0, seconds / WALK_STATION_TICK);
-      const i: number = Math.floor(u);
-      if (i >= shares.length - 1) return 1;
-      return shares[i]! + (shares[i + 1]! - shares[i]!) * (u - i);
-    },
+  return { travel: prepareTravel(ratios) };
+}
+
+/*
+ * The ratio of its way a walker has gone at a second, from its ratio at each
+ * tick.
+ */
+function prepareTravel(ratios: readonly number[]): (t: number) => number {
+  return (t: number): number => {
+    const entry: number = Math.max(0, t / WALK_STATION_TICK);
+    const i: number = Math.floor(entry);
+    if (i >= ratios.length - 1) return 1;
+    return ratios[i]! + (ratios[i + 1]! - ratios[i]!) * (entry - i);
   };
 }
 
@@ -449,10 +515,10 @@ export function walkStationCadenced(
  * Parameter station: The station.
  * Returns: The slot's floor point at a second.
  */
-export function walkStationPoint(
+export function prepareWalkStationPoint(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkStation.IStationed>,
   station: IAutoMovieMotionHumanFormation.IStation,
-): (seconds: number) => IAutoMovieVector3 {
+): (t: number) => IAutoMovieVector3 {
   const read: IAutoMovieMotionHumanFormation.Reader = (
     subject: string,
     t: number,
@@ -463,24 +529,27 @@ export function walkStationPoint(
   );
   const dress: IWalkStationWalkStationPointDress | undefined = station.dress;
   if (dress === undefined || dress.bound <= 0)
-    return (seconds: number): IAutoMovieVector3 =>
-      prepared.slot(station.slot, seconds, read).at;
+    return (t: number): IAutoMovieVector3 =>
+      prepared.slot(station.slot, t, read).at;
 
   // A slow deviation from the slot along each of the frame's axes, smooth and zero where the station begins and ends (`seededSmoothNoise`), swinging at most `DRESS_FREQUENCY` hertz.
   const local: IAutoMovieMotionHumanFormation.ILocal = HumanFormation.local(
     station.formation,
     station.slot,
   );
-  const from: number = context.start;
-  const span: number = Math.max(walkStationRests(context, station) - from, 1e-6);
+  const { start }: Pick<IAutoMovieMotionHumanActionContext, "start"> = context;
+  const span: number = Math.max(
+    walkStationRests(context, station) - start,
+    1e-6,
+  );
   const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
     dress.seed,
   );
   const lateral: IAutoMovieRandom = random.stream("lateral");
   const depth: IAutoMovieRandom = random.stream("depth");
-  return (seconds: number): IAutoMovieVector3 => {
-    const u: number = (seconds - from) / span;
-    return HumanFormation.place(prepared.frame(seconds, read), {
+  return (t: number): IAutoMovieVector3 => {
+    const u: number = (t - start) / span;
+    return HumanFormation.place(prepared.frame(t, read), {
       lateral:
         local.lateral +
         dress.bound *

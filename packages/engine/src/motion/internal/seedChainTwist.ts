@@ -6,19 +6,25 @@ import type {
 } from "@automovie/interface";
 
 /*
- * A fit's seed with the mid bone's twist it chose
+ * A reader of a fit's seed with the mid bone's twist it chose
  * (`IAutoMovieSwivelSeed.twist`), which a prescribed placement from the seed
  * places again and a fit continued from it keeps the basin of; the seed as it
  * is where the mid bone has no twist or there is no seed.
  */
-export function seedChainTwist(
+export function prepareSeedChainTwist(
+  lower: AutoMovieHumanoidBone,
+): (
   seed: IAutoMovieSwivelSeed | null,
   pose: IAutoMoviePose,
-  lower: AutoMovieHumanoidBone,
-): IAutoMovieSwivelSeed | null {
-  if (seed === null) return null;
-  const twist: number | null | undefined = pose.joints.find(
-    (joint: IAutoMovieJointPose): boolean => joint.bone === lower,
-  )?.twist;
-  return typeof twist === "number" ? { ...seed, twist } : seed;
+) => IAutoMovieSwivelSeed | null {
+  return (
+    seed: IAutoMovieSwivelSeed | null,
+    pose: IAutoMoviePose,
+  ): IAutoMovieSwivelSeed | null => {
+    if (seed === null) return null;
+    const twist: number | null | undefined = pose.joints.find(
+      (joint: IAutoMovieJointPose): boolean => joint.bone === lower,
+    )?.twist;
+    return typeof twist === "number" ? { ...seed, twist } : seed;
+  };
 }

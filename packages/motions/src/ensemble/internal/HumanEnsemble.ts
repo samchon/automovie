@@ -13,7 +13,6 @@ import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionH
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ATTRIBUTE_EFFECTS } from "./HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanAttribute } from "./HumanAttribute";
-import { HumanEnsembleMembers } from "./HumanEnsembleMembers";
 import { instance } from "./instance";
 
 /*
@@ -30,22 +29,6 @@ import { instance } from "./instance";
  * drawn proficiency on the axes `HUMAN_ATTRIBUTE_EFFECTS` names.
  */
 export namespace HumanEnsemble {
-  /*
-   * Resolve an ensemble's members.
-   * Parameter input: The ensemble.
-   * Parameter read: Reads a guide's placed root, when the formation follows a guide:
-   * each member's start is its slot at second 0.
-   * Returns: The ensemble.
-   * When the count, the pool, a distribution, a role or a
-   * place cannot be met, naming the ensemble and the axis.
-   */
-  export function create(
-    input: IAutoMovieMotionHumanEnsemble.IInput,
-    read?: IAutoMovieMotionHumanFormation.Reader,
-  ): IAutoMovieMotionHumanEnsemble.IEnsemble {
-    return HumanEnsembleMembers.resolve(input, read);
-  }
-
   /*
    * The performers to spread into `AutoMovieMotionHumanPerformance.IInput.performers`: every
    * member that is performed, with its body, place, proficiency and attributes;
@@ -205,8 +188,7 @@ export namespace HumanEnsemble {
       dress: {
         bound:
           DRESS *
-          HumanAttribute.effect(
-            HUMAN_ATTRIBUTE_EFFECTS.discipline.dress,
+          HumanAttribute.prepareEffect(HUMAN_ATTRIBUTE_EFFECTS.discipline.dress)(
             member.attributes.discipline,
             0.5,
           ),

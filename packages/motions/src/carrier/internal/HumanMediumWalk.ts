@@ -453,24 +453,13 @@ function prepareSwingShare(
 function prepareNearestEdge(
   windows: readonly IAutoMovieMotionHumanContactWindow[],
 ): (ratio: number) => number {
-  const edges: number[] = windows
-    .flatMap((window: IAutoMovieMotionHumanContactWindow): number[] => [
-      window.from,
-      window.to,
-    ])
-    .sort((a: number, b: number): number => a - b);
-  const after: (ratio: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
-      edges.length,
-      (index: number): number => edges[index]!,
+  return (ratio: number): number =>
+    Math.min(
+      ...windows.map(
+        (window: IAutoMovieMotionHumanContactWindow): number =>
+          Math.min(Math.abs(ratio - window.from), Math.abs(ratio - window.to)),
+      ),
     );
-  return (ratio: number): number => {
-    const k: number = after(ratio);
-    return Math.min(
-      k > 0 ? Math.abs(ratio - edges[k - 1]!) : Infinity,
-      k < edges.length ? Math.abs(ratio - edges[k]!) : Infinity,
-    );
-  };
 }
 
 /*

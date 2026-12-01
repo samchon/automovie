@@ -5,7 +5,6 @@ import {
 import type {
   IAutoMoviePerformanceMode,
   IAutoMoviePhysicalContactBinding,
-  IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSimulationInput,
@@ -14,7 +13,7 @@ import type {
 
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import type { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
-import { coupleHumanSimulationGrips } from "./coupleHumanSimulationGrips";
+import { prepareCoupleHumanSimulationGrips } from "./coupleHumanSimulationGrips";
 
 /*
  * One performer of a simulated window as a body of the engine's input: its
@@ -49,58 +48,58 @@ export function planHumanSimulationBody(
 ): IAutoMoviePhysicalSimulationInput.IBody {
   const profile: IAutoMoviePhysicalProfile = props.profile;
   const subject: string = props.members[props.place]!.subject;
-  const root: string = profile.segments.find(
-    (segment: IAutoMoviePhysicalSegment): boolean =>
-      !profile.joints.some(
-        (joint: IAutoMoviePhysicalJoint): boolean =>
-          joint.child === segment.bone,
-      ),
-  )!.bone;
+  const closure: (places: readonly number[]) => string[] =
+    prepareClosure(profile);
 
-  // The subtrees below a set of bones, the root excepted, in code-unit order.
-  function closure(bones: readonly string[]): string[] {
-    const found: string[] = [];
-    function visit(bone: string): void {
-      if (found.includes(bone)) return;
-      found.push(bone);
-      for (const joint of profile.joints)
-        if (joint.parent === bone) visit(joint.child);
-    }
-    for (const bone of bones) if (bone !== root) visit(bone);
-    return found.sort(AutoMovieEngineText.compareCodeUnits);
+  // The place of the segment a bone names.
+  function place(bone: string): number {
+    return profile.segments.findIndex(
+      (segment: IAutoMoviePhysicalSegment): boolean => segment.bone === bone,
+    );
   }
-  const own: readonly bindHumanSimulationGrips.IGrip[] = props.grips.filter(
-    (grip: bindHumanSimulationGrips.IGrip): boolean =>
-      grip.gripper === props.place,
-  );
+  const own: readonly IBound[] = props.grips
+    .filter(
+      (grip: bindHumanSimulationGrips.IGrip): boolean =>
+        grip.gripper === props.place,
+    )
+    .map((grip: bindHumanSimulationGrips.IGrip): IBound => {
+      const partner: string = props.members[grip.gripped]!.subject;
+      return {
+        grip,
+        release: props.releases[grip.gripped]!,
+        partner,
+        id: `grip-${grip.side}-${partner}`,
+        places: grip.chain.map(place),
+      };
+    });
+  const struck: readonly IStruck[] = props.impulses
+    .filter(
+      (impulse: planHumanSimulationBody.IImpulse): boolean =>
+        impulse.body === subject,
+    )
+    .map(
+      ({ step, bone }: planHumanSimulationBody.IImpulse): IStruck => ({
+        step,
+        place: place(bone),
+      }),
+    );
   const release: number = props.releases[props.place]!;
 
   // Whether a grip binds at a step: inside its span, its partner not yet
   // released.
-  function binds(grip: bindHumanSimulationGrips.IGrip, step: number): boolean {
-    return (
-      grip.from <= step &&
-      step <= grip.to &&
-      step < props.releases[grip.gripped]!
-    );
+  function binds({ grip, release: freed }: IBound, step: number): boolean {
+    return grip.start <= step && step <= grip.end && step < freed;
   }
 
   // The steps where the struck set or the bindings can change, each the first
   // step of a span.
   const cuts: number[] = [
       1,
-      ...props.impulses
-        .filter(
-          (impulse: planHumanSimulationBody.IImpulse): boolean =>
-            impulse.body === subject,
-        )
-        .map((impulse: planHumanSimulationBody.IImpulse): number =>
-          Math.max(1, impulse.step),
-        ),
-      ...own.flatMap((grip: bindHumanSimulationGrips.IGrip): number[] => [
-        Math.max(1, grip.from),
-        grip.to + 1,
-        props.releases[grip.gripped]!,
+      ...struck.map(({ step }: IStruck): number => Math.max(1, step)),
+      ...own.flatMap(({ grip, release: freed }: IBound): number[] => [
+        Math.max(1, grip.start),
+        grip.end + 1,
+        freed,
       ]),
   ]
     .sort((a: number, b: number): number => a - b)
@@ -110,21 +109,20 @@ export function planHumanSimulationBody(
     );
   const spans: planHumanSimulationBody.ISpan[] = cuts.map(
     (first: number): planHumanSimulationBody.ISpan => {
-      const struck: string[] = props.impulses
-        .filter(
-          (impulse: planHumanSimulationBody.IImpulse): boolean =>
-            impulse.body === subject && impulse.step <= first,
-        )
-        .map(
-          (impulse: planHumanSimulationBody.IImpulse): string => impulse.bone,
-        );
-      const bindings: IAutoMoviePhysicalContactBinding[] = [];
-      for (const grip of own)
-        if (binds(grip, first)) {
-          const partner: string = props.members[grip.gripped]!.subject;
-          struck.push(...grip.chain);
-          bindings.push({
-            id: `grip-${grip.side}-${partner}`,
+      const bound: readonly IBound[] = own.filter((each: IBound): boolean =>
+        binds(each, first),
+      );
+      return {
+        first,
+        dynamicSegments: closure([
+          ...struck
+            .filter(({ step }: IStruck): boolean => step <= first)
+            .map((impulse: IStruck): number => impulse.place),
+          ...bound.flatMap(({ places }: IBound): readonly number[] => places),
+        ]),
+        bindings: bound.map(
+          ({ grip, partner, id }: IBound): IAutoMoviePhysicalContactBinding => ({
+            id,
             kind: "contact",
             chain: [...grip.chain],
             source: { ...grip.source },
@@ -133,43 +131,43 @@ export function planHumanSimulationBody(
             compression: 0,
             iterations: planHumanSimulationBody.ITERATIONS,
             tolerance: planHumanSimulationBody.CONTACT_TOLERANCE,
-          });
-        }
-      return { first, dynamicSegments: closure(struck), bindings };
+          }),
+        ),
+      };
     },
   );
   const still: string[] = closure([]);
+  const couple: ReturnType<typeof prepareCoupleHumanSimulationGrips> =
+    prepareCoupleHumanSimulationGrips(
+      props.grips,
+      props.releases,
+      props.members,
+      props.place,
+    );
+  const targets: IAutoMoviePhysicalSimulationInput.ITarget[] = [];
 
   // The span a step lies in: the last whose first step is at or before it.
   let span: number = 0;
-  const targets: IAutoMoviePhysicalSimulationInput.ITarget[] =
-    props.targets.map(
-      (
-        segments: Record<string, IAutoMovieRigidTransform>,
-        step: number,
-      ): IAutoMoviePhysicalSimulationInput.ITarget => {
-        if (step === 0 || step > props.end)
-          return { strength: 1, segments, dynamicSegments: still };
-        if (step >= release) return { strength: 0, segments };
-        while (span + 1 < spans.length && spans[span + 1]!.first <= step)
-          span++;
-        const at: planHumanSimulationBody.ISpan = spans[span]!;
-        const group: string | undefined = coupleHumanSimulationGrips(
-          props.grips,
-          props.releases,
-          props.members,
-          props.place,
-          step,
-        );
-        return {
-          strength: 1,
-          segments,
-          dynamicSegments: at.dynamicSegments,
-          ...(at.bindings.length === 0 ? {} : { bindings: at.bindings }),
-          ...(group === undefined ? {} : { coupledGroup: group }),
-        };
-      },
-    );
+  for (const [step, segments] of props.targets.entries()) {
+    if (step === 0 || step > props.end) {
+      targets.push({ strength: 1, segments, dynamicSegments: still });
+      continue;
+    }
+    if (step >= release) {
+      targets.push({ strength: 0, segments });
+      continue;
+    }
+    while (span + 1 < spans.length && spans[span + 1]!.first <= step) span++;
+    const at: planHumanSimulationBody.ISpan = spans[span]!;
+    const group: string | undefined = couple(step);
+    targets.push({
+      strength: 1,
+      segments,
+      dynamicSegments: at.dynamicSegments,
+      ...(at.bindings.length === 0 ? {} : { bindings: at.bindings }),
+      ...(group === undefined ? {} : { coupledGroup: group }),
+    });
+  }
   return {
     id: subject,
     profile,
@@ -187,6 +185,92 @@ export function planHumanSimulationBody(
     complianceStrength: 1,
     compensateGravity: true,
   };
+}
+
+/*
+ * The subtrees below a set of segments, the root excepted, in code-unit order
+ * of their bones.
+ */
+function prepareClosure(
+  profile: IAutoMoviePhysicalProfile,
+): (places: readonly number[]) => string[] {
+  function place(bone: string): number {
+    return profile.segments.findIndex(
+      (segment: IAutoMoviePhysicalSegment): boolean => segment.bone === bone,
+    );
+  }
+  const below: number[][] = profile.segments.map((): number[] => []);
+  const jointed: boolean[] = profile.segments.map((): boolean => false);
+  for (const { parent, child } of profile.joints) {
+    const under: number = place(child);
+    below[place(parent)]!.push(under);
+    jointed[under] = true;
+  }
+  const root: number = jointed.indexOf(false);
+  const ordered: readonly IOrdered[] = profile.segments
+    .map(
+      ({ bone }: IAutoMoviePhysicalSegment, i: number): IOrdered => ({
+        bone,
+        place: i,
+      }),
+    )
+    .sort((a: IOrdered, b: IOrdered): number =>
+      AutoMovieEngineText.compareCodeUnits(a.bone, b.bone),
+    );
+  return (places: readonly number[]): string[] => {
+    const found: boolean[] = [];
+    const visited: number[] = places.filter((i: number): boolean => i !== root);
+    for (const i of visited) {
+      if (found[i] === true) continue;
+      found[i] = true;
+      visited.push(...below[i]!);
+    }
+    return ordered
+      .filter((segment: IOrdered): boolean => found[segment.place] === true)
+      .map(({ bone }: IOrdered): string => bone);
+  };
+}
+
+/*
+ * A segment among its profile's in code-unit order.
+ */
+interface IOrdered {
+  /* Its bone. */
+  bone: string;
+
+  /* Its place in the profile. */
+  place: number;
+}
+
+/*
+ * A grip the performer holds.
+ */
+interface IBound {
+  /* The grip. */
+  grip: bindHumanSimulationGrips.IGrip;
+
+  /* The step its receiver is released at. */
+  release: number;
+
+  /* Its receiver. */
+  partner: string;
+
+  /* Its binding's id. */
+  id: string;
+
+  /* Its chain's segments by their places. */
+  places: readonly number[];
+}
+
+/*
+ * An impulse on the performer.
+ */
+interface IStruck {
+  /* Its step. */
+  step: number;
+
+  /* The struck segment's place. */
+  place: number;
 }
 
 /*

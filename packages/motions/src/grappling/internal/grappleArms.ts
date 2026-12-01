@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClinch,
   IAutoMovieMotionHumanGrapple,
@@ -20,7 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { humanHandForm } from "../../compose/internal/humanHandForm";
 import { humanTargetHand } from "../../compose/internal/humanTargetHand";
@@ -239,14 +240,17 @@ export function grappleArms(
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture => {
       const posture: IAutoMovieMotionHumanPosture = base.posture(...args);
-      const seconds: number = args[0];
+      const t: number = args[0];
       // The trajectory's seams read the plan's own arm at the reach's start and
       // the return's end (`trajectoryArmGoal`): there the floor's arm, not the
       // hand already laid on the partner.
-      if (seconds <= reach || seconds >= rest) return posture;
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-      for (const side of sides)
-        limbs[`${side}Arm`] = goal(side, posture, seconds);
+      if (t <= reach || t >= rest) return posture;
+      let limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+      for (const { side, goal } of arms)
+        limbs =
+          side === "left"
+            ? { ...limbs, leftArm: goal(posture, t) }
+            : { ...limbs, rightArm: goal(posture, t) };
       return { ...posture, limbs };
     },
   };
@@ -263,13 +267,6 @@ export function grappleArms(
   // a performer the scene does not hold for both, and the reaction and
   // feedback delays still apply. The plan already holds the partner's
   // motion, so no follower corrects toward it.
-  const scene =
-    (side: AutoMovieHumanSide) =>
-    (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IAutoMovieHumanLimbGoal =>
-      goal(side, posture, seconds);
 
   // The arms leave the floor's own arms as the reach starts, the angles
   // shown before it; the entry's were not, and the reach jumped from them.
@@ -277,27 +274,28 @@ export function grappleArms(
     body,
     base.posture(reach),
   ).pose;
-  function start(): IAutoMoviePose {
-    return begun;
-  }
+  const angles: IAutoMovieMotionHumanArmAngles.IAngles[] = arms.map(
+    ({ side }: IArm): IAutoMovieMotionHumanArmAngles.IAngles =>
+      prepareHumanArmAnglesAngles(side)(begun),
+  );
   function lay(end: number): IAutoMovieMotionHumanActionPlan {
     // Composition prepares the constrained trajectory before returning it.
     return trajectoryArmGoal({
       context,
       plan: goals,
       base,
-      side: sides[0]!,
-      rest: humanArmAnglesAngles(start(), sides[0]!),
+      side: arms[0]!.side,
+      rest: angles[0]!,
       span: { start: reach, ready: take, relax: release, end },
-      perceived: scene(sides[0]!),
-      ...(sides.length < 2
+      perceived: arms[0]!.goal,
+      ...(arms.length < 2
         ? {}
         : {
             with: [
               {
-                side: sides[1]!,
-                rest: humanArmAnglesAngles(start(), sides[1]!),
-                perceived: scene(sides[1]!),
+                side: arms[1]!.side,
+                rest: angles[1]!,
+                perceived: arms[1]!.goal,
               },
             ],
           }),
@@ -331,16 +329,80 @@ export function grappleArms(
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture =>
-      sides.length === 0
+      arms.length === 0
         ? base.posture(...args)
         : traced.read().posture(...args),
     prepare: (): void => {
       floor.prepare?.();
-      if (sides.length !== 0) traced.prepare().prepare?.();
+      if (arms.length !== 0) traced.prepare().prepare?.();
     },
     goals,
   };
   return plan;
+}
+
+/*
+ * Prepare the partner as the performer has them at a second since the start: a
+ * feedback delay behind on the hold, a reaction time behind elsewhere.
+ * Parameter partner: The partner's reader.
+ * Parameter needed: The bones read.
+ * Parameter start: The action's start, seconds.
+ * Parameter take: The hold's start, seconds since the start.
+ * Parameter release: The hold's end, seconds since the start.
+ * Returns: The reader of the partner's bones by a second since the start.
+ */
+function prepareSeen(
+  partner: IAutoMovieMotionHumanPerformerReader,
+  needed: readonly AutoMovieHumanoidBone[],
+  start: number,
+  take: number,
+  release: number,
+): (t: number) => ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> {
+  return (t: number): ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =>
+    partner.bones(
+      Math.max(
+        0,
+        start +
+          t -
+          (take <= t && t < release
+            ? HumanPerception.HELD
+            : HumanPerception.REACTION),
+      ),
+      needed,
+    );
+}
+
+/*
+ * A gripping hand and the partner's region it is laid on.
+ */
+interface IPlaced {
+  /*
+   * The hand.
+   */
+  side: AutoMovieHumanSide;
+
+  /*
+   * The partner's region.
+   */
+  region: AutoMovieHumanoidRegion;
+}
+
+/*
+ * A gripping hand and its goal on the partner by the posture and a second.
+ */
+interface IArm {
+  /*
+   * The hand.
+   */
+  side: AutoMovieHumanSide;
+
+  /*
+   * The reader of the hand's goal.
+   */
+  goal: (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ) => IAutoMovieHumanLimbGoal;
 }
 
 /*

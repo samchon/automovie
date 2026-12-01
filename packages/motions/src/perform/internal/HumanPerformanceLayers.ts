@@ -161,19 +161,19 @@ export namespace HumanPerformanceLayers {
    * (`HumanSegmentClock.FADE`) when none is, and never more than half the window.
    */
   export function instants(
-    from: number,
-    to: number,
+    start: number,
+    end: number,
     fade: number | undefined,
   ): IAutoMovieScheduleCue[] {
     const ramp: number = Math.max(
       0,
-      Math.min(fade ?? HumanSegmentClock.FADE, (to - from) / 2),
+      Math.min(fade ?? HumanSegmentClock.FADE, (end - start) / 2),
     );
     return [
-      { name: "onset", seconds: from },
-      { name: "full", seconds: from + ramp },
-      { name: "offset", seconds: to - ramp },
-      { name: "end", seconds: to },
+      { name: "onset", seconds: start },
+      { name: "full", seconds: start + ramp },
+      { name: "offset", seconds: end - ramp },
+      { name: "end", seconds: end },
     ];
   }
 
@@ -186,19 +186,19 @@ export namespace HumanPerformanceLayers {
     person: IAutoMovieMotionHumanSegment.IPerson,
     scheduled: IAutoMovieMotionHumanLayer.IScheduled,
   ): IAutoMovieMotionHumanSegment.ILayered {
-    const from: number =
+    const start: number =
       scheduled.from === undefined
         ? 0
         : HumanPerformanceLayers.instant(self, scheduled.from);
-    const to: number =
+    const end: number =
       scheduled.to === undefined
         ? self.schedule.duration
         : HumanPerformanceLayers.instant(self, scheduled.to);
     const layer: IAutoMovieMotionHumanLayer =
       scheduled.type === "factory"
-        ? scheduled.factory({ from, to })
+        ? scheduled.factory({ from: start, to: end })
         : typeof scheduled.layer === "function"
-          ? scheduled.layer({ from, to })
+          ? scheduled.layer({ from: start, to: end })
           : scheduled.layer;
     function located(
       refusal: IAutoMovieMotionHumanRefusal.IProps,
@@ -208,17 +208,17 @@ export namespace HumanPerformanceLayers {
         ...refusal,
       });
     }
-    if (to <= from)
+    if (end <= start)
       throw located({
         kind: "parameter",
         axis: "layers",
         value: layer.name,
-        reason: `the layer ${layer.name} would run from ${from.toFixed(2)} s to ${to.toFixed(2)} s`,
+        reason: `the layer ${layer.name} would run from ${start.toFixed(2)} s to ${end.toFixed(2)} s`,
         fix: "end the layer after it starts",
       });
     const fade: number = Math.min(
       scheduled.fade ?? HumanSegmentClock.FADE,
-      (to - from) / 2,
+      (end - start) / 2,
     );
     for (const segment of person.segments) {
       const D: number = segment.motion.duration;
@@ -243,12 +243,12 @@ export namespace HumanPerformanceLayers {
             layer.channels?.includes(c) === true,
         );
         const since: number = Math.max(
-          from,
+          start,
           segment.entryTime,
           segment.start + contact.from * D,
         );
         const until: number = Math.min(
-          to,
+          end,
           segment.end,
           segment.start + contact.to * D,
         );
@@ -272,7 +272,7 @@ export namespace HumanPerformanceLayers {
           fix: "give the layer a name no action is anchored under",
         });
       findHumanLayer(self, scheduled.anchor)!.cues =
-        HumanPerformanceLayers.instants(from, to, scheduled.fade);
+        HumanPerformanceLayers.instants(start, end, scheduled.fade);
     }
     const part: IAutoMovieMotionHumanPreparedPart = layer.prepare(
       {
@@ -288,12 +288,12 @@ export namespace HumanPerformanceLayers {
             channel,
           ),
       },
-      { from, to },
+      { from: start, to: end },
     );
     return {
       layer,
-      from,
-      to,
+      from: start,
+      to: end,
       fade,
       part: {
         ...part,
@@ -302,9 +302,9 @@ export namespace HumanPerformanceLayers {
             track: IAutoMovieMotionHumanPreparedTrack,
           ): IAutoMovieMotionHumanPreparedTrack => ({
             ...track,
-            from: Math.max(track.from, from),
-            to: Math.min(track.to, to),
-            mask: prepareHumanRamp(from, to, fade),
+            from: Math.max(track.from, start),
+            to: Math.min(track.to, end),
+            mask: prepareHumanRamp(start, end, fade),
           }),
         ),
       },

@@ -28,7 +28,7 @@ import { humanHandShape } from "../../compose/internal/humanHandShape";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { humanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { humanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
@@ -366,6 +366,9 @@ export namespace AutoMovieMotionHumanBaseball {
           rotation: from.rotation,
         };
 
+        const stepping: ReturnType<typeof prepareHumanLegArc> =
+          prepareHumanLegArc(from, stepped, 0.03 * m.stature);
+
         // The crouch plants the right foot; the left steps out on its own.
         primitives.push(
           crouch(0.03 * m.stature, 10, ["right"]),
@@ -378,7 +381,7 @@ export namespace AutoMovieMotionHumanBaseball {
               _: IAutoMovieMotionHumanPosture,
               t: number,
             ): IAutoMovieMotionHumanFoot.IPlacement =>
-              humanLegArc(from, stepped, 0.03 * m.stature, into(t)),
+              stepping(into(t)),
             planted: (t: number): boolean => into(t) <= 0 || into(t) >= 1,
           }),
         );

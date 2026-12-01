@@ -26,6 +26,12 @@ export interface IHumanSimulationMember {
    */
   profile: IAutoMoviePhysicalProfile;
 
+  /*
+   * By the profile's segment, then its collider, the index of the welded bone
+   * the collider came from, -1 for the segment's own.
+   */
+  riders: readonly (readonly number[])[];
+
   /* The world segment frames the solver tracks, by step. */
   targets: Record<string, IAutoMovieRigidTransform>[];
 }

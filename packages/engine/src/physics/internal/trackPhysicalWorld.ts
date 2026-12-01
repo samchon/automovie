@@ -29,9 +29,9 @@ import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../IAutoMovieEnginePhysicalBinding";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
-import { physicalBodyWithdrawn } from "./physicalBodyWithdrawn";
-import { readPhysicalScene } from "./readPhysicalScene";
-import { samplePhysicalAuthoredTargets } from "./samplePhysicalAuthoredTargets";
+import { preparePhysicalBodyWithdrawn } from "./physicalBodyWithdrawn";
+import { prepareReadPhysicalScene } from "./readPhysicalScene";
+import { prepareSamplePhysicalAuthoredTargets } from "./samplePhysicalAuthoredTargets";
 import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
 /*
@@ -46,28 +46,43 @@ export function prepareTrackPhysicalWorld(
   bound: IAutoMovieEnginePhysicalBinding,
 ): (
   step: number,
+) => (
   diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
   recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
   contacts: readonly IAutoMovieContactReceipt[],
   t: number,
 ) => void {
-  const tracks: PhysicalBodyTrack[] = input.bodies.map(
+  const readScene: ReturnType<typeof prepareReadPhysicalScene> =
+    prepareReadPhysicalScene(bound);
+  const bodies: ((step: number) => PhysicalBodyTrack)[] = input.bodies.map(
     (
       body: IAutoMoviePhysicalSimulationInput.IBody,
       at: number,
-    ): PhysicalBodyTrack =>
-      prepareTrackPhysicalBody(world, input, bound, body, at),
+    ): ((step: number) => PhysicalBodyTrack) =>
+      prepareTrackPhysicalBody(world, input, bound, body, at, readScene),
   );
   return (
     step: number,
+  ): ((
     diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
     recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
     contacts: readonly IAutoMovieContactReceipt[],
     t: number,
-  ): void => {
-    let scene: PhysicalScene | undefined;
-    for (const track of tracks)
-      scene = track(step, diagnostics, recovery, contacts, t, scene);
+  ) => void) => {
+    const tracks: PhysicalBodyTrack[] = bodies.map(
+      (prepare: (step: number) => PhysicalBodyTrack): PhysicalBodyTrack =>
+        prepare(step),
+    );
+    return (
+      diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
+      recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
+      contacts: readonly IAutoMovieContactReceipt[],
+      t: number,
+    ): void => {
+      let scene: PhysicalScene | undefined;
+      for (const track of tracks)
+        scene = track(diagnostics, recovery, contacts, t, scene);
+    };
   };
 }
 
@@ -77,11 +92,10 @@ export function prepareTrackPhysicalWorld(
 type PhysicalScene = Record<string, Record<string, IAutoMovieRigidTransform>>;
 
 /*
- * Track one body at one substep, given the interval's scene read so far, and
- * return the scene it leaves.
+ * Track one body at one substep of a step, given the interval's scene read so
+ * far, and return the scene it leaves.
  */
 type PhysicalBodyTrack = (
-  step: number,
   diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
   recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
   contacts: readonly IAutoMovieContactReceipt[],
@@ -98,7 +112,14 @@ function prepareTrackPhysicalBody(
   bound: IAutoMovieEnginePhysicalBinding,
   body: IAutoMoviePhysicalSimulationInput.IBody,
   at: number,
-): PhysicalBodyTrack {
+  readScene: ReturnType<typeof prepareReadPhysicalScene>,
+): (step: number) => PhysicalBodyTrack {
+  const withdrawn: (
+    target: IAutoMoviePhysicalSimulationInput.ITarget,
+  ) => boolean = preparePhysicalBodyWithdrawn(body, at, bound);
+  const prepareAuthored: ReturnType<
+    typeof prepareSamplePhysicalAuthoredTargets
+  > = prepareSamplePhysicalAuthoredTargets(body, input.rate);
   const dt: number = world.timestep;
   const nativeRate: number = input.rate * input.substeps!;
   const rootAt: number = bound.order[at]![0]!;
@@ -148,8 +169,14 @@ function prepareTrackPhysicalBody(
       dt,
     });
   }
-  return (
-    step: number,
+  return (step: number): PhysicalBodyTrack => {
+    const declared: IAutoMoviePhysicalSimulationInput.ITarget =
+      body.targets[step]!;
+    const authoredAt: (
+      t: number,
+    ) => Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
+      prepareAuthored(declared, step);
+    return (
     diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
     recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
     contacts: readonly IAutoMovieContactReceipt[],
@@ -159,7 +186,7 @@ function prepareTrackPhysicalBody(
     const sampled: IAutoMoviePhysicalSimulationInput.ITarget =
       AutoMovieEnginePhysicalTracking.sampleTarget(
         body,
-        body.targets[step]!,
+        declared,
         contacts,
         t,
         bound.contactReleased,
@@ -187,7 +214,7 @@ function prepareTrackPhysicalBody(
       : sampled;
     // Fully dynamic withdrawal has no authored pose authority. Retain native
     // contacts, passive constraints and force cleanup without rebuilding goals.
-    if (physicalBodyWithdrawn(body, target, bound)) {
+    if (withdrawn(target)) {
       if (bound.released[at] !== true)
         AutoMovieEnginePhysicalTracking.release(world, body, bound);
       return before;
@@ -195,14 +222,7 @@ function prepareTrackPhysicalBody(
     const authoredGoals: Record<
       string,
       IAutoMovieSamplePhysicalTarget.IResult
-    > = samplePhysicalAuthoredTargets(
-      body,
-      target,
-      bound,
-      step,
-      t,
-      input.rate,
-    );
+    > = authoredAt(t);
     if (!played)
       AutoMovieEnginePhysicalSpanPose.hand(
         bound,
@@ -262,7 +282,7 @@ function prepareTrackPhysicalBody(
       });
     const rootDynamic: boolean = dynamic.includes(root.bone);
     const scene: PhysicalScene | undefined = fitted
-      ? readPhysicalScene(bound, fitted, body.id)
+      ? readScene(fitted, at)
       : fitted;
     for (const rigid of bound.segments[at]!) {
       rigid.resetForces();
@@ -539,6 +559,7 @@ function prepareTrackPhysicalBody(
       gravity,
     });
     return left;
+  };
   };
 }
 

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieQuaternion,
@@ -10,21 +10,34 @@ import type {
  * diameter, or a box's extent along the direction in the target frame; none
  * for a goal that states no positional tolerance.
  */
-export function humanReachVariationWidth(
+export function prepareHumanReachVariationWidth(
   goal: IAutoMovieMotionHumanEffectorGoal,
+): (
   rotation: IAutoMovieQuaternion,
   direction: IAutoMovieVector3,
-): number | undefined {
+) => number | undefined {
   const position = goal.tolerance?.position;
-  if (position === undefined) return undefined;
-  if (position.type === "ball") return 2 * position.radius;
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(rotation),
-    direction,
+  if (position === undefined) return (): undefined => undefined;
+  if (position.type === "ball") {
+    const width: number = 2 * position.radius;
+    return (): number => width;
+  }
+  const extent: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    position.upper,
+    position.lower,
   );
   return (
-    Math.abs(local.x) * (position.upper.x - position.lower.x) +
-    Math.abs(local.y) * (position.upper.y - position.lower.y) +
-    Math.abs(local.z) * (position.upper.z - position.lower.z)
-  );
+    rotation: IAutoMovieQuaternion,
+    direction: IAutoMovieVector3,
+  ): number => {
+    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(rotation),
+      direction,
+    );
+    return (
+      Math.abs(local.x) * extent.x +
+      Math.abs(local.y) * extent.y +
+      Math.abs(local.z) * extent.z
+    );
+  };
 }

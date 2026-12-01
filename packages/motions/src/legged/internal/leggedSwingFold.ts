@@ -103,6 +103,9 @@ export namespace leggedSwingFold {
     const u: IAutoMovieVector3 = chain[bent]!.rest.position;
     const v: IAutoMovieVector3 = chain[n - 1]!.rest.position;
     const k: IAutoMovieVector3 = bound.axis;
+    // The turn of the bent link about its fixed flexion axis, by the angle.
+    const flexed: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(k);
     const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(chain[bent]!.rest.rotation),
       u,
@@ -170,8 +173,7 @@ export namespace leggedSwingFold {
         if (best === null) return rotations;
         theta = best;
       }
-      const flexion: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(k, (theta * 180) / Math.PI);
+      const flexion: IAutoMovieQuaternion = flexed((theta * 180) / Math.PI);
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         u,
         AutoMovieEngineQuaternion.rotateVector(

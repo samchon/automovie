@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -16,24 +17,30 @@ import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
  * hand as asked the posture resolver re-aims the wrist until the surface stays
  * on its point and the rotation gives way.
  * Parameter body: The body.
+ * Parameter sides: The moving hands.
  * Returns: For the posture the arms are added to and one target per moving
- * hand (a target's `curl` is not read here), the posture with the arm goals
- * set.
+ * hand, in the hands' order (a target's `curl` is not read here), the posture
+ * with the arm goals set.
  */
 export function prepareHandGoals(
   body: IAutoMovieMotionHumanBody,
+  sides: readonly AutoMovieHumanSide[],
 ): (
   posture: IAutoMovieMotionHumanPosture,
   requests: readonly IAutoMovieMotionHumanArmTarget.ISided[],
 ) => IAutoMovieMotionHumanPosture {
+  // Each moving hand's arm.
+  const arms: readonly `${AutoMovieHumanSide}Arm`[] = sides.map(
+    (side: AutoMovieHumanSide): `${AutoMovieHumanSide}Arm` => `${side}Arm`,
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
     requests: readonly IAutoMovieMotionHumanArmTarget.ISided[],
   ): IAutoMovieMotionHumanPosture => {
     if (requests.length === 0) return posture;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    for (const r of requests)
-      limbs[`${r.side}Arm`] = humanArmTargetGoal(body, r.side, r);
+    for (const [k, r] of requests.entries())
+      limbs[arms[k]!] = humanArmTargetGoal(body, r.side, r);
     return { ...posture, limbs };
   };
 }

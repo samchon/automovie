@@ -425,14 +425,12 @@ function strideWindows(
 function prepareStrideAt(
   strides: readonly IStrideWindow[],
 ): (t: number) => IStrideWindow | undefined {
-  return (t: number): IStrideWindow | undefined =>
-    strides[
-      AutoMovieEngineKeyframeSearch.firstAfter(
-        strides.length,
-        (i: number): number => strides[i]!.times[0]!,
-        t,
-      ) - 1
-    ];
+  const firstAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      strides.length,
+      (i: number): number => strides[i]!.times[0]!,
+    );
+  return (t: number): IStrideWindow | undefined => strides[firstAfter(t) - 1];
 }
 
 /*

@@ -108,7 +108,8 @@ export namespace HumanManoeuvre {
         : manoeuvre.rule;
     const members: readonly IAutoMovieMotionHumanEnsemble.IMember[] =
       ensemble.members;
-    const at: number = manoeuvre.at;    if (
+    const at: number = manoeuvre.at;
+    if (
       (rule.path === "oblique" || rule.path === "flank") &&
       manoeuvre.from.blocks.length > manoeuvre.to.blocks.length
     )
@@ -136,6 +137,9 @@ export namespace HumanManoeuvre {
         column.slot(m.index)(at).at,
     );
     const slots: number[] = line.assign(starts, rule.assign)(at);
+    const ends: IAutoMovieMotionHumanFormation.ISlot[] = slots.map(
+      (s: number): IAutoMovieMotionHumanFormation.ISlot => line.slot(s)(at),
+    );
     const speeds: number[] = travelSpeeds(members, manoeuvre);
     // One record per member: where it stands, the slot it takes and where that
     // lies, and its travel's speed.
@@ -144,7 +148,7 @@ export namespace HumanManoeuvre {
         member,
         start: starts[i]!,
         slot: slots[i]!,
-        end: line.slot(slots[i]!)(at),
+        end: ends[i]!,
         speed: speeds[i]!,
       }),
     );
@@ -186,24 +190,18 @@ export namespace HumanManoeuvre {
           0,
         );
     }
-    // The longest way of each block, by block; the blocks that have a member.
-    const blocks: number = manoeuvre.from.blocks.length;
-    const reach: number[] = new Array<number>(blocks).fill(0);
-    const present: boolean[] = new Array<boolean>(blocks).fill(false);
-    for (const walk of walked) {
-      present[walk.block] = true;
-      reach[walk.block] = Math.max(reach[walk.block]!, length(walk.way));
-    }
-    const turns: number[] = [];
-    for (let b: number = 0; b < blocks; ++b) if (present[b]) turns.push(b);
-    turns.sort((a: number, b: number): number =>
-      rule.order === "nearFirst"
-        ? reach[a]! - reach[b]! || a - b
-        : reach[b]! - reach[a]! || a - b,
-    );
-    // The turn each block takes to step off.
-    const turned: number[] = new Array<number>(blocks).fill(0);
-    for (const [k, b] of turns.entries()) turned[b] = k;
+    // The longest way of each block, and the blocks in the order they step off.
+    const blocks: number[] = walked.map((walk: IWalked): number => walk.block);
+    const reach: number[] = [];
+    for (const [i, b] of blocks.entries())
+      reach[b] = Math.max(reach[b] ?? 0, length(walked[i]!.way));
+    const turns: number[] = blocks
+      .filter((b: number, i: number): boolean => blocks.indexOf(b) === i)
+      .sort((a: number, b: number): number =>
+        rule.order === "nearFirst"
+          ? reach[a]! - reach[b]! || a - b
+          : reach[b]! - reach[a]! || a - b,
+      );
 
     // A unit keeps together: each member marches its straight way at the slowest member's pace, keeping its own place on it as a station, so the parallel ways of a block stay parallel whatever each body's own step.
     const pace: number = Math.min(...speeds);
@@ -216,7 +214,7 @@ export namespace HumanManoeuvre {
             ? 0
             : rule.order === "byRank"
               ? walk.rank * INTERVAL
-              : turned[walk.block]! * INTERVAL;
+              : turns.indexOf(walk.block) * INTERVAL;
         const station: IAutoMovieMotionHumanFormation.IStation | undefined =
           wheel !== null && wheel.stations !== null
             ? wheel.stations[i]!

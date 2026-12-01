@@ -32,10 +32,15 @@ export function physicalCoupledTargetDependencies(
   return reachable(forward) && reachable(reverse);
 
   function reachable(graph: readonly number[][]): boolean {
+    const seen: boolean[] = members.map((): boolean => false);
+    seen[0] = true;
     const visited: number[] = [0];
     for (const member of visited)
-      for (const peer of graph[member]!)
-        if (!visited.includes(peer)) visited.push(peer);
+      for (const peer of graph[member]!) {
+        if (seen[peer] === true) continue;
+        seen[peer] = true;
+        visited.push(peer);
+      }
     return visited.length === members.length;
   }
 }

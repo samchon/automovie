@@ -573,17 +573,18 @@ function prepareLeant(
 ): (t: number) => IAutoMovieVector3 {
   const weight: number =
     context.body.massModel.mass * AutoMovieEngineGravity.STANDARD;
-  const forces: (
-    t: number,
-    before: (t: number) => IAutoMovieMotionHumanPosture,
-  ) => IApplied[] = prepareForces(context, force);
   function stance(t: number): IAutoMovieMotionHumanPosture {
     return readHumanStance(context, t);
   }
+  const forces: (t: number) => IApplied[] = prepareForces(
+    context,
+    force,
+    stance,
+  );
   return (t: number): IAutoMovieVector3 => {
     const posture: IAutoMovieMotionHumanPosture = stance(t);
     const base: IAutoMovieVector3 = feet(posture);
-    const moment: IAutoMovieVector3 = forces(t, stance).reduce(
+    const moment: IAutoMovieVector3 = forces(t).reduce(
       (sum: IAutoMovieVector3, applied: IApplied): IAutoMovieVector3 =>
         AutoMovieEngineVector3.add(
           sum,
@@ -759,18 +760,22 @@ function feet(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
 function prepareForces(
   context: IAutoMovieMotionHumanActionContext,
   force: IAutoMovieMotionHumanBalance.IForce,
-): (
-  t: number,
   before: (t: number) => IAutoMovieMotionHumanPosture,
-) => IApplied[] {
+): (t: number) => IApplied[] {
+  function prepareFrame(
+    target: IAutoMovieMotionFrameTarget,
+  ): (t: number) => IAutoMovieVector3 {
+    return prepareHeld((): ((t: number) => IAutoMovieVector3) => {
+      const frame: IHumanFrameReader = prepareHumanFrame(
+        context,
+        target,
+      )(before);
+      return (t: number): IAutoMovieVector3 => frame.at(t).position;
+    });
+  }
   if (force.type === "force") {
-    const frame: IHumanFrameReader = prepareHumanFrame(context, force.at);
-    return (
-      t: number,
-      before: (t: number) => IAutoMovieMotionHumanPosture,
-    ): IApplied[] => [
-      { force: force.newtons, at: frame.at(t, before).position },
-    ];
+    const at: (t: number) => IAutoMovieVector3 = prepareFrame(force.at);
+    return (t: number): IApplied[] => [{ force: force.newtons, at: at(t) }];
   }
   if (force.type === "weight") {
     const each: number =
@@ -778,35 +783,31 @@ function prepareForces(
         context.body.massModel.mass *
         AutoMovieEngineGravity.STANDARD) /
       Math.max(1, force.at.length);
-    const frames: IHumanFrameReader[] = force.at.map(
-      (target: IAutoMovieMotionFrameTarget): IHumanFrameReader =>
-        prepareHumanFrame(context, target),
-    );
-    return (
-      t: number,
-      before: (t: number) => IAutoMovieMotionHumanPosture,
-    ): IApplied[] =>
+    const frames: ((t: number) => IAutoMovieVector3)[] =
+      force.at.map(prepareFrame);
+    return (t: number): IApplied[] =>
       frames.map(
-        (frame: IHumanFrameReader): IApplied => ({
+        (at: (t: number) => IAutoMovieVector3): IApplied => ({
           force: { x: 0, y: -each, z: 0 },
-          at: frame.at(t, before).position,
+          at: at(t),
         }),
       );
   }
-  const held: IHumanFrameReader = prepareHumanFrame(context, force.through);
-  const root: IHumanFrameReader = prepareHumanFrame(context, {
+  const held: (t: number) => IAutoMovieVector3 = prepareFrame(force.through);
+  const root: (t: number) => IAutoMovieVector3 = prepareFrame({
     type: "root",
     entity: force.subject,
   });
-  const load: number =
-    context.performer(force.subject).body.massModel.mass *
-    AutoMovieEngineGravity.STANDARD;
-  return (
-    t: number,
-    before: (t: number) => IAutoMovieMotionHumanPosture,
-  ): IApplied[] => {
-    const through: IAutoMovieVector3 = held.at(t, before).position;
-    const partner: IAutoMovieVector3 = root.at(t, before).position;
+  const load: (t: number) => number = prepareHeld((): ((t: number) => number) => {
+    const weight: number =
+      context.performer(force.subject).body.massModel.mass *
+      AutoMovieEngineGravity.STANDARD;
+    return (): number => weight;
+  });
+  return (t: number): IApplied[] => {
+    const through: IAutoMovieVector3 = held(t);
+    const partner: IAutoMovieVector3 = root(t);
+    const weight: number = load(t);
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       through,
       partner,
@@ -814,9 +815,24 @@ function prepareForces(
     const drop: number = Math.max(Math.abs(line.y), 1e-3);
     return [
       {
-        force: AutoMovieEngineVector3.scale(line, load / drop),
+        force: AutoMovieEngineVector3.scale(line, weight / drop),
         at: through,
       },
     ];
   };
+}
+
+/*
+ * A reader prepared once; what its preparation refuses is refused by each read.
+ */
+function prepareHeld<Value>(
+  prepare: () => (t: number) => Value,
+): (t: number) => Value {
+  try {
+    return prepare();
+  } catch (refusal: unknown) {
+    return (): never => {
+      throw refusal;
+    };
+  }
 }

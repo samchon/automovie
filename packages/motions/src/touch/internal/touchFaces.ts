@@ -21,7 +21,7 @@ import type {
  * Returns: For the two regions' points, the middle of the two regions, or none
  * when it lies between the shoulders.
  */
-export function prepareFaces(
+export function prepareTouchFaces(
   bones: IAutoMovieResolvedBones,
   entry: IAutoMovieMotionHumanPosture,
 ): (

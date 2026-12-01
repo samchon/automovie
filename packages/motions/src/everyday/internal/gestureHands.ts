@@ -287,9 +287,7 @@ export namespace gestureHands {
    * Parameter body: The body.
    * Parameter span: The gesture's preparation start, stroke start, retraction start
    * and end.
-   * Parameter sides: The moving hands.
-   * Parameter begin: Each arm at the entry.
-   * Parameter rest: Each arm at rest.
+   * Parameter moving: Each moving hand with its arm at the entry and at rest.
    * Parameter prior: The gesture before its arms at a second, borrowing the
    * planner's FK workspace and ROM projector for that call.
    * Parameter envelope: The same transport share `prior` returns, read without
@@ -302,13 +300,7 @@ export namespace gestureHands {
   export function planned(
     body: IAutoMovieMotionHumanBody,
     span: IAutoMovieMotionHumanArmPlanned.ISpan,
-    sides: readonly AutoMovieHumanSide[],
-    begin: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-    >,
-    rest: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-    >,
+    moving: readonly IMovingArm[],
     prior: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ) => IPrior,
@@ -318,14 +310,14 @@ export namespace gestureHands {
     return humanArmPlannedPlanned(
       body,
       span,
-      sides.map(
+      moving.map(
         (
-          side: AutoMovieHumanSide,
+          { side, begin, rest }: IMovingArm,
           k: number,
         ): IAutoMovieMotionHumanArmPlanned.IPlanned => ({
           side,
-          rest: begin[side]!,
-          back: rest[side]!,
+          rest: begin,
+          back: rest,
           goal: (
             _posture: IAutoMovieMotionHumanPosture,
             t: number,
@@ -378,6 +370,26 @@ export namespace gestureHands {
       }
       return out;
     };
+  }
+
+  /*
+   * One moving hand with its arm at the entry and its arm at rest.
+   */
+  export interface IMovingArm {
+    /*
+     * The hand.
+     */
+    side: AutoMovieHumanSide;
+
+    /*
+     * The arm at the entry.
+     */
+    begin: IAutoMovieMotionHumanArmAngles.IAngles;
+
+    /*
+     * The arm at rest.
+     */
+    rest: IAutoMovieMotionHumanArmAngles.IAngles;
   }
 
   /*

@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * When there is no figure, the last is not a seat, a
  * transfer has no length, a hold is negative, or a pickup names no prop.
  */
-export function prepareHumanTrickSchedule(
+export function humanTrickSchedule(
   figures: readonly IAutoMovieMotionHumanTrick.IFigure[],
 ): humanTrickSchedule.ISchedule {
   if (figures.length === 0 || figures[figures.length - 1]!.kind !== "seat")
@@ -56,6 +56,11 @@ export function prepareHumanTrickSchedule(
     clock += figure.transfer + figure.hold;
   }
   const duration: number = clock;
+  const firstAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      figures.length,
+      (i: number): number => starts[i]!,
+    );
   return {
     starts,
     duration,
@@ -70,14 +75,7 @@ export function prepareHumanTrickSchedule(
     ),
     at: (t: number): humanTrickSchedule.IAt => {
       // The last figure that has begun, the first before any has.
-      const index: number = Math.max(
-        0,
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          figures.length,
-          (i: number): number => starts[i]!,
-          t,
-        ) - 1,
-      );
+      const index: number = Math.max(0, firstAfter(t) - 1);
       return {
         index,
         share: AutoMovieEngineMotionSampling.minimumJerkShare(

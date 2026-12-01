@@ -15,7 +15,7 @@ export function blendHumanJointPair(
   frame: IHumanJointBlendFrame | null,
   from: readonly [number, number, number],
   to: readonly [number, number, number],
-): (share: number) => readonly [number, number, number] {
+): (ratio: number) => readonly [number, number, number] {
   if (frame === null)
     return blendHumanJointClipped(from, to, (at: number): readonly [number, number, number] => [
       from[0] + (to[0] - from[0]) * at,
@@ -26,14 +26,14 @@ export function blendHumanJointPair(
   const a: IAutoMovieQuaternion = blendHumanJointRotationOf(from, frame);
   const b: IAutoMovieQuaternion = blendHumanJointRotationOf(to, frame);
   if (constraint === null || range === undefined) {
-    const turn: (share: number) => IAutoMovieQuaternion =
+    const turn: (ratio: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareSlerp(a, b);
     return blendHumanJointClipped(from, to, (at: number): readonly [number, number, number] =>
       blendHumanJointReadRotation(AutoMovieEngineQuaternion.normalize(turn(at)), frame),
     );
   }
-  const turn: (share: number) => IAutoMovieQuaternion =
-    AutoMovieEngineSwingTwistRange.prepareBlend(a, b, constraint, range);
+  const turn: (ratio: number) => IAutoMovieQuaternion =
+    AutoMovieEngineSwingTwistRange.prepareBlend(constraint, range)(a, b);
   return blendHumanJointClipped(from, to, (at: number): readonly [number, number, number] =>
     blendHumanJointReadRotation(turn(at), frame),
   );

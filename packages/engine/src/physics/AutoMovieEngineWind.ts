@@ -16,7 +16,7 @@ export namespace AutoMovieEngineWind {
   /** A wind prepared once. */
   export interface IField {
     /** The air's velocity at a world point and film second, metres per second. */
-    at: (point: IAutoMovieVector3, seconds: number) => IAutoMovieVector3;
+    at: (point: IAutoMovieVector3, t: number) => IAutoMovieVector3;
 
     /** The greatest speed it reaches anywhere, metres per second. */
     peak: number;
@@ -84,8 +84,8 @@ export namespace AutoMovieEngineWind {
     /** The tip's displacement, world metres. */
     tip: IAutoMovieVector3;
 
-    /** The turn at a share of the length, 0 base to 1 tip, degrees. */
-    angle: (share: number) => number;
+    /** The turn at a ratio of the length, 0 base to 1 tip, degrees. */
+    angle: (ratio: number) => number;
 
     /** The unit axis it turns about, world. */
     axis: IAutoMovieVector3;
@@ -189,7 +189,7 @@ export namespace AutoMovieEngineWind {
     branch: IBranch,
     field: IField,
   ):
-    | IAutoMovieEnginePrepared<(seconds: number) => IBend>
+    | IAutoMovieEnginePrepared<(t: number) => IBend>
     | IAutoMovieEngineRefusal<RefusalKind> {
     return pendingKernel("AutoMovieEngineWind.sway", [branch, field]);
   }

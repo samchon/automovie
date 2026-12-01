@@ -37,6 +37,14 @@ export function prepareTrackPhysicalCoupledTargets(
   const floor: number = input.floor - input.contactTolerance!;
   const schedule: IAutoMovieEnginePhysicalBinding.ICoupledTargetSchedule =
     bound.coupling?.schedule ?? [];
+  const seeds: ReturnType<typeof preparePhysicalContactTargetSeed>[] =
+    input.bodies.map(
+      (
+        member: Body,
+        at: number,
+      ): ReturnType<typeof preparePhysicalContactTargetSeed> =>
+        preparePhysicalContactTargetSeed(member, at, bound),
+    );
   const slots: (ICoupledTargetSlot | undefined)[] = schedule.map(
     (
       groups:
@@ -81,7 +89,7 @@ export function prepareTrackPhysicalCoupledTargets(
     const actual: Record<string, IAutoMoviePoses> = { ...moment.scene };
     const members: ITrackPhysicalCoupledTargetsMember[] =
       slot.group.bodies.map(
-        (member: Body): ITrackPhysicalCoupledTargetsMember => {
+        (member: Body, index: number): ITrackPhysicalCoupledTargetsMember => {
           const target: Target =
             member === body
               ? moment.target
@@ -100,10 +108,8 @@ export function prepareTrackPhysicalCoupledTargets(
             body: member,
             target,
             revision,
-            seed: preparePhysicalContactTargetSeed(
-              member,
+            seed: seeds[slot.places[index]!]!(
               target,
-              bound,
               step,
               revision,
               moment.scene,

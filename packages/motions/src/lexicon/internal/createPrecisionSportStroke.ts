@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import type { IMotionIntervalPrepared } from "../../compose/internal/IMotionIntervalPrepared";
@@ -172,6 +172,23 @@ export function createPrecisionSportStroke<P extends Stroke>(
         bridgeBones === undefined
           ? undefined
           : HumanHand.frame(body, bridgeBones, guide, "palm").point;
+      const bridgeGoal: ReturnType<typeof prepareHumanArmTargetGoal> | undefined =
+        bridge === undefined
+          ? undefined
+          : prepareHumanArmTargetGoal(body, guide);
+      const bridgeHang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+        AutoMovieMotionHumanBend.prepareHang(body, guide);
+      const bridgePoint: ((ratio: number) => IAutoMovieVector3) | undefined =
+        bridge === undefined || bridgeEntry === undefined
+          ? undefined
+          : AutoMovieEngineVector3.prepareLerp(bridgeEntry, bridge);
+      const bridgeTurn: ((ratio: number) => IAutoMovieQuaternion) | undefined =
+        bridgeBones === undefined
+          ? undefined
+          : AutoMovieEngineQuaternion.prepareSlerp(
+              bridgeBones[guideBones.handIndex]!.worldRotation,
+              bridgeRotation,
+            );
       // A ball below the standing hand's reach, a golf ball on the ground or
       // a cue ball on the bed, is played from an address stance. A bridged
       // cue keeps at least its lean over the bed with the pelvis upright.
@@ -315,16 +332,12 @@ export function createPrecisionSportStroke<P extends Stroke>(
           bridgeBones === undefined
         )
           return joined(current, influence);
-        const goal: IAutoMovieHumanLimbGoal = humanArmTargetGoal(body, guide, {
+        const goal: IAutoMovieHumanLimbGoal = bridgeGoal!({
           surface: "palm",
           shape: "relaxed",
-          point: AutoMovieEngineVector3.lerp(bridgeEntry, bridge, influence),
-          rotation: AutoMovieEngineQuaternion.slerp(
-            bridgeBones[guideBones.handIndex]!.worldRotation,
-            bridgeRotation,
-            influence,
-          ),
-          bend: AutoMovieMotionHumanBend.hang(body, current, guide),
+          point: bridgePoint!(influence),
+          rotation: bridgeTurn!(influence),
+          bend: bridgeHang(current),
         });
         return {
           ...current,

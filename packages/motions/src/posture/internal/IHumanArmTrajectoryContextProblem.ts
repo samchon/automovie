@@ -42,8 +42,8 @@ export interface IHumanArmTrajectoryContextProblem {
    * The share of the reach made at a second, 0 at rest and 1 on the hold
    * (`HumanArmTrajectory.IProblem.share`); a grasp's closing and parting keep
    * its depth on the hold by it. Nothing is kept when absent.
-   * Parameter seconds: Seconds of the problem.
+   * Parameter t: Seconds of the problem.
    * Returns: The share, 0 to 1.
    */
-  share?: (seconds: number) => number;
+  share?: (t: number) => number;
 }

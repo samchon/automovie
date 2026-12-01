@@ -9,7 +9,7 @@ import type {
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
 import { humanReachVariationKey } from "./humanReachVariationKey";
-import { humanReachVariationWidth } from "./humanReachVariationWidth";
+import { prepareHumanReachVariationWidth } from "./humanReachVariationWidth";
 import { scaleHumanReachVariation } from "./scaleHumanReachVariation";
 
 /*
@@ -20,9 +20,10 @@ import { scaleHumanReachVariation } from "./scaleHumanReachVariation";
  * no draw piles up at the bound. A goal with no tolerance, or a move of no
  * length, is not scattered.
  * Parameter context: The occurrence's context.
- * Parameter props: The goal, the target frame's turn, the move's ends, the
- *   draw's channel and the variations' uses.
- * Returns: The world offset of the endpoint, metres.
+ * Parameter props: The goal, the target frame's turn, the move's ends and the
+ *   draw's channel.
+ * Returns: The world offset of the endpoint, metres, and the variations it
+ * used.
  */
 export function humanReachVariationScatter(
   context: IAutoMovieMotionHumanActionContext,
@@ -32,24 +33,25 @@ export function humanReachVariationScatter(
     from: IAutoMovieVector3;
     to: IAutoMovieVector3;
     channel: string;
-    variations: IAutoMovieMotionHumanVariation.IUse[];
   },
-): IAutoMovieVector3 {
+): IScattered {
   const move: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     props.to,
     props.from,
   );
   const distance: number = AutoMovieEngineVector3.length(move);
-  if (distance < HUMAN_REACH_VARIATION_LEAST) return ZERO;
+  if (distance < HUMAN_REACH_VARIATION_LEAST) return NONE;
   const direction: IAutoMovieVector3 = scaleHumanReachVariation(move, distance);
-  const room: number | undefined = humanReachVariationWidth(props.goal, props.rotation, direction);
-  if (room === undefined) return ZERO;
+  const room: number | undefined = prepareHumanReachVariationWidth(props.goal)(
+    props.rotation,
+    direction,
+  );
+  if (room === undefined) return NONE;
   const accurate: IAutoMovieMotionHumanVariation.IAccurate =
     AutoMovieMotionHumanVariation.accuracy(context, {
       distance,
       target: room,
     });
-  props.variations.push(...accurate.uses);
   // One truncated component along the move, its spread shrunk until it
   // fits half the tolerance's width, so no draw piles up at the bound.
   const drawn: IAutoMovieMotionHumanVariation.IOffsetted =
@@ -59,11 +61,21 @@ export function humanReachVariationScatter(
       bound: room / 2,
       dimensions: 1,
     });
-  props.variations.push(drawn.use);
-  return AutoMovieEngineVector3.scale(direction, drawn.offset[0]!);
+  return {
+    offset: AutoMovieEngineVector3.scale(direction, drawn.offset[0]!),
+    variations: [...accurate.uses, drawn.use],
+  };
 }
 
 /*
- * No offset.
+ * An endpoint's scatter, with the variations it used.
  */
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+interface IScattered {
+  offset: IAutoMovieVector3;
+  variations: readonly IAutoMovieMotionHumanVariation.IUse[];
+}
+
+/*
+ * No scatter.
+ */
+const NONE: IScattered = { offset: { x: 0, y: 0, z: 0 }, variations: [] };

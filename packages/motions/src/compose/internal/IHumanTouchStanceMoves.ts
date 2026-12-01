@@ -10,18 +10,17 @@ import type {
 export interface IHumanTouchStanceMoves {
   /*
    * A posture with the working girdle lifted and the heels raised.
-   * Parameter posture: The posture.
-   * Parameter girdle: The girdle's lift, degrees.
-   * Parameter degrees: The heels' rise, degrees.
    * Parameter ankles: The feet the heels rise on; the stance's when absent.
-   * Parameter share: The share of the reach made, 1 when absent.
-   * Returns: The moved posture.
+   * Returns: The reader of the moved posture, at the posture, the girdle's lift,
+   * degrees, the heels' rise, degrees, and the share of the reach made, 1 when
+   * absent.
    */
   moved: (
+    ankles?: IAutoMovieMotionHumanRise.Stance,
+  ) => (
     posture: IAutoMovieMotionHumanPosture,
     girdle: number,
     degrees: number,
-    ankles?: IAutoMovieMotionHumanRise.Stance,
     share?: number,
   ) => IAutoMovieMotionHumanPosture;
 
@@ -66,14 +65,14 @@ export interface IHumanTouchStanceMoves {
 
   /*
    * The same raised feet fitted for the planned key and for display.
-   * Parameter posture: The posture.
    * Parameter ankles: The feet.
-   * Parameter degrees: The heels' rise, degrees.
-   * Returns: The posture on the raised feet.
+   * Returns: The reader of the posture on the raised feet, at the posture and the
+   * heels' rise, degrees.
    */
   planted: (
-    posture: IAutoMovieMotionHumanPosture,
     ankles: IAutoMovieMotionHumanRise.Stance,
+  ) => (
+    posture: IAutoMovieMotionHumanPosture,
     degrees: number,
   ) => IAutoMovieMotionHumanPosture;
 }

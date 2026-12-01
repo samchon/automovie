@@ -5,7 +5,7 @@ export interface IPrepareHumanSampledTrajectoryKnot {
   /*
    * The knot's second.
    */
-  seconds: number;
+  time: number;
 
   /*
    * The value there.

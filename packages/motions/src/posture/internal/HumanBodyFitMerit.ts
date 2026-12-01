@@ -108,12 +108,16 @@ export function prepareHumanBodyFitMerit(
     const out: IAutoMovieVector3[] = [];
     const owners: AutoMovieHumanoidBone[] = [];
     for (const k of named) {
-      const mine: boolean[] = [];
-      for (const shape of r.members[k] ?? []) mine[shape] = true;
+      // The part's shapes and the candidates' both rise, so one walk meets
+      // them.
+      const mine: readonly number[] = r.members[k] ?? [];
+      let next: number = 0;
       r.heights.forEach((h: number, c: number): void => {
-        if (mine[r.of[c]!] && h <= r.parts[k]! + HUMAN_FOOT_BEARING) {
+        const shape: number = r.of[c]!;
+        while (next < mine.length && mine[next]! < shape) ++next;
+        if (mine[next] === shape && h <= r.parts[k]! + HUMAN_FOOT_BEARING) {
           out.push(r.spots[c]!);
-          owners.push(r.owners[r.of[c]!]!);
+          owners.push(r.owners[shape]!);
         }
       });
     }
@@ -152,17 +156,17 @@ export function prepareHumanBodyFitMerit(
   // one reading of the rows the model linearises.
   function misses(
     r: IHumanBodyFitRowsReading,
-    lowest: readonly boolean[],
+    lowest: readonly number[],
     gaps: readonly IHumanFitPairsGap[],
   ): IHumanBodyFitMeritMisses {
     const off: IAutoMovieVector3 | undefined =
       centre === undefined
         ? undefined
         : AutoMovieEngineVector3.subtract(r.centre!, centre.point);
+    const floor: number[] = r.heights.map((h: number): number => -h);
+    for (const c of lowest) floor[c] = Math.abs(r.heights[c]!);
     return {
-      floor: r.heights.map((h: number, c: number): number =>
-        lowest[c] ? Math.abs(h) : -h,
-      ),
+      floor,
       balance: (r.balance?.inside ?? []).map((d: number): number => -d),
       goals: goals.map((goal: IGoal): number[] => goal.misses(r)),
       angles: angles.map(
@@ -210,16 +214,10 @@ export function prepareHumanBodyFitMerit(
     evaluate: (x: Float64Array): IHumanBodyFitMeritEvaluation => {
       const r: IHumanBodyFitRowsReading = read(x);
       const touching: number[] = humanBodyFitLowest(r);
-      const lowest: boolean[] = [];
-      const touchingSet: number[] = [];
-      for (const c of touching) {
-        if (!lowest[c]) touchingSet.push(c);
-        lowest[c] = true;
-      }
       const gaps: readonly IHumanFitPairsGap[] = gapsAt.map(
         (gap): IHumanFitPairsGap => gap(r.bones),
       );
-      const m: IHumanBodyFitMeritMisses = misses(r, lowest, gaps);
+      const m: IHumanBodyFitMeritMisses = misses(r, touching, gaps);
       let pull: number = 0;
       for (let i: number = 0; i < n; i++)
         pull +=
@@ -268,7 +266,6 @@ export function prepareHumanBodyFitMerit(
         r,
         misses: m,
         touching,
-        touchingSet,
         gaps,
       };
     },

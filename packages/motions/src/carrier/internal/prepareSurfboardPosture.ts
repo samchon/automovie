@@ -58,8 +58,8 @@ export function prepareSurfboardPosture(
     front,
     rear,
     stanceMid,
-    palms,
-    SIDES,
+    leftPalm,
+    rightPalm,
   }: prepareSurfboardPosture.IScope = scope;
   // The eases of the phrase's phase ratios.
   const mounting: (ratio: number) => number =
@@ -81,10 +81,21 @@ export function prepareSurfboardPosture(
       phases.mount,
       (phases.mount + phases.palms) / 2,
     );
+  // Each joint the mount blends, from the entry's angles to the prone ones.
+  const mounted: IMount[] = entryJoints.map(
+    (bone: AutoMovieHumanoidBone): IMount => ({
+      bone,
+      from: start.joints[bone] ?? [0, 0, 0],
+      to: pronePose.joints[bone] ?? [0, 0, 0],
+    }),
+  );
   const stanceSide: number = lead === "left" ? -1 : 1;
   const stanceTurn: number = stanceSide * STANCE_TURN;
   const stroke: number = phases.palms - phases.mount;
-  const sides: ISide[] = SIDES.map((side: AutoMovieHumanSide): ISide => {
+  function prepareSide(
+    side: AutoMovieHumanSide,
+    palm: IAutoMovieVector3,
+  ): ISide {
     const left: boolean = side === "left";
     const acquired: number = side === lead ? firstFoot : phases.feet;
     const ankle: IAutoMovieResolvedBone =
@@ -131,12 +142,16 @@ export function prepareSurfboardPosture(
             ? AutoMovieEngineBoneIndex.leftLowerArm
             : AutoMovieEngineBoneIndex.rightLowerArm
         ]!.worldPosition,
-      palm: palms[side],
+      palm,
       outward: left ? -1 : 1,
       cadence: left ? 0 : Math.PI,
       contact: HumanHand.offset(body, side, "palm", "flat").point,
     };
-  });
+  }
+  const sides: ISide[] = [
+    prepareSide("left", leftPalm),
+    prepareSide("right", rightPalm),
+  ];
   return (t: number): IAutoMovieMotionHumanPosture => {
     const ratio: number = Math.max(0, Math.min(1, t / end));
     if (ratio === 0) return start;
@@ -199,13 +214,7 @@ export function prepareSurfboardPosture(
       );
     }
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const bone of entryJoints) {
-      const from: readonly [number, number, number] = start.joints[bone] ?? [
-        0, 0, 0,
-      ];
-      const to: readonly [number, number, number] = pronePose.joints[bone] ?? [
-        0, 0, 0,
-      ];
+    for (const { bone, from, to } of mounted) {
       joints[bone] = [
         from[0] + mount * (to[0] - from[0]),
         from[1] + mount * (to[1] - from[1]),
@@ -346,6 +355,15 @@ export function prepareSurfboardPosture(
 }
 
 /*
+ * One joint the mount blends: its bone and its angles at the entry and prone.
+ */
+interface IMount {
+  bone: AutoMovieHumanoidBone;
+  from: readonly [number, number, number];
+  to: readonly [number, number, number];
+}
+
+/*
  * One side of the surfboard posture: its limbs, the deck site and ratio its foot
  * takes, the prone references of its foot, leg and arm, and its palm.
  */
@@ -480,14 +498,14 @@ export namespace prepareSurfboardPosture {
     stanceMid: IAutoMovieVector3;
 
     /*
-     * Each palm's site on the deck.
+     * The left palm's site on the deck.
      */
-    palms: Record<AutoMovieHumanSide, IAutoMovieVector3>;
+    leftPalm: IAutoMovieVector3;
 
     /*
-     * The two sides, fitted independently.
+     * The right palm's site on the deck.
      */
-    SIDES: readonly AutoMovieHumanSide[];
+    rightPalm: IAutoMovieVector3;
   }
 }
 /*

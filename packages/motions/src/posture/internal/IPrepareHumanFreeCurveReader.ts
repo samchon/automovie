@@ -6,6 +6,6 @@ import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparatio
  */
 export interface IPrepareHumanFreeCurveReader {
   (
-    share: number,
+    ratio: number,
   ): IHumanPosturePreparationPrepared;
 }

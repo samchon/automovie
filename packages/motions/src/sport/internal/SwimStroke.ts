@@ -100,13 +100,15 @@ export namespace SwimStroke {
     // reached (key 0 last), each reached at the time its span ends, by a blend
     // from the key before it.
     const reached: number[] = [];
+    const spans: number[] = [];
     const blends: ((ratio: number) => IAutoMovieMotionHumanExerciseKey.IKey)[] =
       [];
-    let elapsed: number = 0;
+    let end: number = 0;
     for (let k: number = 1; k <= stroke.keys.length; k++) {
       const index: number = k % stroke.keys.length;
-      elapsed += stroke.keys[index]![1] * props.tempo;
-      reached.push(elapsed);
+      spans.push(stroke.keys[index]![1] * props.tempo);
+      end += spans[k - 1]!;
+      reached.push(end);
       blends.push(
         ExerciseKey.prepareBlend(
           stroke.keys[
@@ -131,7 +133,7 @@ export namespace SwimStroke {
         props.entry.yaw,
         HIPS,
         { x: 0, y: 0, z: 0 },
-        HIP_BONES,
+        HIPS,
       );
       const mouth: number = solveHumanTrunkRegion({
         body: props.body,
@@ -177,12 +179,14 @@ export namespace SwimStroke {
           within,
         ),
       );
-      const start: number = step === 0 ? 0 : reached[step - 1]!;
-      const span: number = reached[step]! - start;
+      // Where within the key's own span, taken off span by span.
+      let place: number = within;
+      for (let k: number = 0; k < step; k++) place -= spans[k]!;
+      const span: number = spans[step]!;
       const ratio: number =
         span > 0
           ? AutoMovieMotionHumanPhases.progress({
-              value: within - start,
+              value: place,
               from: 0,
               to: span,
             })
@@ -197,7 +201,7 @@ export namespace SwimStroke {
           y: props.water - depth,
           z: props.entry.root.z + along.z * speed * t,
         },
-        HIP_BONES,
+        HIPS,
         projection,
       );
     };
@@ -228,17 +232,14 @@ export namespace SwimStroke {
   }
 
   /*
-   * The hip joints, which the plane carries.
+   * The hip joints, which the plane carries: two distinct bones, so the list
+   * needs no dedupe. The pin mean reads only the two hip origins after full
+   * canonical admission.
    */
   const HIPS: readonly AutoMovieHumanoidBone[] = [
     "leftUpperLeg",
     "rightUpperLeg",
   ];
-
-  /*
-   * The pin mean reads only the two hip origins after full canonical admission.
-   */
-  const HIP_BONES: readonly AutoMovieHumanoidBone[] = HIPS;
 
   /*
    * A backstroke key: one arm's shoulder flexion and abduction, the other's,

@@ -21,7 +21,7 @@ import type {
  * Returns: The prop with the new track appended.
  * For a missing hinge or inadmissible time or hinge travel.
  */
-export function prepareHumanStagePropLink(
+export function withHumanStagePropLink(
   prop: IAutoMovieMotionHumanProp,
   start: IAutoMovieMotionHumanProp.ITrack["start"],
   keys: readonly withHumanStagePropLink.IKey[],
@@ -55,6 +55,11 @@ export function prepareHumanStagePropLink(
     },
   );
   const last: withHumanStagePropLink.IKey = samples[samples.length - 1]!;
+  const firstAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      samples.length,
+      (i: number): number => samples[i]!.seconds,
+    );
   const track: IAutoMovieMotionHumanProp.ITrack = {
     articulation,
     start,
@@ -64,13 +69,9 @@ export function prepareHumanStagePropLink(
       if (t >= last.seconds) return last.degrees;
 
       // The segment holding the second: the last key that has begun and the
-      // next one.
-      const lower: number =
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          samples.length,
-          (i: number): number => samples[i]!.seconds,
-          t,
-        ) - 1;
+      // next one. The first key is at 0 (checked above), so for a `t` above 0
+      // it has begun and the index is not below 0.
+      const lower: number = firstAfter(t) - 1;
       const from: withHumanStagePropLink.IKey = samples[lower]!;
       const to: withHumanStagePropLink.IKey = samples[lower + 1]!;
       const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(

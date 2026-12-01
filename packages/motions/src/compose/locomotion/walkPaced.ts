@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
@@ -24,43 +25,23 @@ import type { WalkStationHorizontalPoint } from "./walkStation";
  * contact windows and decisive instant moved to the first film second that
  * reaches them.
  */
-export function walkPaced(
+export function prepareWalkPaced(
   plan: IWalkStationPlan,
   step: number,
   clock: readonly number[],
 ): IWalkStationPlan {
   const last: number = clock.length - 1;
-  const until: number = last * step;
+  const end: number = last * step;
   if (last < 1) return plan;
-  function toPlan(film: number): number {
-    const at: number = Math.min(last, Math.max(0, film / step));
-    const i: number = Math.min(last - 1, Math.floor(at));
-    return clock[i]! + (clock[i + 1]! - clock[i]!) * (at - i);
-  }
-
-  // The first film second at which the clock has reached a plan second.
-  function toFilm(planned: number): number {
-    if (planned <= clock[0]!) return 0;
-    let low: number = 0;
-    let high: number = last;
-    while (high - low > 1) {
-      const middle: number = (low + high) >> 1;
-      if (clock[middle]! < planned) low = middle;
-      else high = middle;
-    }
-    const span: number = clock[high]! - clock[low]!;
-    return (
-      (low + (span < 1e-12 ? 1 : Math.min(1, (planned - clock[low]!) / span))) *
-      step
-    );
-  }
-  function moved(was: number): number {
-    return toFilm(was * plan.duration) / until;
+  const toPlan: (film: number) => number = prepareToPlan(step, clock);
+  const toFilm: (planned: number) => number = prepareToFilm(step, clock);
+  function moved(ratio: number): number {
+    return toFilm(ratio * plan.duration) / end;
   }
   const source: WalkStationHorizontalRoot | undefined = plan.horizontalRoot;
   return {
     ...plan,
-    duration: until,
+    duration: end,
     events: plan.events.map(
       (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...e,
@@ -81,8 +62,8 @@ export function walkPaced(
     ...(source === undefined
       ? {}
       : {
-          horizontalRoot: (seconds: number): WalkStationHorizontalPoint =>
-            source(toPlan(seconds)),
+          horizontalRoot: (film: number): WalkStationHorizontalPoint =>
+            source(toPlan(film)),
         }),
     posture: (
       film: number,
@@ -90,5 +71,45 @@ export function walkPaced(
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
       plan.posture(toPlan(film), channels, projection),
+  };
+}
+
+/*
+ * The plan second at a film second.
+ */
+function prepareToPlan(
+  step: number,
+  clock: readonly number[],
+): (film: number) => number {
+  const last: number = clock.length - 1;
+  return (film: number): number => {
+    const entry: number = Math.min(last, Math.max(0, film / step));
+    const i: number = Math.min(last - 1, Math.floor(entry));
+    return clock[i]! + (clock[i + 1]! - clock[i]!) * (entry - i);
+  };
+}
+
+/*
+ * The first film second at which the clock has reached a plan second.
+ */
+function prepareToFilm(
+  step: number,
+  clock: readonly number[],
+): (planned: number) => number {
+  const last: number = clock.length - 1;
+  const reached: (planned: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      last,
+      (index: number): number => clock[index]!,
+    );
+  return (planned: number): number => {
+    if (planned <= clock[0]!) return 0;
+    const high: number = reached(planned);
+    const low: number = high - 1;
+    const span: number = clock[high]! - clock[low]!;
+    return (
+      (low + (span < 1e-12 ? 1 : Math.min(1, (planned - clock[low]!) / span))) *
+      step
+    );
   };
 }

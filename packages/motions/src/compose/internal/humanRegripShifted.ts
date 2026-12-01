@@ -9,7 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanGraspAt, humanGraspHand } from "./HumanGrasp";
+import { HumanGraspTarget } from "./HumanGraspTarget";
+import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
 import { humanRegripSite } from "./humanRegripSite";
 
 /*
@@ -24,11 +25,10 @@ export function humanRegripShifted(
   socket: IAutoMovieVector3,
 ): IAutoMovieRigidTransform {
   humanRegripSite(prop, id);
-  const wrist: IAutoMovieMotionHumanHand.IWrist = humanGraspHand(
+  const wrist: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(
     context.body,
     side,
-    humanGraspAt(prop, id, frame),
-  );
+  )(HumanGraspTarget(prop, id).at(frame));
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     wrist.rotation,
   );

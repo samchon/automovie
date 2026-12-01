@@ -109,14 +109,11 @@ export namespace HumanPerformanceOverlays {
           overlays[cursor++]!;
         if (overlay.end > carrier.entryTime + 1e-9) active = [...active, overlay];
       }
+      active = active.filter(
+        (overlay: IAutoMovieMotionHumanSegment.IOverlay): boolean =>
+          overlay.end > carrier.entryTime + 1e-9,
+      );
       for (const overlay of active) {
-        if (overlay.end <= carrier.entryTime + 1e-9) {
-          active = active.filter(
-            (other: IAutoMovieMotionHumanSegment.IOverlay): boolean =>
-              other !== overlay,
-          );
-          continue;
-        }
         const start: number = Math.max(carrier.entryTime, overlay.entryTime);
         const end: number = Math.min(next, overlay.end);
         if (end <= start + 1e-9) continue;

@@ -104,72 +104,65 @@ export namespace HumanCrowd {
    * `HUMAN_ATTRIBUTE_EFFECTS.morale.fluctuation`), by fatigue and in flight by
    * morale, and its response latency when the request names one.
    * Parameter ensemble: The ensemble.
-   * Parameter m: The member.
    * Parameter request: The request.
-   * Returns: The member's desire.
+   * Returns: The reader of a member's desire, with the effects the request
+   * reads prepared once.
    */
-  export function desired(
+  export function prepareDesired(
     ensemble: IDesiredEnsemble,
-    m: IDesiredMember,
     request: Pick<IAutoMovieMotionHumanCrowd.IRequest, DesiredRequest>,
-  ): IAutoMovieMotionHumanCrowd.IDesired {
-    const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-      m.proficiency,
-      ensemble.input.seed,
-    );
-    const random: IAutoMovieRandom = HumanAttribute.stream(
-      ensemble.input.seed,
-      ensemble.input.id,
-      m.index,
-      "crowd",
-    );
+  ): (m: IDesiredMember) => IAutoMovieMotionHumanCrowd.IDesired {
     const froude: number =
       request.gait === "walk" ? WALK_FROUDE.normal : RUN_GAITS.run.froude;
-    const speed: number =
-      Math.sqrt(
-        froude * AutoMovieEngineGravity.STANDARD * m.body.measure.hipHeight,
-      ) *
-      Math.max(
-        SLOWEST,
-        1 +
-          SPREAD *
-            (request.flight === true
-              ? HumanAttribute.effect(
-                  HUMAN_ATTRIBUTE_EFFECTS.morale.fluctuation,
-                  m.attributes.morale,
-                  1,
-                )
-              : 1) *
-            HumanSkill.normal(random, 0),
-      ) *
-      HumanAttribute.effect(
-        HUMAN_ATTRIBUTE_EFFECTS.fatigue.pace,
-        m.attributes.fatigue,
-        0,
-      ) *
-      (request.flight === true
-        ? HumanAttribute.effect(
-            HUMAN_ATTRIBUTE_EFFECTS.morale.speed,
-            m.attributes.morale,
-            1,
-          )
-        : 1);
-    const delay: number =
-      request.latency === undefined
-        ? 0
-        : HumanResponse.latency(
-            skill,
-            HumanAttribute.stream(
-              ensemble.input.seed,
-              ensemble.input.id,
-              m.index,
-              "crowd:latency",
-            ),
-            request.latency,
-            false,
-            m.attributes,
-          );
-    return { speed, delay };
+    const fluctuation: ReturnType<typeof HumanAttribute.prepareEffect> =
+      HumanAttribute.prepareEffect(HUMAN_ATTRIBUTE_EFFECTS.morale.fluctuation);
+    const pace: ReturnType<typeof HumanAttribute.prepareEffect> =
+      HumanAttribute.prepareEffect(HUMAN_ATTRIBUTE_EFFECTS.fatigue.pace);
+    const moraleSpeed: ReturnType<typeof HumanAttribute.prepareEffect> =
+      HumanAttribute.prepareEffect(HUMAN_ATTRIBUTE_EFFECTS.morale.speed);
+    return (m: IDesiredMember): IAutoMovieMotionHumanCrowd.IDesired => {
+      const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
+        m.proficiency,
+        ensemble.input.seed,
+      );
+      const random: IAutoMovieRandom = HumanAttribute.stream(
+        ensemble.input.seed,
+        ensemble.input.id,
+        m.index,
+        "crowd",
+      );
+      const speed: number =
+        Math.sqrt(
+          froude * AutoMovieEngineGravity.STANDARD * m.body.measure.hipHeight,
+        ) *
+        Math.max(
+          SLOWEST,
+          1 +
+            SPREAD *
+              (request.flight === true
+                ? fluctuation(m.attributes.morale, 1)
+                : 1) *
+              HumanSkill.normal(random, 0),
+        ) *
+        pace(m.attributes.fatigue, 0) *
+        (request.flight === true ? moraleSpeed(m.attributes.morale, 1) : 1);
+      const delay: number =
+        request.latency === undefined
+          ? 0
+          : HumanResponse.latency(
+              skill,
+              HumanAttribute.stream(
+                ensemble.input.seed,
+                ensemble.input.id,
+                m.index,
+                "crowd:latency",
+              ),
+              request.latency,
+              false,
+              m.attributes,
+            );
+      return { speed, delay };
+    };
   }
 
   /*
@@ -196,6 +189,13 @@ export namespace HumanCrowd {
     for (const group of request.groups ?? [])
       for (const index of group.members) grouped[index] = group;
 
+    const desire: ReturnType<typeof prepareDesired> = prepareDesired(
+      ensemble,
+      request,
+    );
+    const herding: ReturnType<typeof HumanAttribute.prepareEffect> =
+      HumanAttribute.prepareEffect(HUMAN_ATTRIBUTE_EFFECTS.morale.herding);
+
     // One agent per lone member and per group, led by its first member.
     const leaders: IAutoMovieMotionHumanEnsemble.IMember[] = members.filter(
       (m: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
@@ -209,11 +209,7 @@ export namespace HumanCrowd {
           (sum: number, i: number): number => sum + 2 * half(members[i]!),
           0,
         );
-        const { speed, delay }: IAutoMovieMotionHumanCrowd.IDesired = desired(
-          ensemble,
-          m,
-          request,
-        );
+        const { speed, delay }: IAutoMovieMotionHumanCrowd.IDesired = desire(m);
         return {
           at: m.place.at,
           goal: request.goals(m),
@@ -221,13 +217,7 @@ export namespace HumanCrowd {
           speed,
           start: request.start + delay,
           ...(request.flight === true
-            ? {
-                herding: HumanAttribute.effect(
-                  HUMAN_ATTRIBUTE_EFFECTS.morale.herding,
-                  m.attributes.morale,
-                  1,
-                ),
-              }
+            ? { herding: herding(m.attributes.morale, 1) }
             : {}),
         };
       },

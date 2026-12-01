@@ -59,42 +59,41 @@ export function prepareDistalTwistRange(
     AutoMovieEngineVector3.scale(abduction, sine),
     AutoMovieEngineVector3.scale(flexion, cosine),
   );
-  const range: IAutoMovieAngleRange = AutoMovieEngineSwivelJointReadings.rig(
-    twist,
-    props.frame,
-  );
+  const read: (
+    carried: (swivel: number) => IAutoMovieVector3,
+  ) => AutoMovieEngineDistalTwistSwivelRange.IRange =
+    AutoMovieEngineDistalTwistSwivelRange.prepare({
+      axis,
+      normal,
+      ahead,
+      range: AutoMovieEngineSwivelJointReadings.rig(twist, props.frame),
+    });
   return ({
     posed,
     rotation,
   }: IDistalTwistRangeRequest): AutoMovieEngineDistalTwistSwivelRange.IRange | null => {
     const wanted: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.normalize(rotation);
-    return AutoMovieEngineDistalTwistSwivelRange.of({
-      axis,
-      normal,
-      ahead,
-      carried: (swivel: number): IAutoMovieVector3 => {
-        const at: AutoMovieEngineHingedArmSwivel.IPoseResult = posed(swivel);
-        return AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(
+    return read((swivel: number): IAutoMovieVector3 => {
+      const at: AutoMovieEngineHingedArmSwivel.IPoseResult = posed(swivel);
+      return AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(
+            AutoMovieEngineQuaternion.multiply(
               AutoMovieEngineQuaternion.multiply(
                 AutoMovieEngineQuaternion.multiply(
-                  AutoMovieEngineQuaternion.multiply(
-                    props.prepared.upper.worldRotation,
-                    at.upper,
-                  ),
-                  props.prepared.lowerRotation,
+                  props.prepared.upper.worldRotation,
+                  at.upper,
                 ),
-                at.lower,
+                props.prepared.lowerRotation,
               ),
+              at.lower,
             ),
-            wanted,
           ),
-          props.flexion,
-        );
-      },
-      range,
+          wanted,
+        ),
+        props.flexion,
+      );
     });
   };
 }

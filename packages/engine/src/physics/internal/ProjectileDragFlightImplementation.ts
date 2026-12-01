@@ -48,7 +48,7 @@ export namespace ProjectileDragFlightImplementation {
    * coefficients or their derived positive-drag bound are invalid or
    * unrepresentable; reader methods also reject an unbounded time.
    */
-  export function projectileDragFlight(
+  export function prepareProjectileDragFlight(
     projectile: IAutoMovieProjectile,
   ): IAutoMovieProjectileFlight {
     const drag: IAutoMovieProjectile.IDrag = projectile.drag!;
@@ -180,12 +180,12 @@ export namespace ProjectileDragFlightImplementation {
     const flight: IAutoMovieProjectileFlight = {
       step: h,
       fastest,
-      interval: (seconds: number): IAutoMovieProjectileDragInterval => {
-        const t: number = flightTime(seconds);
+      interval: (t: number): IAutoMovieProjectileDragInterval => {
+        const time: number = flightTime(t);
         const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-          chunk(Math.floor(t / span));
+          chunk(Math.floor(time / span));
         const data: IAutoMovieMotionTrajectoryInterval =
-          trajectory.interval!(t);
+          trajectory.interval!(time);
         return {
           from: data.from,
           to: data.to,
@@ -207,9 +207,9 @@ export namespace ProjectileDragFlightImplementation {
           },
         };
       },
-      at: (seconds: number): IAutoMovieProjectileState => {
-        const t: number = flightTime(seconds);
-        const x: number[] = chunk(Math.floor(t / span)).at(t).x;
+      at: (t: number): IAutoMovieProjectileState => {
+        const time: number = flightTime(t);
+        const x: number[] = chunk(Math.floor(time / span)).at(time).x;
         return {
           position: { x: x[0]!, y: x[1]!, z: x[2]! },
           velocity: { x: x[3]!, y: x[4]!, z: x[5]! },
@@ -236,9 +236,9 @@ export namespace ProjectileDragFlightImplementation {
    * Reject an unbounded chunk request before allocation; finite prelaunch reads
    * hold the launch.
    */
-  function flightTime(seconds: number): number {
-    if (seconds === Infinity)
+  function flightTime(t: number): number {
+    if (t === Infinity)
       throw new RangeError("projectile flight time must be bounded");
-    return Math.max(0, seconds);
+    return Math.max(0, t);
   }
 }

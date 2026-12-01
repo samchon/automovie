@@ -98,16 +98,38 @@ export namespace leggedStrides {
       );
     const called: (speed: number, from: number) => number =
       leggedTable.prepareCalled(reading);
-    // The place in the order of each cue's gait and of the backward gait, -1
-    // outside it, found once where the cues and the table enter.
+    // Every gait a stride can take: the table's order, then the backward gait
+    // and the cues' gaits that lie outside it. Each cue's and the backward
+    // gait's place in this list is found once, where the cues and the table
+    // enter.
+    const gaits: Gait[] = [...order];
+    for (const gait of [
+      ...(reading.table.backward === undefined ? [] : [reading.table.backward]),
+      ...props.cues.map(
+        (cue: IAutoMovieMotionLegged.ICue<Gait>): Gait => cue.gait,
+      ),
+    ])
+      if (!gaits.includes(gait)) gaits.push(gait);
     const cuePlaces: number[] = props.cues.map(
       (cue: IAutoMovieMotionLegged.ICue<Gait>): number =>
-        order.indexOf(cue.gait),
+        gaits.indexOf(cue.gait),
     );
     const backwardPlace: number =
       reading.table.backward === undefined
         ? -1
-        : order.indexOf(reading.table.backward);
+        : gaits.indexOf(reading.table.backward);
+    // Each gait's stride clock, departure and footfall row for each lead,
+    // prepared once.
+    const readers: IReaders[] = gaits.map(
+      (gait: Gait): IReaders => ({
+        clock: clock(gait),
+        departure: prepareDeparture(reading, gait),
+        rows: {
+          left: leggedTable.prepareRow(reading, gait, "left"),
+          right: leggedTable.prepareRow(reading, gait, "right"),
+        },
+      }),
+    );
     const admit: ReturnType<typeof prepareAdmit<Gait, Effector>> =
       prepareAdmit(reading);
     function clock(gait: Gait): IAutoMovieMotionCycle.IPlanned {
@@ -167,9 +189,10 @@ export namespace leggedStrides {
           : cue >= 0
             ? cuePlaces[cue]!
             : called(state.speed, automatic);
-      const gait: Gait =
-        backward ?? (cue >= 0 ? props.cues[cue]!.gait : order[place]!);
-      if (place >= 0) automatic = place;
+      const gait: Gait = gaits[place]!;
+      const prepared: IReaders = readers[place]!;
+      // A gait of the table's order is the one the speed calls from next.
+      if (place < order.length) automatic = place;
       const lead: IAutoMovieMotionLegged.Lead = leggedTable.leaded(
         reading,
         gait,
@@ -184,14 +207,8 @@ export namespace leggedStrides {
       if (refused !== null) return refused;
 
       const previous: IStride<Gait> | undefined = strides[n - 1];
-      // The stride's gait clock, the previous stride's when the gait is the
-      // same.
-      const cycle: IAutoMovieMotionCycle.IPlanned =
-        previous !== undefined && previous.gait === gait
-          ? previous.cycle
-          : clock(gait);
-      const row: ReturnType<typeof leggedTable.prepareRow> =
-        leggedTable.prepareRow(reading, gait, lead);
+      const cycle: IAutoMovieMotionCycle.IPlanned = prepared.clock;
+      const row: (speed: number) => leggedTable.ISlot[] = prepared.rows[lead];
       let target: leggedTable.ISlot[] = row(state.speed);
       let speed: number = state.speed;
       // A departure starts its gait fresh from the square stand.
@@ -284,7 +301,7 @@ export namespace leggedStrides {
 
       const base: number =
         cycle.turns(t) -
-        (departing ? prepareDeparture(reading, gait)(slots) : 0);
+        (departing ? prepared.departure(slots) : 0);
       const departs: boolean = departing;
       let end: number = cycle.when(base + 1);
       let span: number = 1;
@@ -389,6 +406,16 @@ export namespace leggedStrides {
       }
       return slots[first]!.touchdown + slots[first]!.duty - 1;
     };
+  }
+
+  /* A gait's stride clock, departure and footfall row for each lead. */
+  interface IReaders {
+    clock: IAutoMovieMotionCycle.IPlanned;
+    departure: (slots: readonly leggedTable.ISlot[]) => number;
+    rows: Record<
+      IAutoMovieMotionLegged.Lead,
+      (speed: number) => leggedTable.ISlot[]
+    >;
   }
 
   /* A change in progress: the feet's old places and their new touchdowns. */

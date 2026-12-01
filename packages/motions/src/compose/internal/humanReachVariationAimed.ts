@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
 import { humanReachVariationKey } from "./humanReachVariationKey";
-import { humanReachVariationWidth } from "./humanReachVariationWidth";
+import { prepareHumanReachVariationWidth } from "./humanReachVariationWidth";
 import { scaleHumanReachVariation } from "./scaleHumanReachVariation";
 
 /*
@@ -28,51 +28,61 @@ import { scaleHumanReachVariation } from "./scaleHumanReachVariation";
  * keyed `reach.<effector>`, over the move's distance and the goal's width
  * along it. A move of no length is minimum-jerk.
  * Parameter context: The occurrence's context.
- * Parameter props: The goal, the move's two ends, its duration and the uses.
- * Returns: The progress, 0 at share 0 and 1 at share 1.
+ * Parameter props: The goal, the move's two ends and its duration.
+ * Returns: The progress, 0 at ratio 0 and 1 at ratio 1, and the defaults and the
+ * variations it used.
  */
-export function humanReachVariationAimed(
+export function prepareHumanReachVariationAimed(
   context: IAutoMovieMotionHumanActionContext,
   props: {
     goal: IAutoMovieMotionHumanEffectorGoal;
     rotation: IAutoMovieQuaternion;
     from: IAutoMovieVector3;
     to: IAutoMovieVector3;
-    seconds: number;
-    uses: IAutoMovieMotionHumanDefault.IUse[];
-    variations: IAutoMovieMotionHumanVariation.IUse[];
+    duration: number;
   },
-): (share: number) => number {
+): IAimed {
   const move: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     props.to,
     props.from,
   );
   const distance: number = AutoMovieEngineVector3.length(move);
-  if (distance < HUMAN_REACH_VARIATION_LEAST || !(props.seconds > 0))
-    return AutoMovieEngineMotionSampling.minimumJerkShare;
-  const target: number =
-    humanReachVariationWidth(props.goal, props.rotation, scaleHumanReachVariation(move, distance)) ??
-    2 * point(context, props.uses);
+  if (distance < HUMAN_REACH_VARIATION_LEAST || !(props.duration > 0))
+    return {
+      progress: AutoMovieEngineMotionSampling.minimumJerkShare,
+      uses: [],
+      variations: [],
+    };
+  const width: number | undefined = prepareHumanReachVariationWidth(props.goal)(
+    props.rotation,
+    scaleHumanReachVariation(move, distance),
+  );
+  const tolerance: IAutoMovieMotionHumanDefault.IValued | undefined =
+    width === undefined
+      ? AutoMovieMotionHumanDefaults.value(context, { key: "contact.point" })
+      : undefined;
   const movement: IAutoMovieMotionHumanVariation.IMovement =
     AutoMovieMotionHumanVariation.submovements(context, {
       key: humanReachVariationKey(props.goal),
       distance,
-      target,
-      seconds: props.seconds,
+      // The default point tolerance's radius where the goal has no width.
+      target:
+        width ??
+        2 * (typeof tolerance?.value === "number" ? tolerance.value : 0),
+      seconds: props.duration,
     });
-  props.variations.push(...movement.uses);
-  return (share: number): number => movement.progress(share);
+  return {
+    progress: (ratio: number): number => movement.progress(ratio),
+    uses: tolerance === undefined ? [] : [tolerance.use],
+    variations: movement.uses,
+  };
 }
 
 /*
- * The default point tolerance's radius, its use recorded.
+ * An aimed move's progress, with the defaults and the variations it used.
  */
-function point(
-  context: IAutoMovieMotionHumanActionContext,
-  uses: IAutoMovieMotionHumanDefault.IUse[],
-): number {
-  const valued: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key: "contact.point" });
-  uses.push(valued.use);
-  return typeof valued.value === "number" ? valued.value : 0;
+interface IAimed {
+  progress: (ratio: number) => number;
+  uses: readonly IAutoMovieMotionHumanDefault.IUse[];
+  variations: readonly IAutoMovieMotionHumanVariation.IUse[];
 }

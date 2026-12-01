@@ -9,16 +9,20 @@ import { readHumanJacobian } from "./readHumanJacobian";
 /*
  * The motions of variables on a posed body.
  * Parameter body: The body.
- * Parameter posture: The posture posed, written by its joint angles alone.
- * Parameter bones: Its resolved bones.
  * Parameter variables: The variables.
- * Returns: One motion per variable, in their order.
+ * Returns: The reader of one motion per variable, in their order, from the
+ * posture posed, written by its joint angles alone, and its resolved bones.
  */
-export function HumanJacobian(
+export function prepareHumanJacobian(
   body: IAutoMovieMotionHumanBody,
+  variables: readonly IAutoMovieMotionHumanJacobian.IVariable[],
+): (
   posture: IAutoMovieMotionHumanPosture,
   bones: readonly (IAutoMovieChainBone | undefined)[],
-  variables: readonly IAutoMovieMotionHumanJacobian.IVariable[],
-): IAutoMovieMotionHumanJacobian.IMotion[] {
-  return readHumanJacobian(body, posture, bones, variables).motions;
+) => IAutoMovieMotionHumanJacobian.IMotion[] {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    bones: readonly (IAutoMovieChainBone | undefined)[],
+  ): IAutoMovieMotionHumanJacobian.IMotion[] =>
+    readHumanJacobian(body, posture, bones, variables).motions;
 }

@@ -21,7 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { humanGraspAt, humanGraspHand } from "../../compose/internal/HumanGrasp";
@@ -130,23 +130,8 @@ export function wardrobeFoot(
     reader.prop,
     hand,
   );
-  // The hand where the entry shows it, clear of the body: the seat holds the
-  // body still, so the upright trunk at the action's start and end shows it
-  // there again. A grip read on the leaned trunk at the entry's arm angles
-  // lies where that arm sinks into the hips.
-  const resting: IAutoMovieRigidTransform = gripOf(entry.posture);
-  // A worn foot determines the approach frame without asking the hand that
-  // will take over.
-  const wornOffset: IAutoMovieRigidTransform | undefined = remove
-    ? AutoMovieEngineRigidTransform.relative(
-        footBone(entry.posture),
-        reader.frame(context.start - 1e-6),
-      )
-    : undefined;
-  const rest: ReturnType<typeof humanArmAnglesAngles> = humanArmAnglesAngles(
-    entry.pose,
-    hand,
-  );
+  const armAngles: ReturnType<typeof prepareHumanArmAnglesAngles> =
+    prepareHumanArmAnglesAngles(hand);
   let nearest: AutoMovieMotionHumanRefusal | undefined;
   for (const presentation of wardrobeFootPassage.presentations(side, hand))
     try {
@@ -210,6 +195,19 @@ export function wardrobeFoot(
         opening.id,
         "the heel seat must lie below the actual opening",
       );
+    // The hand where the entry shows it, clear of the body: the seat holds the
+    // body still, so the upright trunk at the action's start and end shows it
+    // there again. A grip read on the leaned trunk at the entry's arm angles
+    // lies where that arm sinks into the hips.
+    const resting: IAutoMovieRigidTransform = gripOf(entry.posture);
+    // A worn foot determines the approach frame without asking the hand that
+    // will take over.
+    const wornOffset: IAutoMovieRigidTransform | undefined = remove
+      ? AutoMovieEngineRigidTransform.relative(
+          footBone(entry.posture),
+          reader.frame(context.start - 1e-6),
+        )
+      : undefined;
     const worn: IAutoMovieRigidTransform =
       wornOffset === undefined
         ? seated
@@ -371,7 +369,7 @@ export function wardrobeFoot(
     const shown: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
       context,
       side: hand,
-      rest,
+      rest: armAngles(entry.pose),
       span: { start: 0, ready: gripTime, relax: finish, end: base.duration },
       plan: {
         ...base,

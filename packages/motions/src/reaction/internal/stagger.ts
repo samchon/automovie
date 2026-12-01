@@ -321,15 +321,18 @@ export namespace stagger {
     // arm.
     const resolved: staggerResolved.IReader = prepareStaggerResolved(body);
     const frames: number = Math.ceil(duration / HUMAN_ARM_TRAJECTORY_STEP) + 1;
+    // The sampler reads its samples in order, and each one starts its fits from
+    // the seeds of the one before.
+    let before: ReturnType<typeof resolved.carriage>["seeds"] | undefined;
     const knots: IPrepareHumanKnotTrajectoryTrajectory =
       prepareHumanAdaptiveKnots({
         from: 0,
         to: duration,
         evaluate: (t: number): readonly number[] => {
-          const need: Record<AutoMovieHumanSide, number> = resolved.carriage(
-            early.posture(t),
-          );
-          return [need.left, need.right];
+          const read: ReturnType<typeof resolved.carriage> =
+            resolved.carriage(early.posture(t), before);
+          before = read.seeds;
+          return [read.need.left, read.need.right];
         },
         tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
         maxKnots: frames,
@@ -390,14 +393,18 @@ export namespace stagger {
     // A crossing leg may have two almost equal swivels; use the touchdown
     // solution through the approach and the ensuing stance. One scoped fit
     // per landing determines the branch with no previous-frame dependency.
-    const reached: IAutoMovieMotionHumanActionPlan = compose(
-      shiftAt,
-      feet,
-      [],
-      carriage,
-    );
-    const landing: IAutoMovieHumanLimbReference[] = recovery.steps.map(
-      (step: staggerRecover.IStep): IAutoMovieHumanLimbReference => {
+    // Each step's posture is read with the references of the steps before it.
+    const landing: IAutoMovieHumanLimbReference[] = recovery.steps.reduce(
+      (
+        done: IAutoMovieHumanLimbReference[],
+        step: staggerRecover.IStep,
+      ): IAutoMovieHumanLimbReference[] => {
+        const reached: IAutoMovieMotionHumanActionPlan = compose(
+          shiftAt,
+          feet,
+          done,
+          carriage,
+        );
         const key: keyof IAutoMovieMotionHumanPosture["limbs"] = `${step.side}Leg`;
         const postfix: AutoMovieHumanoidBone = `${step.side}LowerLeg`;
         const wanted: readonly AutoMovieHumanoidBone[] = [
@@ -410,8 +417,9 @@ export namespace stagger {
         );
         const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
           resolveHumanPosture(body, posture, { requested: wanted });
-        return humanLimbReference(solved.pose, key);
+        return [...done, humanLimbReference(solved.pose, key)];
       },
+      [],
     );
     const composed: IAutoMovieMotionHumanActionPlan = compose(
       shiftAt,

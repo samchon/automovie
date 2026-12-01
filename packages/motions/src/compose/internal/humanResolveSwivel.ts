@@ -7,7 +7,7 @@ import type { IAutoMovieMotionHumanBend, IAutoMovieMotionHumanBody, IAutoMovieMo
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
-import { humanTargetFallback } from "./humanTargetFallback";
+import { prepareHumanTargetFallback } from "./humanTargetFallback";
 import { placeHumanTargetGrid } from "./placeHumanTargetGrid";
 
 /*
@@ -26,18 +26,15 @@ import { placeHumanTargetGrid } from "./placeHumanTargetGrid";
 export function humanResolveSwivel(
   bodies: IAutoMovieMotionHumanResolve.ISwivelBodies,
 ): string {
-  const places: [string, IAutoMovieMotionHumanTargetGrid.Place][] = [
+  const places: readonly IRow[] = [
     ...(
       Object.keys(HUMAN_TARGET_DEFAULTS) as IAutoMovieMotionHumanTarget.Name[]
-    ).map((name): [string, IAutoMovieMotionHumanTargetGrid.Place] => [
-      name,
-      name,
-    ]),
+    ).map((name): IRow => ({ label: name, place: name })),
     ...SWIVEL_GRIDS.map(
-      (grid): [string, IAutoMovieMotionHumanTargetGrid.Place] => [
-        `${grid.height} ${grid.lateral} ${grid.distance}`,
-        grid,
-      ],
+      (grid): IRow => ({
+        label: `${grid.height} ${grid.lateral} ${grid.distance}`,
+        place: grid,
+      }),
     ),
   ];
   function cell(
@@ -51,11 +48,10 @@ export function humanResolveSwivel(
       body,
       posture,
       side: "left",
-      point: humanTargetFallback(
+      point: prepareHumanTargetFallback(
         body,
-        posture,
         placeHumanTargetGrid(body, "left", place),
-      ).point,
+      )(posture).point,
     };
     const preset: IAutoMovieVector3 = AutoMovieMotionHumanBend.arm(
       body,
@@ -111,10 +107,18 @@ export function humanResolveSwivel(
       "place (swivel from hang, strain solved / hang)",
       ...bodies.map((b) => b.name),
     ].join("\t"),
-    ...places.map(([label, place]): string =>
+    ...places.map(({ label, place }: IRow): string =>
       [label, ...bodies.map((b): string => cell(b.body, place))].join("\t"),
     ),
   ].join("\n");
+}
+
+/*
+ * A row of the table: its label and its place.
+ */
+interface IRow {
+  label: string;
+  place: IAutoMovieMotionHumanTargetGrid.Place;
 }
 
 /*

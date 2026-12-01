@@ -208,9 +208,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     const support: <T>(
       feet: readonly AutoMovieEnginePhysicalStanceSupport.ISupportFeetItem<T>[],
     ) => AutoMovieEnginePhysicalStanceSupport.ISupportResult<T> =
-      AutoMovieEnginePhysicalStanceSupport.prepareSupport(
-        AutoMovieEnginePhysicalStanceBalance.MARGIN,
-      );
+      AutoMovieEnginePhysicalStanceSupport.prepareSupport();
     const capacities: readonly ((
       input: AutoMovieEnginePhysicalLegCapacity.IInput,
     ) => number)[] = limbs.map(
@@ -449,7 +447,15 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
       strategy,
     }: AutoMovieEnginePhysicalStanceAllocation.IAllocateResult = icp
       ? { pressure: icp.pressure, pivot: icp.pivot, clamped: !icp.converged }
-      : AutoMovieEnginePhysicalStanceAllocation.prepareAllocate({
+      : AutoMovieEnginePhysicalStanceAllocation.allocate({
+          capture,
+          reference,
+          command,
+          offset: {
+            x: input.torque.z / lift,
+            y: 0,
+            z: -input.torque.x / lift,
+          },
           shrunken: capped(polygon),
           support: capped(bearable.hull),
           // The bearing feet's hips deliver the ground's moment on the body
@@ -477,15 +483,6 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
                 },
               }
             : {}),
-        })({
-          capture,
-          reference,
-          command,
-          offset: {
-            x: input.torque.z / lift,
-            y: 0,
-            z: -input.torque.x / lift,
-          },
         });
     const aimed: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       {

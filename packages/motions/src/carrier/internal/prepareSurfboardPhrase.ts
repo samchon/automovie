@@ -69,15 +69,13 @@ export function prepareSurfboardPhrase(
   const prone: IAutoMovieVector3 = board.site("prone", "surface");
   const front: IAutoMovieVector3 = board.site("frontStance", "surface");
   const rear: IAutoMovieVector3 = board.site("rearStance", "surface");
-  const palms: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: board.site("leftPalm", "surface"),
-    right: board.site("rightPalm", "surface"),
-  };
+  const leftPalm: IAutoMovieVector3 = board.site("leftPalm", "surface");
+  const rightPalm: IAutoMovieVector3 = board.site("rightPalm", "surface");
   board.plant(prone, "prone");
   board.plant(front, "frontStance");
   board.plant(rear, "rearStance");
-  for (const side of PrepareSurfboardPhraseData.SIDES)
-    board.plant(palms[side], side + "Palm");
+  board.plant(leftPalm, "leftPalm");
+  board.plant(rightPalm, "rightPalm");
 
   const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
   const leg: number = body.measure.thigh + body.measure.shank;
@@ -211,8 +209,8 @@ export function prepareSurfboardPhrase(
       front,
       rear,
       stanceMid,
-      palms,
-      SIDES: PrepareSurfboardPhraseData.SIDES,
+      leftPalm,
+      rightPalm,
     });
   return {
     duration: end,

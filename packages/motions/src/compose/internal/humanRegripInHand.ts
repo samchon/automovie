@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -12,7 +13,7 @@ import type {
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanRegripInHand } from "./IHumanRegripInHand";
 import { humanRegripStill } from "./humanRegripStill";
-import { humanRegripShape } from "./humanRegripShape";
+import { prepareHumanRegripShape } from "./humanRegripShape";
 import { humanRegripShifted } from "./humanRegripShifted";
 import { humanRegripRolled } from "./humanRegripRolled";
 
@@ -28,17 +29,16 @@ import { humanRegripRolled } from "./humanRegripRolled";
  * Throws an `affordance` refusal on `move.site` for a site the prop lacks,
  * and a `parameter` refusal on `move.site` for a rolled site with no radius.
  */
-export function humanRegripInHand(
+export function prepareHumanRegripInHand(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   prop: string,
   move: IHumanRegripInHand,
-): (progress: number) => IAutoMovieMotionHumanContactWindow.IInHandResult {
+): (ratio: number) => IAutoMovieMotionHumanContactWindow.IInHandResult {
   const { hand } = humanRegripStill(context, side);
-  const read: IAutoMovieMotionHumanProp = context.prop(prop).prop;
-  const frame: IAutoMovieRigidTransform = context
-    .prop(prop)
-    .frame(context.start);
+  const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
+  const read: IAutoMovieMotionHumanProp = reader.prop;
+  const frame: IAutoMovieRigidTransform = reader.frame(context.start);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.rotation,
   );
@@ -70,15 +70,16 @@ export function humanRegripInHand(
       AutoMovieEngineQuaternion.inverse(start.rotation),
     ),
   );
-  const turning: (t: number) => IAutoMovieQuaternion =
+  const turning: (u: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareSlerp(
       AutoMovieEngineQuaternion.identity(),
       arc,
     );
+  const shape: (ratio: number) => number = prepareHumanRegripShape();
   return (
-    progress: number,
+    ratio: number,
   ): IAutoMovieMotionHumanContactWindow.IInHandResult => {
-    const s: number = humanRegripShape(progress);
+    const s: number = shape(ratio);
     const rotation: IAutoMovieQuaternion = turning(s);
     return {
       position: AutoMovieEngineVector3.subtract(

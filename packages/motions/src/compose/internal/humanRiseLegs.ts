@@ -1,12 +1,12 @@
 import type {
-  AutoMovieHumanSide,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanRise,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "./humanLegGoal";
-import { humanRiseFoot } from "./humanRiseFoot";
+import { prepareHumanLegGoal } from "./humanLegGoal";
+import { prepareHumanRiseFoot } from "./humanRiseFoot";
 
 /*
  * The legs of a rise: each foot's goal on its raised placement, planted, with
@@ -15,35 +15,61 @@ import { humanRiseFoot } from "./humanRiseFoot";
  * action's start and the heels' raise in degrees at a second.
  * Returns: One primitive per leg.
  */
-export function humanRiseLegs(
+export function prepareHumanRiseLegs(
   props: IAutoMovieMotionHumanRise.ILegsProps,
 ): IAutoMovieMotionHumanPrimitive[] {
-  return (["left", "right"] as const).map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => ({
-      channels: [`${side}Leg`],
-      reads: ["root", `${side}Leg`],
+  const leftFoot: (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement =
+    prepareHumanRiseFoot(props.body, "left", props.stance.left);
+  const rightFoot: (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement =
+    prepareHumanRiseFoot(props.body, "right", props.stance.right);
+  const leftGoal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+    props.body,
+    "left",
+  );
+  const rightGoal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+    props.body,
+    "right",
+  );
+  return [
+    {
+      channels: ["leftLeg"],
+      reads: ["root", "leftLeg"],
       from: props.from,
       to: props.to,
       write: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
+        t: number,
       ): IAutoMovieMotionHumanPosture => {
-        const degrees: number = props.degrees(seconds);
+        const degrees: number = props.degrees(t);
         return {
           ...posture,
-          joints: { ...posture.joints, [`${side}Toes`]: [degrees, 0, 0] },
+          joints: { ...posture.joints, leftToes: [degrees, 0, 0] },
           limbs: {
             ...posture.limbs,
-            [`${side}Leg`]: humanLegGoal(
-              props.body,
-              posture,
-              side,
-              humanRiseFoot(props.body, side, props.stance[side], degrees),
-              true,
-            ),
+            leftLeg: leftGoal(posture, leftFoot(degrees), true),
           },
         };
       },
-    }),
-  );
+    },
+    {
+      channels: ["rightLeg"],
+      reads: ["root", "rightLeg"],
+      from: props.from,
+      to: props.to,
+      write: (
+        posture: IAutoMovieMotionHumanPosture,
+        t: number,
+      ): IAutoMovieMotionHumanPosture => {
+        const degrees: number = props.degrees(t);
+        return {
+          ...posture,
+          joints: { ...posture.joints, rightToes: [degrees, 0, 0] },
+          limbs: {
+            ...posture.limbs,
+            rightLeg: rightGoal(posture, rightFoot(degrees), true),
+          },
+        };
+      },
+    },
+  ];
 }

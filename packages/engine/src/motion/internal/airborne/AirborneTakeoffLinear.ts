@@ -125,10 +125,9 @@ export function AirborneTakeoffLinear(
     );
     return {
       inverse,
-      lag: AutoMovieEngineKinematics.applyAutoMovieMomentumTensor(
+      lag: AutoMovieEngineKinematics.prepareApplyAutoMovieMomentumTensor(
         inverse,
-        AutoMovieEngineQuaternion.rotateVector(into, relative),
-      ),
+      )(AutoMovieEngineQuaternion.rotateVector(into, relative)),
     };
   }
   function unpack(value: readonly number[]): Relation {

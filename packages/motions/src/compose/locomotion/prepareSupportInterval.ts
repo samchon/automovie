@@ -74,18 +74,14 @@ export function prepareSupportInterval(
   bind?: PrepareSupportIntervalMaterial,
   floor: Floor = humanFloorRestHeight(body),
 ): (a: IKey, b: IKey, place: SupportContactPlace) => ISupportInterval {
-  const blendOf: ReturnType<typeof prepareSupportKeyBlended> =
-    prepareSupportKeyBlended(body);
   const framesOf: ReturnType<typeof prepareSupportHeldFrames> =
     prepareSupportHeldFrames(body, socket);
   const lower: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
   return (a, b, place) => {
-    const blend: (w: number) => IAutoMovieMotionHumanPosture = blendOf(
-      a.posture,
-      b.posture,
-    );
+    const blend: (w: number) => IAutoMovieMotionHumanPosture =
+      prepareSupportKeyBlended(body, a.posture, b.posture);
     const arriving: ReturnType<typeof supportContactsByIdentity> =
       supportContactsByIdentity(b.contacts);
     const common: readonly ISupportContactPlaced[] = a.contacts.filter(

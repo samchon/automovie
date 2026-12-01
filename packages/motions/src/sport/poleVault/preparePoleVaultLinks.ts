@@ -30,6 +30,9 @@ export function preparePoleVaultLinks(
       (a: IAutoMovieAffordance, b: IAutoMovieAffordance): number =>
         a.frame.translation.y - b.frame.translation.y,
     );
+  // The links that carry a grip, each once, in the order the grips first meet
+  // them; a grip keeps the place of its link in that list.
+  const ids: string[] = [];
   const prepared: IGrip[] = places.map((position: IAutoMovieVector3): IGrip => {
     const owner: IAutoMovieAffordance | undefined = hinges.find(
       (hinge: IAutoMovieAffordance): boolean =>
@@ -39,50 +42,43 @@ export function preparePoleVaultLinks(
       position,
       rotation: AutoMovieEngineQuaternion.identity(),
     };
-    return owner === undefined
-      ? { rest }
-      : {
-          rest,
-          owner: owner.id,
-          at: AutoMovieEngineRigidTransform.relative(frame(owner), rest),
-        };
+    if (owner === undefined) return { rest };
+    if (!ids.includes(owner.id)) ids.push(owner.id);
+    return {
+      rest,
+      owner: ids.indexOf(owner.id),
+      at: AutoMovieEngineRigidTransform.relative(frame(owner), rest),
+    };
   });
-  const ids: string[] = [
-    ...prepared
-      .flatMap((grip: IGrip): string[] =>
-        grip.owner === undefined ? [] : [grip.owner],
-      )
-      .filter(
-        (value: string, at: number, list: readonly string[]): boolean =>
-          list.indexOf(value) === at,
-      ),
-  ];
   const site: IAutoMovieMotionHumanProp["articulateSite"] =
     AutoMovieMotionHumanObject.articulateSite(prop);
   return (
     state: Readonly<Record<string, number>>,
   ): IAutoMovieRigidTransform[] => {
-    let posed: readonly IAutoMovieAffordance[] | undefined;
+    // Each link's posed frame, once: the prop's narrow site first, else the
+    // affordance of the same id in the one articulation of the moment.
+    const narrow: (IAutoMovieAffordance | undefined)[] = ids.map(
+      (id: string): IAutoMovieAffordance | undefined =>
+        site?.call(prop, id, state),
+    );
+    const posed: readonly IAutoMovieAffordance[] | undefined = narrow.includes(
+      undefined,
+    )
+      ? prop.articulate?.(state).affordances
+      : undefined;
     const frames: IAutoMovieRigidTransform[] = ids.map(
-      (id: string): IAutoMovieRigidTransform => {
-      const narrow: IAutoMovieAffordance | undefined = site?.call(
-        prop,
-        id,
-        state,
-      );
-      const found: IAutoMovieAffordance | undefined =
-        narrow ??
-        (posed ??= prop.articulate?.(state).affordances)?.find(
-          (site: IAutoMovieAffordance): boolean => site.id === id,
-        );
-      if (found === undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: "pole",
-          value: id,
-          reason: `${prop.subject} does not expose the posed material frame of ${id}`,
-          fix: "stage a pole with readable articulated links",
-        });
+      (id: string, slot: number): IAutoMovieRigidTransform => {
+        const found: IAutoMovieAffordance | undefined =
+          narrow[slot] ??
+          posed?.find((link: IAutoMovieAffordance): boolean => link.id === id);
+        if (found === undefined)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "affordance",
+            axis: "pole",
+            value: id,
+            reason: `${prop.subject} does not expose the posed material frame of ${id}`,
+            fix: "stage a pole with readable articulated links",
+          });
         return frame(found);
       },
     );
@@ -91,7 +87,7 @@ export function preparePoleVaultLinks(
         grip.owner === undefined
           ? grip.rest
           : AutoMovieEngineRigidTransform.compose(
-              frames[ids.indexOf(grip.owner)]!,
+              frames[grip.owner]!,
               grip.at!,
             ),
     );
@@ -107,9 +103,10 @@ interface IGrip {
    */
   rest: IAutoMovieRigidTransform;
   /*
-   * The owning link's moving upper hinge when the link turns.
+   * The place of the owning link's moving upper hinge in the carrying links,
+   * when the link turns.
    */
-  owner?: string;
+  owner?: number;
   /*
    * The grip frame within the hinge, in metres and quaternion axes.
    */

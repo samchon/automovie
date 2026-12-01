@@ -17,52 +17,102 @@ import type { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
  * the interval count for one never released.
  * Parameter members: The simulated performers, in the window's order.
  * Parameter place: The performer's place among them.
- * Parameter step: The step.
- * Returns: The group's label.
+ * Returns: Of a step, the group's label.
  */
-export function coupleHumanSimulationGrips(
-  grips: readonly coupleHumanSimulationGrips.IGrip[],
+export function prepareCoupleHumanSimulationGrips(
+  grips: readonly prepareCoupleHumanSimulationGrips.IGrip[],
   releases: readonly number[],
   members: readonly Pick<IHumanSimulationMember, "subject">[],
   place: number,
-  step: number,
-): string | undefined {
-  const active: readonly coupleHumanSimulationGrips.IGrip[] = grips.filter(
-    (grip: coupleHumanSimulationGrips.IGrip): boolean =>
-      grip.from <= step &&
-      step <= grip.to &&
-      step < releases[grip.gripper]! &&
-      step < releases[grip.gripped]!,
+): (step: number) => string | undefined {
+  const held: readonly IHeld[] = grips.map(
+    ({
+      gripper,
+      gripped,
+      start,
+      end,
+    }: prepareCoupleHumanSimulationGrips.IGrip): IHeld => ({
+      gripper,
+      gripped,
+      start,
+      end,
+      release: Math.min(releases[gripper]!, releases[gripped]!),
+    }),
   );
-  const group: number[] = [place];
-  for (let i: number = 0; i < group.length; ++i)
-    for (const grip of active)
-      if (
-        grip.gripper === group[i] &&
-        !group.includes(grip.gripped) &&
-        active.some(
-          (other: coupleHumanSimulationGrips.IGrip): boolean =>
-            other.gripper === grip.gripped && other.gripped === grip.gripper,
-        )
+
+  // Each grip with the grips by which its two performers hold each other.
+  const pairs: readonly IPair[] = held.map(
+    (grip: IHeld): IPair => ({
+      grip,
+      back: held.filter(
+        ({ gripper, gripped }: IHeld): boolean =>
+          gripper === grip.gripped && gripped === grip.gripper,
+      ),
+    }),
+  );
+  return (step: number): string | undefined => {
+    const active: readonly IHeld[] = pairs
+      .filter(
+        ({ grip, back }: IPair): boolean =>
+          holds(grip, step) &&
+          back.some((other: IHeld): boolean => holds(other, step)),
       )
-        group.push(grip.gripped);
-  return group.length === 1
-    ? undefined
-    : `grip:${group
-        .map((member: number): string => members[member]!.subject)
-        .sort(AutoMovieEngineText.compareCodeUnits)
-        .join(",")}`;
+      .map(({ grip }: IPair): IHeld => grip);
+    const group: number[] = [place];
+    const joined: boolean[] = members.map(
+      (_member: Pick<IHumanSimulationMember, "subject">, i: number): boolean =>
+        i === place,
+    );
+    for (let i: number = 0; i < group.length; ++i)
+      for (const { gripper, gripped } of active)
+        if (gripper === group[i] && !joined[gripped]!) {
+          joined[gripped] = true;
+          group.push(gripped);
+        }
+    return group.length === 1
+      ? undefined
+      : `grip:${group
+          .map((member: number): string => members[member]!.subject)
+          .sort(AutoMovieEngineText.compareCodeUnits)
+          .join(",")}`;
+  };
 }
 
 /*
  * What a coupling reads of a grip.
  */
-export namespace coupleHumanSimulationGrips {
+export namespace prepareCoupleHumanSimulationGrips {
   /*
    * A grip's two performers and its steps.
    */
   export type IGrip = Pick<
     bindHumanSimulationGrips.IGrip,
-    "gripper" | "gripped" | "from" | "to"
+    "gripper" | "gripped" | "start" | "end"
   >;
+}
+
+/*
+ * Whether a grip holds at a step, neither performer released.
+ */
+function holds({ start, end, release }: IHeld, step: number): boolean {
+  return start <= step && step <= end && step < release;
+}
+
+/*
+ * A grip with the first step either of its performers is released at.
+ */
+interface IHeld extends prepareCoupleHumanSimulationGrips.IGrip {
+  /* The release step. */
+  release: number;
+}
+
+/*
+ * A grip and the grips by which its receiver holds its holder.
+ */
+interface IPair {
+  /* The grip. */
+  grip: IHeld;
+
+  /* The grips back. */
+  back: readonly IHeld[];
 }

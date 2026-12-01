@@ -44,7 +44,7 @@ export namespace StrikingContact {
     const len2: number = AutoMovieEngineVector3.dot(ab, ab);
     if (len2 < 1e-18) return (): IAutoMovieVector3 => a;
     return (p: IAutoMovieVector3): IAutoMovieVector3 => {
-      const u: number = Math.min(
+      const ratio: number = Math.min(
         1,
         Math.max(
           0,
@@ -54,7 +54,10 @@ export namespace StrikingContact {
           ) / len2,
         ),
       );
-      return AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(ab, u));
+      return AutoMovieEngineVector3.add(
+        a,
+        AutoMovieEngineVector3.scale(ab, ratio),
+      );
     };
   }
 
@@ -125,7 +128,7 @@ export namespace StrikingContact {
       const t: number = Math.min(end, start + k * step);
       if (gap(t) <= 0)
         return AutoMovieEngineMath.bracketedBisection(
-          (u: number): boolean => gap(u) > 0,
+          (t: number): boolean => gap(t) > 0,
           previous,
           t,
           (t - previous) / 2 ** 24,

@@ -7,7 +7,7 @@ export interface IHumanFreeCurveIntervalsKnot {
   /*
    * The phase, in [0,1].
    */
-  share: number;
+  ratio: number;
 
   /*
    * The anchor at it.

@@ -77,21 +77,18 @@ export namespace WorkoutStance {
   ];
 
   /*
-   * Standing, as the step every repetition returns to (`recover`, `stood`).
+   * Prepare standing, as the step every repetition returns to (`recover`,
+   * `stood`).
    * Parameter body: The body.
-   * Parameter seconds: Seconds taken to return to it.
-   * Returns: The step.
+   * Returns: The reader of the step by the seconds taken to return to it.
    */
-  export function rest(
+  export function prepareRest(
     body: IAutoMovieMotionHumanBody,
-    seconds: number,
-  ): IAutoMovieMotionHumanWorkoutKind.IStep {
-    return WorkoutKind.step(
-      ExerciseKey.standing(body),
-      seconds,
-      "recover",
-      "stood",
-    );
+  ): (duration: number) => IAutoMovieMotionHumanWorkoutKind.IStep {
+    const standing: IAutoMovieMotionHumanExerciseKey.IKey =
+      ExerciseKey.standing(body);
+    return (duration: number): IAutoMovieMotionHumanWorkoutKind.IStep =>
+      WorkoutKind.step(standing, duration, "recover", "stood");
   }
 
   /*

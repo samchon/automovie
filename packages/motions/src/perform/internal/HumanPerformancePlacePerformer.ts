@@ -1,9 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
@@ -50,43 +48,26 @@ export function HumanPerformancePlacePerformer(
       return named(subject, "performer");
     }
     const met: number | undefined = meetings?.[person];
-    const reader: IAutoMovieMotionHumanPerformerReader = {
-      body: HumanPerformanceRead.person(self, subject).performer.body,
+    return {
+      body: self.people[person]!.performer.body,
       // The performer's own body is read as it entered the action, as
       // a `self` target is: its displayed bones at an instant of this
       // action are the posture still being solved.
       bones: (
-        seconds: number,
+        t: number,
         requested?: readonly AutoMovieHumanoidBone[],
       ): IAutoMovieResolvedBones =>
         subject === own
           ? ownBones(requested)
-          : HumanPerformanceRead.bones(
+          : HumanPerformanceRead.prepareBones(
               self,
               subject,
-              seconds,
               requested,
               axis,
               met,
-            ),
-      root: (seconds: number): IAutoMovieMotionHumanActionContext.IRoot =>
-        HumanPerformanceRead.root(
-          self,
-          subject,
-          seconds,
-          axis,
-          met,
-        ),
-      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-        HumanPerformanceRead.posture(
-          self,
-          subject,
-          seconds,
-          undefined,
-          axis,
-          met,
-        ),
+            )(t),
+      root: HumanPerformanceRead.prepareRoot(self, subject, axis, met),
+      posture: HumanPerformanceRead.preparePosture(self, subject, axis, met),
     };
-    return { ...reader };
   };
 }

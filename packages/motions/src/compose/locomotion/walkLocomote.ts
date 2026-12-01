@@ -118,7 +118,7 @@ export function walkLocomote(
   const share: number =
     facing === undefined
       ? 1
-      : walkFacingShare(body, context.entry, p, facing, forward);
+      : prepareWalkFacingShare(body)(context.entry, p, facing, forward);
   const longest: number = forward * share;
   // A tired member walks slower; a cadenced gait keeps its count (`walkClock.weary`).
   const weary: number = walkClockWeary(context, gait);
@@ -132,10 +132,7 @@ export function walkLocomote(
       ...(facing === undefined ? {} : { facing }),
       speed: speed * share * weary,
       longest,
-      period: (seconds: number): number =>
-        gait.called === true
-          ? seconds
-          : HumanSkill.jitter(context.skill, walkStepsTempo(context), seconds),
+      period: preparePeriod(context, gait),
       swing: gait.swing,
       gait,
       ...walkStationCadenced(context, gait, speed * share * weary),
@@ -144,17 +141,7 @@ export function walkLocomote(
   const claim: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareWalkReachShort(body);
 
-  function pelvis(
-    t: number,
-    phase: number = steps.phase(t),
-    amount: number = steps.amount(t),
-  ): readonly [number, number, number] {
-    return [
-      0,
-      WALK_POSTURE_PELVIS * Math.cos(2 * Math.PI * phase) * amount,
-      WALK_POSTURE_PELVIS * Math.sin(2 * Math.PI * phase) * amount,
-    ];
-  }
+  const pelvis: ReturnType<typeof preparePelvis> = preparePelvis(steps);
   const { events, contacts }: ReturnType<typeof walkWindows> =
     walkWindows(steps);
   // Every swing of the schedule, so each swing's constants are prepared as
@@ -162,15 +149,13 @@ export function walkLocomote(
   const swings: IWalkLocomoteSwingsSwing[] = walkLocomoteSwings(steps);
 
   // The foot schedule and the swing both carry the original heel-strike time.
-  const closing: NonNullable<Parameters<typeof walkSwing>[4]> = (
-    side: AutoMovieHumanSide,
-    on: number,
-  ): boolean => on === steps.lastLanding[side];
+  const closing: NonNullable<Parameters<typeof walkSwing>[4]> = prepareClosing(
+    steps.lastLanding,
+  );
   // A flight gait's steps in place are a walk's (`walkStepsFootprints`).
-  const stepped: NonNullable<Parameters<typeof walkSwing>[5]> = (
-    _side: AutoMovieHumanSide,
-    on: number,
-  ): boolean => steps.walked.includes(on);
+  const stepped: NonNullable<Parameters<typeof walkSwing>[5]> = prepareStepped(
+    steps.walked,
+  );
   const scheduledAt: ReturnType<typeof walkSwing> = walkSwing(
     body,
     gait,
@@ -203,11 +188,7 @@ export function walkLocomote(
   // A swing joins the stance it left and the stance it lands in, each
   // settled at the swing's own two ends: constants of the step, settled once
   // for the plan, as its descent and its flight are.
-  const unswung: (
-    seconds: number,
-    legs?: readonly AutoMovieHumanSide[],
-    channels?: readonly AutoMovieMotionHumanChannel[],
-  ) => IAutoMovieMotionHumanPosture = walkPosture(
+  const unswung: ReturnType<typeof prepareWalkPosture> = prepareWalkPosture(
     body,
     gait,
     arms,

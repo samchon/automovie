@@ -113,23 +113,23 @@ function film(
   force: IAutoMovieMotionHumanForceSustainedInput,
   segment: IAutoMovieMotionHumanSegment,
 ): IAutoMovieMotionHumanSustainedForce | null {
-  const from: number = Math.max(segment.entryTime, segment.start + force.from);
-  const to: number = Math.min(segment.end, segment.start + force.to);
-  if (to < from) return null;
+  const start: number = Math.max(segment.entryTime, segment.start + force.from);
+  const end: number = Math.min(segment.end, segment.start + force.to);
+  if (end < start) return null;
   const prepared: IAutoMovieMotionHumanForce = HumanForce.prepare(force);
   if (prepared.kind !== "sustained") return null;
   const value: IAutoMovieMotionHumanSustainedForceValue = prepared.force;
   return {
     ...prepared,
-    from,
-    to,
+    from: start,
+    to: end,
     force:
       value.type === "constant"
         ? value
         : {
             type: "rule",
-            read: (seconds: number): IAutoMovieVector3 =>
-              value.read(seconds - segment.start),
+            read: (t: number): IAutoMovieVector3 =>
+              value.read(t - segment.start),
           },
   };
 }
@@ -142,14 +142,20 @@ function signature(
   forces: readonly IAutoMovieMotionHumanSustainedForce[],
 ): string {
   return JSON.stringify(
-    forces.map((f: IAutoMovieMotionHumanSustainedForce) => [
-      f.subject,
-      f.at,
-      f.from,
-      f.to,
-      [f.from, (f.from + f.to) / 2, f.to].map(
-        (s: number): IAutoMovieVector3 => HumanForce.at(f, s),
-      ),
-    ]),
+    forces.map((f: IAutoMovieMotionHumanSustainedForce) => {
+      const { force } = f;
+      return [
+        f.subject,
+        f.at,
+        f.from,
+        f.to,
+        // The last second of the window is read at its own end.
+        force.type === "rule"
+          ? [f.from, (f.from + f.to) / 2, f.to].map(
+              (t: number): IAutoMovieVector3 => force.read(t),
+            )
+          : [force.value, force.value, force.value],
+      ];
+    }),
   );
 }

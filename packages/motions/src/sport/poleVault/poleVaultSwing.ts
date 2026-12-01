@@ -1,3 +1,5 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -40,19 +42,21 @@ export function poleVaultSwing(
       fix: "run faster into the vault, or grip lower",
     });
   const samples: readonly poleVaultSwing.ISample[] = outcome.samples;
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      samples.length,
+      (index: number): number => samples[index]!.time,
+    );
   return {
     samples,
-    duration: samples[samples.length - 1]!.seconds,
+    duration: samples[samples.length - 1]!.time,
     length: outcome.length,
-    at: (seconds: number): poleVaultSwing.ISample => {
-      const k: number = Math.min(
-        samples.length - 1,
-        Math.max(0, Math.floor(seconds / poleVaultSwing.STEP)),
-      );
+    at: (t: number): poleVaultSwing.ISample => {
+      const k: number = Math.min(samples.length - 1, Math.max(0, after(t) - 1));
       const from: poleVaultSwing.ISample = samples[k]!;
-      const tau: number = Math.max(0, seconds - from.seconds);
+      const tau: number = Math.max(0, t - from.time);
       return {
-        seconds,
+        time: t,
         position: {
           forward:
             from.position.forward +
@@ -160,7 +164,7 @@ export namespace poleVaultSwing {
     /*
      * Seconds after the plant.
      */
-    seconds: number;
+    time: number;
 
     /*
      * The grip from the tip, metres.
@@ -221,7 +225,7 @@ export namespace poleVaultSwing {
      * The grip at a second of the swing: the interval's uniformly accelerated
      * motion from its start, the model's own.
      */
-    at: (seconds: number) => ISample;
+    at: (t: number) => ISample;
   }
 
   /*
@@ -262,7 +266,7 @@ export namespace poleVaultSwing {
     // The integration at the paper's step, from the plant to the release.
     const samples: ISample[] = [
       {
-        seconds: 0,
+        time: 0,
         position: { ...props.radius },
         velocity: {
           forward: props.velocity.forward * kept,
@@ -286,7 +290,7 @@ export namespace poleVaultSwing {
       now.acceleration = acceleration;
       const h: number = STEP;
       const next: ISample = {
-        seconds: now.seconds + h,
+        time: now.time + h,
         position: {
           forward:
             now.position.forward +

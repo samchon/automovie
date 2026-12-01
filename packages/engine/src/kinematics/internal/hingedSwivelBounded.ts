@@ -39,19 +39,9 @@ export namespace hingedSwivelBounded {
     exact?: () => number;
 
     /*
-     * The exact deviation once read.
-     */
-    known?: number;
-
-    /*
      * A second key, unused by this search's policy.
      */
     tiebreak?: () => number;
-
-    /*
-     * The second key once read.
-     */
-    second?: number;
   }
 
   /*
@@ -62,16 +52,6 @@ export namespace hingedSwivelBounded {
      * The actual scorer at a swivel, degrees.
      */
     probe: (angle: number) => T;
-
-    /*
-     * Completed step candidates, indexed by sweep step.
-     */
-    steps: (T | undefined)[];
-
-    /*
-     * Completed refinements, keyed by the step whose bracket they refine.
-     */
-    refined: (T | undefined)[];
 
     /*
      * Whether every swivel from `low` to `high` degrees is certain to
@@ -87,7 +67,7 @@ export namespace hingedSwivelBounded {
   }
 
   /*
-   * The sweep's choice over the branches, in their order.
+   * Prepare the sweep's choice over the branches, in their order.
    *
    * The steps of a branch are visited in the order of their bracket's bound
    * (the step and its refinement, a step either way), and the visit stops at
@@ -113,155 +93,190 @@ export namespace hingedSwivelBounded {
    * read. The proof needs the comparator to be a total preorder, which the
    * buckets make it, and no first-candidate certificate: the articulation tests
    * that certificate itself before calling this.
-   * Parameter props: The branches with their scorers, caches, refusals and bounds;
-   * the candidate order; the refinement; the comparator's tie width when it
-   * has one; and the exact deviation of a legal candidate the caller read
-   * (`incumbent`), which starts the visit's stop: kept where the choice is
+   * Parameter fixed: The candidate order; the refinement; the comparator's tie
+   * width when it has one.
+   * Returns: A reader of the branches with their scorers, refusals and bounds; the
+   * step the caller read already (`first`); and the exact deviation of a legal
+   * candidate the caller read (`incumbent`), which starts the visit's stop: kept where the choice is
    * legal and no worse than it, every unvisited bracket then holding only
    * candidates strictly behind the choice, and dropped otherwise for the
-   * visit without it.
-   * Returns: The chosen candidate, none when every step is refused, and whether
-   * any step was refused.
+   * visit without it. It returns the chosen candidate, none when every step is
+   * refused, and whether any step was refused.
    */
-  export function sweep<T extends IScore>(
-    props: ISweepProps<T>,
-  ): ISweepResult<T> {
-    let chosen: T | null = null;
-    let skipped: boolean = false;
+  export function prepareSweep<T extends IScore>(
+    fixed: ISweepFixed<T>,
+  ): (props: ISweepProps<T>) => ISweepResult<T> {
+    const { better, refine, tie }: ISweepFixed<T> = fixed;
 
     // The key the comparator ranks a deviation by: itself, or its bucket
-    // under a tie width (`hingedSwivelAhead.rank`). Monotone either way, so
-    // a bound's key never exceeds its exact value's.
-    const tie: number | undefined = props.tie;
-    function key(deviation: number): number {
-      return tie === undefined
-        ? deviation
-        : hingedSwivelAhead.rank(deviation, tie);
+    // under a tie width (`hingedSwivelAhead.prepareRank`). Monotone either way,
+    // so a bound's key never exceeds its exact value's.
+    const key: (deviation: number) => number =
+      tie === undefined
+        ? (deviation: number): number => deviation
+        : hingedSwivelAhead.prepareRank(tie);
+
+    // The least key of the legal candidates read, with one more.
+    function noted(best: number, candidate: T): number {
+      return hingedSwivelAhead.legal(candidate)
+        ? Math.min(best, key(hingedSwivelAhead.exact(candidate)))
+        : best;
     }
 
-    // A legal candidate's exact deviation the caller has read off the sweep
-    // (`incumbent`) stops the visit from the start, as one read here would.
-    const incumbent: number | undefined =
-      props.incumbent === undefined ? undefined : key(props.incumbent);
-    let best: number = incumbent ?? Infinity;
-    let count: number = 0;
-    while (count * AutoMovieEngineHingedArmSwivel.STEP < 360) ++count;
-    for (const branch of props.branches) {
-      // The steps the refusal spares, as the sweep spares them.
-      const out: boolean[] = [];
-      for (let step: number = 0; step < count; ++step) {
-        const angle: number = step * AutoMovieEngineHingedArmSwivel.STEP;
-        out[step] =
-          branch.refused !== null &&
-          branch.refused(angle - 2 * AutoMovieEngineHingedArmSwivel.STEP, angle + 2 * AutoMovieEngineHingedArmSwivel.STEP);
-        if (out[step]) skipped = true;
-      }
-      // A step's own bound is read only for the neighbours of a visited
-      // step, so it is read on demand. Only admitted brackets enter the visit.
-      const own: (number | undefined)[] = [];
-      function at(step: number): number {
-        return (own[step] ??= branch.bound(step * AutoMovieEngineHingedArmSwivel.STEP, step * AutoMovieEngineHingedArmSwivel.STEP));
-      }
-      const bracket: number[] = [];
-      const order: number[] = [];
-      for (let step: number = 0; step < count; ++step) {
-        if (out[step]) continue;
-        bracket[step] = branch.bound(step * AutoMovieEngineHingedArmSwivel.STEP - AutoMovieEngineHingedArmSwivel.STEP, step * AutoMovieEngineHingedArmSwivel.STEP + AutoMovieEngineHingedArmSwivel.STEP);
-        order.push(step);
-      }
-      order.sort(
-        (a: number, b: number): number => bracket[a]! - bracket[b]! || a - b,
+    // A legal candidate is ahead of the step at `k` without scoring it
+    // when that step's bound already exceeds its exact deviation.
+    function dominates(branch: IBranch<T>, candidate: T, k: number): boolean {
+      return (
+        hingedSwivelAhead.legal(candidate) &&
+        key(branch.bound(k * STEP, k * STEP)) >
+          key(hingedSwivelAhead.exact(candidate))
       );
-      function value(step: number): T {
-        return (branch.steps[step] ??= branch.probe(step * AutoMovieEngineHingedArmSwivel.STEP));
-      }
-      function note(candidate: T): void {
-        if (hingedSwivelAhead.legal(candidate))
-          best = Math.min(best, key(hingedSwivelAhead.exact(candidate)));
-      }
-
-      // A legal candidate is ahead of the step at `k` without scoring it
-      // when that step's bound already exceeds its exact deviation.
-      function dominates(candidate: T, k: number): boolean {
-        return (
-          hingedSwivelAhead.legal(candidate) &&
-          key(at(k)) > key(hingedSwivelAhead.exact(candidate))
-        );
-      }
-      const minima: boolean[] = [];
-      for (const step of order) {
-        if (key(bracket[step]!) > best) break;
-        const here: T = value(step);
-        note(here);
-        const before: number = (step + count - 1) % count;
-        const after: number = (step + 1) % count;
-        if (out[before] || out[after]) continue;
-        if (
-          branch.refused !== null &&
-          branch.refused(step * AutoMovieEngineHingedArmSwivel.STEP - AutoMovieEngineHingedArmSwivel.STEP, step * AutoMovieEngineHingedArmSwivel.STEP + AutoMovieEngineHingedArmSwivel.STEP)
-        )
-          continue;
-        function ahead(k: number): boolean {
-          return !dominates(here, k) && props.better(value(k), here);
-        }
-        function behind(k: number): boolean {
-          return dominates(here, k) || props.better(here, value(k));
-        }
-        if (ahead(before) || ahead(after)) continue;
-        if (!behind(before) && !behind(after)) continue;
-        let refined: T | undefined = branch.refined[step];
-        if (refined === undefined) {
-          refined = props.refine(branch.probe, step * AutoMovieEngineHingedArmSwivel.STEP);
-          branch.refined[step] = refined;
-        }
-        note(refined);
-        minima[step] = true;
-      }
-
-      // The sweep's own first-of-equals choice over what was read.
-      for (let step: number = 0; step < count; ++step) {
-        const scored: T | undefined = out[step]
-          ? undefined
-          : branch.steps[step];
-        if (scored === undefined) continue;
-        if (chosen === null || props.better(scored, chosen)) chosen = scored;
-        if (minima[step] === true) {
-          const refined: T = branch.refined[step]!;
-          if (props.better(refined, chosen)) chosen = refined;
-        }
-      }
     }
 
-    // The incumbent is the caller's candidate, not necessarily one of the
-    // sweep's: every bracket it left unvisited holds candidates strictly
-    // behind it, so behind the choice only where the choice is legal and no
-    // worse than it. Elsewhere the sweep decides without it, on the steps and
-    // refinements already read.
-    if (
-      incumbent !== undefined &&
-      (chosen === null ||
-        !hingedSwivelAhead.legal(chosen) ||
-        key(hingedSwivelAhead.exact(chosen)) > incumbent)
-    )
-      return sweep({
-        branches: props.branches,
-        better: props.better,
-        refine: props.refine,
-        ...(props.tie === undefined ? {} : { tie: props.tie }),
-      });
-    return { chosen, skipped };
+    // One visit of the branches, from the steps and refinements read before it,
+    // to which it adds what it reads.
+    function visit(
+      branches: readonly IBranch<T>[],
+      incumbent: number | undefined,
+      read: readonly IRead<T>[],
+    ): ISweepResult<T> {
+      let chosen: T | null = null;
+      let skipped: boolean = false;
+      let best: number = incumbent ?? Infinity;
+      for (const [place, branch] of branches.entries()) {
+        const { steps, refined }: IRead<T> = read[place]!;
+
+        // The steps the refusal spares, as the sweep spares them.
+        const out: boolean[] = [];
+        const bracket: number[] = [];
+        const order: number[] = [];
+        for (let step: number = 0; step < COUNT; ++step) {
+          const angle: number = step * STEP;
+          out[step] =
+            branch.refused !== null &&
+            branch.refused(angle - 2 * STEP, angle + 2 * STEP);
+          if (out[step]) skipped = true;
+        }
+        // Only admitted brackets enter the visit.
+        for (let step: number = 0; step < COUNT; ++step) {
+          if (out[step]) continue;
+          bracket[step] = branch.bound(step * STEP - STEP, step * STEP + STEP);
+          order.push(step);
+        }
+        order.sort(
+          (a: number, b: number): number => bracket[a]! - bracket[b]! || a - b,
+        );
+        const minima: boolean[] = [];
+        for (const step of order) {
+          if (key(bracket[step]!) > best) break;
+          const here: T = steps[step] ?? branch.probe(step * STEP);
+          steps[step] = here;
+          best = noted(best, here);
+          const before: number = (step + COUNT - 1) % COUNT;
+          const after: number = (step + 1) % COUNT;
+          if (out[before] || out[after]) continue;
+          if (
+            branch.refused !== null &&
+            branch.refused(step * STEP - STEP, step * STEP + STEP)
+          )
+            continue;
+          // Each neighbour, null where this step is ahead of it unscored.
+          const left: T | null = dominates(branch, here, before)
+            ? null
+            : (steps[before] ?? branch.probe(before * STEP));
+          if (left !== null) {
+            steps[before] = left;
+            if (better(left, here)) continue;
+          }
+          const right: T | null = dominates(branch, here, after)
+            ? null
+            : (steps[after] ?? branch.probe(after * STEP));
+          if (right !== null) {
+            steps[after] = right;
+            if (better(right, here)) continue;
+          }
+          if (
+            left !== null &&
+            !better(here, left) &&
+            right !== null &&
+            !better(here, right)
+          )
+            continue;
+          const least: T = refined[step] ?? refine(branch.probe, step * STEP);
+          refined[step] = least;
+          best = noted(best, least);
+          minima[step] = true;
+        }
+
+        // The sweep's own first-of-equals choice over what was read.
+        for (let step: number = 0; step < COUNT; ++step) {
+          const scored: T | undefined = out[step] ? undefined : steps[step];
+          if (scored === undefined) continue;
+          if (chosen === null || better(scored, chosen)) chosen = scored;
+          if (minima[step] === true) {
+            const least: T = refined[step]!;
+            if (better(least, chosen)) chosen = least;
+          }
+        }
+      }
+      return { chosen, skipped };
+    }
+    return (props: ISweepProps<T>): ISweepResult<T> => {
+      const read: readonly IRead<T>[] = props.branches.map(
+        (_: IBranch<T>, place: number): IRead<T> => {
+          const steps: (T | undefined)[] = [];
+          if (props.first !== undefined && props.first.place === place)
+            steps[props.first.step] = props.first.candidate;
+          return { steps, refined: [] };
+        },
+      );
+
+      // A legal candidate's exact deviation the caller has read off the sweep
+      // (`incumbent`) stops the visit from the start, as one read here would.
+      const incumbent: number | undefined =
+        props.incumbent === undefined ? undefined : key(props.incumbent);
+      const result: ISweepResult<T> = visit(props.branches, incumbent, read);
+
+      // The incumbent is the caller's candidate, not necessarily one of the
+      // sweep's: every bracket it left unvisited holds candidates strictly
+      // behind it, so behind the choice only where the choice is legal and no
+      // worse than it. Elsewhere the sweep decides without it, on the steps and
+      // refinements already read.
+      return incumbent !== undefined &&
+        (result.chosen === null ||
+          !hingedSwivelAhead.legal(result.chosen) ||
+          key(hingedSwivelAhead.exact(result.chosen)) > incumbent)
+        ? visit(props.branches, undefined, read)
+        : result;
+    };
   }
 
-  /** The `props` argument of `sweep`. */
-  export interface ISweepProps<T extends IScore> {
-    branches: readonly IBranch<T>[];
+  /** What one sweep has read of a branch. */
+  interface IRead<T> {
+    /** The candidate at each step read. */
+    steps: (T | undefined)[];
+
+    /** The refinement of each step's bracket read. */
+    refined: (T | undefined)[];
+  }
+
+  /** The argument of `prepareSweep`. */
+  export interface ISweepFixed<T extends IScore> {
     better: (a: T, b: T) => boolean;
     refine: (probe: (angle: number) => T, angle: number) => T;
     tie?: number;
-    incumbent?: number;
   }
 
-  /** The result of `sweep`. */
+  /** The argument of the prepared sweep. */
+  export interface ISweepProps<T extends IScore> {
+    branches: readonly IBranch<T>[];
+    incumbent?: number;
+
+    /** The step the caller read already, by its branch's place. */
+    first?: { place: number; step: number; candidate: T };
+  }
+
+  /** The result of the prepared sweep. */
   export interface ISweepResult<T extends IScore> {
     chosen: T | null;
     skipped: boolean;
@@ -269,5 +284,11 @@ export namespace hingedSwivelBounded {
 }
 
 /*
- * The articulation's swivel step, degrees (`AutoMovieEngineHingedArmSwivel.STEP`).
+ * The articulation's swivel step, degrees.
  */
+const STEP: number = AutoMovieEngineHingedArmSwivel.STEP;
+
+/*
+ * The steps of a turn.
+ */
+const COUNT: number = Math.ceil(360 / STEP);

@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -125,37 +124,6 @@ export function prepareDryKneeSupport(
   );
   const approach: number = Math.min(0.1, first);
   const release: number = Math.min(0.1, plan.duration - last);
-  // The windows hold their ends, so the contacts a time is in change only at
-  // the ends: at an end exactly, and between two ends.
-  const ends: number[] = contacts
-    .flatMap((contact: IContact): number[] => [contact.from, contact.to])
-    .sort((a: number, b: number): number => a - b)
-    .reduce((kept: number[], end: number): number[] => {
-      if (kept.length === 0 || kept[kept.length - 1] !== end) kept.push(end);
-      return kept;
-    }, []);
-  const atEnd: IContact[][] = ends.map((end: number): IContact[] =>
-    contacts.filter(
-      (contact: IContact): boolean => contact.from <= end && end <= contact.to,
-    ),
-  );
-  const betweenEnds: IContact[][] = ends
-    .slice(1)
-    .map((end: number, i: number): IContact[] =>
-      contacts.filter(
-        (contact: IContact): boolean =>
-          contact.from <= ends[i]! && end <= contact.to,
-      ),
-    );
-  function activeAt(t: number): IContact[] {
-    const next: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-      ends.length,
-      (index: number): number => ends[index]!,
-      t,
-    );
-    if (ends[next] === t) return atEnd[next]!;
-    return betweenEnds[next - 1] ?? [];
-  }
   const height: (t: number) => number[] = prepareHumanSampledTrajectory({
     from: first - approach,
     to: last + release,
@@ -165,7 +133,10 @@ export function prepareDryKneeSupport(
     ]),
     sample: (t: number): readonly number[] => {
       const clamped: number = Math.min(last, Math.max(first, t));
-      const active: IContact[] = activeAt(clamped);
+      const active: IContact[] = contacts.filter(
+        (contact: IContact): boolean =>
+          contact.from <= clamped && clamped < contact.to,
+      );
       const raw: IAutoMovieMotionHumanPosture = plan.posture(
         clamped,
         CHANNELS,

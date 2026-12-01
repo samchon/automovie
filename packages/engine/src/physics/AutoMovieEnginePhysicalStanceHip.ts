@@ -316,7 +316,7 @@ export namespace AutoMovieEnginePhysicalStanceHip {
   }
 
   /**
-   * Prepare a support, which reads whether the capture point has gone past what
+   * Prepare a margin, which reads whether the capture point has gone past what
    * the stance holds without a step: past the support by more than the margin and the hip strategy's reach
    * toward it, and not shrinking (Koolen et al., Corollary 3). Whether it
    * shrinks is measured, its distance past the support against the previous
@@ -327,30 +327,31 @@ export namespace AutoMovieEnginePhysicalStanceHip {
    * point along the excess, since xi_eff' = omega (xi - p) with p at that point
    * (derived).
    *
-   * @param prepared The support, world metres; the margin, metres; and the hip
-   *   strategy's reach along an outward direction, metres.
-   * @returns From the capture point with spin and the spin's shift, world
-   *   metres, and the capture point's distance past the support at the previous
+   * @param margin How far past the support the capture point may lie, metres.
+   * @returns From the support, the capture point with spin and the spin's shift,
+   *   world metres, the hip strategy's reach along an outward direction, metres,
+   *   and the capture point's distance past the support at the previous
    *   controller step, metres, if it was measured, whether a step is due.
    */
   export function prepareExceeds(
-    prepared: IPrepareExceedsInput,
+    margin: number,
   ): (input: IExceedsInput) => boolean {
-    const nearest: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEnginePhysicalBalance.prepareNearest(prepared.support);
     return (input: IExceedsInput): boolean => {
-    const edge: IAutoMovieVector3 = nearest(input.capture);
+    const edge: IAutoMovieVector3 =
+      AutoMovieEnginePhysicalBalance.prepareNearest(input.support)(
+        input.capture,
+      );
     const gap: number = Math.hypot(
       input.capture.x - edge.x,
       input.capture.z - edge.z,
     );
-    if (gap <= prepared.margin) return false;
+    if (gap <= margin) return false;
     const n: IAutoMovieVector3 = {
       x: (input.capture.x - edge.x) / gap,
       y: 0,
       z: (input.capture.z - edge.z) / gap,
     };
-    if (gap <= prepared.margin + prepared.reach(n)) return false;
+    if (gap <= margin + input.reach(n)) return false;
     if (input.previous !== undefined) return gap >= input.previous;
     return (
       (input.capture.x - input.spin.x - edge.x) * n.x +
@@ -450,20 +451,14 @@ export namespace AutoMovieEnginePhysicalStanceHip {
     omega: number;
   }
 
-  /** The `prepared` argument of `prepareExceeds`. */
-  export interface IPrepareExceedsInput {
+  /** The `input` argument of a prepared `prepareExceeds`. */
+  export interface IExceedsInput {
     /** The support's outline, world metres; only x and z are read. */
     support: readonly IAutoMovieVector3[];
 
-    /** How far past the support the capture point may lie, metres. */
-    margin: number;
-
     /** The hip strategy's reach along an outward horizontal direction, metres. */
     reach: (direction: IAutoMovieVector3) => number;
-  }
 
-  /** The `input` argument of a prepared `prepareExceeds`. */
-  export interface IExceedsInput {
     /** The capture point including the body's spin, world metres. */
     capture: IAutoMovieVector3;
 

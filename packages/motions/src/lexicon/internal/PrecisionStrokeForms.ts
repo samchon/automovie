@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHeld,
@@ -16,10 +17,11 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { fitClearArmPose } from "../../compose/internal/fitClearArmPose";
 import type { FitClearArmPoseVerdict } from "../../compose/internal/FitClearArmPoseVerdict";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { StrikingSupport } from "../../striking/internal/StrikingSupport";
 import { PrecisionStrokeFormsAddress } from "./PrecisionStrokeFormsAddress";
 import { PrecisionStrokeFormsFeed } from "./PrecisionStrokeFormsFeed";
@@ -441,6 +443,14 @@ export namespace PrecisionStrokeForms {
     const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
       props.body,
     );
+    const strike: ReturnType<typeof StrikingHeldGoal.prepare> =
+      StrikingHeldGoal.prepare(props, stroke.tool, 0);
+    const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+      AutoMovieMotionHumanBend.prepareHang(props.body, props.side);
+    const supportGoal: ReturnType<typeof StrikingSupport.prepareGoal> | undefined =
+      stroke.support === null
+        ? undefined
+        : StrikingSupport.prepareGoal(props.body, stroke.tool);
     return (at: IAutoMovieVector3): FitClearArmPoseVerdict => {
       const stance: IAutoMovieMotionHumanPosture = standPosture(
         props.body,
@@ -477,24 +487,11 @@ export namespace PrecisionStrokeForms {
         StrikingBlade.turned(stance, sign * form.turn),
         1,
       );
-      const striking: ReturnType<typeof StrikingHeld.goal> =
-        StrikingHeld.goal(
-          props,
-          stroke.tool,
-          frame,
-          0,
-          AutoMovieMotionHumanBend.hang(props.body, posture, props.side),
-        );
-      const supporting: ReturnType<typeof StrikingSupport.goal> | undefined =
-        stroke.support === null
+      const striking: IAutoMovieHumanLimbGoal = strike(frame, hang(posture));
+      const supporting: IAutoMovieHumanLimbGoal | undefined =
+        supportGoal === undefined || stroke.support === null
           ? undefined
-          : StrikingSupport.goal(
-              props.body,
-              posture,
-              stroke.tool,
-              frame,
-              stroke.support,
-            );
+          : supportGoal(posture, frame, stroke.support);
       return fitClearArmPose({
         body: props.body,
         posture: {

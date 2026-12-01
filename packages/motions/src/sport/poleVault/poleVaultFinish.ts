@@ -80,7 +80,7 @@ export function poleVaultFinish(
     bend,
     bow,
     swinging,
-    swingGripOffset,
+    prepareSwingGripOffset,
     pushing,
   }: poleVaultFinish.IPrepared = prepared;
   const degrees: number = 180 / Math.PI;
@@ -224,10 +224,10 @@ export function poleVaultFinish(
       : {
           support: (
             posture: IAutoMovieMotionHumanPosture,
-            time: number,
+            t: number,
           ): number => {
             const face: IHumanMaterialContactFace = pad.at(
-              context.start + release + down + time,
+              context.start + release + down + t,
             );
             const bearing:
               | IAutoMovieMotionHumanContactWindow.IMaterial
@@ -264,22 +264,24 @@ export function poleVaultFinish(
     ...GymnasticsTakeoff.contacts(takeoff, duration),
     // Every holding hand grips the pole to the release, the top hand
     // first so it carries and the lower steadies (`HumanPerformanceHold`).
-    ...pole.hands.map(
-      (hand: IWalkPoleFrameHand): IAutoMovieMotionHumanContactWindow => ({
+    ...pole.hands.map((hand: IWalkPoleFrameHand): IAutoMovieMotionHumanContactWindow => {
+      const gripOffset: ReturnType<typeof prepareSwingGripOffset> =
+        prepareSwingGripOffset(hand.side);
+      return {
         part: hand.side === "left" ? "leftHand" : "rightHand",
         kind: "grip",
         from: 0,
         to: release / duration,
         support: { kind: "prop", subject: p.pole },
         inHand: (share: number): IAutoMovieRigidTransform =>
-          share * release <= off
+          share * release < off
             ? {
                 position: { x: 0, y: 0, z: 0 },
                 rotation: AutoMovieEngineQuaternion.identity(),
               }
-            : swingGripOffset(hand.side, share * release - off),
-      }),
-    ),
+            : gripOffset(share * release - off),
+      };
+    }),
     {
       part: "back",
       kind: "lie",
@@ -317,7 +319,7 @@ export function poleVaultFinish(
         rotation: hand.worldRotation,
       },
       AutoMovieEngineRigidTransform.compose(
-        swingGripOffset(side, swing.duration),
+        prepareSwingGripOffset(side)(swing.duration),
         held.frame,
       ),
     );
@@ -349,9 +351,8 @@ export function poleVaultFinish(
       articulation,
       from: off / duration,
       to: release / duration,
-      travel: (seconds: number): number =>
-        bow *
-        bend.turn(k, Math.min(swing.duration, Math.max(0, seconds - off))),
+      travel: (t: number): number =>
+        bow * bend.turn(k, Math.min(swing.duration, Math.max(0, t - off))),
     }),
   );
   return {
@@ -367,11 +368,11 @@ export function poleVaultFinish(
       _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const s: number = Math.min(duration, Math.max(0, t));
-      if (s <= off) return pushing(s, projection);
-      if (s < release) return swinging(s - off);
-      if (s < touchdown) return flying(s - release);
-      return landing(s - touchdown, projection);
+      const clamped: number = Math.min(duration, Math.max(0, t));
+      if (clamped < off) return pushing(clamped, projection);
+      if (clamped < release) return swinging(clamped - off);
+      if (clamped < touchdown) return flying(clamped - release);
+      return landing(clamped - touchdown, projection);
     },
   };
 }
@@ -467,10 +468,9 @@ export namespace poleVaultFinish {
     /*
      * The articulated material displacement in each hand's grip frame.
      */
-    swingGripOffset: (
+    prepareSwingGripOffset: (
       side: AutoMovieHumanSide,
-      seconds: number,
-    ) => IAutoMovieRigidTransform;
+    ) => (t: number) => IAutoMovieRigidTransform;
 
     /*
      * The push-off's posture at a second, before the take-off.

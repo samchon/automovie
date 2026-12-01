@@ -174,7 +174,7 @@ export namespace lungeGrab {
       kind: "squeeze",
       count: 1,
     };
-    const grabbed: IAutoMovieMotionHumanActionPlan = touch.LAW.plan({
+    const grabbed: IAutoMovieMotionHumanActionPlan = touch.plan({
       ...context,
       params: grab,
       entry: lunged,

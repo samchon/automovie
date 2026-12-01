@@ -19,12 +19,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { resolveHumanTrunk } from "../internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../internal/resolveHumanTrunk";
 import { humanGripFingers } from "../internal/humanGripFingers";
 import { walkPoleFrame } from "./walkPoleFrame";
 import { walkPoleFramePlant } from "./walkPoleFrame";
 import { walkPoleFrameNeutral } from "./walkPoleFrame";
-import { placeWalkPoleFrame } from "./walkPoleFrame";
+import { preparePlaceWalkPoleFrame } from "./walkPoleFrame";
 import { walkPoleFrameWrite } from "./walkPoleFrame";
 import type { IWalkPoleFramePole } from "./walkPoleFrame";
 import type { IWalkPoleFramePlant } from "./walkPoleFrame";
@@ -72,9 +72,9 @@ export interface IWalkPoleCarriageHold {
   pole: IWalkPoleFramePole;
 
   /*
-   * Each holding arm's shoulder joint, metres.
+   * Each arm's shoulder joint, metres.
    */
-  shoulders: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>;
+  shoulders: Record<AutoMovieHumanSide, IAutoMovieVector3>;
 
   /*
    * The fulcrum: the lower hand's grip, or the only hand's, metres.
@@ -101,7 +101,7 @@ export interface IWalkPoleCarriageDrop {
   /*
    * The walk's second the cut falls at.
    */
-  to: number;
+  time: number;
 
   /*
    * The elevation by the cut, degrees: the plant's, below the horizontal.
@@ -131,11 +131,10 @@ export function prepareWalkPoleCarriage(
   duration: number,
 ): IWalkPoleCarriageHold[] {
   const out: IWalkPoleCarriageHold[] = [];
-  const seen: string[] = [];
-  for (const side of ["right", "left"] as const) {
-    const prop: string | undefined = context.entry.holds[side];
-    if (prop === undefined || seen.includes(prop)) continue;
-    seen.push(prop);
+  const { left, right }: IAutoMovieMotionHumanActionContext["entry"]["holds"] =
+    context.entry.holds;
+  for (const prop of [right, left === right ? undefined : left]) {
+    if (prop === undefined) continue;
     const plant: IAutoMovieMotionHumanActionContext.ICut["plant"] =
       context.cut?.plant?.prop === prop ? context.cut.plant : undefined;
     const pole: IWalkPoleFramePole | undefined = walkPoleFrame(
@@ -145,11 +144,17 @@ export function prepareWalkPoleCarriage(
     );
     if (pole === undefined) continue;
     const carrying: AutoMovieHumanSide = pole.hands[0]!.side;
+    const ofLeft: boolean = carrying === "left";
+    const wrist: "leftHand" | "rightHand" = ofLeft ? "leftHand" : "rightHand";
     // The carrying hand's height above the floor hanging at rest, where
     // the walk's swing carries it.
     const hanging: number =
-      context.body.rest[AutoMovieEngineBoneIndex[`${carrying}Hand`]]!.y -
-      context.body.rest[AutoMovieEngineBoneIndex[`${carrying}Foot`]]!.y +
+      context.body.rest[AutoMovieEngineBoneIndex[wrist]]!.y -
+      context.body.rest[
+        ofLeft
+          ? AutoMovieEngineBoneIndex.leftFoot
+          : AutoMovieEngineBoneIndex.rightFoot
+      ]!.y +
       context.body.measure.ankleHeight;
     if (pole.length <= hanging) continue;
 
@@ -159,28 +164,30 @@ export function prepareWalkPoleCarriage(
     const heading: IAutoMovieQuaternion = humanFrameTurn(
       context.entry.posture.yaw,
     );
-    const inverse: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(heading);
     const root: IAutoMovieVector3 = context.entry.posture.root;
-    function local(point: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(point, root),
-      );
-    }
-    const bones: IAutoMovieResolvedBones = resolveHumanTrunk(
-      context.body,
-      context.entry.posture,
-      {
-        ...context.entry.posture.joints,
-        [`${carrying}UpperArm`]: [0, 0, 0],
-        [`${carrying}LowerArm`]: [RIGHT, 0, 0],
-        [`${carrying}Hand`]: [0, 0, 0],
-      },
-      ["leftUpperArm", "rightUpperArm", `${carrying}Hand`],
+    const local: (point: IAutoMovieVector3) => IAutoMovieVector3 = prepareLocal(
+      heading,
+      root,
     );
+    const bones: IAutoMovieResolvedBones = prepareResolveHumanTrunk(
+      context.body,
+      ["leftUpperArm", "rightUpperArm", wrist],
+    )(context.entry.posture, {
+      ...context.entry.posture.joints,
+      ...(ofLeft
+        ? {
+            leftUpperArm: [0, 0, 0],
+            leftLowerArm: [RIGHT, 0, 0],
+            leftHand: [0, 0, 0],
+          }
+        : {
+            rightUpperArm: [0, 0, 0],
+            rightLowerArm: [RIGHT, 0, 0],
+            rightHand: [0, 0, 0],
+          }),
+    });
     const hand: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex[`${carrying}Hand`]]!;
+      bones[AutoMovieEngineBoneIndex[wrist]]!;
     const grip: IAutoMovieVector3 = local(
       AutoMovieEngineVector3.add(
         hand.worldPosition,
@@ -190,12 +197,12 @@ export function prepareWalkPoleCarriage(
         ),
       ),
     );
-    const shoulders: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> =
-      {};
-    for (const held of pole.hands)
-      shoulders[held.side] = local(
-        bones[AutoMovieEngineBoneIndex[`${held.side}UpperArm`]]!.worldPosition,
-      );
+    const shoulders: IWalkPoleCarriageHold["shoulders"] = {
+      left: local(bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition),
+      right: local(
+        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+      ),
+    };
 
     // The lower hand ahead of the trunk's middle, as far across as its
     // grip's distance along the line reaches at the carry.
@@ -206,7 +213,7 @@ export function prepareWalkPoleCarriage(
     const fulcrum: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       grip,
       AutoMovieEngineVector3.scale(
-        line(carrying, WALK_POLE_CARRIAGE_CARRY, across),
+        prepareLine(carrying)(WALK_POLE_CARRIAGE_CARRY, across),
         pole.fulcrum,
       ),
     );
@@ -214,13 +221,13 @@ export function prepareWalkPoleCarriage(
     // The plant's elevation: the vault's straight top arm at the grip's
     // neutral angle to the pole, its end on the floor
     // (`walkPoleFrame.plant`).
-    const to: number | undefined =
+    const time: number | undefined =
       plant === undefined ? undefined : cutAt(context.cut!, events, duration);
     const planted: IWalkPoleFramePlant | undefined =
       plant === undefined
         ? undefined
         : walkPoleFramePlant(
-            root.y + shoulders[carrying]!.y,
+            root.y + (ofLeft ? shoulders.left : shoulders.right).y,
             context.body.measure.upperArm + context.body.measure.forearm,
             pole.length,
             walkPoleFrameNeutral(pole),
@@ -231,9 +238,9 @@ export function prepareWalkPoleCarriage(
       shoulders,
       fulcrum,
       across,
-      ...(to === undefined || planted === undefined
+      ...(time === undefined || planted === undefined
         ? {}
-        : { drop: { to, elevation: planted.pole } }),
+        : { drop: { time, elevation: planted.pole } }),
     });
   }
   return out;
@@ -256,7 +263,7 @@ export function walkPoleCarriageGrips(
     (hold: IWalkPoleCarriageHold): IAutoMovieMotionHumanContactWindow[] =>
       hold.pole.hands.map(
         (hand: IWalkPoleFrameHand): IAutoMovieMotionHumanContactWindow => ({
-          part: `${hand.side}Hand`,
+          part: hand.side === "left" ? "leftHand" : "rightHand",
           kind: "grip",
           from: 0,
           to: 1,
@@ -299,80 +306,133 @@ export function walkPoleCarriageKept(
  * to straight ahead, placed by the holds and carried by the root and the
  * heading.
  * Parameter body: The body.
- * Parameter posture: The walk's posture.
  * Parameter holds: The carried props.
- * Parameter seconds: The walk's second.
- * Returns: The posture with those hands' goals.
+ * Returns: The posture with those hands' goals, read at the walk's posture and
+ * its second.
  */
-export function walkPoleCarriageWrite(
+export function prepareWalkPoleCarriageWrite(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   holds: readonly IWalkPoleCarriageHold[],
-  seconds: number,
-): IAutoMovieMotionHumanPosture {
-  if (holds.length === 0) return posture;
-  const heading: IAutoMovieQuaternion = humanFrameTurn(posture.yaw);
-  function world(local: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      posture.root,
-      AutoMovieEngineQuaternion.rotateVector(heading, local),
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  t: number,
+) => IAutoMovieMotionHumanPosture {
+  if (holds.length === 0)
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture => posture;
+  const leftBend: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, "left");
+  const rightBend: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, "right");
+  const carried: readonly ICarried[] = holds.map(prepareCarried);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieMotionHumanPosture =>
+    carried.reduce(
+      (
+        written: IAutoMovieMotionHumanPosture,
+        goals: ICarried,
+      ): IAutoMovieMotionHumanPosture =>
+        walkPoleFrameWrite(
+          written,
+          goals(posture, t),
+          (side: AutoMovieHumanSide): IAutoMovieVector3 =>
+            (side === "left" ? leftBend : rightBend)(posture),
+        ),
+      posture,
     );
-  }
-  let written: IAutoMovieMotionHumanPosture = posture;
-  for (const hold of holds) {
-    const share: number =
-      hold.drop === undefined
-        ? 0
-        : AutoMovieEngineMotionSampling.minimumJerkShare(
-            hold.drop.to > 0
-              ? Math.min(1, Math.max(0, seconds / hold.drop.to))
-              : 1,
-          );
+}
+
+/*
+ * A carried prop's hands' goals at the walk's posture and its second.
+ */
+type ICarried = (
+  posture: IAutoMovieMotionHumanPosture,
+  t: number,
+) => IWalkPoleFrameGoal[];
+
+/*
+ * A carried prop's hands' goals.
+ */
+function prepareCarried({
+  pole,
+  shoulders,
+  fulcrum,
+  across,
+  drop,
+}: IWalkPoleCarriageHold): ICarried {
+  const line: ReturnType<typeof prepareLine> = prepareLine(pole.hands[0]!.side);
+  const place: ReturnType<typeof preparePlaceWalkPoleFrame> =
+    preparePlaceWalkPoleFrame(pole);
+  const reach: number = pole.length - pole.fulcrum;
+  const lowered: number =
+    (drop?.elevation ?? WALK_POLE_CARRIAGE_CARRY) - WALK_POLE_CARRIAGE_CARRY;
+  const ratioAt: (t: number) => number =
+    drop === undefined ? (): number => 0 : prepareDropped(drop.time);
+  return (
+    { root, yaw }: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IWalkPoleFrameGoal[] => {
+    const heading: IAutoMovieQuaternion = humanFrameTurn(yaw);
+    function world(local: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        root,
+        AutoMovieEngineQuaternion.rotateVector(heading, local),
+      );
+    }
+    const ratio: number = ratioAt(t);
     const floor: number = degrees(
       Math.asin(
         Math.max(
           -1,
-          Math.min(
-            1,
-            (WALK_FOOT_CLEARANCE - posture.root.y - hold.fulcrum.y) /
-              (hold.pole.length - hold.pole.fulcrum),
-          ),
+          Math.min(1, (WALK_FOOT_CLEARANCE - root.y - fulcrum.y) / reach),
         ),
       ),
     );
-    const elevation: number = Math.max(
-      floor,
-      WALK_POLE_CARRIAGE_CARRY +
-        ((hold.drop?.elevation ?? WALK_POLE_CARRIAGE_CARRY) -
-          WALK_POLE_CARRIAGE_CARRY) *
-          share,
-    );
-    const carrying: AutoMovieHumanSide = hold.pole.hands[0]!.side;
     const along: IAutoMovieVector3 = line(
-      carrying,
-      elevation,
-      hold.across * (1 - share),
+      Math.max(floor, WALK_POLE_CARRIAGE_CARRY + lowered * ratio),
+      across * (1 - ratio),
     );
-    const goals: IWalkPoleFrameGoal[] = placeWalkPoleFrame(
-      hold.pole,
+    return place(
       world(
         AutoMovieEngineVector3.subtract(
-          hold.fulcrum,
-          AutoMovieEngineVector3.scale(along, hold.pole.fulcrum),
+          fulcrum,
+          AutoMovieEngineVector3.scale(along, pole.fulcrum),
         ),
       ),
       AutoMovieEngineQuaternion.rotateVector(heading, along),
       (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-        world(hold.shoulders[side]!),
+        world(side === "left" ? shoulders.left : shoulders.right),
     );
-    written = walkPoleFrameWrite(
-      written,
-      goals,
-      (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-        AutoMovieMotionHumanBend.hang(body, posture, side),
+  };
+}
+
+/*
+ * How far a prop is lowered to a plant at a second.
+ */
+function prepareDropped(time: number): (t: number) => number {
+  return (t: number): number =>
+    AutoMovieEngineMotionSampling.minimumJerkShare(
+      time > 0 ? Math.min(1, Math.max(0, t / time)) : 1,
     );
-  }
-  return written;
+}
+
+/*
+ * A world point in a heading's frame from a root.
+ */
+function prepareLocal(
+  heading: IAutoMovieQuaternion,
+  root: IAutoMovieVector3,
+): (point: IAutoMovieVector3) => IAutoMovieVector3 {
+  const inverse: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.inverse(heading);
+  return (point: IAutoMovieVector3): IAutoMovieVector3 =>
+    AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(point, root),
+    );
 }
 
 /*
@@ -395,18 +455,18 @@ function cutAt(
  * The unit line at an elevation, leaning `across` degrees from ahead toward
  * the trunk's middle from the carrying side, in the heading's frame.
  */
-function line(
+function prepareLine(
   carrying: AutoMovieHumanSide,
-  elevation: number,
-  across: number,
-): IAutoMovieVector3 {
-  const level: number = Math.cos(radians(elevation));
+): (elevation: number, across: number) => IAutoMovieVector3 {
   // The trunk's middle from the right side is toward +X (the left).
   const inward: number = carrying === "right" ? 1 : -1;
-  return {
-    x: inward * level * Math.sin(radians(across)),
-    y: Math.sin(radians(elevation)),
-    z: level * Math.cos(radians(across)),
+  return (elevation: number, across: number): IAutoMovieVector3 => {
+    const level: number = Math.cos(radians(elevation));
+    return {
+      x: inward * level * Math.sin(radians(across)),
+      y: Math.sin(radians(elevation)),
+      z: level * Math.cos(radians(across)),
+    };
   };
 }
 

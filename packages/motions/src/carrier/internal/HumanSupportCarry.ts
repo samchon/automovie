@@ -46,18 +46,25 @@ export namespace HumanSupportCarry {
    * own free limbs and stance follow the laws that perform them.
    * Parameter frame: The support's world frame at a film second.
    * Parameter start: The film second the posture was planned at.
-   * Returns: A reader of the carry to a film second.
+   * Returns: A reader of the carry to a film second, taking the frame already
+   * read at that second when its caller holds it.
    */
   export function prepareOf(
     frame: (t: number) => IAutoMovieRigidTransform,
     start: number,
-  ): (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry {
+  ): (
+    t: number,
+    read?: IAutoMovieRigidTransform,
+  ) => IAutoMovieMotionHumanSupportCarry.ICarry {
     const origin: IAutoMovieRigidTransform = frame(start);
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       origin.rotation,
     );
-    return (t: number): IAutoMovieMotionHumanSupportCarry.ICarry => {
-      const current: IAutoMovieRigidTransform = frame(t);
+    return (
+      t: number,
+      read?: IAutoMovieRigidTransform,
+    ): IAutoMovieMotionHumanSupportCarry.ICarry => {
+      const current: IAutoMovieRigidTransform = read ?? frame(t);
       const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(current.rotation, inverse),
       );

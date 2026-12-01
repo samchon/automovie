@@ -34,18 +34,21 @@ export function humanRegripStill(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
 ): IHumanRegripStill {
+  const bone: "leftHand" | "rightHand" =
+    side === "left" ? "leftHand" : "rightHand";
   const placed: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    [`${side}Hand`],
-  )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    [bone],
+  )[AutoMovieEngineBoneIndex[bone]]!;
   const hand: IAutoMovieRigidTransform = {
     position: placed.worldPosition,
     rotation: placed.worldRotation,
   };
-  const held: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const { leftArm, rightArm }: IAutoMovieMotionHumanPosture["limbs"] =
+    context.entry.posture.limbs;
   const goal: IAutoMovieHumanLimbGoal = {
-    ...(held.limbs[`${side}Arm`] ?? {
+    ...((side === "left" ? leftArm : rightArm) ?? {
       bend: AutoMovieEngineVector3.add(hand.position, { x: 0, y: -1, z: 0 }),
     }),
     point: hand.position,

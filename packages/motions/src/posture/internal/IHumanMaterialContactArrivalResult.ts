@@ -2,6 +2,6 @@ import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 
 /** The result of `arrival`. */
 export interface IHumanMaterialContactArrivalResult {
-  seconds: number;
+  time: number;
   material: IAutoMovieMotionHumanContactWindow.IMaterial;
 }

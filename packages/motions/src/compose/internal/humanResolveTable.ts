@@ -14,13 +14,13 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_RANGE_LEVELS } from "./HUMAN_RANGE_LEVELS";
 import { HUMAN_RANGE_MOTIONS } from "./HUMAN_RANGE_MOTIONS";
-import { humanRangeDegrees } from "./humanRangeDegrees";
-import { humanRangeLimit } from "./humanRangeLimit";
+import { prepareHumanRangeDegrees } from "./humanRangeDegrees";
+import { prepareHumanRangeLimit } from "./humanRangeLimit";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
-import { humanTargetGridHeight } from "./humanTargetGridHeight";
+import { prepareHumanTargetGridHeight } from "./humanTargetGridHeight";
 import { placeHumanTargetGrid } from "./placeHumanTargetGrid";
 
 /*
@@ -108,19 +108,16 @@ function humanResolveBend(
 export function humanResolveTable(
   bodies: readonly IAutoMovieMotionHumanResolve.IBody[],
 ): string {
-  const lines: string[] = [];
   function row(
     label: string,
     cell: (body: Pick<IAutoMovieMotionHumanBody, "measure">) => string,
-  ): void {
-    lines.push(
-      [
-        label,
-        ...bodies.map((b: IAutoMovieMotionHumanResolve.IBody): string =>
-          cell(b.body),
-        ),
-      ].join("\t"),
-    );
+  ): string {
+    return [
+      label,
+      ...bodies.map((b: IAutoMovieMotionHumanResolve.IBody): string =>
+        cell(b.body),
+      ),
+    ].join("\t");
   }
   function f(value: number): string {
     return value.toFixed(3);
@@ -128,72 +125,75 @@ export function humanResolveTable(
   function point(v: IAutoMovieVector3): string {
     return `${f(v.x)},${f(v.y)},${f(v.z)}`;
   }
-  lines.push(
+  const levels: AutoMovieMotionHumanRangeLevel[] = Object.keys(
+    HUMAN_RANGE_LEVELS,
+  ) as AutoMovieMotionHumanRangeLevel[];
+  return [
     [
       "name",
       ...bodies.map(
         (b: IAutoMovieMotionHumanResolve.IBody): string => b.name,
       ),
     ].join("\t"),
-  );
-  for (const name of Object.keys(
-    HUMAN_TARGET_DEFAULTS,
-  ) as IAutoMovieMotionHumanTarget.Name[])
-    row(`place ${name} (x,y,z m)`, (body): string =>
-      point(placeHumanResolve(body, "left", name).metres),
-    );
-  for (const name of HUMAN_TARGET_GRID_HEIGHTS)
-    row(`height ${name} (share / m)`, (body): string => {
-      const share: number = humanTargetGridHeight(body, name);
-      return `${f(share)} / ${f(share * body.measure.stature)}`;
-    });
-  for (const name of Object.keys(
-    HUMAN_TARGET_GRID_LATERALS,
-  ) as IAutoMovieMotionHumanTargetGrid.Lateral[])
-    row(
-      `lateral ${name} (share / m)`,
-      (body): string =>
-        `${f(HUMAN_TARGET_GRID_LATERALS[name])} / ${f(
-          HUMAN_TARGET_GRID_LATERALS[name] *
-            body.measure.shoulderHalfWidth,
-        )}`,
-    );
-  for (const name of Object.keys(
-    HUMAN_TARGET_GRID_DISTANCES,
-  ) as IAutoMovieMotionHumanTargetGrid.Distance[])
-    row(
-      `distance ${name} (share / m)`,
-      (body): string =>
-        `${f(HUMAN_TARGET_GRID_DISTANCES[name])} / ${f(
-          HUMAN_TARGET_GRID_DISTANCES[name] *
-            (body.measure.upperArm + body.measure.forearm),
-        )}`,
-    );
-  for (const name of Object.keys(
-    AutoMovieMotionHumanBend.ARM,
-  ) as IAutoMovieMotionHumanBend.Arm[])
-    row(`bend ${name} (out,up,forward m)`, (body): string =>
-      point(humanResolveBend(body, { type: "preset", name }).metres),
-    );
-
-  const levels: AutoMovieMotionHumanRangeLevel[] = Object.keys(
-    HUMAN_RANGE_LEVELS,
-  ) as AutoMovieMotionHumanRangeLevel[];
-  lines.push("");
-  lines.push(["level (degrees)", ...levels].join("\t"));
-  for (const bone of BONES)
-    for (const motion of HUMAN_RANGE_MOTIONS) {
-      if (humanRangeLimit(bone, motion) === null) continue;
-      lines.push(
-        [
+    ...(
+      Object.keys(HUMAN_TARGET_DEFAULTS) as IAutoMovieMotionHumanTarget.Name[]
+    ).map((name): string =>
+      row(`place ${name} (x,y,z m)`, (body): string =>
+        point(placeHumanResolve(body, "left", name).metres),
+      ),
+    ),
+    ...HUMAN_TARGET_GRID_HEIGHTS.map((name): string =>
+      row(`height ${name} (share / m)`, (body): string => {
+        const share: number = prepareHumanTargetGridHeight(body)(name);
+        return `${f(share)} / ${f(share * body.measure.stature)}`;
+      }),
+    ),
+    ...Object.entries(HUMAN_TARGET_GRID_LATERALS).map(
+      ([name, lateral]): string =>
+        row(
+          `lateral ${name} (share / m)`,
+          (body): string =>
+            `${f(lateral)} / ${f(lateral * body.measure.shoulderHalfWidth)}`,
+        ),
+    ),
+    ...Object.entries(HUMAN_TARGET_GRID_DISTANCES).map(
+      ([name, distance]): string =>
+        row(
+          `distance ${name} (share / m)`,
+          (body): string =>
+            `${f(distance)} / ${f(
+              distance * (body.measure.upperArm + body.measure.forearm),
+            )}`,
+        ),
+    ),
+    ...(
+      Object.keys(
+        AutoMovieMotionHumanBend.ARM,
+      ) as IAutoMovieMotionHumanBend.Arm[]
+    ).map((name): string =>
+      row(`bend ${name} (out,up,forward m)`, (body): string =>
+        point(humanResolveBend(body, { type: "preset", name }).metres),
+      ),
+    ),
+    "",
+    ["level (degrees)", ...levels].join("\t"),
+    ...BONES.flatMap((bone): string[] => {
+      const limit: ReturnType<typeof prepareHumanRangeLimit> =
+        prepareHumanRangeLimit(bone);
+      return HUMAN_RANGE_MOTIONS.filter(
+        (motion): boolean => limit(motion) !== null,
+      ).map((motion): string => {
+        const degrees: ReturnType<typeof prepareHumanRangeDegrees> =
+          prepareHumanRangeDegrees(bone, motion);
+        return [
           `${bone} ${motion}`,
           ...levels.map((level: AutoMovieMotionHumanRangeLevel): string =>
-            humanRangeDegrees(bone, motion, level).toFixed(2),
+            degrees(level).toFixed(2),
           ),
-        ].join("\t"),
-      );
-    }
-  return lines.join("\n");
+        ].join("\t");
+      });
+    }),
+  ].join("\n");
 }
 
 /*

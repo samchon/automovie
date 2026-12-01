@@ -3,18 +3,19 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { HUMAN_REACH_IDENTITY } from "./HUMAN_REACH_IDENTITY";
 import { HUMAN_REACH_OPPOSED } from "./HUMAN_REACH_OPPOSED";
 import { HUMAN_REACH_ORIGIN } from "./HUMAN_REACH_ORIGIN";
 import { humanReachTrajectoryPartner } from "./humanReachTrajectoryPartner";
 import { humanReachTrajectoryTracked } from "./humanReachTrajectoryTracked";
-import { reactHumanReach } from "./reactHumanReach";
 
 /*
  * The effector frame of a goal at a second on the posture so far there: the
@@ -23,12 +24,12 @@ import { reactHumanReach } from "./reactHumanReach";
  * goal's offset, turned to oppose a contact, and moved back along the approach
  * by the read's distance.
  */
-export function humanReachEffectorFrame(
+export function prepareHumanReachEffectorFrame(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
+  t: number,
 ) => IAutoMovieRigidTransform {
   const goal: IAutoMovieMotionHumanEffectorGoal = props.goal;
   const live: boolean =
@@ -39,10 +40,15 @@ export function humanReachEffectorFrame(
     context,
     goal.target,
   );
+  const reaction: IAutoMovieMotionHumanVariation.IReacted | undefined =
+    partner === undefined || !live || goal.delay !== undefined
+      ? undefined
+      : AutoMovieMotionHumanVariation.reaction(context, { stimulus: partner });
+  if (reaction !== undefined) props.variations.push(...reaction.uses);
   const delay: number =
     partner === undefined || !live
       ? 0
-      : (goal.delay ?? reactHumanReach(context, partner, props.variations));
+      : (goal.delay ?? reaction?.seconds ?? 0);
   const contact: boolean =
     (goal.align ?? (goal.target.type === "site" ? "contact" : "frame")) ===
     "contact";
@@ -69,9 +75,9 @@ export function humanReachEffectorFrame(
   };
   return (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ): IAutoMovieRigidTransform => {
-    const read: number = live ? seconds : props.opening;
+    const read: number = live ? t : props.opening;
     const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
       context,
       {

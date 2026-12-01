@@ -25,7 +25,12 @@ export function crawlTrajectory(
       points.push(props.print(limb, k));
       if (k === 0) continue;
       const start: number = props.lift(limb, k);
-      intervals.push({ from: start, to: start + props.swing });
+      // The swing's line from the print it leaves to the one it lands on.
+      intervals.push({
+        start,
+        end: start + props.swing,
+        line: AutoMovieEngineVector3.prepareLerp(points[k - 1]!, points[k]!),
+      });
     }
     trajectories[limb] = {
       points,
@@ -42,18 +47,16 @@ export function crawlTrajectory(
       // The first swing that has not ended by `t`.
       const lo: number = AutoMovieEngineKeyframeSearch.firstAfter(
         trajectory.intervals.length,
-        (index: number): number => trajectory.intervals[index]!.to,
+        (index: number): number => trajectory.intervals[index]!.end,
         t,
       );
       if (lo === trajectory.intervals.length)
         return { ...trajectory.points[lo]! };
       const interval: IInterval = trajectory.intervals[lo]!;
-      if (t < interval.from) return { ...trajectory.points[lo]! };
+      if (t < interval.start) return { ...trajectory.points[lo]! };
 
-      const p: number = (t - interval.from) / swing;
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        trajectory.points[lo]!,
-        trajectory.points[lo + 1]!,
+      const p: number = (t - interval.start) / swing;
+      const at: IAutoMovieVector3 = interval.line(
         AutoMovieEngineMotionSampling.minimumJerkShare(p),
       );
       return { ...at, y: at.y + 4 * trajectory.height * p * (1 - p) };
@@ -120,11 +123,15 @@ interface IInterval {
   /*
    * Liftoff, included in swing.
    */
-  from: number;
+  start: number;
   /*
    * Touchdown, excluded from swing.
    */
-  to: number;
+  end: number;
+  /*
+   * The line between the swing's two prints, by the ratio of the swing.
+   */
+  line: (ratio: number) => IAutoMovieVector3;
 }
 
 /*

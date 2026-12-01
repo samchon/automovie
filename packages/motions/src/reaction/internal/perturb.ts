@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -206,23 +205,25 @@ export namespace perturb {
             applied,
             AutoMovieEngineVector3.scale(frame.acceleration, -model.mass / w0),
           );
+    // Prepare both sides' fixed socket demand without observing planted
+    // state before the original pose admission and centre measurement. Each
+    // bone is asked once, the colliders' first.
     const requestedBones: AutoMovieHumanoidBone[] = [
       ...humanColliderBones(body),
-    ];
-    const listed: boolean[] = [];
-    for (const bone of requestedBones) listed[AutoMovieEngineBoneIndex[bone]] = true;
-
-    // Prepare both sides' fixed socket demand without observing planted
-    // state before the original pose admission and centre measurement.
-    for (const sockets of SOCKETS) {
-      for (const socket of sockets) {
-        const bone: AutoMovieHumanoidBone = body.surfaces.sockets[socket].bone;
-        if (listed[AutoMovieEngineBoneIndex[bone]] !== true) {
-          listed[AutoMovieEngineBoneIndex[bone]] = true;
-          requestedBones.push(bone);
-        }
-      }
-    }
+      ...SOCKETS.flatMap(
+        (sockets: readonly PlanSocket[]): AutoMovieHumanoidBone[] =>
+          sockets.map(
+            (socket: PlanSocket): AutoMovieHumanoidBone =>
+              body.surfaces.sockets[socket].bone,
+          ),
+      ),
+    ].filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
     const bones: IAutoMovieResolvedBones = poseBones(
       body,
       entry.pose,
@@ -289,12 +290,15 @@ export namespace perturb {
       admitted === null || admitted.recovery === null
         ? null
         : stagger.recovered(staggered, admitted.recovery, admitted.fixed);
+    const landing: IAutoMovieMotionEvent | undefined = caught?.events.find(
+      (e: IAutoMovieMotionEvent): boolean => e.name === "caught",
+    );
     const outcome: IAutoMovieResolveBalanceOutcome.IOutcome =
       balanced.outcome === "absorb"
         ? balanced
-        : caught === null
+        : caught === null || landing === undefined
           ? { ...balanced, outcome: "fall" }
-          : decide(admitted!.recovery!.steps[0]!.land);
+          : decide(landing.share * caught.duration);
     const requested: NonNullable<
       IAutoMovieMotionHumanPerturb.IParams["outcome"]
     > = context.params.outcome ?? "auto";
@@ -439,7 +443,6 @@ export namespace perturb {
     > = StrikingTarget.feet(context.entry);
     const legsAt: ReturnType<typeof StrikingStance.prepareLegs> =
       StrikingStance.prepareLegs(body, feet);
-    const legs: ReturnType<typeof legsAt> = legsAt();
     const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
       base: humanBaseStill(duration, {
         root: entry.root,
@@ -473,7 +476,7 @@ export namespace perturb {
             posture: IAutoMovieMotionHumanPosture,
           ): IAutoMovieMotionHumanPosture => ({
             ...posture,
-            limbs: { ...posture.limbs, ...legs },
+            limbs: { ...posture.limbs, ...legsAt() },
           }),
         },
       ],
@@ -567,7 +570,18 @@ type PlanAsked = "auto" | "absorb" | "step" | "fall";
 /*
  * Each side's heel, ball and toe sockets, left then right.
  */
-const SOCKETS = [
+const SOCKETS: readonly (readonly PlanSocket[])[] = [
   ["heelLeft", "ballLeft", "toeLeft"],
   ["heelRight", "ballRight", "toeRight"],
-] as const;
+];
+
+/*
+ * The alternatives of `PlanSocket`'s site.
+ */
+type PlanSocket =
+  | "heelLeft"
+  | "ballLeft"
+  | "toeLeft"
+  | "heelRight"
+  | "ballRight"
+  | "toeRight";

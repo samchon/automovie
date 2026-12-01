@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
@@ -25,21 +26,23 @@ import { humanFootPivot } from "../../posture/internal/humanFootPivot";
  * Parameter body: The body.
  * Parameter side: The foot.
  * Parameter flat: The foot as it stands flat.
- * Parameter degrees: The heel's raise, degrees.
- * Returns: The raised foot's placement.
+ * Returns: The reader of the raised foot's placement from the heel's raise,
+ * degrees.
  */
-export function humanRiseFoot(
+export function prepareHumanRiseFoot(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   flat: IAutoMovieMotionHumanFoot.IPlacement,
-  degrees: number,
-): IAutoMovieMotionHumanFoot.IPlacement {
-  return humanFootPivot(
-    body,
-    side,
-    { type: "socket", socket: "mtp" },
-    prepareHumanFootPoint(body, side, "mtp")(flat),
-    humanFootHeading(flat.rotation),
-    -degrees,
-  );
+): (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement {
+  const joint: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")(flat);
+  const heading: number = humanFootHeading(flat.rotation);
+  return (degrees: number): IAutoMovieMotionHumanFoot.IPlacement =>
+    humanFootPivot(
+      body,
+      side,
+      { type: "socket", socket: "mtp" },
+      joint,
+      heading,
+      -degrees,
+    );
 }

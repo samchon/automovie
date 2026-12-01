@@ -127,45 +127,48 @@ export function poleVaultSwinging(
         (hand: IWalkPoleFrameHand): IAutoMovieVector3 => hand.grip,
       ),
     ]);
-  function materialAt(seconds: number): IAutoMovieRigidTransform[] {
-    return moving(
-      Object.fromEntries(
-        bend.hinges.map((hinge: string, index: number): [string, number] => [
-          hinge,
-          bow * bend.turn(index, seconds),
-        ]),
-      ),
-    );
+  function materialAt(t: number): IAutoMovieRigidTransform[] {
+    const state: Record<string, number> = {};
+    for (let index: number = 0; index < bend.hinges.length; index++)
+      state[bend.hinges[index]!] = bow * bend.turn(index, t);
+    return moving(state);
   }
-  const handIndex = (side: AutoMovieHumanSide): number =>
-    pole.hands.findIndex(
+  // A hand's offset keeping the wrapped material in it, at a second of the
+  // swing.
+  function prepareSwingGripOffset(
+    side: AutoMovieHumanSide,
+  ): (t: number) => IAutoMovieRigidTransform {
+    const index: number = pole.hands.findIndex(
       (hand: IWalkPoleFrameHand): boolean => hand.side === side,
     );
-  function swingGripOffset(
-    side: AutoMovieHumanSide,
-    seconds: number,
-  ): IAutoMovieRigidTransform {
-    const index: number = handIndex(side);
     const hand: IWalkPoleFrameHand = pole.hands[index]!;
-    const material: IAutoMovieRigidTransform = materialAt(seconds)[index + 1]!;
-    const moved: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.parent(material, {
-        position: hand.grip,
-        rotation: AutoMovieEngineQuaternion.identity(),
-      });
-    return AutoMovieEngineRigidTransform.parent(
-      AutoMovieEngineRigidTransform.parent(hand.held, moved),
-      hand.held,
-    );
+    return (t: number): IAutoMovieRigidTransform => {
+      const material: IAutoMovieRigidTransform = materialAt(t)[index + 1]!;
+      const moved: IAutoMovieRigidTransform =
+        AutoMovieEngineRigidTransform.parent(material, {
+          position: hand.grip,
+          rotation: AutoMovieEngineQuaternion.identity(),
+        });
+      return AutoMovieEngineRigidTransform.parent(
+        AutoMovieEngineRigidTransform.parent(hand.held, moved),
+        hand.held,
+      );
+    };
   }
   const turnFrom: ReturnType<typeof GymnasticsFlight.prepareTurned> =
     GymnasticsFlight.prepareTurned(from, tipAt);
   // The body turned with the chord about the planted tip, its grip on the
   // shown chain's chord, and the hands on the pole where the chain puts the
   // held link: the arms take that link's turn from the chord.
+  const plantHeading: IAutoMovieVector3 = towards(chord0);
+  // Each hand's pole-frame inverse, the hold's turn undone from the pole's.
+  const heldInverse: readonly IAutoMovieQuaternion[] = pole.hands.map(
+    (hand: IWalkPoleFrameHand): IAutoMovieQuaternion =>
+      AutoMovieEngineQuaternion.inverse(hand.held.rotation),
+  );
   function swinging(t: number): IAutoMovieMotionHumanPosture {
-    const at: poleVaultSwing.ISample = swing.at(t);
-    const chord: number = Math.atan2(at.position.forward, at.position.up);
+    const sample: poleVaultSwing.ISample = swing.at(t);
+    const chord: number = Math.atan2(sample.position.forward, sample.position.up);
     const material: IAutoMovieRigidTransform[] = materialAt(t);
     const tip: IAutoMovieVector3 = material[0]!.position;
     const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -175,7 +178,7 @@ export function poleVaultSwinging(
     const heading: IAutoMovieVector3 = towards(chord);
     const orientation: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineMath.rotationBetween(towards(chord0), heading),
+        AutoMovieEngineMath.rotationBetween(plantHeading, heading),
         plantRotation,
       );
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -208,19 +211,19 @@ export function poleVaultSwinging(
       base,
       pole.hands.map(
         (hand: IWalkPoleFrameHand, index: number): IWalkPoleFrameGoal => {
-          const at: IAutoMovieRigidTransform =
+          const placed: IAutoMovieRigidTransform =
             AutoMovieEngineRigidTransform.compose(frame, material[index + 1]!);
           const rotation: IAutoMovieQuaternion =
             AutoMovieEngineQuaternion.multiply(
-              at.rotation,
-              AutoMovieEngineQuaternion.inverse(hand.held.rotation),
+              placed.rotation,
+              heldInverse[index]!,
             );
           return {
             side: hand.side,
-            grip: at.position,
+            grip: placed.position,
             rotation,
             wrist: AutoMovieEngineVector3.subtract(
-              at.position,
+              placed.position,
               AutoMovieEngineQuaternion.rotateVector(rotation, hand.socket),
             ),
           };
@@ -230,7 +233,7 @@ export function poleVaultSwinging(
         AutoMovieMotionHumanBend.hang(body, base, hand),
     );
   }
-  return { swing, bend, bow, swinging, swingGripOffset };
+  return { swing, bend, bow, swinging, prepareSwingGripOffset };
 }
 
 /*
@@ -334,9 +337,8 @@ export namespace poleVaultSwinging {
     /*
      * Model offset needed to keep the same wrapped material in a hand.
      */
-    swingGripOffset: (
+    prepareSwingGripOffset: (
       side: AutoMovieHumanSide,
-      seconds: number,
-    ) => IAutoMovieRigidTransform;
+    ) => (t: number) => IAutoMovieRigidTransform;
   }
 }

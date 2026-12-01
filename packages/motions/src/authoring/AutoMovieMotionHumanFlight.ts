@@ -206,7 +206,7 @@ export namespace AutoMovieMotionHumanFlight {
       const flying: IAutoMovieVector3 = prepareHumanFrame(
         context,
         props.takeoff ?? { type: "root" },
-      ).at(start, beneath).position;
+      )(beneath).at(start).position;
       const height: number = AutoMovieMotionHumanFrame.prepareAt(context, {
         target: props.land,
       })(end).position.y;

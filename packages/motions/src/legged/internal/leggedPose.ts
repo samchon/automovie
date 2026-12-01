@@ -947,14 +947,16 @@ export namespace leggedPose {
     }
     const secondary: IAutoMovieSecondaryChain.IPrepared | null = prepareTail();
 
-    // Each articulated limb's closed form, beside its guide.
+    // Each articulated limb's closed form, prepared only where the limb is
+    // articulated: a chain of fewer than three links never is.
     const closers: (ReturnType<
       typeof leggedArticulation.prepareClose
     > | null)[] = limbs.map(
       (
         limb: ILimb<Link>,
+        k: number,
       ): ReturnType<typeof leggedArticulation.prepareClose> | null =>
-        limb.side === null
+        articulations[k] === null || limb.side === null
           ? null
           : leggedArticulation.prepareClose(limb.chain, limb.side),
     );

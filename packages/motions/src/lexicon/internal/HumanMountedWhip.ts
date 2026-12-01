@@ -92,7 +92,7 @@ export namespace HumanMountedWhip {
         const end: number = start + figure.hold;
         const instants: number[] = cue(whip.cue)
           .map((c: Cue): number => c.seconds - offset)
-          .filter((t: number): boolean => t >= start && t <= end)
+          .filter((time: number): boolean => start <= time && time < end)
           .sort((a: number, b: number): number => a - b);
         for (const time of instants) {
           const last: IStroke | undefined = out[out.length - 1];
@@ -126,12 +126,19 @@ export namespace HumanMountedWhip {
     strokes: readonly IStroke[],
     side: AutoMovieHumanSide,
   ): (t: number) => number {
-    const own: IStroke[] = strokes.filter(
-      (stroke: IStroke): boolean => stroke.side === side,
-    );
+    // Each stroke of the hand holds the hand for `REACH` either side of its contact.
+    const own: { start: number; end: number; time: number }[] = strokes
+      .filter((stroke: IStroke): boolean => stroke.side === side)
+      .map(
+        (stroke: IStroke): { start: number; end: number; time: number } => ({
+          start: stroke.time - REACH,
+          end: stroke.time + REACH,
+          time: stroke.time,
+        }),
+      );
     return (t: number): number => {
       for (const stroke of own)
-        if (Math.abs(t - stroke.time) < REACH)
+        if (stroke.start <= t && t < stroke.end)
           return AutoMovieEngineMotionSampling.minimumJerkShare(1 - Math.abs(t - stroke.time) / REACH);
       return 0;
     };

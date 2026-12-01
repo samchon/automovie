@@ -9,6 +9,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorFoot,
@@ -28,7 +29,7 @@ import { HUMAN_REACH_AHEAD } from "./HUMAN_REACH_AHEAD";
 import { HUMAN_REACH_UP } from "./HUMAN_REACH_UP";
 import { foldHumanReach } from "./foldHumanReach";
 import { freeHumanReach } from "./freeHumanReach";
-import { humanReachEffectorFrame } from "./humanReachEffectorFrame";
+import { prepareHumanReachEffectorFrame } from "./humanReachEffectorFrame";
 
 /*
  * A leg goal's read: the ankle goal that lays the foot's named sole point on
@@ -41,7 +42,7 @@ import { humanReachEffectorFrame } from "./humanReachEffectorFrame";
  * Refuses with `parameter` (axis `goal.effector`) for an effector other
  * than a foot, and (axis `knee`) for a bend other than a pole.
  */
-export function humanReachTrajectoryLeg(
+export function prepareHumanReachTrajectoryLeg(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
 ): HumanReachTrajectoryRead {
@@ -68,25 +69,20 @@ export function humanReachTrajectoryLeg(
       reason: "the bend presets and elbow rules place an elbow, not a knee",
       fix: "name a pole the knee bends toward, or leave the knee to the heading",
     });
-  function knee(
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-  ): IAutoMovieVector3 {
-    return props.bend?.type === "pole"
-      ? AutoMovieMotionHumanFrame.at(context, {
-          target: props.bend.target,
-          seconds,
-          before: (): IAutoMovieMotionHumanPosture => posture,
-        }).position
-      : AutoMovieMotionHumanBend.knee(context.body, posture, props.side);
-  }
+  const pole: IAutoMovieMotionFrameTarget | undefined =
+    props.bend?.type === "pole" ? props.bend.target : undefined;
+  const knee: ReturnType<typeof prepareKnee> = prepareKnee(
+    context,
+    props.side,
+    pole,
+  );
   if (effector.type === "knee" || effector.type === "shin")
     return foldHumanReach(
       context,
       props,
       "leg",
       effector.type === "shin" ? (effector.at ?? SHIN) : 0,
-      humanReachEffectorFrame(context, props),
+      prepareHumanReachEffectorFrame(context, props),
       knee,
     );
   const socket: IAutoMovieHumanoidSurfaces.IFrame = soleSocket(
@@ -101,15 +97,13 @@ export function humanReachTrajectoryLeg(
     normal: socket.normal,
     forward: socket.forward ?? HUMAN_REACH_AHEAD,
   });
-  const frame: (
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-  ) => IAutoMovieRigidTransform = humanReachEffectorFrame(context, props);
+  const frame: ReturnType<typeof prepareHumanReachEffectorFrame> =
+    prepareHumanReachEffectorFrame(context, props);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ): IAutoMovieHumanLimbGoal => {
-    const at: IAutoMovieRigidTransform = frame(posture, seconds);
+    const at: IAutoMovieRigidTransform = frame(posture, t);
     const rotation: IAutoMovieQuaternion = align({
       normal: AutoMovieEngineQuaternion.rotateVector(
         at.rotation,
@@ -126,11 +120,34 @@ export function humanReachTrajectoryLeg(
         AutoMovieEngineQuaternion.rotateVector(rotation, contact),
       ),
       rotation,
-      bend: knee(posture, seconds),
+      bend: knee(posture, t),
       contact,
-      ...freeHumanReach(context, props, seconds, at.position, rotation),
+      ...freeHumanReach(context, props, t, at.position, rotation),
     };
   };
+}
+
+/*
+ * The knee's hint at a second: the pole's origin, or the place ahead of the
+ * knee along the posture's heading.
+ */
+function prepareKnee(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  pole: IAutoMovieMotionFrameTarget | undefined,
+): (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieVector3 {
+  return pole === undefined
+    ? (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+        AutoMovieMotionHumanBend.knee(context.body, posture, side)
+    : (
+        posture: IAutoMovieMotionHumanPosture,
+        t: number,
+      ): IAutoMovieVector3 =>
+        AutoMovieMotionHumanFrame.at(context, {
+          target: pole,
+          seconds: t,
+          before: (): IAutoMovieMotionHumanPosture => posture,
+        }).position;
 }
 
 /*
@@ -162,7 +179,8 @@ function footLocal(
   side: AutoMovieHumanSide,
   socket: IAutoMovieHumanoidSurfaces.IFrame,
 ): IAutoMovieVector3 {
-  const foot: AutoMovieHumanoidBone = `${side}Foot`;
+  const foot: AutoMovieHumanoidBone =
+    side === "left" ? "leftFoot" : "rightFoot";
   if (socket.bone === foot) return socket.point;
   const ankle: IAutoMovieVector3 | undefined =
     context.body.rest[AutoMovieEngineBoneIndex[foot]];

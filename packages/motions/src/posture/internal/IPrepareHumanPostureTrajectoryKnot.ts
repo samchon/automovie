@@ -7,7 +7,7 @@ export interface IPrepareHumanPostureTrajectoryKnot {
   /*
    * Its second on the trajectory's clock.
    */
-  seconds: number;
+  time: number;
 
   /*
    * The posture there, solved in preparation.

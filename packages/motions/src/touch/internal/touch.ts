@@ -108,13 +108,9 @@ export namespace touch {
   export const FLICK: number = 0.151;
 
   /*
-   * The touch law; its `plan` plans a touch.
-   * When the count is not a positive whole number, the hold is negative, the
-   * clearance is not positive, the region is out of reach, `prop` names a prop
-   * the hand does not hold or a point it lacks, or observed tracking is asked
-   * of anything but one bare hand on a prop.
+   * The touch law.
    */
-  export const LAW: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTouch.IParams> =
+  const LAW: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTouch.IParams> =
     AutoMovieMotionHumanAuthoring.law({
       name,
       interrupts,
@@ -123,6 +119,16 @@ export namespace touch {
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
       ): IAutoMovieMotionHumanAuthoring.IAct => act(context, undefined),
     });
+
+  /*
+   * Plan a touch: the law's plan, the field a law carries.
+   * When the count is not a positive whole number, the hold is negative, the
+   * clearance is not positive, the region is out of reach, `prop` names a prop
+   * the hand does not hold or a point it lacks, or observed tracking is asked
+   * of anything but one bare hand on a prop.
+   */
+  export const plan: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTouch.IParams>["plan"] =
+    LAW.plan;
 
   /*
    * The touch law with each repetition lasting a given time, for a row whose

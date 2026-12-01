@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGestureStroke,
   IAutoMoviePose,
@@ -13,9 +12,9 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
- * Measure the farthest entry-to-stroke hand transport while sharing only the
- * fixed action-entry pose's demanded FK. Named and varied stroke probes still
- * evaluate every actual goal; a changed surface adds its real frame demand.
+ * Measure the farthest entry-to-stroke hand transport while sharing the fixed
+ * action-entry pose's FK, posed once. Named and varied stroke probes still
+ * evaluate every actual goal.
  * Parameter body: The unchanged body supplying actual hand-surface metadata.
  * Parameter entry: The fixed canonical pose at the action's exact entry event.
  * Parameter sides: The hands moved by this gesture.
@@ -31,6 +30,12 @@ export function prepareGestureTransport(
     side: AutoMovieHumanSide,
   ) => IAutoMovieMotionHumanGestureStroke.IHand,
 ) => number {
+  // No hand moves: no travel, and the entry is never posed.
+  if (sides.length === 0) return (): number => 0;
+  // The entry posed once. A stroke names the surface of its hand, so the frames
+  // it reads are known only to the reader; every bone is posed here, and each
+  // frame reads the bones it needs.
+  const reference: IAutoMovieResolvedBones = preparePoseBones(body)(entry);
   return (
     stroke: (
       side: AutoMovieHumanSide,
@@ -42,17 +47,6 @@ export function prepareGestureTransport(
         hand: stroke(side),
       }),
     );
-    if (goals.length === 0) return 0;
-    // The bones the goals' frames demand; a bone named twice is posed once by
-    // the demand's ancestor closure.
-    const requested: AutoMovieHumanoidBone[] = goals.flatMap(
-      ({ side, hand }): readonly AutoMovieHumanoidBone[] =>
-        HumanHand.frameBones(body, side, hand.surface),
-    );
-    const reference: IAutoMovieResolvedBones = preparePoseBones(
-      body,
-      requested,
-    )(entry);
     let farthest: number = 0;
     for (const { side, hand } of goals) {
       const from: IAutoMovieVector3 = HumanHand.frame(

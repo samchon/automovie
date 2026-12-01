@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryHold } from "./IHumanReachTrajectoryHold";
-import { humanReachTrajectoryBlend } from "./humanReachTrajectoryBlend";
+import { prepareHumanReachTrajectoryBlend } from "./humanReachTrajectoryBlend";
 
 /*
  * The trajectory of holds as one goal over the action: each hold's read inside
@@ -12,29 +12,55 @@ import { humanReachTrajectoryBlend } from "./humanReachTrajectoryBlend";
  * Parameter holds: The holds, in clock order, none overlapping.
  * Returns: The goal at a second.
  */
-export function humanReachTrajectory(holds: readonly IHumanReachTrajectoryHold[]): HumanReachTrajectoryRead {
+export function prepareHumanReachTrajectory(holds: readonly IHumanReachTrajectoryHold[]): HumanReachTrajectoryRead {
+  const pieces: readonly IPiece[] = holds.flatMap(
+    (hold: IHumanReachTrajectoryHold, i: number): IPiece[] => [
+      ...(i === 0
+        ? []
+        : [{ end: hold.from, read: prepareMove(holds[i - 1]!, hold) }]),
+      { end: hold.to, read: hold.read },
+    ],
+  );
+  const last: HumanReachTrajectoryRead = holds[holds.length - 1]!.read;
   return (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ): IAutoMovieHumanLimbGoal => {
-    if (seconds <= holds[0]!.to) return holds[0]!.read(posture, seconds);
-    for (let i: number = 1; i < holds.length; ++i) {
-      const hold: IHumanReachTrajectoryHold = holds[i]!;
-      if (seconds < hold.from) {
-        const last: IHumanReachTrajectoryHold = holds[i - 1]!;
-        const u: number = (seconds - last.to) / (hold.from - last.to);
-        const share: number =
-          hold.progress === undefined
-            ? AutoMovieEngineMotionSampling.minimumJerkShare(u)
-            : hold.progress(u);
-        return humanReachTrajectoryBlend(
-          last.read(posture, seconds),
-          hold.read(posture, seconds),
-          share,
-        );
-      }
-      if (seconds <= hold.to) return hold.read(posture, seconds);
-    }
-    return holds[holds.length - 1]!.read(posture, seconds);
+    for (const { end, read } of pieces) if (t < end) return read(posture, t);
+    return last(posture, t);
   };
+}
+
+/*
+ * The move between two holds: the blend of their reads by the later one's
+ * progress.
+ */
+function prepareMove(
+  from: IHumanReachTrajectoryHold,
+  to: IHumanReachTrajectoryHold,
+): HumanReachTrajectoryRead {
+  const start: number = from.to;
+  const duration: number = to.from - start;
+  const progress: (u: number) => number =
+    to.progress ?? AutoMovieEngineMotionSampling.minimumJerkShare;
+  const blend: ReturnType<typeof prepareHumanReachTrajectoryBlend> =
+    prepareHumanReachTrajectoryBlend();
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieHumanLimbGoal =>
+    blend(
+      from.read(posture, t),
+      to.read(posture, t),
+      progress((t - start) / duration),
+    );
+}
+
+/*
+ * A piece of the trajectory, a hold or the move into one: its end and its
+ * read.
+ */
+interface IPiece {
+  end: number;
+  read: HumanReachTrajectoryRead;
 }

@@ -43,13 +43,19 @@ export function preparePhysicalCoupledTargetSchedule(
           reason: "membership",
           detail: "An inactive native target cannot request a coupled fit.",
         });
+      // The authored label resolves once to the step's group.
       const groups: IDeclaredGroup[] = steps[step] ?? [];
-      steps[step] = groups;
       const declared: IDeclaredGroup | undefined = groups.find(
         (group: IDeclaredGroup): boolean => group.label === label,
       );
-      if (declared === undefined) groups.push({ label, bodies: [body] });
-      else declared.bodies.push(body);
+      steps[step] =
+        declared === undefined
+          ? [...groups, { label, bodies: [body] }]
+          : groups.map((group: IDeclaredGroup): IDeclaredGroup =>
+              group === declared
+                ? { label, bodies: [...group.bodies, body] }
+                : group,
+            );
     }
   if (steps.length === 0) return undefined;
 
@@ -122,8 +128,6 @@ function admitGroup(
       detail: "A coupled fit requires at least two distinct active bodies.",
     });
 
-  let relationships: number = 0;
-  let coordinates: number = 0;
   const members: Parameters<typeof physicalCoupledTargetDependencies>[0] =
     bodies.map(
       (
@@ -147,15 +151,21 @@ function admitGroup(
           pointBounds: target.pointBounds,
           selfAvoidance: body.selfAvoidance,
         };
-        relationships += plan.bindings.length + (plan.pointBounds?.length ?? 0);
-        const bones: string[] = physicalContactTargetBones(plan);
-        for (const joint of body.profile.joints)
-          if (bones.includes(joint.child))
-            for (const axis of joint.axes)
-              if (axis.maximum > axis.minimum) coordinates++;
-        return { body: body.id, bones, plan };
+        return { body: body.id, bones: physicalContactTargetBones(plan), plan };
       },
     );
+  let relationships: number = 0;
+  let coordinates: number = 0;
+  for (const [index, body] of bodies.entries()) {
+    const target: Target = body.targets[step]!;
+    const { bones } = members[index]!;
+    relationships +=
+      (target.bindings?.length ?? 0) + (target.pointBounds?.length ?? 0);
+    for (const joint of body.profile.joints)
+      if (bones.includes(joint.child))
+        for (const axis of joint.axes)
+          if (axis.maximum > axis.minimum) coordinates++;
+  }
   if (
     relationships > PHYSICAL_COUPLED_RELATIONSHIP_LIMIT ||
     coordinates > PHYSICAL_TARGET_LIMITS.coordinates
