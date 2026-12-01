@@ -31,17 +31,22 @@ A worker keeps working in its scope while a need is open.
 
 Size the roster by the sources that change independently, not by the amount of work.
 
-- Give each source one writer.
-- Give each cause one owner, even when its fix spans files.
-- Assign every uncommitted change to the owner of its paths.
-- Merge workers whose work overlaps or shares a mutable input.
-- Split a worker whose tasks share no source or mutable input.
-- Start a worker for new work that no current scope covers.
-- Stop a worker whose scope has no work left.
-- Keep one dedicated worker for research and one for skill and document edits.
-- Run workers on templates that only compose public interfaces in parallel.
-
-Add a writer only for a primitive family that shares no source or measurement with another. A primitive change moves every consumer's results.
+- Ownership
+  - Give each source one writer.
+  - Give each cause one owner, even when its fix spans files.
+  - Assign every uncommitted change to the owner of its paths.
+- Roster changes
+  - Merge workers whose work overlaps or shares a mutable input.
+  - Split a worker whose tasks share no source or mutable input.
+  - Start a worker for new work that no current scope covers.
+  - Stop a worker whose scope has no work left.
+- Dedicated workers
+  - Keep one for research.
+  - Keep one for skill and document edits.
+- Parallel writers
+  - Run workers on templates that only compose public interfaces in parallel.
+  - Add a writer only for a primitive family sharing no source or measurement.
+    - A primitive change moves every consumer's results.
 
 ### Starting workers
 
