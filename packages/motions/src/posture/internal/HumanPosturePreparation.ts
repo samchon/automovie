@@ -1,15 +1,29 @@
 
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanPostureRotation, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieMotionHumanTurnHumanPosture, IAutoMoviePose, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanPostureRotation,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieMotionHumanTurnHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+} from "@automovie/interface";
 
-import { HumanPostureRaw as Raw } from "./HumanPostureRaw";
+import { HumanPostureRaw } from "./HumanPostureRaw";
+import type { IHumanPostureRoute } from "./IHumanPostureRoute";
+import { assembleHumanPosture } from "./assembleHumanPosture";
+import { fitHumanPosture } from "./fitHumanPosture";
 import { humanPostureHeading } from "./humanPostureHeading";
 import { poseBones } from "./poseBones";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "./prepareHumanPostureProjection";
 import { resolveHumanPosture } from "./resolveHumanPosture";
-import { resolveHumanPostureSource } from "./resolveHumanPostureSource";
 import { turnHumanPosture } from "./turnHumanPosture";
+import { readHumanPoseResolution } from "./readHumanPoseResolution";
 
 /*
  * One canonical free-leg solve or direct-joint projection, prepared once and
@@ -89,57 +103,39 @@ export namespace HumanPosturePreparation {
    * value: the caller does not change it once it is prepared, so the
    * preparation keeps it as given, and its public pose is the solve's own,
    * equally a value.
+   * Parameter body: The performer's body.
+   * Parameter posture: The authoring.
+   * Parameter policy: The limb fits' solver policy: a free curve's target is
+   * solved by the continuous one; ordinary when absent.
+   * Parameter near: Each limb's nearby fit to continue; none when absent.
+   * Parameter resolution: Optional FK reader or getter of the same evaluation.
+   * Returns: The preparation.
    */
   export function prepare(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    policy: IHumanPostureRoute["policy"] = "ordinary",
+    near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IPrepared {
-    return prepareCurrent(
-      body,
-      posture,
-      resolveHumanPostureSource.owned(
+    const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      fitHumanPosture(
         body,
-        posture,
-        {},
-        resolution,
-        undefined,
-        projection,
-      ),
-    );
-  }
-
-  /*
-   * Prepare an owned curve's current target from deterministic seeds.
-   */
-  export function continued(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IPrepared {
-    return prepareCurrent(
-      body,
-      posture,
-      resolveHumanPostureSource.continued(
-        body,
-        posture,
+        assembleHumanPosture(body, posture),
         near,
         resolution,
-        projection,
-      ),
-    );
-  }
-
-  /*
-   * Copy only the per-limb branch/swivel data of a preparation.
-   */
-  export function seeds(
-    prepared: IPrepared,
-  ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] {
-    return structuredClone(prepared.source.solved.seeds);
+        undefined,
+        { assembled: true, policy },
+      );
+    return {
+      pose: solved.pose,
+      source: {
+        body,
+        raw: posture,
+        solved,
+        placeable: HumanPostureRaw.eligible(posture),
+      },
+    };
   }
 
   /*
@@ -149,7 +145,7 @@ export namespace HumanPosturePreparation {
   export function source(
     prepared: IPrepared,
     requested: ReadonlySet<AutoMovieHumanoidBone>,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IObservation | undefined {
     const fixed: ISource = prepared.source;
     if (!fixed.placeable) return undefined;
@@ -174,7 +170,7 @@ export namespace HumanPosturePreparation {
         fixed.solved.pose,
         resolution === undefined
           ? undefined
-          : prepareHumanPoseResolution.read(resolution),
+          : readHumanPoseResolution(resolution),
         requested,
       ),
     };
@@ -206,16 +202,14 @@ export namespace HumanPosturePreparation {
   export function bones(
     prepared: IPrepared,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
+    source?: IAutoMoviePoseResolution.ISource,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     const fixed: ISource = prepared.source;
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(source);
     const pose: IAutoMoviePose = fixed.placeable
-      ? source === undefined
-        ? fixed.solved.pose
-        : structuredClone(fixed.solved.pose)
-      : resolveHumanPosture.seeded(
+      ? fixed.solved.pose
+      : resolveHumanPosture(
           fixed.body,
           fixed.raw,
           undefined,
@@ -233,7 +227,7 @@ export namespace HumanPosturePreparation {
     model: IAutoMovieResolveCenterOfMass.IModel,
     requested: ReadonlySet<AutoMovieHumanoidBone>,
     centre: IAutoMovieVector3,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IPlaced {
     const com: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
       model,
@@ -255,7 +249,7 @@ export namespace HumanPosturePreparation {
     prepared: IPrepared,
     root: IAutoMovieVector3,
   ): IPlaced {
-    return placedAt(prepared.source, Raw.translated(prepared.source.raw, root));
+    return placedAt(prepared.source, HumanPostureRaw.translated(prepared.source.raw, root));
   }
 
   /*
@@ -276,16 +270,24 @@ export namespace HumanPosturePreparation {
       source,
       fit: (): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
         if (!source.placeable)
-          return resolveHumanPosture.seeded(source.body, posture);
+          return resolveHumanPosture(source.body, posture);
         const out: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
           placed.fit();
         if (out.pose.root === null)
-          return resolveHumanPosture.seeded(source.body, posture);
+          return resolveHumanPosture(source.body, posture);
         const turn: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
-          turnHumanPosture(structuredClone(posture));
-        out.pose.root.translation = turn.position;
-        out.pose.root.rotation = turn.rotation;
-        return out;
+          turnHumanPosture(posture);
+        return {
+          ...out,
+          pose: {
+            ...out.pose,
+            root: {
+              ...out.pose.root,
+              translation: turn.position,
+              rotation: turn.rotation,
+            },
+          },
+        };
       },
     };
   }
@@ -358,39 +360,12 @@ export namespace HumanPosturePreparation {
     const source: ISource = prepared.source;
     if (!source.placeable || Object.keys(source.raw.limbs).length !== 0)
       return undefined;
-    const raw: IAutoMovieMotionHumanPosture = Raw.translated(source.raw, root);
+    const raw: IAutoMovieMotionHumanPosture = HumanPostureRaw.translated(source.raw, root);
     raw.yaw = yaw;
     raw.pitch = pitch;
     raw.roll = roll;
     return placedAt(source, raw);
   }
-
-  /*
-   * The preparation of the given authoring, a value, from its source solve.
-   */
-  function prepareCurrent(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded,
-  ): IPrepared {
-    const source: ISource = {
-      body,
-      raw: posture,
-      solved,
-      placeable: Raw.eligible(posture),
-    };
-    let shown: IAutoMoviePose | undefined;
-    return {
-      get pose(): IAutoMoviePose {
-        return shown ?? solved.pose;
-      },
-      set pose(value: IAutoMoviePose) {
-        shown = value;
-      },
-      source,
-    };
-  }
-
 }
 
 /*
@@ -407,15 +382,25 @@ function placedAt(
     source,
     fit: (): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
       if (!source.placeable)
-        return resolveHumanPosture.seeded(source.body, posture);
-      const out: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        structuredClone(source.solved);
-      if (out.pose.root === null)
-        return resolveHumanPosture.seeded(source.body, posture);
-      out.pose.root.translation = { ...posture.root };
-      if (Object.keys(source.raw.limbs).length === 0)
-        out.pose.root.rotation = humanPostureHeading(posture);
-      return out;
+        return resolveHumanPosture(source.body, posture);
+      const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+        source.solved;
+      if (solved.pose.root === null)
+        return resolveHumanPosture(source.body, posture);
+      return {
+        ...solved,
+        pose: {
+          ...solved.pose,
+          root: {
+            ...solved.pose.root,
+            translation: { ...posture.root },
+            rotation:
+              Object.keys(source.raw.limbs).length === 0
+                ? humanPostureHeading(posture)
+                : solved.pose.root.rotation,
+          },
+        },
+      };
     },
   };
 }

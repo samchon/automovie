@@ -25,12 +25,12 @@ import type {
 import { stand } from "../../compose/locomotion/stand";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
+import { StandData } from "../../compose/locomotion/StandData";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
 import { sitCarried } from "../../everyday/internal/sitCarried";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -47,6 +47,7 @@ import type { prepareCoupledMount } from "./prepareCoupledMount";
 import { prepareMountHang } from "./prepareMountHang";
 import { prepareMountMaterialSeat } from "./prepareMountMaterialSeat";
 import { prepareMountTransfer } from "./prepareMountTransfer";
+import { prepareStandLegs } from "../../compose/locomotion/stand";
 
 /*
  * Plan getting onto a seat.
@@ -101,7 +102,7 @@ export function HumanMountOnPlan(
     });
 
   const hold: number = context.params.hold ?? 1;
-  HumanBound.least("hold", hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
 
   // The seat's height above the floor the feet leave (`seated.floor`).
   const under: number = seated.floor(body, context.entry);
@@ -120,7 +121,7 @@ export function HumanMountOnPlan(
           2 * (1 + 0.6 * Math.max(0, seated.ratio(body, seat, under) - 1)),
         )) * motionManner(context, context.params.manner).tempo;
   const duration: number = climb + hold;
-  const legged: ReturnType<typeof stand.prepareLegs> = stand.prepareLegs(
+  const legged: ReturnType<typeof prepareStandLegs> = prepareStandLegs(
     body,
     yaw0,
   );
@@ -426,7 +427,7 @@ export function HumanMountOnPlan(
           push,
           legged(frameAt(t).root, floor)[`${push}Leg`]!,
           hipsAt(t)[push],
-          yaw0 + (push === "left" ? stand.TOE_OUT : -stand.TOE_OUT),
+          yaw0 + (push === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT),
         )
       : {
           goal: pushGround,
@@ -747,7 +748,7 @@ export function HumanMountOnPlan(
   const seed: IAutoMovieSwivelSeed | null | undefined =
     landing === undefined
       ? undefined
-      : resolveHumanPosture.seeded(body, placed(landing, lead)).seeds[far];
+      : resolveHumanPosture(body, placed(landing, lead)).seeds[far];
   function support(t: number): IAutoMovieMotionHumanPosture {
     const posture: IAutoMovieMotionHumanPosture = placed(
       t,

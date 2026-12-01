@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { AutoMovieMotionHumanArmPlannedData } from "../../compose/internal/AutoMovieMotionHumanArmPlannedData";
+import { HUMAN_ARM_PLANNED_STEP } from "../../compose/internal/AutoMovieMotionHumanArmPlannedData";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -187,7 +187,7 @@ export namespace HumanSwungLeg {
         resolveHumanPosture(body, {
           ...posture,
           limbs: { [limb]: posture.limbs[limb] },
-        }),
+        }).pose,
       );
     }
     return {
@@ -256,7 +256,7 @@ export namespace HumanSwungLeg {
               tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
             };
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture.seeded(body, posture, undefined, near);
+        resolveHumanPosture(body, posture, undefined, near);
       seeds = solved.seeds;
       lows.push(
         Math.min(
@@ -427,7 +427,7 @@ export namespace HumanSwungLeg {
    * The frame grid a swing is scanned on, seconds: the display leg chain's
    * (`AutoMovieMotionHumanArmTrajectory.STEP`).
    */
-  const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
+  const STEP: number = HUMAN_ARM_PLANNED_STEP;
 
   /*
    * How near a bound a fitted angle reads as pinned there, degrees: a tenth of

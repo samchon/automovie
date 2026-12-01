@@ -32,6 +32,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -590,8 +591,8 @@ export function planSelectiveSetDown(
     digits: IAutoMovieMotionHumanPosture["joints"],
   ): number {
     const asked: IAutoMovieHumanLimbGoal = goal(wrist, phase);
-    const resolved: ReturnType<typeof resolveHumanPosture.seeded> =
-      resolveHumanPosture.seeded(body, {
+    const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      resolveHumanPosture(body, {
         ...fingered(posture, digits),
         limbs: { ...posture.limbs, [limb]: asked },
       });

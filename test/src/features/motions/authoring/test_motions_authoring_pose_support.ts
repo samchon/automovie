@@ -78,7 +78,7 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
   function bones(
     posture: IAutoMovieMotionHumanPosture,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return poseBones(body, resolveHumanPosture.seeded(body, posture).pose);
+    return poseBones(body, resolveHumanPosture(body, posture).pose);
   }
   // The keys' root heights differ and are not the rest; the support decides.
   const lying = (y: number): IAutoMovieMotionHumanPosture => ({

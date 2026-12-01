@@ -133,7 +133,7 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
     if (/^right(Thumb|Index|Middle|Ring|Little)/.test(bone))
       start[bone] = holding.joints[bone]!;
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, resolveHumanPosture(body, holding));
+    poseBones(body, resolveHumanPosture(body, holding).pose);
   // The hand where a posture shows it: its posed wrist bone.
   function shown(
     posed: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
@@ -239,7 +239,7 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
     AutoMovieMotionHumanHand.closed(body, {
       side: "right",
       grip: "power",
-      hand: shown(poseBones(body, resolveHumanPosture(body, armless))),
+      hand: shown(poseBones(body, resolveHumanPosture(body, armless).pose)),
       colliders: (carton.shapes ?? []).map(
         (
           shape: IAutoMoviePhysicalShape,

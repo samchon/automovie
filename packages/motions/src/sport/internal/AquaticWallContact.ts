@@ -281,7 +281,7 @@ export namespace AquaticWallContact {
     context: AquaticPosture.Context,
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture {
-    const shown: IAutoMoviePose = resolveHumanPosture(context.body, posture);
+    const shown: IAutoMoviePose = resolveHumanPosture(context.body, posture).pose;
     return {
       ...posture,
       joints: Object.fromEntries(

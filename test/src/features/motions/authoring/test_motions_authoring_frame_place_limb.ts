@@ -16,7 +16,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
@@ -24,6 +23,7 @@ import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * The frame owner reads a limb's own places: `carry`, a hand whose upper arm
@@ -59,7 +59,7 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_frame_place_limb(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = stand.posture(
+  const rest: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -69,7 +69,7 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
   const bones = (
     posture: IAutoMovieMotionHumanPosture,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(body, resolveHumanPosture(body, posture));
+    poseBones(body, resolveHumanPosture(body, posture).pose);
   const site = (
     posture: IAutoMovieMotionHumanPosture,
     name: string,

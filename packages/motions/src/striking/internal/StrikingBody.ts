@@ -1,12 +1,30 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, AutoMovieHumanoidSocket, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStrikingBody, IAutoMovieMotionHumanStrikingContact, IAutoMoviePhysicalShape, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  AutoMovieHumanoidSocket,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanStrikingBody,
+  IAutoMovieMotionHumanStrikingContact,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+} from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * The body facts striking laws read: where a posture puts the shoulders, hips
@@ -40,11 +58,11 @@ export namespace StrikingBody {
   export function trunk(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    const read: ReturnType<typeof prepareHumanPoseResolution> | undefined =
+    const read: IAutoMoviePoseResolution.Getter | undefined =
       resolution === undefined
         ? undefined
         : prepareHumanPoseResolution(resolution);
@@ -67,17 +85,17 @@ export namespace StrikingBody {
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    const frames: ReturnType<typeof poseBones.prepare> | undefined =
-      requested === undefined ? undefined : poseBones.prepare(body, requested);
+    const frames: IHumanPoseBones | undefined =
+      requested === undefined ? undefined : preparePoseBones(body, requested);
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
+      const read: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution(resolution);
       const pose: IAutoMoviePose = trunkPose(body, posture, read, projection);
       return frames === undefined
@@ -289,17 +307,9 @@ export namespace StrikingBody {
   function trunkPose(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    read?: ReturnType<typeof prepareHumanPoseResolution>,
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    read?: IAutoMoviePoseResolution.Getter,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMoviePose {
-    return resolveHumanPosture.seeded(
-      body,
-      { ...posture, limbs: {} },
-      undefined,
-      undefined,
-      read,
-      undefined,
-      projection,
-    ).pose;
+    return resolveHumanPosture(body, { ...posture, limbs: {} }, undefined, undefined, read).pose;
   }
 }

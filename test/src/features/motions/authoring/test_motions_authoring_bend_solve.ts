@@ -66,7 +66,7 @@ export async function test_motions_authoring_bend_solve(): Promise<void> {
   };
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, posture),
+    resolveHumanPosture(body, posture).pose,
   );
   const at = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
     bones.get(bone)!.worldPosition;

@@ -1,14 +1,26 @@
 import { AutoMovieEngineKinematics, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+} from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanJacobian } from "../../posture/internal/HumanJacobian";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Tilt a supported trunk only enough to put its centre over its actual foot
@@ -39,31 +51,23 @@ export function prepareHumanTrunkBalance(
       ): AutoMovieHumanoidBone => segment.bone,
     ),
   ]);
-  const readPose: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const readPose: IHumanPoseBones = preparePoseBones(
     body,
     names,
   );
   return (
     posture: IAutoMovieMotionHumanPosture,
     weight: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     sides?: readonly AutoMovieHumanSide[],
     share: number = 0,
   ): IAutoMovieMotionHumanPosture => {
     if (weight <= 0) return posture;
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readPose(
-      resolveHumanPosture.seeded(
-        body,
-        posture,
-        undefined,
-        undefined,
-        read,
-        names,
-        projection,
-      ).pose,
+      resolveHumanPosture(body, posture, undefined, undefined, read, names).pose,
       read(),
     );
     const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
@@ -210,8 +214,8 @@ function* crossings(
 type Balance = (
   posture: IAutoMovieMotionHumanPosture,
   weight: number,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   sides?: readonly AutoMovieHumanSide[],
   share?: number,
 ) => IAutoMovieMotionHumanPosture;

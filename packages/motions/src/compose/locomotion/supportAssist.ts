@@ -18,14 +18,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTarget } from "../internal/AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_DEFAULTS } from "../internal/AutoMovieMotionHumanTarget";
 import { motionMeeting } from "../internal/motionMeeting";
 import { getUpPoses } from "../floor/getUpPoses";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { SupportAssistData } from "./SupportAssistData";
-import { supportContact } from "./supportContact";
-import { supportKey } from "./supportKey";
+import { supportKeyPreferred } from "./supportKey";
+import { supportContactOnFloors } from "./supportContact";
 
 /*
  * The synchronized grip's point at the current support key.
@@ -78,29 +78,20 @@ export function supportAssist(
  * bring the clasp up through sitting as the helped person takes weight on the
  * feet. The ordinary support planner owns the transitions.
  */
-export namespace supportAssist {
-  /*
-   * Seconds per key, one equal part of the measured young adult floor rise.
-   * Returns: A stance's share in seconds.
-   */
-  export function step(): number {
-    return getUpPoses.SECONDS / (SupportAssistData.CONTACTS.length + 1);
-  }
-}
 
 /*
  * Build a meeting from the lying palm and the two subsequent shoulder
  * configurations.
  */
 function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
-  const seconds: number = supportAssist.step();
+  const seconds: number = supportAssistStep();
   return {
     name: `support-assist:${side}`,
     roles: SupportAssistData.ROLES,
     contacts: {
-      take: AutoMovieMotionHumanTarget.DEFAULTS.ahead,
-      seat: AutoMovieMotionHumanTarget.DEFAULTS.ahead,
-      lift: AutoMovieMotionHumanTarget.DEFAULTS.ahead,
+      take: HUMAN_TARGET_DEFAULTS.ahead,
+      seat: HUMAN_TARGET_DEFAULTS.ahead,
+      lift: HUMAN_TARGET_DEFAULTS.ahead,
     },
     timing: (): IAutoMovieMotionMeetingTiming => ({
       ready: seconds,
@@ -119,7 +110,7 @@ function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
       const entry: IAutoMovieMotionHumanPosture = posture(helped);
       const hip: IAutoMovieVector3 = helped.bones.get("hips")!.worldPosition;
       const seat: IAutoMovieVector3 = { x: hip.x, y: 0, z: hip.z };
-      const sitting: IAutoMovieMotionHumanPosture = supportKey.preferred(
+      const sitting: IAutoMovieMotionHumanPosture = supportKeyPreferred(
         helped.body,
         entry,
         {
@@ -187,12 +178,12 @@ function squat(
     "leftFoot",
     "rightFoot",
   ];
-  const floor: readonly IAutoMovieVector3[] = supportContact.onFloors(
+  const floor: readonly IAutoMovieVector3[] = supportContactOnFloors(
     role.body,
     from,
     feet,
   );
-  return supportKey.preferred(
+  return supportKeyPreferred(
     role.body,
     posture(role),
     {
@@ -222,7 +213,7 @@ function shoulder(
   const bone: AutoMovieHumanoidBone = `${side}UpperArm`;
   const position: IAutoMovieVector3 = poseBones(
     role.body,
-    resolveHumanPosture(role.body, at),
+    resolveHumanPosture(role.body, at).pose,
     undefined,
     new Set<AutoMovieHumanoidBone>([bone]),
   ).get(bone)!.worldPosition;
@@ -257,3 +248,11 @@ type OptionalGripReader = GripReader | undefined;
  * Lowered and rising keys of the holding hand.
  */
 type Phase = "take" | "seat" | "lift";
+
+/*
+ * Seconds per key, one equal part of the measured young adult floor rise.
+ * Returns: A stance's share in seconds.
+ */
+export function supportAssistStep(): number {
+  return getUpPoses.SECONDS / (SupportAssistData.CONTACTS.length + 1);
+}

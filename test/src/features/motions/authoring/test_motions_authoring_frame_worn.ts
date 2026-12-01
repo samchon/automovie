@@ -11,8 +11,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
@@ -21,6 +19,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { vclose } from "../../internal/vclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** The glove's frame in the right hand's posed frame, metres. */
 const WEAR: IAutoMovieRigidTransform = {
@@ -56,7 +55,7 @@ const POCKET: IAutoMovieRigidTransform = {
  */
 export async function test_motions_authoring_frame_worn(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = stand.posture(
+  const rest: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -64,7 +63,7 @@ export async function test_motions_authoring_frame_worn(): Promise<void> {
   const bones = (
     posture: IAutoMovieMotionHumanPosture,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(body, resolveHumanPosture(body, posture));
+    poseBones(body, resolveHumanPosture(body, posture).pose);
   const compose = (
     a: IAutoMovieRigidTransform,
     b: IAutoMovieRigidTransform,
@@ -175,7 +174,7 @@ export async function test_motions_authoring_frame_worn(): Promise<void> {
   );
 
   // 3. A partner's shield.
-  const partner: IAutoMovieMotionHumanPosture = stand.posture(
+  const partner: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 1, y: 0, z: 0.5 },
     -90,

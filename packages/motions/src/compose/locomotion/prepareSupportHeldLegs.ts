@@ -7,14 +7,14 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { type prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * A reader of the lowest collider of a support interval's held legs as their
@@ -40,7 +40,7 @@ export function prepareSupportHeldLegs(
       requested.add(`${side}${bone}`);
   }
   if (requested.size === 0) return null;
-  const placed: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const placed: IHumanPoseBones = preparePoseBones(
     body,
     requested,
   );
@@ -55,39 +55,23 @@ export function prepareSupportHeldLegs(
   return {
     lowest: (
       posture: IAutoMovieMotionHumanPosture,
-      read: ReturnType<typeof prepareHumanPoseResolution>,
-      project: ReturnType<typeof prepareHumanPostureProjection>,
+      read: IAutoMoviePoseResolution.Getter,
+      project: IAutoMovieMotionHumanPosture.Projection,
       near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
     ): number =>
       minimum(
         placed(
-          resolveHumanPosture.seeded(
-            body,
-            posture,
-            undefined,
-            near,
-            read,
-            requested,
-            project,
-          ).pose,
+          resolveHumanPosture(body, posture, undefined, near, read, requested).pose,
           read(),
         ),
       )[0]!,
     seeds: (
       posture: IAutoMovieMotionHumanPosture,
-      read: ReturnType<typeof prepareHumanPoseResolution>,
-      project: ReturnType<typeof prepareHumanPostureProjection>,
+      read: IAutoMoviePoseResolution.Getter,
+      project: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanResolveHumanPosture.INear => {
       const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
-        resolveHumanPosture.seeded(
-          body,
-          posture,
-          undefined,
-          undefined,
-          read,
-          requested,
-          project,
-        ).seeds;
+        resolveHumanPosture(body, posture, undefined, undefined, read, requested).seeds;
       const out: Partial<
         Record<prepareSupportHeldLegs.HeldLeg, IAutoMovieSwivelNear>
       > = {};
@@ -148,8 +132,8 @@ export namespace prepareSupportHeldLegs {
      */
     lowest(
       posture: IAutoMovieMotionHumanPosture,
-      read: ReturnType<typeof prepareHumanPoseResolution>,
-      project: ReturnType<typeof prepareHumanPostureProjection>,
+      read: IAutoMoviePoseResolution.Getter,
+      project: IAutoMovieMotionHumanPosture.Projection,
       near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
     ): number;
 
@@ -158,8 +142,8 @@ export namespace prepareSupportHeldLegs {
      */
     seeds(
       posture: IAutoMovieMotionHumanPosture,
-      read: ReturnType<typeof prepareHumanPoseResolution>,
-      project: ReturnType<typeof prepareHumanPostureProjection>,
+      read: IAutoMoviePoseResolution.Getter,
+      project: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanResolveHumanPosture.INear;
 
     /*

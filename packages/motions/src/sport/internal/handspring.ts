@@ -19,17 +19,16 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { jump } from "../../compose/airborne/jump";
-import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsWheel } from "./GymnasticsWheel";
@@ -37,6 +36,7 @@ import { handspringKeys } from "./handspringKeys";
 import { handspringLanding } from "./handspringLanding";
 import { prepareGymnasticsPlacement } from "./prepareGymnasticsPlacement";
 import { salto } from "./salto";
+import { planStand } from "../../compose/locomotion/stand";
 
 /*
  * A front handspring: from standing, the body reaches forward into a lunge,
@@ -162,8 +162,7 @@ export namespace handspring {
     const model: IAutoMovieResolveCenterOfMass.IModel =
       GymnasticsFlight.model(body);
     const left: boolean = context.params.lead !== "right";
-    const standing: IAutoMovieMotionHumanPosture = stand
-      .plan({ ...context, params: { hold: 1 } })
+    const standing: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: 1 } })
       .posture(0);
     const yaw: number = standing.yaw;
     function ease(x: number): number {
@@ -279,10 +278,10 @@ export namespace handspring {
 
     // The release: the centre and its change with the angle, per degree.
     const launch: IOverLaunch = ((): IOverLaunchResult => {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
+      const read: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution();
-      const projection: ReturnType<typeof prepareHumanPostureProjection> =
-        prepareHumanPostureProjection(body);
+      const projection: IAutoMovieMotionHumanPosture.Projection =
+        body.projection;
       const centre: IAutoMovieVector3 = GymnasticsFlight.centre(
         body,
         model,

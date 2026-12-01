@@ -1,4 +1,3 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -9,6 +8,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
@@ -55,7 +55,7 @@ export function prepareHumanArmRoom(
     forearm: 0,
     segments: 0,
   },
-  operation?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+  operation?: IAutoMoviePoseResolution,
   read?: prepareHumanArmRoom.IRead,
   threshold?: number,
 ): (

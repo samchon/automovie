@@ -9,10 +9,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { chooseHumanTouchStance, humanTouchStanceReaches } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
@@ -27,7 +28,7 @@ import type { placeOverHeadPath } from "./placeOverHeadPath";
  * which both hands clear the crown, each shoulder within its arm of the hand's
  * place at the path's apex or brought within it by the hip hinge, as
  * Vahrenkamp, Asfour and Dillmann 2013's Algorithm 1 tries base poses
- * (`AutoMovieMotionHumanTouchStance.choose`). Read from the plan's context,
+ * (`chooseHumanTouchStance`). Read from the plan's context,
  * arms, entry, reach and path.
  *
  * A refusal here is the geometry's, not the step's: the small woman (`f-small`,
@@ -65,12 +66,12 @@ export function placeOverHeadStance(
   function crowned(
     stance: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture {
-    const placed: ReturnType<typeof poseBones> =
+    const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       stance === entry
         ? pose
         : poseBones(
             body,
-            resolveHumanPosture(body, stance),
+            resolveHumanPosture(body, stance).pose,
             undefined,
             shoulders,
           );
@@ -90,12 +91,12 @@ export function placeOverHeadStance(
         AutoMovieEngineVector3.distance(shoulder, target.point) - reach;
       if (miss <= 0) continue;
       if (
-        !AutoMovieMotionHumanTouchStance.reaches(
+        !humanTouchStanceReaches(
           (wrist: HumanTrunkPose.IWrist): number =>
             HumanTrunkPose.least(from, [wrist]),
           {
             side: arm,
-            point: AutoMovieMotionHumanArmTarget.goal(body, arm, target).point,
+            point: humanArmTargetGoal(body, arm, target).point,
             rotation: target.rotation,
           },
         )
@@ -128,7 +129,7 @@ export function placeOverHeadStance(
   }
 
   // The dresser's stance is chosen as Vahrenkamp et al. 2013's Algorithm 1
-  // tries base poses (`AutoMovieMotionHumanTouchStance.choose`)
+  // tries base poses (`chooseHumanTouchStance`)
   // between the law's two candidates in this order: standing where it
   // entered, then one adjustment step toward the hand's place at the
   // path's apex (`pickUpAdjust.stepped`: Tomita et al. 2024's step
@@ -142,7 +143,7 @@ export function placeOverHeadStance(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture => posture,
   };
-  const stance: IStance = AutoMovieMotionHumanTouchStance.choose<
+  const stance: IStance = chooseHumanTouchStance<
     Stance,
     IStance
   >({
@@ -155,13 +156,13 @@ export function placeOverHeadStance(
       const stride: pickUpPosture.IStance | null = pickUpAdjust.stepped(
         context,
         side,
-        AutoMovieMotionHumanArmTarget.goal(body, side, holding(path.apex))
+        humanArmTargetGoal(body, side, holding(path.apex))
           .point,
         standing,
         undefined,
         reach,
         (posture: IAutoMovieMotionHumanPosture): boolean =>
-          AutoMovieMotionHumanTouchStance.reaches(crowned, posture),
+          humanTouchStanceReaches(crowned, posture),
       );
       if (stride === null || stride.step === undefined)
         throw new AutoMovieMotionHumanRefusal({
@@ -220,7 +221,7 @@ export namespace placeOverHeadStance {
     /*
      * The entry pose's bones.
      */
-    pose: ReturnType<typeof poseBones>;
+    pose: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 
     /*
      * The shoulder joints a stance is read at.

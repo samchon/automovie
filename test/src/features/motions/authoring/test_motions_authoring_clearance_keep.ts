@@ -75,7 +75,7 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
     joints: {},
     limbs: {},
   };
-  const head: number = poseBones(body, resolveHumanPosture(body, standing)).get(
+  const head: number = poseBones(body, resolveHumanPosture(body, standing).pose).get(
     "head",
   )!.worldPosition.z;
   const near: number = head + 0.15;

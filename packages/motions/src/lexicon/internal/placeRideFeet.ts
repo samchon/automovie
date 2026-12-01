@@ -35,6 +35,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ankleRidePedalFoot } from "./ankleRidePedalFoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Fit explicitly staged feet to the moving support and verify the displayed
@@ -404,7 +406,7 @@ export namespace placeRideFeet {
           side === "left" ? "ballLeft" : "ballRight"
         ],
     );
-    const bones: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const bones: IHumanPoseBones = preparePoseBones(
       context.body,
       new Set<AutoMovieHumanoidBone>(
         sockets.map(
@@ -419,7 +421,7 @@ export namespace placeRideFeet {
     for (let index: number = 0; index <= sampleCount; ++index) {
       const local: number = from + ((duration - from) * index) / sampleCount;
       const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
-        resolveHumanPosture(context.body, posture(local)),
+        resolveHumanPosture(context.body, posture(local)).pose,
       );
       for (const [index, foot] of feet.entries()) {
         const socket: IAutoMovieHumanoidSurfaces.IFrame = sockets[index]!;

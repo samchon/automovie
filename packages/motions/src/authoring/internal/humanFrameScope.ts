@@ -299,7 +299,7 @@ function placedBody(
 /*
  * A posture's posed bones on its body, memoised per body and posture: the
  * whole body when `requested` is absent, else only the requested bones
- * resolved exactly (`resolveHumanPosture.seeded`; a world limb goal no
+ * resolved exactly (`resolveHumanPosture`; a world limb goal no
  * requested bone depends on may stay unfitted). Postures are never mutated,
  * so one posture object read by many frames at one second (a law's targets,
  * a hit, a place) is resolved once; a whole-body pose already resolved serves
@@ -339,10 +339,10 @@ function posedOf(
   if (known !== undefined) return known;
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     requested === undefined
-      ? poseBones(body, resolveHumanPosture(body, posture))
+      ? poseBones(body, resolveHumanPosture(body, posture).pose)
       : poseBones(
           body,
-          resolveHumanPosture.seeded(
+          resolveHumanPosture(
             body,
             posture,
             undefined,

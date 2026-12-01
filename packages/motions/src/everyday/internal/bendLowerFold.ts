@@ -44,7 +44,7 @@ export function bendLowerFold(
   let deepest: number = 0;
   for (const pair of AutoMovieMotionHumanAuditTangle.pose(
     body,
-    poseBones(body, resolveHumanPosture(body, key)),
+    poseBones(body, resolveHumanPosture(body, key).pose),
   ))
     if (
       (TRUNK.has(pair.a) && HumanBoneGroups.THIGHS.has(pair.b)) ||

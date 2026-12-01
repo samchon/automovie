@@ -21,10 +21,11 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { standQuietKey } from "../locomotion/standQuietKey";
-import { support } from "../locomotion/support";
-import { floorEntry } from "./floorEntry";
 import { getUpPoses } from "./getUpPoses";
 import { lieDownPoses } from "./lieDownPoses";
+import { floorEntryDisplayed } from "./floorEntry";
+import { getUpPosesHalfKneeling } from "./getUpPoses";
+import { planSupport } from "../locomotion/support";
 
 /*
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):
@@ -85,7 +86,7 @@ export function motionHumanGetUp<Instant extends string>(
       reason: "a rise from the floor ends standing",
       fix: "end the route with the stood stance",
     });
-  const entered: IAutoMovieMotionHumanPosture = floorEntry.displayed(context);
+  const entered: IAutoMovieMotionHumanPosture = floorEntryDisplayed(context);
   // On the back the chest faces up.
   const supine: boolean =
     kind === "lying" &&
@@ -151,14 +152,14 @@ export function motionHumanGetUp<Instant extends string>(
           stage === "stood"
             ? stood
             : stage === "halfKneel"
-              ? getUpPoses.halfKneeling(lead)
+              ? getUpPosesHalfKneeling(lead)
               : getUpPoses.POSES[stage],
         turn: rolls ? 180 : 0,
         event: s.at,
       };
     },
   );
-  const planned: IAutoMovieMotionHumanActionPlan = support.plan({
+  const planned: IAutoMovieMotionHumanActionPlan = planSupport({
     ...context,
     params: { stances },
   });
@@ -232,7 +233,7 @@ function symmetricFeet(
   ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
     const read = poseBones(
       body,
-      resolveHumanPosture(body, { ...entry, ...key, limbs: {} }),
+      resolveHumanPosture(body, { ...entry, ...key, limbs: {} }).pose,
       undefined,
       HumanBoneGroups.TOES,
     );

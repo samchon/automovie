@@ -13,10 +13,10 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { fixedSeatHarmonic } from "./fixedSeatHarmonic";
 
@@ -68,13 +68,13 @@ export function fixedSeatTrunk(
       ancestor = body.bones.get(ancestor)?.parent;
     }
   }
-  const read: ReturnType<typeof poseBones.prepareTuples> =
-    poseBones.prepareTuples(body, HumanBoneGroups.SHOULDERS);
+  const read: IAutoMovieSkeletonPoseResolution.ITupleReader =
+    body.poseResolution.prepareTuples(HumanBoneGroups.SHOULDERS);
   const root: IAutoMoviePose = resolveHumanPosture(body, {
     ...posture,
     limbs: {},
     joints: {},
-  });
+  }).pose;
   const source: IAutoMovieMotionHumanPosture = {
     ...posture,
     limbs: {},

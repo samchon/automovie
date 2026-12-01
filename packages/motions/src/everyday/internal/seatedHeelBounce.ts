@@ -273,7 +273,7 @@ export namespace seatedHeelBounce {
       const toeAngle: number = posture.joints[toes]![0];
       if (toeAngle > (toeRange?.max ?? 0)) return false;
       const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, resolveHumanPosture(body, posture));
+        poseBones(body, resolveHumanPosture(body, posture).pose);
       const actual: IAutoMovieResolvedBone = shown.get(part)!;
       const sockets: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
         body,

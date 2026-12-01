@@ -4,13 +4,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
 import { prepareHumanFreeCurve } from "../../posture/internal/prepareHumanFreeCurve";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { jumpAirborne } from "./jumpAirborne";
+import { prepareJumpAirborne } from "./jumpAirborne";
 
 /*
  * Prepare the jump's free-flight reader so a single canonical solve supplies
@@ -35,8 +36,8 @@ export function prepareJumpFlight(
 ): prepareJumpFlight.IReader {
   const requested: Set<AutoMovieHumanoidBone> = new Set();
   for (const segment of model.segments) requested.add(segment.bone);
-  const shapeAt: ReturnType<typeof jumpAirborne.prepare> =
-    jumpAirborne.prepare(shape);
+  const shapeAt: ReturnType<typeof prepareJumpAirborne> =
+    prepareJumpAirborne(shape);
   const root: IAutoMovieVector3 = { ...shape.start.root };
   const curve: ReturnType<typeof prepareHumanFreeCurve> = prepareHumanFreeCurve(
     body,
@@ -47,10 +48,10 @@ export function prepareJumpFlight(
   return (
     share: number,
     centre: IAutoMovieVector3,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): HumanPosturePreparation.IPlaced => {
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
     const prepared: HumanPosturePreparation.IPrepared = curve(
       share,
@@ -82,8 +83,8 @@ export namespace prepareJumpFlight {
     (
       share: number,
       centre: IAutoMovieVector3,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ): HumanPosturePreparation.IPlaced;
   }
 }

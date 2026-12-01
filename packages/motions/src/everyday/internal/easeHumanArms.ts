@@ -9,9 +9,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -92,13 +93,13 @@ export namespace easeHumanArms {
       "leftHand",
       "rightHand",
     ]);
-    const trajectory: ReturnType<typeof poseBones> = poseBones(
+    const trajectory: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, laid),
+      resolveHumanPosture(body, laid).pose,
       undefined,
       hands,
     );
-    const entry: ReturnType<typeof poseBones> = poseBones(
+    const entry: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       shown,
       undefined,
@@ -116,7 +117,7 @@ export namespace easeHumanArms {
         continue;
       sides[side] = true;
       const arm: IAutoMovieMotionHumanArmAngles.IAngles =
-        AutoMovieMotionHumanArmAngles.angles(shown, side);
+        humanArmAnglesAngles(shown, side);
       joints[`${side}UpperArm`] = arm.upper;
       joints[`${side}LowerArm`] = arm.lower;
       joints[`${side}Hand`] = arm.hand;

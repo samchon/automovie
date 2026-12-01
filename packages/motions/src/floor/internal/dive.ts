@@ -17,6 +17,8 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
@@ -33,7 +35,9 @@ import { diveCrouched } from "./diveCrouched";
 import { diveCrouchedOn } from "./diveCrouchedOn";
 import { diveFootRoll } from "./diveFootRoll";
 import { diveLift } from "./diveLift";
-import { floorEntry } from "../../compose/floor/floorEntry";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { floorEntryBothFeet } from "../../compose/floor/floorEntry";
 
 /*
  * A fall onto the floor on purpose from a stance: a goalkeeper's dive to the
@@ -187,7 +191,7 @@ export namespace dive {
     const toLeft: number = (context.params.side ?? "left") === "left" ? 1 : -1;
     const feet: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.IParams>["entry"]["feet"] =
       context.entry.feet;
-    floorEntry.bothFeet(
+    floorEntryBothFeet(
       feet.left.planted,
       feet.right.planted,
       `a ${kind} starts from both feet on the floor`,
@@ -270,14 +274,14 @@ export namespace dive {
       ),
     );
     const shape: ShapeReader = prepareShape({ ...entry.joints, ...shown });
-    const readAnkles: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const readAnkles: IHumanPoseBones = preparePoseBones(
       body,
       HumanBoneGroups.FEET,
     );
     const ankleMid: (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieVector3 = diveAnkleMid({ readAnkles, body });
 
     // Take-off: crouched on the feet, a third of the way into the shape. The
@@ -295,8 +299,8 @@ export namespace dive {
     const crouchedOn: (
       share: number,
       on?: Feet,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieMotionHumanPosture = diveCrouchedOn({
       shape,
       ankleMid,
@@ -346,8 +350,8 @@ export namespace dive {
     const toeOff: number = Math.min(TOE_OFF, crouch);
     const crouched: (
       seconds: number,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieMotionHumanPosture = diveCrouched({
       crouch,
       toeOff,
@@ -372,22 +376,22 @@ export namespace dive {
       1,
       TURN[kind],
     );
-    const landedBones: ReturnType<typeof poseBones> = poseBones(
+    const landedBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, landedShape),
+      resolveHumanPosture(body, landedShape).pose,
     );
     let lowest: number = Infinity;
     for (const bone of landedBones.values())
       lowest = Math.min(lowest, bone.worldPosition.y);
-    const readHips: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const readHips: IHumanPoseBones = preparePoseBones(
       body,
       HumanBoneGroups.HIPS,
     );
     function hips(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
+      const read: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution();
       return readHips(
-        resolveHumanPosture.seeded(
+        resolveHumanPosture(
           body,
           posture,
           undefined,

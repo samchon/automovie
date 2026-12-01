@@ -9,10 +9,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMovieRigidTransform,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
-import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 
 /*
  * The carrier an overlay rides (`HumanPerformancePlace.place`): the action that
@@ -64,7 +64,7 @@ export function HumanPerformancePlaceCarrier(
     posture: (
       seconds: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
     ): IAutoMovieMotionHumanPosture => {
       // Query-scoped prefix sharing belongs to the composer.

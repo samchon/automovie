@@ -145,7 +145,7 @@ export namespace lungeGrab {
     const lunged: IAutoMovieMotionHumanEntryState = {
       ...entry,
       posture: arrived,
-      pose: resolveHumanPosture(context.body, arrived, entry.pose),
+      pose: resolveHumanPosture(context.body, arrived, entry.pose).pose,
       feet: {
         ...entry.feet,
         [side]: {

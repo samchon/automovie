@@ -12,11 +12,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { fitClearArmPose } from "../../compose/internal/fitClearArmPose";
+import type { FitClearArmPoseVerdict } from "../../compose/internal/fitClearArmPose";
 import { motionClock } from "../../compose/internal/motionClock";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -30,6 +29,7 @@ import { addressPrecisionStroke } from "./addressPrecisionStroke";
 import { trajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
 import { holdPrecisionSwing } from "./holdPrecisionSwing";
 import { precisionStrokeTool } from "./precisionStrokeTool";
+import { standPosture } from "../../compose/locomotion/stand";
 
 /*
  * The precision stroke families: each row's fixed geometry, registered as the
@@ -436,8 +436,8 @@ export namespace PrecisionStrokeForms {
     contacted: IAutoMovieVector3,
     direction: IAutoMovieVector3,
     at: IAutoMovieVector3,
-  ): fitClearArmPose.Verdict {
-    const stance: IAutoMovieMotionHumanPosture = stand.posture(
+  ): FitClearArmPoseVerdict {
+    const stance: IAutoMovieMotionHumanPosture = standPosture(
       props.body,
       at,
       props.yaw,
@@ -458,7 +458,7 @@ export namespace PrecisionStrokeForms {
       entry: stance,
       shoulder: poseBones(
         props.body,
-        resolveHumanPosture(props.body, stance),
+        resolveHumanPosture(props.body, stance).pose,
       ).get(`${props.side}UpperArm`)!.worldPosition,
     });
     const hinge: ReturnType<typeof addressPrecisionStroke> =

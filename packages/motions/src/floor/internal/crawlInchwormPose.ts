@@ -6,12 +6,12 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { crawlChain } from "./crawlChain";
 import { crawlFrame } from "./crawlFrame";
@@ -44,8 +44,8 @@ export function crawlInchwormPose(
     body,
     HumanFrame.forward(frame.yaw),
   ),
-  source?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projector?: ReturnType<typeof prepareHumanPostureProjection>,
+  source?: IAutoMoviePoseResolution.ISource,
+  projector?: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieMotionHumanLieDown.IPose {
   return crawlInchwormPose.prepare(body, chain, frame, laid)(
     feet,
@@ -100,8 +100,8 @@ export namespace crawlInchwormPose {
   ): (
     feet: Record<AutoMovieHumanSide, number>,
     wrists: Record<AutoMovieHumanSide, number>,
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projector?: ReturnType<typeof prepareHumanPostureProjection>,
+    source?: IAutoMoviePoseResolution.ISource,
+    projector?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanLieDown.IPose {
     const DEG: number = 180 / Math.PI;
     const sides: readonly ["left", "right"] = ["left", "right"];
@@ -135,8 +135,8 @@ export namespace crawlInchwormPose {
     return (
       feet: Record<AutoMovieHumanSide, number>,
       wrists: Record<AutoMovieHumanSide, number>,
-      source?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projector?: ReturnType<typeof prepareHumanPostureProjection>,
+      source?: IAutoMoviePoseResolution.ISource,
+      projector?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanLieDown.IPose => {
       const shape: crawlChain.IShape = chain.shape(
         (feet.left + feet.right) / 2,
@@ -192,10 +192,10 @@ export namespace crawlInchwormPose {
         };
         posture.joints[`${side}Toes`] = [shape.heel, 0, 0];
       }
-      const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+      const resolution: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution(source);
-      const projection: ReturnType<typeof prepareHumanPostureProjection> =
-        projector ?? prepareHumanPostureProjection(body);
+      const projection: IAutoMovieMotionHumanPosture.Projection =
+        projector ?? body.projection;
       const placed: IAutoMovieMotionHumanPosture = laid(
         posture,
         (side: AutoMovieHumanSide): IAutoMovieVector3 =>
@@ -207,15 +207,7 @@ export namespace crawlInchwormPose {
         resolution,
       );
       const joints: IAutoMovieMotionHumanLieDown.IPose["joints"] = {};
-      for (const j of resolveHumanPosture.seeded(
-        body,
-        placed,
-        undefined,
-        undefined,
-        resolution,
-        undefined,
-        projection,
-      ).pose.joints)
+      for (const j of resolveHumanPosture(body, placed, undefined, undefined, resolution).pose.joints)
         joints[j.bone] = [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
       return { pitch: posture.pitch, roll: 0, joints };
     };

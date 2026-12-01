@@ -11,8 +11,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmAnglesAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmCarry";
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
@@ -35,7 +35,7 @@ const REACH: number = 1e-3;
 const ABDUCTION: number = 15;
 
 /**
- * `AutoMovieMotionHumanArmCarry.carried` writes an arm planned once over its span
+ * `humanArmCarryCarried` writes an arm planned once over its span
  * (`AutoMovieMotionHumanArmPlanned.planned`, the sampled path refined by
  * sequential convex optimisation) and, off the span, the joint-space carry from
  * its rest by its weight; composed into an action, the plan is made when the
@@ -72,12 +72,12 @@ export async function test_motions_compose_arm_carried(): Promise<void> {
     joints: { rightUpperArm: [0, ABDUCTION, 0] },
     limbs: {},
   };
-  const rest: IAutoMoviePose = resolveHumanPosture(body, standing);
+  const rest: IAutoMoviePose = resolveHumanPosture(body, standing).pose;
   const hang: IAutoMovieVector3 = poseBones(body, rest).get(
     "rightHand",
   )!.worldPosition;
   const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanArmAngles.angles(rest, "right");
+    humanArmAnglesAngles(rest, "right");
   const point: IAutoMovieVector3 = {
     x: hang.x,
     y: hang.y + 0.25,
@@ -97,7 +97,7 @@ export async function test_motions_compose_arm_carried(): Promise<void> {
     base: syntheticHumanPlan({ duration: 2, posture: standing }),
     clock,
     primitives: [
-      AutoMovieMotionHumanArmCarry.carried({
+      humanArmCarryCarried({
         body,
         side: "right",
         from: 0,
@@ -113,7 +113,7 @@ export async function test_motions_compose_arm_carried(): Promise<void> {
   function hand(seconds: number): IAutoMovieVector3 {
     return poseBones(
       body,
-      resolveHumanPosture(body, plan.posture(seconds)),
+      resolveHumanPosture(body, plan.posture(seconds)).pose,
     ).get("rightHand")!.worldPosition;
   }
 

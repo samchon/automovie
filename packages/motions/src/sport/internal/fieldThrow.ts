@@ -29,8 +29,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -416,7 +416,7 @@ export namespace fieldThrow {
       },
       ...(["left", "right"] as const).map(
         (s: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive =>
-          AutoMovieMotionHumanLeg.place({
+          placeHumanLeg({
             body,
             side: s,
             from: 0,
@@ -438,7 +438,7 @@ export namespace fieldThrow {
     );
     const grip: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, released),
+      resolveHumanPosture(body, released).pose,
       undefined,
       HumanHand.frameBones(body, side, "grip"),
     );
@@ -491,7 +491,7 @@ export namespace fieldThrow {
       ),
     };
     const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, context.entry.posture, [
+      base: humanBaseStill(duration, context.entry.posture, [
         ...(["left", "right"] as const).map(
           (s: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
             part: `${s}Foot`,

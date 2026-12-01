@@ -1,5 +1,6 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type { IAutoMoviePoseResolution } from "@automovie/interface";
+
+import { readHumanPoseResolution } from "./readHumanPoseResolution";
 
 /*
  * The exact-FK reader of one synchronous person evaluation: the reader its
@@ -12,26 +13,7 @@ import type { IAutoMoviePoseResolution } from "@automovie/interface";
  */
 export function prepareHumanPoseResolution(
   source?: IAutoMoviePoseResolution.ISource,
-): () => ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> {
-  const reader: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> =
-    prepareHumanPoseResolution.read(source);
-  return (): ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> => reader;
-}
-
-/*
- * The reader an evaluation reads and whether it is the engine's own.
- */
-export namespace prepareHumanPoseResolution {
-  /*
-   * The reader of an evaluation: the lent one, the one its getter returns, or a
-   * fresh native reader where none is lent.
-   * Parameter source: The lent reader or its getter.
-   * Returns: The reader.
-   */
-  export function read(
-    source?: IAutoMoviePoseResolution.ISource,
-  ): ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> {
-    if (source === undefined) return AutoMovieEngineKinematics.preparePoseResolution();
-    return typeof source === "function" ? source() : source;
-  }
+): IAutoMoviePoseResolution.Getter {
+  const reader: IAutoMoviePoseResolution = readHumanPoseResolution(source);
+  return (): IAutoMoviePoseResolution => reader;
 }

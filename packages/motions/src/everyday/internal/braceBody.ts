@@ -9,12 +9,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { rangeSteppingFoot } from "../../compose/locomotion/rangeSteppingFoot";
-import type { stand } from "../../compose/locomotion/stand";
-import { walkLeg } from "../../compose/locomotion/walkLeg";
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -23,6 +22,9 @@ import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHum
 import { HumanBalance } from "./HumanBalance";
 import { HumanTrunk } from "./HumanTrunk";
 import type { prepareGroundedBalance } from "./prepareGroundedBalance";
+import { rangeSteppingFootPitch } from "../../compose/locomotion/rangeSteppingFoot";
+import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
+import { prepareStandLegs } from "../../compose/locomotion/stand";
 
 /*
  * A brace's posture without its arms at a second (`brace.plan`): the root, lean
@@ -59,7 +61,7 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   // The posture on the set curve before the grounded balance.
   function rawAt(
     t: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanPosture {
     const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / SET);
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(start, goal, s);
@@ -112,7 +114,7 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
           {
             root: HumanBalance.TOLERANCE,
             angle: AutoMovieEngineRomTolerance,
-            step: AutoMovieMotionHumanArmTrajectory.STEP,
+            step: HUMAN_ARM_TRAJECTORY_STEP,
           },
         );
   // The rear foot unloads over the preparatory shift and accepts weight
@@ -132,28 +134,28 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   const rise: (seconds: number) => number[] = ((): ((
     seconds: number,
   ) => number[]) => {
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     return prepareHumanSampledTrajectory({
       from: 0,
       to: swing[1] + transfer,
       marks: [swing[0], swing[1]],
       sample: (t: number): number[] => [
-        rangeSteppingFoot.pitch(
+        rangeSteppingFootPitch(
           body,
           corrected(rawAt(t), t),
           back,
           read,
-          walkLeg.dorsal(load(t)),
+          walkLegDorsal(load(t)),
         ),
       ],
       tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
-      step: AutoMovieMotionHumanArmTrajectory.STEP,
+      step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   })();
   function bodyAt(
     seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanPosture {
     const t: number = Math.min(duration, Math.max(0, seconds));
     const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / SET);
@@ -169,7 +171,7 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
         posture,
         back,
         prepareHumanPoseResolution(resolution),
-        walkLeg.dorsal(load(t)),
+        walkLegDorsal(load(t)),
         rise(t)[0]!,
       );
     // The hands open on the set's own share: written flat at once from
@@ -248,7 +250,7 @@ export namespace braceBody {
     /*
      * The legs' goals on a root (`stand.prepareLegs`).
      */
-    legsAt: ReturnType<typeof stand.prepareLegs>;
+    legsAt: ReturnType<typeof prepareStandLegs>;
 
     /*
      * The grounded balance's adjustment.
@@ -299,7 +301,7 @@ export namespace braceBody {
    */
   export type BodyAt = (
     seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieMotionHumanPosture;
 }
 /*

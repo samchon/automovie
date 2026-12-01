@@ -36,6 +36,8 @@ import { HumanDigitFit } from "./HumanDigitFit";
 import { HumanHand } from "./HumanHand";
 import { HumanHandShape } from "./HumanHandShape";
 import { poseBones } from "./poseBones";
+import { preparePoseBones } from "./preparePoseBones";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 
 /*
  * The precision pinch: the thumb and index pads opposed along one axis, an
@@ -121,7 +123,7 @@ export namespace HumanPinch {
     );
     const thumbPad: IAutoMovieHumanoidSurfaces.IFrame = pad(body, side, "thumb");
     const indexPad: IAutoMovieHumanoidSurfaces.IFrame = pad(body, side, "index");
-    const frames: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const frames: IHumanPoseBones = preparePoseBones(
       body,
       new Set<AutoMovieHumanoidBone>([
         `${side}Hand`,

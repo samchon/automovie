@@ -17,9 +17,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanVariation,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { motionHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
 import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
@@ -178,7 +179,7 @@ export function gesturePlanned(
           ): gestureHands.IPrior => prior(at, true, resolution, projection),
           weight,
           // The gesture's span is its own, timed by its tempo.
-          AutoMovieMotionHumanArmPlanned.together(
+          humanArmPlannedTogether(
             context.handover,
             true,
             context.tempo,
@@ -211,7 +212,7 @@ export function gesturePlanned(
     posture: (seconds, _channels, resolution, projection) => {
       const t: number = Math.min(duration, Math.max(0, seconds));
       if (t > 0 && t < duration) return interior(t, resolution, projection);
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
+      const read: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution(resolution);
       const { posture, requests, envelope }: gestureHands.IPrior = prior(
         t,

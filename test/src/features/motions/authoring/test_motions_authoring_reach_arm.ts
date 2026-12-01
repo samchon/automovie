@@ -142,12 +142,12 @@ export async function test_motions_authoring_reach_arm(): Promise<void> {
   function palm(seconds: number): IAutoMovieVector3 {
     const placed = poseBones(
       body,
-      resolveHumanPosture(body, plan.posture(seconds)),
+      resolveHumanPosture(body, plan.posture(seconds)).pose,
     );
     return HumanHand.frame(body, placed, "right", "palm", "relaxed").point;
   }
   function wrist(seconds: number): IAutoMovieVector3 {
-    return poseBones(body, resolveHumanPosture(body, plan.posture(seconds)))
+    return poseBones(body, resolveHumanPosture(body, plan.posture(seconds)).pose)
       .get("rightHand")!.worldPosition;
   }
   const hung: IAutoMovieVector3 = bones.get("rightHand")!.worldPosition;

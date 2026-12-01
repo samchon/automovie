@@ -12,8 +12,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmAnglesAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmCarry";
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -54,12 +54,12 @@ export async function test_motions_compose_arm_entry_fingers(): Promise<void> {
   const entry: IAutoMoviePose = resolveHumanPosture(body, {
     ...standing,
     joints: { ...standing.joints, ...HumanHand.shape("right", "fist") },
-  });
+  }).pose;
   const rest: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanArmAngles.angles(entry, "right");
+    humanArmAnglesAngles(entry, "right");
   const own: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanArmAngles.angles(
-      resolveHumanPosture(body, standing),
+    humanArmAnglesAngles(
+      resolveHumanPosture(body, standing).pose,
       "right",
     );
   const hang: IAutoMovieVector3 = poseBones(body, entry).get(
@@ -79,7 +79,7 @@ export async function test_motions_compose_arm_entry_fingers(): Promise<void> {
     base: syntheticHumanPlan({ duration: 2, posture: standing }),
     clock,
     primitives: [
-      AutoMovieMotionHumanArmCarry.carried({
+      humanArmCarryCarried({
         body,
         side: "right",
         from: 0,

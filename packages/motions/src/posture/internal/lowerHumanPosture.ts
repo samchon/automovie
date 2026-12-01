@@ -4,13 +4,14 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { LowerHumanPostureData } from "./LowerHumanPostureData";
 import { hipJoints } from "./hipJoints";
 import { humanPostureHeading } from "./humanPostureHeading";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
+import { readHumanPoseResolution } from "./readHumanPoseResolution";
 
 /*
  * A posture with its root lowered along gravity to the highest height at which
@@ -38,7 +39,7 @@ export function lowerHumanPosture(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   knee: number = lowerHumanPosture.KNEE,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+  resolution?: IAutoMoviePoseResolution.ISource,
   step?: number,
 ): IAutoMovieMotionHumanPosture {
   return lower(body, posture, knee, resolution, undefined, step);
@@ -77,7 +78,7 @@ export namespace lowerHumanPosture {
     step?: number,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieMotionHumanPosture {
     const read: ReturnType<typeof prepareShort> = prepareShort(
       body,
@@ -86,7 +87,7 @@ export namespace lowerHumanPosture {
     );
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+      resolution?: IAutoMoviePoseResolution.ISource,
     ): IAutoMovieMotionHumanPosture =>
       lower(body, posture, knee, resolution, read);
   }
@@ -152,7 +153,7 @@ function lower(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   knee: number,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+  resolution?: IAutoMoviePoseResolution.ISource,
   readShort?: ReturnType<typeof lowerHumanPosture.prepareShort>,
   step?: number,
 ): IAutoMovieMotionHumanPosture {
@@ -172,7 +173,7 @@ function lower(
     posture.joints.hips,
     resolution === undefined
       ? undefined
-      : prepareHumanPoseResolution.read(resolution),
+      : readHumanPoseResolution(resolution),
   );
   let drop: number = 0;
   if (left !== LowerHumanPostureData.NO_PLANT)

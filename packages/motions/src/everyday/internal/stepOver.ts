@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStepOver,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
@@ -24,12 +25,13 @@ import { walkFootStance } from "../../compose/locomotion/walkFootStance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanTrunk } from "./HumanTrunk";
 import { stepOverPath } from "./stepOverPath";
 import { stepOverSwing } from "./stepOverSwing";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Stepping over a low obstacle placed in the scene, a kerb or a hurdle
@@ -277,10 +279,10 @@ export namespace stepOver {
     };
     const observe: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof poseBones.prepare>
+      IHumanPoseBones
     > = {
-      left: poseBones.prepare(body, requested.left),
-      right: poseBones.prepare(body, requested.right),
+      left: preparePoseBones(body, requested.left),
+      right: preparePoseBones(body, requested.right),
     };
     function share(t: number): number {
       return t / duration;
@@ -402,7 +404,7 @@ export namespace stepOver {
         }
         // The trunk carries a walk's forward inclination over the step, the
         // pelvis's share tipping the body about the hips.
-        const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+        const resolution: IAutoMoviePoseResolution.Getter =
           prepareHumanPoseResolution(source);
         const posture: IAutoMovieMotionHumanPosture = lower(
           HumanTrunkPose.pivot(

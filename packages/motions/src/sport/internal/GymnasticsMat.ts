@@ -6,11 +6,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { GymnasticsFlight } from "./GymnasticsFlight";
@@ -63,8 +62,8 @@ export namespace GymnasticsMat {
     },
   ): (
     seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture {
     const body: IAutoMovieMotionHumanBody = props.body;
     const model: IAutoMovieResolveCenterOfMass.IModel = props.model;
@@ -109,8 +108,8 @@ export namespace GymnasticsMat {
     }
     function read(
       t: number,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
       const posed: IAutoMovieMotionHumanPosture = pose(t);
 

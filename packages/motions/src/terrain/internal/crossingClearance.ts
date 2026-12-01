@@ -21,7 +21,6 @@ import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanS
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { CrossingClearanceData } from "./CrossingClearanceData";
 
@@ -78,8 +77,8 @@ export function crossingClearance(
     },
   );
   const body: IAutoMovieMotionHumanBody = context.body;
-  const project: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
+  const project: IAutoMovieMotionHumanPosture.Projection =
+    body.projection;
   const names: ReadonlySet<AutoMovieHumanoidBone> =
     options.bones ?? body.colliders.bones;
   const readBones: IAutoMovieSkeletonPoseResolution.IBoneDemand =
@@ -95,18 +94,10 @@ export function crossingClearance(
   for (const seconds of times) {
     const share: number = seconds / plan.duration;
     const posture: IAutoMovieMotionHumanPosture = plan.posture(seconds);
-    const result: IAutoMoviePose = resolveHumanPosture.seeded(
-      body,
-      posture,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      project,
-    ).pose;
+    const result: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
     const posed: IAutoMoviePose = HumanSegmentPlant.fit(
       body,
-      prepareHumanPostureProjection.project(body, result, project),
+      body.projection(result),
       posture.limbs,
     ).pose;
     for (const segment of placed(readBones.map(posed))) {

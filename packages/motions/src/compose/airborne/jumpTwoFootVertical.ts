@@ -255,7 +255,7 @@ function makeGround(context: Context) {
   }
 
   function observe(candidate: IAutoMovieMotionHumanPosture) {
-    const bones = poseBones(body, resolveHumanPosture(body, candidate));
+    const bones = poseBones(body, resolveHumanPosture(body, candidate).pose);
     return {
       centre: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         body.massModel,
@@ -334,7 +334,7 @@ function raisedArms(context: Context): Angles {
   const pose = resolveHumanPosture(
     context.body,
     guard.posture(peak.share * guard.duration),
-  );
+  ).pose;
   const arms: Angles = {};
   for (const angle of pose.joints)
     if (ARM_BONES.some((bone) => angle.bone === bone))

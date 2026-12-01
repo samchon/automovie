@@ -18,14 +18,14 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import type { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { supportLimbSeed } from "./supportLimbSeed";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Read the held joints and contact datums at the two solved support keys.
@@ -49,8 +49,8 @@ export function prepareSupportHeldFrames(
     contact: IAutoMovieMotionHumanSupport.IContact,
     index: number,
   ) => IAutoMovieVector3 | null,
-  read: ReturnType<typeof prepareHumanPoseResolution>,
-  project: ReturnType<typeof prepareHumanPostureProjection>,
+  read: IAutoMoviePoseResolution.Getter,
+  project: IAutoMovieMotionHumanPosture.Projection,
   socket?: prepareSupportHeldFrames.Socket,
 ): prepareSupportHeldFrames.IHeldFrames[] {
   if (limbs.length === 0) return [];
@@ -87,20 +87,12 @@ export function prepareSupportHeldFrames(
       body.surfaces.sockets[`ball${side}`],
     ];
   }
-  const frames: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const frames: IHumanPoseBones = preparePoseBones(
     body,
     requested,
   );
   function resolved(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
-    return resolveHumanPosture.seeded(
-      body,
-      posture,
-      undefined,
-      undefined,
-      read,
-      requested,
-      project,
-    ).pose;
+    return resolveHumanPosture(body, posture, undefined, undefined, read, requested).pose;
   }
   const poses: readonly [IAutoMoviePose, IAutoMoviePose] = [
     resolved(a),
@@ -218,7 +210,7 @@ export namespace prepareSupportHeldFrames {
    */
   export type Socket = (
     contact: IAutoMovieMotionHumanSupport.IContact,
-  ) => PrepareSupportHeldFramesSocket2;
+  ) => "heel" | "ball" | undefined;
 
   /*
    * A limb retained between two support keys and the bones defining its fit.
@@ -299,10 +291,7 @@ export namespace prepareSupportHeldFrames {
     seed: ((share: number) => IAutoMovieSwivelSeed) | undefined;
   }
 
-  /*
-   * The record of `IPrepareSupportHeldFramesHeldFramesPivot`'s site.
-   */
-  type IPrepareSupportHeldFramesHeldFramesPivot = {
+  interface IPrepareSupportHeldFramesHeldFramesPivot {
     /*
      * The offset in the end bone's frame, metres.
      */
@@ -312,7 +301,7 @@ export namespace prepareSupportHeldFrames {
      * The socket's world place at the key before, then after.
      */
     at: readonly [IAutoMovieVector3, IAutoMovieVector3];
-  };
+  }
 }
 
 /*
@@ -338,8 +327,3 @@ function angles(
     lower: posture.joints[lower] ?? zero,
   };
 }
-
-/*
- * The alternatives of `PrepareSupportHeldFramesSocket2`'s site.
- */
-type PrepareSupportHeldFramesSocket2 = "heel" | "ball" | undefined;

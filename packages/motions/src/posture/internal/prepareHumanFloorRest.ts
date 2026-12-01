@@ -4,13 +4,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanColliders } from "./HumanColliders";
-import { poseBones } from "./poseBones";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
-import type { prepareHumanPostureProjection } from "./prepareHumanPostureProjection";
 import { resolveHumanPosture } from "./resolveHumanPosture";
+import { preparePoseBones } from "./preparePoseBones";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 
 /*
  * Prepare one unchanged body's reader of how a posture rests on a level
@@ -34,14 +35,14 @@ export function prepareHumanFloorRest(
   pivot?: AutoMovieHumanoidBone,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: ReturnType<typeof prepareHumanPostureProjection>,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => prepareHumanFloorRest.IRest {
   const requested: Set<AutoMovieHumanoidBone> = new Set(
     HumanColliders.bones(body),
   );
   if (pivot !== undefined) requested.add(pivot);
-  const frames: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const frames: IHumanPoseBones = preparePoseBones(
     body,
     requested,
   );
@@ -49,25 +50,17 @@ export function prepareHumanFloorRest(
     HumanColliders.prepareMinima(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): prepareHumanFloorRest.IRest => {
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
     const lifted: IAutoMovieMotionHumanPosture = {
       ...posture,
       root: { ...posture.root, y: 0 },
     };
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
-      resolveHumanPosture.seeded(
-        body,
-        lifted,
-        undefined,
-        undefined,
-        read,
-        undefined,
-        projection,
-      ).pose,
+      resolveHumanPosture(body, lifted, undefined, undefined, read).pose,
       read(),
     );
     const floor: number = -minimum(bones)[0]!;
@@ -98,15 +91,15 @@ export namespace prepareHumanFloorRest {
     body: IAutoMovieMotionHumanBody,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => number {
     const rest: ReturnType<typeof prepareHumanFloorRest> =
       prepareHumanFloorRest(body);
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): number => rest({ ...posture, limbs: {} }, resolution, projection).floor;
   }
 

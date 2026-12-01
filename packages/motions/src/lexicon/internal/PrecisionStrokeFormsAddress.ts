@@ -9,11 +9,11 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import type { fitClearArmPose } from "../../compose/internal/fitClearArmPose";
+import type { FitClearArmPoseVerdict } from "../../compose/internal/fitClearArmPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -22,6 +22,7 @@ import { PRECISION_STROKE_FORMS } from "./PRECISION_STROKE_FORMS";
 import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
 import { addressPrecisionStroke } from "./addressPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
+import { standPosture } from "../../compose/locomotion/stand";
 
 /*
  * Where a striker stands to play a row at a ball: the floor point under the
@@ -73,7 +74,7 @@ export function PrecisionStrokeFormsAddress(
   // lies from the body, so the stance is placed, the pose read, and the
   // stance placed again until the shoulder stands on its place.
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const stance: IAutoMovieMotionHumanPosture = stand.posture(
+  const stance: IAutoMovieMotionHumanPosture = standPosture(
     props.body,
     origin,
     props.yaw,
@@ -89,7 +90,7 @@ export function PrecisionStrokeFormsAddress(
     props.side,
     form,
     props.held,
-    resolveHumanPosture(props.body, stance),
+    resolveHumanPosture(props.body, stance).pose,
   );
   const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = StrikingHeld.hand(
     stroke.tool,
@@ -127,9 +128,9 @@ export function PrecisionStrokeFormsAddress(
             0,
             Infinity,
           )(stance, 1);
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       props.body,
-      resolveHumanPosture(props.body, posture),
+      resolveHumanPosture(props.body, posture).pose,
     );
     const left: IAutoMovieVector3 = bones.get("leftUpperArm")!.worldPosition;
     const right: IAutoMovieVector3 = bones.get("rightUpperArm")!.worldPosition;
@@ -187,7 +188,7 @@ export function PrecisionStrokeFormsAddress(
   // arm planner (`fitClearArmPose`); the nearest clear stance is the
   // address, the scan stepping further back first and then nearer, and the
   // bisection closing on the boundary from the refused side.
-  function judge(s: number): fitClearArmPose.Verdict {
+  function judge(s: number): FitClearArmPoseVerdict {
     return PrecisionStrokeForms.contact(
       props,
       form,
@@ -197,7 +198,7 @@ export function PrecisionStrokeFormsAddress(
       AutoMovieEngineVector3.add(at, AutoMovieEngineVector3.scale(back, s)),
     );
   }
-  const first: fitClearArmPose.Verdict = judge(0);
+  const first: FitClearArmPoseVerdict = judge(0);
   if (first.success) return at;
   const step: number =
     PrecisionStrokeForms.SCAN_STEP * PrecisionStrokeForms.reach(props.body);

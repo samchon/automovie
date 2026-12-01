@@ -12,9 +12,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -244,17 +246,17 @@ export namespace AquaticPaddle {
     const start: IAutoMoviePose =
       lead > 0
         ? context.entry.pose
-        : resolveHumanPosture(body, plan.posture(0));
+        : resolveHumanPosture(body, plan.posture(0)).pose;
     return trajectoryArmGoal({
       context,
       plan,
       side: "left",
-      rest: AutoMovieMotionHumanArmAngles.angles(start, "left"),
+      rest: humanArmAnglesAngles(start, "left"),
       grasp: ["hand"],
       with: [
         {
           side: "right",
-          rest: AutoMovieMotionHumanArmAngles.angles(start, "right"),
+          rest: humanArmAnglesAngles(start, "right"),
           grasp: ["hand"],
         },
       ],
@@ -280,13 +282,13 @@ export namespace AquaticPaddle {
       entry.posture,
       ExerciseKey.standing(body),
     );
-    const at: ReturnType<typeof poseBones> = poseBones(
+    const at: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       entry.pose,
       undefined,
       new Set(["hips"]),
     );
-    const nominal: ReturnType<typeof poseBones> = AquaticPosture.markers(body, [
+    const nominal: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = AquaticPosture.markers(body, [
       "hips",
       "leftUpperLeg",
       "rightUpperLeg",

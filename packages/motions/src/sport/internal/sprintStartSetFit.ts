@@ -11,6 +11,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -18,8 +19,6 @@ import { HumanBodyFit } from "../../posture/internal/HumanBodyFit";
 import { HumanFitVariables } from "../../posture/internal/HumanFitVariables";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
@@ -272,20 +271,12 @@ export namespace sprintStartSetFit {
   export function read(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution: ReturnType<typeof prepareHumanPoseResolution>,
-    projector: ReturnType<typeof prepareHumanPostureProjection> | undefined,
+    resolution: IAutoMoviePoseResolution.Getter,
+    projector: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): ISet {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture.seeded(
-        body,
-        posture,
-        undefined,
-        undefined,
-        resolution,
-        undefined,
-        projector,
-      ).pose,
+      resolveHumanPosture(body, posture, undefined, undefined, resolution).pose,
       resolution(),
       new Set<AutoMovieHumanoidBone>([
         "hips",

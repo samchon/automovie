@@ -13,9 +13,10 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { PrepareSeatedMaterialData } from "./PrepareSeatedMaterialData";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Bind an ordinary seat's actual receiving face and proximal body geometry.
@@ -37,7 +38,7 @@ export function prepareSeatedMaterial(
           seat.backrest ?? "back",
           context.start,
         );
-  const placed: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const placed: IHumanPoseBones = preparePoseBones(
     context.body,
     PrepareSeatedMaterialData.SEATED,
   );
@@ -70,7 +71,7 @@ export function prepareSeatedMaterial(
       seconds: number = context.start,
     ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined => {
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = placed(
-        resolveHumanPosture(context.body, posture),
+        resolveHumanPosture(context.body, posture).pose,
       );
       const face: HumanMaterialContact.IFace =
         seconds === context.start ? first : site.at(seconds);

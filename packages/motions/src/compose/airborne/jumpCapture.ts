@@ -1,8 +1,17 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanJump, IAutoMovieMotionHumanStandUpright, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanJump,
+  IAutoMovieMotionHumanStandUpright,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+} from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpEndpoints } from "./jumpEndpoints";
 import { jumpFlight } from "./jumpFlight";
@@ -10,6 +19,9 @@ import { jumpLanding } from "./jumpLanding";
 import type { jumpPush } from "./jumpPush";
 import type { jumpPushEnd } from "./jumpPushEnd";
 import type { jumpState } from "./jumpState";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { jumpFlightSolve } from "./jumpFlight";
 
 /*
  * A jump's ballistics and the landing's capture (`jump.plan`): the centre of
@@ -45,12 +57,12 @@ export function jumpCapture(scope: jumpCapture.IScope): jumpCapture.ICapture {
   // Ballistics and free goals inherit these same achieved endpoint poses.
   const massBones: Set<AutoMovieHumanoidBone> = new Set();
   for (const segment of model.segments) massBones.add(segment.bone);
-  const readMassBones: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const readMassBones: IHumanPoseBones = preparePoseBones(
     body,
     massBones,
   );
   const { takeoff: comT, landing: comL }: IPlan = ((): IPlanResult => {
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     return {
       takeoff: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
@@ -63,7 +75,7 @@ export function jumpCapture(scope: jumpCapture.IScope): jumpCapture.ICapture {
       ),
     };
   })();
-  const flight: jumpFlight.IFlight = jumpFlight.solve(
+  const flight: jumpFlight.IFlight = jumpFlightSolve(
     comT,
     comL,
     context.params.apex,
@@ -109,7 +121,7 @@ export function jumpCapture(scope: jumpCapture.IScope): jumpCapture.ICapture {
     model,
     readMassBones(caughtEnds.end.pose, prepareHumanPoseResolution()()),
   );
-  const { vy, T, launch, land }: jumpFlight.IFlight = jumpFlight.solve(
+  const { vy, T, launch, land }: jumpFlight.IFlight = jumpFlightSolve(
     comT,
     caughtCentre,
     context.params.apex,
@@ -249,15 +261,9 @@ export namespace jumpCapture {
     land: jumpFlight.IFlight["land"];
   }
 }
-/*
- * The record of `IPlanResult`'s site.
- */
-type IPlanResult = {
+interface IPlanResult {
   takeoff: IAutoMovieVector3;
   landing: IAutoMovieVector3;
-};
+}
 
-/*
- * The record of `IPlan`'s site.
- */
-type IPlan = { takeoff: IAutoMovieVector3; landing: IAutoMovieVector3 };
+interface IPlan { takeoff: IAutoMovieVector3; landing: IAutoMovieVector3 }

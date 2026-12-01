@@ -23,12 +23,13 @@ import type {
 import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanPostureRaw } from "../../posture/internal/HumanPostureRaw";
-import type { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { poleVaultBend } from "./poleVaultBend";
 import { poleVaultSwing } from "./poleVaultSwing";
 import { preparePoleVaultLinks } from "./preparePoleVaultLinks";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrame";
 
 /*
  * A vault's swing on its bending pole (`poleVault.plan`): Linthorne's flexible
@@ -98,7 +99,7 @@ export function poleVaultSwinging(
   // chord: its hinges turn the way that bows its `+Z` there, or the other
   // way when the hands hold it turned.
   const plantBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    readGrip(resolveHumanPosture(body, from));
+    readGrip(resolveHumanPosture(body, from).pose);
   const plantRotation: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.multiply(
       plantBones.get(side === "left" ? "leftHand" : "rightHand")!.worldRotation,
@@ -202,7 +203,7 @@ export function poleVaultSwinging(
       turned,
       AutoMovieEngineVector3.add(turned.root, shift),
     );
-    return walkPoleFrame.write(
+    return walkPoleFrameWrite(
       base,
       pole.hands.map(
         (hand: walkPoleFrame.IHand, index: number): walkPoleFrame.IGoal => {
@@ -304,7 +305,7 @@ export namespace poleVaultSwinging {
     /*
      * The reader of the top hand's grip bones.
      */
-    readGrip: ReturnType<typeof poseBones.prepare>;
+    readGrip: IHumanPoseBones;
   }
 
   /*

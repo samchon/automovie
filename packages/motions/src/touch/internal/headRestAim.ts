@@ -10,9 +10,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
+import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { kiss } from "./kiss";
@@ -101,7 +102,7 @@ export namespace headRestAim {
     seated: boolean,
     own: AutoMovieHumanoidRegion,
   ): IAim {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     const leaned: ReturnType<typeof kissPose> = kissPose(
       body,
@@ -115,7 +116,7 @@ export namespace headRestAim {
     function posed(s: ISolved): IAutoMovieMotionHumanPosture {
       const posture: IAutoMovieMotionHumanPosture = leaned(s);
       const bend: IAutoMovieMotionHumanJoints.Angles =
-        AutoMovieMotionHumanHead.share(1, s.tilt);
+        humanHeadShare(1, s.tilt);
       function add(bone: PosedAddBone): readonly [number, number, number] {
         const held: readonly [number, number, number] = posture.joints[
           bone

@@ -16,9 +16,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetFromWrist } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -27,7 +28,6 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -173,9 +173,9 @@ export function WorkoutLoad(
     ],
     holds: StrikingHeld.holds(context, tool),
     admit: (posture: IAutoMovieMotionHumanPosture): void => {
-      const fitted: ReturnType<typeof poseBones> = poseBones(
+      const fitted: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         body,
-        resolveHumanPosture(body, posture),
+        resolveHumanPosture(body, posture).pose,
       );
       const actual = fitted.get(`${side}Hand`)!;
       const support: IAutoMovieVector3 = HumanHand.frame(
@@ -208,10 +208,10 @@ export function WorkoutLoad(
     hands: [side, other],
     apply: (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
+      const read: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution(resolution);
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = trunk(
         posture,
@@ -410,7 +410,7 @@ export function WorkoutLoad(
         limbs: {
           ...posture.limbs,
           [`${side}Arm`]: { ...first, bend: bend(side, first) },
-          [`${other}Arm`]: AutoMovieMotionHumanArmTarget.fromWrist(
+          [`${other}Arm`]: humanArmTargetFromWrist(
             wrist,
             bend(other, wrist),
             HumanHand.offset(body, other, second.surface, second.shape).point,

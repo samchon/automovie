@@ -22,12 +22,12 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
 } from "@automovie/interface";
-
-import { stand } from "../../../../packages/motions/src/compose/locomotion/stand";
 import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { HumanSkill } from "../../../../packages/motions/src/skill/internal/HumanSkill";
+import { standPosture } from "../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * A typed synthetic action context for a unit test of one law's plan: a trained
@@ -61,10 +61,10 @@ export function motionActionContext<P extends object>(
     options.seed ?? "unit",
   );
   const posture: IAutoMovieMotionHumanPosture =
-    options.posture ?? stand.posture(body, at, yaw);
+    options.posture ?? standPosture(body, at, yaw);
   const pose: IAutoMoviePose =
-    options.pose ?? resolveHumanPosture(body, posture);
-  const bones: ReturnType<typeof poseBones> = poseBones(body, pose);
+    options.pose ?? resolveHumanPosture(body, posture).pose;
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(body, pose);
   const rest: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   function foot(
     side: AutoMovieHumanSide,
@@ -151,7 +151,7 @@ export function motionActionContext<P extends object>(
     return {
       body: other.body,
       bones: (seconds: number) =>
-        poseBones(other.body, resolveHumanPosture(other.body, at(seconds))),
+        poseBones(other.body, resolveHumanPosture(other.body, at(seconds)).pose),
       root: (seconds: number) => ({
         position: at(seconds).root,
         yaw: at(seconds).yaw,
@@ -263,9 +263,9 @@ export namespace motionActionContext {
     posture: IAutoMovieMotionHumanPosture,
   ): {
     pose: IAutoMoviePose;
-    bones: ReturnType<typeof poseBones>;
+    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
   } {
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture);
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
     return { pose, bones: poseBones(body, pose) };
   }
 

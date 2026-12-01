@@ -10,12 +10,13 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
+import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*
  * The body shapes held in flight: tuck, pike, layout, straddle and the twisting
@@ -201,15 +202,7 @@ export namespace HumanAirborneShape {
         const base: IAutoMoviePose | undefined =
           held.length === 0
             ? undefined
-            : resolveHumanPosture.seeded(
-                context.body,
-                posture,
-                undefined,
-                undefined,
-                reader,
-                requested,
-                projection,
-              ).pose;
+            : resolveHumanPosture(context.body, posture, undefined, undefined, reader, requested).pose;
         for (const limb of claimed) {
           for (const bone of CHAIN[limb]) {
             const to: readonly [number, number, number] | undefined =
@@ -246,7 +239,7 @@ export namespace HumanAirborneShape {
       const still: IAutoMovieMotionHumanPosture =
         shaped.rotation === undefined ? shaped : { ...shaped };
       if (still !== shaped) delete still.rotation;
-      const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+      const resolution: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution(reader);
       // No limb or digit changes the direct pose here. Its root and joints
       // are also those of the final authored goals added to limbs below.
@@ -255,24 +248,11 @@ export namespace HumanAirborneShape {
         still === shaped &&
         still.digits === undefined &&
         Object.keys(limbs).length === 0
-          ? resolveHumanPostureSource.assemble(
-              context.body,
-              still,
-              undefined,
-              projection,
-            )
+          ? assembleHumanPosture(context.body, still)
           : undefined;
       const pose: IAutoMoviePose =
         direct?.pose ??
-        resolveHumanPosture.seeded(
-          context.body,
-          still,
-          undefined,
-          undefined,
-          resolution,
-          observed,
-          projection,
-        ).pose;
+        resolveHumanPosture(context.body, still, undefined, undefined, resolution, observed).pose;
       const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         poseBones(context.body, pose, resolution(), observed);
       function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {

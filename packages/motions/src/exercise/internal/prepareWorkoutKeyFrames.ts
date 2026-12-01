@@ -4,13 +4,16 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ExerciseKey } from "./ExerciseKey";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Own actual key-to-frame observations within one synchronous workout geometry
@@ -30,25 +33,17 @@ export function prepareWorkoutKeyFrames(
 ): (
   key: IAutoMovieMotionHumanExerciseKey.IKey,
 ) => IPrepareWorkoutKeyFramesResult {
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const projection: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
-  const frames: ReturnType<typeof poseBones.prepare> | undefined =
-    requested === undefined ? undefined : poseBones.prepare(body, requested);
+  const projection: IAutoMovieMotionHumanPosture.Projection =
+    body.projection;
+  const frames: IHumanPoseBones | undefined =
+    requested === undefined ? undefined : preparePoseBones(body, requested);
   return (
     key: IAutoMovieMotionHumanExerciseKey.IKey,
   ): IPrepareWorkoutKeyFramesResult2 => {
     const posture: IAutoMovieMotionHumanPosture = ExerciseKey.posed(key, 0);
-    const pose: IAutoMoviePose = resolveHumanPosture.seeded(
-      body,
-      posture,
-      undefined,
-      undefined,
-      resolution,
-      undefined,
-      projection,
-    ).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined, resolution).pose;
     return {
       posture,
       bones:
@@ -64,7 +59,7 @@ export function prepareWorkoutKeyFrames(
  */
 type IPrepareWorkoutKeyFramesResult2 = {
   posture: IAutoMovieMotionHumanPosture;
-  bones: ReturnType<typeof poseBones>;
+  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 };
 
 /*
@@ -72,5 +67,5 @@ type IPrepareWorkoutKeyFramesResult2 = {
  */
 type IPrepareWorkoutKeyFramesResult = {
   posture: IAutoMovieMotionHumanPosture;
-  bones: ReturnType<typeof poseBones>;
+  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 };

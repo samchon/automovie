@@ -8,10 +8,10 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionTarget,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { stand } from "../../compose/locomotion/stand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
@@ -19,6 +19,7 @@ import { HumanPerformanceAim } from "./HumanPerformanceAim";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { prepareInitialHoldingArm } from "./prepareInitialHoldingArm";
 import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
+import { standPosture } from "../../compose/locomotion/stand";
 
 /*
  * A performer's person as a performance starts resolving it
@@ -47,7 +48,7 @@ export function createHumanPerformancePerson(
     performer.subject,
     self.props.values(),
   );
-  const standing: IAutoMovieMotionHumanPosture = stand.posture(
+  const standing: IAutoMovieMotionHumanPosture = standPosture(
     performer.body,
     performer.at,
     performer.yaw,
@@ -160,10 +161,10 @@ export function createHumanPerformancePerson(
             posture,
             (
               requested?: ReadonlySet<AutoMovieHumanoidBone>,
-            ): ReturnType<typeof poseBones> =>
+            ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
               poseBones(
                 body,
-                resolveHumanPosture.seeded(
+                resolveHumanPosture(
                   body,
                   posture,
                   undefined,

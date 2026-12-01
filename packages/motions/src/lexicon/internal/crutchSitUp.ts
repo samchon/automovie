@@ -71,7 +71,7 @@ export function crutchSitUp(
     kit.affordances(injured),
   );
   const sat: IAutoMovieHumanLimbReference = humanLimbReference(
-    resolveHumanPosture(body, entry),
+    resolveHumanPosture(body, entry).pose,
     `${injured}Leg`,
   );
 

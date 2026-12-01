@@ -14,15 +14,17 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_TRUNK } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { touchRegionFrame } from "../../compose/internal/touchRegionFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { touchSite } from "./touchSite";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Where the touch law reads a region at a second: on which bones, and moved to
@@ -90,10 +92,10 @@ export namespace touchRegion {
               body.surfaces.regions[aimed.region].bone,
             ])
           : undefined;
-      const frames: ReturnType<typeof poseBones.prepare> | undefined =
+      const frames: IHumanPoseBones | undefined =
         requested === undefined
           ? undefined
-          : poseBones.prepare(body, requested);
+          : preparePoseBones(body, requested);
 
       // Self-contact on a limb that is neither leaning nor part of the trunk
       // already uses the entry or presented-arm bone for the entire phrase.
@@ -102,7 +104,7 @@ export namespace touchRegion {
       if (
         requested === undefined &&
         surface !== undefined &&
-        !AutoMovieMotionHumanTarget.TRUNK.has(surface.bone)
+        !HUMAN_TARGET_TRUNK.has(surface.bone)
       ) {
         const at: IAutoMovieMotionHumanTouchSite.IFrame =
           AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
@@ -124,7 +126,7 @@ export namespace touchRegion {
         projection?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[3],
       ): IAutoMovieMotionHumanTouchSite.IFrame => {
         const resolution:
-          | ReturnType<typeof prepareHumanPoseResolution>
+          | IAutoMoviePoseResolution.Getter
           | undefined =
           requested === undefined
             ? undefined
@@ -137,9 +139,7 @@ export namespace touchRegion {
           (): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
             requested !== undefined
               ? frames!(
-                  resolveHumanPosture.seeded(
-                    body,
-                    {
+                  resolveHumanPosture(body, {
                       ...posture,
                       limbs: {
                         ...(posture.limbs.leftLeg === undefined
@@ -149,13 +149,7 @@ export namespace touchRegion {
                           ? {}
                           : { rightLeg: posture.limbs.rightLeg }),
                       },
-                    },
-                    undefined,
-                    {},
-                    resolution,
-                    requested,
-                    projection,
-                  ).pose,
+                    }, undefined, {}, resolution, requested).pose,
                   resolution?.(),
                 )
               : bones,

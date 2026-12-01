@@ -6,11 +6,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanPostureSolved } from "../../posture/internal/IHumanPostureSolved";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { HumanLimbIncumbent } from "../../posture/internal/HumanLimbIncumbent";
 import { deriveHumanPosture } from "../../posture/internal/deriveHumanPosture";
-import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
+import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
+import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*
  * The poses a stagger's plan reads at its samples, resolved on one assembly a
@@ -25,14 +27,14 @@ import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPo
 export function staggerResolved(
   body: IAutoMovieMotionHumanBody,
 ): staggerResolved.IReader {
-  const knots: deriveHumanPosture.ISolved[] = [];
+  const knots: IHumanPostureSolved[] = [];
   return {
     carriage: (
       index: number,
       posture: IAutoMovieMotionHumanPosture,
     ): Record<AutoMovieHumanSide, number> => {
       const assembled: IAutoMovieMotionHumanPosture.IAssembled =
-        resolveHumanPostureSource.assemble(body, posture);
+        assembleHumanPosture(body, posture);
 
       // The sample before's seeds start this sample's swept fits from a held
       // seed (`HumanLimbIncumbent`), which cannot change their answers.
@@ -41,11 +43,11 @@ export function staggerResolved(
         | undefined = knots[index - 1]?.seeded.seeds;
       const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
         before === undefined
-          ? resolveHumanPostureSource.fit(body, assembled)
+          ? fitHumanPosture(body, assembled)
           : HumanLimbIncumbent.within(
               { body, seeds: before },
               (): IAutoMovieMotionHumanResolveHumanPosture.ISeeded =>
-                resolveHumanPostureSource.fit(body, assembled),
+                fitHumanPosture(body, assembled),
             );
       knots[index] = { assembled, seeded };
       const cleared: IAutoMovieMotionHumanPosture = HumanArmSwing(
@@ -72,15 +74,10 @@ export function staggerResolved(
       index: number,
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieVector3 => {
-      const knot: deriveHumanPosture.ISolved | undefined = knots[index];
+      const knot: IHumanPostureSolved | undefined = knots[index];
       if (knot === undefined) return HumanBalance.centre(body, posture);
       const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["pose"] =
-        resolveHumanPostureSource.fit(
-          body,
-          deriveHumanPosture(body, knot.assembled, posture),
-          undefined,
-          {},
-        ).pose;
+        fitHumanPosture(body, deriveHumanPosture(body, knot.assembled, posture), {}).pose;
       return HumanBalance.centre(body, posture, undefined, undefined, pose);
     },
   };

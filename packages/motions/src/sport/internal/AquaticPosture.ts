@@ -15,12 +15,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*
  * Pool and boat sequences use the same clinical keys and prepared joint blends
@@ -145,7 +146,7 @@ export namespace AquaticPosture {
     posture: IAutoMovieMotionHumanPosture,
   ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(bones);
-    const read: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const read: IHumanPoseBones = preparePoseBones(
       body,
       requested,
     );
@@ -211,8 +212,8 @@ export namespace AquaticPosture {
       const asked: IAutoMovieMotionHumanPosture = demanded(posture);
       return read(
         Object.keys(asked.limbs).length === 0 && asked.digits === undefined
-          ? resolveHumanPostureSource.assemble(body, asked).pose
-          : resolveHumanPosture.seeded(
+          ? assembleHumanPosture(body, asked).pose
+          : resolveHumanPosture(
               body,
               asked,
               undefined,
@@ -237,8 +238,8 @@ export namespace AquaticPosture {
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     delete limbs.leftArm;
     delete limbs.rightArm;
-    return AutoMovieMotionHumanArmAngles.angles(
-      resolveHumanPosture(body, { ...posture, limbs }),
+    return humanArmAnglesAngles(
+      resolveHumanPosture(body, { ...posture, limbs }).pose,
       side,
     );
   }

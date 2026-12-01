@@ -17,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
 import { HumanGrip } from "./HumanGrip";
 import { pickUpDigitProjection } from "./pickUpDigitProjection";
 
@@ -40,7 +39,7 @@ export function preparePickUpDigitTrajectory(
     HumanGrip.bones(side, d),
   );
   const bones = new Set([hand, ...thumb, ...index, ...others.flat()]);
-  const bind = poseBones.prepareTuples(body, bones);
+  const bind = body.poseResolution.prepareTuples(bones);
   function shape(x: readonly number[]): IShape {
     return {
       [thumb[0]]: [x[0]!, x[1]!, x[2]!],

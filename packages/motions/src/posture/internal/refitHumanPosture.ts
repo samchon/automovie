@@ -8,6 +8,9 @@ import type {
   IAutoMoviePose,
   IAutoMovieSeededChainFit,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanLimbAt } from "./HumanLimbAt";
@@ -20,6 +23,7 @@ import { orderHumanLimbs } from "./orderHumanLimbs";
 import { poseBones } from "./poseBones";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
+import type { IHumanPostureRoute } from "./IHumanPostureRoute";
 import type { solveHumanLimbFit } from "./solveHumanLimbFit";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 
@@ -31,7 +35,7 @@ import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
  * snapshots never enter returned poses, seeds or values. Every limb fit is
  * solved directly (`applyHumanLimbFit`); a route differs only in whether the
  * pose is the assembly's own, whose admission is known, in the limb fit's
- * solver policy and in the paired arms' assessment (`refitHumanPosture.IRoute`).
+ * solver policy and in the paired arms' assessment (`IHumanPostureRoute`).
  * Parameter body: The performer's body.
  * Parameter pose: The pose to fit.
  * Parameter limbs: The goals, world goals already turned.
@@ -47,8 +51,8 @@ export function refitHumanPosture(
   pose: IAutoMoviePose,
   limbs: IAutoMovieMotionHumanPosture["limbs"],
   near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  route: refitHumanPosture.IRoute = {},
+  resolution?: IAutoMoviePoseResolution.ISource,
+  route: IHumanPostureRoute = {},
 ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
   if (
     limbs.leftLeg === undefined &&
@@ -58,11 +62,11 @@ export function refitHumanPosture(
   )
     return { pose, seeds: {}, values: {} };
   const assembled: boolean = route.assembled ?? false;
-  const policy: solveHumanLimbFit.Policy = route.policy ?? "ordinary";
+  const policy: NonNullable<IHumanPostureRoute["policy"]> = route.policy ?? "ordinary";
 
   // A goal with its planned seed is placed in closed form and reads no FK, so
   // the reader is prepared only where some goal is solved.
-  const read: ReturnType<typeof prepareHumanPoseResolution> | null = (
+  const read: IAutoMoviePoseResolution.Getter | null = (
     Object.values(limbs) as (IAutoMovieHumanLimbGoal | undefined)[]
   ).some(
     (goal: IAutoMovieHumanLimbGoal | undefined): boolean =>
@@ -170,7 +174,7 @@ export function refitHumanPosture(
             pose,
             other,
             coming,
-            (): ReturnType<typeof poseBones> =>
+            (): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
               poseBones(
                 body,
                 pose,
@@ -197,35 +201,6 @@ export function refitHumanPosture(
     if (limb === "rightArm") placed.push("right");
   }
   return { pose, seeds, values };
-}
-
-/*
- * The route a refit takes.
- */
-export namespace refitHumanPosture {
-  /*
-   * How a refit solves its limbs.
-   */
-  export interface IRoute {
-    /*
-     * Whether the pose is one a base-free assembly just made, one clamped
-     * record a rig bone, so the whole pose's admission has nothing to refuse
-     * and is skipped; false when absent.
-     */
-    assembled?: boolean;
-
-    /*
-     * The limb fits' solver policy: the ordinary fit, or an owned continuous
-     * curve's current hinged correction; ordinary when absent.
-     */
-    policy?: solveHumanLimbFit.Policy;
-
-    /*
-     * The paired arms' assessment (`HumanLimbPair.fitted`); its default when
-     * absent.
-     */
-    assess?: HumanLimbPair.Assessment;
-  }
 }
 
 /*

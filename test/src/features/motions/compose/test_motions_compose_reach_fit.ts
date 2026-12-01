@@ -47,7 +47,7 @@ export async function test_motions_compose_reach_fit(): Promise<void> {
   };
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, posture),
+    resolveHumanPosture(body, posture).pose,
   );
   const shoulder: IAutoMovieVector3 = bones.get("rightUpperArm")!.worldPosition;
   const elbow: IAutoMovieVector3 = bones.get("rightLowerArm")!.worldPosition;

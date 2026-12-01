@@ -9,9 +9,11 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
+  IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -81,7 +83,7 @@ function planHumanLeadHorse(
       reason: `${on}.${point} does not describe a round lead with an actual aperture`,
       fix: "Name the horse's actual lead affordance.",
     });
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     seconds,
   );
@@ -174,18 +176,10 @@ function planHumanLeadHorse(
         joints: { ...torso.joints, ...fingers },
       };
       if (share === 1) {
-        const read: ReturnType<typeof prepareHumanPoseResolution> =
+        const read: IAutoMoviePoseResolution.Getter =
           prepareHumanPoseResolution(resolution);
-        const pose: ReturnType<typeof resolveHumanPosture.seeded> =
-          resolveHumanPosture.seeded(
-            context.body,
-            shown,
-            undefined,
-            undefined,
-            read,
-            requested,
-            projection,
-          );
+        const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+          resolveHumanPosture(context.body, shown, undefined, undefined, read, requested);
         const actual: IAutoMovieResolvedBone = poseBones(
           context.body,
           pose.pose,

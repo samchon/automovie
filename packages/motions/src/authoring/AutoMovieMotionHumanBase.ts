@@ -51,8 +51,6 @@ import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
 import { motionHumanRoll } from "../compose/floor/motionHumanRoll";
 import { hangBraced } from "../compose/locomotion/hangBraced";
 import { run as runLaw } from "../compose/locomotion/run";
-import { stand as standLaw } from "../compose/locomotion/stand";
-import { support as supportLaw } from "../compose/locomotion/support";
 import { walk as walkLaw } from "../compose/locomotion/walk";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
@@ -69,6 +67,13 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { standPrepare } from "../compose/locomotion/stand";
+import { planHangBraced } from "../compose/locomotion/hangBraced";
+import { planSupport } from "../compose/locomotion/support";
+import { planHumanRoll } from "../compose/floor/motionHumanRoll";
+import { crabWalkClockCycles } from "../compose/floor/crabWalkClock";
+import { planHumanCrabWalk } from "../compose/floor/motionHumanCrabWalk";
+import { walkWalking } from "../compose/locomotion/walk";
 
 /**
  * What carries the body during an act: the whole-body motion every channel
@@ -737,7 +742,7 @@ export namespace AutoMovieMotionHumanBase {
     // The stand law's own instants (its settle) are not the act's: a base
     // names no events, so the act's parts own every event name.
     return {
-      ...standLaw.prepare(
+      ...standPrepare(
         {
           ...context,
           params: {
@@ -1354,7 +1359,7 @@ export namespace AutoMovieMotionHumanBase {
         return frictional(
           context,
           props,
-          hangBraced.plan(context, props.phases.clock, braced),
+          planHangBraced(context, props.phases.clock, braced),
         );
     }
     // The last stance holds to the phases' end as one more stance on the same
@@ -1364,7 +1369,7 @@ export namespace AutoMovieMotionHumanBase {
     return frictional(
       context,
       props,
-      supportLaw.plan(
+      planSupport(
         {
           ...context,
           aim: (
@@ -1608,7 +1613,7 @@ export namespace AutoMovieMotionHumanBase {
     const rest: number = duration - arrival;
     const settled: IAutoMovieMotionHumanActionPlan | undefined =
       rest > 0
-        ? standLaw.prepare({
+        ? standPrepare({
             ...context,
             entry: arrived(context, walked.posture(seconds)),
             params: {},
@@ -1798,7 +1803,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRoll<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
-    return motionHumanRoll.plan(context, props);
+    return planHumanRoll(context, props);
   }
 
   /**
@@ -1861,7 +1866,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     to: IAutoMovieVector3,
   ): number {
-    return crabWalkClock.cycles(
+    return crabWalkClockCycles(
       Math.hypot(to.x, to.z),
       context.body.measure.stature,
     );
@@ -1896,7 +1901,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
-    return motionHumanCrabWalk.plan(context, props);
+    return planHumanCrabWalk(context, props);
   }
 
   /**
@@ -2684,9 +2689,9 @@ function frictional(
       IAutoMovieMotionHumanBase.IHoldEffector,
       IAutoMovieMotionHumanEffectorPelvis
     > = own.hold.effector;
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       context.body,
-      resolveHumanPosture.seeded(context.body, plan.posture(middle)).pose,
+      resolveHumanPosture(context.body, plan.posture(middle)).pose,
     );
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       bones.get("hips")!.worldPosition,
@@ -3035,7 +3040,7 @@ function routed(
   const gait: IAutoMovieMotionHumanWalkGait =
     pace !== undefined && running(pace)
       ? runLaw.GAITS[pace]
-      : walkLaw.walking(walkLaw.FROUDE[pace ?? "normal"]);
+      : walkWalking(walkLaw.FROUDE[pace ?? "normal"]);
   const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanStep.gait(
     {
       ...context,
@@ -3064,8 +3069,8 @@ function stood(
 ): IAutoMovieMotionHumanActionContext["entry"] {
   const entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
   const pose: IAutoMovieMotionHumanActionContext["entry"]["pose"] =
-    resolveHumanPosture(context.body, posture);
-  const bones: ReturnType<typeof poseBones> = poseBones(
+    resolveHumanPosture(context.body, posture).pose;
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     context.body,
     pose,
     undefined,
@@ -3185,7 +3190,7 @@ function passing<Instant extends string>(
   const held: IAutoMovieMotionHumanPosture = first.posture(one);
   const settled: IAutoMovieMotionHumanActionPlan | undefined =
     rest > 0
-      ? standLaw.prepare({
+      ? standPrepare({
           ...context,
           entry: arrived(context, second.posture(two)),
           params: {},
@@ -3361,7 +3366,7 @@ function arrived(
   return {
     ...entry,
     posture,
-    pose: resolveHumanPosture(context.body, posture),
+    pose: resolveHumanPosture(context.body, posture).pose,
     velocity: { ...entry.velocity, linear: still },
     feet: { left: foot("left"), right: foot("right") },
   };

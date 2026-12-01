@@ -9,6 +9,8 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -36,9 +38,9 @@ export function admitBendBrace(
   free: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanPosture {
   const held: IAutoMovieMotionHumanPosture = trajectory.posture(down);
-  const shown: ReturnType<typeof poseBones> = poseBones(
+  const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, held),
+    resolveHumanPosture(body, held).pose,
   );
   const knee: IAutoMovieVector3 = shown.get(`${free}LowerLeg`)!.worldPosition;
   const femur: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

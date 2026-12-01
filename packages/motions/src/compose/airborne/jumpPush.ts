@@ -13,20 +13,20 @@ import type {
   IAutoMovieMotionHumanStandUpright,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { JumpPushData } from "./JumpPushData";
-import { jumpPath } from "./jumpPath";
 import { jumpPushArms } from "./jumpPushArms";
 import { jumpPushEnd } from "./jumpPushEnd";
 import { jumpPushPassing } from "./jumpPushPassing";
 import { jumpPushRocker } from "./jumpPushRocker";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { jumpPathLerp } from "./jumpPath";
 
 /*
  * Build a jump's push-off.
@@ -166,7 +166,7 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
   // The push's end, where its heel-rise rule is read once: a posture read
   // holds the push at its end (`jumpPushPosture`), so its root there is
   // the path's at `P`.
-  const ended: Pick<IAutoMovieMotionHumanPosture, OfEnd> = jumpPushEnd(
+  const ended: Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> = jumpPushEnd(
     props,
     rootAt(P),
   );
@@ -210,7 +210,7 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
       phase: jumpPush.IPhase,
       joints: IAutoMovieMotionHumanPosture["joints"],
       limbs: IAutoMovieMotionHumanPosture["limbs"],
-      resolution?: ReturnType<typeof prepareHumanPoseResolution>,
+      resolution?: IAutoMoviePoseResolution.Getter,
     ): void => {
       const t: number = phase.seconds;
       const root: IAutoMovieVector3 = phase.root;
@@ -224,7 +224,7 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
       // From the entry's own pitch and pitch rate, so a foot rolling on
       // its heel or its ball keeps rolling.
       const pitch: number = pitchAt(phase, resolution);
-      const about: OfAbout = t < lowered ? "heel" : "mtp";
+      const about: "heel" | "mtp" = t < lowered ? "heel" : "mtp";
       const foot: IAutoMovieMotionHumanFoot.IPlacement =
         about === "heel" ? heelAt!(pitch) : ballAt(pitch);
       limbs[`${takeoff}Leg`] = {
@@ -249,7 +249,7 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
       const from: IAutoMovieVector3 = entry.feet[reaching].ankle;
       const into: IAutoMovieVector3 = reachingPoint(root);
       const path: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        jumpPath.lerp(from, into, s),
+        jumpPathLerp(from, into, s),
         passing(from, into, s),
       );
       const turned: IAutoMovieQuaternion = reachingRotation(s);
@@ -288,34 +288,6 @@ export namespace jumpPush {
    * (provisional); the ankle's reach rule may steepen it.
    */
   export const HEEL: number = 40;
-
-  /*
-   * The hip a planted leg stands from at an asked pitch: the push's own hip,
-   * lowered along gravity as the posture's lowering lowers it to reach that
-   * pitch's ankle (`lowerHumanPosture`, the planted leg's least knee bend
-   * `lowerHumanPosture.KNEE`). The heel rule is a stance's, and read at an
-   * unlowered hip beyond the leg's reach it has no lean to read: a gate that
-   * kept the asked pitch there and the rule's pitch within reach switched
-   * between the two where the hip crossed the reach, a 5 degree step of the
-   * long jump's take-off foot 0.09 s into its push. Read at the hip the leg
-   * stands from, the asked ankle is always within reach and the rule is
-   * continuous through the push.
-   * Parameter hip: The push's unlowered take-off hip joint, world metres.
-   * Parameter ankle: The take-off ankle at the asked pitch, world metres.
-   * Parameter short: The lowering one leg asks of the root at the least knee bend
-   * (`lowerHumanPosture.prepareShort`).
-   * Returns: The hip the leg stands from, world metres, or undefined for an
-   * ankle horizontally beyond the leg's reach, which no lowering helps.
-   */
-  export function standing(
-    hip: IAutoMovieVector3,
-    ankle: IAutoMovieVector3,
-    short: ReturnType<typeof lowerHumanPosture.prepareShort>,
-  ): IAutoMovieVector3 | undefined {
-    const drop: number = short(hip, ankle);
-    if (drop === -Infinity) return undefined;
-    return drop > 0 ? { ...hip, y: hip.y - drop } : hip;
-  }
 
   /*
    * What the push-off is built from.
@@ -437,7 +409,7 @@ export namespace jumpPush {
         Record<AutoMovieHumanoidBone, readonly [number, number, number]>
       >,
       limbs: IAutoMovieMotionHumanPosture["limbs"],
-      resolution?: ReturnType<typeof prepareHumanPoseResolution>,
+      resolution?: IAutoMoviePoseResolution.Getter,
     ) => void;
   }
 
@@ -478,11 +450,29 @@ export namespace jumpPush {
 }
 
 /*
- * The alternatives of `OfAbout`'s site.
+ * The hip a planted leg stands from at an asked pitch: the push's own hip,
+ * lowered along gravity as the posture's lowering lowers it to reach that
+ * pitch's ankle (`lowerHumanPosture`, the planted leg's least knee bend
+ * `lowerHumanPosture.KNEE`). The heel rule is a stance's, and read at an
+ * unlowered hip beyond the leg's reach it has no lean to read: a gate that
+ * kept the asked pitch there and the rule's pitch within reach switched
+ * between the two where the hip crossed the reach, a 5 degree step of the
+ * long jump's take-off foot 0.09 s into its push. Read at the hip the leg
+ * stands from, the asked ankle is always within reach and the rule is
+ * continuous through the push.
+ * Parameter hip: The push's unlowered take-off hip joint, world metres.
+ * Parameter ankle: The take-off ankle at the asked pitch, world metres.
+ * Parameter short: The lowering one leg asks of the root at the least knee bend
+ * (`lowerHumanPosture.prepareShort`).
+ * Returns: The hip the leg stands from, world metres, or undefined for an
+ * ankle horizontally beyond the leg's reach, which no lowering helps.
  */
-type OfAbout = "heel" | "mtp";
-
-/*
- * The alternatives of `OfEnd`'s site.
- */
-type OfEnd = "joints" | "limbs";
+export function jumpPushStanding(
+  hip: IAutoMovieVector3,
+  ankle: IAutoMovieVector3,
+  short: ReturnType<typeof lowerHumanPosture.prepareShort>,
+): IAutoMovieVector3 | undefined {
+  const drop: number = short(hip, ankle);
+  if (drop === -Infinity) return undefined;
+  return drop > 0 ? { ...hip, y: hip.y - drop } : hip;
+}

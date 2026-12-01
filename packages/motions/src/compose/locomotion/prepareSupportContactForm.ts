@@ -9,15 +9,17 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanSupport,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { stand } from "./stand";
 import type { supportContact } from "./supportContact";
 import { supportContactOnFloor } from "./supportContactOnFloor";
+import { standPosture } from "./stand";
 
 /*
  * Prepare contact forms for one unchanged body operation. Foot normals come
@@ -41,9 +43,9 @@ export function prepareSupportContactForm(
   // may omit a toe bone, which then has no normal.
   const feet: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
   if (normals) {
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, stand.posture(body, { x: 0, y: 0, z: 0 }, 0)),
+      resolveHumanPosture(body, standPosture(body, { x: 0, y: 0, z: 0 }, 0)).pose,
       undefined,
       HumanBoneGroups.TOES,
     );
@@ -72,7 +74,7 @@ export function prepareSupportContactForm(
       : "right";
     const point: IAutoMovieVector3 = aimed ?? { x: 0, y: 0, z: 0 };
     const floor: boolean = supportContactOnFloor(point);
-    const axes: readonly PrepareSupportContactFormAxesItem[] =
+    const axes: readonly ("x" | "y" | "z")[] =
       aimed === null ? [] : floor ? ["x", "z"] : ["x", "y", "z"];
     const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
     if (c.part.endsWith("Foot")) {
@@ -180,8 +182,3 @@ export function prepareSupportContactForm(
     };
   };
 }
-
-/*
- * The alternatives of `PrepareSupportContactFormAxesItem`'s site.
- */
-type PrepareSupportContactFormAxesItem = "x" | "y" | "z";

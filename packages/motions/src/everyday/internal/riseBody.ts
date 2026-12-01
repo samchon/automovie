@@ -11,11 +11,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmChain } from "../../compose/internal/AutoMovieMotionHumanArmChain";
+import { humanArmChainContinued } from "../../compose/internal/AutoMovieMotionHumanArmChain";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
-import type { stand } from "../../compose/locomotion/stand";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -29,6 +29,7 @@ import { riseRested } from "./riseRested";
 import { seated } from "./seated";
 import { seatedHands } from "./seatedHands";
 import type { seatedHandsThighs } from "./seatedHandsThighs";
+import { prepareStandLegs } from "../../compose/locomotion/stand";
 
 /*
  * A rise's body at a second (`rise.plan`): the edging forward and the feet
@@ -189,9 +190,9 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
       yaw,
       0,
     );
-    const drawnBones: ReturnType<typeof poseBones> = poseBones(
+    const drawnBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, lowered),
+      resolveHumanPosture(body, lowered).pose,
     );
     for (const side of sides) {
       const shoulder: IAutoMovieVector3 = drawnBones.get(
@@ -291,7 +292,7 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
     );
   }
   // The hands bear on the thighs or the armrests and leave them on the
-  // fitted trajectory (`AutoMovieMotionHumanArmChain.continued`), each instant
+  // fitted trajectory (`humanArmChainContinued`), each instant
   // continuing the swivel the one before chose, and the trajectory planning any
   // change of elbow path it meets. The trajectory fits the hands' rest at its
   // instants once, as the plan is made, and writes the arms and digits it
@@ -301,7 +302,7 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
   const bearing: (
     seconds: number,
     now?: IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieMotionHumanPosture = AutoMovieMotionHumanArmChain.continued(
+  ) => IAutoMovieMotionHumanPosture = humanArmChainContinued(
     body,
     released,
     supported,
@@ -419,7 +420,7 @@ export namespace riseBody {
     /*
      * The legs' goals on a root over set feet (`stand.prepareLegs`).
      */
-    legged: ReturnType<typeof stand.prepareLegs>;
+    legged: ReturnType<typeof prepareStandLegs>;
 
     /*
      * The legs while the feet are drawn back (`prepareRiseFeet`).

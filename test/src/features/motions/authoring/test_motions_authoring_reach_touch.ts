@@ -105,7 +105,7 @@ export async function test_motions_authoring_reach_touch(): Promise<void> {
     });
   const placed = poseBones(
     body,
-    resolveHumanPosture(body, plan.posture(phases.at("contact"))),
+    resolveHumanPosture(body, plan.posture(phases.at("contact"))).pose,
   );
   const palm: IAutoMovieVector3 = HumanHand.frame(
     body,

@@ -70,7 +70,7 @@ export function HumanSeesawRide(
       | undefined = seen.get(time);
     if (kept !== undefined) return kept;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = posed.map(
-      resolveHumanPosture(body, ride.posture(time)),
+      resolveHumanPosture(body, ride.posture(time)).pose,
     );
     function lower(
       side: AutoMovieHumanSide,

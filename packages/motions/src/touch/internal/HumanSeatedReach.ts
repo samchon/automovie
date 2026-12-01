@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionMeetingRole,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
@@ -372,7 +373,7 @@ export namespace HumanSeatedReach {
         role.body,
         new Set<AutoMovieHumanoidBone>([shoulder]),
       );
-    const workspace: ReturnType<typeof prepareHumanPoseResolution> =
+    const workspace: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     return (share: number): IAutoMovieVector3 =>
       share === 0

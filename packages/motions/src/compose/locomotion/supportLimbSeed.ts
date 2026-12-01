@@ -41,8 +41,8 @@ export function supportLimbSeed(
   b: IAutoMovieMotionHumanPosture,
 ): ((share: number) => IAutoMovieSwivelSeed) | undefined {
   const posed: readonly [IAutoMoviePose, IAutoMoviePose] = [
-    resolveHumanPosture(body, a),
-    resolveHumanPosture(body, b),
+    resolveHumanPosture(body, a).pose,
+    resolveHumanPosture(body, b).pose,
   ];
   const from: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
     body,

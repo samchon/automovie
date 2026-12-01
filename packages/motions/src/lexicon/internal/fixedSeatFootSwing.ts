@@ -14,8 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * A tilt between neutral and the request with both original floor contacts. The
@@ -39,7 +40,7 @@ export function fixedSeatFootSwing(
     )
       return undefined;
   }
-  const read: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const read: IHumanPoseBones = preparePoseBones(
     body,
     HumanBoneGroups.FEET,
   );
@@ -54,7 +55,7 @@ export function fixedSeatFootSwing(
       },
     };
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = read(
-      resolveHumanPosture(body, legs),
+      resolveHumanPosture(body, legs).pose,
     );
     for (const side of SIDES) {
       const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;

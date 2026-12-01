@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
 import type { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
@@ -88,10 +88,10 @@ export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
 
   // The touchdown: the lowest shape meets the surface on the way down.
   const down: number = ((): number => {
-    const floorResolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const floorResolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const floorProjection: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
+    const floorProjection: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
     function lowest(t: number): number {
       const frame: IPreparedGymnasticsFrame = prepareFrame(
         raw(t),

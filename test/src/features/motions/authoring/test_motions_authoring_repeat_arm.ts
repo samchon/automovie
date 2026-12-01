@@ -15,8 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
@@ -28,6 +26,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { vclose } from "../../internal/vclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * How closely the arm's fit puts the palm on a goal it can meet, metres: a
@@ -59,7 +58,7 @@ const FIT: number = 1e-5;
  */
 export async function test_motions_authoring_repeat_arm(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = stand.posture(
+  const rest: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -72,7 +71,7 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
   const bones = (
     posture: IAutoMovieMotionHumanPosture,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(body, resolveHumanPosture(body, posture));
+    poseBones(body, resolveHumanPosture(body, posture).pose);
   const palm = (posture: IAutoMovieMotionHumanPosture) =>
     HumanHand.frame(body, bones(posture), "right", "palm");
   const resting = bones(rest);

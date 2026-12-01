@@ -11,6 +11,9 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanStrikingRoll,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -76,9 +79,9 @@ export namespace StrikingRoll {
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     back: number,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: ReturnType<typeof prepareHumanPoseResolution>,
+    resolution?: IAutoMoviePoseResolution.Getter,
   ): number {
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       resolution ?? prepareHumanPoseResolution();
     const bend: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const goal: IAutoMovieHumanLimbGoal = StrikingHeld.goal(
@@ -96,15 +99,15 @@ export namespace StrikingRoll {
         bend: AutoMovieMotionHumanBend.hang(context.body, posture, tool.side),
       },
     };
-    const fittedPose: ReturnType<typeof resolveHumanPosture.seeded> =
-      resolveHumanPosture.seeded(
+    const fittedPose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      resolveHumanPosture(
         context.body,
         { ...posture, limbs },
         undefined,
         {},
         read,
       );
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       context.body,
       fittedPose.pose,
       read(),
@@ -272,7 +275,7 @@ export namespace StrikingRoll {
       back,
       posture,
     }: IAutoMovieMotionHumanStrikingRoll.IChoice = props;
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     return frame(
       HumanFreedomChoice.chosen({
@@ -314,7 +317,7 @@ export namespace StrikingRoll {
     back: number,
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     let chosen: IAutoMovieMotionHumanStrikingHeld.IHandFrame | undefined;
     let least: number = Infinity;
@@ -368,7 +371,7 @@ export namespace StrikingRoll {
         HumanHand.offset(context.body, tool.side, "grip").point,
       ),
     );
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     const distance: number = AutoMovieEngineVector3.distance(
       wrist,
@@ -411,7 +414,7 @@ export namespace StrikingRoll {
     context: Pick<IAutoMovieMotionHumanActionContext, "body">,
     side: AutoMovieHumanSide,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieVector3 {
     return HumanTrunk.resolve(
       context.body,

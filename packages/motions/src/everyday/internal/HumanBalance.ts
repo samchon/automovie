@@ -8,18 +8,20 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePose,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanBalanceExtrapolated } from "./HumanBalanceExtrapolated";
 import { HumanBalanceReading } from "./HumanBalanceReading";
 import { prepareHumanBalanceCentre } from "./prepareHumanBalanceCentre";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Backward hip travel to support the body's segmental centre (Winter, ch. 4).
@@ -76,11 +78,11 @@ export namespace HumanBalance {
     // Each shift is read once within a call: the searches below revisit
     // their brackets' ends.
     const read0: Map<number, HumanBalanceReading.IReading> = new Map();
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const projection: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
-    let frames: ReturnType<typeof poseBones.prepare> | undefined;
+    const projection: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
+    let frames: IHumanPoseBones | undefined;
     const model: AutoMovieEngineKinematics.IPreparedMassModel =
       AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel);
     function mass(): AutoMovieEngineKinematics.IPreparedMassModel {
@@ -99,7 +101,7 @@ export namespace HumanBalance {
           back === 0 && target === undefined,
         );
         if (frames === undefined)
-          frames = poseBones.prepare(
+          frames = preparePoseBones(
             body,
             new Set([...HumanColliders.bones(body), ...humanFootBones(body)]),
           );
@@ -244,25 +246,17 @@ export namespace HumanBalance {
   export function centre(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    resolved?: ReturnType<typeof resolveHumanPosture>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+    resolved?: IAutoMoviePose,
   ): IAutoMovieVector3 {
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
     return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
       body.massModel,
       body.colliderBones.map(
         resolved ??
-          resolveHumanPosture.seeded(
-            body,
-            posture,
-            undefined,
-            {},
-            read,
-            undefined,
-            projection,
-          ).pose,
+          resolveHumanPosture(body, posture, undefined, {}, read).pose,
         read(),
       ),
     );
@@ -319,8 +313,8 @@ export namespace HumanBalance {
   export function support(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
     sides?: readonly AutoMovieHumanSide[],
   ): IAutoMovieMotionHumanBalance.ISupport {
     const placed: HumanBalanceReading.IPlaced = HumanBalanceReading.placement(

@@ -6,14 +6,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { walkReach } from "../../compose/locomotion/walkReach";
 import { walkReachGround } from "../../compose/locomotion/walkReachGround";
-import { walkReachHeld } from "../../compose/locomotion/walkReachHeld";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
 import { staggerDorsal } from "./staggerDorsal";
@@ -21,6 +20,11 @@ import { staggerKnots } from "./staggerKnots";
 import { staggerLean } from "./staggerLean";
 import type { staggerRecover } from "./staggerRecover";
 import { staggerSwingBow } from "./staggerSwingBow";
+import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
+import { walkReachPrepareSwing } from "../../compose/locomotion/walkReach";
+import { walkReachPelvis } from "../../compose/locomotion/walkReach";
+import { walkReachHeldTilt } from "../../compose/locomotion/walkReachHeld";
+import { prepareWalkFootSwing } from "../../compose/locomotion/walkFoot";
 
 /*
  * A stagger's feet and pelvis at every second of its plan (`stagger`): the
@@ -90,7 +94,7 @@ export class StaggerFeet {
    */
   private readonly swingReaches: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof walkReach.prepareSwing>
+    ReturnType<typeof walkReachPrepareSwing>
   >;
 
   /*
@@ -143,8 +147,8 @@ export class StaggerFeet {
     this.entered = StrikingTarget.feet(entry);
     this.rising = staggerKnots.risingOf(body);
     this.swingReaches = {
-      left: walkReach.prepareSwing(body, "left"),
-      right: walkReach.prepareSwing(body, "right"),
+      left: walkReachPrepareSwing(body, "left"),
+      right: walkReachPrepareSwing(body, "right"),
     };
     this.prepareSteps();
   }
@@ -173,7 +177,7 @@ export class StaggerFeet {
   public settle(
     seconds: number,
     feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
     at: ReturnType<StaggerFeet["lean"]> = this.lean(seconds),
     shift?: IAutoMovieVector3,
   ): walkReach.IGround {
@@ -186,7 +190,7 @@ export class StaggerFeet {
     return walkReachGround(
       body,
       root,
-      walkReach.pelvis(
+      walkReachPelvis(
         body,
         root,
         entry.yaw,
@@ -194,7 +198,7 @@ export class StaggerFeet {
         feet,
         resolution === undefined
           ? undefined
-          : prepareHumanPoseResolution.read(resolution),
+          : readHumanPoseResolution(resolution),
       ),
       feet,
       {},
@@ -203,8 +207,8 @@ export class StaggerFeet {
         root: IAutoMovieVector3,
         yaw: number,
         joints: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
-      ): ReturnType<typeof walkReachHeld.tilt> =>
-        walkReachHeld.tilt(body, root, yaw, joints, at.trunk),
+      ): ReturnType<typeof walkReachHeldTilt> =>
+        walkReachHeldTilt(body, root, yaw, joints, at.trunk),
       // Each planted ankle bends as far as the weight it bears lets it
       // (`staggerDorsal`).
       staggerDorsal(body, this.recovery.pressure(seconds), feet),
@@ -260,7 +264,7 @@ export class StaggerFeet {
    */
   public solve(
     seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
     shift?: IAutoMovieVector3,
   ): ISolveResult {
     const feet: Record<
@@ -416,7 +420,7 @@ export class StaggerFeet {
           size > 1e-9
             ? { x: -travel.z / size, y: 0, z: travel.x / size }
             : undefined,
-        at: walkFoot.prepareSwing(this.body, step.side, {
+        at: prepareWalkFootSwing(this.body, step.side, {
           from: raised,
           velocity: { x: 0, y: 0, z: 0 },
           to,

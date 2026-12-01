@@ -214,7 +214,7 @@ export async function test_motions_authoring_base_hang(): Promise<void> {
     seconds: number,
     bone: "leftToes" | "leftHand" | "rightHand",
   ): IAutoMovieVector3 {
-    return poseBones(body, resolveHumanPosture(body, plan.posture(seconds)))
+    return poseBones(body, resolveHumanPosture(body, plan.posture(seconds)).pose)
       .get(bone)!.worldPosition;
   }
   TestValidator.predicate(

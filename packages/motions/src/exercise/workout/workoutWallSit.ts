@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanWorkout,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -86,13 +87,13 @@ export function workoutWallSit(
     };
   }
   const held: IAutoMovieMotionHumanPosture = fit(source, 1);
-  const original: ReturnType<typeof poseBones> = poseBones(
+  const original: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     context.body,
-    resolveHumanPosture(context.body, source),
+    resolveHumanPosture(context.body, source).pose,
   );
-  const shown: ReturnType<typeof poseBones> = poseBones(
+  const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     context.body,
-    resolveHumanPosture(context.body, held),
+    resolveHumanPosture(context.body, held).pose,
   );
   for (const bone of ["leftFoot", "rightFoot"] as const) {
     const a: IAutoMovieResolvedBone = original.get(bone)!;

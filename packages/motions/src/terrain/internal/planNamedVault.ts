@@ -22,9 +22,6 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
-import { support } from "../../compose/locomotion/support";
 import { supportTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -37,6 +34,8 @@ import { crossingSurface } from "./crossingSurface";
 import { prepareVaultArmFrames } from "./prepareVaultArmFrames";
 import { stepVaultSupport } from "./stepVaultSupport";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { standPosture } from "../../compose/locomotion/stand";
+import { planSupport } from "../../compose/locomotion/support";
 
 /*
  * Cross a raised fixed top with one palm and the opposite foot bearing on it:
@@ -75,7 +74,7 @@ export function planNamedVault(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(
     context.entry.pose,
   );
-  const exit: IAutoMovieMotionHumanPosture = stand.posture(
+  const exit: IAutoMovieMotionHumanPosture = standPosture(
     body,
     frame.point({ x: 0, y: 0, z: deck.far + 1.2 * measure.footLength }),
     yaw,
@@ -165,7 +164,7 @@ export function planNamedVault(
     },
     level: onTop,
   };
-  const supported: IAutoMovieMotionHumanActionPlan = support.plan(
+  const supported: IAutoMovieMotionHumanActionPlan = planSupport(
     {
       ...context,
       params: stepVaultSupport({
@@ -300,7 +299,7 @@ function prepareVaultLayer(
   const landing: number =
     palmWindows.length === 0 ? 0 : palmWindows[0]!.from * duration;
   const landed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(
-    resolveHumanPosture.seeded(body, supported.posture(landing)).pose,
+    resolveHumanPosture(body, supported.posture(landing)).pose,
   );
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     palm,

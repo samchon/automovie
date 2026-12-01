@@ -6,14 +6,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { supportContact } from "../../../../../packages/motions/src/compose/locomotion/supportContact";
-import { supportKey } from "../../../../../packages/motions/src/compose/locomotion/supportKey";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { supportContactPoints } from "../../../../../packages/motions/src/compose/locomotion/supportContact";
+import { supportKeySolved } from "../../../../../packages/motions/src/compose/locomotion/supportKey";
 
 /**
  * A support stance's hand grip that states its turn holds the hand at it.
@@ -32,7 +31,7 @@ import { motionHumanBody } from "../../internal/motionHumanBody";
  */
 export function test_motions_actions_support_grip_reach(): void {
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
-  const quiet: IAutoMovieMotionHumanPosture = stand.posture(
+  const quiet: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -40,7 +39,7 @@ export function test_motions_actions_support_grip_reach(): void {
   const feet: IAutoMovieMotionHumanSupport.IContact[] = (
     ["leftFoot", "rightFoot"] as const
   ).map((part): IAutoMovieMotionHumanSupport.IContact => {
-    const at: IAutoMovieVector3 = supportContact.points(body, quiet, [
+    const at: IAutoMovieVector3 = supportContactPoints(body, quiet, [
       { contact: { part, kind: "bear" }, at: null },
     ])[0]!;
     return {
@@ -51,7 +50,7 @@ export function test_motions_actions_support_grip_reach(): void {
   });
   const shoulder: IAutoMovieVector3 = poseBones(
     body,
-    resolveHumanPosture(body, quiet),
+    resolveHumanPosture(body, quiet).pose,
   ).get("rightUpperArm")!.worldPosition;
   const at: IAutoMovieVector3 = {
     x: shoulder.x,
@@ -69,7 +68,7 @@ export function test_motions_actions_support_grip_reach(): void {
       target: { kind: "point", frame: "world", at },
       ...(rotation === undefined ? {} : { rotation }),
     };
-    const posture: IAutoMovieMotionHumanPosture = supportKey.solved(
+    const posture: IAutoMovieMotionHumanPosture = supportKeySolved(
       body,
       quiet,
       quiet,
@@ -86,7 +85,7 @@ export function test_motions_actions_support_grip_reach(): void {
       "grip",
       10,
     );
-    return poseBones(body, resolveHumanPosture(body, posture)).get("rightHand")!
+    return poseBones(body, resolveHumanPosture(body, posture).pose).get("rightHand")!
       .worldRotation;
   }
   function degrees(q: IAutoMovieQuaternion): number {

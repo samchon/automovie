@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { seated } from "./seated";
 import type { seatedHandsThighs } from "./seatedHandsThighs";
 
@@ -40,17 +40,17 @@ export function riseRested(
   rests: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> | undefined,
   yaw: number,
   share: number,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: ReturnType<typeof prepareHumanPostureProjection>,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
   kept?: seatedHandsThighs.Slides,
   palms?: seatedHandsThighs.PalmRests,
 ): IAutoMovieMotionHumanPosture {
   if (share <= 0)
     return lowerHumanPosture(body, posture, undefined, resolution);
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
+  const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution(resolution);
-  const project: ReturnType<typeof prepareHumanPostureProjection> =
-    projection ?? prepareHumanPostureProjection(body);
+  const project: IAutoMovieMotionHumanPosture.Projection =
+    projection ?? body.projection;
   return seated.rested(
     body,
     lowerHumanPosture(body, posture, undefined, read),

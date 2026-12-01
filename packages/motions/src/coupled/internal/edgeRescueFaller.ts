@@ -12,6 +12,8 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
@@ -50,9 +52,9 @@ export function edgeRescueFaller(
     joints: HANG.joints,
     limbs: {},
   };
-  const bones: ReturnType<typeof poseBones> = poseBones(
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture.seeded(body, hang).pose,
+    resolveHumanPosture(body, hang).pose,
   );
   const rightHand: IAutoMovieVector3 = bones.get("rightHand")!.worldPosition;
   const hands: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(

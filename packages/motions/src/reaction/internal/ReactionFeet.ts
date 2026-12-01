@@ -22,6 +22,8 @@ import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * The feet of a body going down, held where they stood. A fall that pitches or
@@ -101,7 +103,7 @@ export namespace ReactionFeet {
     };
     // The feet's world rotations at rest, so a displayed foot's rotation can
     // be stated from its rest as a goal states it.
-    const readFeet: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const readFeet: IHumanPoseBones = preparePoseBones(
       body,
       HumanBoneGroups.FEET,
     );
@@ -123,7 +125,7 @@ export namespace ReactionFeet {
     function prepareHeelRise(
       measurements: Record<AutoMovieHumanSide, IRaise>,
     ): HeelReader {
-      const readHips: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+      const readHips: IHumanPoseBones = preparePoseBones(
         body,
         HumanBoneGroups.THIGHS,
       );
@@ -261,7 +263,7 @@ export namespace ReactionFeet {
       y: knee,
       z: 0.4 * knee * Math.cos(heading),
     };
-    const readFeet: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const readFeet: IHumanPoseBones = preparePoseBones(
       body,
       HumanBoneGroups.FEET,
     );

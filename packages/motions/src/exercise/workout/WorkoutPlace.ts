@@ -103,7 +103,7 @@ export function WorkoutPlace(
       return null;
     const keyed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, based),
+      resolveHumanPosture(body, based).pose,
       undefined,
       pins,
     );

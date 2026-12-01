@@ -16,15 +16,15 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
 } from "@automovie/interface";
-
-import { support } from "../../compose/locomotion/support";
 import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { edgeRescueScene } from "./edgeRescueScene";
+import { planSupport } from "../../compose/locomotion/support";
 
 /*
  * The rescuer's part in an edge rescue on the shared support law: from
@@ -97,7 +97,7 @@ export function edgeRescueRescuer(
       target: on(key, point, AutoMovieEngineVector3.scale(scene.out, -1)),
     };
   }
-  const entry: ReturnType<typeof poseBones> = poseBones(
+  const entry: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     context.body,
     context.entry.pose,
   );
@@ -125,9 +125,9 @@ export function edgeRescueRescuer(
     joints: REACHING.joints,
     limbs: {},
   };
-  const lying: ReturnType<typeof poseBones> = poseBones(
+  const lying: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     context.body,
-    resolveHumanPosture.seeded(context.body, prone0).pose,
+    resolveHumanPosture(context.body, prone0).pose,
   );
   // The surface it rests on is read with the arm along the body, as the
   // lying pose holds it: the reaching arm hangs below the top, over the lip.
@@ -258,7 +258,7 @@ export function edgeRescueRescuer(
         : undefined;
     return known === undefined ? context.aim(reference, seconds) : known;
   };
-  const plan: IAutoMovieMotionHumanActionPlan = support.plan({
+  const plan: IAutoMovieMotionHumanActionPlan = planSupport({
     ...context,
     params: { stances },
     aim,

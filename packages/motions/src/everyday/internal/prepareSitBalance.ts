@@ -11,14 +11,15 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanSit,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HumanBalance } from "./HumanBalance";
 import type { prepareSitLowering } from "./prepareSitLowering";
@@ -110,10 +111,10 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
       y: 0,
       z: Math.cos((yaw0 * Math.PI) / 180),
     };
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const project: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
+    const project: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
     const centre: ReturnType<typeof HumanBalance.prepareCentre> =
       HumanBalance.prepareCentre(body);
     function ahead(t: number, back: number): number {
@@ -157,7 +158,7 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
       to: Math.min(held, Math.max(0, window.to - prefix)),
       sample: (t: number): number[] => [balanced(t)],
       tolerance: { kind: "absolute", absolute: HumanBalance.TOLERANCE / way },
-      step: AutoMovieMotionHumanArmTrajectory.STEP,
+      step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   })();
   function kept(at: number): number {

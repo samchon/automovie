@@ -12,14 +12,16 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Fit the pole end to the floor with the vault's original wrist-height secant
@@ -36,11 +38,11 @@ import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 export function preparePoleVaultPlant(
   props: IPreparePoleVaultPlantProps,
 ): IPreparePoleVaultPlantResult {
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
+  const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const projection: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(props.body);
-  const readGrip: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const projection: IAutoMovieMotionHumanPosture.Projection =
+    props.body.projection;
+  const readGrip: IHumanPoseBones = preparePoseBones(
     props.body,
     HumanHand.frameBones(props.body, props.side, "grip"),
   );
@@ -51,15 +53,7 @@ export function preparePoleVaultPlant(
       read,
       projection,
     );
-    const pose: IAutoMoviePose = resolveHumanPosture.seeded(
-      props.body,
-      posture,
-      undefined,
-      undefined,
-      read,
-      undefined,
-      projection,
-    ).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(props.body, posture, undefined, undefined, read).pose;
     return { posture, pose, bones: readGrip(pose, read()) };
   }
   function endOf(bones: ITrial["bones"]): IAutoMovieVector3 {
@@ -87,7 +81,7 @@ export function preparePoleVaultPlant(
   }
   const requested: Set<AutoMovieHumanoidBone> = new Set();
   for (const segment of props.model.segments) requested.add(segment.bone);
-  const bones: ReturnType<typeof poseBones> = poseBones(
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     props.body,
     shown.pose,
     read(),
@@ -131,8 +125,8 @@ type IPreparePoleVaultPlantProps = {
   passes: number;
   posture: (
     height: number,
-    resolution: ReturnType<typeof prepareHumanPoseResolution>,
-    projection: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution: IAutoMoviePoseResolution.Getter,
+    projection: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture;
 };
 

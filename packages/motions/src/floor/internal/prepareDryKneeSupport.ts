@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -186,9 +187,9 @@ export function prepareDryKneeSupport(
         }: HumanMaterialContact.IInterval): IAutoMovieMotionHumanContactWindow => {
           const posture: IAutoMovieMotionHumanPosture = posed((from + to) / 2);
           const bearing: Measure = contact.sample(posture)!;
-          const bones: ReturnType<typeof poseBones> = poseBones(
+          const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
             context.body,
-            resolveHumanPosture(context.body, posture),
+            resolveHumanPosture(context.body, posture).pose,
           );
           const knee: IAutoMovieVector3 = bones.get(
             `${contact.side}LowerLeg`,

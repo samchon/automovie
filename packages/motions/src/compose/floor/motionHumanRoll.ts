@@ -8,6 +8,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -16,10 +18,11 @@ import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { floorEntry } from "./floorEntry";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { floorEntryBothFeet } from "./floorEntry";
 
 /*
  * A forward or backward roll on the floor: the body crouches into a tuck over
@@ -79,268 +82,7 @@ export namespace motionHumanRoll {
    * Samples of the turn the root's travel is integrated over.
    */
   export const SAMPLES: number = 72;
-
-  /*
-   * Plan a roll.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When the entry is not standing on both feet.
-   */
-  export function plan<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanBase.IRoll<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
-    const body: IAutoMovieMotionHumanBody = context.body;
-    const sign: number = props.direction === "backward" ? -1 : 1;
-    const duration: number = props.phases.duration;
-    const fromAt: number = props.phases.at(props.from);
-    const tuckAt: number = props.phases.at(props.tucked);
-    const rollAt: number = props.phases.at(props.rolled);
-    const riseAt: number = props.phases.at(props.risen);
-    if (!(fromAt < tuckAt && tuckAt < rollAt && rollAt < riseAt))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "risen",
-        value: props.risen,
-        reason: "the tuck, roll and rise need successive nonempty windows",
-        fix: "place the three arrival instants after the opening in increasing time order",
-      });
-    const turnSpan: number = rollAt - tuckAt;
-    function crouchShare(t: number): number {
-      return props.phases.share(props.from, props.tucked, t);
-    }
-    function turnShare(t: number): number {
-      return props.phases.share(props.tucked, props.rolled, t);
-    }
-    function riseShare(t: number): number {
-      return props.phases.share(props.rolled, props.risen, t);
-    }
-    const feet = context.entry.feet;
-    floorEntry.bothFeet(
-      feet.left.planted,
-      feet.right.planted,
-      "a roll crouches from both feet on the floor",
-      "stand before the roll",
-    );
-    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const ankles: IAutoMovieVector3 = {
-      x: (feet.left.ankle.x + feet.right.ankle.x) / 2,
-      y: (feet.left.ankle.y + feet.right.ankle.y) / 2,
-      z: (feet.left.ankle.z + feet.right.ankle.z) / 2,
-    };
-    const floor: number = ankles.y;
-    const forward: IAutoMovieVector3 = HumanFrame.point(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-      { x: 0, y: 0, z: sign },
-    );
-
-    // A posture of the joints blended toward the tuck, turned, at the origin:
-    // the entry's joints the tuck leaves alone stay as they are.
-    const joints: (share: number) => IAutoMovieMotionHumanPosture["joints"] =
-      prepareHumanShapeBlend(entry.joints, { ...entry.joints, ...TUCK });
-    function posed(
-      share: number,
-      turn: number,
-      blend: typeof joints = joints,
-    ): IAutoMovieMotionHumanPosture {
-      return {
-        ...entry,
-        root: { x: 0, y: 0, z: 0 },
-        pitch: entry.pitch + sign * turn,
-        joints: blend(share),
-        limbs: {},
-      };
-    }
-    function ankleMid(
-      posture: IAutoMovieMotionHumanPosture,
-      observe: (
-        pose: ReturnType<typeof resolveHumanPosture>,
-      ) => ReturnType<typeof poseBones> = rawAnkles,
-    ): IAutoMovieVector3 {
-      const pose: ReturnType<typeof resolveHumanPosture> = resolveHumanPosture(
-        body,
-        posture,
-      );
-      const bones: ReturnType<typeof poseBones> = observe(pose);
-      const l: IAutoMovieVector3 = bones.get("leftFoot")!.worldPosition;
-      const r: IAutoMovieVector3 = bones.get("rightFoot")!.worldPosition;
-      return { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2, z: (l.z + r.z) / 2 };
-    }
-
-    // The crouch: the ankles kept where they stood.
-    function crouched(
-      share: number,
-      at: IAutoMovieVector3,
-      blend?: typeof joints,
-      observe?: Parameters<typeof ankleMid>[1],
-    ): IAutoMovieMotionHumanPosture {
-      const posture: IAutoMovieMotionHumanPosture = posed(share, 0, blend);
-      const local: IAutoMovieVector3 = ankleMid(posture, observe);
-      return {
-        ...posture,
-        root: { x: at.x - local.x, y: at.y - local.y, z: at.z - local.z },
-      };
-    }
-
-    // The roll's table: the root's height above the lowest centre and its
-    // travel along the floor, both by the turn.
-    const heights: number[] = heightsOf(
-      body,
-      (turn: number): IAutoMovieMotionHumanPosture => posed(1, turn),
-      SAMPLES,
-    );
-    const travels: number[] = [0];
-    const step: number = (2 * Math.PI) / SAMPLES;
-    for (let k: number = 1; k <= SAMPLES; k++)
-      travels.push(
-        travels[k - 1]! + ((heights[k - 1]! + heights[k]!) / 2) * step,
-      );
-    function table(values: number[], turn: number): number {
-      const at: number = (turn / 360) * SAMPLES;
-      const k: number = Math.min(SAMPLES - 1, Math.floor(at));
-      return values[k]! + (values[k + 1]! - values[k]!) * (at - k);
-    }
-    const start: IAutoMovieVector3 = crouched(1, ankles).root;
-    function rolled(
-      turn: number,
-      blend?: typeof joints,
-    ): IAutoMovieMotionHumanPosture {
-      const posture: IAutoMovieMotionHumanPosture = posed(1, turn, blend);
-      const along: number = table(travels, turn);
-      return {
-        ...posture,
-        root: {
-          x: start.x + forward.x * along,
-          y: floor + table(heights, turn) - heights[0]! + start.y - floor,
-          z: start.z + forward.z * along,
-        },
-      };
-    }
-    const end: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
-      const local: IAutoMovieVector3 = ankleMid(posed(1, 0));
-      const root: IAutoMovieVector3 = rolled(360).root;
-      return { x: root.x + local.x, y: root.y + local.y, z: root.z + local.z };
-    })();
-
-    function share(seconds: number): number {
-      return seconds / duration;
-    }
-    const contacts: IAutoMovieMotionHumanContactWindow[] = [
-      ...(["leftFoot", "rightFoot"] as const).flatMap(
-        (part: PlanContactsPart): IAutoMovieMotionHumanContactWindow[] => [
-          {
-            part,
-            kind: "plant",
-            from: 0,
-            to: share(tuckAt),
-            support: { kind: "ground" },
-          },
-          {
-            part,
-            kind: "plant",
-            from: share(rollAt),
-            to: 1,
-            support: { kind: "ground" },
-          },
-        ],
-      ),
-      {
-        part: "back",
-        kind: "lie",
-        from: share(tuckAt + 0.3 * turnSpan),
-        to: share(tuckAt + 0.7 * turnSpan),
-        support: { kind: "ground" },
-      },
-      {
-        part: "seat",
-        kind: "lie",
-        from: share(tuckAt + (sign > 0 ? 0.7 : 0.1) * turnSpan),
-        to: share(tuckAt + (sign > 0 ? 0.9 : 0.3) * turnSpan),
-        support: { kind: "ground" },
-      },
-    ];
-    const planned: IAutoMovieMotionHumanActionPlan = {
-      duration,
-      events: [],
-      contacts,
-      base: { kind: "standing" },
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        if (t <= tuckAt) return crouched(crouchShare(t), ankles);
-        if (t <= rollAt) return rolled(360 * turnShare(t));
-        return crouched(1 - riseShare(t), end);
-      },
-    };
-    const observe: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
-      body,
-      HumanBoneGroups.FEET,
-    );
-    let blend: typeof joints;
-    HumanPreparedPlayback.attach(planned, body, {
-      mode: "posture",
-      prepare: (): void => {
-        blend = prepareHumanShapeBlend(entry.joints, {
-          ...entry.joints,
-          ...TUCK,
-        });
-      },
-      phases: [
-        {
-          from: 0,
-          to: tuckAt,
-          sample: (seconds) =>
-            entry.digits === undefined
-              ? {
-                  posture: crouched(
-                    crouchShare(seconds),
-                    ankles,
-                    blend,
-                    observe,
-                  ),
-                }
-              : undefined,
-        },
-        {
-          from: tuckAt,
-          to: rollAt,
-          sample: (seconds) => ({
-            posture: rolled(360 * turnShare(seconds), blend),
-          }),
-        },
-        {
-          from: rollAt,
-          to: duration,
-          sample: (seconds) =>
-            entry.digits === undefined
-              ? {
-                  posture: crouched(
-                    1 - riseShare(seconds),
-                    end,
-                    blend,
-                    observe,
-                  ),
-                }
-              : undefined,
-        },
-      ],
-    });
-    return planned;
-
-    /*
-     * Measure the raw reader's canonical ankle demand.
-     */
-    function rawAnkles(
-      pose: ReturnType<typeof resolveHumanPosture>,
-    ): ReturnType<typeof poseBones> {
-      return poseBones(body, pose, undefined, HumanBoneGroups.FEET);
-    }
-  }
 }
-
-/*
- * The alternatives of `PlanContactsPart`'s site.
- */
-type PlanContactsPart = "leftFoot" | "rightFoot";
 
 /*
  * Read every original roll-table sample from its current authored posture. The
@@ -378,23 +120,15 @@ function heightsOf(
   posed: (turn: number) => IAutoMovieMotionHumanPosture,
   samples: number,
 ): number[] {
-  const prepared: ReturnType<typeof prepareHumanPoseResolution> =
+  const prepared: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const projection: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
+  const projection: IAutoMovieMotionHumanPosture.Projection =
+    body.projection;
   const heights: number[] = [];
   for (let k: number = 0; k <= samples; k++) {
     const posture: IAutoMovieMotionHumanPosture = posed((360 * k) / samples);
-    const pose: IAutoMoviePose = resolveHumanPosture.seeded(
-      body,
-      posture,
-      undefined,
-      undefined,
-      prepared,
-      undefined,
-      projection,
-    ).pose;
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined, prepared).pose;
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       pose,
       prepared(),
@@ -405,4 +139,260 @@ function heightsOf(
     heights.push(-lowest);
   }
   return heights;
+}
+
+/*
+ * Plan a roll.
+ * Parameter context: The action's context.
+ * Returns: The plan.
+ * When the entry is not standing on both feet.
+ */
+export function planHumanRoll<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.IRoll<Instant>,
+): IAutoMovieMotionHumanActionPlan {
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const sign: number = props.direction === "backward" ? -1 : 1;
+  const duration: number = props.phases.duration;
+  const fromAt: number = props.phases.at(props.from);
+  const tuckAt: number = props.phases.at(props.tucked);
+  const rollAt: number = props.phases.at(props.rolled);
+  const riseAt: number = props.phases.at(props.risen);
+  if (!(fromAt < tuckAt && tuckAt < rollAt && rollAt < riseAt))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "risen",
+      value: props.risen,
+      reason: "the tuck, roll and rise need successive nonempty windows",
+      fix: "place the three arrival instants after the opening in increasing time order",
+    });
+  const turnSpan: number = rollAt - tuckAt;
+  function crouchShare(t: number): number {
+    return props.phases.share(props.from, props.tucked, t);
+  }
+  function turnShare(t: number): number {
+    return props.phases.share(props.tucked, props.rolled, t);
+  }
+  function riseShare(t: number): number {
+    return props.phases.share(props.rolled, props.risen, t);
+  }
+  const feet = context.entry.feet;
+  floorEntryBothFeet(
+    feet.left.planted,
+    feet.right.planted,
+    "a roll crouches from both feet on the floor",
+    "stand before the roll",
+  );
+  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const ankles: IAutoMovieVector3 = {
+    x: (feet.left.ankle.x + feet.right.ankle.x) / 2,
+    y: (feet.left.ankle.y + feet.right.ankle.y) / 2,
+    z: (feet.left.ankle.z + feet.right.ankle.z) / 2,
+  };
+  const floor: number = ankles.y;
+  const forward: IAutoMovieVector3 = HumanFrame.point(
+    { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
+    { x: 0, y: 0, z: sign },
+  );
+
+  // A posture of the joints blended toward the tuck, turned, at the origin:
+  // the entry's joints the tuck leaves alone stay as they are.
+  const joints: (share: number) => IAutoMovieMotionHumanPosture["joints"] =
+    prepareHumanShapeBlend(entry.joints, { ...entry.joints, ...motionHumanRoll.TUCK });
+  function posed(
+    share: number,
+    turn: number,
+    blend: typeof joints = joints,
+  ): IAutoMovieMotionHumanPosture {
+    return {
+      ...entry,
+      root: { x: 0, y: 0, z: 0 },
+      pitch: entry.pitch + sign * turn,
+      joints: blend(share),
+      limbs: {},
+    };
+  }
+  function ankleMid(
+    posture: IAutoMovieMotionHumanPosture,
+    observe: (
+      pose: IAutoMoviePose,
+    ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = rawAnkles,
+  ): IAutoMovieVector3 {
+    const pose: IAutoMoviePose = resolveHumanPosture(
+      body,
+      posture,
+    ).pose;
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = observe(pose);
+    const l: IAutoMovieVector3 = bones.get("leftFoot")!.worldPosition;
+    const r: IAutoMovieVector3 = bones.get("rightFoot")!.worldPosition;
+    return { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2, z: (l.z + r.z) / 2 };
+  }
+
+  // The crouch: the ankles kept where they stood.
+  function crouched(
+    share: number,
+    at: IAutoMovieVector3,
+    blend?: typeof joints,
+    observe?: Parameters<typeof ankleMid>[1],
+  ): IAutoMovieMotionHumanPosture {
+    const posture: IAutoMovieMotionHumanPosture = posed(share, 0, blend);
+    const local: IAutoMovieVector3 = ankleMid(posture, observe);
+    return {
+      ...posture,
+      root: { x: at.x - local.x, y: at.y - local.y, z: at.z - local.z },
+    };
+  }
+
+  // The roll's table: the root's height above the lowest centre and its
+  // travel along the floor, both by the turn.
+  const heights: number[] = heightsOf(
+    body,
+    (turn: number): IAutoMovieMotionHumanPosture => posed(1, turn),
+    motionHumanRoll.SAMPLES,
+  );
+  const travels: number[] = [0];
+  const step: number = (2 * Math.PI) / motionHumanRoll.SAMPLES;
+  for (let k: number = 1; k <= motionHumanRoll.SAMPLES; k++)
+    travels.push(
+      travels[k - 1]! + ((heights[k - 1]! + heights[k]!) / 2) * step,
+    );
+  function table(values: number[], turn: number): number {
+    const at: number = (turn / 360) * motionHumanRoll.SAMPLES;
+    const k: number = Math.min(motionHumanRoll.SAMPLES - 1, Math.floor(at));
+    return values[k]! + (values[k + 1]! - values[k]!) * (at - k);
+  }
+  const start: IAutoMovieVector3 = crouched(1, ankles).root;
+  function rolled(
+    turn: number,
+    blend?: typeof joints,
+  ): IAutoMovieMotionHumanPosture {
+    const posture: IAutoMovieMotionHumanPosture = posed(1, turn, blend);
+    const along: number = table(travels, turn);
+    return {
+      ...posture,
+      root: {
+        x: start.x + forward.x * along,
+        y: floor + table(heights, turn) - heights[0]! + start.y - floor,
+        z: start.z + forward.z * along,
+      },
+    };
+  }
+  const end: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
+    const local: IAutoMovieVector3 = ankleMid(posed(1, 0));
+    const root: IAutoMovieVector3 = rolled(360).root;
+    return { x: root.x + local.x, y: root.y + local.y, z: root.z + local.z };
+  })();
+
+  function share(seconds: number): number {
+    return seconds / duration;
+  }
+  const contacts: IAutoMovieMotionHumanContactWindow[] = [
+    ...(["leftFoot", "rightFoot"] as const).flatMap(
+      (part: "leftFoot" | "rightFoot"): IAutoMovieMotionHumanContactWindow[] => [
+        {
+          part,
+          kind: "plant",
+          from: 0,
+          to: share(tuckAt),
+          support: { kind: "ground" },
+        },
+        {
+          part,
+          kind: "plant",
+          from: share(rollAt),
+          to: 1,
+          support: { kind: "ground" },
+        },
+      ],
+    ),
+    {
+      part: "back",
+      kind: "lie",
+      from: share(tuckAt + 0.3 * turnSpan),
+      to: share(tuckAt + 0.7 * turnSpan),
+      support: { kind: "ground" },
+    },
+    {
+      part: "seat",
+      kind: "lie",
+      from: share(tuckAt + (sign > 0 ? 0.7 : 0.1) * turnSpan),
+      to: share(tuckAt + (sign > 0 ? 0.9 : 0.3) * turnSpan),
+      support: { kind: "ground" },
+    },
+  ];
+  const planned: IAutoMovieMotionHumanActionPlan = {
+    duration,
+    events: [],
+    contacts,
+    base: { kind: "standing" },
+    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+      const t: number = Math.min(duration, Math.max(0, seconds));
+      if (t <= tuckAt) return crouched(crouchShare(t), ankles);
+      if (t <= rollAt) return rolled(360 * turnShare(t));
+      return crouched(1 - riseShare(t), end);
+    },
+  };
+  const observe: IHumanPoseBones = preparePoseBones(
+    body,
+    HumanBoneGroups.FEET,
+  );
+  let blend: typeof joints;
+  HumanPreparedPlayback.attach(planned, body, {
+    mode: "posture",
+    prepare: (): void => {
+      blend = prepareHumanShapeBlend(entry.joints, {
+        ...entry.joints,
+        ...motionHumanRoll.TUCK,
+      });
+    },
+    phases: [
+      {
+        from: 0,
+        to: tuckAt,
+        sample: (seconds) =>
+          entry.digits === undefined
+            ? {
+                posture: crouched(
+                  crouchShare(seconds),
+                  ankles,
+                  blend,
+                  observe,
+                ),
+              }
+            : undefined,
+      },
+      {
+        from: tuckAt,
+        to: rollAt,
+        sample: (seconds) => ({
+          posture: rolled(360 * turnShare(seconds), blend),
+        }),
+      },
+      {
+        from: rollAt,
+        to: duration,
+        sample: (seconds) =>
+          entry.digits === undefined
+            ? {
+                posture: crouched(
+                  1 - riseShare(seconds),
+                  end,
+                  blend,
+                  observe,
+                ),
+              }
+            : undefined,
+      },
+    ],
+  });
+  return planned;
+
+  /*
+   * Measure the raw reader's canonical ankle demand.
+   */
+  function rawAnkles(
+    pose: IAutoMoviePose,
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return poseBones(body, pose, undefined, HumanBoneGroups.FEET);
+  }
 }

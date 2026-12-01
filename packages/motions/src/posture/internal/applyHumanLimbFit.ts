@@ -4,14 +4,17 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
+import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import type { HumanLimbView } from "./HumanLimbView";
 import { admitHumanLimbGoal } from "./admitHumanLimbGoal";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { solveHumanLimbFit } from "./solveHumanLimbFit";
 
 /*
@@ -34,21 +37,28 @@ export function applyHumanLimbFit(
   placed: readonly AutoMovieHumanSide[],
   rival?: IAutoMovieVector3,
   near?: IAutoMovieSwivelNear,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+  resolution?: IAutoMoviePoseResolution.ISource,
   admission?: HumanLimbView.IAdmission,
-  policy: solveHumanLimbFit.Policy = "ordinary",
+  policy: HumanLimbFitPolicy = "ordinary",
+  incumbent?: IAutoMovieSwivelSeed,
 ): IAutoMovieSeededChainFit {
-  return solveHumanLimbFit(
+  return solveHumanLimbFit({
     body,
     pose,
     limb,
-    admitHumanLimbGoal.reach(body, pose, limb, admitHumanLimbGoal(limb, goal)),
+    goal: admitHumanLimbGoal.reach(
+      body,
+      pose,
+      limb,
+      admitHumanLimbGoal(limb, goal),
+    ),
     placed,
     rival,
     near,
     resolution,
     policy,
+    frame: "root",
     admission,
-  );
+    incumbent,
+  });
 }
-

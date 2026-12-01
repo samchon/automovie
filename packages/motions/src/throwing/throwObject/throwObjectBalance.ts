@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
+import { humanArmTargetOrigin } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -43,13 +43,13 @@ export function throwObjectBalance(
   const handBone: AutoMovieHumanoidBone =
     side === "left" ? "leftHand" : "rightHand";
   return [
-    AutoMovieMotionHumanArmMove.move({
+    humanArmMoveMove({
       fixedShape: "relaxed",
       body,
       side,
       from: 0,
       to: clock.duration,
-      origin: AutoMovieMotionHumanArmTarget.origin(
+      origin: humanArmTargetOrigin(
         body,
         poseBones(
           body,
@@ -69,7 +69,7 @@ export function throwObjectBalance(
       ): IAutoMovieMotionHumanArmTarget.ITarget => {
         const shoulder: IAutoMovieVector3 = poseBones(
           body,
-          resolveHumanPosture(body, { ...posture, limbs: {} }),
+          resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
           undefined,
           new Set<AutoMovieHumanoidBone>([shoulderBone]),
         ).get(shoulderBone)!.worldPosition;

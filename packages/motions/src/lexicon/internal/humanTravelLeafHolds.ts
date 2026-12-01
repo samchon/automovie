@@ -16,6 +16,8 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -25,7 +27,6 @@ import { motionHumanGripChoice } from "../../compose/internal/motionHumanGripCho
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
@@ -136,10 +137,10 @@ export namespace humanTravelLeafHolds {
     );
     const hand: AutoMovieHumanoidBone = `${props.side}Hand`;
     const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([hand]);
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const projection: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(context.body);
+    const projection: IAutoMovieMotionHumanPosture.Projection =
+      context.body.projection;
     const forearm: number = context.body.measure.forearm;
     // The lean the reach takes the grasp with at the take: none within the
     // standing reach, else the least forward hinge about the hips that brings
@@ -194,19 +195,11 @@ export namespace humanTravelLeafHolds {
         bend: { x: at.x, y: at.y - forearm, z: at.z },
       };
       const posture: IAutoMovieMotionHumanPosture = base(seconds);
-      const pose: ReturnType<typeof resolveHumanPosture.seeded>["pose"] =
-        resolveHumanPosture.seeded(
-          context.body,
-          {
+      const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["pose"] =
+        resolveHumanPosture(context.body, {
             ...posture,
             limbs: { ...posture.limbs, [`${props.side}Arm`]: goal },
-          },
-          undefined,
-          {},
-          resolution,
-          requested,
-          projection,
-        ).pose;
+          }, undefined, {}, resolution, requested).pose;
       const bone: IAutoMovieResolvedBone = poseBones(
         context.body,
         pose,
@@ -327,13 +320,13 @@ function shoulderAt(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   posture: IAutoMovieMotionHumanPosture,
-  resolution: ReturnType<typeof prepareHumanPoseResolution>,
+  resolution: IAutoMoviePoseResolution.Getter,
 ): IAutoMovieVector3 {
   const bone: AutoMovieHumanoidBone = `${side}UpperArm`;
   const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([bone]);
   return poseBones(
     context.body,
-    resolveHumanPosture.seeded(
+    resolveHumanPosture(
       context.body,
       posture,
       undefined,

@@ -10,6 +10,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
+  IAutoMovieClampPose,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
@@ -17,7 +20,6 @@ import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanDigitReach } from "../../posture/internal/HumanDigitReach";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { standRelaxed } from "./standRelaxed";
 
@@ -45,12 +47,12 @@ export function standClearArms(
   const quiet: Partial<
     Record<AutoMovieHumanoidBone, readonly [number, number, number]>
   > = standRelaxed(body);
-  const prepared: ReturnType<typeof prepareHumanPoseResolution> =
+  const prepared: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const projection: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
-  const clampJoint: ReturnType<typeof prepareHumanPostureProjection.joints> =
-    prepareHumanPostureProjection.joints(body, projection);
+  const projection: IAutoMovieMotionHumanPosture.Projection =
+    body.projection;
+  const clampJoint: IAutoMovieClampPose.IJoints =
+    body.projection.joints;
   const readers: Sinks[] = stances.map(
     (stance: IAutoMovieMotionHumanPosture): Sinks =>
       sinking(body, stance, quiet, prepared, projection, clampJoint),
@@ -99,23 +101,15 @@ function sinking(
   quiet: Partial<
     Record<AutoMovieHumanoidBone, readonly [number, number, number]>
   >,
-  prepared: ReturnType<typeof prepareHumanPoseResolution>,
-  projection: ReturnType<typeof prepareHumanPostureProjection>,
-  clampJoint: ReturnType<typeof prepareHumanPostureProjection.joints>,
+  prepared: IAutoMoviePoseResolution.Getter,
+  projection: IAutoMovieMotionHumanPosture.Projection,
+  clampJoint: IAutoMovieClampPose.IJoints,
 ): Sinks {
   const hung: IAutoMovieMotionHumanPosture = {
     ...stance,
     joints: { ...stance.joints, ...quiet },
   };
-  const resolved: IAutoMoviePose = resolveHumanPosture.seeded(
-    body,
-    hung,
-    undefined,
-    undefined,
-    prepared,
-    undefined,
-    projection,
-  ).pose;
+  const resolved: IAutoMoviePose = resolveHumanPosture(body, hung, undefined, undefined, prepared).pose;
 
   // The stated relaxed shape, before any clearing of the resolver's.
   const shaped: IAutoMoviePose = {
@@ -145,18 +139,10 @@ function sinking(
               : j,
         ),
       };
-    const again: IAutoMoviePose = resolveHumanPosture.seeded(
-      body,
-      {
+    const again: IAutoMoviePose = resolveHumanPosture(body, {
         ...hung,
         joints: { ...hung.joints, [bone]: [0, abduction, 0] as const },
-      },
-      undefined,
-      undefined,
-      prepared,
-      undefined,
-      projection,
-    ).pose;
+      }, undefined, undefined, prepared).pose;
     return {
       ...again,
       joints: again.joints.map(
@@ -170,7 +156,7 @@ function sinking(
     };
   }
   return (side: AutoMovieHumanSide, abduction: number): boolean => {
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       posed(side, abduction),
       prepared(),

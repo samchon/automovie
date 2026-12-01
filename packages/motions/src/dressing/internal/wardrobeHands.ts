@@ -16,10 +16,12 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetFromWrist } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -77,8 +79,8 @@ export namespace wardrobeHands {
     name: AutoMovieHumanoidBone,
   ): IAutoMovieRigidTransform {
     const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([name]);
-    const resolution: ReturnType<typeof resolveHumanPosture.seeded> =
-      resolveHumanPosture.seeded(
+    const resolution: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      resolveHumanPosture(
         body,
         posture,
         undefined,
@@ -102,8 +104,8 @@ export namespace wardrobeHands {
     const selected: ReadonlySet<AutoMovieHumanoidBone> = new Set(
       HumanHand.frameBones(body, side, "grip"),
     );
-    const resolution: ReturnType<typeof resolveHumanPosture.seeded> =
-      resolveHumanPosture.seeded(
+    const resolution: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      resolveHumanPosture(
         body,
         posture,
         undefined,
@@ -111,7 +113,7 @@ export namespace wardrobeHands {
         undefined,
         selected,
       );
-    const posed: ReturnType<typeof poseBones> = poseBones(
+    const posed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       resolution.pose,
       undefined,
@@ -473,7 +475,7 @@ function gripGoal(
     ...posture,
     limbs: {
       ...posture.limbs,
-      [`${side}Arm`]: AutoMovieMotionHumanArmTarget.fromWrist(
+      [`${side}Arm`]: humanArmTargetFromWrist(
         { point, rotation },
         bend,
         site,

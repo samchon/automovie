@@ -27,6 +27,8 @@ import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanCarriedWristCircle } from "./HumanCarriedWristCircle";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Choose a supporting hand's tangent at its held point in the bearer's anchor.
@@ -50,7 +52,7 @@ export function HumanCarriedGrip(
     hold.shape === undefined
       ? stance
       : { ...stance, joints: { ...stance.joints, ...joints } },
-  );
+  ).pose;
   // Playback treats an unassigned opposite arm as already placed.
   const placed: readonly AutoMovieHumanSide[] = freeOther
     ? [side === "left" ? "right" : "left"]
@@ -120,7 +122,7 @@ export function HumanCarriedGrip(
     Object.keys(joints) as AutoMovieHumanoidBone[],
   );
   digits.add(hand);
-  const read: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const read: IHumanPoseBones = preparePoseBones(
     body,
     digits,
   );

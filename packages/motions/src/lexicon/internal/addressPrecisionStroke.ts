@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -78,7 +78,7 @@ export function addressPrecisionStroke(
   function inclined(angle: number): IAutoMovieMotionHumanPosture {
     return tip(entry, angle);
   }
-  const standing: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.shoulders(
+  const standing: IAutoMovieVector3 = humanPlacedShoulders(
     body,
     entry,
   );
@@ -86,7 +86,7 @@ export function addressPrecisionStroke(
   // The pelvis moves back by the shoulders' forward travel, so the
   // shoulders stay over the standing base as the trunk tips.
   function back(angle: number): IAutoMovieVector3 {
-    const tipped: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.shoulders(
+    const tipped: IAutoMovieVector3 = humanPlacedShoulders(
       body,
       inclined(angle),
     );
@@ -101,7 +101,7 @@ export function addressPrecisionStroke(
     return (
       AutoMovieEngineVector3.distance(
         AutoMovieEngineVector3.add(
-          AutoMovieMotionHumanPlaced.joint(
+          humanPlacedJoint(
             body,
             inclined(angle),
             `${hand}UpperArm`,
@@ -125,7 +125,7 @@ export function addressPrecisionStroke(
   // A forward hinge lowers the shoulders, so it helps only a grip below the
   // striking shoulder; an overhead contact keeps the standing trunk.
   const low: boolean =
-    grip.y < AutoMovieMotionHumanPlaced.joint(body, entry, `${side}UpperArm`).y;
+    grip.y < humanPlacedJoint(body, entry, `${side}UpperArm`).y;
   let hinge: number = least;
   if (low && gap(least) > 0)
     if (gap(LIMIT) > 0) hinge = LIMIT;
@@ -155,7 +155,7 @@ export function addressPrecisionStroke(
   function centre(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
       body.massModel,
-      poseBones(body, resolveHumanPosture(body, posture)),
+      poseBones(body, resolveHumanPosture(body, posture).pose),
     );
   }
   const kept: IAutoMovieVector3 = back(hinge);
@@ -176,7 +176,7 @@ export function addressPrecisionStroke(
   let drop: number = 0;
   for (const leg of ["left", "right"] as const) {
     const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieMotionHumanPlaced.joint(body, inclined(hinge), `${leg}UpperLeg`),
+      humanPlacedJoint(body, inclined(hinge), `${leg}UpperLeg`),
       shift,
     );
     const ankle: IAutoMovieVector3 = feet[leg].ankle;

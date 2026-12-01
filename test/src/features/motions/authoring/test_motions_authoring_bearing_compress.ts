@@ -137,8 +137,8 @@ export async function test_motions_authoring_bearing_compress(): Promise<void> {
   TestValidator.equals(
     "the resolved pose carries the posture's compression",
     [
-      resolveHumanPosture(body, pressed.written).compression,
-      resolveHumanPosture(body, rest).compression,
+      resolveHumanPosture(body, pressed.written).pose.compression,
+      resolveHumanPosture(body, rest).pose.compression,
     ],
     [pressed.written.compression, undefined],
   );

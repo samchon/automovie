@@ -18,10 +18,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { ClimbStairsCarryData } from "./internal/ClimbStairsCarryData";
 
 /*
@@ -160,7 +160,7 @@ export function climbStairsCarry(
     posture: (
       seconds: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
     ): IAutoMovieMotionHumanPosture => {
       const at: number = Math.max(0, Math.min(duration, seconds));
@@ -274,22 +274,6 @@ export namespace climbStairsCarry {
     body: IBoardingBody;
   }
 
-  /*
-   * Whether the body already stands on the moving prop at the climb's start, a
-   * rider on an escalator's steps rather than one boarding from the floor: its
-   * feet stand raised off the world floor, which only the prop beneath them
-   * holds up.
-   * Parameter context: The action's context.
-   * Returns: Whether the feet stand above the world floor.
-   */
-  export function boarded(context: IBoarding): boolean {
-    return (["left", "right"] as const).every(
-      (side: AutoMovieHumanSide): boolean =>
-        context.entry.feet[side].ankle.y >
-        context.body.measure.ankleHeight + FLOOR,
-    );
-  }
-
   /** The `entry` of `IBoarding`. */
   export interface IBoardingEntry {
     /*
@@ -310,7 +294,7 @@ export namespace climbStairsCarry {
    * How far above the world floor a standing ankle's own height may lie and
    * still stand on it, metres (provisional: a sole's give).
    */
-  const FLOOR: number = 0.02;
+  export const FLOOR: number = 0.02;
 }
 
 /*
@@ -331,4 +315,20 @@ function footPlants(
         b: IAutoMovieMotionHumanContactWindow,
       ): number => a.from - b.from,
     );
+}
+
+/*
+ * Whether the body already stands on the moving prop at the climb's start, a
+ * rider on an escalator's steps rather than one boarding from the floor: its
+ * feet stand raised off the world floor, which only the prop beneath them
+ * holds up.
+ * Parameter context: The action's context.
+ * Returns: Whether the feet stand above the world floor.
+ */
+export function climbStairsCarryBoarded(context: climbStairsCarry.IBoarding): boolean {
+  return (["left", "right"] as const).every(
+    (side: AutoMovieHumanSide): boolean =>
+      context.entry.feet[side].ankle.y >
+      context.body.measure.ankleHeight + climbStairsCarry.FLOOR,
+  );
 }

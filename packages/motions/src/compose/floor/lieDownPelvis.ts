@@ -8,12 +8,11 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 
 /*
@@ -29,15 +28,15 @@ export function lieDownPelvis(
   prepared: lieDownPelvis.IPrepared,
 ): (
   posed: IAutoMovieMotionHumanPosture,
-  read: ReturnType<typeof prepareHumanPoseResolution>,
-  project: ReturnType<typeof prepareHumanPostureProjection>,
+  read: IAutoMoviePoseResolution.Getter,
+  project: IAutoMovieMotionHumanPosture.Projection,
   current?: lieDownPelvis.Feet,
 ) => IAutoMovieVector3 {
   const { bearing, readFeet, body }: lieDownPelvis.IPrepared = prepared;
   return (
     posed: IAutoMovieMotionHumanPosture,
-    read: ReturnType<typeof prepareHumanPoseResolution>,
-    project: ReturnType<typeof prepareHumanPostureProjection>,
+    read: IAutoMoviePoseResolution.Getter,
+    project: IAutoMovieMotionHumanPosture.Projection,
     current?: lieDownPelvis.Feet,
   ): IAutoMovieVector3 => {
     // Read only for a standing entry, which prepared `bearing`.

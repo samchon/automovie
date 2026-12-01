@@ -10,6 +10,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -86,11 +87,11 @@ export function prepareSupportSeed(
     names.add(`${near}UpperLeg`);
     names.add(`${near}Foot`);
   }
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
+  const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture.seeded(body, from, undefined, undefined, read, names)
+    resolveHumanPosture(body, from, undefined, undefined, read, names)
       .pose,
     read(),
     names,
@@ -180,7 +181,7 @@ export function prepareSupportSeed(
     root: AutoMovieEngineVector3.add(from.root, move),
     limbs,
   };
-  const fitted: IAutoMoviePose = resolveHumanPosture.seeded(
+  const fitted: IAutoMoviePose = resolveHumanPosture(
     body,
     shifted,
     undefined,

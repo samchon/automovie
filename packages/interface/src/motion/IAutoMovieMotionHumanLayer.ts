@@ -1,5 +1,4 @@
 import type { IAutoMovieRandom } from "../core/IAutoMovieRandom";
-import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
@@ -11,16 +10,16 @@ import type { IAutoMovieMotionHumanLayerSavedWholeFilm } from "./IAutoMovieMotio
 import type { IAutoMovieMotionHumanLayerSource } from "./IAutoMovieMotionHumanLayerSource";
 import type { IAutoMovieMotionHumanLayerWindowSource } from "./IAutoMovieMotionHumanLayerWindowSource";
 import type { IAutoMovieMotionHumanPerformanceAim } from "./IAutoMovieMotionHumanPerformanceAim";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
  * An additive layer over whatever action a person performs: gaze, breathing, an
- * affect display. A layer never starts, cuts or ends an action; it takes the
- * active action's posture at a film second and returns it with its own
- * contribution added, the way layered animation adds an additive pose on top of
- * a base locomotion.
+ * affect display. A layer never starts, cuts or ends an action; it prepares its
+ * own contribution once, as tracks on film seconds, and the performance adds
+ * them over the actions, the way layered animation adds an additive pose on top
+ * of a base locomotion.
  *
  * A layer must keep every planted or gripping limb goal unchanged, because
  * contacts are re-solved from those goals and must not slide; it should change
@@ -49,60 +48,16 @@ export interface IAutoMovieMotionHumanLayer {
   channels?: readonly AutoMovieMotionHumanChannel[];
 
   /**
-   * The clock the contribution is read on: `film` for a layer evaluated only
-   * when a pose is shown (native breathing, `HumanBreath.layer`), which the
-   * entry posture a following action is planned from leaves out; absent for a
-   * layer the entry posture carries. A layer that replaces `apply` or adds
-   * `blend` drops it.
-   */
-  clock?: "film";
-
-  /**
-   * Evaluate the contribution at the scheduled window weight, where zero
-   * returns the incoming posture and one applies the full layer. A dependent
-   * target can follow the joint geometry the provider produces at that weight.
-   */
-  blend?(
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-    context: IAutoMovieMotionHumanLayer.IContext,
-    weight: number,
-  ): IAutoMovieMotionHumanPosture;
-
-  /**
-   * `blend` that also lends the assembly its held goals are placed on, for a
-   * display that fits the layered posture on that very assembly; absent on a
-   * layer whose blend lends none. A copy that replaces `blend` drops it.
+   * The layer's contribution over its window, prepared once as data.
    *
-   * @param posture The active action's posture, after earlier layers.
-   * @param seconds Layer-local seconds.
    * @param context The person and the performance's queries.
-   * @param weight The scheduled window weight.
-   * @param assembly Receives the projected joints and root of the layered
-   *   posture during this evaluation.
-   * @returns The layered posture.
+   * @param window The film seconds it runs in.
+   * @returns Its tracks on film seconds, added to the motion beneath.
    */
-  lend?(
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+  prepare(
     context: IAutoMovieMotionHumanLayer.IContext,
-    weight: number,
-    assembly: IAutoMovieMotionHumanPosture.ReceiveAssembly,
-  ): IAutoMovieMotionHumanPosture;
-
-  /**
-   * The posture with this layer's contribution added.
-   *
-   * @param posture The active action's posture, after earlier layers.
-   * @param seconds Film seconds.
-   * @param context The person and the performance's queries.
-   * @returns The layered posture.
-   */
-  apply(
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-    context: IAutoMovieMotionHumanLayer.IContext,
-  ): IAutoMovieMotionHumanPosture;
+    window: IAutoMovieMotionHumanLayer.IWindow,
+  ): IAutoMovieMotionHumanPreparedPart;
 }
 
 /**
@@ -110,13 +65,6 @@ export interface IAutoMovieMotionHumanLayer {
  * HumanAirborneShape.layer.
  */
 export namespace IAutoMovieMotionHumanLayer {
-  /**
-   * A posture's direct part as a fit reads it
-   * (`IAutoMovieMotionHumanLayer.lend`): the posture, its root and clamped
-   * direct joints, and its limb goals in world terms.
-   */
-  export type IAssembled = IAutoMovieMotionHumanPosture.IAssembled;
-
   /** What a layer can read. */
   export interface IContext {
     /** The person's subject id. */
@@ -138,22 +86,6 @@ export namespace IAutoMovieMotionHumanLayer {
     >;
 
     /**
-     * Exact FK metadata borrowed only during this synchronous layer apply. Call
-     * lazily for the same unchanged body; neither the reader nor this getter
-     * may be stored in a plan, output posture or callback. The host revokes its
-     * borrowed source on return or throw; a retained getter then creates an
-     * independent fresh reader rather than retaining the source.
-     */
-    resolution?: () => IAutoMoviePoseResolution;
-
-    /**
-     * Genuine same-body direct ROM projection, borrowed only during apply; the
-     * host revokes this getter's source on return/throw and later reads create
-     * independent cold metadata. Never retain the returned projector.
-     */
-    projection?: () => IAutoMovieMotionHumanPosture.Projection;
-
-    /**
      * A target's world point and outward normal at a film second.
      *
      * @param target The target.
@@ -166,12 +98,12 @@ export namespace IAutoMovieMotionHumanLayer {
     ): IAutoMovieMotionHumanPerformanceAim.IResult;
 
     /**
-     * The action the person performs at the second applied, so a layer can
-     * follow it: gaze ahead of a turn, breath after an effort.
+     * The actions the person performs, in film order, so a layer can follow
+     * them: gaze ahead of a turn, breath after an effort.
      *
-     * @returns The action, or undefined before the person's first.
+     * @returns The placed actions.
      */
-    action(): IAutoMovieMotionHumanLayer.IAction | undefined;
+    actions(): readonly IAutoMovieMotionHumanLayer.IAction[];
 
     /**
      * The layer's draw stream for one channel.

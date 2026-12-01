@@ -1,9 +1,4 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -16,6 +11,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanGrip } from "../../handling/internal/HumanGrip";
@@ -179,9 +175,7 @@ export namespace HumanDigitReach {
     pose: IAutoMoviePose,
     bone: AutoMovieHumanoidBone,
     goal: IAutoMovieHumanDigitGoal,
-    prepared: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    >,
+    prepared: IAutoMoviePoseResolution,
   ): ICarried {
     const placed: IAutoMovieResolvedBone = poseBones(
       body,

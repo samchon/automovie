@@ -11,12 +11,11 @@ import type {
   IAutoMovieMotionHumanStrikingStance,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { StrikingBody } from "./StrikingBody";
 import { StrikingGuard } from "./StrikingGuard";
 import { StrikingGuardBones } from "./StrikingGuardBones";
@@ -213,7 +212,7 @@ export namespace StrikingStance {
     stance: Pick<IAutoMovieMotionHumanStrikingStance.IStance, "lead">,
     drop: Partial<Record<AutoMovieHumanSide, number>> = {},
     posed?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): Pick<IAutoMovieMotionHumanPosture["limbs"], GuardResult> {
     return StrikingGuard(body, posture, stance, drop, posed, resolution);
   }
@@ -237,15 +236,15 @@ export namespace StrikingStance {
     style?: IAutoMovieMotionHumanGuard.Style,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareGuardResult> {
     const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
       StrikingBody.prepareTrunk(body, StrikingGuardBones(body));
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareGuardResult2> =>
       StrikingGuard(
         body,

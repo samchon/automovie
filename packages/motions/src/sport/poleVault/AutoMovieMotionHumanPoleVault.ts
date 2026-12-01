@@ -27,7 +27,6 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { GymnasticsTakeoff } from "../internal/GymnasticsTakeoff";
 import { poleVaultFinish } from "./poleVaultFinish";
@@ -38,6 +37,12 @@ import { poleVaultSwinging } from "./poleVaultSwinging";
 import { poleVaultTakeoffAngle } from "./poleVaultTakeoffAngle";
 import { poleVaultTakeoffFrame } from "./poleVaultTakeoffFrame";
 import { preparePoleVaultPlant } from "./preparePoleVaultPlant";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
+import { walkPoleFrameNeutral } from "../../compose/locomotion/walkPoleFrame";
+import { placeWalkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
+import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrame";
 
 /*
  * A pole vault: out of a run, the hand that holds the pole plants its end on
@@ -186,7 +191,7 @@ export namespace AutoMovieMotionHumanPoleVault {
           "a vaulting pole bends on its hinges as the vaulter swings on it, and this pole has none",
         fix: "vault with a pole that bends, such as createVaultingPole's",
       });
-    const readGrip: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const readGrip: IHumanPoseBones = preparePoseBones(
       body,
       HumanHand.frameBones(body, side, "grip"),
     );
@@ -238,11 +243,11 @@ export namespace AutoMovieMotionHumanPoleVault {
     // across the palm at that angle with the wrist and the forearm twist
     // neutral, where an arm straight overhead asked the wrist past its
     // range (`walkPoleFrame.plant`).
-    const stance: walkPoleFrame.IPlant | undefined = walkPoleFrame.plant(
+    const stance: walkPoleFrame.IPlant | undefined = walkPoleFramePlant(
       shoulder.y,
       reach,
       length,
-      walkPoleFrame.neutral(pole),
+      walkPoleFrameNeutral(pole),
       LEAN,
     );
     if (stance === undefined)
@@ -307,7 +312,7 @@ export namespace AutoMovieMotionHumanPoleVault {
     );
     // The plant's correction of the top wrist's height
     // (`preparePoleVaultPlant`), from the wrist the plant's line places.
-    const wristPlant: IAutoMovieVector3 = walkPoleFrame.place(
+    const wristPlant: IAutoMovieVector3 = placeWalkPoleFrame(
       pole,
       plantGrip,
       AutoMovieEngineVector3.normalize(
@@ -341,9 +346,9 @@ export namespace AutoMovieMotionHumanPoleVault {
       );
       const tip: IAutoMovieVector3 =
         poleVaultOnLine(tipFrom, slide, grip, length) ?? planted;
-      return walkPoleFrame.write(
+      return walkPoleFrameWrite(
         base,
-        walkPoleFrame.place(
+        placeWalkPoleFrame(
           pole,
           grip,
           AutoMovieEngineVector3.normalize(

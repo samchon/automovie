@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanWalkStation,
   IAutoMovieRandom,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { WalkPath } from "./WalkPath";
@@ -80,7 +81,7 @@ export function walkStation(
   // The plan's way: the length its root has travelled at each sampled second.
   const seconds: number[] = [0];
   const lengths: number[] = [0];
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> | undefined =
+  const resolution: IAutoMoviePoseResolution.Getter | undefined =
     plan.horizontalRoot === undefined
       ? prepareHumanPoseResolution()
       : undefined;
@@ -192,7 +193,7 @@ export namespace walkStation {
    */
   export type HorizontalPoint = Pick<
     IAutoMovieVector3,
-    WalkStationHorizontalPoint2
+    "x" | "z"
   >;
 
   /*
@@ -265,253 +266,246 @@ export namespace walkStation {
    * last).
    */
   export const SPACING: number = 1;
-
-  /*
-   * A walk's context with a station resolved into its way: `to` the slot where
-   * the frame comes to rest and `via` the slot's way from the action's start,
-   * its corners kept `SPACING` apart. A context without a station is returned
-   * as it is.
-   * Parameter context: The walk's context.
-   * Returns: The context the stepping plan reads.
-   * When the station ends before the action starts, or a
-   * guide frame's station names no end.
-   */
-  export function resolve<
-    P extends IAutoMovieMotionHumanWalkStation.IStationed,
-  >(
-    context: IAutoMovieMotionHumanActionContext<P>,
-  ): IAutoMovieMotionHumanActionContext<P> {
-    const station: IAutoMovieMotionHumanFormation.IStation | undefined =
-      context.params.station;
-    if (station === undefined) return context;
-    const from: number = context.start;
-    const until: number = rests(context, station);
-    // The slot's way at the formation's sampling, each point the member's dressed place there.
-    const at: (seconds: number) => IAutoMovieVector3 = point(context, station);
-    const samples: IAutoMovieMotionHumanFormation.ISample[] = [];
-    const count: number =
-      until > from
-        ? Math.ceil((until - from) / HumanFormation.SAMPLE - 1e-9)
-        : 0;
-    for (let k: number = 0; k <= count; ++k) {
-      const seconds: number =
-        k === count ? Math.max(from, until) : from + k * HumanFormation.SAMPLE;
-      samples.push({ seconds, ...at(seconds) });
-    }
-    const last: IAutoMovieMotionHumanFormation.ISample =
-      samples[samples.length - 1]!;
-    const via: IAutoMovieVector3[] = [];
-    let kept: IAutoMovieVector3 = context.entry.posture.root;
-    for (const s of samples.slice(0, -1))
-      if (
-        Math.hypot(s.x - kept.x, s.z - kept.z) >= SPACING &&
-        Math.hypot(last.x - s.x, last.z - s.z) >= SPACING
-      ) {
-        kept = { x: s.x, y: 0, z: s.z };
-        via.push(kept);
-      }
-    return {
-      ...context,
-      params: {
-        ...context.params,
-        to: { x: last.x, y: 0, z: last.z },
-        ...(via.length === 0 ? {} : { via }),
-      },
-    };
-  }
-
-  /*
-   * The film second a walk's station ends: its `until`, or its frame's rest.
-   * Parameter context: The walk's context.
-   * Parameter station: The station.
-   * Returns: The second.
-   * When a fixed or guide frame's station names no end,
-   * or it ends before the action starts.
-   */
-  export function rests(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkStation.IStationed>,
-    station: IAutoMovieMotionHumanFormation.IStation,
-  ): number {
-    const until: number | null =
-      station.until ?? HumanFormation.prepare(station.formation).end;
-    if (until === null && station.formation.frame.kind === "fixed")
-      return context.start;
-    if (until === null)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "station.until",
-        value: undefined,
-        reason:
-          "the station follows a guide, whose rest only the guide's own actions decide",
-        fix: "give the station the film second it ends (until)",
-      });
-    if (until < context.start)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "station.until",
-        value: until,
-        feasible: {
-          kind: "range",
-          minimum: context.start,
-          maximum: null,
-          unit: "s",
-        },
-        reason: `the station ends at ${until.toFixed(3)} s, before the walk starts at ${context.start.toFixed(3)} s`,
-        fix: "start the walk before its station ends, or end the station later",
-      });
-    return until;
-  }
-
-  /*
-   * A cadenced walk's way on its station: the share of its way its pelvis has
-   * gone at each second of the walk, where the slot then projects onto that way
-   * (its nearest point, as path following reads a target), never going back. A
-   * gait whose cadence is called keeps its count, so it keeps its place by the
-   * length of its steps (`WalkPace`'s way set from outside), as a drilled
-   * soldier lengthens or shortens his pace to keep his dressing: it marks time
-   * while the slot stands, steps short while the frame gathers speed and on the
-   * inner flank of a wheel, and halts as the slot halts.
-   *
-   * The way is the stepping plan's own, from the feet's midpoint through the
-   * resolved `via` to `to`, so a slot that swings round a corner the way cuts
-   * holds the walker where it is rather than stretching every step. The slot is
-   * read every `TICK`, and the pelvis goes no faster than `FASTEST` times the
-   * walk's cruising speed: a walker who cannot keep up falls behind and closes
-   * up once the slot slows or stops, and walks what is left once it rests.
-   * Nothing when the gait draws its own tempo (`walkStation` keeps its station
-   * by speed matching), when the walk keeps no station, or when the slot does
-   * not move.
-   * Parameter context: The walk's context, its station resolved.
-   * Parameter gait: Whether the gait's cadence is called.
-   * Parameter cruise: The walk's cruising speed, m/s.
-   * Returns: The way to hand to the stepping plan, or nothing.
-   */
-  export function cadenced(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkStation.IStationed>,
-    gait: Pick<IAutoMovieMotionHumanWalkGait, "called">,
-    cruise: number,
-  ): Pick<IAutoMovieMotionHumanWalkPace.IProps, "travel"> {
-    const station: IAutoMovieMotionHumanFormation.IStation | undefined =
-      context.params.station;
-    if (station === undefined || gait.called !== true) return {};
-    const from: number = context.start;
-    const span: number = rests(context, station) - from;
-    if (span <= 0) return {};
-
-    // The plan's own way, as the stepping plan lays it: from the feet's midpoint through `via` to `to`.
-    const feet: IAutoMovieMotionHumanActionContext["entry"]["feet"] =
-      context.entry.feet;
-    const way: WalkPath = new WalkPath(
-      [
-        {
-          x: (feet.left.ankle.x + feet.right.ankle.x) / 2,
-          y: 0,
-          z: (feet.left.ankle.z + feet.right.ankle.z) / 2,
-        },
-        ...(context.params.via ?? []),
-        context.params.to,
-      ].map(
-        (q: IAutoMovieVector3): IAutoMovieVector3 => ({ x: q.x, y: 0, z: q.z }),
-      ),
-    );
-    if (way.length < 1e-6) return {};
-    const where: (seconds: number) => IAutoMovieVector3 = point(
-      context,
-      station,
-    );
-    const begins: IAutoMovieVector3 = where(from);
-    const ends: IAutoMovieVector3 = where(from + span);
-    if (Math.hypot(ends.x - begins.x, ends.z - begins.z) < 1e-6) return {};
-
-    // The walker's share: where the slot projects onto the way, never back, no faster than it can step.
-    const rate: number = (FASTEST * cruise) / way.length;
-    const shares: number[] = [0];
-    for (let k: number = 1; shares[k - 1]! < 1 - 1e-9 && k < TICKS; ++k) {
-      const slot: number =
-        way.nearest(where(from + Math.min(span, k * TICK))) / way.length;
-      const before: number = shares[k - 1]!;
-      shares.push(
-        k * TICK >= span
-          ? Math.min(1, before + rate * TICK)
-          : Math.max(before, Math.min(slot, before + rate * TICK)),
-      );
-    }
-    return {
-      travel: (seconds: number): number => {
-        const u: number = Math.max(0, seconds / TICK);
-        const i: number = Math.floor(u);
-        if (i >= shares.length - 1) return 1;
-        return shares[i]! + (shares[i + 1]! - shares[i]!) * (u - i);
-      },
-    };
-  }
-
-  /*
-   * The point a walk's station keeps at a film second: its slot, moved by the
-   * member's slow dress deviation when the station carries one.
-   * Parameter context: The walk's context.
-   * Parameter station: The station.
-   * Returns: The slot's floor point at a second.
-   */
-  export function point(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkStation.IStationed>,
-    station: IAutoMovieMotionHumanFormation.IStation,
-  ): (seconds: number) => IAutoMovieVector3 {
-    const read: IAutoMovieMotionHumanFormation.Reader = (
-      subject: string,
-      t: number,
-    ): IAutoMovieMotionHumanActionContext.IRoot =>
-      context.performer(subject).root(t);
-    const prepared: HumanFormation.IPrepared = HumanFormation.prepare(
-      station.formation,
-    );
-    const dress: IWalkStationPointDress | undefined = station.dress;
-    if (dress === undefined || dress.bound <= 0)
-      return (seconds: number): IAutoMovieVector3 =>
-        prepared.slot(station.slot, seconds, read).at;
-
-    // A slow deviation from the slot along each of the frame's axes, smooth and zero where the station begins and ends (`seededSmoothNoise`), swinging at most `DRESS_FREQUENCY` hertz.
-    const local: IAutoMovieMotionHumanFormation.ILocal = HumanFormation.local(
-      station.formation,
-      station.slot,
-    );
-    const from: number = context.start;
-    const span: number = Math.max(rests(context, station) - from, 1e-6);
-    const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
-      dress.seed,
-    );
-    const lateral: IAutoMovieRandom = random.stream("lateral");
-    const depth: IAutoMovieRandom = random.stream("depth");
-    return (seconds: number): IAutoMovieVector3 => {
-      const u: number = (seconds - from) / span;
-      return HumanFormation.place(prepared.frame(seconds, read), {
-        lateral:
-          local.lateral +
-          dress.bound *
-            AutoMovieEngineMotionSampling.seededSmoothNoise(
-              lateral,
-              u,
-              span,
-              DRESS_FREQUENCY,
-            ),
-        depth:
-          local.depth +
-          dress.bound *
-            AutoMovieEngineMotionSampling.seededSmoothNoise(
-              depth,
-              u,
-              span,
-              DRESS_FREQUENCY,
-            ),
-      });
-    };
-  }
-  /*
-   * The record of `IWalkStationPointDress`'s site.
-   */
-  type IWalkStationPointDress = { bound: number; seed: string };
+  export interface IWalkStationPointDress { bound: number; seed: string }
 }
+
 /*
- * The alternatives of `WalkStationHorizontalPoint2`'s site.
+ * A walk's context with a station resolved into its way: `to` the slot where
+ * the frame comes to rest and `via` the slot's way from the action's start,
+ * its corners kept `SPACING` apart. A context without a station is returned
+ * as it is.
+ * Parameter context: The walk's context.
+ * Returns: The context the stepping plan reads.
+ * When the station ends before the action starts, or a
+ * guide frame's station names no end.
  */
-type WalkStationHorizontalPoint2 = "x" | "z";
+export function walkStationResolve<
+  P extends IAutoMovieMotionHumanWalkStation.IStationed,
+>(
+  context: IAutoMovieMotionHumanActionContext<P>,
+): IAutoMovieMotionHumanActionContext<P> {
+  const station: IAutoMovieMotionHumanFormation.IStation | undefined =
+    context.params.station;
+  if (station === undefined) return context;
+  const from: number = context.start;
+  const until: number = walkStationRests(context, station);
+  // The slot's way at the formation's sampling, each point the member's dressed place there.
+  const at: (seconds: number) => IAutoMovieVector3 = walkStationPoint(context, station);
+  const samples: IAutoMovieMotionHumanFormation.ISample[] = [];
+  const count: number =
+    until > from
+      ? Math.ceil((until - from) / HumanFormation.SAMPLE - 1e-9)
+      : 0;
+  for (let k: number = 0; k <= count; ++k) {
+    const seconds: number =
+      k === count ? Math.max(from, until) : from + k * HumanFormation.SAMPLE;
+    samples.push({ seconds, ...at(seconds) });
+  }
+  const last: IAutoMovieMotionHumanFormation.ISample =
+    samples[samples.length - 1]!;
+  const via: IAutoMovieVector3[] = [];
+  let kept: IAutoMovieVector3 = context.entry.posture.root;
+  for (const s of samples.slice(0, -1))
+    if (
+      Math.hypot(s.x - kept.x, s.z - kept.z) >= walkStation.SPACING &&
+      Math.hypot(last.x - s.x, last.z - s.z) >= walkStation.SPACING
+    ) {
+      kept = { x: s.x, y: 0, z: s.z };
+      via.push(kept);
+    }
+  return {
+    ...context,
+    params: {
+      ...context.params,
+      to: { x: last.x, y: 0, z: last.z },
+      ...(via.length === 0 ? {} : { via }),
+    },
+  };
+}
+
+/*
+ * The film second a walk's station ends: its `until`, or its frame's rest.
+ * Parameter context: The walk's context.
+ * Parameter station: The station.
+ * Returns: The second.
+ * When a fixed or guide frame's station names no end,
+ * or it ends before the action starts.
+ */
+export function walkStationRests(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkStation.IStationed>,
+  station: IAutoMovieMotionHumanFormation.IStation,
+): number {
+  const until: number | null =
+    station.until ?? HumanFormation.prepare(station.formation).end;
+  if (until === null && station.formation.frame.kind === "fixed")
+    return context.start;
+  if (until === null)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "station.until",
+      value: undefined,
+      reason:
+        "the station follows a guide, whose rest only the guide's own actions decide",
+      fix: "give the station the film second it ends (until)",
+    });
+  if (until < context.start)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "station.until",
+      value: until,
+      feasible: {
+        kind: "range",
+        minimum: context.start,
+        maximum: null,
+        unit: "s",
+      },
+      reason: `the station ends at ${until.toFixed(3)} s, before the walk starts at ${context.start.toFixed(3)} s`,
+      fix: "start the walk before its station ends, or end the station later",
+    });
+  return until;
+}
+
+/*
+ * A cadenced walk's way on its station: the share of its way its pelvis has
+ * gone at each second of the walk, where the slot then projects onto that way
+ * (its nearest point, as path following reads a target), never going back. A
+ * gait whose cadence is called keeps its count, so it keeps its place by the
+ * length of its steps (`WalkPace`'s way set from outside), as a drilled
+ * soldier lengthens or shortens his pace to keep his dressing: it marks time
+ * while the slot stands, steps short while the frame gathers speed and on the
+ * inner flank of a wheel, and halts as the slot halts.
+ *
+ * The way is the stepping plan's own, from the feet's midpoint through the
+ * resolved `via` to `to`, so a slot that swings round a corner the way cuts
+ * holds the walker where it is rather than stretching every step. The slot is
+ * read every `TICK`, and the pelvis goes no faster than `FASTEST` times the
+ * walk's cruising speed: a walker who cannot keep up falls behind and closes
+ * up once the slot slows or stops, and walks what is left once it rests.
+ * Nothing when the gait draws its own tempo (`walkStation` keeps its station
+ * by speed matching), when the walk keeps no station, or when the slot does
+ * not move.
+ * Parameter context: The walk's context, its station resolved.
+ * Parameter gait: Whether the gait's cadence is called.
+ * Parameter cruise: The walk's cruising speed, m/s.
+ * Returns: The way to hand to the stepping plan, or nothing.
+ */
+export function walkStationCadenced(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkStation.IStationed>,
+  gait: Pick<IAutoMovieMotionHumanWalkGait, "called">,
+  cruise: number,
+): Pick<IAutoMovieMotionHumanWalkPace.IProps, "travel"> {
+  const station: IAutoMovieMotionHumanFormation.IStation | undefined =
+    context.params.station;
+  if (station === undefined || gait.called !== true) return {};
+  const from: number = context.start;
+  const span: number = walkStationRests(context, station) - from;
+  if (span <= 0) return {};
+
+  // The plan's own way, as the stepping plan lays it: from the feet's midpoint through `via` to `to`.
+  const feet: IAutoMovieMotionHumanActionContext["entry"]["feet"] =
+    context.entry.feet;
+  const way: WalkPath = new WalkPath(
+    [
+      {
+        x: (feet.left.ankle.x + feet.right.ankle.x) / 2,
+        y: 0,
+        z: (feet.left.ankle.z + feet.right.ankle.z) / 2,
+      },
+      ...(context.params.via ?? []),
+      context.params.to,
+    ].map(
+      (q: IAutoMovieVector3): IAutoMovieVector3 => ({ x: q.x, y: 0, z: q.z }),
+    ),
+  );
+  if (way.length < 1e-6) return {};
+  const where: (seconds: number) => IAutoMovieVector3 = walkStationPoint(
+    context,
+    station,
+  );
+  const begins: IAutoMovieVector3 = where(from);
+  const ends: IAutoMovieVector3 = where(from + span);
+  if (Math.hypot(ends.x - begins.x, ends.z - begins.z) < 1e-6) return {};
+
+  // The walker's share: where the slot projects onto the way, never back, no faster than it can step.
+  const rate: number = (walkStation.FASTEST * cruise) / way.length;
+  const shares: number[] = [0];
+  for (let k: number = 1; shares[k - 1]! < 1 - 1e-9 && k < walkStation.TICKS; ++k) {
+    const slot: number =
+      way.nearest(where(from + Math.min(span, k * walkStation.TICK))) / way.length;
+    const before: number = shares[k - 1]!;
+    shares.push(
+      k * walkStation.TICK >= span
+        ? Math.min(1, before + rate * walkStation.TICK)
+        : Math.max(before, Math.min(slot, before + rate * walkStation.TICK)),
+    );
+  }
+  return {
+    travel: (seconds: number): number => {
+      const u: number = Math.max(0, seconds / walkStation.TICK);
+      const i: number = Math.floor(u);
+      if (i >= shares.length - 1) return 1;
+      return shares[i]! + (shares[i + 1]! - shares[i]!) * (u - i);
+    },
+  };
+}
+
+/*
+ * The point a walk's station keeps at a film second: its slot, moved by the
+ * member's slow dress deviation when the station carries one.
+ * Parameter context: The walk's context.
+ * Parameter station: The station.
+ * Returns: The slot's floor point at a second.
+ */
+export function walkStationPoint(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkStation.IStationed>,
+  station: IAutoMovieMotionHumanFormation.IStation,
+): (seconds: number) => IAutoMovieVector3 {
+  const read: IAutoMovieMotionHumanFormation.Reader = (
+    subject: string,
+    t: number,
+  ): IAutoMovieMotionHumanActionContext.IRoot =>
+    context.performer(subject).root(t);
+  const prepared: HumanFormation.IPrepared = HumanFormation.prepare(
+    station.formation,
+  );
+  const dress: walkStation.IWalkStationPointDress | undefined = station.dress;
+  if (dress === undefined || dress.bound <= 0)
+    return (seconds: number): IAutoMovieVector3 =>
+      prepared.slot(station.slot, seconds, read).at;
+
+  // A slow deviation from the slot along each of the frame's axes, smooth and zero where the station begins and ends (`seededSmoothNoise`), swinging at most `DRESS_FREQUENCY` hertz.
+  const local: IAutoMovieMotionHumanFormation.ILocal = HumanFormation.local(
+    station.formation,
+    station.slot,
+  );
+  const from: number = context.start;
+  const span: number = Math.max(walkStationRests(context, station) - from, 1e-6);
+  const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
+    dress.seed,
+  );
+  const lateral: IAutoMovieRandom = random.stream("lateral");
+  const depth: IAutoMovieRandom = random.stream("depth");
+  return (seconds: number): IAutoMovieVector3 => {
+    const u: number = (seconds - from) / span;
+    return HumanFormation.place(prepared.frame(seconds, read), {
+      lateral:
+        local.lateral +
+        dress.bound *
+          AutoMovieEngineMotionSampling.seededSmoothNoise(
+            lateral,
+            u,
+            span,
+            walkStation.DRESS_FREQUENCY,
+          ),
+      depth:
+        local.depth +
+        dress.bound *
+          AutoMovieEngineMotionSampling.seededSmoothNoise(
+            depth,
+            u,
+            span,
+            walkStation.DRESS_FREQUENCY,
+          ),
+    });
+  };
+}

@@ -16,19 +16,20 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
-import { AutoMovieMotionHumanArmTarget } from "../internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetFromWrist } from "../internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanArmJointTrajectory } from "../internal/motionHumanArmJointTrajectory";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanArmAngles } from "../internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
 import { motionHumanArmJointCarry } from "../internal/motionHumanArmJointCarry";
 import { climbStairsRailLine } from "./climbStairsRailLine";
 
@@ -97,7 +98,7 @@ export function climbStairsRail(
     });
   const offset: IAutoMovieVector3 = HumanHand.offset(body, side, "grip").point;
   const entry: Parameters<typeof motionHumanArmJointCarry>[2] = {
-    [side]: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+    [side]: humanArmAnglesAngles(context.entry.pose, side),
   };
 
   const duration: number = stairs.duration;
@@ -131,7 +132,7 @@ export function climbStairsRail(
       toPoint(bodyPose.root),
     );
     const goal: IAutoMovieHumanLimbGoal =
-      AutoMovieMotionHumanArmTarget.fromWrist(
+      humanArmTargetFromWrist(
         wrist,
         AutoMovieMotionHumanBend.arm(body, bodyPose, side, "hang"),
         offset,
@@ -162,25 +163,17 @@ export function climbStairsRail(
     );
   };
 
-  const project: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
+  const project: IAutoMovieMotionHumanPosture.Projection =
+    body.projection;
   let miss: number = 0;
   for (const t of [
     ...AutoMovieMotionHumanSignature.times(transit, release),
     release,
   ]) {
     const observed: IAutoMovieMotionHumanPosture = posture(t);
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture.seeded(
-        body,
-        observed,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        project,
-      ).pose,
+      resolveHumanPosture(body, observed).pose,
     );
     miss = Math.max(
       miss,

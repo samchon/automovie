@@ -27,8 +27,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { varyHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
 import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
@@ -251,7 +251,7 @@ export namespace gesture {
               ): IAutoMovieMotionHumanTarget.IDefault =>
                 // Each affected kind names one place per hand. Its seed and
                 // arrival geometry are fixed before any posture is sampled.
-                (variedPlaces[side] ??= AutoMovieMotionHumanVariationPlace.vary(
+                (variedPlaces[side] ??= varyHumanVariationPlace(
                   source,
                   "place",
                   body,
@@ -311,7 +311,7 @@ export namespace gesture {
             p.kind === "stopPalm" ? body.upright.joints : undefined,
           );
     const restPose: IAutoMoviePose | undefined =
-      sides.length === 0 ? undefined : resolveHumanPosture(body, at0);
+      sides.length === 0 ? undefined : resolveHumanPosture(body, at0).pose;
     const begin: Partial<
       Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
     > = {};
@@ -330,8 +330,8 @@ export namespace gesture {
       Record<AutoMovieHumanSide, IAutoMovieMotionHumanHand.Shape>
     > = {};
     for (const side of sides) {
-      begin[side] = AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side);
-      rest[side] = AutoMovieMotionHumanArmAngles.angles(restPose!, side);
+      begin[side] = humanArmAnglesAngles(context.entry.pose, side);
+      rest[side] = humanArmAnglesAngles(restPose!, side);
       geometry[side] = gestureTouch.prepare(
         body,
         side,

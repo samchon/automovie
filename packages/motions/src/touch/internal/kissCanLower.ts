@@ -6,12 +6,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 
 /*
  * Test the available vertical leg travel above the two original ankle plants.
@@ -27,7 +27,7 @@ export function kissCanLower(
   keyed: IAutoMovieMotionHumanPosture,
   stance: IAutoMovieMotionHumanRise.Stance,
   sink: number,
-  resolution: ReturnType<typeof prepareHumanPoseResolution>,
+  resolution: IAutoMoviePoseResolution.Getter,
 ): boolean {
   const hips: ReturnType<typeof HumanTrunk.resolve> = HumanTrunk.resolve(
     body,

@@ -139,11 +139,11 @@ export namespace StrikingGuardYield {
             },
             entered(other, seen),
           ),
-        ),
+        ).pose,
       );
     const ours: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, own),
+      resolveHumanPosture(body, own).pose,
     );
     const ownDistance = HumanColliders.reading(body, ours).segment;
     const otherDistance = HumanColliders.reading(other.body, theirs).segment;

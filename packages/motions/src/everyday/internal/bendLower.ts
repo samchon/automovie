@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -36,7 +37,7 @@ export namespace bendLower {
    */
   export type WristAt = (
     posture: IAutoMovieMotionHumanPosture,
-    read: ReturnType<typeof prepareHumanPoseResolution>,
+    read: IAutoMoviePoseResolution.Getter,
   ) => IAutoMovieVector3;
 
   /*
@@ -125,7 +126,7 @@ export namespace bendLower {
     pitch: number,
     share: number,
     back: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
     lateral: number = 0,
   ): IAutoMovieMotionHumanPosture {
     return current(
@@ -156,7 +157,7 @@ export namespace bendLower {
     pitch: number,
     share: number,
     back: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
     lateral?: number,
   ) => IAutoMovieMotionHumanPosture {
     const geometry: IStrategyGeometry = {
@@ -288,7 +289,7 @@ export namespace bendLower {
     pitch: number,
     share: number,
     back: number,
-    resolution: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution: IAutoMoviePoseResolution.ISource | undefined,
     lateral: number,
     fixed?: IStrategyGeometry,
     lowerPlanted?: Lower,
@@ -397,7 +398,7 @@ export namespace bendLower {
       // The horizontal retreat also changes hip-to-ankle length. Recover
       // the key's knee height from the actual planted ankle. The length
       // between these keys starts at the standing leg's displayed length.
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
+      const read: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution(resolution);
       const standing: ReturnType<typeof hipJoints> = hipJoints(
         body,

@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanLeg } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLeg";
+import { AutoMovieMotionHumanLeg, humanLegPlant, placeHumanLeg } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanLegPhrase } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLegPhrase";
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
@@ -19,8 +19,8 @@ import { resolveHumanPosture } from "../../../../../packages/motions/src/posture
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * How near a written foot lands on its goal, metres: five millimetres, the leg
@@ -70,7 +70,7 @@ const CLOCK: IAutoMovieMotionClock = motionClock(2, [
 export async function test_motions_compose_human_leg(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const base: IAutoMovieMotionHumanPosture =
-    stand.posture(body, { x: 1, y: 0, z: 2 }, 90);
+    standPosture(body, { x: 1, y: 0, z: 2 }, 90);
   const stance: IAutoMovieMotionHumanFoot.IPlacement = {
     ankle: base.limbs.leftLeg!.point,
     rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
@@ -92,13 +92,13 @@ export async function test_motions_compose_human_leg(): Promise<void> {
   ): IAutoMovieMotionHumanFoot.IPlacement {
     const bone: IAutoMovieResolvedBone = poseBones(
       body,
-      resolveHumanPosture(body, primitive.write(posture, t)),
+      resolveHumanPosture(body, primitive.write(posture, t)).pose,
     ).get("leftFoot")!;
     return { ankle: bone.worldPosition, rotation: bone.worldRotation };
   }
 
   // 1. A plant.
-  const plant: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.plant(
+  const plant: IAutoMovieMotionHumanPrimitive = humanLegPlant(
     body,
     CLOCK,
     "left",
@@ -127,7 +127,7 @@ export async function test_motions_compose_human_leg(): Promise<void> {
       { x: 0, y: 0, z: 0.05 },
     ),
   };
-  const place: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.place({
+  const place: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
     body,
     side: "left",
     from: 0,
@@ -176,7 +176,7 @@ export async function test_motions_compose_human_leg(): Promise<void> {
     nclose(foot(lift, 1).ankle.y - stance.ankle.y, 0.05, REACH) &&
       vclose(foot(lift, 2).ankle, stance.ankle, REACH) &&
       vclose(
-        poseBones(body, resolveHumanPosture(body, lift.write(base, 1))).get(
+        poseBones(body, resolveHumanPosture(body, lift.write(base, 1)).pose).get(
           "rightFoot",
         )!.worldPosition,
         base.limbs.rightLeg!.point,

@@ -11,6 +11,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -126,23 +128,15 @@ export namespace HumanLungeHands {
     grip: HumanRideHands.IMaterialGrip,
     name: string,
     film: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): void {
     const wrist: AutoMovieHumanoidBone = `${side}Hand`;
     const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([wrist]);
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
-    const pose: ReturnType<typeof resolveHumanPosture.seeded> =
-      resolveHumanPosture.seeded(
-        body,
-        posture,
-        undefined,
-        undefined,
-        read,
-        requested,
-        projection,
-      );
+    const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      resolveHumanPosture(body, posture, undefined, undefined, read, requested);
     const actual: IAutoMovieResolvedBone = poseBones(
       body,
       pose.pose,

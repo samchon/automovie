@@ -24,17 +24,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { typeText } from "../../everyday/internal/typeText";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { PianoScoreData } from "./PianoScoreData";
 import { fitPianoScoreContact } from "./fitPianoScoreContact";
 import { pianoScoreEvents } from "./pianoScoreEvents";
 import { pianoScoreHand } from "./pianoScoreHand";
 import { resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
+import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
 
 /*
  * Play named keys on a fixed upright piano from a seated base. The authored
@@ -204,11 +204,11 @@ function plan(
     duration = Math.max(duration, score.to);
   }
 
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     duration,
   );
-  const bones: ReturnType<typeof poseBones> = poseBones(
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     context.body,
     entry.pose,
   );
@@ -285,11 +285,7 @@ function plan(
     };
     for (const side of hands)
       arms[`${side}Arm`] = arm(side, sample(side, seconds));
-    const pose: IAutoMoviePose = resolveHumanPosture.refit(
-      context.body,
-      entry.pose,
-      arms,
-    ).pose;
+    const pose: IAutoMoviePose = refitHumanPosture(context.body, entry.pose, arms, {}).pose;
     for (const { voicing, end } of contacts) {
       const joints: IAutoMovieMotionHumanPosture["joints"] =
         fitPianoScoreContact(context.body, pose, voicing, end === undefined);

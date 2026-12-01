@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform, AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieEngineTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -6,6 +6,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanBoneGroups } from "./HumanBoneGroups";
@@ -28,7 +29,7 @@ export function hipJoints(
   root: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   pelvis?: readonly [number, number, number],
-  prepared?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+  prepared?: IAutoMoviePoseResolution,
 ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,

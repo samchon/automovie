@@ -9,6 +9,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
@@ -243,9 +244,7 @@ export namespace HumanArmClearance {
     arm: IAutoMovieMotionHumanArmClearance.IArm,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
     baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
-    prepared?: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    >,
+    prepared?: IAutoMoviePoseResolution,
   ): number {
     const terms: IAutoMovieMotionHumanArmClearance.IBaseline = roomTerms(
       body,
@@ -268,9 +267,7 @@ export namespace HumanArmClearance {
     side: AutoMovieHumanSide,
     arm: IAutoMovieMotionHumanArmClearance.IArm,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
-    prepared?: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    >,
+    prepared?: IAutoMoviePoseResolution,
   ): IAutoMovieMotionHumanArmClearance.IBaseline {
     const terms: IAutoMovieMotionHumanArmClearance.IBaseline = roomTerms(
       body,
@@ -324,12 +321,12 @@ export namespace HumanArmClearance {
     allowed: number,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
     baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
+    source?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanArmClearance.IArm {
     let prepared:
-      | ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>
+      | IAutoMoviePoseResolution
       | undefined;
-    let borrowed: ReturnType<typeof prepareHumanPoseResolution> | undefined;
+    let borrowed: IAutoMoviePoseResolution.Getter | undefined;
     let first: boolean = true;
     function over(of: IAutoMovieMotionHumanArmClearance.IArm): number {
       const value: number = room(
@@ -371,7 +368,7 @@ function roomTerms(
   arm: IAutoMovieMotionHumanArmClearance.IArm,
   others: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   baseline: IAutoMovieMotionHumanArmClearance.IBaseline,
-  prepared?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+  prepared?: IAutoMoviePoseResolution,
 ): IAutoMovieMotionHumanArmClearance.IBaseline {
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,

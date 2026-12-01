@@ -7,12 +7,12 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
   IAutoMovieSwivelNear,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanPosture } from "../../posture/internal/HumanPosture";
 import { orderHumanLimbs } from "../../posture/internal/orderHumanLimbs";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import { HumanSegmentPose } from "./HumanSegmentPose";
 import { HumanSegmentPoseSeeds } from "./HumanSegmentPoseSeeds";
@@ -146,7 +146,7 @@ export namespace HumanSegmentPlant {
     pose: IAutoMoviePose,
     limbs: IAutoMovieMotionHumanPosture["limbs"],
     near?: HumanSegmentPoseSeeds.INear,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
     const selected: [string, IAutoMovieHumanLimbGoal][] = Object.entries(
       limbs,

@@ -20,7 +20,7 @@ export function readCrutchToePositions(
 ): HumanContactWindow.Toes {
   const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, posture),
+    resolveHumanPosture(body, posture).pose,
     undefined,
     TOE_BONES,
   );

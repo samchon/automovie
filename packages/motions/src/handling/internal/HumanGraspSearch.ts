@@ -12,6 +12,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
@@ -19,6 +20,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * The search of a symmetric grip's turns and tilts by the error the arm's fit
@@ -43,7 +46,7 @@ export function HumanGraspSearch(
   fixedPosture: boolean = false,
 ): IQuery {
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const chain: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([
@@ -51,7 +54,7 @@ export function HumanGraspSearch(
       `${side}LowerArm`,
       `${side}Hand`,
     ]);
-  const readArm: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const readArm: IHumanPoseBones = preparePoseBones(
     body,
     chain,
   );
@@ -85,7 +88,7 @@ export function HumanGraspSearch(
       key.reference === false ? undefined : reference;
     const partial: boolean = !full && key.judge === undefined;
     const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture.seeded(
+      resolveHumanPosture(
         body,
         {
           ...key.posture,

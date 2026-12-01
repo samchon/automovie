@@ -25,7 +25,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../compose/internal/AutoMovieMotionHumanLeg";
+import { AutoMovieMotionHumanLeg, humanLegGoal } from "../compose/internal/AutoMovieMotionHumanLeg";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -218,7 +218,7 @@ export namespace AutoMovieMotionHumanFoot {
     const pose: IAutoMoviePose =
       props.posture === undefined
         ? context.entry.pose
-        : resolveHumanPosture(context.body, props.posture);
+        : resolveHumanPosture(context.body, props.posture).pose;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       poseBones(context.body, pose);
     return HumanFoot.sockets(context.body, bones, props.side);
@@ -397,7 +397,7 @@ export namespace AutoMovieMotionHumanFoot {
       rotation: opening.rotation,
     };
     reachable(context, props.side, placed.ankle);
-    const goal: IAutoMovieHumanLimbGoal = AutoMovieMotionHumanLeg.goal(
+    const goal: IAutoMovieHumanLimbGoal = humanLegGoal(
       context.body,
       context.entry.posture,
       props.side,
@@ -495,7 +495,7 @@ export namespace AutoMovieMotionHumanFoot {
           entry.support.kind === "ground",
       );
     if (!foot.planted || support === undefined) return prepareHumanPart({});
-    const goal: IAutoMovieHumanLimbGoal = AutoMovieMotionHumanLeg.goal(
+    const goal: IAutoMovieHumanLimbGoal = humanLegGoal(
       context.body,
       context.entry.posture,
       props.side,

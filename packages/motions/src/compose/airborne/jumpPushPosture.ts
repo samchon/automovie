@@ -1,12 +1,14 @@
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpJoints } from "./jumpJoints";
 import type { jumpPush } from "./jumpPush";
+import { prepareJumpJoints } from "./jumpJoints";
 
 /*
  * The lowered raw push posture from the same paths used at release.
@@ -24,10 +26,10 @@ export function jumpPushPosture(
   props: jumpPush.IProps,
   paths: jumpPush.IPush,
   seconds: number,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+  resolution?: IAutoMoviePoseResolution.ISource,
   prepared?: IPrepared,
 ): IAutoMovieMotionHumanPosture {
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
+  const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution(resolution);
   const t: number = Math.min(props.push, Math.max(0, seconds));
   const phase: jumpPush.IPhase = paths.sample(t);
@@ -70,7 +72,7 @@ interface IPrepared {
    * Original relaxed/upright prefix and arm separation; every sample still owns
    * its table/arm tuples.
    */
-  joints: ReturnType<typeof jumpJoints.prepare>;
+  joints: ReturnType<typeof prepareJumpJoints>;
   /*
    * Original minimum-knee reach; every actual plant, hip and lowering remains
    * current.

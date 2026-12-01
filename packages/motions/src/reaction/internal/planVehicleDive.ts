@@ -17,6 +17,8 @@ import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { dive } from "../../floor/internal/dive";
@@ -94,9 +96,9 @@ export function planVehicleDive(
   // on the side it dives to, in the car's frame at the arrival.
   function clear(seconds: number): boolean {
     const posed: IAutoMovieMotionHumanPosture = leap.posture(seconds);
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture.seeded(body, posed).pose,
+      resolveHumanPosture(body, posed).pose,
     );
     for (const { pose, shapes } of HumanColliders.placed(body, bones))
       for (const shape of shapes) {

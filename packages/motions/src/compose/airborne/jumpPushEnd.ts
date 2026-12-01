@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -14,6 +15,8 @@ import { jumpPush } from "./jumpPush";
 import { walkLeg } from "../locomotion/walkLeg";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { jumpPushStanding } from "./jumpPush";
+import { walkLegHeelRise } from "../locomotion/walkLeg";
 
 /*
  * The raw end of the planted push, shared with the airborne initial state. All
@@ -28,11 +31,20 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
  * lowering and physical resolution.
  */
 export function jumpPushEnd(
-  props: Pick<jumpPush.IProps, JumpPushEndProps>,
+  props: Pick<jumpPush.IProps, | "body"
+  | "takeoff"
+  | "reaching"
+  | "supportPitch"
+  | "supportHeading"
+  | "ball"
+  | "upright"
+  | "heading"
+  | "tuck"
+  | "knee">,
   root: IAutoMovieVector3,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-): Pick<IAutoMovieMotionHumanPosture, JumpPushEndResult> {
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
+  resolution?: IAutoMoviePoseResolution.ISource,
+): Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> {
+  const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution(resolution);
   const hip: IAutoMovieVector3 = hipJoints(
     props.body,
@@ -44,7 +56,7 @@ export function jumpPushEnd(
   // The push writer's own rule at its end, read at the hip the planted leg
   // stands from (`jumpPush.standing`), so the end meets the push it ends.
   const asked: number = Math.min(props.supportPitch, 0, -jumpPush.HEEL);
-  const stood: IAutoMovieVector3 | undefined = jumpPush.standing(
+  const stood: IAutoMovieVector3 | undefined = jumpPushStanding(
     hip,
     HumanFoot.pivot(
       props.body,
@@ -59,7 +71,7 @@ export function jumpPushEnd(
   const pitch: number =
     stood === undefined
       ? asked
-      : walkLeg.heelRise(
+      : walkLegHeelRise(
           props.body,
           props.takeoff,
           stood,
@@ -100,23 +112,3 @@ export function jumpPushEnd(
     },
   };
 }
-
-/*
- * The alternatives of `JumpPushEndResult`'s site.
- */
-type JumpPushEndResult = "joints" | "limbs";
-
-/*
- * The alternatives of `JumpPushEndProps`'s site.
- */
-type JumpPushEndProps =
-  | "body"
-  | "takeoff"
-  | "reaching"
-  | "supportPitch"
-  | "supportHeading"
-  | "ball"
-  | "upright"
-  | "heading"
-  | "tuck"
-  | "knee";

@@ -19,19 +19,21 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import type { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { braceBody } from "./braceBody";
 import { gestureHands } from "./gestureHands";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * A brace's arms and its plan (`brace.plan`): each palm's goal ahead of the
@@ -88,7 +90,7 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
     body.surfaces.regions.sternum;
   const sternumBones: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([region.bone]);
-  const readSternum: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const readSternum: IHumanPoseBones = preparePoseBones(
     body,
     sternumBones,
   );
@@ -109,23 +111,15 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
   );
   function requests(
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanArmTarget.ISided[] {
     // Canonical demand selection keeps admission intact and omits limb
     // fits only when it proves they cannot move the sternum's ancestry.
-    const readResolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const readResolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
-    const pose: IAutoMoviePose = resolveHumanPosture.seeded(
-      body,
-      posture,
-      undefined,
-      {},
-      readResolution,
-      sternumBones,
-      projection,
-    ).pose;
-    const bones: ReturnType<typeof poseBones> = readSternum(
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, {}, readResolution, sternumBones).pose;
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readSternum(
       pose,
       readResolution(),
     );
@@ -152,8 +146,8 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmAngles.IAngles
   > = {
-    left: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, "left"),
-    right: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, "right"),
+    left: humanArmAnglesAngles(context.entry.pose, "left"),
+    right: humanArmAnglesAngles(context.entry.pose, "right"),
   };
   function envelope(at: number): number {
     return AutoMovieEngineMotionSampling.minimumJerkShare(

@@ -17,8 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { humanArmTargetFromWrist } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -85,7 +85,7 @@ export function seatLadderAccessGrips(
   ): (seconds: number) => number[] {
     function bonesAt(t: number): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
       return body.poseResolution.resolveMap(
-        resolveHumanPosture.seeded(body, plan.posture(t)).pose,
+        resolveHumanPosture(body, plan.posture(t)).pose,
       );
     }
     const start: IAutoMovieQuaternion = bonesAt(from).get(
@@ -120,7 +120,7 @@ export function seatLadderAccessGrips(
         kind: "absolute",
         absolute: HumanArmTrajectoryTerms.TOLERANCE / 1000,
       },
-      step: AutoMovieMotionHumanArmTrajectory.STEP,
+      step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   }
   function schedule(side: AutoMovieHumanSide): ISeat[] {
@@ -142,7 +142,7 @@ export function seatLadderAccessGrips(
         (from + to) / 2,
       );
       const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
-        resolveHumanPosture.seeded(body, middle).pose,
+        resolveHumanPosture(body, middle).pose,
       ).get(`${side}UpperArm`)!.worldPosition;
       const behind: boolean =
         AutoMovieEngineVector3.dot(
@@ -210,7 +210,7 @@ export function seatLadderAccessGrips(
       const active: ISeat | undefined = activeTrack[side](seconds);
       if (active === undefined || active.behind) continue;
       const target: IAutoMovieHumanLimbGoal = active.grip.rail
-        ? AutoMovieMotionHumanArmTarget.fromWrist(
+        ? humanArmTargetFromWrist(
             rails[side](posture).place(active.grip.point),
             AutoMovieMotionHumanBend.arm(body, posture, side, "hang"),
             offsets[side],

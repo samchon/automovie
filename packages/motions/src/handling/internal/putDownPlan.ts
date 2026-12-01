@@ -24,7 +24,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -78,7 +78,7 @@ export function putDownPlan(
     new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
   const home: IAutoMovieResolvedBone = poseBones(
     body,
-    resolveHumanPosture.seeded(
+    resolveHumanPosture(
       body,
       { ...held, limbs: hanging },
       undefined,
@@ -425,11 +425,11 @@ export function putDownPlan(
       if (displacement !== undefined) {
         const follow: number =
           t <= down
-            ? AutoMovieMotionInterval.progress(0, down, t)
+            ? motionIntervalProgress(0, down, t)
             : t <= down + putDown.OPEN
               ? 1
               : 1 -
-                AutoMovieMotionInterval.progress(duration - back, duration, t);
+                motionIntervalProgress(duration - back, duration, t);
         wrist = AutoMovieEngineVector3.add(
           wrist,
           AutoMovieEngineVector3.scale(displacement(t), follow),

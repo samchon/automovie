@@ -78,7 +78,7 @@ export async function test_motions_authoring_trace_amplitude(): Promise<void> {
     });
   const entry: IAutoMovieMotionHumanPosture = context("novice").entry.posture;
   const before: IAutoMovieMotionHumanPrimitive.Reader = (): IAutoMovieMotionHumanPosture => entry;
-  const shoulder: IAutoMovieVector3 = poseBones(body, resolveHumanPosture(body, entry)).get(
+  const shoulder: IAutoMovieVector3 = poseBones(body, resolveHumanPosture(body, entry).pose).get(
     "rightUpperArm",
   )!.worldPosition;
   const frame: IAutoMovieMotionFrameTarget = {

@@ -1,15 +1,24 @@
 import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMoviePose,
+  IAutoMoviePoseResolution,
+} from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanBalanceCentre } from "./prepareHumanBalanceCentre";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * The dynamic margin at one instant of a movement given by a one-argument
@@ -49,8 +58,8 @@ export namespace HumanBalanceExtrapolated {
   ): (
     at: At,
     seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => number {
     const centre: ReturnType<typeof prepareHumanBalanceCentre> =
       prepareHumanBalanceCentre(body);
@@ -59,20 +68,20 @@ export namespace HumanBalanceExtrapolated {
         ...HumanColliders.bones(body),
         ...humanFootBones(body),
       ]);
-    const frames: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const frames: IHumanPoseBones = preparePoseBones(
       body,
       requested,
     );
     return (
       at: At,
       seconds: number,
-      source?: Parameters<typeof prepareHumanPoseResolution>[0],
-      supplied?: ReturnType<typeof prepareHumanPostureProjection>,
+      source?: IAutoMoviePoseResolution.ISource,
+      supplied?: IAutoMovieMotionHumanPosture.Projection,
     ): number => {
-      const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+      const resolution: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution(source);
-      const projection: ReturnType<typeof prepareHumanPostureProjection> =
-        supplied ?? prepareHumanPostureProjection(body);
+      const projection: IAutoMovieMotionHumanPosture.Projection =
+        supplied ?? body.projection;
       return observed(
         body,
         at,
@@ -91,8 +100,8 @@ export namespace HumanBalanceExtrapolated {
  */
 type At = (
   seconds: number,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: ReturnType<typeof prepareHumanPostureProjection>,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieMotionHumanPosture;
 
 /*
@@ -103,10 +112,10 @@ function observed(
   body: IAutoMovieMotionHumanBody,
   at: At,
   seconds: number,
-  resolution: ReturnType<typeof prepareHumanPoseResolution>,
-  projection: ReturnType<typeof prepareHumanPostureProjection>,
+  resolution: IAutoMoviePoseResolution.Getter,
+  projection: IAutoMovieMotionHumanPosture.Projection,
   centre: ReturnType<typeof prepareHumanBalanceCentre>,
-  frames?: ReturnType<typeof poseBones.prepare>,
+  frames?: IHumanPoseBones,
 ): number {
   // The difference step: a tenth of a 24 Hz film frame, so the difference
   // reads the movement's velocity within the frame it is drawn on.
@@ -125,17 +134,9 @@ function observed(
     AutoMovieEngineVector3.subtract(b, a),
     1 / (2 * h),
   );
-  const pose: ReturnType<typeof resolveHumanPosture> =
-    resolveHumanPosture.seeded(
-      body,
-      at(seconds, resolution, projection),
-      undefined,
-      {},
-      resolution,
-      undefined,
-      projection,
-    ).pose;
-  const bones: ReturnType<typeof poseBones> =
+  const pose: IAutoMoviePose =
+    resolveHumanPosture(body, at(seconds, resolution, projection), undefined, {}, resolution).pose;
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     frames === undefined
       ? poseBones(body, pose, resolution())
       : frames(pose, resolution());

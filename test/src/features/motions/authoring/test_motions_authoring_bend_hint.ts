@@ -170,7 +170,7 @@ export async function test_motions_authoring_bend_hint(): Promise<void> {
   };
   const shoulder: IAutoMovieVector3 = poseBones(
     body,
-    resolveHumanPosture(body, standing),
+    resolveHumanPosture(body, standing).pose,
   ).get("leftUpperArm")!.worldPosition;
   const props: IAutoMovieMotionHumanBend.ISolve = {
     body,

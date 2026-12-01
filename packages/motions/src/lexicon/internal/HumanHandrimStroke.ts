@@ -22,7 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
@@ -309,7 +309,7 @@ function planHumanHandrimStroke(
     const recovering: number = Math.max(0, (at - release) / recovery);
     const share: number =
       at < approach
-        ? AutoMovieMotionInterval.progress(0, approach, at)
+        ? motionIntervalProgress(0, approach, at)
         : 1 - AutoMovieEngineMotionSampling.minimumJerkShare(recovering);
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
       ...seated.limbs,
@@ -388,7 +388,7 @@ function planHumanHandrimStroke(
     const posed: IAutoMovieMotionHumanPosture = posture(at);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       context.body,
-      resolveHumanPosture(context.body, posed),
+      resolveHumanPosture(context.body, posed).pose,
     );
     for (const side of active) {
       const wrist: IAutoMovieVector3 = bones.get(`${side}Hand`)!.worldPosition;

@@ -13,13 +13,13 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanMeeting } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanMeeting";
 import { motionMeeting } from "../../../../../packages/motions/src/compose/internal/motionMeeting";
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * `AutoMovieMotionHumanMeeting.share` with a given second keeps the kind's
@@ -50,8 +50,8 @@ export async function test_motions_authoring_meeting_share_window(): Promise<voi
     at: IAutoMovieVector3,
     yaw: number,
   ): IAutoMovieMotionMeetingRole {
-    const posture: IAutoMovieMotionHumanPosture = stand.posture(body, at, yaw);
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture);
+    const posture: IAutoMovieMotionHumanPosture = standPosture(body, at, yaw);
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
     return {
       name,
       subject,

@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -483,7 +483,7 @@ export namespace AquaticSail {
     const arrived: IAutoMoviePose = resolveHumanPosture(
       body,
       AquaticHeld.seeded(plan.posture(ready), hold.seeds(ready)),
-    );
+    ).pose;
     const reaches: Map<
       AutoMovieHumanSide,
       readonly [
@@ -498,7 +498,7 @@ export namespace AquaticSail {
         side,
       );
       const to: IAutoMovieMotionHumanArmAngles.IAngles =
-        AutoMovieMotionHumanArmAngles.angles(arrived, side);
+        humanArmAnglesAngles(arrived, side);
       reaches.set(
         side,
         (
@@ -548,7 +548,7 @@ export namespace AquaticSail {
         ...[0, ready / 2].map(
           (seconds: number): AquaticHeld.IReading => ({
             seconds,
-            pose: resolveHumanPosture(body, out.posture(seconds)),
+            pose: resolveHumanPosture(body, out.posture(seconds)).pose,
           }),
         ),
         ...hold.readings,

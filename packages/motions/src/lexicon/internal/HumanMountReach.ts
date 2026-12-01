@@ -8,13 +8,16 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMoviePose,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * How far a seated rider leans the trunk forward to reach what the hands hold
@@ -68,7 +71,7 @@ export namespace HumanMountReach {
       HumanMountRider.LEAN / 2,
       HumanMountRider.LEAN,
     ];
-    const read: ReturnType<typeof poseBones>[] = readSamples(
+    const read: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[] = readSamples(
       body,
       bow,
       angles,
@@ -213,11 +216,11 @@ export namespace HumanMountReach {
     bow: (degrees: number) => IAutoMovieMotionHumanPosture,
     angles: readonly [number, number, number],
     sides: readonly AutoMovieHumanSide[],
-  ): ReturnType<typeof poseBones>[] {
-    const prepared: ReturnType<typeof prepareHumanPoseResolution> =
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[] {
+    const prepared: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const projection: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
+    const projection: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
     const shoulders: Set<AutoMovieHumanoidBone> = new Set(
       sides.map(
         (side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}UpperArm`,
@@ -228,22 +231,14 @@ export namespace HumanMountReach {
       measured.add(`${side}LowerArm`);
       measured.add(`${side}Hand`);
     }
-    const shoulderRead: ReturnType<typeof poseBones.prepare> =
-      poseBones.prepare(body, shoulders);
-    const measuredRead: ReturnType<typeof poseBones.prepare> =
-      poseBones.prepare(body, measured);
+    const shoulderRead: IHumanPoseBones =
+      preparePoseBones(body, shoulders);
+    const measuredRead: IHumanPoseBones =
+      preparePoseBones(body, measured);
     return angles.map(
-      (degrees: number, index: number): ReturnType<typeof poseBones> => {
-        const pose: ReturnType<typeof resolveHumanPosture> =
-          resolveHumanPosture.seeded(
-            body,
-            { ...bow(degrees), limbs: {} },
-            undefined,
-            undefined,
-            prepared,
-            undefined,
-            projection,
-          ).pose;
+      (degrees: number, index: number): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+        const pose: IAutoMoviePose =
+          resolveHumanPosture(body, { ...bow(degrees), limbs: {} }, undefined, undefined, prepared).pose;
         return (index === 0 ? measuredRead : shoulderRead)(pose, prepared());
       },
     );

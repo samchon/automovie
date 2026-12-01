@@ -4,13 +4,13 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 
 /*
  * Prepare the crawl's two flat-palm frames. Each current palm is placed once,
@@ -35,7 +35,7 @@ export function prepareCrawlPalms(
 ): (
   posture: IAutoMovieMotionHumanPosture,
   palm: (side: AutoMovieHumanSide) => IAutoMovieVector3,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+  resolution?: IAutoMoviePoseResolution.ISource,
 ) => IAutoMovieMotionHumanPosture {
   const frames: Record<
     AutoMovieHumanSide,
@@ -61,7 +61,7 @@ export function prepareCrawlPalms(
   return (
     posture: IAutoMovieMotionHumanPosture,
     palm: (side: AutoMovieHumanSide) => IAutoMovieVector3,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanPosture => {
     const both: ReturnType<typeof AutoMovieMotionHumanBend.prepareBoth> =
       AutoMovieMotionHumanBend.prepareBoth({ body, posture }, resolution);

@@ -15,6 +15,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
@@ -27,344 +28,329 @@ import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { motionHumanTiming } from "./motionHumanTiming";
 import { humanLimbGoalWorld } from "../../posture/internal/humanLimbGoalWorld";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 
 /*
  * Physical observations used by arm planning and target feedback: travel
  * duration, perceived goals and rigid contact sites on the actual body.
  */
-export namespace AutoMovieMotionHumanArmObservation {
-  /*
-   * The time a reach on the joint-space blend from one arm to another takes:
-   * its wrist's arc timed as a reach-to-grasp to a point by the two-factor
-   * movement-time model (McIntosh, Mon-Williams and Tresilian 2018,
-   * `motionHumanTiming.aimed`). The arm planner paces the reach by the
-   * peak that timing gives its straight trajectory (Flash and Hogan 1985's
-   * minimum-jerk peak, `HumanArmTrajectoryModel.UNIT`), so a detour takes
-   * proportionally longer.
-   * Parameter body: The body.
-   * Parameter posture: The posture the arm moves in.
-   * Parameter side: The arm.
-   * Parameter from: The arm at the start.
-   * Parameter to: The arm at the end.
-   * Parameter source: Optional exact FK source borrowed from this same synchronous
-   * unchanged-body plan.
-   * Parameter projection: Optional genuine same-body ROM metadata borrowed by the
-   * actual raw-base solve.
-   * Returns: Seconds.
-   */
-  export function reaching(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    side: AutoMovieHumanSide,
-    from: IAutoMovieMotionHumanArmClearance.IArm,
-    to: IAutoMovieMotionHumanArmClearance.IArm,
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
-  ): number {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution(source);
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    delete limbs[`${side}Arm`];
-    const base: IAutoMoviePose = resolveHumanPosture.seeded(
-      body,
-      {
-        ...posture,
-        limbs,
-      },
-      undefined,
-      undefined,
-      resolution,
-      undefined,
-      projection,
-    ).pose;
-    return reachingPose(body, base, side, from, to, resolution);
-  }
 
-  /*
-   * Measure the original blended-arm reach duration on an actual solved base. A
-   * planner that already resolved its only planned arm's removed-goal base may
-   * use that same complete pose instead of resolving it again.
-   * Parameter body: The unchanged body whose rig admits every probe sample.
-   * Parameter base: The actual canonical base pose; the measured arm's three joints
-   * are replaced by each blend sample, while its fingers and ancestors remain
-   * this base's.
-   * Parameter side: The measured arm.
-   * Parameter from: The original starting arm rotations.
-   * Parameter to: The original ending arm rotations.
-   * Parameter source: Optional exact FK source borrowed only until this measurement
-   * returns or throws.
-   * Parameter maximumSpeed: Optional elbow and wrist travel limit in metres per
-   * second over minimum-jerk progress.
-   * Returns: The transport time in seconds.
-   */
-  export function reachingPose(
-    body: IAutoMovieMotionHumanBody,
-    base: IAutoMoviePose,
-    side: AutoMovieHumanSide,
-    from: IAutoMovieMotionHumanArmClearance.IArm,
-    to: IAutoMovieMotionHumanArmClearance.IArm,
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
-    maximumSpeed?: number,
-  ): number {
-    // The wrist's travel timed as a reach-to-grasp to a point (McIntosh,
-    // Mon-Williams and Tresilian 2018, `motionHumanTiming.aimed`);
-    // the longest arc is the planner's to pace by (`longest`).
-    const rate = maximumSpeed === undefined ? undefined : { peak: 0 };
-    const wrist: number = arcs(body, base, side, from, to, source, rate)[1]!;
-    const aimed: number = motionHumanTiming.aimed(wrist, 0);
-    return maximumSpeed === undefined
-      ? aimed
-      : Math.max(aimed, rate!.peak / maximumSpeed);
-  }
+/*
+ * The time a reach on the joint-space blend from one arm to another takes:
+ * its wrist's arc timed as a reach-to-grasp to a point by the two-factor
+ * movement-time model (McIntosh, Mon-Williams and Tresilian 2018,
+ * `motionHumanTiming.aimed`). The arm planner paces the reach by the
+ * peak that timing gives its straight trajectory (Flash and Hogan 1985's
+ * minimum-jerk peak, `HumanArmTrajectoryModel.UNIT`), so a detour takes
+ * proportionally longer.
+ * Parameter body: The body.
+ * Parameter posture: The posture the arm moves in.
+ * Parameter side: The arm.
+ * Parameter from: The arm at the start.
+ * Parameter to: The arm at the end.
+ * Parameter source: Optional exact FK source borrowed from this same synchronous
+ * unchanged-body plan.
+ * Parameter projection: Optional genuine same-body ROM metadata borrowed by the
+ * actual raw-base solve.
+ * Returns: Seconds.
+ */
+export function humanArmObservationReaching(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanPosture,
+  side: AutoMovieHumanSide,
+  from: IAutoMovieMotionHumanArmClearance.IArm,
+  to: IAutoMovieMotionHumanArmClearance.IArm,
+  source?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
+): number {
+  const resolution: IAutoMoviePoseResolution.Getter =
+    prepareHumanPoseResolution(source);
+  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+  delete limbs[`${side}Arm`];
+  const base: IAutoMoviePose = resolveHumanPosture(body, {
+      ...posture,
+      limbs,
+    }, undefined, undefined, resolution).pose;
+  return humanArmObservationReachingPose(body, base, side, from, to, resolution);
+}
 
-  /*
-   * The longest of the elbow's, the wrist's and the middle fingertip's arcs on
-   * the joint-space blend from one arm to another, read on an actual solved
-   * base as `reachingPose` reads them.
-   * Parameter body: The unchanged body whose rig admits every probe sample.
-   * Parameter base: The actual canonical base pose.
-   * Parameter side: The measured arm.
-   * Parameter from: The starting arm rotations.
-   * Parameter to: The ending arm rotations.
-   * Parameter source: Optional exact FK source borrowed only until this measurement
-   * returns or throws.
-   * Returns: Metres.
-   */
-  export function longest(
-    body: IAutoMovieMotionHumanBody,
-    base: IAutoMoviePose,
-    side: AutoMovieHumanSide,
-    from: IAutoMovieMotionHumanArmClearance.IArm,
-    to: IAutoMovieMotionHumanArmClearance.IArm,
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ): number {
-    return Math.max(...arcs(body, base, side, from, to, source));
-  }
+/*
+ * Measure the original blended-arm reach duration on an actual solved base. A
+ * planner that already resolved its only planned arm's removed-goal base may
+ * use that same complete pose instead of resolving it again.
+ * Parameter body: The unchanged body whose rig admits every probe sample.
+ * Parameter base: The actual canonical base pose; the measured arm's three joints
+ * are replaced by each blend sample, while its fingers and ancestors remain
+ * this base's.
+ * Parameter side: The measured arm.
+ * Parameter from: The original starting arm rotations.
+ * Parameter to: The original ending arm rotations.
+ * Parameter source: Optional exact FK source borrowed only until this measurement
+ * returns or throws.
+ * Parameter maximumSpeed: Optional elbow and wrist travel limit in metres per
+ * second over minimum-jerk progress.
+ * Returns: The transport time in seconds.
+ */
+export function humanArmObservationReachingPose(
+  body: IAutoMovieMotionHumanBody,
+  base: IAutoMoviePose,
+  side: AutoMovieHumanSide,
+  from: IAutoMovieMotionHumanArmClearance.IArm,
+  to: IAutoMovieMotionHumanArmClearance.IArm,
+  source?: IAutoMoviePoseResolution.ISource,
+  maximumSpeed?: number,
+): number {
+  // The wrist's travel timed as a reach-to-grasp to a point (McIntosh,
+  // Mon-Williams and Tresilian 2018, `motionHumanTiming.aimed`);
+  // the longest arc is the planner's to pace by (`longest`).
+  const rate = maximumSpeed === undefined ? undefined : { peak: 0 };
+  const wrist: number = arcs(body, base, side, from, to, source, rate)[1]!;
+  const aimed: number = motionHumanTiming.aimed(wrist, 0);
+  return maximumSpeed === undefined
+    ? aimed
+    : Math.max(aimed, rate!.peak / maximumSpeed);
+}
 
-  /*
-   * reaching from an arm at rest to the arm a posture's solve fits for a
-   * goal, with the posture's pose without that arm resolved once for both: the
-   * base the arcs are measured on and, where the arm is the last limb the solve
-   * fits and fits alone (`isHumanArmAlone`), the pose the goal's arm is fitted
-   * on.
-   * Parameter body: The body.
-   * Parameter posture: The posture the arm moves in; its own goal for this arm is
-   * not read.
-   * Parameter side: The arm.
-   * Parameter from: The arm at the start.
-   * Parameter goal: The arm's goal at the end, world or attached.
-   * Parameter maximumSpeed: Optional elbow and wrist travel limit in metres per
-   * second during transport.
-   * Returns: Seconds.
-   */
-  export function reachingGoal(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    side: AutoMovieHumanSide,
-    from: IAutoMovieMotionHumanArmClearance.IArm,
-    goal: IAutoMovieHumanLimbGoal,
-    maximumSpeed?: number,
-  ): number {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution();
-    const limb: ReachingGoalLimb = `${side}Arm`;
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    delete limbs[limb];
-    const base: IAutoMoviePose = resolveHumanPosture.seeded(
-      body,
-      {
-        ...posture,
-        limbs,
-      },
-      undefined,
-      undefined,
-      resolution,
-    ).pose;
-    const fitted: IAutoMoviePose = isHumanArmAlone(posture.limbs, side)
-      ? HumanLimbFit.fit(
-          body,
-          base,
-          limb,
-          goal,
-          ["left", "right"],
-          undefined,
-          undefined,
-          resolution,
-        ).pose
-      : resolveHumanPosture.seeded(
-          body,
-          {
-            ...posture,
-            limbs: { ...posture.limbs, [limb]: goal },
-          },
-          undefined,
-          undefined,
-          resolution,
-        ).pose;
-    return reachingPose(
-      body,
-      base,
-      side,
-      from,
-      AutoMovieMotionHumanArmAngles.angles(fitted, side),
-      resolution,
-      maximumSpeed,
-    );
-  }
+/*
+ * The longest of the elbow's, the wrist's and the middle fingertip's arcs on
+ * the joint-space blend from one arm to another, read on an actual solved
+ * base as `reachingPose` reads them.
+ * Parameter body: The unchanged body whose rig admits every probe sample.
+ * Parameter base: The actual canonical base pose.
+ * Parameter side: The measured arm.
+ * Parameter from: The starting arm rotations.
+ * Parameter to: The ending arm rotations.
+ * Parameter source: Optional exact FK source borrowed only until this measurement
+ * returns or throws.
+ * Returns: Metres.
+ */
+export function humanArmObservationLongest(
+  body: IAutoMovieMotionHumanBody,
+  base: IAutoMoviePose,
+  side: AutoMovieHumanSide,
+  from: IAutoMovieMotionHumanArmClearance.IArm,
+  to: IAutoMovieMotionHumanArmClearance.IArm,
+  source?: IAutoMoviePoseResolution.ISource,
+): number {
+  return Math.max(...arcs(body, base, side, from, to, source));
+}
 
-  /*
-   * How far a planned arm's goal has moved at a second of its hold since the
-   * plan perceived it: the site the goal puts the hand on now (a person one
-   * frame behind), less the site the plan used for that second, both on the
-   * pose at the second. Zero wherever the goal has not moved since the plan.
-   * Parameter body: The body.
-   * Parameter carry: The arm.
-   * Parameter posture: The posture so far at the second.
-   * Parameter seconds: The second, on the hold.
-   * Parameter source: Optional same-body FK metadata borrowed through the solve and
-   * both goal callbacks.
-   * Parameter projection: Optional genuine same-body ROM metadata borrowed through
-   * the solve and goal callbacks.
-   * Returns: The sites' difference, metres, the contact in the hand's frame,
-   * and the base the arm is read against.
-   */
-  export function moved(
-    body: IAutoMovieMotionHumanBody,
-    carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
-  ): IMovedResult {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution(source);
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    delete limbs[`${carry.side}Arm`];
-    const pose: IAutoMoviePose = resolveHumanPosture.seeded(
-      body,
-      {
-        ...posture,
-        limbs,
-      },
-      undefined,
-      undefined,
-      resolution,
-      undefined,
-      projection,
-    ).pose;
-    const goal: IAutoMovieHumanLimbGoal = carry.goal(
-      posture,
-      seconds,
-      resolution,
-      projection,
-    );
-    const now: HumanArmTrajectoryModel.ISite = site(
-      body,
+/*
+ * reaching from an arm at rest to the arm a posture's solve fits for a
+ * goal, with the posture's pose without that arm resolved once for both: the
+ * base the arcs are measured on and, where the arm is the last limb the solve
+ * fits and fits alone (`isHumanArmAlone`), the pose the goal's arm is fitted
+ * on.
+ * Parameter body: The body.
+ * Parameter posture: The posture the arm moves in; its own goal for this arm is
+ * not read.
+ * Parameter side: The arm.
+ * Parameter from: The arm at the start.
+ * Parameter goal: The arm's goal at the end, world or attached.
+ * Parameter maximumSpeed: Optional elbow and wrist travel limit in metres per
+ * second during transport.
+ * Returns: Seconds.
+ */
+export function humanArmObservationReachingGoal(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanPosture,
+  side: AutoMovieHumanSide,
+  from: IAutoMovieMotionHumanArmClearance.IArm,
+  goal: IAutoMovieHumanLimbGoal,
+  maximumSpeed?: number,
+): number {
+  const resolution: IAutoMoviePoseResolution.Getter =
+    prepareHumanPoseResolution();
+  const limb: ReachingGoalLimb = `${side}Arm`;
+  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+  delete limbs[limb];
+  const base: IAutoMoviePose = resolveHumanPosture(
+    body,
+    {
+      ...posture,
+      limbs,
+    },
+    undefined,
+    undefined,
+    resolution,
+  ).pose;
+  const fitted: IAutoMoviePose = isHumanArmAlone(posture.limbs, side)
+    ? HumanLimbFit.fit(
+        body,
+        base,
+        limb,
+        goal,
+        ["left", "right"],
+        undefined,
+        undefined,
+        resolution,
+      ).pose
+    : resolveHumanPosture(
+        body,
+        {
+          ...posture,
+          limbs: { ...posture.limbs, [limb]: goal },
+        },
+        undefined,
+        undefined,
+        resolution,
+      ).pose;
+  return humanArmObservationReachingPose(
+    body,
+    base,
+    side,
+    from,
+    humanArmAnglesAngles(fitted, side),
+    resolution,
+    maximumSpeed,
+  );
+}
+
+/*
+ * How far a planned arm's goal has moved at a second of its hold since the
+ * plan perceived it: the site the goal puts the hand on now (a person one
+ * frame behind), less the site the plan used for that second, both on the
+ * pose at the second. Zero wherever the goal has not moved since the plan.
+ * Parameter body: The body.
+ * Parameter carry: The arm.
+ * Parameter posture: The posture so far at the second.
+ * Parameter seconds: The second, on the hold.
+ * Parameter source: Optional same-body FK metadata borrowed through the solve and
+ * both goal callbacks.
+ * Parameter projection: Optional genuine same-body ROM metadata borrowed through
+ * the solve and goal callbacks.
+ * Returns: The sites' difference, metres, the contact in the hand's frame,
+ * and the base the arm is read against.
+ */
+export function humanArmObservationMoved(
+  body: IAutoMovieMotionHumanBody,
+  carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
+  posture: IAutoMovieMotionHumanPosture,
+  seconds: number,
+  source?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
+): IMovedResult {
+  const resolution: IAutoMoviePoseResolution.Getter =
+    prepareHumanPoseResolution(source);
+  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+  delete limbs[`${carry.side}Arm`];
+  const pose: IAutoMoviePose = resolveHumanPosture(body, {
+      ...posture,
+      limbs,
+    }, undefined, undefined, resolution).pose;
+  const goal: IAutoMovieHumanLimbGoal = carry.goal(
+    posture,
+    seconds,
+    resolution,
+    projection,
+  );
+  const now: HumanArmTrajectoryModel.ISite = humanArmObservationSite(
+    body,
+    pose,
+    carry,
+    goal,
+    resolution,
+  );
+  const then: HumanArmTrajectoryModel.ISite = humanArmObservationSite(
+    body,
+    pose,
+    carry,
+    humanArmObservationAim(carry, posture, seconds, resolution, projection),
+    resolution,
+  );
+  return {
+    error: AutoMovieEngineVector3.subtract(now.point, then.point),
+    contact: now.contact,
+    base: {
       pose,
-      carry,
-      goal,
-      resolution,
-    );
-    const then: HumanArmTrajectoryModel.ISite = site(
-      body,
-      pose,
-      carry,
-      aim(carry, posture, seconds, resolution, projection),
-      resolution,
-    );
-    return {
-      error: AutoMovieEngineVector3.subtract(now.point, then.point),
-      contact: now.contact,
-      base: {
-        pose,
-        others: [...humanLimbGoalClear.clear(goal), ...(goal.rests ?? [])],
-        ...(goal.rests === undefined || goal.rests.length === 0
-          ? {}
-          : { rests: goal.rests }),
-      },
-    };
-  }
-  /*
-   * Read the goal as the action plan perceives it at this local second.
-   */
-  export function aim(
-    carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
-  ): IAutoMovieHumanLimbGoal {
-    return (carry.perceived ?? carry.goal)(
-      posture,
-      seconds,
-      source,
-      projection,
-    );
-  }
-
-  /*
-   * What of an arm's carry its site reads: the side, the skin distance the hand
-   * keeps and the contact disc.
-   */
-  export type ISited = Pick<IAutoMovieMotionHumanArmPlanned.IPlanned, Sited>;
-
-
-  /*
-   * Convert an arm goal to its physical contact site on the actual pose.
-   */
-  export function site(
-    body: IAutoMovieMotionHumanBody,
-    pose: IAutoMoviePose,
-    carry: AutoMovieMotionHumanArmObservation.ISited,
-    goal: IAutoMovieHumanLimbGoal,
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ): HumanArmTrajectoryModel.ISite {
-    const world: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
-      body,
-      pose,
-      `${carry.side}Arm`,
-      goal,
-      source === undefined || goal.on === undefined
-        ? undefined
-        : (): ReturnType<typeof poseBones> =>
-            poseBones(
-              body,
-              pose,
-              prepareHumanPoseResolution.read(source),
-              new Set<AutoMovieHumanoidBone>([goal.on!]),
-            ),
-    );
-    return {
-      point:
-        world.contact === undefined
-          ? world.point
-          : AutoMovieEngineVector3.add(
-              world.point,
-              AutoMovieEngineQuaternion.rotateVector(
-                world.rotation ?? AutoMovieEngineQuaternion.identity(),
-                world.contact,
-              ),
-            ),
-      contact: world.contact ?? { x: 0, y: 0, z: 0 },
-      ...(world.limits === undefined ? {} : { limits: world.limits }),
-      ...(carry.skinDistance === undefined
+      others: [...humanLimbGoalClear.clear(goal), ...(goal.rests ?? [])],
+      ...(goal.rests === undefined || goal.rests.length === 0
         ? {}
-        : { skinDistance: carry.skinDistance }),
-      // A touch is met exactly: its site has no region
-      // (`IAutoMovieHumanLimbGoal.touch`).
-      disc:
-        goal.touch === true
-          ? 0
-          : (carry.disc ?? AutoMovieEngineFilmTolerance.SELF),
-      ...(world.rotation === undefined ? {} : { rotation: world.rotation }),
-      ...(goal.touch === true ? { touch: true as const } : {}),
-      ...(goal.freedom === undefined ? {} : { freedom: goal.freedom }),
-    };
-  }
+        : { rests: goal.rests }),
+    },
+  };
+}
+/*
+ * Read the goal as the action plan perceives it at this local second.
+ */
+export function humanArmObservationAim(
+  carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
+  posture: IAutoMovieMotionHumanPosture,
+  seconds: number,
+  source?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
+): IAutoMovieHumanLimbGoal {
+  return (carry.perceived ?? carry.goal)(
+    posture,
+    seconds,
+    source,
+    projection,
+  );
+}
+
+/*
+ * What of an arm's carry its site reads: the side, the skin distance the hand
+ * keeps and the contact disc.
+ */
+export type IHumanArmObservationSited = Pick<IAutoMovieMotionHumanArmPlanned.IPlanned, Sited>;
+
+/*
+ * Convert an arm goal to its physical contact site on the actual pose.
+ */
+export function humanArmObservationSite(
+  body: IAutoMovieMotionHumanBody,
+  pose: IAutoMoviePose,
+  carry: IHumanArmObservationSited,
+  goal: IAutoMovieHumanLimbGoal,
+  source?: IAutoMoviePoseResolution.ISource,
+): HumanArmTrajectoryModel.ISite {
+  const world: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
+    body,
+    pose,
+    `${carry.side}Arm`,
+    goal,
+    source === undefined || goal.on === undefined
+      ? undefined
+      : (): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+          poseBones(
+            body,
+            pose,
+            readHumanPoseResolution(source),
+            new Set<AutoMovieHumanoidBone>([goal.on!]),
+          ),
+  );
+  return {
+    point:
+      world.contact === undefined
+        ? world.point
+        : AutoMovieEngineVector3.add(
+            world.point,
+            AutoMovieEngineQuaternion.rotateVector(
+              world.rotation ?? AutoMovieEngineQuaternion.identity(),
+              world.contact,
+            ),
+          ),
+    contact: world.contact ?? { x: 0, y: 0, z: 0 },
+    ...(world.limits === undefined ? {} : { limits: world.limits }),
+    ...(carry.skinDistance === undefined
+      ? {}
+      : { skinDistance: carry.skinDistance }),
+    // A touch is met exactly: its site has no region
+    // (`IAutoMovieHumanLimbGoal.touch`).
+    disc:
+      goal.touch === true
+        ? 0
+        : (carry.disc ?? AutoMovieEngineFilmTolerance.SELF),
+    ...(world.rotation === undefined ? {} : { rotation: world.rotation }),
+    ...(goal.touch === true ? { touch: true as const } : {}),
+    ...(goal.freedom === undefined ? {} : { freedom: goal.freedom }),
+  };
 }
 
 /*
@@ -422,7 +408,7 @@ function arcs(
   side: AutoMovieHumanSide,
   from: IAutoMovieMotionHumanArmClearance.IArm,
   to: IAutoMovieMotionHumanArmClearance.IArm,
-  source?: Parameters<typeof prepareHumanPoseResolution>[0],
+  source?: IAutoMoviePoseResolution.ISource,
   rate?: IArcsRate,
 ): number[] {
   const probes: readonly AutoMovieHumanoidBone[] = [
@@ -431,11 +417,11 @@ function arcs(
     `${side}MiddleDistal`,
   ];
   // Keep the rig's output indices and ancestor demand fixed across the chords.
-  const read: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const read: IHumanPoseBones = preparePoseBones(
     body,
     new Set(probes),
   );
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution(source);
   const upper: ReturnType<typeof blendHumanJoint.between> =
     blendHumanJoint.between(body, `${side}UpperArm`, from.upper, to.upper);

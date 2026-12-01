@@ -8,14 +8,15 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
   IAutoMoviePose,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanPlaced, humanPlacedWrist } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { ExerciseKey } from "../internal/ExerciseKey";
 
@@ -33,10 +34,10 @@ export function workoutLaidHands(
   const primitives: IAutoMovieMotionHumanPrimitive[] = [];
 
   // The palms are laid under where the first posture has the hands.
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
+  const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const project: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
+  const project: IAutoMovieMotionHumanPosture.Projection =
+    body.projection;
   const forward: IAutoMovieVector3 = HumanFrame.point(
     { origin: { x: 0, y: 0, z: 0 }, yaw: props.yaw },
     { x: 0, y: 0, z: 1 },
@@ -66,7 +67,7 @@ export function workoutLaidHands(
   const restored: IAutoMoviePose | undefined = props.restored;
   for (const side of ["left", "right"] as const) {
     const wrist: IAutoMovieVector3 = ExerciseKey.at(body, hands, `${side}Hand`);
-    const laid: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.wrist(
+    const laid: IAutoMovieVector3 = humanPlacedWrist(
       body,
       side,
       {
@@ -87,7 +88,7 @@ export function workoutLaidHands(
           side,
           from,
           to,
-          rest: AutoMovieMotionHumanArmAngles.angles(rest, side),
+          rest: humanArmAnglesAngles(rest, side),
           weight: props.present,
           place: (): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
             point,

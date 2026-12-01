@@ -10,14 +10,16 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * The ground plant after a dismount. At touchdown a leg acquires its own
@@ -54,13 +56,13 @@ export function prepareMountOffFloor(
     rest.point,
     AutoMovieEngineQuaternion.rotateVector(rest.rotation!, contact),
   );
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const readFoot: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const readFoot: IHumanPoseBones = preparePoseBones(
     body,
     new Set<AutoMovieHumanoidBone>([foot]),
   );
-  const step: number = AutoMovieMotionHumanArmTrajectory.STEP;
+  const step: number = HUMAN_ARM_TRAJECTORY_STEP;
   const times: readonly number[] = AutoMovieEngineMotionSampling.windowSampleTimes(start, end, 1 / step);
   const knots: IKnot[] = [];
   for (const t of times) {
@@ -68,7 +70,7 @@ export function prepareMountOffFloor(
     const asked: IAutoMovieHumanLimbGoal = at.limbs[limb]!;
     const previous: IAutoMovieSwivelSeed | null = knots.at(-1)?.seed ?? null;
     const placed: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture.seeded(
+      resolveHumanPosture(
         body,
         {
           ...at,

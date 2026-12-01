@@ -11,6 +11,7 @@ import { HumanSegmentPose } from "./HumanSegmentPose";
 import { HumanSegmentSelection } from "./HumanSegmentSelection";
 import { HumanSegmentStill } from "./HumanSegmentStill";
 import { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * A person's displayed pose at a film second, evaluated from their placed
@@ -128,5 +129,5 @@ export namespace HumanSegmentShown {
  * The record of `IBonesBound`'s site.
  */
 type IBonesBound = {
-  pose: ReturnType<typeof poseBones.prepare>;
+  pose: IHumanPoseBones;
 };

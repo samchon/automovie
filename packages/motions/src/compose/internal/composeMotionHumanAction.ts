@@ -14,11 +14,11 @@ import type {
   IAutoMovieMotionHumanPrimitiveReads,
   IAutoMovieMotionWeaponContact,
   IAutoMovieMotionWeaponPath,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
 import { motionHumanContact } from "./motionHumanContact";
 
@@ -185,7 +185,7 @@ export function composeMotionHumanAction(
   /*
    * Exact FK metadata borrowed only by the currently active synchronous query.
    */
-  type Resolution = Parameters<typeof prepareHumanPoseResolution>[0];
+  type Resolution = IAutoMoviePoseResolution.ISource;
 
   /*
    * Genuine direct ROM metadata borrowed with the same synchronous query.

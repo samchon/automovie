@@ -2,11 +2,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { dive } from "./dive";
 
 /*
@@ -24,8 +23,8 @@ export function diveCrouchedOn(
 ): (
   share: number,
   on?: dive.Feet,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
 ) => IAutoMovieMotionHumanPosture {
   const {
     shape,
@@ -38,8 +37,8 @@ export function diveCrouchedOn(
   return (
     share: number,
     on?: dive.Feet,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanPosture => {
     const posture: IAutoMovieMotionHumanPosture = shape(share / 3, 0);
     const local: IAutoMovieVector3 = ankleMid(posture, resolution, projection);
@@ -75,8 +74,8 @@ export namespace diveCrouchedOn {
      */
     ankleMid: (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieVector3;
 
     /*

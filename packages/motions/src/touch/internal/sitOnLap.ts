@@ -26,12 +26,13 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { personContactSupport } from "../../law/internal/personContactSupport";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { SitOnLapData } from "./SitOnLapData";
 import { admitLapSupport } from "./admitLapSupport";
 import { requireOtherPerformer } from "./requireOtherPerformer";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Sit on a seated partner's lap. The lap is the seated partner's thighs where
@@ -113,7 +114,7 @@ function planSitOnLap(
     (plan.events.find((event): boolean => event.name === "seated")?.share ??
       1) * plan.duration;
   const own: AutoMovieHumanoidBone = context.body.surfaces.sockets.seat.bone;
-  const pelvis: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const pelvis: IHumanPoseBones = preparePoseBones(
     context.body,
     new Set([own]),
   );
@@ -203,7 +204,7 @@ function planSitOnLap(
           correction,
         );
         const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-          pelvis(resolveHumanPosture(context.body, displayed));
+          pelvis(resolveHumanPosture(context.body, displayed).pose);
         return fit.flatMap(
           (pair, index: number): HumanMaterialContact.IPair[] => {
             const receiving: IAutoMovieVector3 = StrikingBody.region(

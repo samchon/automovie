@@ -17,6 +17,8 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMoviePose,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -162,7 +164,7 @@ export namespace StrikingBlade {
 
     // The hand as displayed at the entry, kept relative to the root so it
     // travels with an advance.
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
       undefined,
@@ -360,9 +362,9 @@ export namespace StrikingBlade {
       // The arm at the decisive pose, its elbow left to the body
       // (`StrikingHeld.goal`): the elbow it takes there is the hint carried
       // on the chest, and its solution the stroke's reference.
-      const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+      const resolution: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution();
-      const posed: IAutoMoviePose = resolveHumanPosture.seeded(
+      const posed: IAutoMoviePose = resolveHumanPosture(
         body,
         {
           ...stood,
@@ -427,7 +429,7 @@ export namespace StrikingBlade {
         projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
-        const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+        const resolution: IAutoMoviePoseResolution.Getter =
           prepareHumanPoseResolution(source);
         const posture: IAutoMovieMotionHumanPosture = turned(
           base.posture(t, undefined, resolution, projection),

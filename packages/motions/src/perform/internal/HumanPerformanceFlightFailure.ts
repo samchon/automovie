@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanActionPlan,
@@ -10,6 +7,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
@@ -41,9 +39,7 @@ export function HumanPerformanceFlightFailure(
   start: number,
   takeoff: number,
   unturned: (seconds: number) => IAutoMoviePose,
-  resolution?: () => ReturnType<
-    typeof AutoMovieEngineKinematics.preparePoseResolution
-  >,
+  resolution?: () => IAutoMoviePoseResolution,
 ): Error {
   const boundary: IHumanPerformanceFlightFailureBoundaryItem[] = [];
   // Adjacent finite film times, without an authored time offset.

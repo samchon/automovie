@@ -118,7 +118,7 @@ export namespace AutoMovieMotionHumanPose {
     posture: IAutoMovieMotionHumanPosture,
     base?: IAutoMoviePose,
   ): IAutoMoviePose {
-    return resolveHumanPosture(context.body, posture, base);
+    return resolveHumanPosture(context.body, posture, base).pose;
   }
 
   /**
@@ -982,7 +982,7 @@ export namespace AutoMovieMotionHumanPose {
         fitTarget(context, hold, props.hands),
     );
     const seed: IAutoMovieMotionHumanPosture = props.seed ?? context.entry.posture;
-    const resolved: IAutoMoviePose = resolveHumanPosture(body, seed);
+    const resolved: IAutoMoviePose = resolveHumanPosture(body, seed).pose;
     const posture: IAutoMovieMotionHumanPosture = {
       ...seed,
       joints: {

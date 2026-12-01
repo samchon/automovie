@@ -63,7 +63,7 @@ export async function test_motions_posture_body_fit(): Promise<void> {
   function bones(
     posture: IAutoMovieMotionHumanPosture,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return poseBones(body, resolveHumanPosture(body, posture));
+    return poseBones(body, resolveHumanPosture(body, posture).pose);
   }
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     bones(standing);

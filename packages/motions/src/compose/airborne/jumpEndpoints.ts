@@ -3,17 +3,18 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { jumpGroundPosture } from "./jumpGroundPosture";
 import { jumpJoints } from "./jumpJoints";
 import { jumpPushEnd } from "./jumpPushEnd";
 import { jumpState } from "./jumpState";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareJumpStateLegs } from "./jumpState";
 
 /*
  * Resolve phase values before solving flight time and launch velocity.
@@ -33,13 +34,13 @@ export function jumpEndpoints(
   landingHeading: number,
   landingKnee: typeof props.knee,
 ): jumpEndpoints.IEnds {
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
+  const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const projection: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(props.body);
+  const projection: IAutoMovieMotionHumanPosture.Projection =
+    props.body.projection;
   const lower: ReturnType<typeof lowerHumanPosture.prepare> =
     lowerHumanPosture.prepare(props.body);
-  const legs: ReturnType<typeof jumpState.prepareLegs> = jumpState.prepareLegs(
+  const legs: ReturnType<typeof prepareJumpStateLegs> = prepareJumpStateLegs(
     props.body,
   );
   const terminal: ReturnType<typeof jumpPushEnd> = jumpPushEnd(

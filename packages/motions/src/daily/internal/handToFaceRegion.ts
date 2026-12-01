@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { touchRegionFrame } from "../../compose/internal/touchRegionFrame";
@@ -51,7 +52,7 @@ import { handToFaceSheet } from "./handToFaceSheet";
 export function handToFaceRegion(
   context: IAutoMovieMotionHumanActionContext,
   row: IAutoMovieMotionHumanHandToFaceRows.IRow,
-  bones: ReturnType<typeof poseBones>,
+  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   flat?: AutoMovieHumanSide,
 ): (
   side: AutoMovieHumanSide,
@@ -83,13 +84,13 @@ export function handToFaceRegion(
       flat === side ? HumanColliders.preparePlaced(body, asked) : undefined;
 
     return (posture: IAutoMovieMotionHumanPosture, seconds: number): Place => {
-      let shown: ReturnType<typeof poseBones> | undefined;
-      function read(): ReturnType<typeof poseBones> {
+      let shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined;
+      function read(): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
         if (!moving) return bones;
         // Resolve only the requested world's bone on this instant's posture.
         return (shown ??= poseBones(
           body,
-          resolveHumanPosture.seeded(
+          resolveHumanPosture(
             body,
             lateral ? posture : { ...posture, limbs: {} },
             undefined,

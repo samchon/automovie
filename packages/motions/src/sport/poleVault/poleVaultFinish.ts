@@ -25,6 +25,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import type { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
@@ -32,8 +33,6 @@ import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
-import type { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { GymnasticsMat } from "../internal/GymnasticsMat";
@@ -41,6 +40,7 @@ import { GymnasticsTakeoff } from "../internal/GymnasticsTakeoff";
 import { prepareGymnasticsPlacement } from "../internal/prepareGymnasticsPlacement";
 import type { poleVaultBend } from "./poleVaultBend";
 import type { poleVaultSwing } from "./poleVaultSwing";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * A vault from its release on (`poleVault.plan`): the grip's state where the
@@ -109,7 +109,7 @@ export function poleVaultFinish(
   );
   // The flight keeps the articulation the swing reached at the release: the
   // hands' goals on the pole are let go, their solved angles kept.
-  const releasedPose: IAutoMoviePose = resolveHumanPosture(body, released);
+  const releasedPose: IAutoMoviePose = resolveHumanPosture(body, released).pose;
   const articulation: IAutoMovieMotionHumanPosture = {
     root: released.root,
     yaw: released.yaw,
@@ -191,11 +191,11 @@ export function poleVaultFinish(
     material?.seconds ??
     ((): number => {
       const [floorResolution, floorProjection]: [
-        ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
-        ReturnType<typeof prepareHumanPostureProjection>,
+        IAutoMoviePoseResolution,
+        IAutoMovieMotionHumanPosture.Projection,
       ] = [
         AutoMovieEngineKinematics.preparePoseResolution(),
-        prepareHumanPostureProjection(body),
+        body.projection,
       ];
       const readLowest: ReturnType<typeof GymnasticsFlight.prepareLowest> =
         GymnasticsFlight.prepareLowest(body);
@@ -307,7 +307,7 @@ export function poleVaultFinish(
   // The released pole leaves its held frame on the grip with the velocity
   // the rigid swing about the planted end gives its origin.
   const releasedGrip: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    readGrip(resolveHumanPosture(body, released));
+    readGrip(resolveHumanPosture(body, released).pose);
   const hand: IAutoMovieResolvedBone = releasedGrip.get(
     side === "left" ? "leftHand" : "rightHand",
   )!;
@@ -440,7 +440,7 @@ export namespace poleVaultFinish {
     /*
      * The reader of the top hand's grip bones.
      */
-    readGrip: ReturnType<typeof poseBones.prepare>;
+    readGrip: IHumanPoseBones;
 
     /*
      * The point-mass swing on the flexible pole.

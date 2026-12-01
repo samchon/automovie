@@ -61,4 +61,7 @@ export namespace IAutoMoviePoseResolution {
   export type ISource =
     | IAutoMoviePoseResolution
     | (() => IAutoMoviePoseResolution);
+
+  /** The reader one evaluation prepared, as its readers ask for it. */
+  export type Getter = () => IAutoMoviePoseResolution;
 }

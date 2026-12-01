@@ -147,7 +147,7 @@ export function wardrobeFootPassage(
   // The foot as entered, the seat socket the lean keeps, and the phases.
   const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, start),
+    resolveHumanPosture(body, start).pose,
   );
   const ankle: IAutoMovieResolvedBone = entered.get(part)!;
   const [heel0, , toe0]: ReturnType<typeof HumanFoot.sockets> =
@@ -257,7 +257,7 @@ export function wardrobeFootPassage(
     };
     const bent: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, flexed),
+      resolveHumanPosture(body, flexed).pose,
     );
     const reached: IAutoMovieVector3 = bent.get(part)!.worldPosition;
     const shift: IAutoMovieVector3 = {
@@ -590,9 +590,9 @@ export namespace wardrobeFootPassage {
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
   ): IAutoMovieRigidTransform {
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, posture),
+      resolveHumanPosture(body, posture).pose,
     );
     const [rear, ball]: ReturnType<typeof HumanFoot.sockets> =
       HumanFoot.sockets(body, bones, side);
@@ -693,7 +693,7 @@ export namespace wardrobeFootPassage {
     return bounds(
       placed(
         body,
-        poseBones(body, resolveHumanPosture(body, posture)),
+        poseBones(body, resolveHumanPosture(body, posture).pose),
         side,
         frame,
       ),
@@ -738,7 +738,7 @@ interface IPlacedSegment {
  */
 function placed(
   body: IAutoMovieMotionHumanActionContext["body"],
-  bones: ReturnType<typeof poseBones>,
+  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   side: AutoMovieHumanSide,
   frame: IAutoMovieRigidTransform,
 ): IPlacedSegment[] {

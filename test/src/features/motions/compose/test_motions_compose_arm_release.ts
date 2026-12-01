@@ -2,10 +2,9 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanArmChain
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmChain";
+import { humanArmChainContinued } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmChain";
 import {
   poseBones
 } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -39,9 +38,9 @@ export async function test_motions_compose_arm_release(): Promise<void> {
     joints: { leftLowerArm: [80, 0, 0], leftIndexProximal: [10, 0, 0] },
     limbs: {},
   };
-  const placed: ReturnType<typeof poseBones> = poseBones(
+  const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, held),
+    resolveHumanPosture(body, held).pose,
     undefined,
     new Set<AutoMovieHumanoidBone>(["leftLowerArm", "leftHand"]),
   );
@@ -63,8 +62,8 @@ export async function test_motions_compose_arm_release(): Promise<void> {
   // two instants. The declared clinical elbow is a hinge, so its blend is
   // linear, as are the stored finger angles.
   const release: number = 1 / 64;
-  const read: ReturnType<typeof AutoMovieMotionHumanArmChain.continued> =
-    AutoMovieMotionHumanArmChain.continued(
+  const read: ReturnType<typeof humanArmChainContinued> =
+    humanArmChainContinued(
       body,
       release,
       (t: number): IAutoMovieMotionHumanPosture => (t < release ? active : native),

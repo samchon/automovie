@@ -10,8 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -20,6 +18,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { vclose } from "../../internal/vclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * The frame owner reads a point along a link of a body, on its axis or on its
@@ -45,7 +44,7 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_frame_segment(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = stand.posture(
+  const rest: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -58,7 +57,7 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
     motionActionContext(body, {}, { subject: "a", posture: raised });
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, raised),
+    resolveHumanPosture(body, raised).pose,
   );
   const read = (
     link: AutoMovieHumanoidBone,
@@ -176,7 +175,7 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
   );
 
   // 4. A partner's segment.
-  const partner: IAutoMovieMotionHumanPosture = stand.posture(
+  const partner: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 1, y: 0, z: 0.5 },
     -90,
@@ -198,7 +197,7 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
   );
   const theirs: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, partner),
+    resolveHumanPosture(body, partner).pose,
   );
   const elbow: IAutoMovieResolvedBone = theirs.get("rightLowerArm")!;
   const wrist: IAutoMovieResolvedBone = theirs.get("rightHand")!;

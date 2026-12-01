@@ -14,9 +14,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAudit } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPostureSource } from "../../../../../packages/motions/src/posture/internal/resolveHumanPostureSource";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
+import { assembleHumanPosture } from "../../../../../packages/motions/src/posture/internal/assembleHumanPosture";
 
 /**
  * A refusal raised while preparing a wrist trajectory locates the action that asks
@@ -74,10 +74,7 @@ export async function test_motions_perform_prepare_refusal_location(): Promise<v
           };
         }
         function goal(at: IArm): IAutoMovieHumanLimbGoal {
-          const pose: IAutoMoviePose = resolveHumanPostureSource.assemble(
-            context.body,
-            posed(at),
-          ).pose;
+          const pose: IAutoMoviePose = assembleHumanPosture(context.body, posed(at)).pose;
           const bones = poseBones(context.body, pose);
           const wrist = bones.get("rightHand")!;
           const elbow = bones.get("rightLowerArm")!.worldPosition;

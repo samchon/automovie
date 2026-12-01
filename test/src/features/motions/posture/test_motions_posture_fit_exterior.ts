@@ -151,7 +151,7 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
   };
   const hip: IAutoMovieVector3 = poseBones(
     body,
-    resolveHumanPosture(body, posture),
+    resolveHumanPosture(body, posture).pose,
   ).get("hips")!.worldPosition;
   const fitted: IAutoMovieMotionHumanBodyFitTypes.IResult = HumanBodyFit.fit({
     body,
@@ -221,7 +221,7 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
   });
   const shown: IAutoMovieVector3 = poseBones(
     body,
-    resolveHumanPosture(body, placed.posture),
+    resolveHumanPosture(body, placed.posture).pose,
   ).get("hips")!.worldPosition;
   TestValidator.predicate(
     "the fit attains held material Y and Z within the real material X bound",
@@ -418,7 +418,7 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
   };
   const turnedHip: IAutoMovieVector3 = poseBones(
     turnedBody,
-    resolveHumanPosture(turnedBody, turned),
+    resolveHumanPosture(turnedBody, turned).pose,
   ).get("hips")!.worldPosition;
   const tangent = surrounding({ ...turnedHip, z: turnedHip.z - 1 / 2 });
   const apart = surrounding({ ...turnedHip, z: turnedHip.z - 5 / 8 });

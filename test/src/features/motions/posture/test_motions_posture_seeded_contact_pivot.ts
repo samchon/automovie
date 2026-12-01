@@ -13,14 +13,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { refitHumanPosture } from "../../../../../packages/motions/src/posture/internal/refitHumanPosture";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * A leg goal that carries its planned seed keeps the ball of the foot on its
@@ -37,7 +36,7 @@ import { humanFootOffset } from "../../../../../packages/motions/src/posture/int
  */
 export async function test_motions_posture_seeded_contact_pivot(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanPosture = stand.posture(
+  const standing: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -66,7 +65,7 @@ export async function test_motions_posture_seeded_contact_pivot(): Promise<void>
   }
 
   const searched: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    resolveHumanPosture.seeded(body, {
+    resolveHumanPosture(body, {
       ...standing,
       limbs: { ...standing.limbs, leftLeg: goal },
     });
@@ -81,7 +80,7 @@ export async function test_motions_posture_seeded_contact_pivot(): Promise<void>
   const base: IAutoMoviePose = resolveHumanPosture(body, {
     ...standing,
     limbs: {},
-  });
+  }).pose;
   const refitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     refitHumanPosture(body, base, { leftLeg: { ...goal, seed } }, {});
   const reached: IAutoMovieQuaternion = poseBones(body, refitted.pose).get(

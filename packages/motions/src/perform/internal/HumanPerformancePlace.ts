@@ -17,13 +17,13 @@ import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionTarget,
   IAutoMovieScheduleEntry,
+  IAutoMovieResolvedBone,
+  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
-import { prepareJumpPosture } from "../../compose/airborne/prepareJumpPosture";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanForce } from "./HumanForce";
 import { HumanPerformanceAhead } from "./HumanPerformanceAhead";
@@ -48,6 +48,7 @@ import { HumanSegmentCut } from "./HumanSegmentCut";
 import { HumanSegmentOverlay } from "./HumanSegmentOverlay";
 import { humanPreparationReads } from "./humanPreparationReads";
 import { prepareHumanSegment } from "./prepareHumanSegment";
+import { prepareJumpPostureLocated } from "../../compose/airborne/prepareJumpPosture";
 
 /*
  * One intent placed in the performance: its law found, its entry state read,
@@ -270,14 +271,11 @@ export namespace HumanPerformancePlace {
 
     // The performer's own bones are those of the entry pose, fixed for the
     // action: admitted once, as the action is placed, and every read takes fresh
-    // bones of that one reading (`poseBones.read`).
-    const entered: ReturnType<typeof poseBones.read> = poseBones.read(
-      body,
-      entry.pose,
-    );
+    // bones of that one reading (`IRig.read`).
+    const entered: IAutoMovieSkeletonPoseResolution.IReading = body.poseResolution.read(entry.pose);
     function ownBones(
       requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    ): ReturnType<typeof poseBones> {
+    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
       return entered.map(requested);
     }
     // Each partner of this action's own parallel group
@@ -503,7 +501,7 @@ export namespace HumanPerformancePlace {
     // refusal is located here, where the action's place in the film is known.
     const posture: IAutoMovieMotionHumanActionPlan["posture"] = plan.posture;
     const installed: IAutoMovieMotionHumanActionPlan["posture"] =
-      prepareJumpPosture.located(posture, where);
+      prepareJumpPostureLocated(posture, where);
     plan.posture = installed;
     HumanPreparedPlayback.locate(plan, posture, installed, where);
     if (over && previous !== undefined)

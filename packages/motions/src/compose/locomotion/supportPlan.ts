@@ -11,14 +11,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "./prepareSupportInterval";
@@ -27,6 +26,9 @@ import { supportTrajectory } from "./supportTrajectory";
 import { supportHeldSocket } from "./supportHeldSocket";
 import { supportLimbSeed } from "./supportLimbSeed";
 import { supportWindows } from "./supportWindows";
+import { supportTrajectoryCarried } from "./supportTrajectory";
+import { supportTrajectoryBearings } from "./supportTrajectory";
+import { supportTrajectoryApply } from "./supportTrajectory";
 
 /*
  * Build the plan from solved keys.
@@ -121,13 +123,13 @@ export function supportPlan(
           const before: IAutoMoviePose = resolveHumanPosture(
             body,
             keys[index]!.posture,
-          );
+          ).pose;
           const later: IAutoMoviePose = resolveHumanPosture(
             body,
             after.posture,
-          );
+          ).pose;
           const foot: SwungFoot = `${leg.side}Foot`;
-          const write: supportTrajectory.Write = supportTrajectory.carried(
+          const write: supportTrajectory.Write = supportTrajectoryCarried(
             body,
             leg,
             keys[index]!.posture.root,
@@ -172,7 +174,7 @@ export function supportPlan(
     ),
   );
 
-  const flat: supportTrajectory.IBearings | undefined = supportTrajectory.bearings(
+  const flat: supportTrajectory.IBearings | undefined = supportTrajectoryBearings(
     body,
     trajectory,
     keys,
@@ -206,8 +208,8 @@ export function supportPlan(
     index: number,
     seconds: number,
     channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     const carried: IAutoMovieMotionHumanPosture = interval(
       index,
@@ -242,8 +244,8 @@ export function supportPlan(
     index: number,
     seconds: number,
     channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     const a: supportPlan.IKey = keys[index]!;
     const b: supportPlan.IKey = keys[Math.min(index + 1, keys.length - 1)]!;
@@ -259,7 +261,7 @@ export function supportPlan(
     if (w === 0 && (!material || seconds === a.seconds))
       return index === 0
         ? entry
-        : supportTrajectory.apply(flat?.keys[index], a.posture, 0);
+        : supportTrajectoryApply(flat?.keys[index], a.posture, 0);
     // A key between two intervals is the key itself on both sides; the
     // last key, which no interval leaves, is where the last interval
     // arrives, so the trajectory ends on the posture it arrived with and the
@@ -271,7 +273,7 @@ export function supportPlan(
       index + 1 < intervals.length &&
       (!material || seconds === b.seconds)
     )
-      return supportTrajectory.apply(
+      return supportTrajectoryApply(
         flat?.keys[Math.min(index + 1, keys.length - 1)],
         b.posture,
         0,
@@ -283,9 +285,9 @@ export function supportPlan(
       resolution,
       projection,
     );
-    const supported: IAutoMovieMotionHumanPosture = supportTrajectory.apply(
+    const supported: IAutoMovieMotionHumanPosture = supportTrajectoryApply(
       flat?.intervals[index],
-      supportTrajectory.apply(swung.get(index), posed, w),
+      supportTrajectoryApply(swung.get(index), posed, w),
       0,
     );
     return follow?.(supported, seconds, channels) ?? supported;
@@ -330,8 +332,8 @@ export function supportPlan(
     posture: (
       t: number,
       _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const s: number = Math.min(duration, Math.max(0, t));
       let k: number = 0;
@@ -419,10 +421,7 @@ export namespace supportPlan {
   }
 }
 
-/*
- * The record of `IOfUnbalancedResult`'s site.
- */
-type IOfUnbalancedResult = { name: string; share: number };
+interface IOfUnbalancedResult { name: string; share: number }
 
 /* A free arm curve on one prepared state of its support interval. */
 interface IArmTrajectory {

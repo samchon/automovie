@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanStickBall,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -53,10 +54,10 @@ export function admitPuckContact(
       body.surfaces.sockets.gripLeft.bone,
       body.surfaces.sockets.gripRight.bone,
     ]);
-  function fittedHands(at: number): ReturnType<typeof poseBones> {
+  function fittedHands(at: number): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     return poseBones(
       body,
-      resolveHumanPosture.seeded(
+      resolveHumanPosture(
         body,
         action.posture(at),
         undefined,
@@ -68,8 +69,8 @@ export function admitPuckContact(
       requested,
     );
   }
-  const entry: ReturnType<typeof poseBones> = fittedHands(closed);
-  const impact: ReturnType<typeof poseBones> = fittedHands(seconds);
+  const entry: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = fittedHands(closed);
+  const impact: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = fittedHands(seconds);
   function grip(side: AutoMovieHumanSide): HumanPropHold.IHand {
     return {
       hand: HumanPropHold.frame(body, impact, { side }),

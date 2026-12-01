@@ -17,7 +17,7 @@ import { poseBones } from "../../../../../packages/motions/src/posture/internal/
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** The half step of a central difference, clinical degrees. */
 const H: number = 1e-3;
@@ -55,7 +55,7 @@ const LOCAL: IAutoMovieVector3 = { x: 0.03, y: -0.04, z: 0.07 };
 export async function test_motions_posture_human_jacobian(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const standing: IAutoMovieMotionHumanPosture =
-    stand.posture(body, { x: 0, y: 0, z: 0 }, 0);
+    standPosture(body, { x: 0, y: 0, z: 0 }, 0);
   function posed(
     bone: AutoMovieHumanoidBone,
     angles: readonly [number, number, number],
@@ -69,7 +69,7 @@ export async function test_motions_posture_human_jacobian(): Promise<void> {
   function bones(
     posture: IAutoMovieMotionHumanPosture,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return poseBones(body, resolveHumanPosture(body, posture));
+    return poseBones(body, resolveHumanPosture(body, posture).pose);
   }
   function difference(
     read: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3,

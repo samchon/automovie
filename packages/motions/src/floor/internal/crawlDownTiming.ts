@@ -4,12 +4,14 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Time the crawl's support-transfer keys by cumulative limb-joint travel. The
@@ -25,26 +27,18 @@ export function crawlDownTiming(
   keys: readonly IAutoMovieMotionHumanPosture[],
   sit: number,
 ): number[] {
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const projection: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
-  const frames: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const projection: IAutoMovieMotionHumanPosture.Projection =
+    body.projection;
+  const frames: IHumanPoseBones = preparePoseBones(
     body,
     DEMAND,
   );
-  const bones: ReturnType<typeof poseBones>[] = keys.map(
-    (key: IAutoMovieMotionHumanPosture): ReturnType<typeof poseBones> =>
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[] = keys.map(
+    (key: IAutoMovieMotionHumanPosture): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
       frames(
-        resolveHumanPosture.seeded(
-          body,
-          key,
-          undefined,
-          undefined,
-          resolution,
-          undefined,
-          projection,
-        ).pose,
+        resolveHumanPosture(body, key, undefined, undefined, resolution).pose,
         resolution(),
       ),
   );

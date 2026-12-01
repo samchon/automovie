@@ -1,11 +1,11 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 
 /*
  * Share rig preparation and exact FK prerequisites across one person's
@@ -17,7 +17,7 @@ import { prepareHumanPostureProjection } from "../../posture/internal/prepareHum
 export function prepareHumanSegmentPose(
   body: IAutoMovieMotionHumanBody,
 ): prepareHumanSegmentPose.IPrepared {
-  return fresh(body, prepareHumanPostureProjection(body));
+  return fresh(body, body.projection);
 }
 
 /*
@@ -31,8 +31,8 @@ export namespace prepareHumanSegmentPose {
    * body/rig/ROM data require a new scan producer.
    */
   export function queries(body: IAutoMovieMotionHumanBody): () => IPrepared {
-    const clamp: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
+    const clamp: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
     return (): IPrepared => fresh(body, clamp);
   }
 
@@ -58,7 +58,7 @@ export namespace prepareHumanSegmentPose {
      * First demand acquires the exact reader; release this getter with the
      * evaluation.
      */
-    resolution(): ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>;
+    resolution(): IAutoMoviePoseResolution;
   }
 }
 
@@ -67,9 +67,9 @@ export namespace prepareHumanSegmentPose {
  */
 function fresh(
   body: IAutoMovieMotionHumanBody,
-  clamp: ReturnType<typeof prepareHumanPostureProjection>,
+  clamp: IAutoMovieMotionHumanPosture.Projection,
 ): prepareHumanSegmentPose.IPrepared {
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   return {
     body,

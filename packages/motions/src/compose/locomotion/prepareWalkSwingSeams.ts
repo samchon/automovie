@@ -12,6 +12,8 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
@@ -50,8 +52,8 @@ export function prepareWalkSwingSeams(
       const knee: AutoMovieHumanoidBone = `${side}LowerLeg`;
       const toe: AutoMovieHumanoidBone = `${side}Toes`;
       const demand: ReadonlySet<AutoMovieHumanoidBone> = new Set([foot]);
-      const { pose }: ReturnType<typeof resolveHumanPosture.seeded> =
-        resolveHumanPosture.seeded(
+      const { pose }: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+        resolveHumanPosture(
           body,
           source,
           undefined,
@@ -59,7 +61,7 @@ export function prepareWalkSwingSeams(
           undefined,
           demand,
         );
-      const bones: ReturnType<typeof poseBones> = poseBones(
+      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         body,
         pose,
         undefined,

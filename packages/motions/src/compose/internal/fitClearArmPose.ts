@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -49,8 +50,8 @@ import { trajectoryArmGoal } from "./trajectoryArmGoal";
  * failure other than the planner's refusal.
  */
 export function fitClearArmPose(
-  props: fitClearArmPose.IProps,
-): fitClearArmPose.Verdict {
+  props: IFitClearArmPoseProps,
+): FitClearArmPoseVerdict {
   const sides: readonly AutoMovieHumanSide[] =
     props.second === undefined ? [props.side] : [props.side, props.second];
   function goal(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
@@ -61,13 +62,13 @@ export function fitClearArmPose(
     return found;
   }
   for (const side of sides) goal(side);
-  const reach: fitClearArmPose.IReach | undefined = props.reach;
+  const reach: IFitClearArmPoseReach | undefined = props.reach;
   const seed: IAutoMoviePose =
-    reach?.entry ?? resolveHumanPosture(props.body, props.posture);
+    reach?.entry ?? resolveHumanPosture(props.body, props.posture).pose;
   const ready: number = reach?.seconds ?? 0;
-  const relax: number = reach === undefined ? fitClearArmPose.STEP : ready;
+  const relax: number = reach === undefined ? FIT_CLEAR_ARM_POSE_STEP : ready;
   const end: number =
-    reach === undefined ? fitClearArmPose.STEP : ready + reach.back;
+    reach === undefined ? FIT_CLEAR_ARM_POSE_STEP : ready + reach.back;
   const plan: IAutoMovieMotionHumanActionPlan = {
     duration: end,
     events: [],
@@ -79,7 +80,7 @@ export function fitClearArmPose(
   // wrist's travel, the same travel either way.
   let pace: number | undefined;
   if (reach !== undefined) {
-    const wrists: ReturnType<typeof poseBones> = poseBones(
+    const wrists: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       props.body,
       reach.entry,
       undefined,
@@ -134,105 +135,105 @@ export function fitClearArmPose(
 /*
  * Companion types and constants of `fitClearArmPose`.
  */
-export namespace fitClearArmPose {
+
+/*
+ * The hold's span, seconds: one frame of the 120 Hz grid the planner admits
+ * on.
+ */
+export const FIT_CLEAR_ARM_POSE_STEP: number = 1 / 120;
+
+/*
+ * What a clear pose is fitted to.
+ */
+export interface IFitClearArmPoseProps {
   /*
-   * The hold's span, seconds: one frame of the 120 Hz grid the planner admits
-   * on.
+   * The body.
    */
-  export const STEP: number = 1 / 120;
-
-  /*
-   * What a clear pose is fitted to.
-   */
-  export interface IProps {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The posture to judge, whose limbs write each traced arm's goal: its
-     * working point, its face and its limits.
-     */
-    posture: IAutoMovieMotionHumanPosture;
-
-    /*
-     * The arm.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * The other arm on the same implement, laid in the same trajectory; none when
-     * absent.
-     */
-    second?: AutoMovieHumanSide;
-
-    /*
-     * The segments of each hand that close on the shared implement, excused
-     * from each other; none when absent.
-     */
-    grasp?: IAutoMovieMotionHumanArmCarry.ICarry["grasp"];
-
-    /*
-     * The action's reach to the hold; a hold from the first instant, seeded
-     * from the posture's own limb fit, when absent.
-     */
-    reach?: IReach;
-  }
+  body: IAutoMovieMotionHumanBody;
 
   /*
-   * The reach an action comes to the hold by.
+   * The posture to judge, whose limbs write each traced arm's goal: its
+   * working point, its face and its limits.
    */
-  export interface IReach {
-    /*
-     * The pose the arms reach from.
-     */
-    entry: IAutoMoviePose;
-
-    /*
-     * The reach's time, seconds; positive.
-     */
-    seconds: number;
-
-    /*
-     * The return's time from the hold to the pose reached from, seconds;
-     * positive.
-     */
-    back: number;
-  }
+  posture: IAutoMovieMotionHumanPosture;
 
   /*
-   * A clear pose: the planner admits the goals.
+   * The arm.
    */
-  export interface IClear {
-    /*
-     * The goals have a clear pose.
-     */
-    success: true;
-
-    /*
-     * The posture with the traced arms at the hold.
-     */
-    posture: IAutoMovieMotionHumanPosture;
-  }
+  side: AutoMovieHumanSide;
 
   /*
-   * No clear pose: the planner refuses the goals.
+   * The other arm on the same implement, laid in the same trajectory; none when
+   * absent.
    */
-  export interface IRefused {
-    /*
-     * The goals have no clear pose.
-     */
-    success: false;
-
-    /*
-     * The planner's refusal.
-     */
-    refusal: AutoMovieMotionHumanRefusal;
-  }
+  second?: AutoMovieHumanSide;
 
   /*
-   * The planner's verdict on one posture's arm goals.
+   * The segments of each hand that close on the shared implement, excused
+   * from each other; none when absent.
    */
-  export type Verdict = IClear | IRefused;
+  grasp?: IAutoMovieMotionHumanArmCarry.ICarry["grasp"];
+
+  /*
+   * The action's reach to the hold; a hold from the first instant, seeded
+   * from the posture's own limb fit, when absent.
+   */
+  reach?: IFitClearArmPoseReach;
 }
+
+/*
+ * The reach an action comes to the hold by.
+ */
+export interface IFitClearArmPoseReach {
+  /*
+   * The pose the arms reach from.
+   */
+  entry: IAutoMoviePose;
+
+  /*
+   * The reach's time, seconds; positive.
+   */
+  seconds: number;
+
+  /*
+   * The return's time from the hold to the pose reached from, seconds;
+   * positive.
+   */
+  back: number;
+}
+
+/*
+ * A clear pose: the planner admits the goals.
+ */
+export interface IFitClearArmPoseClear {
+  /*
+   * The goals have a clear pose.
+   */
+  success: true;
+
+  /*
+   * The posture with the traced arms at the hold.
+   */
+  posture: IAutoMovieMotionHumanPosture;
+}
+
+/*
+ * No clear pose: the planner refuses the goals.
+ */
+export interface IFitClearArmPoseRefused {
+  /*
+   * The goals have no clear pose.
+   */
+  success: false;
+
+  /*
+   * The planner's refusal.
+   */
+  refusal: AutoMovieMotionHumanRefusal;
+}
+
+/*
+ * The planner's verdict on one posture's arm goals.
+ */
+export type FitClearArmPoseVerdict = IFitClearArmPoseClear | IFitClearArmPoseRefused;
+

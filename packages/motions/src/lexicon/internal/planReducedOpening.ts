@@ -29,9 +29,10 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { planProneOpening } from "./planProneOpening";
+import { walkWalking } from "../../compose/locomotion/walk";
+import { planWalk } from "../../compose/locomotion/walk";
 
 /*
  * Stage a lowered, side-on or prone crossing of a fixed opening whose sill is
@@ -228,26 +229,18 @@ function measureOpening(
   // Project the already-posed shapes into aperture axes to measure the
   // lintel and jambs across the full thickness rather than the centre line.
   const inverse: IAutoMovieRigidTransform["rotation"] = HumanFrame.turn(-yaw);
-  const project: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
+  const project: IAutoMovieMotionHumanPosture.Projection =
+    body.projection;
   const envelope: IOpeningEnvelope = { left: 0, right: 0, height: 0 };
   for (const t of [
     ...AutoMovieMotionHumanSignature.times(0, plan.duration),
     plan.duration,
   ]) {
     const current: IAutoMovieMotionHumanPosture = plan.posture(t);
-    const fit: IAutoMoviePose = resolveHumanPosture.seeded(
-      body,
-      current,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      project,
-    ).pose;
+    const fit: IAutoMoviePose = resolveHumanPosture(body, current).pose;
     const resolved: IAutoMoviePose = HumanSegmentPlant.fit(
       body,
-      prepareHumanPostureProjection.project(body, fit, project),
+      body.projection(fit),
       current.limbs,
     ).pose;
     for (const segment of HumanColliders.placed(
@@ -322,12 +315,12 @@ function planReducedWalk(
       },
     };
 
-  const gait: IAutoMovieMotionHumanWalkGait = walk.walking(
+  const gait: IAutoMovieMotionHumanWalkGait = walkWalking(
     walk.FROUDE[gaitContext.params.pace ?? "slow"],
   );
   const walked: IAutoMovieMotionHumanActionPlan = sideOn
     ? walk.locomote(gaitContext, { ...gait, lift: SIDE_LIFT })
-    : walk.plan(gaitContext);
+    : planWalk(gaitContext);
 
   // Marry the walk's actual rooted feet to an eased change in pelvis height
   // and torso pitch. The ordinary leg resolver refits the same stance goals.

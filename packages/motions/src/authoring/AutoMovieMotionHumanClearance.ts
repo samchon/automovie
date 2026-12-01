@@ -74,7 +74,7 @@ export namespace AutoMovieMotionHumanClearance {
         context.body,
         poseBones(
           context.body,
-          resolveHumanPosture(context.body, props.posture),
+          resolveHumanPosture(context.body, props.posture).pose,
           undefined,
           HumanColliders.bones(context.body),
         ),
@@ -491,7 +491,7 @@ function restore(
     const own: readonly IAutoMovieMotionHumanColliders.IPlaced[] = scope.place(
       poseBones(
         body,
-        resolveHumanPosture.seeded(
+        resolveHumanPosture(
           body,
           now,
           undefined,

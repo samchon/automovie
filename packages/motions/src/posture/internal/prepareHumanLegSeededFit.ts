@@ -10,6 +10,7 @@ import type {
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanLegChain } from "./HumanLegChain";
@@ -45,7 +46,7 @@ export function prepareHumanLegSeededFit(
   rotation: IAutoMovieQuaternion,
   near?: IAutoMovieSwivelNear,
 ) => ReturnType<typeof HumanLegChain.seeded> {
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const restHip: IAutoMovieVector3 = body.rest.get(`${side}UpperLeg`)!;
   const hips: IAutoMoviePose = {

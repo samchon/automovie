@@ -1,13 +1,23 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
+  IAutoMoviePose,
+  IAutoMoviePoseResolution,
+} from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * A posture's static balance as `HumanBalance` reads it: the whole-body centre
@@ -60,9 +70,9 @@ export namespace HumanBalanceReading {
   export function read(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution: ReturnType<typeof prepareHumanPoseResolution>,
-    projection: ReturnType<typeof prepareHumanPostureProjection>,
-    frames?: ReturnType<typeof poseBones.prepare>,
+    resolution: IAutoMoviePoseResolution.Getter,
+    projection: IAutoMovieMotionHumanPosture.Projection,
+    frames?: IHumanPoseBones,
     mass?: () => AutoMovieEngineKinematics.IPreparedMassModel,
     propose: boolean = false,
   ): IReading {
@@ -141,25 +151,17 @@ export namespace HumanBalanceReading {
   export function placement(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    frames?: ReturnType<typeof poseBones.prepare>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+    frames?: IHumanPoseBones,
     mass?: () => AutoMovieEngineKinematics.IPreparedMassModel,
     sides?: readonly AutoMovieHumanSide[],
   ): IPlaced {
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
-    const pose: ReturnType<typeof resolveHumanPosture> =
-      resolveHumanPosture.seeded(
-        body,
-        posture,
-        undefined,
-        {},
-        read,
-        undefined,
-        projection,
-      ).pose;
-    const bones: ReturnType<typeof poseBones> =
+    const pose: IAutoMoviePose =
+      resolveHumanPosture(body, posture, undefined, {}, read).pose;
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       frames === undefined
         ? poseBones(body, pose, read())
         : frames(pose, read());

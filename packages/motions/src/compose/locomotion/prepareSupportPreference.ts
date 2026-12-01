@@ -82,7 +82,7 @@ function prepareStance(
     limbs: {},
   };
   const frames: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, resolveHumanPosture(body, shape));
+    poseBones(body, resolveHumanPosture(body, shape).pose);
   const lowest: number = HumanColliders.lowest(body, frames);
   const form: ReturnType<typeof prepareSupportContactForm> =
     prepareSupportContactForm(body, false);

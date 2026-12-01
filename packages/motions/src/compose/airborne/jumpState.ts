@@ -7,13 +7,14 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Read a jump phase's achieved canonical endpoint, including its ordinary final
@@ -35,32 +36,20 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 export function jumpState(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  legs: ReturnType<typeof jumpState.prepareLegs>,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: ReturnType<typeof prepareHumanPostureProjection>,
+  legs: ReturnType<typeof prepareJumpStateLegs>,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
 ): jumpState.IState {
   if (posture.rotation !== undefined)
     throw new Error(
       "Jump endpoint preparation precedes whole-body flight rotation",
     );
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
+  const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution(resolution);
-  const project: ReturnType<typeof prepareHumanPostureProjection> =
-    projection ?? prepareHumanPostureProjection(body);
-  const resolved: IAutoMoviePose = resolveHumanPosture.seeded(
-    body,
-    posture,
-    undefined,
-    undefined,
-    read,
-    undefined,
-    project,
-  ).pose;
-  const clamped: IAutoMoviePose = prepareHumanPostureProjection.project(
-    body,
-    resolved,
-    project,
-  );
+  const project: IAutoMovieMotionHumanPosture.Projection =
+    projection ?? body.projection;
+  const resolved: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined, read).pose;
+  const clamped: IAutoMoviePose = body.projection(resolved);
   const pose: IAutoMoviePose = HumanSegmentPlant.fit(
     body,
     clamped,
@@ -101,17 +90,6 @@ export function jumpState(
  * Canonical endpoint data shared by the jump's free-flight shape and COM.
  */
 export namespace jumpState {
-  /*
-   * Prepare the knee and ankle FK reader `of` reads endpoint legs with, once
-   * per jump plan for its unchanged body.
-   * Parameter body: The plan's unchanged body.
-   * Returns: A reader of the four leg bones' frames for a pose.
-   */
-  export function prepareLegs(
-    body: IAutoMovieMotionHumanBody,
-  ): ReturnType<typeof poseBones.prepare> {
-    return poseBones.prepare(body, LEG_BONES);
-  }
 
   /*
    * One achieved leg in the canonical root frame.
@@ -157,10 +135,22 @@ export namespace jumpState {
    * Only achieved ankles and knees are consumed after full canonical endpoint
    * resolution.
    */
-  const LEG_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  export const LEG_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
     "leftFoot",
     "rightFoot",
     "leftLowerLeg",
     "rightLowerLeg",
   ]);
+}
+
+/*
+ * Prepare the knee and ankle FK reader `of` reads endpoint legs with, once
+ * per jump plan for its unchanged body.
+ * Parameter body: The plan's unchanged body.
+ * Returns: A reader of the four leg bones' frames for a pose.
+ */
+export function prepareJumpStateLegs(
+  body: IAutoMovieMotionHumanBody,
+): IHumanPoseBones {
+  return preparePoseBones(body, jumpState.LEG_BONES);
 }

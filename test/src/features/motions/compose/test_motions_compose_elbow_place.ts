@@ -54,7 +54,7 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
   };
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, standing),
+    resolveHumanPosture(body, standing).pose,
   );
   const shoulder: IAutoMovieVector3 = bones.get("leftUpperArm")!.worldPosition;
   const goal: IAutoMovieHumanLimbGoal = {
@@ -148,7 +148,7 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
     resolveHumanPosture(body, {
       ...standing,
       joints: { leftLowerArm: [motionHumanElbowPole.FLEX, 0, 0] },
-    }),
+    }).pose,
   ).get("leftHand")!.worldPosition;
   TestValidator.predicate(
     "the pole out along the olecranon",

@@ -16,8 +16,9 @@ import type {
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * The twist a flat hand's thumb metacarpal turns by so the thumb clears the
@@ -54,7 +55,7 @@ export function bendFloorThumb(
       `${side}ThumbProximal`,
       `${side}ThumbDistal`,
     ]);
-  const read: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const read: IHumanPoseBones = preparePoseBones(
     body,
     requested,
   );
@@ -73,7 +74,7 @@ export function bendFloorThumb(
     };
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       read(
-        resolveHumanPosture.seeded(
+        resolveHumanPosture(
           body,
           pose,
           undefined,

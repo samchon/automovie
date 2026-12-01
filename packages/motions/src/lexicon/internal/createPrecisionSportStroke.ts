@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -93,7 +93,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
         form.bare === true
           ? undefined
           : motionHumanHeld(context, side, implement(params));
-      const entryBones: ReturnType<typeof poseBones> = poseBones(
+      const entryBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         body,
         context.entry.pose,
         undefined,
@@ -157,7 +157,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
         fingers: direction,
         palm: AutoMovieEngineVector3.scale(up, -1),
       });
-      const bridgeBones: ReturnType<typeof poseBones> | undefined =
+      const bridgeBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
         bridge === undefined
           ? undefined
           : poseBones(
@@ -196,7 +196,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
       // sits on the implement throughout, so read at the stroke's ends it
       // reached the free hand across the upright trunk to the holding hand's
       // side, the forearm through the spine where the arm trajectory must land.
-      const freedBones: ReturnType<typeof poseBones> | undefined =
+      const freedBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
         bridge === undefined &&
         held !== undefined &&
         context.entry.holds[guide] !== implement(params)
@@ -301,7 +301,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
         )
           return joined(current, influence);
         const goal: IAutoMovieHumanLimbGoal =
-          AutoMovieMotionHumanArmTarget.goal(body, guide, {
+          humanArmTargetGoal(body, guide, {
             surface: "palm",
             shape: "relaxed",
             point: AutoMovieEngineVector3.lerp(bridgeEntry, bridge, influence),
@@ -323,9 +323,9 @@ export function createPrecisionSportStroke<P extends Stroke>(
             ? [`${side}Hand`]
             : [`${side}Hand`, `${guide}Hand`],
         );
-      const posed: ReturnType<typeof poseBones> = poseBones(
+      const posed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         body,
-        resolveHumanPosture.seeded(
+        resolveHumanPosture(
           body,
           posture(impact),
           undefined,

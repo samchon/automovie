@@ -15,15 +15,15 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolveCenterOfMass,
 } from "@automovie/interface";
-
-import { jumpAirborne } from "../../compose/airborne/jumpAirborne";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
 import { HumanPerformanceFlightRotation } from "./HumanPerformanceFlightRotation";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceStagedFlightRotation } from "./HumanPerformanceStagedFlightRotation";
 import { flyPerformanceFlight } from "./flyPerformanceFlight";
 import { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { jumpAirborneHasTurnedLanding } from "../../compose/airborne/jumpAirborne";
 
 /*
  * Hand each placed flight its rigid turn after placement and contacts. Authored
@@ -100,7 +100,7 @@ export namespace HumanPerformanceFlight {
     for (const person of people) {
       let prepared: AutoMovieEngineKinematics.IPreparedMassModel | undefined;
       let requested: ReadonlySet<AutoMovieHumanoidBone> | undefined;
-      let readBones: ReturnType<typeof poseBones.prepare> | undefined;
+      let readBones: IHumanPoseBones | undefined;
       try {
         for (const segment of person.segments) {
           const plan: IAutoMovieMotionHumanActionPlan = segment.plan;
@@ -123,7 +123,7 @@ export namespace HumanPerformanceFlight {
                 AutoMovieEngineKinematics.prepareAutoMovieMassModelBones(
                   prepared,
                 );
-              readBones ??= poseBones.prepare(person.performer.body, requested);
+              readBones ??= preparePoseBones(person.performer.body, requested);
               flyPerformanceFlight(
                 self,
                 person,
@@ -170,7 +170,7 @@ export namespace HumanPerformanceFlight {
     const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
     const requested: Set<AutoMovieHumanoidBone> = new Set();
     for (const part of model.segments) requested.add(part.bone);
-    const readBones: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const readBones: IHumanPoseBones = preparePoseBones(
       body,
       requested,
     );
@@ -206,7 +206,7 @@ export namespace HumanPerformanceFlight {
         t0,
         t1,
         turns,
-        turnedLanding: jumpAirborne.hasTurnedLanding(declared),
+        turnedLanding: jumpAirborneHasTurnedLanding(declared),
       }),
     );
   }

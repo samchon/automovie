@@ -10,14 +10,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** Rounding of a rotation and a sum, metres. */
 const ROUNDING: number = 1e-12;
@@ -48,7 +47,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_he
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, stand.posture(body, { x: 0, y: 0, z: 0 }, 0)),
+    resolveHumanPosture(body, standPosture(body, { x: 0, y: 0, z: 0 }, 0)).pose,
   );
   const foot: IAutoMovieResolvedBone = bones.get("leftFoot")!;
   const declared: IAutoMovieVector3 = { x: 0, y: -0.05, z: 0.1 };

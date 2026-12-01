@@ -63,7 +63,7 @@ export async function test_motions_posture_limb_fit(): Promise<void> {
     joints: {},
     limbs: {},
   };
-  const pose: IAutoMoviePose = resolveHumanPosture(body, standing);
+  const pose: IAutoMoviePose = resolveHumanPosture(body, standing).pose;
   function hand(of: IAutoMoviePose): IAutoMovieVector3 {
     return poseBones(body, of).get("leftHand" satisfies AutoMovieHumanoidBone)!
       .worldPosition;
@@ -149,7 +149,7 @@ export async function test_motions_posture_limb_fit(): Promise<void> {
         resolveHumanPosture(body, {
           ...standing,
           limbs: { leftArm: goal },
-        }),
+        }).pose,
       ),
       goal.point,
       REACH,

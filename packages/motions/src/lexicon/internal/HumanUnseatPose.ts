@@ -357,7 +357,7 @@ export namespace HumanUnseatPose {
       new Set<AutoMovieHumanoidBone>([bone]);
     return poseBones(
       body,
-      resolveHumanPosture.seeded(
+      resolveHumanPosture(
         body,
         { ...posture, limbs: {} },
         undefined,

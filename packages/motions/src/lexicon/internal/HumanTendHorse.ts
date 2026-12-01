@@ -17,9 +17,11 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -108,7 +110,7 @@ function planHumanTendHorse(
       reason: "care needs a carrier that owns the handler's stance",
       fix: "Put tendHorse over an authored stand, crouch or walk that yields the requested arm and hand.",
     });
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     seconds,
   );
@@ -282,18 +284,10 @@ function planHumanTendHorse(
         joints: { ...stance.joints, ...fingers },
       };
       if (share === 1) {
-        const reader: ReturnType<typeof prepareHumanPoseResolution> =
+        const reader: IAutoMoviePoseResolution.Getter =
           prepareHumanPoseResolution(resolution);
-        const pose: ReturnType<typeof resolveHumanPosture.seeded> =
-          resolveHumanPosture.seeded(
-            context.body,
-            shown,
-            undefined,
-            undefined,
-            reader,
-            requested,
-            projection,
-          );
+        const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+          resolveHumanPosture(context.body, shown, undefined, undefined, reader, requested);
         const actual: IAutoMovieResolvedBone = poseBones(
           context.body,
           pose.pose,

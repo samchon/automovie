@@ -17,11 +17,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { trajectoryLimbSwivelKnots } from "../../compose/internal/trajectoryLimbSwivelKnots";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 
 /*
  * Arms that hold a moving control (a tiller, a scull's handle) through a span,
@@ -82,7 +83,7 @@ export namespace AquaticHeld {
      * The arm that passes beneath the other where two held hands cross (a
      * sculler's right, under the leading left): after both arms are fitted
      * as a pair, it is fitted again on the pose with the other arm placed,
-     * which it keeps clear of (`resolveHumanPosture.limbSeeded`). None when
+     * which it keeps clear of (`HumanLimbFit.fit`). None when
      * absent.
      */
     beneath?: AutoMovieHumanSide;
@@ -137,7 +138,7 @@ export namespace AquaticHeld {
    * is read at its middle on the arm its seeds place there; an interval whose
    * middle passes an arm into the body is cut there by one more fit,
    * continuing the fit before it, and its halves are read the same way, down
-   * to the frame step (`AutoMovieMotionHumanArmTrajectory.STEP`). A middle still
+   * to the frame step (`HUMAN_ARM_TRAJECTORY_STEP`). A middle still
    * failing at that step is kept among the readings, which `clear` then
    * refuses.
    * Parameter props: The body, the law's posture, the arms and the instants.
@@ -168,25 +169,19 @@ export namespace AquaticHeld {
         };
       const posture: IAutoMovieMotionHumanPosture = props.posture(seconds);
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture.seeded(body, posture, undefined, near);
+        resolveHumanPosture(body, posture, undefined, near);
       const goal: IAutoMovieHumanLimbGoal | undefined =
         under === undefined ? undefined : posture.limbs[under];
       if (under !== undefined && goal !== undefined) {
         const paired: IAutoMovieSwivelSeed | null | undefined =
           solved.seeds[under];
-        const refit: IAutoMovieSeededChainFit = resolveHumanPosture.limbSeeded(
-          body,
-          solved.pose,
-          under,
-          goal,
-          near[under] ??
+        const refit: IAutoMovieSeededChainFit = HumanLimbFit.fit(body, solved.pose, under, goal, ["left", "right"], undefined, near[under] ??
             (paired === undefined || paired === null
               ? undefined
               : {
                   ...paired,
                   tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-                }),
-        );
+                }));
         solved.pose = refit.pose;
         solved.seeds[under] = refit.seed;
       }
@@ -250,10 +245,10 @@ export namespace AquaticHeld {
           pose: resolveHumanPosture(
             body,
             seeded(shown(middle), seedsAt(middle)),
-          ),
+          ).pose,
         };
         if (deepest(body, arms, reading.pose) === undefined) continue;
-        if (to - from < 2 * AutoMovieMotionHumanArmTrajectory.STEP)
+        if (to - from < 2 * HUMAN_ARM_TRAJECTORY_STEP)
           readings.push(reading);
         else cut.push(i);
       }

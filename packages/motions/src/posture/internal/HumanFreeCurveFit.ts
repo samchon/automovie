@@ -17,13 +17,13 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieSwivelNear,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanPosturePreparation } from "./HumanPosturePreparation";
 import { HumanPostureRaw } from "./HumanPostureRaw";
-import { poseBones } from "./poseBones";
-import type { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
-import type { prepareHumanPostureProjection } from "./prepareHumanPostureProjection";
+import { preparePoseBones } from "./preparePoseBones";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 
 /*
  * The fits and physical gates of a free-leg curve (`prepareHumanFreeCurve`):
@@ -43,7 +43,7 @@ export function HumanFreeCurveFit(
 
   // The observed bones depend only on which legs' goals a posture holds, so
   // each of the three sets and its bound demand is prepared here.
-  const sets: Record<ObservedSide, IObserved> = {
+  const sets: Record<ObservedSide, HumanFreeCurveFit.IObserved> = {
     left: observedOf(body, ["left"]),
     right: observedOf(body, ["right"]),
     both: observedOf(body, ["left", "right"]),
@@ -54,16 +54,15 @@ export function HumanFreeCurveFit(
    */
   function cold(
     share: number,
-    resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection: ReturnType<typeof prepareHumanPostureProjection> | undefined,
+    resolution: IAutoMoviePoseResolution.ISource | undefined,
     raw: IAutoMovieMotionHumanPosture = at(share),
   ): HumanPosturePreparation.IPrepared {
-    return HumanPosturePreparation.continued(
+    return HumanPosturePreparation.prepare(
       body,
       raw,
+      "continuous",
       {},
       resolution,
-      projection,
     );
   }
 
@@ -74,9 +73,8 @@ export function HumanFreeCurveFit(
   function observe(
     prepared: HumanPosturePreparation.IPrepared,
     raw: IAutoMovieMotionHumanPosture,
-    resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-    knownSeeds?: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
-  ): IAnchor | undefined {
+    resolution: IAutoMoviePoseResolution.ISource | undefined,
+  ): HumanFreeCurveFit.IAnchor | undefined {
     if (raw.rotation !== undefined || !HumanPostureRaw.eligible(raw))
       return undefined;
     const limbs: [AutoMovieHumanLimb, IAutoMovieHumanLimbGoal][] =
@@ -88,7 +86,7 @@ export function HumanFreeCurveFit(
 
     const left: boolean = raw.limbs.leftLeg !== undefined;
     const right: boolean = raw.limbs.rightLeg !== undefined;
-    const observed: IObserved =
+    const observed: HumanFreeCurveFit.IObserved =
       sets[left && right ? "both" : left ? "left" : "right"];
     const names: ReadonlySet<AutoMovieHumanoidBone> = observed.names;
     const source: HumanPosturePreparation.IObservation | undefined =
@@ -174,7 +172,7 @@ export function HumanFreeCurveFit(
       rotations.push(hip.worldRotation, knee.worldRotation, foot.worldRotation);
     }
     const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
-      knownSeeds ?? HumanPosturePreparation.seeds(prepared);
+      prepared.source.solved.seeds;
     if (
       limbs.some(
         ([limb]: [AutoMovieHumanLimb, IAutoMovieHumanLimbGoal]): boolean =>
@@ -206,11 +204,10 @@ export function HumanFreeCurveFit(
    */
   function correct(
     share: number,
-    prior: IAnchor,
-    resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection: ReturnType<typeof prepareHumanPostureProjection> | undefined,
+    prior: HumanFreeCurveFit.IAnchor,
+    resolution: IAutoMoviePoseResolution.ISource | undefined,
     raw: IAutoMovieMotionHumanPosture = at(share),
-  ): ICorrection {
+  ): HumanFreeCurveFit.ICorrection {
     const near: IAutoMovieMotionHumanResolveHumanPosture.INear =
       Object.fromEntries(
         Object.entries(prior.seeds).flatMap(
@@ -224,15 +221,15 @@ export function HumanFreeCurveFit(
         ),
       );
     const prepared: HumanPosturePreparation.IPrepared =
-      HumanPosturePreparation.continued(
+      HumanPosturePreparation.prepare(
         body,
         raw,
+        "continuous",
         near,
         resolution,
-        projection,
       );
     const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
-      HumanPosturePreparation.seeds(prepared);
+      prepared.source.solved.seeds;
     const interior: boolean = Object.entries(seeds).every(
       ([limb, seed]: [
         string,
@@ -254,12 +251,7 @@ export function HumanFreeCurveFit(
     if (!interior) {
       return { kind: "refine" };
     }
-    const value: IAnchor | undefined = observe(
-      prepared,
-      raw,
-      resolution,
-      seeds,
-    );
+    const value: HumanFreeCurveFit.IAnchor | undefined = observe(prepared, raw, resolution);
     if (value === undefined) return { kind: "unusable" };
     const continuous: boolean =
       value.rotations.length === prior.rotations.length &&
@@ -328,14 +320,12 @@ export namespace HumanFreeCurveFit {
      * The ordinary current admission and solve.
      * Parameter share: The phase.
      * Parameter resolution: The borrowed forward-kinematics source, if any.
-     * Parameter projection: The borrowed range-of-motion projector, if any.
      * Parameter raw: The authored posture at the phase; read when absent.
      * Returns: The current preparation.
      */
     cold: (
       share: number,
-      resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection: ReturnType<typeof prepareHumanPostureProjection> | undefined,
+      resolution: IAutoMoviePoseResolution.ISource | undefined,
       raw?: IAutoMovieMotionHumanPosture,
     ) => HumanPosturePreparation.IPrepared;
 
@@ -344,32 +334,28 @@ export namespace HumanFreeCurveFit {
      * Parameter prepared: The current preparation.
      * Parameter raw: The authored posture.
      * Parameter resolution: The borrowed forward-kinematics source, if any.
-     * Parameter knownSeeds: The preparation's seeds, when already read.
      * Returns: The anchor, or undefined when a gate fails.
      */
     observe: (
       prepared: HumanPosturePreparation.IPrepared,
       raw: IAutoMovieMotionHumanPosture,
-      resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-      knownSeeds?: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
-    ) => IAnchor | undefined;
+      resolution: IAutoMoviePoseResolution.ISource | undefined,
+    ) => HumanFreeCurveFit.IAnchor | undefined;
 
     /*
      * The actual target fitted from a prior anchor under the original gates.
      * Parameter share: The phase.
      * Parameter prior: The prior anchor.
      * Parameter resolution: The borrowed forward-kinematics source, if any.
-     * Parameter projection: The borrowed range-of-motion projector, if any.
      * Parameter raw: The authored posture at the phase; read when absent.
      * Returns: The correction.
      */
     correct: (
       share: number,
-      prior: IAnchor,
-      resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection: ReturnType<typeof prepareHumanPostureProjection> | undefined,
+      prior: HumanFreeCurveFit.IAnchor,
+      resolution: IAutoMoviePoseResolution.ISource | undefined,
       raw?: IAutoMovieMotionHumanPosture,
-    ) => ICorrection;
+    ) => HumanFreeCurveFit.ICorrection;
   }
   /*
    * The bones a curve observes for one set of leg goals, and the rig's bound
@@ -384,7 +370,7 @@ export namespace HumanFreeCurveFit {
     /*
      * Those bones of a pose, read through the bound demand.
      */
-    read: ReturnType<typeof poseBones.prepare>;
+    read: IHumanPoseBones;
   }
 
   /*
@@ -411,20 +397,6 @@ export namespace HumanFreeCurveFit {
     | IUnusableCorrection;
 }
 
-/*
- * A curve's observed bones (`HumanFreeCurveFit.IObserved`).
- */
-type IObserved = HumanFreeCurveFit.IObserved;
-
-/*
- * A curve's numeric anchor (`HumanFreeCurveFit.IAnchor`).
- */
-type IAnchor = HumanFreeCurveFit.IAnchor;
-
-/*
- * A curve's correction (`HumanFreeCurveFit.ICorrection`).
- */
-type ICorrection = HumanFreeCurveFit.ICorrection;
 interface IRefineCorrection {
   kind: "refine";
 }
@@ -451,11 +423,11 @@ function observedOf(
     names.add(`${side}LowerLeg`);
     names.add(`${side}Foot`);
   }
-  return { names, read: poseBones.prepare(body, names) };
+  return { names, read: preparePoseBones(body, names) };
 }
 
 interface IAcceptedCorrection {
   kind: "accepted";
   prepared: HumanPosturePreparation.IPrepared;
-  anchor: IAnchor;
+  anchor: HumanFreeCurveFit.IAnchor;
 }

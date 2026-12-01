@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
@@ -10,7 +11,6 @@ import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
@@ -39,13 +39,13 @@ export namespace staggerKnots {
   export function bending(
     body: IAutoMovieMotionHumanActionContext["body"],
     entry: IAutoMovieMotionHumanActionContext["entry"],
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projector?: ReturnType<typeof prepareHumanPostureProjection>,
+    source?: IAutoMoviePoseResolution.ISource,
+    projector?: IAutoMovieMotionHumanPosture.Projection,
   ): Record<BendingEntryResult, IAutoMovieVector3> {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(source);
-    const projection: ReturnType<typeof prepareHumanPostureProjection> =
-      projector ?? prepareHumanPostureProjection(body);
+    const projection: IAutoMovieMotionHumanPosture.Projection =
+      projector ?? body.projection;
     const centreOf: ReturnType<typeof HumanBalance.prepareCentre> =
       HumanBalance.prepareCentre(body);
     const standing: IAutoMovieMotionHumanPosture = {

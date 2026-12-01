@@ -7,13 +7,14 @@ import type {
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HumanGaze } from "./HumanGaze";
+import { HUMAN_GAZE_EYES, HUMAN_GAZE_HEAD, HUMAN_GAZE_TRUNK, humanGazeAim, humanGazeDirection, humanGazeSaccade, humanGazeTurn, splitHumanGaze } from "./HumanGaze";
 
 /*
- * A gaze layer (`HumanGaze.layer`): from `from` the eyes, head and trunk turn
+ * A gaze layer (`humanGazeLayer`): from `from` the eyes, head and trunk turn
  * toward the target on their own timings and track it; from `to` they return. A
  * request that begins while an earlier one still holds the gaze turns the parts
  * on from where that one has them, so the gaze moves from target to target
@@ -31,21 +32,21 @@ export function HumanGazeLayer(
   // the eyes' own share, `EYES`, since in large head-free gaze shifts the
   // eye's own saccade saturates near 30 degrees while the head carries the
   // rest (Freedman and Sparks 1997, J Neurophysiol 77:2328; Freedman 2008).
-  const most: number = 2 * HumanGaze.EYES;
+  const most: number = 2 * HUMAN_GAZE_EYES;
 
   // The longest any part takes to turn onto a target or back, seconds: the
   // saccade of `most`, the head's turn over its whole share `HEAD` and the
   // trunk's over `TRUNK`, so a request this long past its start or its return
   // has finished turning.
   const longest: number = Math.max(
-    HumanGaze.saccade(most),
-    HumanGaze.turn(
+    humanGazeSaccade(most),
+    humanGazeTurn(
       Math.hypot(
-        HumanGaze.HEAD.yaw,
-        Math.max(HumanGaze.HEAD.down, HumanGaze.HEAD.up),
+        HUMAN_GAZE_HEAD.yaw,
+        Math.max(HUMAN_GAZE_HEAD.down, HUMAN_GAZE_HEAD.up),
       ),
     ),
-    HumanGaze.turn(HumanGaze.TRUNK),
+    humanGazeTurn(HUMAN_GAZE_TRUNK),
   );
   const fromAt = (index: number): number => requests[index]!.from;
   return {
@@ -84,7 +85,7 @@ export function HumanGazeLayer(
               ) - 1,
             )
           : last;
-      const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+      const resolution: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution(context.resolution);
       const stages: IStage[] = [];
       for (let k: number = first; k <= last; k++) {
@@ -95,22 +96,22 @@ export function HumanGazeLayer(
           request.target,
           seconds,
         ).point;
-        const towards: IStageTowards = HumanGaze.direction(
+        const towards: IStageTowards = humanGazeDirection(
           context.body,
           posture,
           point,
           resolution,
         );
         const amplitude: number = Math.hypot(towards.yaw, towards.pitch);
-        const parts: IAutoMovieMotionHumanGaze.ISplit = HumanGaze.split(
+        const parts: IAutoMovieMotionHumanGaze.ISplit = splitHumanGaze(
           towards.yaw,
           towards.pitch,
           request.with ?? "auto",
         );
         const durations: Record<GazePart, number> = {
-          eyes: HumanGaze.saccade(Math.min(amplitude, most)),
-          head: HumanGaze.turn(Math.hypot(parts.head.yaw, parts.head.pitch)),
-          trunk: HumanGaze.turn(parts.trunk),
+          eyes: humanGazeSaccade(Math.min(amplitude, most)),
+          head: humanGazeTurn(Math.hypot(parts.head.yaw, parts.head.pitch)),
+          trunk: humanGazeTurn(parts.trunk),
         };
         stages.push({ request, point, towards, durations });
       }
@@ -149,7 +150,7 @@ export function HumanGazeLayer(
       }
       let out: IAutoMovieMotionHumanPosture = posture;
       stages.forEach((stage: IStage, index: number): void => {
-        out = HumanGaze.aim(
+        out = humanGazeAim(
           context.body,
           out,
           stage.point,

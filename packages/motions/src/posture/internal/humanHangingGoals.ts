@@ -23,7 +23,7 @@ export function humanHangingGoals(
 ): IAutoMovieMotionHumanPosture {
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, posture),
+    resolveHumanPosture(body, posture).pose,
   );
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
   for (const side of ["left", "right"] as const) {

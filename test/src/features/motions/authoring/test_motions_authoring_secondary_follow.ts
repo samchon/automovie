@@ -260,7 +260,7 @@ function tip(
     .map((bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone);
   const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, posture),
+    resolveHumanPosture(body, posture).pose,
     undefined,
     new Set<AutoMovieHumanoidBone>(children),
   );

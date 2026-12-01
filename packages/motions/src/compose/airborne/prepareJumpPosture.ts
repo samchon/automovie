@@ -9,11 +9,11 @@ import type {
   IAutoMovieMotionHumanRefusal,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpAirborne } from "./jumpAirborne";
 import { jumpAirborneTurning } from "./jumpAirborneTurning";
 import { prepareJumpFlight } from "./prepareJumpFlight";
@@ -76,7 +76,7 @@ export function prepareJumpPosture(
   ) => HumanPosturePreparation.IPlaced = (
     t: number,
     _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
   ): HumanPosturePreparation.IPlaced => {
     const u: number = t === fixed.to ? fixed.flightSeconds : t - fixed.from;
@@ -102,7 +102,7 @@ export function prepareJumpPosture(
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds: number,
     _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
   ): IAutoMovieMotionHumanPosture => {
     const t: number = Math.min(fixed.duration, Math.max(0, seconds));
@@ -214,7 +214,7 @@ export namespace prepareJumpPosture {
      */
     declared: Pick<
       IAutoMovieMotionHumanActionPlan,
-      PrepareJumpPostureConstructionDeclared
+      "flight" | "airborne"
     >;
     /*
      * The native bare-leaf source, aligned to exactly the same phase
@@ -244,31 +244,26 @@ export namespace prepareJumpPosture {
      */
     sampleAfter: IAutoMovieMotionHumanPlayback.IPhase["sample"];
   }
+}
 
-  /*
-   * Own placement's original exact refusal-location wrapper, without sampling.
-   */
-  export function located(
-    source: IAutoMovieMotionHumanActionPlan["posture"],
-    where: IAutoMovieMotionHumanRefusal.IWhere,
-  ): IAutoMovieMotionHumanActionPlan["posture"] {
-    const placed: IAutoMovieMotionHumanActionPlan["posture"] = (
-      seconds: number,
-      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
-    ): IAutoMovieMotionHumanPosture =>
-      AutoMovieMotionHumanRefusal.located(
-        where,
-        (): IAutoMovieMotionHumanPosture =>
-          source(seconds, channels, resolution, projection, evaluation),
-      );
-    return placed;
-  }
-
-  /*
-   * The alternatives of `PrepareJumpPostureConstructionDeclared`'s site.
-   */
-  type PrepareJumpPostureConstructionDeclared = "flight" | "airborne";
+/*
+ * Own placement's original exact refusal-location wrapper, without sampling.
+ */
+export function prepareJumpPostureLocated(
+  source: IAutoMovieMotionHumanActionPlan["posture"],
+  where: IAutoMovieMotionHumanRefusal.IWhere,
+): IAutoMovieMotionHumanActionPlan["posture"] {
+  const placed: IAutoMovieMotionHumanActionPlan["posture"] = (
+    seconds: number,
+    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
+  ): IAutoMovieMotionHumanPosture =>
+    AutoMovieMotionHumanRefusal.located(
+      where,
+      (): IAutoMovieMotionHumanPosture =>
+        source(seconds, channels, resolution, projection, evaluation),
+    );
+  return placed;
 }

@@ -22,11 +22,15 @@ import { CrawlData } from "../../floor/internal/CrawlData";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import { supportContact } from "./supportContact";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { supportTrajectory } from "./supportTrajectory";
-import { supportKey } from "./supportKey";
 import type { supportPlan } from "./supportPlan";
+import { supportTrajectoryFootHeading } from "./supportTrajectory";
+import { supportTrajectorySwings } from "./supportTrajectory";
+import { supportKeySolved } from "./supportKey";
+import { supportContactPoints } from "./supportContact";
+import { supportContactSwing } from "./supportContact";
+import { supportTrajectoryHeel } from "./supportTrajectory";
 
 /*
  * The keys of one step: the stepping limbs let go and swing while the rest
@@ -119,8 +123,8 @@ export function supportStep(props: supportStep.IProps): number {
   // from the body's), read once from the key it leaves.
   const first: IAutoMovieMotionHumanPosture = keys.at(-1)!.posture;
   const headings: Record<AutoMovieHumanSide, number> = {
-    left: supportTrajectory.footHeading(body, first, "left"),
-    right: supportTrajectory.footHeading(body, first, "right"),
+    left: supportTrajectoryFootHeading(body, first, "left"),
+    right: supportTrajectoryFootHeading(body, first, "right"),
   };
   function leaving(foot: AutoMovieHumanSide): number {
     return headings[foot];
@@ -171,7 +175,7 @@ export function supportStep(props: supportStep.IProps): number {
           }),
         );
   function route(stretch: number): void {
-    const legs: supportTrajectory.ILeg[] = supportTrajectory.swings(
+    const legs: supportTrajectory.ILeg[] = supportTrajectorySwings(
       leaving,
       crossings,
       stretch,
@@ -187,7 +191,7 @@ export function supportStep(props: supportStep.IProps): number {
   function setDown(
     from: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture {
-    return supportKey.solved(
+    return supportKeySolved(
       body,
       props.preference(props.stance, from, place),
       from,
@@ -220,7 +224,7 @@ export function supportStep(props: supportStep.IProps): number {
     if (onto !== null) return up(onto);
     if (above === undefined) {
       landed = setDown(keys.at(-1)!.posture);
-      const ends: IAutoMovieVector3[] = supportContact.points(
+      const ends: IAutoMovieVector3[] = supportContactPoints(
         body,
         landed,
         cleared.map(
@@ -257,7 +261,7 @@ export function supportStep(props: supportStep.IProps): number {
       body.surfaces.sockets[side === "left" ? "heelLeft" : "heelRight"];
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, l === 0 ? start : landed!),
+      resolveHumanPosture(body, l === 0 ? start : landed!).pose,
     );
     const heel: IAutoMovieVector3 =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
@@ -302,7 +306,7 @@ export function supportStep(props: supportStep.IProps): number {
       l === 0 ? `lift${props.index}` : `lift${props.index}Via${l + 1}`;
     seconds += interval;
     push({
-      posture: supportKey.solved(
+      posture: supportKeySolved(
         body,
         // The lift shifts the body onto the supports it keeps. Until the
         // stepping limb sets down those supports alone bear, so each later
@@ -331,7 +335,7 @@ export function supportStep(props: supportStep.IProps): number {
               crossing: supportTrajectory.ICrossing,
             ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] => {
               const top: IAutoMovieMotionHumanBodyFitTypes.ITarget | null =
-                supportContact.swing(
+                supportContactSwing(
                   form,
                   crossing.contact,
                   oldPlace(crossing.previous),
@@ -353,7 +357,7 @@ export function supportStep(props: supportStep.IProps): number {
               // beneath the raised toe.
               return [
                 top,
-                supportTrajectory.heel(body, crossing.contact.part, top.goal),
+                supportTrajectoryHeel(body, crossing.contact.part, top.goal),
               ];
             },
           ),
@@ -396,7 +400,7 @@ export namespace supportStep {
    * A contact to read on a posture, with its target or null for an unnamed
    * floor place (`supportContact.points`).
    */
-  export type Anchor = Parameters<typeof supportContact.points>[2][number];
+  export type Anchor = Parameters<typeof supportContactPoints>[2][number];
 
   /*
    * A contact's place lookup.

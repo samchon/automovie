@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanTrunk } from "./HumanTrunk";
 import { seated } from "./seated";
 import { seatedLumbarTransfer } from "./seatedLumbarTransfer";
@@ -31,7 +31,7 @@ export function prepareSitLowering(
 ): (
   seconds: number,
   back: number,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+  resolution?: IAutoMoviePoseResolution.ISource,
 ) => IAutoMovieMotionHumanPosture {
   const {
     body,
@@ -64,7 +64,7 @@ export function prepareSitLowering(
   function read(
     t: number,
     back: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanPosture {
     const turned: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       t / across,

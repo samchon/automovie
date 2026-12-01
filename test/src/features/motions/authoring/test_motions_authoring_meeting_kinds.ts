@@ -17,7 +17,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanMeeting } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanMeeting";
 import { motionMeeting } from "../../../../../packages/motions/src/compose/internal/motionMeeting";
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
@@ -25,6 +24,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * `AutoMovieMotionHumanMeeting.KINDS` entries evaluated by `share`: one contact
@@ -72,7 +72,7 @@ export async function test_motions_authoring_meeting_kinds(): Promise<void> {
     z: number,
     yaw: number,
   ): IAutoMovieMotionMeetingRole {
-    const posture: IAutoMovieMotionHumanPosture = stand.posture(
+    const posture: IAutoMovieMotionHumanPosture = standPosture(
       body,
       { x: 0, y: 0, z },
       yaw,
@@ -82,7 +82,7 @@ export async function test_motions_authoring_meeting_kinds(): Promise<void> {
       subject,
       body,
       posture,
-      bones: poseBones(body, resolveHumanPosture(body, posture)),
+      bones: poseBones(body, resolveHumanPosture(body, posture).pose),
     };
   }
   // Both performers' reads of one meeting, the tall one first.

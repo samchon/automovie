@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -40,9 +41,9 @@ export function test_motions_actions_walk_swing_seams(): void {
     "leftFoot",
     "leftLowerLeg",
   ]);
-  const neutral: ReturnType<typeof poseBones> = poseBones(
+  const neutral: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, base),
+    resolveHumanPosture(body, base).pose,
     undefined,
     requested,
   );
@@ -65,8 +66,8 @@ export function test_motions_actions_walk_swing_seams(): void {
       limbs: { leftLeg: seconds < tOff || seconds >= tOn ? plant : goal },
     };
   }
-  const resolved: IAutoMoviePose = resolveHumanPosture(body, at(tOn));
-  const held: ReturnType<typeof poseBones> = poseBones(
+  const resolved: IAutoMoviePose = resolveHumanPosture(body, at(tOn)).pose;
+  const held: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     resolved,
     undefined,

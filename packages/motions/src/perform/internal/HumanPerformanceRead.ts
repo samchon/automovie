@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
 import { HumanPerformanceGrips } from "./HumanPerformanceGrips";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
@@ -25,6 +24,7 @@ import { humanPreparationReads } from "./humanPreparationReads";
 import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
 import { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
 import { readPlacedHumanPosture } from "./readPlacedHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * What a performance is read by: a person's pose, posture and bones, a prop's
@@ -130,7 +130,7 @@ export namespace HumanPerformanceRead {
     const read: Parameters<typeof HumanSegmentShown.bones>[4] =
       names === undefined
         ? undefined
-        : { pose: poseBones.prepare(person.performer.body, names) };
+        : { pose: preparePoseBones(person.performer.body, names) };
     const prepare: ReturnType<typeof prepareHumanSegmentPose.queries> =
       prepareHumanSegmentPose.queries(person.performer.body);
     return (

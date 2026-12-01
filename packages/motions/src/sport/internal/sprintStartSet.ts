@@ -10,16 +10,17 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSetChain } from "./sprintStartSetChain";
@@ -51,7 +52,7 @@ export function sprintStartSet(
   placedFeet?: sprintStartBlocks.IPlaced["feet"],
 ): sprintStartSetFit.ISet {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const trunkBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
     "leftUpperArm",
@@ -60,8 +61,8 @@ export function sprintStartSet(
     "leftUpperLeg",
     "rightUpperLeg",
   ]);
-  const projector: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
+  const projector: IAutoMovieMotionHumanPosture.Projection =
+    body.projection;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const frame: IAutoMovieMotionHumanFrame = sprintStartSetHands.frame(
     body,
@@ -204,17 +205,9 @@ export function sprintStartSet(
         // The trunk alone is read: the limbs' goals move no joint of it.
         limbs: {},
       };
-      const bones: ReturnType<typeof poseBones> = poseBones(
+      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         body,
-        resolveHumanPosture.seeded(
-          body,
-          turned,
-          undefined,
-          undefined,
-          resolution,
-          undefined,
-          projector,
-        ).pose,
+        resolveHumanPosture(body, turned, undefined, undefined, resolution).pose,
         resolution(),
         trunkBones,
       );
@@ -311,14 +304,14 @@ export function sprintStartSet(
     limbs: {},
   };
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-    leftLeg: AutoMovieMotionHumanLeg.goal(
+    leftLeg: humanLegGoal(
       body,
       posture,
       "left",
       feet.left,
       true,
     ),
-    rightLeg: AutoMovieMotionHumanLeg.goal(
+    rightLeg: humanLegGoal(
       body,
       posture,
       "right",
@@ -334,18 +327,10 @@ export function sprintStartSet(
       bend: AutoMovieMotionHumanBend.hang(body, posture, "right"),
     },
   };
-  const posedSeed: IAutoMoviePose = resolveHumanPosture.seeded(
-    body,
-    {
+  const posedSeed: IAutoMoviePose = resolveHumanPosture(body, {
       ...posture,
       limbs,
-    },
-    undefined,
-    undefined,
-    resolution,
-    undefined,
-    projector,
-  ).pose;
+    }, undefined, undefined, resolution).pose;
   const solved: IAutoMovieMotionHumanBodyFitTypes.IResult = sprintStartSetFit({
     body,
     posture,

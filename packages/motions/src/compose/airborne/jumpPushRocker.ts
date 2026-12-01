@@ -6,9 +6,10 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTrajectory } from "../internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -19,6 +20,8 @@ import { jumpPush } from "./jumpPush";
 import { walkLeg } from "../locomotion/walkLeg";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareWalkLegHeelRise } from "../locomotion/walkLeg";
+import { jumpPushStanding } from "./jumpPush";
 
 /*
  * A jump push's take-off foot rocker (`jumpPush`): a foot entered on its heel
@@ -72,8 +75,8 @@ export function jumpPushRocker(
     lowered > 0 ? humanFootOffset.prepare(body, takeoff, "heel") : undefined;
   const ballContact: ReturnType<typeof humanFootOffset.prepare> =
     humanFootOffset.prepare(body, takeoff, "mtp");
-  const heelRise: ReturnType<typeof walkLeg.prepareHeelRise> =
-    walkLeg.prepareHeelRise(
+  const heelRise: ReturnType<typeof prepareWalkLegHeelRise> =
+    prepareWalkLegHeelRise(
       body,
       takeoff,
       ball,
@@ -88,7 +91,7 @@ export function jumpPushRocker(
     lowerHumanPosture.prepareShort(body, lowerHumanPosture.KNEE);
   function ruled(
     phase: jumpPush.IPhase,
-    resolution?: ReturnType<typeof prepareHumanPoseResolution>,
+    resolution?: IAutoMoviePoseResolution.Getter,
   ): number {
     const hip: IAutoMovieVector3 = hipJoints(
       body,
@@ -102,7 +105,7 @@ export function jumpPushRocker(
       AutoMovieEngineMotionSampling.minimumJerkShare(
         (phase.seconds - lowered) / span,
       );
-    const stood: IAutoMovieVector3 | undefined = jumpPush.standing(
+    const stood: IAutoMovieVector3 | undefined = jumpPushStanding(
       hip,
       ballAt(asked).ankle,
       short,
@@ -117,7 +120,7 @@ export function jumpPushRocker(
   // error is far below a degree per second for a rule that changes over
   // the push's tenths of a second.
   const edge: IOfEdge = ((): IOfEdgeResult => {
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     const met: number = ruled(sample(lowered), read);
     const excess: number =
@@ -134,14 +137,14 @@ export function jumpPushRocker(
   const rule: (seconds: number) => number[] = ((): ((
     seconds: number,
   ) => number[]) => {
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     return prepareHumanSampledTrajectory({
       from: lowered,
       to: lowered + span,
       sample: (t: number): number[] => [ruled(sample(t), read)],
       tolerance: { kind: "absolute", absolute: jumpPushRocker.TOLERANCE },
-      step: AutoMovieMotionHumanArmTrajectory.STEP,
+      step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   })();
   const gap: number = start - edge.met;
@@ -276,7 +279,7 @@ export namespace jumpPushRocker {
      */
     pitchAt: (
       phase: jumpPush.IPhase,
-      resolution?: ReturnType<typeof prepareHumanPoseResolution>,
+      resolution?: IAutoMoviePoseResolution.Getter,
     ) => number;
   }
 }
@@ -285,15 +288,9 @@ export namespace jumpPushRocker {
  */
 const STEP: number = 1e-3;
 
-/*
- * The record of `IOfEdgeResult`'s site.
- */
-type IOfEdgeResult = {
+interface IOfEdgeResult {
   met: number;
   excess: number;
-};
+}
 
-/*
- * The record of `IOfEdge`'s site.
- */
-type IOfEdge = { met: number; excess: number };
+interface IOfEdge { met: number; excess: number }

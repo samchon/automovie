@@ -21,14 +21,15 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
 import { standUpright } from "../../compose/locomotion/standUpright";
 import { support } from "../../compose/locomotion/support";
-import { supportContact } from "../../compose/locomotion/supportContact";
 import type { supportTrajectory } from "../../compose/locomotion/supportTrajectory";
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
@@ -41,6 +42,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
+import { supportContactOnFloors } from "../../compose/locomotion/supportContact";
+import { planSupport } from "../../compose/locomotion/support";
 
 /*
  * Getting into a car through its door, leg first: standing beside the door,
@@ -177,7 +180,7 @@ export namespace HumanTravelCar {
    * The joints a duck bows, lumbar to the head: people getting into a car
    * flex the trunk and the neck and drop the head under the roof's edge. A duck
    * flexes each by one share of the flexion its range leaves
-   * (`AutoMovieMotionHumanRange.limit`), so the deepest duck takes them all
+   * (`humanRangeLimit`), so the deepest duck takes them all
    * to the end of their range.
    */
   export const BOW: readonly AutoMovieHumanoidBone[] = [
@@ -265,7 +268,7 @@ export namespace HumanTravelCar {
           left.x * out.x + left.z * out.z > 0 ? "right" : "left";
         const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
         const [leadFloor, trailFloor]: IAutoMovieVector3[] =
-          supportContact.onFloors(body, context.entry.posture, [
+          supportContactOnFloors(body, context.entry.posture, [
             `${lead}Foot`,
             `${trail}Foot`,
           ]);
@@ -498,7 +501,7 @@ export namespace HumanTravelCar {
             ];
           },
         };
-        const entered: IAutoMovieMotionHumanActionPlan = support.plan(
+        const entered: IAutoMovieMotionHumanActionPlan = planSupport(
           { ...context, params: { stances } },
           trajectory,
         );
@@ -550,8 +553,8 @@ export namespace HumanTravelCar {
             return bent;
           const hand: AutoMovieHumanoidBone = `${lead}Hand`;
           const elbow: AutoMovieHumanoidBone = `${lead}LowerArm`;
-          const pose: IAutoMoviePose = resolveHumanPosture(body, posture);
-          const bones: ReturnType<typeof poseBones> = poseBones(
+          const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+          const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
             body,
             pose,
             undefined,
@@ -571,12 +574,12 @@ export namespace HumanTravelCar {
                   (t - reaches * duration) /
                     ((holding.from - reaches) * duration),
                 );
-          const carried: ReturnType<typeof poseBones> | undefined =
+          const carried: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
             along === 1
               ? undefined
               : poseBones(
                   body,
-                  resolveHumanPosture(body, bent),
+                  resolveHumanPosture(body, bent).pose,
                   undefined,
                   new Set([hand, elbow]),
                 );
@@ -621,7 +624,7 @@ export namespace HumanTravelCar {
           HumanTrunk.preparePoint(body, "crown");
         function over(
           posture: IAutoMovieMotionHumanPosture,
-          resolution: ReturnType<typeof prepareHumanPoseResolution>,
+          resolution: IAutoMoviePoseResolution.Getter,
         ): number {
           const crown: IAutoMovieVector3 = crownOf(posture, resolution);
           const beyond: number =
@@ -631,7 +634,7 @@ export namespace HumanTravelCar {
         const needs: IGetInDuckNeed[] = [];
         for (let k: number = 0; k <= SAMPLES; ++k) {
           const t: number = (k / SAMPLES) * duration;
-          const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+          const resolution: IAutoMoviePoseResolution.Getter =
             prepareHumanPoseResolution();
           const posture: IAutoMovieMotionHumanPosture = undocked(
             t,
@@ -829,7 +832,7 @@ type IGetInDuckNeed = { at: number; share: number };
 /*
  * The trunk's and neck's joints a duck bows, as people getting into a car flex
  * the trunk and the neck and drop the head: each flexes the duck's share of
- * the flexion its range has left (`AutoMovieMotionHumanRange.limit`).
+ * the flexion its range has left (`humanRangeLimit`).
  */
 function bowed(
   posture: IAutoMovieMotionHumanPosture,
@@ -837,7 +840,7 @@ function bowed(
 ): IAutoMovieMotionHumanPosture {
   const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
   for (const bone of HumanTravelCar.BOW) {
-    const limit: number | null = AutoMovieMotionHumanRange.limit(
+    const limit: number | null = humanRangeLimit(
       bone,
       "flexion",
     );

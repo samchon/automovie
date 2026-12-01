@@ -66,7 +66,7 @@ export function solveGymnasticsLaidArm(
             "flat",
           )(DOWN),
         );
-  const solved: IAutoMoviePose = resolveHumanPosture.seeded(
+  const solved: IAutoMoviePose = resolveHumanPosture(
     body,
     {
       ...laid,

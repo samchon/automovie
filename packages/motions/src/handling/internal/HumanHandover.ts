@@ -317,7 +317,7 @@ export namespace HumanHandover {
       posture.limbs[side === "left" ? "leftArm" : "rightArm"]?.rotation;
     const reached: IAutoMovieQuaternion | undefined = poseBones(
       body,
-      resolveHumanPosture(body, posture),
+      resolveHumanPosture(body, posture).pose,
       undefined,
       new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
     ).get(`${side}Hand`)?.worldRotation;

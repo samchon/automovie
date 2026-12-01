@@ -1,4 +1,3 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -9,6 +8,7 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
@@ -31,7 +31,7 @@ export function overlayContactGoals(
   seconds: number,
   person: IAutoMovieMotionHumanSegment.IPerson,
   weight: number,
-  resolution?: () => ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+  resolution?: () => IAutoMoviePoseResolution,
 ): IAutoMovieMotionHumanPosture["limbs"] {
   const share: number = (seconds - overlay.start) / overlay.plan.duration;
   const contacts: IAutoMovieMotionHumanPosture["limbs"] = {};
@@ -59,7 +59,7 @@ export function overlayContactGoals(
     requested.add(chain.lower);
   }
   if (selected === undefined) return contacts;
-  const placed: ReturnType<typeof poseBones> | undefined =
+  const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
     requested === undefined
       ? undefined
       : poseBones(person.performer.body, over, resolution?.(), requested);

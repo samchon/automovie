@@ -109,7 +109,7 @@ export function crutchSitDown(
     Math.max(reachOf("left"), reachOf("right")),
   );
   const lifted: IAutoMovieHumanLimbReference = humanLimbReference(
-    resolveHumanPosture(body, entry),
+    resolveHumanPosture(body, entry).pose,
     `${injured}Leg`,
   );
 

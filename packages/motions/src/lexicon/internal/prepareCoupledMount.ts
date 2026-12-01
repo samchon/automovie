@@ -59,7 +59,7 @@ export function prepareCoupledMount(
   const source: IAutoMoviePose = resolveHumanPosture(body, {
     ...preferred,
     limbs: {},
-  });
+  }).pose;
   const left: ITread | undefined = tread(body, support, source, "left");
   const right: ITread | undefined = tread(body, support, source, "right");
   if (left === undefined || right === undefined)
@@ -135,7 +135,7 @@ export function prepareCoupledMount(
       };
     limbs[name] = { point: ankle.position, bend };
   }
-  const placed = resolveHumanPosture(body, { ...preferred, root, limbs });
+  const placed = resolveHumanPosture(body, { ...preferred, root, limbs }).pose;
   const start = resolvedJoints({ ...preferred, root }, placed);
   const legs: ReadonlySet<AutoMovieHumanoidBone> = new Set([
     "leftUpperLeg",
@@ -246,8 +246,8 @@ export function prepareCoupledMount(
   }
 
   const posture = first.posture;
-  const shown: IAutoMoviePose = resolveHumanPosture(body, posture);
-  const bones: ReturnType<typeof poseBones> = poseBones(
+  const shown: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     shown,
     undefined,
@@ -327,7 +327,7 @@ export namespace prepareCoupledMount {
       tread(
         body,
         support,
-        resolveHumanPosture(body, { ...preferred, limbs: {} }),
+        resolveHumanPosture(body, { ...preferred, limbs: {} }).pose,
         side,
       ) !== undefined
     );

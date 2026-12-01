@@ -1,10 +1,9 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { floorEntry } from "./floorEntry";
 import { prepareLieDownFootPins } from "./prepareLieDownFootPins";
@@ -75,12 +74,12 @@ export namespace lieDownPins {
     /*
      * The `readAtPlan` `lieDown.plan` prepared.
      */
-    readAtPlan: ReturnType<typeof prepareHumanPoseResolution>;
+    readAtPlan: IAutoMoviePoseResolution.Getter;
 
     /*
      * The `projectAtPlan` `lieDown.plan` prepared.
      */
-    projectAtPlan: ReturnType<typeof prepareHumanPostureProjection>;
+    projectAtPlan: IAutoMovieMotionHumanPosture.Projection;
 
     /*
      * The `posedAt` `lieDown.plan` prepared.

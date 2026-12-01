@@ -5,8 +5,6 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { humanFrameScope } from "../../../../../packages/motions/src/authoring/internal/humanFrameScope";
 import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -14,6 +12,7 @@ import { resolveHumanPosture } from "../../../../../packages/motions/src/posture
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** The partner's walking speed along +X, metres per second. */
 const SPEED: number = 0.8;
@@ -37,7 +36,7 @@ const SPEED: number = 0.8;
  */
 export async function test_motions_authoring_frame_colliders(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = stand.posture(
+  const rest: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -50,7 +49,7 @@ export async function test_motions_authoring_frame_colliders(): Promise<void> {
     posture: IAutoMovieMotionHumanPosture,
     without?: ReadonlySet<AutoMovieHumanoidBone>,
   ): IAutoMovieCurlChainUntilContact.ICollider[] =>
-    HumanColliderPlacement(body, poseBones(body, resolveHumanPosture(body, posture)))
+    HumanColliderPlacement(body, poseBones(body, resolveHumanPosture(body, posture).pose))
       .filter((part) => without?.has(part.bone) !== true)
       .flatMap((part) => part.shapes.map((shape) => ({ shape, frame: part.pose })));
   const same = (

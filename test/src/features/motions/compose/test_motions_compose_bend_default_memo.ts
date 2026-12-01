@@ -7,13 +7,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
 import { motionHumanBendPreparation } from "../../../../../packages/motions/src/compose/internal/motionHumanBendPreparation";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * The default elbow place a hand target takes answers a repeated request with
@@ -34,7 +33,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  */
 export async function test_motions_compose_bend_default_memo(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanPosture = stand.posture(
+  const standing: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -43,7 +42,7 @@ export async function test_motions_compose_bend_default_memo(): Promise<void> {
     ...standing,
     joints: { ...standing.joints, spine: [20, 0, 0] },
   };
-  const bones = poseBones(body, resolveHumanPosture(body, standing));
+  const bones = poseBones(body, resolveHumanPosture(body, standing).pose);
   function same(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
     return a.x === b.x && a.y === b.y && a.z === b.z;
   }

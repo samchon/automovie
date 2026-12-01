@@ -24,6 +24,8 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -572,10 +574,10 @@ export namespace HumanGrip {
         `${side}ThumbDistal`,
         `${side}IndexDistal`,
       ]);
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const readTips: ReturnType<typeof poseBones.prepareTuples> =
-      poseBones.prepareTuples(body, requested);
+    const readTips: IAutoMovieSkeletonPoseResolution.ITupleReader =
+      body.poseResolution.prepareTuples(requested);
     function tip(
       resolved: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
       digit: PrepareApertureTipDigit,

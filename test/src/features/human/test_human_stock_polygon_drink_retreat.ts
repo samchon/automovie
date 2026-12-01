@@ -48,7 +48,7 @@ export async function test_human_stock_polygon_drink_retreat(): Promise<void> {
       resolveHumanPosture(body, {
         ...rest,
         joints: { ...rest.joints, rightHand: [12, 0, 0] },
-      }),
+      }).pose,
     );
   const wrist: IAutoMovieResolvedBone = flexed.get("rightHand")!;
   const elbow: IAutoMovieResolvedBone = flexed.get("rightLowerArm")!;
@@ -88,7 +88,7 @@ export async function test_human_stock_polygon_drink_retreat(): Promise<void> {
     Math.abs(unconstrained.joints.rightLowerArm![2]) > 1,
   );
   const placed: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, resolveHumanPosture(body, planned));
+    poseBones(body, resolveHumanPosture(body, planned).pose);
   TestValidator.predicate(
     "planned attitude keeps the wrist and elbow centres",
     AutoMovieEngineVector3.length(

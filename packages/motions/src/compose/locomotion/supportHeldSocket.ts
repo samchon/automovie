@@ -12,8 +12,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import type { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
-import { supportContact } from "./supportContact";
 import type { supportPlan } from "./supportPlan";
+import { supportContactId } from "./supportContact";
 
 /*
  * The sole socket each floor foot holds through its window: its ball, the point
@@ -34,23 +34,23 @@ export function supportHeldSocket(
 ): prepareSupportHeldFrames.Socket {
   const form: ReturnType<typeof prepareSupportContactForm> =
     prepareSupportContactForm(body, false);
-  const held: Map<string, SupportHeldSocketHeldEntry> = new Map();
+  const held: Map<string, "heel" | "ball"> = new Map();
   for (const key of keys) {
     // The key's floor feet first held here; the key's pose is resolved only
     // when it sets one down.
     const feet: IAutoMovieMotionHumanSupport.IContact[] = key.contacts.filter(
       (contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
         (contact.part === "leftFoot" || contact.part === "rightFoot") &&
-        !held.has(supportContact.id(contact)) &&
+        !held.has(supportContactId(contact)) &&
         form(contact, key.place(contact)).bearing !== undefined,
     );
     if (feet.length === 0) continue;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, key.posture),
+      resolveHumanPosture(body, key.posture).pose,
     );
     for (const contact of feet) {
-      const id: string = supportContact.id(contact);
+      const id: string = supportContactId(contact);
       const side: AutoMovieHumanSide =
         contact.part === "leftFoot" ? "left" : "right";
       const sole: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
@@ -72,15 +72,5 @@ export function supportHeldSocket(
   }
   return (
     contact: IAutoMovieMotionHumanSupport.IContact,
-  ): SupportHeldSocketResult => held.get(supportContact.id(contact));
+  ): "heel" | "ball" | undefined => held.get(supportContactId(contact));
 }
-
-/*
- * The alternatives of `SupportHeldSocketResult`'s site.
- */
-type SupportHeldSocketResult = "heel" | "ball" | undefined;
-
-/*
- * The alternatives of `SupportHeldSocketHeldEntry`'s site.
- */
-type SupportHeldSocketHeldEntry = "heel" | "ball";

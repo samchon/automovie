@@ -58,7 +58,7 @@ export async function test_motions_posture_plant_hold(): Promise<void> {
   };
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, standing),
+    resolveHumanPosture(body, standing).pose,
   );
   function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
     return rest.get(bone)!.worldPosition;
@@ -97,7 +97,7 @@ export async function test_motions_posture_plant_hold(): Promise<void> {
               planted: true,
             },
           },
-        }),
+        }).pose,
       ),
   );
 

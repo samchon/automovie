@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import type { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanMountRider } from "./HumanMountRider";
 
@@ -24,8 +24,8 @@ export function HumanMountRiderFreeHands(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   requested: ReadonlySet<AutoMovieHumanoidBone>,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: ReturnType<typeof prepareHumanPostureProjection>,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
 ): ReadonlyMap<AutoMovieHumanoidBone, HumanMountRider.IFree> {
   const out: Map<AutoMovieHumanoidBone, HumanMountRider.IFree> = new Map();
   const rest: Set<AutoMovieHumanoidBone> = new Set();
@@ -55,15 +55,7 @@ export function HumanMountRiderFreeHands(
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     poseBones(
       body,
-      resolveHumanPosture.seeded(
-        body,
-        { ...posture, limbs },
-        undefined,
-        undefined,
-        read,
-        rest,
-        projection,
-      ).pose,
+      resolveHumanPosture(body, { ...posture, limbs }, undefined, undefined, read, rest).pose,
       read(),
       elbows,
     );

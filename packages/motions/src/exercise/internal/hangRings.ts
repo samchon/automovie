@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { motionHumanElbowPole } from "../../compose/internal/motionHumanElbowPole";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -148,12 +148,12 @@ export function hangRings(
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         poseBones(
           context.body,
-          resolveHumanPosture(context.body, free),
+          resolveHumanPosture(context.body, free).pose,
           undefined,
           new Set<AutoMovieHumanoidBone>([fist.hand, fist.lower]),
         );
       const from: IAutoMovieResolvedBone = bones.get(fist.hand)!;
-      const goal: IAutoMovieHumanLimbGoal = AutoMovieMotionHumanArmTarget.goal(
+      const goal: IAutoMovieHumanLimbGoal = humanArmTargetGoal(
         context.body,
         fist.side,
         {

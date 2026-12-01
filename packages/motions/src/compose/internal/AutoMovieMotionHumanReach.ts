@@ -7,12 +7,13 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 
 /*
  * Whether a limb can put its end on a point, and what happens when it cannot.
@@ -35,84 +36,82 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
  *   limb's reach; the choice for a goal with no contact (a point in the air, a
  *   gesture, a drill without a target).
  */
-export namespace AutoMovieMotionHumanReach {
 
-  /*
-   * The most a `lean` adds to the trunk's forward pitch, degrees (provisional):
-   * about what a standing person bends into a reach before stepping closer
-   * instead.
-   */
-  export const LEAN_LIMIT: number = 45;
+/*
+ * The most a `lean` adds to the trunk's forward pitch, degrees (provisional):
+ * about what a standing person bends into a reach before stepping closer
+ * instead.
+ */
+export const HUMAN_REACH_LEAN_LIMIT: number = 45;
 
-  /*
-   * The reach from a root joint to a point.
-   * Parameter root: The limb's root joint, world metres.
-   * Parameter length: The limb's two segments laid straight, metres.
-   * Parameter point: The point the limb's end is asked to take, world metres.
-   * Returns: The check.
-   */
-  export function measure(
-    root: IAutoMovieVector3,
-    length: number,
-    point: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanReach.ICheck {
-    const distance: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(point, root),
-    );
-    return {
-      root,
-      length,
-      distance,
-      shortfall: Math.max(0, distance - length),
-    };
-  }
+/*
+ * The reach from a root joint to a point.
+ * Parameter root: The limb's root joint, world metres.
+ * Parameter length: The limb's two segments laid straight, metres.
+ * Parameter point: The point the limb's end is asked to take, world metres.
+ * Returns: The check.
+ */
+export function measureHumanReach(
+  root: IAutoMovieVector3,
+  length: number,
+  point: IAutoMovieVector3,
+): IAutoMovieMotionHumanReach.ICheck {
+  const distance: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(point, root),
+  );
+  return {
+    root,
+    length,
+    distance,
+    shortfall: Math.max(0, distance - length),
+  };
+}
 
-  /*
-   * A limb's reach toward a point on a posture.
-   * Parameter body: The body.
-   * Parameter posture: The posture; its limb goals are not read.
-   * Parameter limb: The limb.
-   * Parameter point: The point the limb's end (the wrist or the ankle) is asked to
-   * take, world metres.
-   * Parameter resolution: Optional exact FK source borrowed only by this current
-   * same-body observation.
-   * Returns: The check.
-   */
-  export function check(
-    body: IAutoMovieMotionHumanBody,
+/*
+ * A limb's reach toward a point on a posture.
+ * Parameter body: The body.
+ * Parameter posture: The posture; its limb goals are not read.
+ * Parameter limb: The limb.
+ * Parameter point: The point the limb's end (the wrist or the ankle) is asked to
+ * take, world metres.
+ * Parameter resolution: Optional exact FK source borrowed only by this current
+ * same-body observation.
+ * Returns: The check.
+ */
+export function checkHumanReach(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanPosture,
+  limb: IAutoMovieMotionHumanReach.Limb,
+  point: IAutoMovieVector3,
+  resolution?: IAutoMoviePoseResolution.ISource,
+): IAutoMovieMotionHumanReach.ICheck {
+  return checkOn(body, posture, limb, point, resolution);
+}
+
+/*
+ * Bind only unchanged body/limb demand for varying raw root observations.
+ */
+export function prepareHumanReachCheck(
+  body: IAutoMovieMotionHumanBody,
+  limb: IAutoMovieMotionHumanReach.Limb,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  point: IAutoMovieVector3,
+  resolution?: IAutoMoviePoseResolution.ISource,
+) => IAutoMovieMotionHumanReach.ICheck {
+  const read: ReturnType<typeof HumanTrunk.prepareResolve> | undefined =
+    limb.endsWith("Arm")
+      ? HumanTrunk.prepareResolve(
+          body,
+          SHOULDERS[limb === "leftArm" ? "left" : "right"],
+        )
+      : undefined;
+  return (
     posture: IAutoMovieMotionHumanPosture,
-    limb: IAutoMovieMotionHumanReach.Limb,
     point: IAutoMovieVector3,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ): IAutoMovieMotionHumanReach.ICheck {
-    return checkOn(body, posture, limb, point, resolution);
-  }
-
-  /*
-   * Bind only unchanged body/limb demand for varying raw root observations.
-   */
-  export function prepareCheck(
-    body: IAutoMovieMotionHumanBody,
-    limb: IAutoMovieMotionHumanReach.Limb,
-  ): (
-    posture: IAutoMovieMotionHumanPosture,
-    point: IAutoMovieVector3,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ) => IAutoMovieMotionHumanReach.ICheck {
-    const read: ReturnType<typeof HumanTrunk.prepareResolve> | undefined =
-      limb.endsWith("Arm")
-        ? HumanTrunk.prepareResolve(
-            body,
-            SHOULDERS[limb === "leftArm" ? "left" : "right"],
-          )
-        : undefined;
-    return (
-      posture: IAutoMovieMotionHumanPosture,
-      point: IAutoMovieVector3,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    ): IAutoMovieMotionHumanReach.ICheck =>
-      checkOn(body, posture, limb, point, resolution, read);
-  }
+    resolution?: IAutoMoviePoseResolution.ISource,
+  ): IAutoMovieMotionHumanReach.ICheck =>
+    checkOn(body, posture, limb, point, resolution, read);
 }
 
 /*
@@ -134,18 +133,18 @@ function checkOn(
   posture: IAutoMovieMotionHumanPosture,
   limb: IAutoMovieMotionHumanReach.Limb,
   point: IAutoMovieVector3,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+  resolution?: IAutoMoviePoseResolution.ISource,
   read?: ReturnType<typeof HumanTrunk.prepareResolve>,
 ): IAutoMovieMotionHumanReach.ICheck {
   const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
   if (limb.endsWith("Leg"))
-    return AutoMovieMotionHumanReach.measure(
+    return measureHumanReach(
       hipJoints(
         body,
         posture.root,
         humanPostureHeading(posture),
         posture.joints.hips,
-        prepareHumanPoseResolution.read(resolution),
+        readHumanPoseResolution(resolution),
       )[side],
       body.measure.thigh + body.measure.shank,
       point,
@@ -165,7 +164,7 @@ function checkOn(
   );
   if (shoulder === undefined)
     throw new Error(`The rig lacks ${side}UpperArm, so it has no shoulder`);
-  return AutoMovieMotionHumanReach.measure(
+  return measureHumanReach(
     shoulder.worldPosition,
     body.measure.upperArm + body.measure.forearm,
     point,

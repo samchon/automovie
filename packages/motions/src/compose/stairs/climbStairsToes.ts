@@ -5,16 +5,16 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { walkLeg } from "../locomotion/walkLeg";
-import { AutoMovieMotionHumanArmTrajectory } from "../internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import type { climbStairsRocker } from "./climbStairsRocker";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { walkLegDorsal } from "../locomotion/walkLeg";
 
 /*
  * A stair climb's toe extension at each second: as the other foot takes the
@@ -42,7 +42,7 @@ export function climbStairsToes(
     standing,
   }: climbStairsToes.IScope = scope;
 
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
+  const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   function flexion(side: AutoMovieHumanSide, s: number): number {
     const at: climbStairsToes.IFrame = frameAt(standing, s, read);
@@ -51,7 +51,7 @@ export function climbStairsToes(
       side,
       at.feet[side].placement,
       at.hips[side],
-      walkLeg.dorsal(side === "right" ? load : 1 - load),
+      walkLegDorsal(side === "right" ? load : 1 - load),
     ).flexion;
   }
   function trajectory(side: AutoMovieHumanSide): (s: number) => number[] {
@@ -66,7 +66,7 @@ export function climbStairsToes(
       ),
       sample: (s: number): number[] => [flexion(side, s)],
       tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
-      step: AutoMovieMotionHumanArmTrajectory.STEP,
+      step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   }
   return { left: trajectory("left"), right: trajectory("right") };
@@ -126,7 +126,7 @@ export namespace climbStairsToes {
     frameAt: (
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-      read: ReturnType<typeof prepareHumanPoseResolution>,
+      read: IAutoMoviePoseResolution.Getter,
     ) => IFrame;
 
     /*
@@ -145,34 +145,6 @@ export namespace climbStairsToes {
     standing: IAutoMovieMotionHumanPosture;
   }
 
-  /*
-   * A scheduled foot with its heel risen about its ball by a toe extension, the
-   * toes taking back the pitch the foot gave up (closed form).
-   * Parameter body: The body's rest joints and sole sockets.
-   * Parameter side: The foot.
-   * Parameter scheduled: The foot as scheduled.
-   * Parameter flexion: The toe extension, degrees.
-   * Returns: The placement.
-   */
-  export function place(
-    body: humanFootOffset.IBody,
-    side: AutoMovieHumanSide,
-    scheduled: IAutoMovieMotionHumanFoot.IPlacement,
-    flexion: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    if (flexion === 0) return scheduled;
-    const turned: ReturnType<typeof HumanFoot.headingPitch> =
-      HumanFoot.headingPitch(scheduled.rotation);
-    return HumanFoot.pivot(
-      body,
-      side,
-      { type: "socket", socket: "mtp" },
-      prepareHumanFootPoint(body, side, "mtp")(scheduled),
-      turned.heading,
-      turned.pitch - flexion,
-    );
-  }
-
   /** The `feet` of `IFrame`. */
   export interface IFrameFeetEntry {
     placement: IAutoMovieMotionHumanFoot.IPlacement;
@@ -183,4 +155,32 @@ export namespace climbStairsToes {
   export interface IScopeStep {
     side: AutoMovieHumanSide;
   }
+}
+
+/*
+ * A scheduled foot with its heel risen about its ball by a toe extension, the
+ * toes taking back the pitch the foot gave up (closed form).
+ * Parameter body: The body's rest joints and sole sockets.
+ * Parameter side: The foot.
+ * Parameter scheduled: The foot as scheduled.
+ * Parameter flexion: The toe extension, degrees.
+ * Returns: The placement.
+ */
+export function placeClimbStairsToes(
+  body: humanFootOffset.IBody,
+  side: AutoMovieHumanSide,
+  scheduled: IAutoMovieMotionHumanFoot.IPlacement,
+  flexion: number,
+): IAutoMovieMotionHumanFoot.IPlacement {
+  if (flexion === 0) return scheduled;
+  const turned: ReturnType<typeof HumanFoot.headingPitch> =
+    HumanFoot.headingPitch(scheduled.rotation);
+  return HumanFoot.pivot(
+    body,
+    side,
+    { type: "socket", socket: "mtp" },
+    prepareHumanFootPoint(body, side, "mtp")(scheduled),
+    turned.heading,
+    turned.pitch - flexion,
+  );
 }

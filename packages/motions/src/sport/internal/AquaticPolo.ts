@@ -221,7 +221,7 @@ export namespace AquaticPolo {
       function grip(seconds: number): IAutoMovieRigidTransform {
         return HumanPropHold.frame(
           body,
-          poseBones(body, resolveHumanPosture(body, posture(seconds))),
+          poseBones(body, resolveHumanPosture(body, posture(seconds)).pose),
           { side },
         );
       }

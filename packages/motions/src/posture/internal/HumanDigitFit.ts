@@ -25,6 +25,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanGrip } from "../../handling/internal/HumanGrip";
@@ -81,11 +82,11 @@ export namespace HumanDigitFit {
     body: IAutoMovieMotionHumanBody,
     pose: IAutoMoviePose,
     digits: IAutoMovieMotionHumanPosture["digits"],
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
+    source?: IAutoMoviePoseResolution.ISource,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
   ): IAutoMoviePose {
     if (digits === undefined) return pose;
-    const prepared: ReturnType<typeof prepareHumanPoseResolution> =
+    const prepared: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(source);
     if (requested !== undefined) {
       const selected: NonNullable<IAutoMovieMotionHumanPosture["digits"]> =
@@ -99,9 +100,7 @@ export namespace HumanDigitFit {
     for (const digit of HumanPosture.DIGITS) {
       const goal: IAutoMovieHumanDigitGoal | undefined = digits[digit];
       if (goal === undefined) continue;
-      const workspace: ReturnType<
-        typeof AutoMovieEngineKinematics.preparePoseResolution
-      > = prepared();
+      const workspace: IAutoMoviePoseResolution = prepared();
       const side: AutoMovieHumanSide = digit.startsWith("left")
         ? "left"
         : "right";

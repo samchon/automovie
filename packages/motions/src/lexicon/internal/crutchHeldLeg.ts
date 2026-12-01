@@ -113,7 +113,7 @@ export function crutchHeldLeg(
   ): IAutoMovieMotionHumanColliders.IPlaced[] {
     return HumanColliders.placed(
       body,
-      poseBones(body, resolveHumanPosture(body, posture)),
+      poseBones(body, resolveHumanPosture(body, posture).pose),
     );
   }
   // How deep each of the leg's segments lies in each other segment of the
@@ -355,7 +355,7 @@ export function crutchHeldLeg(
   const bearing: IAutoMoviePose = resolveHumanPosture(
     body,
     read(lifted - Math.abs(lifted) * Number.EPSILON),
-  );
+  ).pose;
   const ankle: IAutoMovieJointPose | undefined = bearing.joints.find(
     (j: IAutoMovieJointPose): boolean => j.bone === `${side}Foot`,
   );

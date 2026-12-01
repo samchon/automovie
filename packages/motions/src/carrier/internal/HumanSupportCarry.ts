@@ -19,9 +19,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanSupportAim } from "./HumanSupportAim";
 import { HumanSupportFrame } from "./HumanSupportFrame";
 
@@ -267,7 +267,7 @@ export namespace HumanSupportCarry {
       posture: (
         seconds: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
-        resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+        resolution?: IAutoMoviePoseResolution.ISource,
         projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
       ): IAutoMovieMotionHumanPosture =>
         posture(
@@ -322,7 +322,7 @@ export namespace HumanSupportCarry {
     function carried(
       seconds: number,
       requested?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
     ): IAutoMovieMotionHumanPosture {
       const own: IAutoMovieMotionHumanPosture = plan.posture(

@@ -1,26 +1,24 @@
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointPose,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLimbFitFrame,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieSeededChainFit,
-  IAutoMovieSwivelNear,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanArmMirror } from "./HumanArmMirror";
-import { HumanLimbFit } from "./HumanLimbFit";
 import { HumanLimbFitFrame } from "./HumanLimbFitFrame";
-import { HumanLimbIncumbent } from "./HumanLimbIncumbent";
 import { HumanLimbMirror } from "./HumanLimbMirror";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { HumanLimbView } from "./HumanLimbView";
-import { mirrorHumanLimbSource } from "./mirrorHumanLimbSource";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
+import type { ISolveHumanLimbFitProps } from "./ISolveHumanLimbFitProps";
+import { solveHumanLimbChain } from "./solveHumanLimbChain";
 
 /*
  * Solve one limb fit directly, every time, with no memory of earlier fits.
@@ -37,39 +35,16 @@ import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
  * into the whole pose (`HumanLimbView.merged`), whose other records and root
  * stay the caller's own objects. The whole pose is admitted in order once,
  * before the fit's first forward-kinematics read (`HumanLimbView.admitted`).
- * Parameter body: The performer's body.
- * Parameter pose: The pose before the fit.
- * Parameter limb: The limb.
- * Parameter goal: Its goal, attached or not.
- * Parameter placed: The arms already placed.
- * Parameter rival: Where the other arm's wrist will be, while it is still to be
- * fitted.
- * Parameter near: A nearby fit of the same limb to continue; omitted, the fit is
- * solved cold.
- * Parameter resolution: Optional FK reader or lazy supplier borrowed from the
- * caller's synchronous evaluation.
- * Parameter policy: The ordinary fit, or the owned continuous curve's current
- * hinged correction.
- * Parameter admission: The admission the fits of one pose share
- * (`HumanLimbView.IAdmission`); absent, this fit admits the whole pose
- * itself.
+ * Parameter props: The fit's inputs; its frame chooses the root-position frame or
+ * the world frame the pose is given in.
  * Returns: The pose with the limb fitted, the seed that continues it and its
  * value; records the fit leaves unchanged are shared with the input pose,
  * which callers treat as immutable.
  */
 export function solveHumanLimbFit(
-  body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
-  limb: AutoMovieHumanLimb,
-  goal: IAutoMovieHumanLimbGoal,
-  placed: readonly AutoMovieHumanSide[],
-  rival?: IAutoMovieVector3,
-  near?: IAutoMovieSwivelNear,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  policy: solveHumanLimbFit.Policy = "ordinary",
-  admission?: HumanLimbView.IAdmission,
+  props: ISolveHumanLimbFitProps,
 ): IAutoMovieSeededChainFit {
-  return solved(
+  const {
     body,
     pose,
     limb,
@@ -79,70 +54,10 @@ export function solveHumanLimbFit(
     near,
     resolution,
     policy,
-    true,
+    frame,
     admission,
-  );
-}
-
-/*
- * The same solve without the root-position frame.
- */
-export namespace solveHumanLimbFit {
-  /*
-   * How a limb fit solves: `ordinary`, the plain direct fit, or
-   * `continuous`, an owned continuous curve's current hinged correction.
-   */
-  export type Policy = "ordinary" | "continuous";
-
-  /*
-   * Solve one limb fit in the world frame the pose is given in: the reduced
-   * pose, a left limb's mirror image and the merge of solveHumanLimbFit,
-   * without its root-position frame. `HumanLimbFit.fit` and
-   * `HumanLimbFit.continued` are this solve.
-   */
-  export function world(
-    body: IAutoMovieMotionHumanBody,
-    pose: IAutoMoviePose,
-    limb: AutoMovieHumanLimb,
-    goal: IAutoMovieHumanLimbGoal,
-    placed: readonly AutoMovieHumanSide[],
-    rival: IAutoMovieVector3 | undefined,
-    near: IAutoMovieSwivelNear | undefined,
-    resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-    policy: solveHumanLimbFit.Policy,
-  ): IAutoMovieSeededChainFit {
-    return solved(
-      body,
-      pose,
-      limb,
-      goal,
-      placed,
-      rival,
-      near,
-      resolution,
-      policy,
-      false,
-      undefined,
-    );
-  }
-}
-/*
- * Reduce, mirror a left limb, move into the frame when asked, solve the right
- * chain, merge back.
- */
-function solved(
-  body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
-  limb: AutoMovieHumanLimb,
-  goal: IAutoMovieHumanLimbGoal,
-  placed: readonly AutoMovieHumanSide[],
-  rival: IAutoMovieVector3 | undefined,
-  near: IAutoMovieSwivelNear | undefined,
-  resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-  policy: solveHumanLimbFit.Policy,
-  framed: boolean,
-  admission: HumanLimbView.IAdmission | undefined,
-): IAutoMovieSeededChainFit {
+    incumbent,
+  } = props;
   const view: HumanLimbView.IView = HumanLimbView(
     body,
     pose,
@@ -153,7 +68,7 @@ function solved(
 
   // A left limb is solved as the right limb in the mirror image of its
   // world, so the two sides are mirror images to the bit. The image is read
-  // through the operation reader's companion (`mirrorHumanLimbSource`), so
+  // through a fresh reader of its own, so
   // neither the pose's rows nor its image's are recomputed for the other's
   // sake.
   const left: boolean = limb.startsWith("left");
@@ -169,27 +84,25 @@ function solved(
     : placed;
   const coming: IAutoMovieVector3 | undefined =
     left && rival !== undefined ? HumanArmMirror.flip(rival) : rival;
-  const reader: Parameters<typeof prepareHumanPoseResolution>[0] =
+  const reader: IAutoMoviePoseResolution.ISource | undefined =
     !left || resolution === undefined
       ? resolution
-      : (): ReturnType<ReturnType<typeof prepareHumanPoseResolution>> =>
-          mirrorHumanLimbSource(prepareHumanPoseResolution.read(resolution));
+      : AutoMovieEngineKinematics.preparePoseResolution();
 
   // Solved in the root-position frame; the merge keeps the caller's root.
-  const frame: IAutoMovieMotionHumanLimbFitFrame.IFrame | null = framed
-    ? HumanLimbFitFrame(image, asked)
-    : null;
+  const framed: IAutoMovieMotionHumanLimbFitFrame.IFrame | null =
+    frame === "root" ? HumanLimbFitFrame(image, asked) : null;
   const own: IAutoMoviePose =
-    frame === null ? image : HumanLimbFitFrame.pose(frame, image);
+    framed === null ? image : HumanLimbFitFrame.pose(framed, image);
   const aim: IAutoMovieHumanLimbGoal =
-    frame === null ? asked : HumanLimbFitFrame.goal(frame, asked);
+    framed === null ? asked : HumanLimbFitFrame.goal(framed, asked);
   const away: IAutoMovieVector3 | undefined =
-    frame === null || coming === undefined
+    framed === null || coming === undefined
       ? coming
-      : HumanLimbFitFrame.point(frame, coming);
+      : HumanLimbFitFrame.point(framed, coming);
   let out: IAutoMovieSeededChainFit;
   try {
-    out = HumanLimbFit.direct(
+    out = solveHumanLimbChain(
       body,
       own,
       chain,
@@ -200,9 +113,9 @@ function solved(
       reader,
       policy,
       (): void => HumanLimbView.admitted(body, pose, admission),
-      // A seed held for this limb (`HumanLimbIncumbent`) starts a swept
-      // fit's bounded search; a continued fit has its own seed.
-      near === undefined ? HumanLimbIncumbent(body, limb) : undefined,
+      // A held seed starts a swept fit's bounded search; a continued fit has
+      // its own seed.
+      near === undefined ? incumbent : undefined,
     );
   } catch (error) {
     throw left ? HumanLimbVanishedRefusal.reflected(error) : error;
@@ -225,5 +138,3 @@ function solved(
   );
   return merged === out.pose ? out : { ...out, pose: merged };
 }
-
-

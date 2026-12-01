@@ -4,19 +4,21 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { jumpGroundPosture } from "./jumpGroundPosture";
 import type { jumpLanding } from "./jumpLanding";
-import { jumpPath } from "./jumpPath";
 import { jumpState } from "./jumpState";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareJumpStateLegs } from "./jumpState";
+import { prepareJumpPath } from "./jumpPath";
 
 /*
  * Fit a rotating floor landing's absorption to its planted soles.
@@ -43,7 +45,7 @@ export function fitJumpAbsorption(
   demand: (
     root: IAutoMovieVector3,
     elapsed: number,
-    read: ReturnType<typeof prepareHumanPoseResolution>,
+    read: IAutoMoviePoseResolution.Getter,
   ) => IAutoMovieMotionHumanPosture,
 ): fitJumpAbsorption.IPath {
   const limit: number = AutoMovieMotionHumanAuditLimits.jump;
@@ -52,13 +54,13 @@ export function fitJumpAbsorption(
   const authored: fitJumpAbsorption.IPath = { root: absorbed, acceleration: 0 };
   if (span <= 0 || seconds <= 0) return authored;
 
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
+  const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const projection: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
-  const legs: ReturnType<typeof jumpState.prepareLegs> =
-    jumpState.prepareLegs(body);
-  const bones: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const projection: IAutoMovieMotionHumanPosture.Projection =
+    body.projection;
+  const legs: ReturnType<typeof prepareJumpStateLegs> =
+    prepareJumpStateLegs(body);
+  const bones: IHumanPoseBones = preparePoseBones(
     body,
     new Set(["leftFoot", "leftToes", "rightFoot", "rightToes"]),
   );
@@ -83,7 +85,7 @@ export function fitJumpAbsorption(
    */
   function excess(depth: number, acceleration: number): number {
     const root: IAutoMovieVector3 = { ...absorbed, y: stood.y - depth };
-    const path: ReturnType<typeof jumpPath.prepare> = jumpPath.prepare(
+    const path: ReturnType<typeof prepareJumpPath> = prepareJumpPath(
       landing.touched,
       velocity,
       root,

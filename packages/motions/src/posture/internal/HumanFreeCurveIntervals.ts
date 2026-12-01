@@ -9,13 +9,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieSwivelSeed,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import type { HumanFreeCurveFit } from "./HumanFreeCurveFit";
 import { HumanPostureRaw } from "./HumanPostureRaw";
 import { prepareHumanAdaptiveKnots } from "./prepareHumanAdaptiveKnots";
-import type { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
-import type { prepareHumanPostureProjection } from "./prepareHumanPostureProjection";
 
 /*
  * The knots of a free-leg curve (`prepareHumanFreeCurve`) from its origin
@@ -42,7 +41,6 @@ export function HumanFreeCurveIntervals(
     at,
     correct,
     resolution,
-    projection,
     origin,
   }: HumanFreeCurveIntervals.IScope = scope;
   const span: number = Math.abs(scope.to - scope.from);
@@ -95,7 +93,6 @@ export function HumanFreeCurveIntervals(
         share,
         prior,
         resolution,
-        projection,
         raw,
       );
       return corrected.kind === "accepted"
@@ -165,12 +162,7 @@ export namespace HumanFreeCurveIntervals {
     /*
      * The native forward-kinematics source the knots are solved with.
      */
-    resolution: Parameters<typeof prepareHumanPoseResolution>[0];
-
-    /*
-     * The range-of-motion projector, if any.
-     */
-    projection: ReturnType<typeof prepareHumanPostureProjection> | undefined;
+    resolution: IAutoMoviePoseResolution.ISource | undefined;
   }
 
   /*

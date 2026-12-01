@@ -14,9 +14,10 @@ import type {
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanSequentialConvex,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
+import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
@@ -177,11 +178,11 @@ export namespace embraceFromBehindSolve {
     k: number,
   ): IAutoMovieMotionHumanPosture {
     const flexion: IAutoMovieMotionHumanJoints.Angles =
-      AutoMovieMotionHumanHead.share(0, s.flexion * k);
+      humanHeadShare(0, s.flexion * k);
     const bend: IAutoMovieMotionHumanJoints.Angles =
-      AutoMovieMotionHumanHead.share(1, s.tilt * k);
+      humanHeadShare(1, s.tilt * k);
     const turn: IAutoMovieMotionHumanJoints.Angles =
-      AutoMovieMotionHumanHead.share(2, s.twist * k);
+      humanHeadShare(2, s.twist * k);
     function added(bone: NeckBone): readonly [number, number, number] {
       const held: readonly [number, number, number] = posture.joints[bone] ?? [
         0, 0, 0,
@@ -245,7 +246,7 @@ export namespace embraceFromBehindSolve {
     partner: string,
     depth: (posture: IAutoMovieMotionHumanPosture, head: boolean) => number[],
   ): IPlaced {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     const leaned: ReturnType<typeof kissPose> = kissPose(
       body,
@@ -429,7 +430,7 @@ export namespace embraceFromBehindSolve {
   ): IAutoMovieMotionHumanColliders.IDistance {
     const frame: HumanAuditModel.IFrame = HumanAuditModel.frame(
       body,
-      poseBones(body, resolveHumanPosture(body, posture)),
+      poseBones(body, resolveHumanPosture(body, posture).pose),
     );
     let least: IAutoMovieMotionHumanColliders.IDistance | undefined;
     frame.model.parts.forEach(

@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
@@ -124,7 +125,7 @@ export namespace pickUpAdjust {
         context.body,
         new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
       );
-    let prepared: ReturnType<typeof prepareHumanPoseResolution> | undefined =
+    let prepared: IAutoMoviePoseResolution.Getter | undefined =
       prepareHumanPoseResolution();
     function far(degrees: number): number {
       return AutoMovieEngineVector3.length(

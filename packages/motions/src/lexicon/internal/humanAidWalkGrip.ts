@@ -21,15 +21,17 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import type { HumanRideHands } from "./HumanRideHands";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Fit one grip per hand for a complete staged floor-aid trajectory.
@@ -148,11 +150,11 @@ export namespace humanAidWalkGrip {
     arm: IAutoMovieHumanLimbGoal,
   ) => IAutoMovieResolvedBone {
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
-    const place: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const place: IHumanPoseBones = preparePoseBones(
       body,
       new Set([hand]),
     );
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     const stances: WeakMap<IAutoMovieMotionHumanPosture, IAutoMoviePose> =
       new WeakMap();
@@ -172,7 +174,7 @@ export namespace humanAidWalkGrip {
       ) {
         let stance: IAutoMoviePose | undefined = stances.get(posture);
         if (stance === undefined) {
-          stance = resolveHumanPosture.seeded(
+          stance = resolveHumanPosture(
             body,
             posture,
             undefined,
@@ -189,7 +191,7 @@ export namespace humanAidWalkGrip {
           read,
         ).pose;
       } else
-        pose = resolveHumanPosture.seeded(
+        pose = resolveHumanPosture(
           body,
           { ...posture, limbs: { ...limbs, [`${side}Arm`]: arm } },
           undefined,

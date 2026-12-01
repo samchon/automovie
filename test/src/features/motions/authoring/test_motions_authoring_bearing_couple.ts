@@ -23,8 +23,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/s
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { HumanCarriedCouplingPose } from "../../../../../packages/motions/src/compose/internal/HumanCarriedCouplingPose";
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { humanCarriedCouplingPoseStood } from "../../../../../packages/motions/src/compose/internal/HumanCarriedCouplingPose";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -33,6 +32,7 @@ import { motionCoupleContext } from "../../internal/motionCoupleContext";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * A piggyback: the borne sternum on the bearer's upper back, the borne arms
@@ -190,7 +190,7 @@ function region(
     body.surfaces.regions[name];
   return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
     frame,
-    poseBones(body, resolveHumanPosture(body, posture)).get(frame.bone)!,
+    poseBones(body, resolveHumanPosture(body, posture).pose).get(frame.bone)!,
   ).point;
 }
 
@@ -274,11 +274,11 @@ function claspGap(
   const coupling: IAutoMovieMotionCoupling = solves[0]!;
   const frame = coupling.bearers!["second"]!;
   const still = { incline: 0, depth: 0 };
-  const first: IAutoMovieResolvedBone = HumanCarriedCouplingPose.stood(
+  const first: IAutoMovieResolvedBone = humanCarriedCouplingPoseStood(
     bodies.a,
     still,
   ).get(coupling.anchor)!;
-  const own: IAutoMovieResolvedBone = HumanCarriedCouplingPose.stood(
+  const own: IAutoMovieResolvedBone = humanCarriedCouplingPoseStood(
     bodies.c,
     still,
   ).get(frame.anchor)!;
@@ -424,13 +424,13 @@ export function test_motions_authoring_bearing_couple(): void {
   const bp: IAutoMovieMotionHumanPhases<string> = phases(b);
   const middle: number = (bp.at("hold") + bp.at("release")) / 2;
   const written: IAutoMovieMotionHumanPosture = ride.write(
-    stand.posture(bodies.b, { x: 0, y: 0, z: -0.4 }, 0),
+    standPosture(bodies.b, { x: 0, y: 0, z: -0.4 }, 0),
     middle,
   );
   const sternum: IAutoMovieVector3 = region(bodies.b, written, "sternum");
   const back: IAutoMovieVector3 = region(
     bodies.a,
-    stand.posture(bodies.a, { x: 0, y: 0, z: 0 }, 0),
+    standPosture(bodies.a, { x: 0, y: 0, z: 0 }, 0),
     "upperBack",
   );
   TestValidator.predicate(

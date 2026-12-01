@@ -39,6 +39,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanGrip } from "./HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * One hand's two-item grip on the neutral wrist: an opposed thumb and index
@@ -185,7 +186,7 @@ export function prepareSelectiveSetDownGrip(
   const ringBones: ReadonlySet<AutoMovieHumanoidBone> = new Set(
     HumanGrip.bones(side, "Ring"),
   );
-  const ringPose = poseBones.prepare(body, ringBones);
+  const ringPose = preparePoseBones(body, ringBones);
   const ringPlacement = HumanColliderPlacement.preparePlaced(body, ringBones);
   const ringThickness: number =
     2 * capsule(body, rest, `${side}RingDistal`).radius;

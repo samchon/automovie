@@ -13,7 +13,7 @@ import { HumanTrunkPose } from "../../../../../packages/motions/src/compose/inte
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** Rounding of the hips' placed shift, metres. */
 const ROUNDING: number = 1e-6;
@@ -54,13 +54,13 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
   function bones(
     posture: IAutoMovieMotionHumanPosture,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return poseBones(body, resolveHumanPosture(body, posture));
+    return poseBones(body, resolveHumanPosture(body, posture).pose);
   }
   function hips(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     return bones(posture).get("hips")!.worldPosition;
   }
   const standing: IAutoMovieMotionHumanPosture =
-    stand.posture(body, { x: 0, y: 0, z: 0 }, 0);
+    standPosture(body, { x: 0, y: 0, z: 0 }, 0);
 
   // 1. Claims and reads.
   const asked: number[] = [];
@@ -122,7 +122,7 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
 
   // 4. The performer's frame.
   const facing: IAutoMovieMotionHumanPosture =
-    stand.posture(body, { x: 0, y: 0, z: 0 }, 90);
+    standPosture(body, { x: 0, y: 0, z: 0 }, 90);
   const ahead: IAutoMovieMotionHumanPosture = HumanTrunkPose.sway({
     body,
     from: 0,

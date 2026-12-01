@@ -3,14 +3,13 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanTurnHumanPosture,
   IAutoMoviePose,
+  IAutoMovieClampPose,
 } from "@automovie/interface";
 
-import { prepareHumanPostureProjection } from "./prepareHumanPostureProjection";
-import { resolveHumanPostureSource } from "./resolveHumanPostureSource";
 import { turnHumanPosture } from "./turnHumanPosture";
+import { assembleHumanPosture } from "./assembleHumanPosture";
 
 /*
  * The assembly of a posture, built from the assembly of another posture of the
@@ -20,9 +19,9 @@ import { turnHumanPosture } from "./turnHumanPosture";
  * root shifted) assembles the instant once and derives the rest.
  * Parameter body: The performer's body.
  * Parameter assembled: An assembly of this body
- * (`resolveHumanPostureSource.assemble`), left unchanged.
+ * (`assembleHumanPosture`), left unchanged.
  * Parameter posture: The posture to assemble.
- * Returns: The posture's assembly: the pose `assemble` gives it, value for
+ * Returns: The posture's assembly: the pose `assembleHumanPosture` gives it, value for
  * value, sharing every record whose bone's angles did not change, and the
  * root itself when the root and heading did not.
  */
@@ -32,18 +31,17 @@ export function deriveHumanPosture(
   posture: IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanPosture.IAssembled {
   const from: IAutoMovieMotionHumanPosture = assembled.posture;
-  const clamp: ReturnType<typeof prepareHumanPostureProjection.joints> =
-    prepareHumanPostureProjection.joints(body, body.projection);
+  const clamp: IAutoMovieClampPose.IJoints =
+    body.projection.joints;
   const before: readonly IAutoMovieJointPose[] = assembled.pose.joints;
   if (
     from.rotation !== undefined ||
     posture.rotation !== undefined ||
     assembled.base !== undefined ||
     assembled.pose.root === null ||
-    clamp === undefined ||
     before.length !== body.skeleton.bones.length
   )
-    return resolveHumanPostureSource.assemble(body, posture, assembled.base);
+    return assembleHumanPosture(body, posture, assembled.base);
 
   // Each bone's record: the other assembly's where the angles are the same.
   let joints: IAutoMovieJointPose[] | undefined;
@@ -94,23 +92,3 @@ export function deriveHumanPosture(
   };
 }
 
-/*
- * Companion of deriveHumanPosture.
- */
-export namespace deriveHumanPosture {
-  /*
-   * A completed cold fit: the assembly it ran on and what it returned.
-   */
-  export interface ISolved {
-    /*
-     * The assembly the fit ran on.
-     */
-    assembled: IAutoMovieMotionHumanPosture.IAssembled;
-
-    /*
-     * What `resolveHumanPostureSource.fit` returned for that assembly's own
-     * goals, with no nearby seed.
-     */
-    seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
-  }
-}

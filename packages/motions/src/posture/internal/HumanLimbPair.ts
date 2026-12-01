@@ -17,6 +17,7 @@ import type {
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "./HumanArmClearance";
@@ -103,10 +104,10 @@ export namespace HumanLimbPair {
     near: Readonly<
       Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>
     > = {},
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
     assess?: Assessment,
   ): IFitted {
-    const readResolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const readResolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
     const mirrored: IAutoMoviePose = HumanArmMirror.mirrored({
       pose,
@@ -174,7 +175,7 @@ function solved(
   pose: IAutoMoviePose,
   goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
   near: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>>,
-  resolution: ReturnType<typeof prepareHumanPoseResolution>,
+  resolution: IAutoMoviePoseResolution.Getter,
   assess?: HumanLimbPair.Assessment,
 ): HumanLimbPair.IFitted {
   let authoredBones:

@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -190,7 +190,7 @@ function plan(
     );
   }
   const staged: IAutoMovieMotionHumanFoot.IPlacement = placed(0);
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.still(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseStill(
     duration,
     entry.posture,
     entry.supports
@@ -262,7 +262,7 @@ function plan(
         resolveHumanPosture(
           body,
           withFoot(entry.posture, placed(degrees), true),
-        ),
+        ).pose,
       );
     const actual: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
       body,
@@ -301,7 +301,7 @@ function plan(
     const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       poseBones(
         body,
-        resolveHumanPosture(body, withFoot(entry.posture, target, false)),
+        resolveHumanPosture(body, withFoot(entry.posture, target, false)).pose,
       );
     const actual: IAutoMovieVector3 = resolved.get("rightFoot")!.worldPosition;
     if (

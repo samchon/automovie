@@ -21,13 +21,13 @@ import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/au
 import { AutoMovieMotionHumanClearance } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * An arm's `keep` holds its whole trajectory out of a kept partner: the
@@ -54,7 +54,7 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  */
 export async function test_motions_authoring_reach_keep(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = stand.posture(
+  const rest: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -81,7 +81,7 @@ export async function test_motions_authoring_reach_keep(): Promise<void> {
           body,
           plan: syntheticHumanPlan({
             duration: 2,
-            posture: stand.posture(
+            posture: standPosture(
               body,
               { x: shoulder.x - 0.3, y: 0, z: 0.3 },
               0,
@@ -149,7 +149,7 @@ export async function test_motions_authoring_reach_keep(): Promise<void> {
   const palm = (plan: IAutoMovieMotionHumanActionPlan): IAutoMovieVector3 =>
     HumanHand.frame(
       body,
-      poseBones(body, resolveHumanPosture(body, plan.posture(contact))),
+      poseBones(body, resolveHumanPosture(body, plan.posture(contact)).pose),
       "right",
       "palm",
       "relaxed",

@@ -27,21 +27,22 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { AutoMovieMotionHumanArmMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { humanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
+import { humanArmTargetOrigin, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { prepareHumanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { HumanPalmOnSphere } from "../../compose/internal/HumanPalmOnSphere";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { stand } from "../../compose/locomotion/stand";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPose } from "../../perform/internal/HumanSegmentPose";
@@ -54,6 +55,7 @@ import { HumanGlove } from "./HumanGlove";
 import { catchObjectApproach } from "./catchObjectApproach";
 import { catchObjectFingers } from "./catchObjectFingers";
 import { catchObjectSphereHands } from "./catchObjectSphereHands";
+import { planStand } from "../../compose/locomotion/stand";
 
 /*
  * Catching an object thrown by another action: the hands meet it where its path
@@ -263,8 +265,7 @@ export namespace catchObject {
       context.start,
       "ball",
     ).radius;
-    const neutral: IAutoMovieMotionHumanPosture = stand
-      .plan({ ...context, params: { hold: 1 } })
+    const neutral: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: 1 } })
       .posture(0);
     const frame: IAutoMovieMotionHumanFrame = {
       origin: { ...neutral.root, y: 0 },
@@ -314,9 +315,9 @@ export namespace catchObject {
       "leftUpperArm",
       "rightUpperArm",
     ]);
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture.seeded(
+      resolveHumanPosture(
         body,
         standing,
         undefined,
@@ -518,7 +519,7 @@ export namespace catchObject {
       context.params.glove === undefined
         ? undefined
         : HumanGlove.pocket(context, context.params.glove, sides);
-    const entryBones: ReturnType<typeof poseBones> = poseBones(
+    const entryBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
       undefined,
@@ -624,7 +625,7 @@ export namespace catchObject {
         carried,
         AutoMovieEngineVector3.scale(outward, radius),
       );
-      return AutoMovieMotionHumanTarget.prepareHand(body, side, outward, {
+      return prepareHumanTargetHand(body, side, outward, {
         surface: "palm",
         shape,
         forward: finger(side, outward, carried),
@@ -735,8 +736,8 @@ export namespace catchObject {
         ? "flat"
         : "relaxed";
       const prepared: ReturnType<
-        typeof AutoMovieMotionHumanTarget.prepareHand
-      > = AutoMovieMotionHumanTarget.prepareHand(body, side, outward, {
+        typeof prepareHumanTargetHand
+      > = prepareHumanTargetHand(body, side, outward, {
         surface: "palm",
         shape,
         forward: fingers,
@@ -753,7 +754,7 @@ export namespace catchObject {
         corrected:
           pocket === undefined
             ? undefined
-            : AutoMovieMotionHumanArmTarget.prepareTarget(
+            : prepareHumanArmTargetTarget(
                 body,
                 side,
                 "palm",
@@ -824,7 +825,7 @@ export namespace catchObject {
       // The hand is taken from where the reach begins: before it a carrier's
       // arm and fingers stay its own. Palms fitted to a sphere are flat by
       // `prepare` (Lacquaniti and Maioli 1989), before the arm meets the ball.
-      return AutoMovieMotionHumanArmMove.move({
+      return humanArmMoveMove({
         fixedShape: shape,
         ...(spherical
           ? {
@@ -836,7 +837,7 @@ export namespace catchObject {
         side,
         from: reach,
         to: duration,
-        origin: AutoMovieMotionHumanArmTarget.origin(
+        origin: humanArmTargetOrigin(
           body,
           entryBones,
           {
@@ -1078,7 +1079,7 @@ export namespace catchObject {
     }
 
     const base: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.under(context, duration);
+      humanBaseUnder(context, duration);
     // The arm before the catch: the carrier's own as the reach begins,
     // its goal for this arm stripped, or the entry's when nothing carries
     // or the reach begins as the catch is entered. Entered there, the arm is
@@ -1093,7 +1094,7 @@ export namespace catchObject {
       if (carried === undefined) return context.entry.pose;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...carried.limbs };
       delete limbs[side === "left" ? "leftArm" : "rightArm"];
-      return resolveHumanPosture(body, { ...carried, limbs });
+      return resolveHumanPosture(body, { ...carried, limbs }).pose;
     }
     // Each catching arm is one admitted trajectory over where its goal is
     // written, from the reach through the contact, the give and the carry,
@@ -1129,7 +1130,7 @@ export namespace catchObject {
     // The ball only needs the composed posture once it follows the sternum.
     function path(seconds: number): IAutoMovieVector3 {
       if (seconds <= secured) return throughGive(seconds);
-      const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+      const resolution: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution();
       return object(
         seconds,
@@ -1155,9 +1156,9 @@ interface IGrip {
   outward: IAutoMovieVector3;
   support: number;
   shape: IAutoMovieMotionHumanHand.Shape;
-  prepared: ReturnType<typeof AutoMovieMotionHumanTarget.prepareHand>;
+  prepared: ReturnType<typeof prepareHumanTargetHand>;
   corrected:
-    | ReturnType<typeof AutoMovieMotionHumanArmTarget.prepareTarget>
+    | ReturnType<typeof prepareHumanArmTargetTarget>
     | undefined;
   meeting0: IAutoMovieQuaternion;
 }

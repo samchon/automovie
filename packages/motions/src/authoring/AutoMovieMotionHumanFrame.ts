@@ -38,8 +38,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../body/internal/readHumanBone";
-import { AutoMovieMotionHumanTarget } from "../compose/internal/AutoMovieMotionHumanTarget";
-import { stand } from "../compose/locomotion/stand";
+import { HUMAN_TARGET_DEFAULTS, humanTargetFallback, resolveHumanTarget } from "../compose/internal/AutoMovieMotionHumanTarget";
 import { HumanTrunk } from "../everyday/internal/HumanTrunk";
 import { handReach } from "../everyday/internal/handReach";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -52,6 +51,7 @@ import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { standPosture } from "../compose/locomotion/stand";
 
 /**
  * Reads the frames an action is directed at, by what carries them, at a second
@@ -633,12 +633,12 @@ export namespace AutoMovieMotionHumanFrame {
         return {
           type: "world",
           transform: {
-            position: AutoMovieMotionHumanTarget.resolve(
+            position: resolveHumanTarget(
               context,
               target,
               0,
               context.entry.posture,
-              AutoMovieMotionHumanTarget.DEFAULTS.ahead,
+              HUMAN_TARGET_DEFAULTS.ahead,
             ).point,
             rotation:
               props.facing === "entry"
@@ -970,7 +970,7 @@ function worn(
 
 /*
  * A default place, taken in the performer's floor frame at its entry: the
- * place's point and normal (`AutoMovieMotionHumanTarget.fallback`), +X the
+ * place's point and normal (`humanTargetFallback`), +X the
  * performer's left made orthogonal to the normal. A side moves a place that
  * states no lateral offset before that shoulder.
  */
@@ -1041,14 +1041,14 @@ function place(
     };
   }
   const defaults: IAutoMovieMotionHumanTarget.IDefault =
-    AutoMovieMotionHumanTarget.DEFAULTS[target.name];
+    HUMAN_TARGET_DEFAULTS[target.name];
   const side: AutoMovieHumanSide | undefined = target.side;
   const shifted: IAutoMovieMotionHumanTarget.IDefault =
     side === undefined || defaults.lateral !== undefined
       ? defaults
       : { ...defaults, lateral: side === "left" ? 1 : -1 };
   const placed: IAutoMovieMotionHumanTarget.IPlace =
-    AutoMovieMotionHumanTarget.fallback(
+    humanTargetFallback(
       context.body,
       context.entry.posture,
       shifted,
@@ -1214,7 +1214,7 @@ function carryAbduction(
   const key: string = `${side}:${flexion}`;
   const known: number | undefined = solved.get(key);
   if (known !== undefined) return known;
-  const posture: IAutoMovieMotionHumanPosture = stand.posture(
+  const posture: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -1236,7 +1236,7 @@ function carryAbduction(
           [forearm]: [flexion, 0, 0],
           [`${side}Hand`]: [0, 0, 0],
         },
-      }),
+      }).pose,
     );
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliders.placed(body, bones);
@@ -1506,14 +1506,14 @@ function behindHeadTurn(
 ): number {
   let found: Record<AutoMovieHumanSide, number> | undefined = BESIDE.get(body);
   if (found === undefined) {
-    const posture: IAutoMovieMotionHumanPosture = stand.posture(
+    const posture: IAutoMovieMotionHumanPosture = standPosture(
       body,
       { x: 0, y: 0, z: 0 },
       0,
     );
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, posture),
+      resolveHumanPosture(body, posture).pose,
     );
     const region: ReturnType<typeof HumanTrunk.region> = HumanTrunk.region(
       body,

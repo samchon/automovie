@@ -40,7 +40,7 @@ export function HumanMountedHandoffs(
         a === undefined ? after : before;
       let pose: IAutoMoviePose | undefined = fitted.get(end);
       if (pose === undefined) {
-        pose = resolveHumanPosture(body, end);
+        pose = resolveHumanPosture(body, end).pose;
         fitted.set(end, pose);
       }
       const chain: IAutoMoviePlantChain = HumanLimbFit.chain(limb);

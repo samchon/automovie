@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieSwivelSeed,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanFreeCurveFit } from "./HumanFreeCurveFit";
@@ -23,7 +24,6 @@ import { HumanPosturePreparation } from "./HumanPosturePreparation";
 import { HumanPostureRaw } from "./HumanPostureRaw";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
-import type { prepareHumanPostureProjection } from "./prepareHumanPostureProjection";
 
 /*
  * Prepare a free-leg curve: the legs' continuation knots solved once, in order,
@@ -48,8 +48,7 @@ import type { prepareHumanPostureProjection } from "./prepareHumanPostureProject
  * direct-joint/free-world-leg goals only.
  * Parameter duration: The physical duration in seconds, used by the
  * velocity-continuation angular-resolution law.
- * Returns: The reader of a phase with an optional borrowed native FK source and
- * ROM projector; a foreign source keeps the ordinary cold fit.
+ * Returns: The reader of a phase with an optional borrowed FK source.
  */
 export function prepareHumanFreeCurve(
   body: IAutoMovieMotionHumanBody,
@@ -107,8 +106,7 @@ export function prepareHumanFreeCurve(
 
   return (
     share: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): HumanPosturePreparation.IPrepared => {
     if (
       prepared === undefined ||
@@ -118,16 +116,15 @@ export function prepareHumanFreeCurve(
       share < prepared.shares[0]! ||
       share > prepared.shares[prepared.shares.length - 1]!
     )
-      return cold(share, resolution, projection);
+      return cold(share, resolution);
     const corrected: HumanFreeCurveFit.ICorrection = correct(
       share,
       seedAt(prepared, share),
       resolution,
-      projection,
     );
     return corrected.kind === "accepted"
       ? corrected.prepared
-      : cold(share, resolution, projection);
+      : cold(share, resolution);
   };
 }
 
@@ -137,13 +134,12 @@ export function prepareHumanFreeCurve(
 export namespace prepareHumanFreeCurve {
   /*
    * Fit the authored goals at a normalized phase, with an optional same-read FK
-   * source and joint projection.
+   * source.
    */
   export interface IReader {
     (
       share: number,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      resolution?: IAutoMoviePoseResolution.ISource,
     ): HumanPosturePreparation.IPrepared;
   }
 }
@@ -194,7 +190,7 @@ function prepareKnots(
   observe: HumanFreeCurveFit.IFits["observe"],
   correct: HumanFreeCurveFit.IFits["correct"],
 ): IPrepared | undefined {
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const initial: IAutoMovieMotionHumanPosture = at(0);
   if (
@@ -205,13 +201,13 @@ function prepareKnots(
     return undefined;
   let pivot: number = 0;
   let origin: HumanFreeCurveFit.IAnchor | undefined = observe(
-    cold(0, resolution, undefined, initial),
+    cold(0, resolution, initial),
     initial,
     resolution,
   );
   if (origin === undefined) {
     const raw: IAutoMovieMotionHumanPosture = at(0.5);
-    origin = observe(cold(0.5, resolution, undefined, raw), raw, resolution);
+    origin = observe(cold(0.5, resolution, raw), raw, resolution);
     pivot = 0.5;
   }
   if (origin === undefined) return undefined;
@@ -223,7 +219,6 @@ function prepareKnots(
       to,
       origin: origin!,
       resolution,
-      projection: undefined,
     });
   }
   const knots: HumanFreeCurveIntervals.IKnot[] = [

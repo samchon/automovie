@@ -109,7 +109,7 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
   const bones = (
     posture: IAutoMovieMotionHumanPosture,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(body, resolveHumanPosture(body, posture));
+    poseBones(body, resolveHumanPosture(body, posture).pose);
   const opening = (posture: IAutoMovieMotionHumanPosture): number => {
     const b = bones(posture);
     const hip: IAutoMovieVector3 = b.get("leftUpperLeg")!.worldPosition;

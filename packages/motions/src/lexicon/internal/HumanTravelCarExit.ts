@@ -16,10 +16,8 @@ import type {
   IAutoMovieMotionHumanTravelCarExit,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { rise } from "../../everyday/internal/rise";
 import { seated } from "../../everyday/internal/seated";
@@ -31,6 +29,7 @@ import { HumanMount } from "./HumanMount";
 import { admitCarExitSill } from "./admitCarExitSill";
 import { carExitAnkleAt } from "./carExitAnkleAt";
 import { verifyCarExitSill } from "./verifyCarExitSill";
+import { standLegs } from "../../compose/locomotion/stand";
 
 /*
  * Static rear-seat egress via the adjacent, already-open door. Shippen (2012,
@@ -218,7 +217,7 @@ export namespace HumanTravelCarExit {
           yaw,
           limbs: {},
         };
-        poseAtEdge.limbs = stand.legs(body, poseAtEdge.root, yaw, ankles);
+        poseAtEdge.limbs = standLegs(body, poseAtEdge.root, yaw, ankles);
         function planted(side: AutoMovieHumanSide): Feet["left"] {
           return {
             ...entry.feet[side],
@@ -235,7 +234,7 @@ export namespace HumanTravelCarExit {
           entry: {
             ...atBench,
             posture: poseAtEdge,
-            pose: resolveHumanPosture(body, poseAtEdge),
+            pose: resolveHumanPosture(body, poseAtEdge).pose,
             feet: { left: planted("left"), right: planted("right") },
             supports: [
               { part: "seat", kind: "seat", support },
@@ -303,7 +302,7 @@ export namespace HumanTravelCarExit {
             const elapsed: number = Math.min(up.duration, time - prepare);
             const held: number =
               1 -
-              AutoMovieMotionInterval.progress(seatOff, up.duration, elapsed);
+              motionIntervalProgress(seatOff, up.duration, elapsed);
             return ducked(up.posture(elapsed), duckDegrees * held);
           }
           const u: number = time / prepare;

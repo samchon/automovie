@@ -14,6 +14,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -25,11 +27,12 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
 import { bendLower } from "./bendLower";
 import { braceOnThigh } from "./braceOnThigh";
 import { seatedPairDepth } from "./seatedPairDepth";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
+import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*
  * Recover a supported, unilateral squat when the nominal sagittal trajectory folds
@@ -49,8 +52,8 @@ export function prepareBendSquat(
   const body: IAutoMovieMotionHumanBody = context.body;
   function native(
     p: IAutoMovieMotionHumanPosture,
-  ): ReturnType<typeof poseBones> {
-    return poseBones(body, resolveHumanPosture(body, p));
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return poseBones(body, resolveHumanPosture(body, p).pose);
   }
   const depths = SIDES.map((s: AutoMovieHumanSide) =>
     seatedPairDepth(body, "spine", `${s}UpperLeg`),
@@ -193,7 +196,7 @@ export function prepareBendSquat(
       },
     };
   }
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   /*
    * Inspect one proposed posture: its legs, trunk and fit, solved afresh.
@@ -201,15 +204,9 @@ export function prepareBendSquat(
   function residual(q: readonly number[]): ITrial {
     const legs: IAutoMovieMotionHumanPosture = lowerBody(q);
     const p: IAutoMovieMotionHumanPosture = trunk(legs, q);
-    const seeded: ReturnType<typeof resolveHumanPostureSource.fit> =
-      resolveHumanPostureSource.fit(
-        body,
-        resolveHumanPostureSource.assemble(body, p),
-        undefined,
-        undefined,
-        resolution,
-      );
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      fitHumanPosture(body, assembleHumanPosture(body, p), undefined, resolution);
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       seeded.pose,
       resolution(),

@@ -13,6 +13,8 @@ import type {
   IAutoMovieMotionHumanWeaponHeld,
   IAutoMovieMotionHumanWeaponPresent,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -355,11 +357,11 @@ export function HumanWeaponPose(
           context.body.surfaces.regions[hipName].bone,
           context.body.surfaces.regions[shoulderName].bone,
         ]);
-        const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+        const resolution: IAutoMoviePoseResolution.Getter =
           prepareHumanPoseResolution();
-        const shown: ReturnType<typeof poseBones> = poseBones(
+        const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
           context.body,
-          resolveHumanPosture.seeded(
+          resolveHumanPosture(
             context.body,
             bladed,
             undefined,

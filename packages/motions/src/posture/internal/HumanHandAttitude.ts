@@ -20,12 +20,12 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { poseBones } from "./poseBones";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "./prepareHumanPostureProjection";
 import { resolveHumanPosture } from "./resolveHumanPosture";
 
 /*
@@ -69,8 +69,8 @@ export namespace HumanHandAttitude {
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
     rotation: IAutoMovieQuaternion,
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    source?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
     preserveForearm: boolean = false,
   ): IAutoMovieMotionHumanPosture {
     const upper: AutoMovieHumanoidBone = `${side}UpperArm`;
@@ -78,17 +78,9 @@ export namespace HumanHandAttitude {
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
     const requested: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([upper, lower, hand]);
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(source);
-    const pose: IAutoMoviePose = resolveHumanPosture.seeded(
-      body,
-      posture,
-      undefined,
-      undefined,
-      resolution,
-      undefined,
-      projection,
-    ).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined, resolution).pose;
     function read(bone: AutoMovieHumanoidBone): [number, number, number] {
       const joint: IAutoMovieJointPose | undefined = pose.joints.find(
         (j: IAutoMovieJointPose): boolean => j.bone === bone,
@@ -124,15 +116,7 @@ export namespace HumanHandAttitude {
     function bones(
       at: IAutoMovieMotionHumanPosture,
     ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-      const pose: IAutoMoviePose = resolveHumanPosture.seeded(
-        body,
-        at,
-        undefined,
-        undefined,
-        resolution,
-        requested,
-        projection,
-      ).pose;
+      const pose: IAutoMoviePose = resolveHumanPosture(body, at, undefined, undefined, resolution, requested).pose;
       return poseBones(body, pose, resolution(), requested);
     }
     const readWrist: ReturnType<typeof wrist> = wrist(body, hand);

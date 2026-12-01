@@ -13,20 +13,21 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { AutoMovieMotionHumanArmTrajectory } from "../internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { PrepareSupportIntervalData } from "./PrepareSupportIntervalData";
 import { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
 import { prepareSupportHeldLegs } from "./prepareSupportHeldLegs";
 import { prepareSupportLiftTrajectory } from "./prepareSupportLiftTrajectory";
 import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
-import { supportContact } from "./supportContact";
-import { supportKey } from "./supportKey";
+import { prepareSupportKeyBlended } from "./supportKey";
+import { supportContactSame } from "./supportContact";
+import { prepareSupportContactPoints } from "./supportContact";
 
 /*
  * Prepare one support interval: the joint blend between its two keys, the root
@@ -77,12 +78,12 @@ export function prepareSupportInterval(
     typeof prepareHumanFloorRest.height
   > = prepareHumanFloorRest.height(body),
 ): IInterval {
-  const blend: ReturnType<typeof supportKey.prepareBlended> =
-    supportKey.prepareBlended(body, a.posture, b.posture);
+  const blend: ReturnType<typeof prepareSupportKeyBlended> =
+    prepareSupportKeyBlended(body, a.posture, b.posture);
   const common: IAutoMovieMotionHumanSupport.IContact[] = a.contacts.filter(
     (p: IAutoMovieMotionHumanSupport.IContact): boolean =>
       b.contacts.some((q: IAutoMovieMotionHumanSupport.IContact): boolean =>
-        supportContact.same(p, q),
+        supportContactSame(p, q),
       ),
   );
   // The arm and leg endpoints have their own late IK. Give the root to
@@ -97,8 +98,8 @@ export function prepareSupportInterval(
   // of the interval's seconds.
   const span: number = b.seconds - a.seconds;
   const least: number =
-    AutoMovieMotionHumanArmTrajectory.STEP /
-    Math.max(span, AutoMovieMotionHumanArmTrajectory.STEP);
+    HUMAN_ARM_TRAJECTORY_STEP /
+    Math.max(span, HUMAN_ARM_TRAJECTORY_STEP);
   const posed: IPosed = { body, blend, floor };
   // Observe again at settlement so scheduling records reads on a cache hit.
   // A material binder can change the path between keys with equal targets.
@@ -116,13 +117,13 @@ export function prepareSupportInterval(
   // Prepare the pin, retained-limb frames and lift from one set of observations.
   function prepare(targets: Targets | undefined): IPrepared {
     if (pin === undefined) return {};
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const project: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
+    const project: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
     const aimed: Point = targets === undefined ? observePoint(pin) : targets[0];
-    const point: ReturnType<typeof supportContact.preparePoints> =
-      supportContact.preparePoints(body, [{ contact: pin, at: aimed }]);
+    const point: ReturnType<typeof prepareSupportContactPoints> =
+      prepareSupportContactPoints(body, [{ contact: pin, at: aimed }]);
     const sites: prepareSupportInterval.Site[] = [];
     const materials: Map<prepareSupportInterval.Site, IMaterial> | undefined =
       bind === undefined ? undefined : new Map();
@@ -254,13 +255,13 @@ export function prepareSupportInterval(
     prepared: IPrepared,
     w: number,
     seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
-    const project: ReturnType<typeof prepareHumanPostureProjection> =
-      projection ?? prepareHumanPostureProjection(body);
+    const project: IAutoMovieMotionHumanPosture.Projection =
+      projection ?? body.projection;
     if (prepared.pinned === undefined) {
       const shaped: IAutoMovieMotionHumanPosture = blend(w);
       return {
@@ -315,8 +316,8 @@ export function prepareSupportInterval(
     write: (
       w: number,
       seconds: number,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
       stationary ?? write(prepared, w, seconds, resolution, projection),
     prepare: (): void => {
@@ -352,39 +353,6 @@ export namespace prepareSupportInterval {
   export type Material = (
     contact: IAutoMovieMotionHumanSupport.IContact,
   ) => Site | undefined;
-
-  /*
-   * Carry two achieved endpoint points in their common material frame. Their
-   * residual at each solved key stays the same, while the material carries the
-   * interval point through its actual intermediate translations and turns.
-   * Parameter endpoints: The material's world frames at the two solved keys.
-   * Parameter points: The achieved world points at those same keys.
-   * Returns: The carried point at a full material frame and eased pose share.
-   */
-  export function materialPoint(
-    endpoints: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform],
-    points: readonly [IAutoMovieVector3, IAutoMovieVector3],
-  ): (frame: IAutoMovieRigidTransform, share: number) => IAutoMovieVector3 {
-    function local(
-      frame: IAutoMovieRigidTransform,
-      point: IAutoMovieVector3,
-    ): IAutoMovieVector3 {
-      return AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(frame.rotation),
-        AutoMovieEngineVector3.subtract(point, frame.position),
-      );
-    }
-    const start: IAutoMovieVector3 = local(endpoints[0], points[0]);
-    const end: IAutoMovieVector3 = local(endpoints[1], points[1]);
-    return (frame, share) =>
-      AutoMovieEngineVector3.add(
-        frame.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          frame.rotation,
-          AutoMovieEngineVector3.lerp(start, end, share),
-        ),
-      );
-  }
 }
 
 /*
@@ -405,8 +373,8 @@ function placed(
   pinned: IPinned,
   s: number,
   seconds: number,
-  read: ReturnType<typeof prepareHumanPoseResolution>,
-  project: ReturnType<typeof prepareHumanPostureProjection>,
+  read: IAutoMoviePoseResolution.Getter,
+  project: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieMotionHumanPosture {
   const blended: IAutoMovieMotionHumanPosture = posed.blend(s);
   const fused:
@@ -498,8 +466,8 @@ function retainedPoint(
 ): IPoint {
   if (material === undefined)
     return (share) => AutoMovieEngineVector3.lerp(...points, share);
-  const read: ReturnType<typeof prepareSupportInterval.materialPoint> =
-    prepareSupportInterval.materialPoint(material.endpoints, points);
+  const read: ReturnType<typeof prepareSupportIntervalMaterialPoint> =
+    prepareSupportIntervalMaterialPoint(material.endpoints, points);
   return (share, sites) => read(sites[material.index]!, share);
 }
 
@@ -629,8 +597,8 @@ interface IInterval {
   write(
     w: number,
     seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture;
 
   /*
@@ -671,7 +639,7 @@ interface IPosed {
   /*
    * The joint blend between the two keys.
    */
-  blend: ReturnType<typeof supportKey.prepareBlended>;
+  blend: ReturnType<typeof prepareSupportKeyBlended>;
 
   /*
    * The floor bound.
@@ -719,14 +687,11 @@ interface IPrepared {
   lifts?: prepareSupportLiftTrajectory.ITrajectory;
 }
 
-/*
- * The record of `IPrepareSupportIntervalFixed`'s site.
- */
-type IPrepareSupportIntervalFixed = {
+interface IPrepareSupportIntervalFixed {
   point: IPoint;
-  originalPoint: ReturnType<typeof supportContact.preparePoints>;
+  originalPoint: ReturnType<typeof prepareSupportContactPoints>;
   pinFloor: ReturnType<typeof prepareSupportPinFloor>;
-};
+}
 
 /*
  * The site slot and its world frames at the solved keys.
@@ -758,3 +723,36 @@ type IGoal = (
   share: number,
   sites: readonly IAutoMovieRigidTransform[],
 ) => IAutoMovieHumanLimbGoal;
+
+/*
+ * Carry two achieved endpoint points in their common material frame. Their
+ * residual at each solved key stays the same, while the material carries the
+ * interval point through its actual intermediate translations and turns.
+ * Parameter endpoints: The material's world frames at the two solved keys.
+ * Parameter points: The achieved world points at those same keys.
+ * Returns: The carried point at a full material frame and eased pose share.
+ */
+export function prepareSupportIntervalMaterialPoint(
+  endpoints: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform],
+  points: readonly [IAutoMovieVector3, IAutoMovieVector3],
+): (frame: IAutoMovieRigidTransform, share: number) => IAutoMovieVector3 {
+  function local(
+    frame: IAutoMovieRigidTransform,
+    point: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(frame.rotation),
+      AutoMovieEngineVector3.subtract(point, frame.position),
+    );
+  }
+  const start: IAutoMovieVector3 = local(endpoints[0], points[0]);
+  const end: IAutoMovieVector3 = local(endpoints[1], points[1]);
+  return (frame, share) =>
+    AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        AutoMovieEngineVector3.lerp(start, end, share),
+      ),
+    );
+}

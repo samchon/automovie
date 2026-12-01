@@ -10,6 +10,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanColliders } from "./HumanColliders";
@@ -33,15 +34,15 @@ export function HumanFloorReading(
   posture: IAutoMovieMotionHumanPosture,
   bearing: readonly RegExp[],
   targets: readonly IOfTargetsItem[],
-  source?: Parameters<typeof prepareHumanPoseResolution>[0],
+  source?: IAutoMoviePoseResolution.ISource,
 ): HumanFloorReading.IReading {
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> | undefined =
+  const resolution: IAutoMoviePoseResolution.Getter | undefined =
     source === undefined ? undefined : prepareHumanPoseResolution(source);
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     resolution === undefined
-      ? resolveHumanPosture(body, posture)
-      : resolveHumanPosture.seeded(
+      ? resolveHumanPosture(body, posture).pose
+      : resolveHumanPosture(
           body,
           posture,
           undefined,

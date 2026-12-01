@@ -210,7 +210,7 @@ function planHumanBikeTransfer(
     const achieved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       poseBones(
         body,
-        resolveHumanPosture(body, plan.posture(landing.from * plan.duration)),
+        resolveHumanPosture(body, plan.posture(landing.from * plan.duration)).pose,
       );
     if (qualifies(side, achieved.get(part)!)) plants.push(landing.from);
   }

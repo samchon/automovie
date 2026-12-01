@@ -10,13 +10,14 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Prepare the fixed mass-bone demand for launch readings of one unchanged
@@ -33,7 +34,7 @@ export function prepareGymnasticsLaunch(
 ): (plan: IAutoMovieMotionHumanActionPlan, seconds: number) => ILaunch {
   // The bones the centre of mass reads: the colliders' for the body's own
   // mass model, else every segment's.
-  const readBones: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const readBones: IHumanPoseBones = preparePoseBones(
     body,
     model === body.massModel
       ? HumanColliders.bones(body)
@@ -47,10 +48,10 @@ export function prepareGymnasticsLaunch(
   );
   return (plan: IAutoMovieMotionHumanActionPlan, seconds: number): ILaunch => {
     const delta: number = 1e-3;
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const projection: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
+    const projection: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
     function observe(at: number): IAutoMovieVector3 {
       const raw: IAutoMovieMotionHumanPosture = plan.posture(
         at,
@@ -58,15 +59,7 @@ export function prepareGymnasticsLaunch(
         resolution,
         projection,
       );
-      const pose: IAutoMoviePose = resolveHumanPosture.seeded(
-        body,
-        raw,
-        undefined,
-        undefined,
-        resolution,
-        undefined,
-        projection,
-      ).pose;
+      const pose: IAutoMoviePose = resolveHumanPosture(body, raw, undefined, undefined, resolution).pose;
       return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         model,
         readBones(pose, resolution()),

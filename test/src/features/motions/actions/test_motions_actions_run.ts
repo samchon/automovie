@@ -18,15 +18,15 @@ import {
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { run } from "../../../../../packages/motions/src/compose/locomotion/run";
-import { walkSteps } from "../../../../../packages/motions/src/compose/locomotion/walkSteps";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { vclose } from "../../internal/vclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { planWalkSteps } from "../../../../../packages/motions/src/compose/locomotion/walkSteps";
+import { runSpeed } from "../../../../../packages/motions/src/compose/locomotion/run";
 
 /**
  * Carry the outgoing run's unplanted feet and scheduled next strike across a
@@ -42,7 +42,7 @@ import { vclose } from "../../internal/vclose";
 async function flightCut(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const origin = { x: 0, y: 0, z: 0 };
-  const posture = stand.posture(body, origin, 0);
+  const posture = standPosture(body, origin, 0);
   function makeFoot(
     x: number,
     z: number,
@@ -91,7 +91,7 @@ async function flightCut(): Promise<void> {
   });
   const entry: IAutoMovieMotionHumanEntryState = {
     seconds: 0.6,
-    pose: resolveHumanPosture(body, posture),
+    pose: resolveHumanPosture(body, posture).pose,
     velocity: {
       linear: { x: 0, y: 0.3, z: 2 },
       angular: origin,
@@ -115,7 +115,7 @@ async function flightCut(): Promise<void> {
     },
   };
   for (const swing of [0.8, 1.2, 1.5]) {
-    const stepped: IAutoMovieMotionHumanWalkSteps.IPlan = walkSteps.plan({
+    const stepped: IAutoMovieMotionHumanWalkSteps.IPlan = planWalkSteps({
       body,
       entry,
       to: { x: 0, y: 0, z: 5 },
@@ -287,13 +287,13 @@ export async function test_motions_actions_run(): Promise<void> {
   const g: number = AutoMovieEngineGravity.STANDARD;
   TestValidator.predicate(
     "the run",
-    nclose(run.speed(body, "run"), Math.sqrt(1.3 * g * HIP), ROUNDING) &&
-      run.speed(body) === run.speed(body, "run"),
+    nclose(runSpeed(body, "run"), Math.sqrt(1.3 * g * HIP), ROUNDING) &&
+      runSpeed(body) === runSpeed(body, "run"),
   );
   TestValidator.predicate(
     "the jog and the sprint",
-    nclose(run.speed(body, "jog"), Math.sqrt(0.6 * g * HIP), ROUNDING) &&
-      nclose(run.speed(body, "sprint"), Math.sqrt(5 * g * HIP), ROUNDING),
+    nclose(runSpeed(body, "jog"), Math.sqrt(0.6 * g * HIP), ROUNDING) &&
+      nclose(runSpeed(body, "sprint"), Math.sqrt(5 * g * HIP), ROUNDING),
   );
   await flightCut();
   await flightCutPlayback();

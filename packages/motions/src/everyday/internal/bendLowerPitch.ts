@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRefusalRange,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -50,7 +51,7 @@ export function bendLowerPitch(
   // The lowest height the hand reaches above the target's floor point over
   // the inclinations tried: below a shoulder within reach across the floor,
   // the reach's depth under it.
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
+  const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const name: AutoMovieHumanoidBone = `${side}UpperArm`;
   const shoulderAt: ReturnType<typeof HumanTrunk.prepareResolve> =

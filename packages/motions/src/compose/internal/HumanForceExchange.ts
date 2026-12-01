@@ -26,6 +26,7 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -34,7 +35,6 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanTrunkPose } from "./HumanTrunkPose";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
@@ -70,425 +70,408 @@ import { readHumanFoot } from "../../posture/internal/readHumanFoot";
  * An answer is memoized per context and start, so the reader and the commands
  * that share it solve it once.
  */
-export namespace HumanForceExchange {
-  /*
-   * A base's extent along a horizontal direction: the distance the centre's
-   * floor point travels along it before it leaves the convex hull of the
-   * support points, heights ignored; zero outside the hull or for a hull of
-   * fewer than three corners.
-   */
-  export function edge(
-    centre: IAutoMovieVector3,
-    direction: IAutoMovieVector3,
-    support: readonly IAutoMovieVector3[],
-  ): number {
-    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(support);
-    if (hull.length < 3) return 0;
-    let nearest: number = Number.POSITIVE_INFINITY;
-    let inside: boolean = true;
-    for (let i: number = 0; i < hull.length; i++) {
-      const a: IAutoMovieVector3 = hull[i]!;
-      const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
-      const ex: number = b.x - a.x;
-      const ez: number = b.z - a.z;
 
-      // Counter-clockwise hull: the inside is on each edge's left.
-      const side: number = ex * (centre.z - a.z) - ez * (centre.x - a.x);
-      if (side < 0) inside = false;
-      const denominator: number = direction.x * ez - direction.z * ex;
-      if (Math.abs(denominator) <= Number.EPSILON) continue;
-      const t: number =
-        ((a.x - centre.x) * ez - (a.z - centre.z) * ex) / denominator;
-      const u: number =
-        ((a.x - centre.x) * direction.z - (a.z - centre.z) * direction.x) /
-        denominator;
-      if (t > 0 && u >= 0 && u <= 1) nearest = Math.min(nearest, t);
-    }
-    return inside && nearest < Infinity ? nearest : 0;
+/*
+ * A base's extent along a horizontal direction: the distance the centre's
+ * floor point travels along it before it leaves the convex hull of the
+ * support points, heights ignored; zero outside the hull or for a hull of
+ * fewer than three corners.
+ */
+export function humanForceExchangeEdge(
+  centre: IAutoMovieVector3,
+  direction: IAutoMovieVector3,
+  support: readonly IAutoMovieVector3[],
+): number {
+  const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(support);
+  if (hull.length < 3) return 0;
+  let nearest: number = Number.POSITIVE_INFINITY;
+  let inside: boolean = true;
+  for (let i: number = 0; i < hull.length; i++) {
+    const a: IAutoMovieVector3 = hull[i]!;
+    const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
+    const ex: number = b.x - a.x;
+    const ez: number = b.z - a.z;
+
+    // Counter-clockwise hull: the inside is on each edge's left.
+    const side: number = ex * (centre.z - a.z) - ez * (centre.x - a.x);
+    if (side < 0) inside = false;
+    const denominator: number = direction.x * ez - direction.z * ex;
+    if (Math.abs(denominator) <= Number.EPSILON) continue;
+    const t: number =
+      ((a.x - centre.x) * ez - (a.z - centre.z) * ex) / denominator;
+    const u: number =
+      ((a.x - centre.x) * direction.z - (a.z - centre.z) * direction.x) /
+      denominator;
+    if (t > 0 && u >= 0 && u <= 1) nearest = Math.min(nearest, t);
   }
+  return inside && nearest < Infinity ? nearest : 0;
+}
 
-  /*
-   * The centre's state along a constant pull from rest at `t` seconds: the
-   * offset `a (cosh ωt - 1)` with `a = F / M ω²`, the speed and the
-   * extrapolated offset; negative seconds read the rest state.
-   */
-  export function drawn(
-    props: IAutoMovieMotionHumanForce.IDrawnProps,
-  ): IAutoMovieMotionHumanForce.IDrawnResult {
-    const w: number = props.frequency;
-    const a: number = props.force / (props.mass * w * w);
-    const phase: number = w * Math.max(0, props.seconds);
-    const offset: number = a * (Math.cosh(phase) - 1);
-    const speed: number = a * w * Math.sinh(phase);
-    return { offset, speed, extrapolated: offset + speed / w };
-  }
+/*
+ * The centre's state along a constant pull from rest at `t` seconds: the
+ * offset `a (cosh ωt - 1)` with `a = F / M ω²`, the speed and the
+ * extrapolated offset; negative seconds read the rest state.
+ */
+export function humanForceExchangeDrawn(
+  props: IAutoMovieMotionHumanForce.IDrawnProps,
+): IAutoMovieMotionHumanForce.IDrawnResult {
+  const w: number = props.frequency;
+  const a: number = props.force / (props.mass * w * w);
+  const phase: number = w * Math.max(0, props.seconds);
+  const offset: number = a * (Math.cosh(phase) - 1);
+  const speed: number = a * w * Math.sinh(phase);
+  return { offset, speed, extrapolated: offset + speed / w };
+}
 
-  /*
-   * A throw's swing over the fulcrum, `I φ'' = M g r sin φ + τ` with `I = I_c
-   * + M r²`, integrated once by fourth-order Runge-Kutta at the engine's
-   * trajectory step in spans of the pendulum's time scale `sqrt(I / M g r)`,
-   * released at the first second `φ` reaches `π / 2`, bisected to the step's
-   * square; null when the rate falls to zero before the release after the
-   * pull's drive has ended.
-   */
-  export function swing(props: ISwingProps): ISwing | null {
-    const { mass, radius } = props;
-    const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
-    const moment: number = props.inertia + mass * radius * radius;
-    const k: number = (mass * gravity * radius) / moment;
-    const span: number = 1 / Math.sqrt(k);
-    const until: number = props.until ?? 0;
-    const drive: number = (props.torque ?? 0) / moment;
-    function rate(
-      t: number,
-      x: readonly number[],
-    ): IAutoMovieIntegrateMotionTrajectory.IRate {
-      return {
-        dx: [x[1]!, k * Math.sin(x[0]!) + (t < until ? drive : 0)],
-      };
-    }
-    const spans: IAutoMovieIntegrateMotionTrajectory.ITrajectory[] = [];
-    let start: readonly number[] = [props.angle, props.rate];
-    let t0: number = 0;
-    for (;;) {
-      const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-        AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-          f: rate,
-          x0: start,
-          t0,
-          t1: t0 + span,
-          h: AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
-        });
-      spans.push(trajectory);
-      const end: readonly number[] = trajectory.at(t0 + span).x;
-      if (end[0]! >= Math.PI / 2) break;
-      // While the pull still drives it, a body carried the other way by the
-      // momentum it broke with is turned back; with the pull gone, a rate
-      // fallen to none is a swing that has stopped.
-      if (end[1]! <= 0 && t0 + span >= until) return null;
-      start = end;
-      t0 += span;
-    }
-    function at(seconds: number): readonly number[] {
-      const index: number = Math.min(
-        spans.length - 1,
-        Math.max(0, Math.floor(seconds / span)),
-      );
-      return spans[index]!.at(seconds).x;
-    }
-    const last: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      spans[spans.length - 1]!;
-    const release: number = AutoMovieEngineMath.bracketedBisection(
-      (seconds: number): boolean => at(seconds)[0]! < Math.PI / 2,
-      last.t0,
-      last.t1,
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep() ** 2,
-    );
+/*
+ * A throw's swing over the fulcrum, `I φ'' = M g r sin φ + τ` with `I = I_c
+ * + M r²`, integrated once by fourth-order Runge-Kutta at the engine's
+ * trajectory step in spans of the pendulum's time scale `sqrt(I / M g r)`,
+ * released at the first second `φ` reaches `π / 2`, bisected to the step's
+ * square; null when the rate falls to zero before the release after the
+ * pull's drive has ended.
+ */
+export function humanForceExchangeSwing(props: IHumanForceExchangeSwingProps): IHumanForceExchangeSwing | null {
+  const { mass, radius } = props;
+  const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
+  const moment: number = props.inertia + mass * radius * radius;
+  const k: number = (mass * gravity * radius) / moment;
+  const span: number = 1 / Math.sqrt(k);
+  const until: number = props.until ?? 0;
+  const drive: number = (props.torque ?? 0) / moment;
+  function rate(
+    t: number,
+    x: readonly number[],
+  ): IAutoMovieIntegrateMotionTrajectory.IRate {
     return {
-      release,
-      sample: (seconds: number): ISwingState => {
-        const read: readonly number[] = at(Math.min(release, seconds));
-        return { angle: read[0]!, rate: read[1]! };
-      },
+      dx: [x[1]!, k * Math.sin(x[0]!) + (t < until ? drive : 0)],
     };
   }
-
-  /*
-   * A pull as the force input's sustained records, one per grip site, spread
-   * equally over them and constant over the window; none for no site.
-   */
-  export function sustained(props: {
-    subject: string;
-    sites: readonly IAutoMovieHumanForceSite.Input[];
-    direction: IAutoMovieVector3;
-    force: number;
-    from: number;
-    to: number;
-  }): IAutoMovieMotionHumanForceSustainedInput[] {
-    const each: number =
-      props.sites.length === 0 ? 0 : props.force / props.sites.length;
-    return props.sites.map(
-      (
-        site: IAutoMovieHumanForceSite.Input,
-      ): IAutoMovieMotionHumanForceSustainedInput => ({
-        kind: "sustained",
-        subject: props.subject,
-        at: site,
-        from: props.from,
-        to: props.to,
-        force: {
-          type: "constant",
-          value: AutoMovieEngineVector3.scale(props.direction, each),
-        },
-      }),
+  const spans: IAutoMovieIntegrateMotionTrajectory.ITrajectory[] = [];
+  let start: readonly number[] = [props.angle, props.rate];
+  let t0: number = 0;
+  for (;;) {
+    const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
+      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+        f: rate,
+        x0: start,
+        t0,
+        t1: t0 + span,
+        h: AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
+      });
+    spans.push(trajectory);
+    const end: readonly number[] = trajectory.at(t0 + span).x;
+    if (end[0]! >= Math.PI / 2) break;
+    // While the pull still drives it, a body carried the other way by the
+    // momentum it broke with is turned back; with the pull gone, a rate
+    // fallen to none is a swing that has stopped.
+    if (end[1]! <= 0 && t0 + span >= until) return null;
+    start = end;
+    t0 += span;
+  }
+  function at(seconds: number): readonly number[] {
+    const index: number = Math.min(
+      spans.length - 1,
+      Math.max(0, Math.floor(seconds / span)),
     );
+    return spans[index]!.at(seconds).x;
   }
-
-  /*
-   * A force site's world point on resolved bones.
-   */
-  export function site(
-    body: Pick<IAutoMovieMotionHumanBody, "surfaces">,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    at: IAutoMovieHumanForceSite,
-  ): IAutoMovieVector3 {
-    if (at.type === "bone") {
-      const bone: IAutoMovieResolvedBone = bones.get(at.bone)!;
-      return AutoMovieEngineVector3.add(
-        bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, at.point),
-      );
-    }
-    const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][typeof at.region] =
-      body.surfaces.regions[at.region];
-    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-      frame,
-      bones.get(frame.bone)!,
-    );
-  }
-
-  /*
-   * A standing body as the pendulum the pull draws: its mass, eigenfrequency,
-   * centre, base and the midpoint of its ankles, read on resolved bones.
-   */
-  export function stance(
-    body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ): IStance {
-    const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
-    const frequency: number =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
-          body.measure.hipHeight,
-        ),
-      );
-    const centre: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-        model,
-        bones as Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-      );
-    const base: IAutoMovieVector3[] = readHumanFoot(body, bones as Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>).base();
-    const left: IAutoMovieResolvedBone | undefined = bones.get("leftFoot");
-    const right: IAutoMovieResolvedBone | undefined = bones.get("rightFoot");
-    const pivot: IAutoMovieVector3 =
-      left === undefined || right === undefined
-        ? { x: centre.x, y: 0, z: centre.z }
-        : AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(left.worldPosition, right.worldPosition),
-            0.5,
-          );
-    return { model, frequency, centre, base, pivot };
-  }
-
-  /*
-   * A partner's stance where the performance places it at a film second.
-   */
-  export function partner(
-    reader: IAutoMovieMotionHumanPerformerReader,
-    seconds: number,
-  ): IStance {
-    return stance(reader.body, reader.bones(seconds));
-  }
-
-  /*
-   * The pulled body's answer from `from` seconds since the action's start,
-   * memoized per context, start and stated outcome.
-   *
-   * Refuses with `parameter` on `outcome` when no sustained pull acts on the
-   * body from `from` on, when a stated resist passes the base behind (with
-   * the force range that can be resisted), or when a stated drawn pull ends
-   * before the base breaks (with the force that breaks it in time).
-   */
-  export function answer(
-    context: IAutoMovieMotionHumanActionContext,
-    from: number,
-    stated?: IAutoMovieMotionHumanForce.Outcome,
-  ): IAnswer {
-    let byContext: Map<string, IAnswer> | undefined = ANSWERS.get(context);
-    if (byContext === undefined) {
-      byContext = new Map();
-      ANSWERS.set(context, byContext);
-    }
-    const key: string = `${from}/${stated ?? ""}`;
-    const kept: IAnswer | undefined = byContext.get(key);
-    if (kept !== undefined) return kept;
-    const made: IAnswer = solve(context, from, stated);
-    byContext.set(key, made);
-    return made;
-  }
-
-  /*
-   * A drawn body's throw over a thrower's fulcrum from its break, memoized on
-   * the answer.
-   *
-   * Refuses with `participant` on `fulcrum` when the thrower is not placed at
-   * the break, and with `parameter` on `outcome` when the swing stops before
-   * the vertical.
-   */
-  export function thrown(
-    context: IAutoMovieMotionHumanActionContext,
-    answered: IAnswer,
-    fulcrum: IAutoMovieMotionHumanForce.IFulcrum,
-  ): IThrow {
-    const key: string = `${fulcrum.by}/${fulcrum.fulcrum}`;
-    const kept: IThrow | undefined = answered.throws.get(key);
-    if (kept !== undefined) return kept;
-    const made: IThrow = throwOver(context, answered, fulcrum);
-    answered.throws.set(key, made);
-    return made;
-  }
-
-  /*
-   * A throw's entry (tsukuri): how far the thrower's root moves so its
-   * fulcrum region stands across the floor at the partner's region and down
-   * at the partner's centre of mass, as the thrower's hips go below the
-   * thrown body's in a hip or shoulder throw (Kano, Kodokan Judo, 1986). The
-   * partner is read where the performance places it at the film second, the
-   * fulcrum on the thrower's posture. The root only goes down: a fulcrum
-   * already below the partner's centre is not raised.
-   */
-  export function entry(
-    context: IAutoMovieMotionHumanActionContext,
-    props: {
-      posture: IAutoMovieMotionHumanPosture;
-      seconds: number;
-      partner: string;
-      fulcrum: AutoMovieHumanoidRegion;
-      on: AutoMovieHumanoidRegion;
+  const last: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
+    spans[spans.length - 1]!;
+  const release: number = AutoMovieEngineMath.bracketedBisection(
+    (seconds: number): boolean => at(seconds)[0]! < Math.PI / 2,
+    last.t0,
+    last.t1,
+    AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep() ** 2,
+  );
+  return {
+    release,
+    sample: (seconds: number): IHumanForceExchangeSwingState => {
+      const read: readonly number[] = at(Math.min(release, seconds));
+      return { angle: read[0]!, rate: read[1]! };
     },
-  ): IAutoMovieVector3 {
-    const reader: IAutoMovieMotionHumanPerformerReader = context.performer(
-      props.partner,
+  };
+}
+
+/*
+ * A pull as the force input's sustained records, one per grip site, spread
+ * equally over them and constant over the window; none for no site.
+ */
+export function humanForceExchangeSustained(props: {
+  subject: string;
+  sites: readonly IAutoMovieHumanForceSite.Input[];
+  direction: IAutoMovieVector3;
+  force: number;
+  from: number;
+  to: number;
+}): IAutoMovieMotionHumanForceSustainedInput[] {
+  const each: number =
+    props.sites.length === 0 ? 0 : props.force / props.sites.length;
+  return props.sites.map(
+    (
+      site: IAutoMovieHumanForceSite.Input,
+    ): IAutoMovieMotionHumanForceSustainedInput => ({
+      kind: "sustained",
+      subject: props.subject,
+      at: site,
+      from: props.from,
+      to: props.to,
+      force: {
+        type: "constant",
+        value: AutoMovieEngineVector3.scale(props.direction, each),
+      },
+    }),
+  );
+}
+
+/*
+ * A force site's world point on resolved bones.
+ */
+export function humanForceExchangeSite(
+  body: Pick<IAutoMovieMotionHumanBody, "surfaces">,
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  at: IAutoMovieHumanForceSite,
+): IAutoMovieVector3 {
+  if (at.type === "bone") {
+    const bone: IAutoMovieResolvedBone = bones.get(at.bone)!;
+    return AutoMovieEngineVector3.add(
+      bone.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, at.point),
     );
-    const theirs: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      reader.bones(props.seconds);
-    const region: IAutoMovieVector3 = site(reader.body, theirs, {
-      type: "region",
-      region: props.on,
-    });
-    const centre: IAutoMovieVector3 = stance(reader.body, theirs).centre;
-    const fulcrum: IAutoMovieVector3 = site(
-      context.body,
-      poseBones(
-        context.body,
-        resolveHumanPosture.seeded(
-          context.body,
-          props.posture,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-        ).pose,
-      ),
-      { type: "region", region: props.fulcrum },
-    );
-    return {
-      x: region.x - fulcrum.x,
-      y: Math.min(0, centre.y - fulcrum.y),
-      z: region.z - fulcrum.z,
-    };
   }
+  const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][typeof at.region] =
+    body.surfaces.regions[at.region];
+  return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+    frame,
+    bones.get(frame.bone)!,
+  );
+}
+
+/*
+ * A standing body as the pendulum the pull draws: its mass, eigenfrequency,
+ * centre, base and the midpoint of its ankles, read on resolved bones.
+ */
+export function humanForceExchangeStance(
+  body: IAutoMovieMotionHumanBody,
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+): IHumanForceExchangeStance {
+  const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
+  const frequency: number =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+        body.measure.hipHeight,
+      ),
+    );
+  const centre: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      model,
+      bones as Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    );
+  const base: IAutoMovieVector3[] = readHumanFoot(body, bones as Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>).base();
+  const left: IAutoMovieResolvedBone | undefined = bones.get("leftFoot");
+  const right: IAutoMovieResolvedBone | undefined = bones.get("rightFoot");
+  const pivot: IAutoMovieVector3 =
+    left === undefined || right === undefined
+      ? { x: centre.x, y: 0, z: centre.z }
+      : AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.add(left.worldPosition, right.worldPosition),
+          0.5,
+        );
+  return { model, frequency, centre, base, pivot };
+}
+
+/*
+ * A partner's stance where the performance places it at a film second.
+ */
+export function humanForceExchangePartner(
+  reader: IAutoMovieMotionHumanPerformerReader,
+  seconds: number,
+): IHumanForceExchangeStance {
+  return humanForceExchangeStance(reader.body, reader.bones(seconds));
+}
+
+/*
+ * The pulled body's answer from `from` seconds since the action's start,
+ * memoized per context, start and stated outcome.
+ *
+ * Refuses with `parameter` on `outcome` when no sustained pull acts on the
+ * body from `from` on, when a stated resist passes the base behind (with
+ * the force range that can be resisted), or when a stated drawn pull ends
+ * before the base breaks (with the force that breaks it in time).
+ */
+export function humanForceExchangeAnswer(
+  context: IAutoMovieMotionHumanActionContext,
+  from: number,
+  stated?: IAutoMovieMotionHumanForce.Outcome,
+): IHumanForceExchangeAnswer {
+  let byContext: Map<string, IHumanForceExchangeAnswer> | undefined = ANSWERS.get(context);
+  if (byContext === undefined) {
+    byContext = new Map();
+    ANSWERS.set(context, byContext);
+  }
+  const key: string = `${from}/${stated ?? ""}`;
+  const kept: IHumanForceExchangeAnswer | undefined = byContext.get(key);
+  if (kept !== undefined) return kept;
+  const made: IHumanForceExchangeAnswer = solve(context, from, stated);
+  byContext.set(key, made);
+  return made;
+}
+
+/*
+ * A drawn body's throw over a thrower's fulcrum from its break, memoized on
+ * the answer.
+ *
+ * Refuses with `participant` on `fulcrum` when the thrower is not placed at
+ * the break, and with `parameter` on `outcome` when the swing stops before
+ * the vertical.
+ */
+export function humanForceExchangeThrown(
+  context: IAutoMovieMotionHumanActionContext,
+  answered: IHumanForceExchangeAnswer,
+  fulcrum: IAutoMovieMotionHumanForce.IFulcrum,
+): IHumanForceExchangeThrow {
+  const key: string = `${fulcrum.by}/${fulcrum.fulcrum}`;
+  const kept: IHumanForceExchangeThrow | undefined = answered.throws.get(key);
+  if (kept !== undefined) return kept;
+  const made: IHumanForceExchangeThrow = throwOver(context, answered, fulcrum);
+  answered.throws.set(key, made);
+  return made;
+}
+
+/*
+ * A throw's entry (tsukuri): how far the thrower's root moves so its
+ * fulcrum region stands across the floor at the partner's region and down
+ * at the partner's centre of mass, as the thrower's hips go below the
+ * thrown body's in a hip or shoulder throw (Kano, Kodokan Judo, 1986). The
+ * partner is read where the performance places it at the film second, the
+ * fulcrum on the thrower's posture. The root only goes down: a fulcrum
+ * already below the partner's centre is not raised.
+ */
+export function humanForceExchangeEntry(
+  context: IAutoMovieMotionHumanActionContext,
+  props: {
+    posture: IAutoMovieMotionHumanPosture;
+    seconds: number;
+    partner: string;
+    fulcrum: AutoMovieHumanoidRegion;
+    on: AutoMovieHumanoidRegion;
+  },
+): IAutoMovieVector3 {
+  const reader: IAutoMovieMotionHumanPerformerReader = context.performer(
+    props.partner,
+  );
+  const theirs: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    reader.bones(props.seconds);
+  const region: IAutoMovieVector3 = humanForceExchangeSite(reader.body, theirs, {
+    type: "region",
+    region: props.on,
+  });
+  const centre: IAutoMovieVector3 = humanForceExchangeStance(reader.body, theirs).centre;
+  const fulcrum: IAutoMovieVector3 = humanForceExchangeSite(
+    context.body,
+    poseBones(
+      context.body,
+      resolveHumanPosture(context.body, props.posture).pose,
+    ),
+    { type: "region", region: props.fulcrum },
+  );
+  return {
+    x: region.x - fulcrum.x,
+    y: Math.min(0, centre.y - fulcrum.y),
+    z: region.z - fulcrum.z,
+  };
+}
+
+/*
+ * A posture written by its achieved clinical angles with its limb goals
+ * cleared, so it turns as a rigid body.
+ */
+export function humanForceExchangeFrozen(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieMotionHumanPosture {
+  const pose = resolveHumanPosture(body, posture).pose;
+  const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+  for (const joint of pose.joints as readonly IAutoMovieJointPose[])
+    // A joint the pose leaves unset stands at clinical zero, as the
+    // resolver itself reads it.
+    joints[joint.bone] = [
+      joint.flexion ?? 0,
+      joint.abduction ?? 0,
+      joint.twist ?? 0,
+    ];
+  return { ...posture, joints, limbs: {} };
+}
+
+/** A swing's angle and rate. */
+export interface IHumanForceExchangeSwingState {
+  /** Radians from the vertical through the fulcrum. */
+  angle: number;
+
+  /** Radians per second. */
+  rate: number;
+}
+
+/** A swing over a fulcrum, read by seconds since the break. */
+export interface IHumanForceExchangeSwing {
+  /** Seconds from the break to the release. */
+  release: number;
+
+  /** The state at a second, held at the release after it. */
+  sample(seconds: number): IHumanForceExchangeSwingState;
+}
+
+/** The swing's inputs. */
+export interface IHumanForceExchangeSwingProps {
+  mass: number;
+  inertia: number;
+  radius: number;
+  angle: number;
+  rate: number;
+  torque?: number;
+  until?: number;
+  gravity?: number;
+}
+
+/** A standing body as a pendulum. */
+export interface IHumanForceExchangeStance {
+  model: IAutoMovieResolveCenterOfMass.IModel;
+  frequency: number;
+  centre: IAutoMovieVector3;
+  base: IAutoMovieVector3[];
+  pivot: IAutoMovieVector3;
+}
+
+/** A pulled body's answer, seconds since the answer's start. */
+export interface IHumanForceExchangeAnswer {
+  outcome: IAutoMovieMotionHumanForce.Outcome;
+  onset: number;
+  braced: number;
+  broken: number;
+  force: number;
+  direction: IAutoMovieVector3;
+  grip: number;
+  span: number;
+  stance: IHumanForceExchangeStance;
 
   /*
-   * A posture written by its achieved clinical angles with its limb goals
-   * cleared, so it turns as a rigid body.
+   * The body moved by the answer at a second since the answer's start: the
+   * counter-lean or the draw, held at the break.
    */
-  export function frozen(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture {
-    const pose = resolveHumanPosture.seeded(
-      body,
-      posture,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-    ).pose;
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const joint of pose.joints as readonly IAutoMovieJointPose[])
-      // A joint the pose leaves unset stands at clinical zero, as the
-      // resolver itself reads it.
-      joints[joint.bone] = [
-        joint.flexion ?? 0,
-        joint.abduction ?? 0,
-        joint.twist ?? 0,
-      ];
-    return { ...posture, joints, limbs: {} };
-  }
+  move(posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieMotionHumanPosture;
 
-  /** A swing's angle and rate. */
-  export interface ISwingState {
-    /** Radians from the vertical through the fulcrum. */
-    angle: number;
+  /* The centre's speed along the pull at the break. */
+  speed: number;
 
-    /** Radians per second. */
-    rate: number;
-  }
+  /* The throws read on this answer. */
+  throws: Map<string, IHumanForceExchangeThrow>;
+}
 
-  /** A swing over a fulcrum, read by seconds since the break. */
-  export interface ISwing {
-    /** Seconds from the break to the release. */
-    release: number;
-
-    /** The state at a second, held at the release after it. */
-    sample(seconds: number): ISwingState;
-  }
-
-  /** The swing's inputs. */
-  export interface ISwingProps {
-    mass: number;
-    inertia: number;
-    radius: number;
-    angle: number;
-    rate: number;
-    torque?: number;
-    until?: number;
-    gravity?: number;
-  }
-
-  /** A standing body as a pendulum. */
-  export interface IStance {
-    model: IAutoMovieResolveCenterOfMass.IModel;
-    frequency: number;
-    centre: IAutoMovieVector3;
-    base: IAutoMovieVector3[];
-    pivot: IAutoMovieVector3;
-  }
-
-  /** A pulled body's answer, seconds since the answer's start. */
-  export interface IAnswer {
-    outcome: IAutoMovieMotionHumanForce.Outcome;
-    onset: number;
-    braced: number;
-    broken: number;
-    force: number;
-    direction: IAutoMovieVector3;
-    grip: number;
-    span: number;
-    stance: IStance;
-
-    /*
-     * The body moved by the answer at a second since the answer's start: the
-     * counter-lean or the draw, held at the break.
-     */
-    move(posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieMotionHumanPosture;
-
-    /* The centre's speed along the pull at the break. */
-    speed: number;
-
-    /* The throws read on this answer. */
-    throws: Map<string, IThrow>;
-  }
-
-  /** A throw read by seconds since the break. */
-  export interface IThrow {
-    release: number;
-    land: number;
-    posture(seconds: number): IAutoMovieMotionHumanPosture;
-  }
+/** A throw read by seconds since the break. */
+export interface IHumanForceExchangeThrow {
+  release: number;
+  land: number;
+  posture(seconds: number): IAutoMovieMotionHumanPosture;
 }
 
 /*
@@ -496,17 +479,17 @@ export namespace HumanForceExchange {
  */
 const ANSWERS: WeakMap<
   IAutoMovieMotionHumanActionContext,
-  Map<string, HumanForceExchange.IAnswer>
+  Map<string, IHumanForceExchangeAnswer>
 > = new WeakMap();
 
 /*
- * Solve a pulled body's answer (`HumanForceExchange.answer`).
+ * Solve a pulled body's answer (`humanForceExchangeAnswer`).
  */
 function solve(
   context: IAutoMovieMotionHumanActionContext,
   from: number,
   stated?: IAutoMovieMotionHumanForce.Outcome,
-): HumanForceExchange.IAnswer {
+): IHumanForceExchangeAnswer {
   const body: IAutoMovieMotionHumanBody = context.body;
 
   // The pull: the sustained forces open at the start, or the first to open
@@ -566,7 +549,7 @@ function solve(
     body,
     context.entry.pose,
   );
-  const stance: HumanForceExchange.IStance = HumanForceExchange.stance(
+  const stance: IHumanForceExchangeStance = humanForceExchangeStance(
     body,
     bones,
   );
@@ -591,7 +574,7 @@ function solve(
     open
       .map(
         (f: IAutoMovieMotionHumanSustainedForce): number =>
-          HumanForceExchange.site(body, bones, f.at).y,
+          humanForceExchangeSite(body, bones, f.at).y,
       )
       .reduce((s: number, y: number): number => s + y, 0) / open.length;
 
@@ -604,24 +587,16 @@ function solve(
   let across: number | undefined;
   function acrossShare(): number {
     if (across !== undefined) return across;
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const projection: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
+    const projection: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
     function shown(root: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         stance.model,
         poseBones(
           body,
-          resolveHumanPosture.seeded(
-            body,
-            { ...entry, root },
-            undefined,
-            {},
-            resolution,
-            undefined,
-            projection,
-          ).pose,
+          resolveHumanPosture(body, { ...entry, root }, undefined, {}, resolution).pose,
           resolution(),
         ),
       );
@@ -686,7 +661,7 @@ function solve(
 
   // Resisted while the counter-lean's shift stays inside the base behind.
   const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(direction, -1);
-  const behind: number = HumanForceExchange.edge(
+  const behind: number = humanForceExchangeEdge(
     stance.centre,
     back,
     stance.base,
@@ -696,7 +671,7 @@ function solve(
   const resists: boolean = shift <= behind;
   const outcome: IAutoMovieMotionHumanForce.Outcome =
     stated ?? (resists ? "resist" : "drawn");
-  const throws: Map<string, HumanForceExchange.IThrow> = new Map();
+  const throws: Map<string, IHumanForceExchangeThrow> = new Map();
   if (outcome === "resist") {
     if (!resists)
       throw new AutoMovieMotionHumanRefusal({
@@ -737,7 +712,7 @@ function solve(
   }
 
   // Drawn: the base breaks where the extrapolated centre leaves it.
-  const ahead: number = HumanForceExchange.edge(
+  const ahead: number = humanForceExchangeEdge(
     stance.centre,
     direction,
     stance.base,
@@ -763,7 +738,7 @@ function solve(
     });
   const draw: ReturnType<typeof shifted> = shifted(direction);
   const offset = (seconds: number): number =>
-    HumanForceExchange.drawn({
+    humanForceExchangeDrawn({
       mass,
       frequency: w,
       force,
@@ -779,7 +754,7 @@ function solve(
     grip,
     span,
     stance,
-    speed: HumanForceExchange.drawn({
+    speed: humanForceExchangeDrawn({
       mass,
       frequency: w,
       force,
@@ -791,15 +766,15 @@ function solve(
 }
 
 /*
- * Throw a drawn body over a thrower's fulcrum (`HumanForceExchange.thrown`).
+ * Throw a drawn body over a thrower's fulcrum (`humanForceExchangeThrown`).
  * The body is rigid in the pose it had at the break (the entry drawn to the
  * break), and the fulcrum is the thrower's region placed at the break.
  */
 function throwOver(
   context: IAutoMovieMotionHumanActionContext,
-  answered: HumanForceExchange.IAnswer,
+  answered: IHumanForceExchangeAnswer,
   props: IAutoMovieMotionHumanForce.IFulcrum,
-): HumanForceExchange.IThrow {
+): IHumanForceExchangeThrow {
   const body: IAutoMovieMotionHumanBody = context.body;
   const model: IAutoMovieResolveCenterOfMass.IModel = answered.stance.model;
   const direction: IAutoMovieVector3 = answered.direction;
@@ -807,11 +782,11 @@ function throwOver(
   const thrower: IAutoMovieMotionHumanPerformerReader = context.performer(
     props.by,
   );
-  const frozen: IAutoMovieMotionHumanPosture = HumanForceExchange.frozen(
+  const frozen: IAutoMovieMotionHumanPosture = humanForceExchangeFrozen(
     body,
     answered.move(context.entry.posture, broken),
   );
-  const point: IAutoMovieVector3 = HumanForceExchange.site(
+  const point: IAutoMovieVector3 = humanForceExchangeSite(
     thrower.body,
     thrower.bones(context.start + broken),
     { type: "region", region: props.fulcrum },
@@ -823,15 +798,7 @@ function throwOver(
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, direction);
   const shape: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture.seeded(
-      body,
-      frozen,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-    ).pose,
+    resolveHumanPosture(body, frozen).pose,
   );
   const centre: IAutoMovieVector3 =
     AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, shape);
@@ -862,7 +829,7 @@ function throwOver(
   );
   const rate0: number =
     (answered.speed * AutoMovieEngineVector3.dot(direction, tangent)) / radius;
-  const swing: HumanForceExchange.ISwing | null = HumanForceExchange.swing({
+  const swing: IHumanForceExchangeSwing | null = humanForceExchangeSwing({
     mass: model.mass,
     inertia: about,
     radius,
@@ -888,7 +855,7 @@ function throwOver(
       ((angle - start) * 180) / Math.PI,
     );
   }
-  const state: HumanForceExchange.ISwingState = swing.sample(swing.release);
+  const state: IHumanForceExchangeSwingState = swing.sample(swing.release);
   const turned: IAutoMovieQuaternion = turnAt(state.angle);
   const from: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     point,
@@ -918,15 +885,7 @@ function throwOver(
     AutoMovieEngineQuaternion.inverse(heading);
   const local: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture.seeded(
-      body,
-      { ...frozen, root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0 },
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-    ).pose,
+    resolveHumanPosture(body, { ...frozen, root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0 }).pose,
   );
   const momentum: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineQuaternion.rotateVector(turned, apply(tensor, axis)),

@@ -8,10 +8,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../../../packages/motions/src/compose/locomotion/stand";
 import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { standPosture } from "../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * A typed synthetic audit motion for a unit test of one audit check: one person
@@ -30,7 +29,7 @@ export function auditStanceMotion(
 ): IAutoMovieMotionHumanAuditMotion {
   const still: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, stand.posture(body, { x: 0, y: 0, z: 0 }, 0)),
+    resolveHumanPosture(body, standPosture(body, { x: 0, y: 0, z: 0 }, 0)).pose,
   );
   const duration: number = options.duration ?? 1;
   const shift: (seconds: number) => IAutoMovieVector3 =

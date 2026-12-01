@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMoviePose,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
@@ -19,8 +20,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import type { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { seatedHands } from "./seatedHands";
 import { seatedHandsThighs } from "./seatedHandsThighs";
@@ -318,8 +317,8 @@ export namespace seated {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     side?: AutoMovieHumanSide,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
     palms?: ReturnType<typeof prepareSeatedPalms>,
     kept?: seatedHandsThighs.Slides,
   ): IAutoMovieMotionHumanPosture["limbs"] {
@@ -358,8 +357,8 @@ export namespace seated {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     share: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
     palms?: ReturnType<typeof prepareSeatedPalms>,
   ): IAutoMovieMotionHumanPosture {
     return seatedHands.arms(
@@ -401,8 +400,8 @@ export namespace seated {
     rests: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> | undefined,
     yaw: number,
     share: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
     kept?: seatedHandsThighs.Slides,
     palms?: ReturnType<typeof prepareSeatedPalms>,
   ): IAutoMovieMotionHumanPosture {

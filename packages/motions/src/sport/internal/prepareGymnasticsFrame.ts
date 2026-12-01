@@ -1,12 +1,23 @@
 
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanDigitGoal, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanDigitGoal,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+} from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Bind one unchanged body's mass/collider demand for changing joint-only flight
@@ -71,15 +82,15 @@ function preparePlacement(
     ? new Set(HumanColliders.bones(body))
     : new Set();
   for (const segment of model.segments) requested.add(segment.bone);
-  const readBones: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const readBones: IHumanPoseBones = preparePoseBones(
     body,
     requested,
   );
   return (
     raw: IAutoMovieMotionHumanPosture,
     centre: IAutoMovieVector3,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IPlacement => {
     if (
       Object.values(raw.limbs).some(
@@ -100,18 +111,10 @@ function preparePlacement(
       ...raw,
       root: { ...raw.root, y: 0 },
     };
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readBones(
-      resolveHumanPosture.seeded(
-        body,
-        source,
-        undefined,
-        undefined,
-        read,
-        undefined,
-        projection,
-      ).pose,
+      resolveHumanPosture(body, source, undefined, undefined, read).pose,
       read(),
     );
     const com: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
@@ -138,8 +141,8 @@ function preparePlacement(
 type Query = [
   raw: IAutoMovieMotionHumanPosture,
   centre: IAutoMovieVector3,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
 ];
 
 /*

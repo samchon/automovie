@@ -6,11 +6,13 @@ import type {
   IAutoMovieMotionHumanGrasp,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanClaspClearance } from "./HumanClaspClearance";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * The clasp candidates an arm may take, and the displayed frames their
@@ -39,11 +41,11 @@ export function HumanClaspCandidateFrames(
   const within: number[] = all.filter(
     (index: number): boolean => reaches[index]!.miss <= reached,
   );
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   let indices: number[] = all;
   if (within.length !== 0) {
-    const readBand: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const readBand: IHumanPoseBones = preparePoseBones(
       body,
       new Set<AutoMovieHumanoidBone>([`${side}UpperArm`, `${side}LowerArm`]),
     );
@@ -70,7 +72,7 @@ export function HumanClaspCandidateFrames(
       (_index: number, position: number): boolean => band[position] === lowest,
     );
   }
-  const readContact: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const readContact: IHumanPoseBones = preparePoseBones(
     body,
     HumanClaspClearance.bones(side),
   );

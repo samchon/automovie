@@ -53,7 +53,7 @@ export namespace lieTogetherReach {
     const mine: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliders.placed(
         body,
-        poseBones(body, resolveHumanPosture(body, posture)),
+        poseBones(body, resolveHumanPosture(body, posture).pose),
       ).filter(
         (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
           !REACHING.has(segment.bone),

@@ -8,12 +8,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { AutoMovieMotionHumanBendSearch } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBendSearch";
+import { humanBendSearchStrained, searchHumanBendSearch } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBendSearch";
+import type { IHumanBendSearchCandidate } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBendSearch";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * The elbow search reads the forearm the fit places
@@ -35,14 +35,14 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  */
 export async function test_motions_compose_bend_fitted_forearm(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanPosture = stand.posture(
+  const standing: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
   );
   const shoulder: IAutoMovieVector3 = poseBones(
     body,
-    resolveHumanPosture(body, standing),
+    resolveHumanPosture(body, standing).pose,
   ).get("rightUpperArm")!.worldPosition;
   let compared: number = 0;
   let worst: number = 0;
@@ -53,10 +53,10 @@ export async function test_motions_compose_bend_fitted_forearm(): Promise<void> 
         y: shoulder.y + offset[1],
         z: shoulder.z + offset[2],
       };
-      const found: AutoMovieMotionHumanBendSearch.ICandidate | string =
-        AutoMovieMotionHumanBendSearch.search(
+      const found: IHumanBendSearchCandidate | string =
+        searchHumanBendSearch(
           { body, posture: standing, side: "right", point, rotation },
-          () => AutoMovieMotionHumanBendSearch.strained,
+          () => humanBendSearchStrained,
         );
       if (typeof found === "string" || found.overshoot !== 0) continue;
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
@@ -68,7 +68,7 @@ export async function test_motions_compose_bend_fitted_forearm(): Promise<void> 
               ...standing.limbs,
               rightArm: { point, rotation, bend: found.elbow, elbow: "placed" },
             },
-          }),
+          }).pose,
         );
       const elbow: IAutoMovieVector3 =
         bones.get("rightLowerArm")!.worldPosition;

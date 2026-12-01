@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSequentialConvex,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanBodyFitRows } from "./HumanBodyFitRows";
@@ -42,7 +43,7 @@ export function HumanBodyFitMerit(
   const n: number = variables.length;
   const BAND: number = HumanBodyFitRows.BAND;
   const MM: number = HumanBodyFitRows.MM;
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
 
   // The points the named bearing parts bear on at a reading: each of their

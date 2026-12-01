@@ -171,7 +171,7 @@ export namespace HumanSwordThrust {
         ): IAutoMovieVector3 {
           return poseBones(
             context.body,
-            resolveHumanPosture(context.body, posture),
+            resolveHumanPosture(context.body, posture).pose,
             undefined,
             new Set<AutoMovieHumanoidBone>([`${s.tool.side}UpperArm`]),
           ).get(`${s.tool.side}UpperArm`)!.worldPosition;

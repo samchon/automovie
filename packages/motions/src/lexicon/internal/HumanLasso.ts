@@ -96,7 +96,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   const shoulder: IAutoMovieVector3 = poseBones(
     context.body,
-    resolveHumanPosture.seeded(
+    resolveHumanPosture(
       context.body,
       { ...local, limbs: {} },
       undefined,

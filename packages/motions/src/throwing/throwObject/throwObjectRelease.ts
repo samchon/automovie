@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanThrowObjectForm,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
@@ -109,9 +110,9 @@ export namespace throwObjectRelease {
       new Set<AutoMovieHumanoidBone>(
         style === "underarm" ? [upperArm, upperLeg] : [upperArm],
       );
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture.seeded(
+      resolveHumanPosture(
         body,
         {
           ...standing,

@@ -300,7 +300,7 @@ function planHumanBicycleEffort(
         from + ((to - from) * index) / HumanBicycleEffortData.INTERVALS;
       const sample: IAutoMovieMotionHumanPosture = posture(at);
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, resolveHumanPosture(body, sample));
+        poseBones(body, resolveHumanPosture(body, sample).pose);
       for (const side of HumanBicycleEffortData.SIDES) {
         for (const [bone, limb] of [
           [`${side}Hand`, `${side}Arm`],

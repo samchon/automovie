@@ -11,6 +11,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
@@ -117,11 +118,11 @@ export namespace HumanSegmentCarry {
   export function carries(
     person: IAutoMovieMotionHumanSegment.IPerson,
     holds: readonly IAutoMovieMotionHumanSegment.IHeld[],
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
     prepared?: prepareHumanSegmentPose.IPrepared,
   ): [CarriesItemResult, IAutoMovieHumanLimbGoal][] {
     if (holds.length === 0) return [];
-    const read: ReturnType<typeof prepareHumanPoseResolution> | undefined =
+    const read: IAutoMoviePoseResolution.Getter | undefined =
       resolution === undefined
         ? undefined
         : prepareHumanPoseResolution(resolution);
@@ -174,11 +175,11 @@ export namespace HumanSegmentCarry {
     side: AutoMovieHumanSide,
     goal: IAutoMovieHumanLimbGoal,
     pose: IAutoMoviePose,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): void {
     const frame: AutoMovieHumanoidBone = goal.on ?? CARRIED;
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
-    const read: ReturnType<typeof prepareHumanPoseResolution> | undefined =
+    const read: IAutoMoviePoseResolution.Getter | undefined =
       resolution === undefined
         ? undefined
         : prepareHumanPoseResolution(resolution);
@@ -232,7 +233,7 @@ export namespace HumanSegmentCarry {
   export function capture(
     person: IAutoMovieMotionHumanSegment.IPerson,
     held: IAutoMovieMotionHumanSegment.IHeld,
-    resolution?: ReturnType<typeof prepareHumanPoseResolution>,
+    resolution?: IAutoMoviePoseResolution.Getter,
     prepared?: prepareHumanSegmentPose.IPrepared,
   ): IAutoMovieMotionHumanSegment.ICarry {
     const source: IAutoMovieMotionHumanSegment | undefined = held.source;
@@ -240,7 +241,7 @@ export namespace HumanSegmentCarry {
     // posture holds it, the arm riding the chest.
     const pose: IAutoMoviePose =
       source === undefined
-        ? resolveHumanPosture(person.performer.body, person.initial)
+        ? resolveHumanPosture(person.performer.body, person.initial).pose
         : HumanSegmentPose(
             person,
             source,
@@ -316,10 +317,10 @@ export namespace HumanSegmentCarry {
   export function digits(
     person: IAutoMovieMotionHumanSegment.IPerson,
     holds: readonly IAutoMovieMotionHumanSegment.IHeld[],
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
     prepared?: prepareHumanSegmentPose.IPrepared,
   ): NonNullable<IAutoMovieMotionHumanSegment.ICarry["digits"]> {
-    const read: ReturnType<typeof prepareHumanPoseResolution> | undefined =
+    const read: IAutoMoviePoseResolution.Getter | undefined =
       resolution === undefined
         ? undefined
         : prepareHumanPoseResolution(resolution);
@@ -338,7 +339,7 @@ export namespace HumanSegmentCarry {
   function bones(
     person: IAutoMovieMotionHumanSegment.IPerson,
     pose: IAutoMoviePose,
-    resolution?: ReturnType<typeof prepareHumanPoseResolution>,
+    resolution?: IAutoMoviePoseResolution.Getter,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     return poseBones(person.performer.body, pose, resolution?.(), requested);

@@ -14,12 +14,12 @@ import type {
   IAutoMovieMotionHumanStrikingAdvance,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
 
@@ -110,7 +110,7 @@ export namespace StrikingAdvance {
     const clock: IAutoMovieMotionClock = stroke.clock;
     const duration: number = clock.duration;
     if (stroke.advance === "none")
-      return AutoMovieMotionHumanBase.under(context, duration);
+      return humanBaseUnder(context, duration);
     const length: number = stroke.travel ?? travel(context, stroke.advance);
     const lead: AutoMovieHumanSide = stroke.tool.side;
     const lift: number = 0.02 * context.body.measure.stature;
@@ -167,7 +167,7 @@ export namespace StrikingAdvance {
     line: IAutoMovieVector3,
     along: number,
     raised: number | null,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanPosture {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const rear: AutoMovieHumanSide = lead === "left" ? "right" : "left";

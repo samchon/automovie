@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
@@ -59,10 +60,10 @@ export namespace HumanPerformanceAhead {
 
       const ownBones: IAutoMovieMotionHumanPerformanceAim.IFrame["bones"] = (
         requested?: ReadonlySet<AutoMovieHumanoidBone>,
-      ): ReturnType<typeof poseBones> =>
+      ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
         poseBones(
           context.body,
-          resolveHumanPosture(context.body, grip.posture),
+          resolveHumanPosture(context.body, grip.posture).pose,
           undefined,
           requested,
         );

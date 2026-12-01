@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanArmChain } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmChain";
+import { humanArmChainContinued } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmChain";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -33,7 +33,7 @@ export async function test_motions_compose_arm_chain_knots(): Promise<void> {
     limbs: {},
   };
   function wrist(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return poseBones(body, resolveHumanPosture(body, posture)).get("rightHand")!
+    return poseBones(body, resolveHumanPosture(body, posture).pose).get("rightHand")!
       .worldPosition;
   }
   const hanging: IAutoMovieVector3 = wrist(base);
@@ -57,10 +57,10 @@ export async function test_motions_compose_arm_chain_knots(): Promise<void> {
       },
     };
   }
-  const plain: ReturnType<typeof AutoMovieMotionHumanArmChain.continued> =
-    AutoMovieMotionHumanArmChain.continued(body, 0.2, posture, ["right"]);
-  const knotted: ReturnType<typeof AutoMovieMotionHumanArmChain.continued> =
-    AutoMovieMotionHumanArmChain.continued(
+  const plain: ReturnType<typeof humanArmChainContinued> =
+    humanArmChainContinued(body, 0.2, posture, ["right"]);
+  const knotted: ReturnType<typeof humanArmChainContinued> =
+    humanArmChainContinued(
       body,
       0.2,
       posture,
@@ -69,7 +69,7 @@ export async function test_motions_compose_arm_chain_knots(): Promise<void> {
       [bottom],
     );
   function miss(
-    trajectory: ReturnType<typeof AutoMovieMotionHumanArmChain.continued>,
+    trajectory: ReturnType<typeof humanArmChainContinued>,
     t: number,
   ): number {
     return AutoMovieEngineVector3.distance(wrist(trajectory(t)), goal(t));

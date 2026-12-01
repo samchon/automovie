@@ -13,6 +13,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
@@ -279,9 +281,9 @@ export namespace edgeRescueScene {
       joints: lieDownPoses.POSES.prone.joints,
       limbs: {},
     };
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture.seeded(body, prone).pose,
+      resolveHumanPosture(body, prone).pose,
     );
     return (
       (bones.get("leftUpperArm")!.worldPosition.y +

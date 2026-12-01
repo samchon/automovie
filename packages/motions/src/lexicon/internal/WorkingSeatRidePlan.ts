@@ -21,9 +21,10 @@ import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajecto
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
 import { WorkingSeatRidePlanData } from "./WorkingSeatRidePlanData";
 import type { fixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
+import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
+import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*
  * The native working-seat ride. It proposes torso articulation only when
@@ -144,21 +145,9 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
       let violation: number = Infinity;
       let neck: boolean = false;
       const assembled: IAutoMovieMotionHumanPosture.IAssembled =
-        resolveHumanPostureSource.assemble(
-          this.#body,
-          candidate,
-          undefined,
-          args[3],
-        );
+        assembleHumanPosture(this.#body, candidate);
       const fit: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPostureSource.fit(
-          this.#body,
-          assembled,
-          undefined,
-          {},
-          args[2],
-          undefined,
-          {
+        fitHumanPosture(this.#body, assembled, {}, args[2], undefined, { assembled: true, assess: {
             analytic: !next.done,
             inspect: (
               reading: Readonly<HumanArmTrajectoryModel.IEvaluation>,
@@ -177,8 +166,7 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
                       )
                         neck = true;
             },
-          },
-        );
+          } });
       if (
         violation <= HumanArmTrajectoryTerms.TOLERANCE &&
         this.#grounded(candidate, fit)

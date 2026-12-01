@@ -12,8 +12,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -23,6 +21,7 @@ import { precisionThrow } from "../internal/precisionThrow";
 import { throwObjectForm } from "./throwObjectForm";
 import { throwObjectLever } from "./throwObjectLever";
 import { throwObjectRelease } from "./throwObjectRelease";
+import { planStand } from "../../compose/locomotion/stand";
 
 /*
  * Resolve the throw's chamber, finish, grip release and launch.
@@ -46,7 +45,7 @@ export function throwObjectAim(
   const probe: IAutoMovieMotionHumanPosture =
     style === "gridironSnap"
       ? (context.carrier?.posture(0) ?? context.entry.posture)
-      : stand.plan({ ...context, params: { hold: 1 } }).posture(0);
+      : planStand({ ...context, params: { hold: 1 } }).posture(0);
   const yaw: number = probe.yaw;
   const frame: IAutoMovieMotionHumanFrame = { origin: probe.root, yaw };
   const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
@@ -55,7 +54,7 @@ export function throwObjectAim(
     frame,
     poseBones(
       body,
-      resolveHumanPosture.seeded(
+      resolveHumanPosture(
         body,
         probe,
         undefined,

@@ -75,7 +75,7 @@ export async function test_motions_perform_toe_bearing(): Promise<void> {
   const seconds = [boundary + 0.03, boundary + 0.07, boundary + 0.16];
   for (const time of seconds) {
     const posture = stand.plan.posture(time - stand.start);
-    const raw = poseBones(body, resolveHumanPosture(body, posture));
+    const raw = poseBones(body, resolveHumanPosture(body, posture).pose);
     const told = HumanFoot.sockets(body, raw, "right").find(
       (socket) => socket.socket === "toe",
     )!.point;
@@ -89,7 +89,7 @@ export async function test_motions_perform_toe_bearing(): Promise<void> {
   assert.ok(distance(toeAt(gaitOnly, 4.9), toeAt(gaitOnly, 5.09)) > 0.03);
 
   const posture = stand.plan.posture(seconds[0]! - stand.start);
-  const before = resolveHumanPosture(body, posture);
+  const before = resolveHumanPosture(body, posture).pose;
   const toe = before.joints.find((joint) => joint.bone === "rightToes")!;
   const offset = {
     ...before,

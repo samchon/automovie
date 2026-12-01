@@ -7,11 +7,10 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import type { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
@@ -30,8 +29,8 @@ export function prepareSupportPinFloor(
   at: IAutoMovieVector3 | null,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  resolution: ReturnType<typeof prepareHumanPoseResolution>,
-  projection: ReturnType<typeof prepareHumanPostureProjection>,
+  resolution: IAutoMoviePoseResolution.Getter,
+  projection: IAutoMovieMotionHumanPosture.Projection,
 ) => IPinFloor {
   const target: IAutoMovieMotionHumanBodyFitTypes.ITarget =
     prepareSupportContactForm(body, false)(contact, at).target;
@@ -46,8 +45,8 @@ export function prepareSupportPinFloor(
   const offset: IAutoMovieVector3 = target.point ?? { x: 0, y: 0, z: 0 };
   return (
     posture: IAutoMovieMotionHumanPosture,
-    resolution: ReturnType<typeof prepareHumanPoseResolution>,
-    projection: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution: IAutoMoviePoseResolution.Getter,
+    projection: IAutoMovieMotionHumanPosture.Projection,
   ): IPinFloor => {
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       posed(

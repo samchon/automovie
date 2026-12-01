@@ -139,7 +139,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
   // The stations in the seat frame, laid from the right shoulder joint where the seated trunk places it.
   const shoulder: IAutoMovieVector3 = poseBones(
     context.body,
-    resolveHumanPosture.seeded(
+    resolveHumanPosture(
       context.body,
       { ...local, limbs: {} },
       undefined,
@@ -365,7 +365,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
         from === undefined ? 0 : engaged.turn,
       );
       return humanLimbReference(
-        resolveHumanPosture.seeded(context.body, {
+        resolveHumanPosture(context.body, {
           ...stood,
           limbs: {
             ...stood.limbs,

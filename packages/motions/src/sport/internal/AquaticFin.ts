@@ -117,7 +117,7 @@ export namespace AquaticFin {
       const resistance: number = -AutoMovieEngineVector3.dot(
         HumanWater.sum(
           body,
-          poseBones(body, resolveHumanPosture(body, deep)),
+          poseBones(body, resolveHumanPosture(body, deep).pose),
           heading,
           { surface: water, fins: area },
         ).drag,

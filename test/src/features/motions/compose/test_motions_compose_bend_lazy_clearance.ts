@@ -6,12 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { AutoMovieMotionHumanBendSearch } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBendSearch";
+import { humanBendSearchStrained, searchHumanBendSearch } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBendSearch";
+import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBendSearch";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * The elbow search reads a place's clearance only where its ranking can still
@@ -23,7 +23,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * several rotations:
  *
  * 1. The search ranked by strain with the overshoot passed on unread
- *    (`AutoMovieMotionHumanBendSearch.strained`) answers the same elbow place
+ *    (`humanBendSearchStrained`) answers the same elbow place
  *    and overshoot as the same ranking with every overshoot read at once.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the hand grid and the two rankings compared.
@@ -32,12 +32,12 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  */
 export async function test_motions_compose_bend_lazy_clearance(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanPosture = stand.posture(
+  const standing: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const bones = poseBones(body, resolveHumanPosture(body, standing));
+  const bones = poseBones(body, resolveHumanPosture(body, standing).pose);
   let same: boolean = true;
   let compared: number = 0;
   for (const side of ["left", "right"] as const) {
@@ -53,16 +53,16 @@ export async function test_motions_compose_bend_lazy_clearance(): Promise<void> 
           z: shoulder.z + offset[2],
         };
         const props = { body, posture: standing, side, point, rotation };
-        const lazy = AutoMovieMotionHumanBendSearch.search(
+        const lazy = searchHumanBendSearch(
           props,
-          () => AutoMovieMotionHumanBendSearch.strained,
+          () => humanBendSearchStrained,
         );
-        const eager = AutoMovieMotionHumanBendSearch.search(
+        const eager = searchHumanBendSearch(
           props,
           () =>
             (
-              candidate: AutoMovieMotionHumanBendSearch.ICandidate,
-            ): AutoMovieMotionHumanBendSearch.IScore =>
+              candidate: IHumanBendSearchCandidate,
+            ): IHumanBendSearchScore =>
               candidate.least === undefined
                 ? { overshoot: candidate.overshoot, deviation: candidate.strain }
                 : {

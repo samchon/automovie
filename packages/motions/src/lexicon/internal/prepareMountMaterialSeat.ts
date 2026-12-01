@@ -270,7 +270,7 @@ function bind(
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     poseBones(
       context.body,
-      resolveHumanPosture(context.body, posture),
+      resolveHumanPosture(context.body, posture).pose,
       undefined,
       new Set<AutoMovieHumanoidBone>([socket.bone]),
     );

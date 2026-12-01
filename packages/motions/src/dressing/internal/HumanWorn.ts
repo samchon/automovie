@@ -11,13 +11,13 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
@@ -95,7 +95,7 @@ export namespace HumanWorn {
   ): (
     posture: IAutoMovieMotionHumanPosture,
     turn: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieRigidTransform {
     const wear: IAutoMovieAffordance = socketOf(prop);
     const read: ReturnType<typeof HumanTrunk.prepareRegion> =
@@ -104,7 +104,7 @@ export namespace HumanWorn {
     return (
       posture: IAutoMovieMotionHumanPosture,
       turn: number,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+      resolution?: IAutoMoviePoseResolution.ISource,
     ): IAutoMovieRigidTransform => {
       const at: ReturnType<typeof HumanTrunk.region> = read(
         posture,

@@ -13,8 +13,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
@@ -27,6 +25,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { vclose } from "../../internal/vclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** The window: it opens at 0.5 s and lands at 1.5 s of a 2 s action. */
 const FROM: number = 0.5;
@@ -71,7 +70,7 @@ const STEP: IAutoMovieVector3 = { x: 0.03, y: 0.04, z: 0.1 };
  */
 export async function test_motions_authoring_warp_effector(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = stand.posture(
+  const rest: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -90,7 +89,7 @@ export async function test_motions_authoring_warp_effector(): Promise<void> {
   const bones = (
     posture: IAutoMovieMotionHumanPosture,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(body, resolveHumanPosture(body, posture));
+    poseBones(body, resolveHumanPosture(body, posture).pose);
   const palm = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
     HumanHand.frame(body, bones(posture), "right", "palm").point;
   const resting: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =

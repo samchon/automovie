@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * Extend the knuckles while a wrist near the floor turns the fingers down.
@@ -23,7 +23,7 @@ export function bendReleasedFingers(
 ): IAutoMovieMotionHumanPrimitive {
   const handOnly: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
-  const readWrist = poseBones.prepare(body, handOnly);
+  const readWrist = preparePoseBones(body, handOnly);
   const fingers: readonly AutoMovieHumanoidBone[] = [
     `${side}IndexProximal`,
     `${side}MiddleProximal`,
@@ -39,15 +39,7 @@ export function bendReleasedFingers(
       const w = weight(seconds);
       const joints = { ...shown.joints };
       if (travel * (1 - w) <= body.measure.hand) {
-        const pose = resolveHumanPosture.seeded(
-          body,
-          shown,
-          undefined,
-          {},
-          resolution,
-          handOnly,
-          projection,
-        ).pose;
+        const pose = resolveHumanPosture(body, shown, undefined, {}, resolution, handOnly).pose;
         const hand = HumanHand.frame(
           body,
           readWrist(pose),

@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -20,10 +21,11 @@ import { bendLower } from "../../everyday/internal/bendLower";
 import { bendLowerSolve } from "../../everyday/internal/bendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { pickUpPosture } from "./pickUpPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * The body that carries a pick up's lift, and the judgement of the lift.
@@ -106,7 +108,7 @@ export namespace pickUpLift {
         body,
         new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
       );
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     function shoulder(
       posture: IAutoMovieMotionHumanPosture,
@@ -289,15 +291,15 @@ export namespace pickUpLift {
     const body: IAutoMovieMotionHumanBody = context.body;
     const requested: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const readHand: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const readHand: IHumanPoseBones = preparePoseBones(
       body,
       requested,
     );
     function wrist(seconds: number): number {
       return readHand(
-        resolveHumanPosture.seeded(
+        resolveHumanPosture(
           body,
           plan.posture(seconds, undefined, resolution),
           undefined,

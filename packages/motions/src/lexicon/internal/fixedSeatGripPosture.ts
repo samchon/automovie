@@ -57,7 +57,7 @@ export function fixedSeatGripPosture(
   };
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, clean),
+    resolveHumanPosture(body, clean).pose,
     undefined,
     new Set<AutoMovieHumanoidBone>(["leftShoulder", "rightShoulder"]),
   );

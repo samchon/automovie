@@ -1,10 +1,9 @@
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { floorEntry } from "./floorEntry";
 import { lieDownPelvis } from "./lieDownPelvis";
 
@@ -22,16 +21,16 @@ export function lieDownShift(
 ): (
   index: number,
   posed: IAutoMovieMotionHumanPosture,
-  read: ReturnType<typeof prepareHumanPoseResolution>,
-  project: ReturnType<typeof prepareHumanPostureProjection>,
+  read: IAutoMoviePoseResolution.Getter,
+  project: IAutoMovieMotionHumanPosture.Projection,
   current?: lieDownPelvis.Feet,
 ) => IAutoMovieVector3 {
   const { entered, pelvisOf, landed, stood }: lieDownShift.IPrepared = prepared;
   return (
     index: number,
     posed: IAutoMovieMotionHumanPosture,
-    read: ReturnType<typeof prepareHumanPoseResolution>,
-    project: ReturnType<typeof prepareHumanPostureProjection>,
+    read: IAutoMoviePoseResolution.Getter,
+    project: IAutoMovieMotionHumanPosture.Projection,
     current?: lieDownPelvis.Feet,
   ): IAutoMovieVector3 => {
     if (entered !== null) return { x: 0, y: 0, z: 0 };
@@ -59,8 +58,8 @@ export namespace lieDownShift {
      */
     pelvisOf: (
       posed: IAutoMovieMotionHumanPosture,
-      read: ReturnType<typeof prepareHumanPoseResolution>,
-      project: ReturnType<typeof prepareHumanPostureProjection>,
+      read: IAutoMoviePoseResolution.Getter,
+      project: IAutoMovieMotionHumanPosture.Projection,
       current?: lieDownPelvis.Feet,
     ) => IAutoMovieVector3;
 

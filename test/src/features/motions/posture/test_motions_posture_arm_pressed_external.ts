@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanArmAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
 import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -53,9 +53,9 @@ export async function test_motions_posture_arm_pressed_external(): Promise<void>
     joints: { rightUpperArm: [0, ABDUCTION, 0] },
     limbs: {},
   };
-  const pose: IAutoMoviePose = resolveHumanPosture(body, standing);
+  const pose: IAutoMoviePose = resolveHumanPosture(body, standing).pose;
   const rest: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanArmAngles.angles(pose, "right");
+    humanArmAnglesAngles(pose, "right");
 
   // The index distal capsule's tip sphere, in the world.
   const bone: IAutoMovieResolvedBone = poseBones(body, pose).get(

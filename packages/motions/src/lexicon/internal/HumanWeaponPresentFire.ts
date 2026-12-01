@@ -12,11 +12,13 @@ import type {
   IAutoMovieMotionPropDrive,
   IAutoMovieMotionPropLaunch,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { motionManner } from "../../compose/internal/motionManner";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -48,7 +50,7 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
         context,
         HumanWeaponHeld.held(context),
       );
-      const bones: ReturnType<typeof poseBones> = poseBones(
+      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         context.body,
         context.entry.pose,
       );
@@ -68,7 +70,7 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
               bones.get("chest")!,
               poseBones(
                 context.body,
-                resolveHumanPosture(context.body, context.carrier.posture(0)),
+                resolveHumanPosture(context.body, context.carrier.posture(0)).pose,
               ).get("chest")!,
             );
       const rise: number = HumanSkill.quantity(
@@ -213,7 +215,7 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
           end: shooting.duration,
         },
         // The clock is the law's own, lengthened by a slower tempo.
-        together: AutoMovieMotionHumanArmPlanned.together(
+        together: humanArmPlannedTogether(
           context.handover,
           true,
           context.tempo,

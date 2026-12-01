@@ -155,7 +155,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const upright: IAutoMovieMotionHumanPosture = posed(0);
   const raisedShoulder: IAutoMovieVector3 = poseBones(
     context.body,
-    resolveHumanPosture.seeded(
+    resolveHumanPosture(
       context.body,
       { ...upright, limbs: {} },
       undefined,

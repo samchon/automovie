@@ -7,11 +7,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import type { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
@@ -35,10 +35,10 @@ export function poleVaultTakeoffFrame(
           `${hand.side}UpperArm`,
       ),
     );
-  const resolution: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> =
+  const resolution: IAutoMoviePoseResolution =
     AutoMovieEngineKinematics.preparePoseResolution();
-  const projection: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
+  const projection: IAutoMovieMotionHumanPosture.Projection =
+    body.projection;
   const raw: IAutoMovieMotionHumanPosture = takeoff.plan.posture(
     takeoff.seconds,
     undefined,
@@ -47,15 +47,7 @@ export function poleVaultTakeoffFrame(
   );
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture.seeded(
-      body,
-      raw,
-      undefined,
-      undefined,
-      resolution,
-      shoulderBones,
-      projection,
-    ).pose,
+    resolveHumanPosture(body, raw, undefined, undefined, resolution, shoulderBones).pose,
     resolution,
     shoulderBones,
   );

@@ -18,9 +18,10 @@ import type {
   IAutoMovieMotionHumanStagger,
   IAutoMovieMotionHumanTiming,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -325,7 +326,7 @@ export namespace stagger {
     });
     const resolved: staggerResolved.IReader = staggerResolved(body);
     const frames: number =
-      Math.ceil(duration / AutoMovieMotionHumanArmTrajectory.STEP) + 1;
+      Math.ceil(duration / HUMAN_ARM_TRAJECTORY_STEP) + 1;
     let sample: number = 0;
     const carriage: prepareHumanKnotTrajectory.ITrajectory = prepareHumanAdaptiveKnots({
       from: 0,
@@ -399,8 +400,8 @@ export namespace stagger {
         step.land,
         ["root", "trunk", key],
       );
-      const solved: ReturnType<typeof resolveHumanPosture.seeded> =
-        resolveHumanPosture.seeded(
+      const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+        resolveHumanPosture(
           body,
           posture,
           undefined,

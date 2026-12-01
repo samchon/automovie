@@ -28,6 +28,8 @@ import { environmentLiftSchedule } from "./environmentLiftSchedule";
 import { hillsideStop } from "./hillsideStop";
 import { pondTrail } from "./pondTrail";
 import { railShuttle } from "./railShuttle";
+import { preparePoseBones } from "../../../../packages/motions/src/posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../../../packages/motions/src/posture/internal/IHumanPoseBones";
 
 /**
  * A reusable environment reaches an active production shot.
@@ -145,7 +147,7 @@ export function test_environment_production(): void {
     compiled.body.profile,
     compiled.body.anthropometry,
   );
-  const readHand: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const readHand: IHumanPoseBones = preparePoseBones(
     body,
     new Set(["rightHand"]),
   );

@@ -12,6 +12,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelSeed,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
@@ -19,9 +20,8 @@ import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContactContinuation } from "../../posture/internal/HumanArmTrajectoryContactContinuation";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
+import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { HUMAN_ARM_PLANNED_STEP } from "./AutoMovieMotionHumanArmPlannedData";
 import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 
 /*
@@ -48,275 +48,274 @@ import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajector
  * Timing is the law's span: a trajectory the span is too short for is not admitted
  * and goes to the optimiser, whose refusal names the time needed.
  */
-export namespace AutoMovieMotionHumanArmTrajectory {
+
+/*
+ * What the planner lends the trajectory.
+ */
+export interface IHumanArmTrajectoryProps {
   /*
-   * What the planner lends the trajectory.
+   * The body.
    */
-  export interface IProps {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
+  body: IAutoMovieMotionHumanBody;
 
-    /*
-     * The span's instants and knots, seconds.
-     */
-    span: IAutoMovieMotionHumanArmPlanned.ISpan;
+  /*
+   * The span's instants and knots, seconds.
+   */
+  span: IAutoMovieMotionHumanArmPlanned.ISpan;
 
-    /*
-     * The current duration divided by the law's original duration, for an
-     * explicit replan.
-     */
-    tempo?: number;
+  /*
+   * The current duration divided by the law's original duration, for an
+   * explicit replan.
+   */
+  tempo?: number;
 
-    /*
-     * Each arm's side, rest, return, the bone of another arm its grip rides and
-     * the seed of the law's own fit of its hold's first goal, in the group's
-     * order.
-     */
-    arms: readonly IArm[];
+  /*
+   * Each arm's side, rest, return, the bone of another arm its grip rides and
+   * the seed of the law's own fit of its hold's first goal, in the group's
+   * order.
+   */
+  arms: readonly IHumanArmTrajectoryArm[];
 
-    /*
-     * The posture so far and its pose with the group's arms left out, at an
-     * instant.
-     */
-    at: (seconds: number) => IAt;
+  /*
+   * The posture so far and its pose with the group's arms left out, at an
+   * instant.
+   */
+  at: (seconds: number) => IHumanArmTrajectoryAt;
 
-    /*
-     * An arm's goal at an instant, as the plan perceives it.
-     */
-    aimed: (arm: number, seconds: number) => IAutoMovieHumanLimbGoal;
+  /*
+   * An arm's goal at an instant, as the plan perceives it.
+   */
+  aimed: (arm: number, seconds: number) => IAutoMovieHumanLimbGoal;
 
-    /*
-     * The trajectory problem on given waypoints, the optimiser's own.
-     */
-    problem: (times: readonly number[]) => HumanArmTrajectory.IProblem;
+  /*
+   * The trajectory problem on given waypoints, the optimiser's own.
+   */
+  problem: (times: readonly number[]) => HumanArmTrajectory.IProblem;
 
-    /*
-     * The plan's exact FK reader.
-     */
-    resolution: ReturnType<typeof prepareHumanPoseResolution>;
+  /*
+   * The plan's exact FK reader.
+   */
+  resolution: IAutoMoviePoseResolution.Getter;
+}
+
+/*
+ * One arm of the group: its side, rest, return, the bone of another arm its
+ * grip rides and the seed of the law's own fit of its hold's first goal.
+ */
+export interface IHumanArmTrajectoryArm {
+  /*
+   * The arm.
+   */
+  side: AutoMovieHumanSide;
+
+  /*
+   * The arm's angles as the trajectory leaves.
+   */
+  rest: IAutoMovieMotionHumanArmAngles.IAngles;
+
+  /*
+   * The arm's angles the trajectory returns to; the rest when absent.
+   */
+  back?: IAutoMovieMotionHumanArmAngles.IAngles;
+
+  /*
+   * The bone of another arm of the group whose grip this one rides.
+   */
+  on?: string;
+
+  /*
+   * The seed of the law's own fit of the hold's first goal.
+   */
+  hold?: IAutoMovieSwivelSeed;
+}
+
+/*
+ * The posture so far at an instant and its pose without the group's arms.
+ */
+export interface IHumanArmTrajectoryAt {
+  /*
+   * The posture so far.
+   */
+  posture: IAutoMovieMotionHumanPosture;
+
+  /*
+   * Its pose with the group's arms left out.
+   */
+  pose: IAutoMoviePose;
+}
+
+/*
+ * The group's trajectory: its trajectories and whether the model admits them;
+ * none when the span holds no instant on the hold, or where the hold's
+ * continued fit loses its elbow path (`HumanLimbVanishedRefusal`), which
+ * the optimiser plans from its own seed.
+ * Parameter props: The planner's readers.
+ * Parameter inheritedPace: The original coupled speed limits for a separate trial
+ * of one member.
+ * Returns: The trajectories in the group's order and the admission; none
+ * without a hold instant.
+ */
+export function humanArmTrajectoryTrajectory(
+  props: IHumanArmTrajectoryProps,
+  inheritedPace?: (seconds: number) => number,
+): ReturnType<typeof HumanArmTrajectoryLaid.admitted> | undefined {
+  const { span, arms } = props;
+
+  // Each phrase (the reach, the hold, the return) cut at the span's knots,
+  // and each piece between two of those instants cut into equal pieces no
+  // longer than a frame, its end left to the next: the hold's two ends and
+  // every instant that carries a pose constraint are instants of the grid
+  // themselves, as trajopt imposes a pose term at a timestep
+  // (`problem_description.cpp`; Schulman et al. 2014, section VII-B). Laid
+  // beside a span-wide grid instead, an end falls milliseconds from a grid
+  // instant, and the arm's frame of travel between the two reads as a speed
+  // of tens of metres a second; a knot between two grid instants is met
+  // only by the interpolation between them.
+  const times: number[] = humanArmTrajectoryGrid(span);
+  function holding(t: number): boolean {
+    return t >= span.ready - 1e-9 && t <= span.relax + 1e-9;
   }
+  const trajectory: Map<number, IAutoMovieMotionHumanArmClearance.IArm[]> =
+    new Map();
+  const fit: ReturnType<typeof solver> = solver(props);
 
-  /*
-   * One arm of the group: its side, rest, return, the bone of another arm its
-   * grip rides and the seed of the law's own fit of its hold's first goal.
-   */
-  export interface IArm {
-    /*
-     * The arm.
-     */
-    side: AutoMovieHumanSide;
+  if (!times.some(holding)) return undefined;
 
-    /*
-     * The arm's angles as the trajectory leaves.
-     */
-    rest: IAutoMovieMotionHumanArmAngles.IAngles;
-
-    /*
-     * The arm's angles the trajectory returns to; the rest when absent.
-     */
-    back?: IAutoMovieMotionHumanArmAngles.IAngles;
-
-    /*
-     * The bone of another arm of the group whose grip this one rides.
-     */
-    on?: string;
-
-    /*
-     * The seed of the law's own fit of the hold's first goal.
-     */
-    hold?: IAutoMovieSwivelSeed;
+  // The hold continued frame by frame: its first instant continuing the
+  // law's own fit of its goal where the law gives its seed (`hold`), or,
+  // with no reach before it, the arms the trajectory leaves from (`entered`),
+  // else fitted on its own, and every later one continuing the instant
+  // before it
+  // (interval continuation of the swivel, an arm's
+  // one free coordinate on its goal: Tolani, Goswami and Badler 2000,
+  // section 3.2.4), so each instant is reached from its neighbour by the
+  // continued fit's own bounded step and neither the elbow's side nor the
+  // forearm's twist can jump between two frames; a continuation whose
+  // admitted arc vanished lays no trajectory (below). The reach and the return are
+  // the reader's to lay between the rest and these. The full frame-grid
+  // admission still checks every displayed instant.
+  const problem: HumanArmTrajectory.IProblem = props.problem(times);
+  const held: number[] = [];
+  times.forEach((t: number, k: number): void => {
+    if (holding(t)) held.push(k);
+  });
+  function goals(k: number): IAutoMovieHumanLimbGoal[] {
+    return arms.map(
+      (_: IHumanArmTrajectoryProps["arms"][number], a: number): IAutoMovieHumanLimbGoal =>
+        props.aimed(a, times[k]!),
+    );
   }
-
-  /*
-   * The posture so far at an instant and its pose without the group's arms.
-   */
-  export interface IAt {
-    /*
-     * The posture so far.
-     */
-    posture: IAutoMovieMotionHumanPosture;
-
-    /*
-     * Its pose with the group's arms left out.
-     */
-    pose: IAutoMoviePose;
+  function knot(k: number, from?: IEntered): IHeldFit {
+    return {
+      k,
+      ...fit(times[k]!, goals(k), from?.near ?? {}, from?.arms),
+    };
   }
-
-  /*
-   * The group's trajectory: its trajectories and whether the model admits them;
-   * none when the span holds no instant on the hold, or where the hold's
-   * continued fit loses its elbow path (`HumanLimbVanishedRefusal`), which
-   * the optimiser plans from its own seed.
-   * Parameter props: The planner's readers.
-   * Parameter inheritedPace: The original coupled speed limits for a separate trial
-   * of one member.
-   * Returns: The trajectories in the group's order and the admission; none
-   * without a hold instant.
-   */
-  export function trajectory(
-    props: IProps,
-    inheritedPace?: (seconds: number) => number,
-  ): ReturnType<typeof HumanArmTrajectoryLaid.admitted> | undefined {
-    const { span, arms } = props;
-
-    // Each phrase (the reach, the hold, the return) cut at the span's knots,
-    // and each piece between two of those instants cut into equal pieces no
-    // longer than a frame, its end left to the next: the hold's two ends and
-    // every instant that carries a pose constraint are instants of the grid
-    // themselves, as trajopt imposes a pose term at a timestep
-    // (`problem_description.cpp`; Schulman et al. 2014, section VII-B). Laid
-    // beside a span-wide grid instead, an end falls milliseconds from a grid
-    // instant, and the arm's frame of travel between the two reads as a speed
-    // of tens of metres a second; a knot between two grid instants is met
-    // only by the interpolation between them.
-    const times: number[] = AutoMovieMotionHumanArmTrajectory.grid(span);
-    function holding(t: number): boolean {
-      return t >= span.ready - 1e-9 && t <= span.relax + 1e-9;
-    }
-    const trajectory: Map<number, IAutoMovieMotionHumanArmClearance.IArm[]> =
-      new Map();
-    const fit: ReturnType<typeof solver> = solver(props);
-
-    if (!times.some(holding)) return undefined;
-
-    // The hold continued frame by frame: its first instant continuing the
-    // law's own fit of its goal where the law gives its seed (`hold`), or,
-    // with no reach before it, the arms the trajectory leaves from (`entered`),
-    // else fitted on its own, and every later one continuing the instant
-    // before it
-    // (interval continuation of the swivel, an arm's
-    // one free coordinate on its goal: Tolani, Goswami and Badler 2000,
-    // section 3.2.4), so each instant is reached from its neighbour by the
-    // continued fit's own bounded step and neither the elbow's side nor the
-    // forearm's twist can jump between two frames; a continuation whose
-    // admitted arc vanished lays no trajectory (below). The reach and the return are
-    // the reader's to lay between the rest and these. The full frame-grid
-    // admission still checks every displayed instant.
-    const problem: HumanArmTrajectory.IProblem = props.problem(times);
-    const held: number[] = [];
-    times.forEach((t: number, k: number): void => {
-      if (holding(t)) held.push(k);
-    });
-    function goals(k: number): IAutoMovieHumanLimbGoal[] {
-      return arms.map(
-        (_: IProps["arms"][number], a: number): IAutoMovieHumanLimbGoal =>
-          props.aimed(a, times[k]!),
-      );
-    }
-    function knot(k: number, from?: IEntered): IHeldFit {
-      return {
-        k,
-        ...fit(times[k]!, goals(k), from?.near ?? {}, from?.arms),
-      };
-    }
-    // A hold from the trajectory's start, with no reach before it, starts on the
-    // arms the trajectory leaves from; after a reach the reader lays the way to
-    // whichever solution the hold's first instant takes, the law's own where
-    // it gives that solution's seed.
-    // A continuation whose admitted arc vanished lays no trajectory: the hold
-    // must change elbow path between two instants, which no continued fit
-    // reaches, and the optimiser plans it from its own seed instead.
-    // A frame whose goals and posture so far read as the frame before's,
-    // where that frame's fit returned the very arms and seeds it continued,
-    // takes that fit again without solving: the fit is a function of those
-    // inputs and that state, so on them it returns them again, a fixed point
-    // every later frame of the same reading keeps. The state is recomputed
-    // only where an input changes, as a skeleton updates only its dirty bones
-    // (godotengine/godot 7c97c297793ce4711679491d34693a5719a79ebe,
-    // `scene/3d/skeleton_3d.cpp`, `Skeleton3D::_make_dirty` and
-    // `force_update_all_dirty_bones`, MIT).
-    function reading(k: number): string {
-      return JSON.stringify([goals(k), props.at(times[k]!).pose]);
-    }
-    try {
-      let previous: IHeldFit = knot(
-        held[0]!,
-        entered(props, times[held[0]!]!, span.ready > span.start + 1e-9),
-      );
-      trajectory.set(times[previous.k]!, previous.arms);
-      let read: string = reading(held[0]!);
-      let settled: boolean = false;
-      for (let p: number = 1; p < held.length; ++p) {
-        const k: number = held[p]!;
-        const next: string = reading(k);
-        if (settled && next === read) {
-          previous = { ...previous, k };
-          trajectory.set(times[k]!, previous.arms);
-          continue;
-        }
-        const fitted: IHeldFit = knot(k, previous);
-        settled =
-          next === read &&
-          JSON.stringify([fitted.arms, fitted.near]) ===
-            JSON.stringify([previous.arms, previous.near]);
-        previous = fitted;
-        read = next;
+  // A hold from the trajectory's start, with no reach before it, starts on the
+  // arms the trajectory leaves from; after a reach the reader lays the way to
+  // whichever solution the hold's first instant takes, the law's own where
+  // it gives that solution's seed.
+  // A continuation whose admitted arc vanished lays no trajectory: the hold
+  // must change elbow path between two instants, which no continued fit
+  // reaches, and the optimiser plans it from its own seed instead.
+  // A frame whose goals and posture so far read as the frame before's,
+  // where that frame's fit returned the very arms and seeds it continued,
+  // takes that fit again without solving: the fit is a function of those
+  // inputs and that state, so on them it returns them again, a fixed point
+  // every later frame of the same reading keeps. The state is recomputed
+  // only where an input changes, as a skeleton updates only its dirty bones
+  // (godotengine/godot 7c97c297793ce4711679491d34693a5719a79ebe,
+  // `scene/3d/skeleton_3d.cpp`, `Skeleton3D::_make_dirty` and
+  // `force_update_all_dirty_bones`, MIT).
+  function reading(k: number): string {
+    return JSON.stringify([goals(k), props.at(times[k]!).pose]);
+  }
+  try {
+    let previous: IHeldFit = knot(
+      held[0]!,
+      entered(props, times[held[0]!]!, span.ready > span.start + 1e-9),
+    );
+    trajectory.set(times[previous.k]!, previous.arms);
+    let read: string = reading(held[0]!);
+    let settled: boolean = false;
+    for (let p: number = 1; p < held.length; ++p) {
+      const k: number = held[p]!;
+      const next: string = reading(k);
+      if (settled && next === read) {
+        previous = { ...previous, k };
         trajectory.set(times[k]!, previous.arms);
+        continue;
       }
-    } catch (error: unknown) {
-      if (error instanceof HumanLimbVanishedRefusal) return undefined;
-      throw error;
+      const fitted: IHeldFit = knot(k, previous);
+      settled =
+        next === read &&
+        JSON.stringify([fitted.arms, fitted.near]) ===
+          JSON.stringify([previous.arms, previous.near]);
+      previous = fitted;
+      read = next;
+      trajectory.set(times[k]!, previous.arms);
     }
-    const read: ReturnType<typeof HumanArmTrajectoryLaid.admitted> =
-      HumanArmTrajectoryLaid.admitted(
-        problem,
-        arms.map(
-          (
-            _: IProps["arms"][number],
-            a: number,
-          ): (IAutoMovieMotionHumanArmClearance.IArm | undefined)[] =>
-            times.map(
-              (t: number): IAutoMovieMotionHumanArmClearance.IArm | undefined =>
-                trajectory.get(t)?.[a],
-            ),
-        ),
-        props.tempo,
-        inheritedPace,
-      );
-    return HumanArmTrajectoryContactContinuation(held, read, props.tempo);
+  } catch (error: unknown) {
+    if (error instanceof HumanLimbVanishedRefusal) return undefined;
+    throw error;
   }
+  const read: ReturnType<typeof HumanArmTrajectoryLaid.admitted> =
+    HumanArmTrajectoryLaid.admitted(
+      problem,
+      arms.map(
+        (
+          _: IHumanArmTrajectoryProps["arms"][number],
+          a: number,
+        ): (IAutoMovieMotionHumanArmClearance.IArm | undefined)[] =>
+          times.map(
+            (t: number): IAutoMovieMotionHumanArmClearance.IArm | undefined =>
+              trajectory.get(t)?.[a],
+          ),
+      ),
+      props.tempo,
+      inheritedPace,
+    );
+  return HumanArmTrajectoryContactContinuation(held, read, props.tempo);
+}
 
-  /*
-   * The frame grid, seconds: the finest the optimiser's waypoints are spaced
-   * (`HumanArmTrajectory`), the trajectory's instants and the grid a law's arm
-   * chain continues on (`AutoMovieMotionHumanArmChain`): the optimiser's own
-   * waypoint spacing, not a value of its own.
-   */
-  export const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
+/*
+ * The frame grid, seconds: the finest the optimiser's waypoints are spaced
+ * (`HumanArmTrajectory`), the trajectory's instants and the grid a law's arm
+ * chain continues on (`AutoMovieMotionHumanArmChain`): the optimiser's own
+ * waypoint spacing, not a value of its own.
+ */
+export const HUMAN_ARM_TRAJECTORY_STEP: number = HUMAN_ARM_PLANNED_STEP;
 
-  /*
-   * A span's frame grid, seconds: the span's four instants and its knots
-   * (`ISpan.knots`) inside it are instants of the grid, and each interval
-   * between two of them is cut into equal pieces no longer than `STEP`, so a
-   * constrained instant is a waypoint, as trajopt imposes a pose term at a
-   * timestep (github.com/joschu/trajopt, `src/trajopt/problem_description.cpp`,
-   * pose terms with a `timestep`; Schulman et al. 2014, IJRR 33:1251, section
-   * VII-B). With no knots it is the phrases' own grid.
-   * Parameter span: The span, with its knots.
-   * Returns: The grid, ascending, from the start to the end.
-   */
-  export function grid(span: IAutoMovieMotionHumanArmPlanned.ISpan): number[] {
-    const breaks: number[] = [span.start];
-    for (const t of [
-      span.ready,
-      span.relax,
-      ...(span.knots ?? []),
-      span.end,
-    ].sort((a: number, b: number): number => a - b))
-      if (t > breaks.at(-1)! + 1e-9 && t <= span.end + 1e-9) breaks.push(t);
-    const times: number[] = [];
-    for (let i: number = 1; i < breaks.length; ++i) {
-      const from: number = breaks[i - 1]!;
-      const to: number = breaks[i]!;
-      const pieces: number = Math.max(1, Math.ceil((to - from) / STEP - 1e-9));
-      for (let j: number = 0; j < pieces; ++j)
-        times.push(from + ((to - from) * j) / pieces);
-    }
-    times.push(span.end);
-    return times;
+/*
+ * A span's frame grid, seconds: the span's four instants and its knots
+ * (`ISpan.knots`) inside it are instants of the grid, and each interval
+ * between two of them is cut into equal pieces no longer than `STEP`, so a
+ * constrained instant is a waypoint, as trajopt imposes a pose term at a
+ * timestep (github.com/joschu/trajopt, `src/trajopt/problem_description.cpp`,
+ * pose terms with a `timestep`; Schulman et al. 2014, IJRR 33:1251, section
+ * VII-B). With no knots it is the phrases' own grid.
+ * Parameter span: The span, with its knots.
+ * Returns: The grid, ascending, from the start to the end.
+ */
+export function humanArmTrajectoryGrid(span: IAutoMovieMotionHumanArmPlanned.ISpan): number[] {
+  const breaks: number[] = [span.start];
+  for (const t of [
+    span.ready,
+    span.relax,
+    ...(span.knots ?? []),
+    span.end,
+  ].sort((a: number, b: number): number => a - b))
+    if (t > breaks.at(-1)! + 1e-9 && t <= span.end + 1e-9) breaks.push(t);
+  const times: number[] = [];
+  for (let i: number = 1; i < breaks.length; ++i) {
+    const from: number = breaks[i - 1]!;
+    const to: number = breaks[i]!;
+    const pieces: number = Math.max(1, Math.ceil((to - from) / HUMAN_ARM_TRAJECTORY_STEP - 1e-9));
+    for (let j: number = 0; j < pieces; ++j)
+      times.push(from + ((to - from) * j) / pieces);
   }
+  times.push(span.end);
+  return times;
 }
 
 /*
@@ -355,7 +354,7 @@ interface IHeldFit extends ISolved {
  * placed at) the seeds given.
  */
 function solver(
-  props: AutoMovieMotionHumanArmTrajectory.IProps,
+  props: IHumanArmTrajectoryProps,
 ): (
   t: number,
   goals: readonly IAutoMovieHumanLimbGoal[],
@@ -366,7 +365,7 @@ function solver(
   const order: number[] = props.arms
     .map(
       (
-        _: AutoMovieMotionHumanArmTrajectory.IProps["arms"][number],
+        _: IHumanArmTrajectoryProps["arms"][number],
         a: number,
       ): number => a,
     )
@@ -395,7 +394,7 @@ function solver(
     if (before !== undefined)
       props.arms.forEach(
         (
-          arm: AutoMovieMotionHumanArmTrajectory.IProps["arms"][number],
+          arm: IHumanArmTrajectoryProps["arms"][number],
           a: number,
         ): void => {
           pose = HumanArmClearance.posed(pose, arm.side, before[a]!);
@@ -411,7 +410,7 @@ function solver(
     > = {};
     for (const a of order) {
       const limb: AutoMovieHumanLimb = `${props.arms[a]!.side}Arm`;
-      // The fit itself, not `resolveHumanPosture.limbSeeded`'s independent
+      // The fit itself, not `HumanLimbFit.fit`'s independent
       // copy of it: the trajectory only reads the pose it returns and spreads its
       // seed, and a fit leaves its input pose's records as they are.
       const fitted: IAutoMovieSeededChainFit = HumanLimbFit.fit(
@@ -440,9 +439,9 @@ function solver(
     return {
       arms: props.arms.map(
         (
-          arm: AutoMovieMotionHumanArmTrajectory.IProps["arms"][number],
+          arm: IHumanArmTrajectoryProps["arms"][number],
         ): IAutoMovieMotionHumanArmClearance.IArm =>
-          AutoMovieMotionHumanArmAngles.angles(pose, arm.side),
+          humanArmAnglesAngles(pose, arm.side),
       ),
       near: next,
       pose,
@@ -481,14 +480,14 @@ interface IEntered {
  * Returns: The continuation; none where every arm is fitted on its own.
  */
 function entered(
-  props: AutoMovieMotionHumanArmTrajectory.IProps,
+  props: IHumanArmTrajectoryProps,
   t: number,
   reached: boolean,
 ): IEntered | undefined {
   if (
     reached &&
     props.arms.every(
-      (arm: AutoMovieMotionHumanArmTrajectory.IProps["arms"][number]): boolean =>
+      (arm: IHumanArmTrajectoryProps["arms"][number]): boolean =>
         arm.hold === undefined,
     )
   )
@@ -521,7 +520,7 @@ function entered(
         near,
         arms: props.arms.map(
           (
-            arm: AutoMovieMotionHumanArmTrajectory.IProps["arms"][number],
+            arm: IHumanArmTrajectoryProps["arms"][number],
           ): IAutoMovieMotionHumanArmClearance.IArm => arm.rest,
         ),
       };

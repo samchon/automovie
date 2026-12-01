@@ -28,6 +28,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { GymnasticsPalmRise } from "./GymnasticsPalmRise";
 import { layGymnasticsWheelFoot } from "./layGymnasticsWheelFoot";
 import { solveGymnasticsLaidArm } from "./solveGymnasticsLaidArm";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * The writer of a wheel's bearing limbs.
@@ -55,7 +56,7 @@ export function GymnasticsWheelPlants(
   ): IAutoMovieResolvedBone {
     return poseBones(
       body,
-      resolveHumanPosture(body, { ...posture, limbs: {} }),
+      resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
       undefined,
       new Set([bone]),
     ).get(bone)!;
@@ -176,7 +177,7 @@ export function GymnasticsWheelPlants(
       : `${l.side}LowerLeg`;
     const upper: AutoMovieHumanoidBone = `${l.side}UpperArm`;
     const knuckle: AutoMovieHumanoidBone = `${l.side}MiddleProximal`;
-    const read = poseBones.prepare(
+    const read = preparePoseBones(
       body,
       new Set<AutoMovieHumanoidBone>([
         l.bone,
@@ -193,7 +194,7 @@ export function GymnasticsWheelPlants(
       // way the elbow goes as the arm bends, opposite to where an elbow
       // flexion carries the hand.
       const free: IAutoMovieMotionHumanPosture = { ...posture, limbs: {} };
-      const shown: IAutoMoviePose = resolveHumanPosture(body, free);
+      const shown: IAutoMoviePose = resolveHumanPosture(body, free).pose;
       const carriedBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         read(shown);
       const carriedEnd: IAutoMovieResolvedBone = carriedBones.get(l.bone)!;

@@ -14,9 +14,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -34,7 +35,7 @@ export function prepareVaultArmFrames(
 ) => (side: AutoMovieHumanSide) => prepareVaultArmFrames.IFrame {
   const select: IAutoMovieSkeletonPoseResolution.IBoneDemand =
     body.poseResolution.prepareBones(ARMS);
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const duration: number = supported.duration;
   const read: (seconds: number) => number[] = prepareHumanSampledTrajectory({
@@ -48,7 +49,7 @@ export function prepareVaultArmFrames(
         resolution,
       );
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = select.map(
-        resolveHumanPosture.seeded(
+        resolveHumanPosture(
           body,
           raw,
           undefined,
@@ -73,7 +74,7 @@ export function prepareVaultArmFrames(
       }
       return [...frame("left"), ...frame("right")];
     },
-    step: AutoMovieMotionHumanArmTrajectory.STEP,
+    step: HUMAN_ARM_TRAJECTORY_STEP,
     // The film's position resolution bounds the trajectory's fit to its frames.
     tolerance: {
       kind: "absolute",

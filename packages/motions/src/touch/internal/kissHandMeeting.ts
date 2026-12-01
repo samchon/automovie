@@ -18,13 +18,14 @@ import type {
   IAutoMovieMotionMeetingRole,
   IAutoMovieMotionMeetingTiming,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanReach } from "../../compose/internal/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { HUMAN_REACH_LEAN_LIMIT } from "../../compose/internal/AutoMovieMotionHumanReach";
+import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchLaidBend, humanTouchLaidLaid, humanTouchLaidRest } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionMeeting } from "../../compose/internal/motionMeeting";
@@ -71,7 +72,7 @@ export namespace kissHandMeeting {
                 motionHumanTiming.transport(
                   AutoMovieEngineVector3.distance(
                     point,
-                    AutoMovieMotionHumanTouchEffector.point(
+                    humanTouchEffectorPoint(
                       role.body,
                       role.bones,
                       side,
@@ -120,7 +121,7 @@ export namespace kissHandMeeting {
       "contact",
       entry,
     );
-    const bend: IAutoMovieVector3 = AutoMovieMotionHumanTouchLaid.bend(
+    const bend: IAutoMovieVector3 = humanTouchLaidBend(
       body,
       entry,
       side,
@@ -130,14 +131,14 @@ export namespace kissHandMeeting {
       "tangent",
     );
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.under(context, clock.duration),
+      base: humanBaseUnder(context, clock.duration),
       clock,
       primitives: touchPrimitive({
         body,
         clock,
         side,
         entry,
-        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+        rest: humanArmAnglesAngles(context.entry.pose, side),
         effector: hand,
         region: (): IAutoMovieMotionHumanTarget.IPlace => placed,
         kind: "press",
@@ -145,7 +146,7 @@ export namespace kissHandMeeting {
         tangent: "across",
         lay: "tangent",
         bend,
-        reference: AutoMovieMotionHumanTouchLaid.laid(
+        reference: humanTouchLaidLaid(
           body,
           entry,
           side,
@@ -196,7 +197,7 @@ export namespace kissHandMeeting {
     function wrist(
       surface: IAutoMovieMotionMeetingKind.ISurface,
     ): IAutoMovieVector3 {
-      return AutoMovieMotionHumanTouchLaid.rest(
+      return humanTouchLaidRest(
         presenter.body,
         presenter.posture,
         side,
@@ -228,7 +229,7 @@ export namespace kissHandMeeting {
     // Bound after narrowing: the hoisted `placed` below reads it.
     const entry: IAutoMovieMotionHumanPosture = entered;
     const hip: IAutoMovieVector3 = kisser.bones.get("hips")!.worldPosition;
-    const limit: number = AutoMovieMotionHumanReach.LEAN_LIMIT;
+    const limit: number = HUMAN_REACH_LEAN_LIMIT;
     const closest: number = Math.min(
       limit,
       Math.max(0, kissPitch(hip, entry.yaw, start, center)),
@@ -245,7 +246,7 @@ export namespace kissHandMeeting {
     };
     const mouth: ReturnType<typeof HumanTrunk.prepareRegion> =
       HumanTrunk.prepareRegion(kisser.body, "mouth");
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
+    const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     function placed(pitch: number): HumanTrunk.ISurface {
       return mouth(

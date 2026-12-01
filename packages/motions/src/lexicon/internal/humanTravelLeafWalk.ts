@@ -17,6 +17,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -29,6 +30,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanTravelLeafHolds } from "./humanTravelLeafHolds";
+import { walkWalking } from "../../compose/locomotion/walk";
+import { walkLongestStep } from "../../compose/locomotion/walk";
 
 /*
  * The walk a person takes with a door they pull open, the hand on its handle:
@@ -282,7 +285,7 @@ export namespace humanTravelLeafWalk {
     // it: at each second the body has gone the share of its way the stance
     // has gone of its own.
     const resolution:
-      | ReturnType<typeof prepareHumanPoseResolution>
+      | IAutoMoviePoseResolution.Getter
       | undefined =
       walked.horizontalRoot === undefined
         ? prepareHumanPoseResolution()
@@ -464,7 +467,7 @@ export namespace humanTravelLeafWalk {
    * Returns: The gait and its hurry.
    */
   function gaitFor(body: IAutoMovieMotionHumanBody, speed: number): IPaced {
-    const normal: IAutoMovieMotionHumanWalkGait = walk.walking(
+    const normal: IAutoMovieMotionHumanWalkGait = walkWalking(
       walk.FROUDE.normal,
     );
     const l: number = body.measure.hipHeight;
@@ -497,7 +500,7 @@ export namespace humanTravelLeafWalk {
       gait: {
         ...normal,
         froude,
-        step: (fr: number): number => Math.min(walk.longestStep(), stepOf(fr)),
+        step: (fr: number): number => Math.min(walkLongestStep(), stepOf(fr)),
         swing: swing / period,
       },
       // The step period at the walk-to-run transition, its step the normal

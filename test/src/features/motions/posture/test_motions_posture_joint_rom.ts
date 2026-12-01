@@ -7,7 +7,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanJointRom } from "../../../../../packages/motions/src/posture/internal/prepareHumanJointRom";
-import { prepareHumanPostureProjection } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureProjection";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -83,7 +82,7 @@ export async function test_motions_posture_joint_rom(): Promise<void> {
   const rom: ReturnType<typeof prepareHumanJointRom> =
     prepareHumanJointRom(body);
   const project: (pose: IAutoMoviePose) => IAutoMoviePose =
-    prepareHumanPostureProjection(body);
+    body.projection;
 
   // 1. The overshoot reader.
   TestValidator.predicate(

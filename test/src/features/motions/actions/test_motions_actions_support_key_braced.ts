@@ -6,14 +6,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { supportContact } from "../../../../../packages/motions/src/compose/locomotion/supportContact";
-import { supportKey } from "../../../../../packages/motions/src/compose/locomotion/supportKey";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
+import { prepareSupportContactForm } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportContactForm";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { supportContactPoints } from "../../../../../packages/motions/src/compose/locomotion/supportContact";
+import { supportKeySolved } from "../../../../../packages/motions/src/compose/locomotion/supportKey";
 
 /**
  * A braced support key lifts a foot without rolling the body.
@@ -32,17 +32,17 @@ import { nclose } from "../../internal/nclose";
  */
 export function test_motions_actions_support_key_braced(): void {
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
-  const quiet: IAutoMovieMotionHumanPosture = stand.posture(
+  const quiet: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const right: IAutoMovieVector3 = supportContact.points(body, quiet, [
+  const right: IAutoMovieVector3 = supportContactPoints(body, quiet, [
     { contact: { part: "rightFoot", kind: "bear" }, at: null },
   ])[0]!;
   const toes: IAutoMovieVector3 = poseBones(
     body,
-    resolveHumanPosture(body, quiet),
+    resolveHumanPosture(body, quiet).pose,
   ).get("leftToes")!.worldPosition;
   const stance: IAutoMovieMotionHumanSupport.IContact = {
     part: "rightFoot",
@@ -59,7 +59,7 @@ export function test_motions_actions_support_key_braced(): void {
     axes: ["x", "y", "z"],
   };
   function lift(braced: boolean): IAutoMovieMotionHumanPosture {
-    return supportKey.solved(
+    return supportKeySolved(
       body,
       quiet,
       quiet,
@@ -68,7 +68,7 @@ export function test_motions_actions_support_key_braced(): void {
       "lift",
       10,
       [swing],
-      supportContact.prepareForm(body),
+      prepareSupportContactForm(body),
       false,
       false,
       braced,
@@ -82,7 +82,7 @@ export function test_motions_actions_support_key_braced(): void {
   );
   const lifted: IAutoMovieVector3 = poseBones(
     body,
-    resolveHumanPosture(body, held),
+    resolveHumanPosture(body, held).pose,
   ).get("leftToes")!.worldPosition;
   TestValidator.predicate(
     "a braced lift keeps the roll and still lifts the toes",

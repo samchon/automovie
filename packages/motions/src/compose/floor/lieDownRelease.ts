@@ -1,12 +1,12 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { floorEntry } from "./floorEntry";
+import { floorEntryBetween } from "./floorEntry";
 
 /*
  * The release from a standing entry's first phase into the second
@@ -28,7 +28,7 @@ export function lieDownRelease(
     projectAtPlan,
   }: lieDownRelease.IPrepared = prepared;
   return entered === null
-    ? floorEntry.between(
+    ? floorEntryBetween(
         body,
         GymnasticsFlight.frozen(
           body,
@@ -48,7 +48,7 @@ export namespace lieDownRelease {
   /*
    * The first unplanted phase begins at its actual released joints.
    */
-  export type Release = ReturnType<typeof floorEntry.between> | undefined;
+  export type Release = ReturnType<typeof floorEntryBetween> | undefined;
 
   /*
    * What `lieDown.plan` prepared for its `release`.
@@ -70,18 +70,18 @@ export namespace lieDownRelease {
     placed: (
       index: number,
       u: number,
-      read: ReturnType<typeof prepareHumanPoseResolution>,
-      project: ReturnType<typeof prepareHumanPostureProjection>,
+      read: IAutoMoviePoseResolution.Getter,
+      project: IAutoMovieMotionHumanPosture.Projection,
     ) => IAutoMovieMotionHumanPosture;
 
     /*
      * The `readAtPlan` `lieDown.plan` prepared.
      */
-    readAtPlan: ReturnType<typeof prepareHumanPoseResolution>;
+    readAtPlan: IAutoMoviePoseResolution.Getter;
 
     /*
      * The `projectAtPlan` `lieDown.plan` prepared.
      */
-    projectAtPlan: ReturnType<typeof prepareHumanPostureProjection>;
+    projectAtPlan: IAutoMovieMotionHumanPosture.Projection;
   }
 }

@@ -60,7 +60,7 @@ export async function test_motions_posture_free_curve(): Promise<void> {
   };
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, neutral),
+    resolveHumanPosture(body, neutral).pose,
   );
   const length: number =
     rest.get("leftUpperLeg")!.worldPosition.y -
@@ -114,7 +114,7 @@ export async function test_motions_posture_free_curve(): Promise<void> {
       const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         poseBones(body, forward[i]!);
       const cold: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, resolveHumanPosture(body, at(share)));
+        poseBones(body, resolveHumanPosture(body, at(share)).pose);
       return SIDES.every(
         (side: "left" | "right"): boolean =>
           distance(

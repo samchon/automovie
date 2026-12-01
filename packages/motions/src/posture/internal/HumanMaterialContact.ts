@@ -20,8 +20,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
-import { poseBones } from "./poseBones";
 import { resolveHumanPosture } from "./resolveHumanPosture";
+import { preparePoseBones } from "./preparePoseBones";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 
 /*
  * Finite bearing faces and their paired contact with displayed Human shapes.
@@ -290,13 +291,13 @@ export namespace HumanMaterialContact {
     posture: IAutoMovieMotionHumanPosture,
     face: IFace,
   ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
-    const bones: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const bones: IHumanPoseBones = preparePoseBones(
       body,
       names,
     );
     const material: ReturnType<typeof prepareBody> = prepareBody(body, names);
     return (posture, face) =>
-      material(bones(resolveHumanPosture(body, posture)), face);
+      material(bones(resolveHumanPosture(body, posture).pose), face);
   }
 
   /*
@@ -309,7 +310,7 @@ export namespace HumanMaterialContact {
     posture: IAutoMovieMotionHumanPosture,
     height: number,
   ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
-    const bones: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const bones: IHumanPoseBones = preparePoseBones(
       body,
       names,
     );
@@ -318,7 +319,7 @@ export namespace HumanMaterialContact {
     const down: IAutoMovieVector3 = AutoMovieEngineVector3.scale(NORMAL, -1);
     return (posture, height) => {
       let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
-      for (const segment of placed(bones(resolveHumanPosture(body, posture)))) {
+      for (const segment of placed(bones(resolveHumanPosture(body, posture).pose))) {
         const direction: IAutoMovieVector3 =
           AutoMovieEngineQuaternion.rotateVector(
             AutoMovieEngineQuaternion.inverse(segment.pose.rotation),

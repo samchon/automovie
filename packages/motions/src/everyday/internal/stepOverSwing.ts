@@ -9,18 +9,19 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
+  IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
-
-import { walkLeg } from "../../compose/locomotion/walkLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
-import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { stepOverPath } from "./stepOverPath";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareWalkLegAnkleRange } from "../../compose/locomotion/walkLeg";
 
 /*
  * A step over's swinging leg at a second (`stepOver.plan`): the pelvis lowered
@@ -59,7 +60,7 @@ export function stepOverSwing(
     footings: Record<AutoMovieHumanSide, ReturnType<typeof footAt>>,
     toes: Record<AutoMovieHumanSide, number>,
     channels: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution: ReturnType<typeof prepareHumanPoseResolution>,
+    resolution: IAutoMoviePoseResolution.Getter,
     projection: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
   ): IAutoMovieMotionHumanPosture => {
     // A swinging foot's leg reaches for its landing over the second half
@@ -111,8 +112,8 @@ export function stepOverSwing(
         direction.pitch,
       );
     }
-    const range: ReturnType<typeof walkLeg.prepareAnkleRange> =
-      walkLeg.prepareAnkleRange(body, HumanFoot.heading(rotation));
+    const range: ReturnType<typeof prepareWalkLegAnkleRange> =
+      prepareWalkLegAnkleRange(body, HumanFoot.heading(rotation));
     const ranged: IAutoMovieQuaternion = range(hip, goal.point, rotation);
     // The trail foot steps down onto its ball, as one steps down into a
     // tub: where its unloaded ankle cannot hold the foot level under the
@@ -148,17 +149,9 @@ export function stepOverSwing(
     let previousDeficit: number = -Infinity;
     let point: IAutoMovieVector3 = start;
     for (let round: number = 0; round < 6; round++) {
-      const posed: ReturnType<typeof resolveHumanPosture.seeded>["pose"] =
-        resolveHumanPosture.seeded(
-          body,
-          posture,
-          undefined,
-          {},
-          resolution,
-          requested[side],
-          projection,
-        ).pose;
-      const bones: ReturnType<typeof poseBones> = observe[side](
+      const posed: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["pose"] =
+        resolveHumanPosture(body, posture, undefined, {}, resolution, requested[side]).pose;
+      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = observe[side](
         posed,
         resolution(),
       );
@@ -280,7 +273,7 @@ export namespace stepOverSwing {
     /*
      * Each foot's socket bones' reader.
      */
-    observe: Record<AutoMovieHumanSide, ReturnType<typeof poseBones.prepare>>;
+    observe: Record<AutoMovieHumanSide, IHumanPoseBones>;
 
     /*
      * The heading's forward, on the floor.
@@ -308,7 +301,7 @@ export namespace stepOverSwing {
     >,
     toes: Record<AutoMovieHumanSide, number>,
     channels: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution: ReturnType<typeof prepareHumanPoseResolution>,
+    resolution: IAutoMoviePoseResolution.Getter,
     projection: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
   ) => IAutoMovieMotionHumanPosture;
 }

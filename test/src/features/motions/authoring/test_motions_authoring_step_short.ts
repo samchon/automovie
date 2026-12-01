@@ -149,7 +149,7 @@ function walk(body: IAutoMovieMotionHumanBody, distance: number): IWalk {
     const posture: IAutoMovieMotionHumanPosture = plan.posture(t);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, posture),
+      resolveHumanPosture(body, posture).pose,
     );
     out.dip = Math.max(out.dip, first - posture.root.y);
     for (const side of ["left", "right"] as const) {

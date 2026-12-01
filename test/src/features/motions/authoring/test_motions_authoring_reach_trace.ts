@@ -122,7 +122,7 @@ export async function test_motions_authoring_reach_trace(): Promise<void> {
   function palm(seconds: number): IAutoMovieMotionHumanHand.IFrame {
     return HumanHand.frame(
       body,
-      poseBones(body, resolveHumanPosture(body, plan.posture(seconds))),
+      poseBones(body, resolveHumanPosture(body, plan.posture(seconds)).pose),
       "right",
       "palm",
       "relaxed",

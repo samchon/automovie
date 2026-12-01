@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionManner,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { motionManner } from "../internal/motionManner";
@@ -20,22 +21,32 @@ import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { walkCarriage } from "./walkCarriage";
 import { walkClear } from "./walkClear";
 import { walkClock } from "./walkClock";
-import { walkFacing } from "./walkFacing";
 import { walkFoot } from "./walkFoot";
 import { walkHorizontalRoot } from "./walkHorizontalRoot";
 import { walkLocomoteGround } from "./walkLocomoteGround";
-import { walkLocomoteSolve } from "./walkLocomoteSolve";
 import { walkLocomoteSwings } from "./walkLocomoteSwings";
 import { walkPlayback } from "./walkPlayback";
 import { walkPoleCarriage } from "./walkPoleCarriage";
 import { walkPosture } from "./walkPosture";
 import { walkReach } from "./walkReach";
-import { walkReachShort } from "./walkReachShort";
 import { walkStepsTempo } from "./walkStepsTempo";
 import { walkSupportHeight } from "./walkSupportHeight";
 import { walkSwing } from "./walkSwing";
 import { walkWindows } from "./walkWindows";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { walkStationResolve } from "./walkStation";
+import { walkFacingShare } from "./walkFacing";
+import { walkClockWeary } from "./walkClock";
+import { walkClockSteps } from "./walkClock";
+import { walkStationCadenced } from "./walkStation";
+import { prepareWalkReachShort } from "./walkReachShort";
+import { walkLocomoteGroundScheduled } from "./walkLocomoteGround";
+import { prepareWalkLocomoteGround } from "./walkLocomoteGround";
+import { prepareWalkLocomoteSolve } from "./walkLocomoteSolve";
+import { prepareWalkPoleCarriage } from "./walkPoleCarriage";
+import { walkPoleCarriageGrips } from "./walkPoleCarriage";
+import { walkPoleCarriageKept } from "./walkPoleCarriage";
+import { walkPoleCarriageWrite } from "./walkPoleCarriage";
 
 /*
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
@@ -53,7 +64,7 @@ export function walkLocomote(
   // A station is a way read from its slot; without one the context is as given.
   const context: IAutoMovieMotionHumanActionContext<
     Omit<IAutoMovieMotionHumanWalkParams, "pace">
-  > = walkStation.resolve(given);
+  > = walkStationResolve(given);
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const l: number = m.hipHeight;
@@ -69,7 +80,7 @@ export function walkLocomote(
   );
   const speed: number =
     Math.sqrt(froude * AutoMovieEngineGravity.STANDARD * l) / manner.tempo;
-  const authored: Record<WalkLocomoteAuthoredEntry, number> = {
+  const authored: Record<"stride" | "arms", number> = {
     stride: p.stride ?? 1,
     arms: p.armSwing ?? 1,
   };
@@ -104,12 +115,12 @@ export function walkLocomote(
   const share: number =
     facing === undefined
       ? 1
-      : walkFacing.share(body, context.entry, p, facing, forward);
+      : walkFacingShare(body, context.entry, p, facing, forward);
   const longest: number = forward * share;
   // A tired member walks slower; a cadenced gait keeps its count (`walkClock.weary`).
-  const weary: number = walkClock.weary(context, gait);
-  const { plan: steps, clock }: ReturnType<typeof walkClock.steps> =
-    walkClock.steps(context, {
+  const weary: number = walkClockWeary(context, gait);
+  const { plan: steps, clock }: ReturnType<typeof walkClockSteps> =
+    walkClockSteps(context, {
       body,
       entry: context.entry,
       to: p.to,
@@ -124,11 +135,11 @@ export function walkLocomote(
           : HumanSkill.jitter(context.skill, walkStepsTempo(context), seconds),
       swing: gait.swing,
       gait,
-      ...walkStation.cadenced(context, gait, speed * share * weary),
+      ...walkStationCadenced(context, gait, speed * share * weary),
     });
   const duration: number = steps.duration;
-  const claim: ReturnType<typeof walkReachShort.prepare> =
-    walkReachShort.prepare(body);
+  const claim: ReturnType<typeof prepareWalkReachShort> =
+    prepareWalkReachShort(body);
 
   function pelvis(
     t: number,
@@ -161,7 +172,7 @@ export function walkLocomote(
     body,
     gait,
     (side: AutoMovieHumanSide, t: number): walkFoot.IEnd =>
-      walkLocomoteGround.scheduled(steps.foot(side, t)),
+      walkLocomoteGroundScheduled(steps.foot(side, t)),
     swings,
     closing,
     stepped,
@@ -172,7 +183,7 @@ export function walkLocomote(
   const support: ReturnType<typeof walkSupportHeight> | undefined = walking
     ? walkSupportHeight(steps, body, gait.lift, pelvis, claim)
     : undefined;
-  const ground: walkLocomoteGround.IGround = walkLocomoteGround.prepare(
+  const ground: walkLocomoteGround.IGround = prepareWalkLocomoteGround(
     {
       body,
       gait,
@@ -195,7 +206,7 @@ export function walkLocomote(
     arms,
     elbows,
     steps,
-    walkLocomoteSolve.prepare(
+    prepareWalkLocomoteSolve(
       {
         body,
         gait,
@@ -226,7 +237,7 @@ export function walkLocomote(
   // A hand carrying a long prop is driven by the walk, which takes the prop
   // over with a grip window, so the performance lets the walk's carriage
   // reach it (`walkPoleCarriage`).
-  const poles: walkPoleCarriage.IHold[] = walkPoleCarriage.prepare(
+  const poles: walkPoleCarriage.IHold[] = prepareWalkPoleCarriage(
     context,
     events,
     duration,
@@ -234,17 +245,17 @@ export function walkLocomote(
   const planned: walkStation.IPlan = {
     duration,
     events,
-    contacts: [...contacts, ...walkPoleCarriage.grips(poles)],
+    contacts: [...contacts, ...walkPoleCarriageGrips(poles)],
     ...(poles.length === 0
       ? {}
-      : { holds: walkPoleCarriage.kept(context, poles) }),
+      : { holds: walkPoleCarriageKept(context, poles) }),
     horizontalRoot: walkHorizontalRoot(body, gait, steps),
     posture: (
       seconds: number,
       channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
       source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): IAutoMovieMotionHumanPosture => {
-      const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+      const resolution: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution(source);
       const legs: readonly AutoMovieHumanSide[] =
         channels === undefined
@@ -266,7 +277,7 @@ export function walkLocomote(
         return posture;
       // A long held prop is carried tip raised ahead, lowered to a plant
       // the walk is cut into (`walkPoleCarriage`).
-      return walkPoleCarriage.write(
+      return walkPoleCarriageWrite(
         body,
         HumanArmSwing.carry(posture, carried),
         poles,
@@ -278,8 +289,3 @@ export function walkLocomote(
   // The steps' timing: uneven, entrained to a beat, or kept on a station (`walkClock`).
   return walkPlayback(walkClock(context, planned, gait, clock), body);
 }
-
-/*
- * The alternatives of `WalkLocomoteAuthoredEntry`'s site.
- */
-type WalkLocomoteAuthoredEntry = "stride" | "arms";

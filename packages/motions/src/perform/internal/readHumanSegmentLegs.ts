@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { trajectorySwivelStrides } from "../../compose/internal/trajectorySwivelStrides";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSegmentOverlay } from "./HumanSegmentOverlay";
@@ -85,7 +85,7 @@ export function readHumanSegmentLegs(
 export namespace readHumanSegmentLegs {
   /*
    * A plan's leg chain: the legs' seeds at knots on the plan's frame grid
-   * (`AutoMovieMotionHumanArmTrajectory.STEP`), the first knot fitted cold and each
+   * (`HUMAN_ARM_TRAJECTORY_STEP`), the first knot fitted cold and each
    * later one continuing the knot before it, so each knot takes the closed-form
    * root on the branch the knot before chose and refines only where that root
    * is illegal (Tolani, Goswami and Badler 2000, section 3.2.4, the feasible
@@ -149,7 +149,7 @@ export namespace readHumanSegmentLegs {
   ): (
     seconds: number,
   ) => ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
-    const step: number = AutoMovieMotionHumanArmTrajectory.STEP;
+    const step: number = HUMAN_ARM_TRAJECTORY_STEP;
     const count: number = Math.floor(plan.duration / step + 1e-9) + 1;
     function time(k: number): number {
       return Math.min(plan.duration, k * step);
@@ -534,7 +534,7 @@ export namespace readHumanSegmentLegs {
         ...(steps === 1 ? {} : { steps }),
       };
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture.seeded(body, { ...posture, limbs }, undefined, near);
+      resolveHumanPosture(body, { ...posture, limbs }, undefined, near);
     for (const limb of LEGS) {
       const seed: IAutoMovieSwivelSeed | null | undefined = solved.seeds[limb];
       if (seed !== undefined && seed !== null) seeds.set(limb, seed);

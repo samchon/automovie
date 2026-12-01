@@ -11,13 +11,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanGaze } from "../../compose/internal/HumanGaze";
+import { HUMAN_GAZE_HEAD } from "../../compose/internal/HumanGaze";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { kissCanLower } from "./kissCanLower";
 import { kissHandClearance } from "./kissHandClearance";
 import { kissPose } from "./kissPose";
@@ -51,7 +51,7 @@ export function kissPresentedHand(
   heldHand: kissPresentedHand.IHand,
   postureAt: ReturnType<typeof kissPose>,
   mouth: ReturnType<typeof HumanTrunk.preparePoint>,
-  resolution: ReturnType<typeof prepareHumanPoseResolution>,
+  resolution: IAutoMoviePoseResolution.Getter,
   NEAR: number,
   RAISE: number,
   ROLL: number,
@@ -158,8 +158,8 @@ export function kissPresentedHand(
       raise: RAISE,
       bearing,
       twist: Math.max(
-        -HumanGaze.HEAD.yaw,
-        Math.min(HumanGaze.HEAD.yaw, face - bearing),
+        -HUMAN_GAZE_HEAD.yaw,
+        Math.min(HUMAN_GAZE_HEAD.yaw, face - bearing),
       ),
       sink: 0,
       shift: 0,

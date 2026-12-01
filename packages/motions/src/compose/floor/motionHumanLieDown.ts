@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -24,12 +25,9 @@ import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureTrajectory } from "../../posture/internal/prepareHumanPostureTrajectory";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { motionClock } from "../internal/motionClock";
-import { stand } from "../locomotion/stand";
-import { floorArmRoom } from "./floorArmRoom";
 import { floorEntry } from "./floorEntry";
 import { floorSeat } from "./floorSeat";
 import { lieDownBearing } from "./lieDownBearing";
@@ -44,6 +42,11 @@ import { lieDownPosedAt } from "./lieDownPosedAt";
 import { lieDownRelease } from "./lieDownRelease";
 import { lieDownRollSide } from "./lieDownRollSide";
 import { lieDownShift } from "./lieDownShift";
+import { floorEntryStart } from "./floorEntry";
+import { planStand } from "../locomotion/stand";
+import { prepareFloorSeat } from "./floorSeat";
+import { prepareFloorArmRoom } from "./floorArmRoom";
+import { floorArmRoomCount } from "./floorArmRoom";
 
 /*
  * The base plan of a lie down onto the floor (`AutoMovieMotionHumanBase.lieDown`):
@@ -105,12 +108,12 @@ export function motionHumanLieDown<Instant extends string>(
   // Entered standing, the body goes down the route; entered on the knees or
   // crouched over the hands, from the posture the entry displays
   // (`floorEntry`).
-  const { standing, entered }: floorEntry.IStart = floorEntry.start(
+  const { standing, entered }: floorEntry.IStart = floorEntryStart(
     context,
     "lieDown",
     "hips",
     (): IAutoMovieMotionHumanPosture =>
-      stand.plan({ ...context, params: { hold: 1 } }).posture(0),
+      planStand({ ...context, params: { hold: 1 } }).posture(0),
   );
   const folds: floorSeat.Kind | undefined = FOLDED[position];
   const stoodPose: IAutoMovieMotionHumanPosture =
@@ -136,13 +139,13 @@ export function motionHumanLieDown<Instant extends string>(
     prepareHumanFloorRest(body);
   function floor(
     posture: IAutoMovieMotionHumanPosture,
-    read: ReturnType<typeof prepareHumanPoseResolution>,
-    project: ReturnType<typeof prepareHumanPostureProjection>,
+    read: IAutoMoviePoseResolution.Getter,
+    project: IAutoMovieMotionHumanPosture.Projection,
   ): number {
     return rest({ ...posture, limbs: {} }, read, project).floor;
   }
-  const folded: ReturnType<typeof floorSeat.prepare> | undefined =
-    folds === undefined ? undefined : floorSeat.prepare(body, folds);
+  const folded: ReturnType<typeof prepareFloorSeat> | undefined =
+    folds === undefined ? undefined : prepareFloorSeat(body, folds);
 
   // Entered standing, the feet stay where they stood while the body goes
   // down to the route's first posture: the root moves so the bearing sockets
@@ -161,10 +164,10 @@ export function motionHumanLieDown<Instant extends string>(
 
   // The route's time-independent places, prepared once through a fresh exact
   // FK reader and the body's own projection.
-  const readAtPlan: ReturnType<typeof prepareHumanPoseResolution> =
+  const readAtPlan: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution(undefined);
-  const projectAtPlan: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
+  const projectAtPlan: IAutoMovieMotionHumanPosture.Projection =
+    body.projection;
 
   // The sole socket each foot bears on at the first stage's end, the lowest
   // there, chosen once so the held point never switches; standing entry only.
@@ -182,8 +185,8 @@ export function motionHumanLieDown<Instant extends string>(
       : undefined;
   const pelvisOf: (
     posed: IAutoMovieMotionHumanPosture,
-    read: ReturnType<typeof prepareHumanPoseResolution>,
-    project: ReturnType<typeof prepareHumanPostureProjection>,
+    read: IAutoMoviePoseResolution.Getter,
+    project: IAutoMovieMotionHumanPosture.Projection,
     current?: lieDownPelvis.Feet,
   ) => IAutoMovieVector3 = lieDownPelvis({ bearing, readFeet, body });
   const stood: IAutoMovieVector3 | undefined =
@@ -197,8 +200,8 @@ export function motionHumanLieDown<Instant extends string>(
   const shift: (
     index: number,
     posed: IAutoMovieMotionHumanPosture,
-    read: ReturnType<typeof prepareHumanPoseResolution>,
-    project: ReturnType<typeof prepareHumanPostureProjection>,
+    read: IAutoMoviePoseResolution.Getter,
+    project: IAutoMovieMotionHumanPosture.Projection,
     current?: lieDownPelvis.Feet,
   ) => IAutoMovieVector3 = lieDownShift({ entered, pelvisOf, landed, stood });
 
@@ -207,8 +210,8 @@ export function motionHumanLieDown<Instant extends string>(
   function placed(
     index: number,
     u: number,
-    read: ReturnType<typeof prepareHumanPoseResolution>,
-    project: ReturnType<typeof prepareHumanPostureProjection>,
+    read: IAutoMoviePoseResolution.Getter,
+    project: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     if (entered === null && index === 0 && u <= 0) return stoodPose;
     const posed: IAutoMovieMotionHumanPosture = posedAt(index, u);
@@ -252,8 +255,8 @@ export function motionHumanLieDown<Instant extends string>(
   // The rolling side's heel of a posture (`rollSide`'s first sole socket).
   function rollHeelOf(
     posture: IAutoMovieMotionHumanPosture,
-    read: ReturnType<typeof prepareHumanPoseResolution>,
-    project: ReturnType<typeof prepareHumanPostureProjection>,
+    read: IAutoMoviePoseResolution.Getter,
+    project: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieVector3 {
     return HumanFoot.sockets(body, readFeet(posture, read, project), rollSide!)[0]!
       .point;
@@ -290,14 +293,14 @@ export function motionHumanLieDown<Instant extends string>(
   function keyed(
     index: number,
     w: number,
-    read: ReturnType<typeof prepareHumanPoseResolution>,
-    project: ReturnType<typeof prepareHumanPostureProjection>,
+    read: IAutoMoviePoseResolution.Getter,
+    project: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     return entered === null && index === 1 && w < 1
       ? release!(w)
       : placed(index, w, read, project);
   }
-  const arms: ReturnType<typeof floorArmRoom.prepare> = floorArmRoom.prepare(
+  const arms: ReturnType<typeof prepareFloorArmRoom> = prepareFloorArmRoom(
     body,
     route.map(
       (_: readonly [string, string], index: number) =>
@@ -342,7 +345,7 @@ export function motionHumanLieDown<Instant extends string>(
         const closes: number = clock.at(names[i + 1]!);
         const n: number =
           closes > opens
-            ? floorArmRoom.count(
+            ? floorArmRoomCount(
                 body,
                 keyed(i, 0, readAtPlan, projectAtPlan),
                 keyed(i, 1, readAtPlan, projectAtPlan),

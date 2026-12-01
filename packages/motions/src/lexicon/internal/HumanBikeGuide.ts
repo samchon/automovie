@@ -26,9 +26,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanReach as HumanReachCheck } from "../../compose/internal/AutoMovieMotionHumanReach";
+import { checkHumanReach } from "../../compose/internal/AutoMovieMotionHumanReach";
 import { HumanTrunkReach } from "../../compose/internal/HumanTrunkReach";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
@@ -264,7 +264,7 @@ function planHumanBikeGuide(
 
   // Footprints: the entered feet, then alternate prints along the path,
   // the far foot first.
-  const enteredBones: ReturnType<typeof poseBones> = poseBones(
+  const enteredBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     entry.pose,
     undefined,
@@ -392,7 +392,7 @@ function planHumanBikeGuide(
   // The outer hand is free: its arm keeps the angles it entered with, in
   // joint space, so it goes with the body.
   const free: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side);
+    humanArmAnglesAngles(context.entry.pose, side);
   const kept: IAutoMovieMotionHumanPosture["joints"] = {
     [`${side}UpperArm`]: free.upper,
     [`${side}LowerArm`]: free.lower,
@@ -426,7 +426,7 @@ function planHumanBikeGuide(
     ).point;
     return (
       HumanTrunkReach.lower({
-        shoulder: HumanReachCheck.check(body, at, `${other}Arm`, target).root,
+        shoulder: checkHumanReach(body, at, `${other}Arm`, target).root,
         target,
         reach: armReach,
       }) ?? 0
@@ -531,7 +531,7 @@ function planHumanBikeGuide(
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     return poseBones(
       body,
-      resolveHumanPosture(body, posture),
+      resolveHumanPosture(body, posture).pose,
       undefined,
       HumanBoneGroups.HIPS,
     );
@@ -543,7 +543,7 @@ function planHumanBikeGuide(
     context,
     plan,
     side: other,
-    rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, other),
+    rest: humanArmAnglesAngles(entry.pose, other),
     span: {
       start: 0,
       ready: HumanBikeGuideData.REACH,

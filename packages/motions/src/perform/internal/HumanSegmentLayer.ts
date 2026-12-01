@@ -8,10 +8,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMovieRandom,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanBreath } from "../expression/HumanBreath";
 import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
@@ -147,7 +147,7 @@ function borrowProjection(
   source = undefined;
   return {
     read: (): IAutoMovieMotionHumanPosture.Projection =>
-      borrowed ?? prepareHumanPostureProjection(body),
+      borrowed ?? body.projection,
     release: (): void => {
       borrowed = undefined;
     },
@@ -170,9 +170,7 @@ function borrowResolution(
   let borrowed: Resolution | undefined = source;
   source = undefined;
   return {
-    read: (): ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    > => {
+    read: (): IAutoMoviePoseResolution => {
       const current: Resolution | undefined = borrowed;
       return current === undefined
         ? AutoMovieEngineKinematics.preparePoseResolution()

@@ -13,10 +13,11 @@ import type {
 import { seated } from "../../everyday/internal/seated";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { fixedSeatFootSwing } from "./fixedSeatFootSwing";
 import { fixedSeatTrunk } from "./fixedSeatTrunk";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Alternatives to an unsupported pelvic tilt on one working seat. Foot
@@ -47,7 +48,7 @@ export function fixedSeatWorkingPostures(
       AutoMovieEngineQuaternion.inverse(origin.rotation),
       humanPostureHeading(poseAt(0)),
     );
-  const read: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const read: IHumanPoseBones = preparePoseBones(
     body,
     HumanBoneGroups.SHOULDERS,
   );
@@ -83,7 +84,7 @@ export function fixedSeatWorkingPostures(
     for (const design of designs) yield withTrunk(base, design, share);
 
     const before: ReturnType<typeof read> = read(
-      resolveHumanPosture(body, { ...raw, limbs: {} }),
+      resolveHumanPosture(body, { ...raw, limbs: {} }).pose,
     );
     const old: Points = {
       left: before.get("leftUpperArm")!.worldPosition,

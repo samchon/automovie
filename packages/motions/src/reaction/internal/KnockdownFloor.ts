@@ -3,13 +3,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeDegrees, humanRangeLean, humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 
 /*
@@ -109,8 +109,8 @@ export namespace KnockdownFloor {
     body: IAutoMovieMotionHumanBody,
   ): (
     folded: IFold,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IMeasure {
     const requested: Set<AutoMovieHumanoidBone> = new Set(
       HumanColliders.bones(body),
@@ -122,8 +122,8 @@ export namespace KnockdownFloor {
       HumanColliders.prepareMinima(body);
     return (
       folded: IFold,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IMeasure => {
       const bones: ReturnType<typeof StrikingBody.trunk> = read(
         foldPosture(folded),
@@ -148,10 +148,10 @@ export namespace KnockdownFloor {
    * Returns: The fitted angles, degrees.
    */
   export function fit(body: IAutoMovieMotionHumanBody, landed: number): IFit {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const projection: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
+    const projection: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
     function prepare(
       part: (bone: string) => boolean,
       support: (bone: string) => boolean,
@@ -199,12 +199,12 @@ export namespace KnockdownFloor {
     const fitted: IFit = { knee: 0, arm: ANGLES.lift, elbow: 0 };
     fitted.knee = solve(
       0,
-      AutoMovieMotionHumanRange.degrees("leftLowerLeg", "flexion", "full"),
+      humanRangeDegrees("leftLowerLeg", "flexion", "full"),
       (knee: number): number => knees(fold({ ...fitted, knee }, 1, landed)),
     );
     fitted.arm = solve(
       ANGLES.lift,
-      AutoMovieMotionHumanRange.limit("leftUpperArm", "extension") ?? 0,
+      humanRangeLimit("leftUpperArm", "extension") ?? 0,
       (arm: number): number => arms(fold({ ...fitted, arm }, 1, 1)),
     );
 
@@ -228,8 +228,8 @@ export namespace KnockdownFloor {
   export function rest(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): number {
     return prepareRest(body)(posture, resolution, projection);
   }
@@ -246,8 +246,8 @@ export namespace KnockdownFloor {
     body: IAutoMovieMotionHumanBody,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => number {
     // The trunk's rest: the posture without its limb goals, as every
     // knockdown reading measures it.
@@ -255,8 +255,8 @@ export namespace KnockdownFloor {
       prepareHumanFloorRest(body);
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): number => rest({ ...posture, limbs: {} }, resolution, projection).floor;
   }
 
@@ -313,27 +313,27 @@ export namespace KnockdownFloor {
    * The law's unchanged provisional clinical angle levels, degrees.
    */
   const ANGLES: Record<ANGLESEntry, number> = {
-    recline: AutoMovieMotionHumanRange.lean("half"),
-    hip: AutoMovieMotionHumanRange.degrees("leftUpperLeg", "flexion", {
+    recline: humanRangeLean("half"),
+    hip: humanRangeDegrees("leftUpperLeg", "flexion", {
       level: "deep",
       scale: 1.1,
     }),
-    lying: AutoMovieMotionHumanRange.degrees(
+    lying: humanRangeDegrees(
       "leftLowerLeg",
       "flexion",
       "slight",
     ),
-    neck: AutoMovieMotionHumanRange.degrees("neck", "flexion", "half"),
-    lift: AutoMovieMotionHumanRange.degrees("leftUpperArm", "flexion", {
+    neck: humanRangeDegrees("neck", "flexion", "half"),
+    lift: humanRangeDegrees("leftUpperArm", "flexion", {
       level: "slight",
       scale: 0.5,
     }),
-    open: AutoMovieMotionHumanRange.degrees(
+    open: humanRangeDegrees(
       "leftUpperArm",
       "abduction",
       "slight",
     ),
-    elbow: AutoMovieMotionHumanRange.degrees("leftLowerArm", "flexion", {
+    elbow: humanRangeDegrees("leftLowerArm", "flexion", {
       level: "light",
       scale: 0.8,
     }),

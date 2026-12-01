@@ -21,6 +21,8 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
@@ -167,7 +169,7 @@ function planHumanFloatBeside(
     AutoMovieEngineVector3.length(HumanHand.offset(body, near, "palm").point);
   const trim: number | null = HumanWater.float(
     body,
-    poseBones(body, resolveHumanPosture(body, still)),
+    poseBones(body, resolveHumanPosture(body, still).pose),
     { surface: water },
   );
   const height: number = Math.max(
@@ -393,18 +395,10 @@ function planHumanFloatBeside(
         limbs: { ...torso.limbs, [`${near}Arm`]: hand.arm },
         joints: { ...torso.joints, ...hand.fingers },
       };
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
+      const read: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution(resolution);
-      const pose: ReturnType<typeof resolveHumanPosture.seeded> =
-        resolveHumanPosture.seeded(
-          body,
-          shown,
-          undefined,
-          undefined,
-          read,
-          requested,
-          projection,
-        );
+      const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+        resolveHumanPosture(body, shown, undefined, undefined, read, requested);
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         poseBones(body, pose.pose, read(), requested);
       // The displayed palm's skin, carried by its bone, must lie on the held part's skin about its run.

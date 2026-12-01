@@ -5,14 +5,15 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { walkLeg } from "./walkLeg";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { walkLegHeelRise } from "./walkLeg";
 
 /*
  * Keep the forefoot on its authored path as the heel rises within the ankle's
@@ -32,7 +33,7 @@ export function rangeSteppingFoot(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-  read: ReturnType<typeof prepareHumanPoseResolution>,
+  read: IAutoMoviePoseResolution.Getter,
   dorsal?: number,
   solved?: number,
 ): IAutoMovieMotionHumanPosture {
@@ -46,7 +47,7 @@ export function rangeSteppingFoot(
   const forefoot: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")(placement);
   const pitch: number =
     solved ??
-    walkLeg.heelRise(
+    walkLegHeelRise(
       body,
       side,
       hipOf(body, posture, side, read),
@@ -86,45 +87,6 @@ export function rangeSteppingFoot(
 /*
  * The heel-rise pitch a stepping foot's rule reaches, for a trajectory of it.
  */
-export namespace rangeSteppingFoot {
-  /*
-   * The pitch the stepping foot's heel rises to under its hip on a posture
-   * (`walkLeg.heelRise`, a search): what a trajectory solved at knots keeps, so a
-   * read passes it to `rangeSteppingFoot` and searches nothing.
-   * Parameter body: The body.
-   * Parameter posture: The posture whose leg goal is the stepping foot.
-   * Parameter side: The stepping foot.
-   * Parameter read: The FK reader.
-   * Parameter dorsal: The ankle's dorsal limit, degrees; an unloaded foot's when
-   * absent.
-   * Returns: The pitch, degrees, negative toes down.
-   */
-  export function pitch(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    side: AutoMovieHumanSide,
-    read: ReturnType<typeof prepareHumanPoseResolution>,
-    dorsal?: number,
-  ): number {
-    const goal: IAutoMovieHumanLimbGoal = posture.limbs[`${side}Leg`]!;
-    const placement: IAutoMovieMotionHumanFoot.IPlacement = {
-      ankle: goal.point,
-      rotation: goal.rotation!,
-    };
-    const direction: ReturnType<typeof HumanFoot.headingPitch> =
-      HumanFoot.headingPitch(placement.rotation);
-    return walkLeg.heelRise(
-      body,
-      side,
-      hipOf(body, posture, side, read),
-      prepareHumanFootPoint(body, side, "mtp")(placement),
-      direction.heading,
-      direction.pitch,
-      walkLeg.ROCKER,
-      dorsal,
-    );
-  }
-}
 
 /*
  * The stepping leg's hip joint on a posture, world metres.
@@ -133,7 +95,7 @@ function hipOf(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-  read: ReturnType<typeof prepareHumanPoseResolution>,
+  read: IAutoMoviePoseResolution.Getter,
 ): IAutoMovieVector3 {
   return hipJoints(
     body,
@@ -142,4 +104,42 @@ function hipOf(
     posture.joints.hips,
     read(),
   )[side];
+}
+
+/*
+ * The pitch the stepping foot's heel rises to under its hip on a posture
+ * (`walkLeg.heelRise`, a search): what a trajectory solved at knots keeps, so a
+ * read passes it to `rangeSteppingFoot` and searches nothing.
+ * Parameter body: The body.
+ * Parameter posture: The posture whose leg goal is the stepping foot.
+ * Parameter side: The stepping foot.
+ * Parameter read: The FK reader.
+ * Parameter dorsal: The ankle's dorsal limit, degrees; an unloaded foot's when
+ * absent.
+ * Returns: The pitch, degrees, negative toes down.
+ */
+export function rangeSteppingFootPitch(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanPosture,
+  side: AutoMovieHumanSide,
+  read: IAutoMoviePoseResolution.Getter,
+  dorsal?: number,
+): number {
+  const goal: IAutoMovieHumanLimbGoal = posture.limbs[`${side}Leg`]!;
+  const placement: IAutoMovieMotionHumanFoot.IPlacement = {
+    ankle: goal.point,
+    rotation: goal.rotation!,
+  };
+  const direction: ReturnType<typeof HumanFoot.headingPitch> =
+    HumanFoot.headingPitch(placement.rotation);
+  return walkLegHeelRise(
+    body,
+    side,
+    hipOf(body, posture, side, read),
+    prepareHumanFootPoint(body, side, "mtp")(placement),
+    direction.heading,
+    direction.pitch,
+    walkLeg.ROCKER,
+    dorsal,
+  );
 }

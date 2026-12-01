@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { chooseHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanArmTrajectoryPace } from "../../posture/internal/HumanArmTrajectoryPace";
@@ -77,8 +77,8 @@ export namespace touchCrossedSupport {
 
     // The crossing on the entry shoulders, then on the opposite girdle
     // limits: the law's two candidates in its order, the first that reaches
-    // taken (`AutoMovieMotionHumanTouchStance.choose`).
-    const chosen: IAssisted = AutoMovieMotionHumanTouchStance.choose<
+    // taken (`chooseHumanTouchStance`).
+    const chosen: IAssisted = chooseHumanTouchStance<
       boolean,
       IAssisted
     >({
@@ -110,7 +110,7 @@ export namespace touchCrossedSupport {
       const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         poseBones(
           context.body,
-          resolveHumanPosture(context.body, posture),
+          resolveHumanPosture(context.body, posture).pose,
           undefined,
           bones,
         );

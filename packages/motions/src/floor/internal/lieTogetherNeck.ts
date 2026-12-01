@@ -5,9 +5,10 @@ import type {
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
+import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -52,9 +53,9 @@ export namespace lieTogetherNeck {
     k: number,
   ): IAutoMovieMotionHumanPosture {
     const flexion: IAutoMovieMotionHumanJoints.Angles =
-      AutoMovieMotionHumanHead.share(0, n.flexion * k);
+      humanHeadShare(0, n.flexion * k);
     const bend: IAutoMovieMotionHumanJoints.Angles =
-      AutoMovieMotionHumanHead.share(1, n.tilt * k);
+      humanHeadShare(1, n.tilt * k);
     function added(bone: NeckBone): readonly [number, number, number] {
       const held: readonly [number, number, number] = posture.joints[bone] ?? [
         0, 0, 0,
@@ -84,7 +85,7 @@ export namespace lieTogetherNeck {
     own: AutoMovieHumanoidRegion,
     target: IAutoMovieVector3,
   ): INeck {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     const point: ReturnType<typeof HumanTrunk.preparePoint> =
       HumanTrunk.preparePoint(body, own);

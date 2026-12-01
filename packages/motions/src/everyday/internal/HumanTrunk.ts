@@ -1,12 +1,26 @@
 import { AutoMovieEngineTransform, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTrunk, IAutoMovieMotionHumanTurnHumanPosture, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTrunk,
+  IAutoMovieMotionHumanTurnHumanPosture,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+  IAutoMoviePoseResolution,
+  IAutoMovieSkeletonPoseResolution,
+} from "@automovie/interface";
 
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
+import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 
 /*
  * The trunk and head of a posture placed in the world without solving its
@@ -41,13 +55,13 @@ export namespace HumanTrunk {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     return poseBones(
       body,
       authoredHumanTrunkPose(body, posture, joints),
-      prepareHumanPoseResolution.read(resolution),
+      readHumanPoseResolution(resolution),
       requested,
     );
   }
@@ -67,14 +81,14 @@ export namespace HumanTrunk {
     requested: ReadonlySet<AutoMovieHumanoidBone>,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
     joints?: IAutoMovieMotionHumanPosture["joints"],
   ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    const read: ReturnType<typeof poseBones.prepareTuples> =
-      poseBones.prepareTuples(body, requested);
+    const read: IAutoMovieSkeletonPoseResolution.ITupleReader =
+      body.poseResolution.prepareTuples(requested);
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+      resolution?: IAutoMoviePoseResolution.ISource,
       joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
     ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
       const staged: ReturnType<typeof read> = read(joints);
@@ -85,7 +99,7 @@ export namespace HumanTrunk {
           skeleton: body.skeleton.id,
           root: AutoMovieEngineTransform.of(turned.position, turned.rotation),
         },
-        prepareHumanPoseResolution.read(resolution),
+        readHumanPoseResolution(resolution),
       );
     };
   }
@@ -146,7 +160,7 @@ export namespace HumanTrunk {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     region: AutoMovieHumanoidRegion,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanTrunk.IRegionResult {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[region];
@@ -170,7 +184,7 @@ export namespace HumanTrunk {
     region: AutoMovieHumanoidRegion,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ) => HumanTrunk.ISurface {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[region];
@@ -180,7 +194,7 @@ export namespace HumanTrunk {
     );
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+      resolution?: IAutoMoviePoseResolution.ISource,
     ): HumanTrunk.ISurface => {
       return surfaceOf(frame, read(posture, resolution).get(frame.bone)!);
     };
@@ -198,7 +212,7 @@ export namespace HumanTrunk {
     region: AutoMovieHumanoidRegion,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieVector3 {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[region];
@@ -208,7 +222,7 @@ export namespace HumanTrunk {
     );
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+      resolution?: IAutoMoviePoseResolution.ISource,
     ): IAutoMovieVector3 => {
       const bones: ReturnType<typeof read> = read(posture, resolution);
       return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
@@ -265,7 +279,7 @@ export namespace HumanTrunk {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IReading {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = resolve(
       body,

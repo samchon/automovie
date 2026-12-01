@@ -1,8 +1,4 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -14,6 +10,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
@@ -46,7 +43,7 @@ export function HumanArmFrame(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
   base: HumanArmGeometry.IBase,
   alone: boolean,
-  prepared?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+  prepared?: IAutoMoviePoseResolution,
 ): IAutoMovieMotionHumanArmGeometry.IFrame {
   const body: IAutoMovieMotionHumanBody = setup.body;
   const bones: IAutoMovieMotionHumanArmGeometry.ISetup["bones"] = setup.bones;

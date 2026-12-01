@@ -7,6 +7,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -14,6 +15,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { seatedPairDepth } from "./seatedPairDepth";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Find how much flexion the thorax must take from the lumbar spine when the
@@ -54,14 +57,14 @@ export function seatedLumbarTransfer(
   const placed: ReturnType<typeof HumanColliders.placed> =
     HumanColliders.placed(
       body,
-      poseBones(body, resolveHumanPosture(body, pose)),
+      poseBones(body, resolveHumanPosture(body, pose).pose),
     );
   if (Math.max(left(placed), right(placed)) === 0) return 0;
   const spineIndex: number = placed.findIndex(
     (part): boolean => part.bone === "spine",
   );
   const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(["spine"]);
-  const readSpine: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const readSpine: IHumanPoseBones = preparePoseBones(
     body,
     requested,
   );
@@ -73,8 +76,8 @@ export function seatedLumbarTransfer(
       spine: [spine[0] - angle, spine[1], spine[2]],
       chest: [chest[0] + angle, chest[1], chest[2]],
     };
-    const native: ReturnType<typeof resolveHumanPosture.seeded> =
-      resolveHumanPosture.seeded(
+    const native: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      resolveHumanPosture(
         body,
         { ...pose, joints },
         undefined,

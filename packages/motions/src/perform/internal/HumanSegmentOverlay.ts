@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -15,6 +12,7 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
   IAutoMovieSeededChainFit,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
@@ -23,7 +21,6 @@ import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
 import { HumanPreparedPlayback } from "./HumanPreparedPlayback";
 import { HumanSegment } from "./HumanSegment";
 import { HumanSegmentCarry } from "./HumanSegmentCarry";
@@ -35,6 +32,7 @@ import { overlayContactGoals } from "./overlayContactGoals";
 import { overlayContinuations } from "./overlayContinuations";
 import type { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
 import { unplantedHumanObservation } from "./unplantedHumanObservation";
+import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
 
 /*
  * A carrier's pose with its overlays written over it: which overlays run at a
@@ -103,7 +101,7 @@ export namespace HumanSegmentOverlay {
     seconds: number,
     carried: readonly IAutoMovieMotionHumanSegment.IHeld[] = [],
     near?: HumanSegmentPoseSeeds.INear,
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
+    source?: IAutoMoviePoseResolution.ISource,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
     prepared?: prepareHumanSegmentPose.IPrepared,
     carrier?: IAutoMovieMotionHumanSegment,
@@ -111,7 +109,7 @@ export namespace HumanSegmentOverlay {
     sample?: IAutoMovieMotionHumanPlayback.ISample,
   ): IOverlaid {
     const body: IAutoMovieMotionHumanBody = person.performer.body;
-    const projection: Parameters<typeof resolveHumanPosture.seeded>[6] =
+    const projection: IAutoMovieMotionHumanPosture.Projection | undefined =
       prepared?.clamp;
     const active: IAutoMovieMotionHumanSegment.IOverlay[] | undefined =
       person.overlays.length === 0 ? undefined : running(person, seconds);
@@ -135,9 +133,7 @@ export namespace HumanSegmentOverlay {
     // A bare leaf already owns its refit's FK. Additional stages may borrow
     // one reader here, but memory hits and no-FK paths never create it.
     const resolution:
-      | (() => ReturnType<
-          typeof AutoMovieEngineKinematics.preparePoseResolution
-        >)
+      | (() => IAutoMoviePoseResolution)
       | undefined =
       source === undefined &&
       (active?.length ?? 0) === 0 &&
@@ -241,24 +237,9 @@ export namespace HumanSegmentOverlay {
                 const assembly: IAutoMovieMotionHumanPosture.IAssembled =
                   direct;
                 direct = undefined;
-                return resolveHumanPostureSource.fit(
-                  body,
-                  assembly,
-                  undefined,
-                  seedsForLeaf,
-                  resolution,
-                  demand,
-                );
+                return fitHumanPosture(body, assembly, seedsForLeaf, resolution, demand);
               }
-              return resolveHumanPosture.seeded(
-                body,
-                posture,
-                undefined,
-                seedsForLeaf,
-                resolution,
-                demand,
-                projection,
-              );
+              return resolveHumanPosture(body, posture, undefined, seedsForLeaf, resolution, demand);
             },
           );
         for (const [limb, seed] of Object.entries(fitted.seeds))

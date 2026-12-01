@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanArmFrame } from "./HumanArmFrame";
@@ -257,7 +258,7 @@ function built(
   const points: HumanArmTrajectoryWaypoint.IWaypoint[] = problem.times.map(
     (_: number, k: number): HumanArmTrajectoryWaypoint.IWaypoint => {
       const prepared:
-        | ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>
+        | IAutoMoviePoseResolution
         | undefined =
         setups.length > 1
           ? AutoMovieEngineKinematics.preparePoseResolution()

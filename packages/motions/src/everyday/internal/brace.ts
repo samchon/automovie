@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
@@ -29,6 +30,7 @@ import { braceArms } from "./braceArms";
 import { braceBody } from "./braceBody";
 import { gestureHands } from "./gestureHands";
 import { prepareGroundedBalance } from "./prepareGroundedBalance";
+import { prepareStandLegs } from "../../compose/locomotion/stand";
 
 /*
  * Bracing for an expected impact, push or a falling body: the stance widens and
@@ -277,7 +279,7 @@ export namespace brace {
       ...stand.relaxed(body),
       ...upright,
     };
-    const legsAt: ReturnType<typeof stand.prepareLegs> = stand.prepareLegs(
+    const legsAt: ReturnType<typeof prepareStandLegs> = prepareStandLegs(
       body,
       yaw,
     );
@@ -285,7 +287,7 @@ export namespace brace {
 
     // The geometric set root is lowered over the middle of the final stance.
     const goal: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
-      const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+      const resolution: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution();
       const tilt: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
         relaxed,

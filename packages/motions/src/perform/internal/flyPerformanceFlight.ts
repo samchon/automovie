@@ -23,8 +23,6 @@ import type {
   IAutoMovieSolveAirborneTakeoff,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { jump } from "../../compose/airborne/jump";
 import { jumpAirborne } from "../../compose/airborne/jumpAirborne";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -36,6 +34,10 @@ import { HumanPoseKnots } from "./HumanPoseKnots";
 import { HumanSegmentShown } from "./HumanSegmentShown";
 import { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
 import { prepareRigidFlightMass } from "./prepareRigidFlightMass";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { planJump } from "../../compose/airborne/jump";
+import { jumpAirborneTouchdown } from "../../compose/airborne/jumpAirborne";
 
 /*
  * Integrate one declared physical flight of a placed performance: solve its
@@ -52,7 +54,7 @@ export function flyPerformanceFlight(
   segment: IAutoMovieMotionHumanSegment,
   prepared: AutoMovieEngineKinematics.IPreparedMassModel,
   requested: ReadonlySet<AutoMovieHumanoidBone>,
-  readBones: ReturnType<typeof poseBones.prepare>,
+  readBones: IHumanPoseBones,
   observation?: ReturnType<
     typeof AutoMovieEngineMotionAirborneRotation.observe
   >,
@@ -131,7 +133,7 @@ export function flyPerformanceFlight(
   const changed: symbol = Symbol("flight articulation changed");
   if (
     isolated &&
-    segment.law.plan === jump.plan &&
+    segment.law.plan === planJump &&
     (segment.transition === undefined ||
       segment.transition.kind === "redirect" ||
       t0 - segment.transition.cut >= segment.transition.blend) &&
@@ -156,7 +158,7 @@ export function flyPerformanceFlight(
       try {
         run(
           mass,
-          poseBones.prepare(
+          preparePoseBones(
             body,
             AutoMovieEngineKinematics.prepareAutoMovieMassModelBones(mass),
           ),
@@ -178,7 +180,7 @@ export function flyPerformanceFlight(
    */
   function run(
     mass: AutoMovieEngineKinematics.IPreparedMassModel,
-    readShape: ReturnType<typeof poseBones.prepare>,
+    readShape: IHumanPoseBones,
     grouped?: prepareRigidFlightMass.IPrepared,
   ): void {
     function shape(
@@ -247,8 +249,8 @@ export function flyPerformanceFlight(
       // The momentum: given, or solved from the turns.
       let momentum: IAutoMovieVector3;
       let solvedFlight: IAutoMovieIntegrateAirborneRotation.IFlight | undefined;
-      const touchdown: ReturnType<typeof jumpAirborne.touchdown> =
-        jumpAirborne.touchdown(declared);
+      const touchdown: ReturnType<typeof jumpAirborneTouchdown> =
+        jumpAirborneTouchdown(declared);
       if (declared.momentum.kind === "momentum")
         momentum = declared.momentum.momentum;
       else {

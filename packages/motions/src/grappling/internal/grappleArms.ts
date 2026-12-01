@@ -17,10 +17,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanHandForm } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
@@ -89,7 +89,7 @@ export function grappleArms(
   }
   const forms: IAutoMovieMotionHumanPrimitive[] = sides.map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive =>
-      AutoMovieMotionHumanHand.form(
+      humanHandForm(
         clock,
         side,
         ["reach", "take"],
@@ -163,10 +163,10 @@ export function grappleArms(
         ),
       );
     }
-    const laid: IAutoMovieHumanLimbGoal = AutoMovieMotionHumanArmTarget.goal(
+    const laid: IAutoMovieHumanLimbGoal = humanArmTargetGoal(
       body,
       side,
-      AutoMovieMotionHumanTarget.hand(body, posture, side, contact, {
+      humanTargetHand(body, posture, side, contact, {
         surface: "palm",
         shape: "flat",
         bend: "forward",
@@ -259,7 +259,7 @@ export function grappleArms(
 
   // The arms leave the floor's own arms as the reach starts, the angles
   // shown before it; the entry's were not, and the reach jumped from them.
-  const begun: IAutoMoviePose = resolveHumanPosture(body, base.posture(reach));
+  const begun: IAutoMoviePose = resolveHumanPosture(body, base.posture(reach)).pose;
   function start(): IAutoMoviePose {
     return begun;
   }
@@ -270,7 +270,7 @@ export function grappleArms(
       plan: goals,
       base,
       side: sides[0]!,
-      rest: AutoMovieMotionHumanArmAngles.angles(start(), sides[0]!),
+      rest: humanArmAnglesAngles(start(), sides[0]!),
       span: { start: reach, ready: take, relax: release, end },
       perceived: scene(sides[0]!),
       ...(sides.length < 2
@@ -279,7 +279,7 @@ export function grappleArms(
             with: [
               {
                 side: sides[1]!,
-                rest: AutoMovieMotionHumanArmAngles.angles(start(), sides[1]!),
+                rest: humanArmAnglesAngles(start(), sides[1]!),
                 perceived: scene(sides[1]!),
               },
             ],

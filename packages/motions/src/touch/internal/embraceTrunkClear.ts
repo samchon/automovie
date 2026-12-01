@@ -76,7 +76,7 @@ export function embraceTrunkClear(
     const segments: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliders.placed(
         body,
-        poseBones(body, resolveHumanPosture(body, posture)),
+        poseBones(body, resolveHumanPosture(body, posture).pose),
       );
     const deepest: number[] = new Array<number>(mine.parts.length * count).fill(
       0,

@@ -75,7 +75,7 @@ export async function test_motions_authoring_base_lie_down(): Promise<void> {
   function bones(
     posture: IAutoMovieMotionHumanPosture,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return poseBones(body, resolveHumanPosture.seeded(body, posture).pose);
+    return poseBones(body, resolveHumanPosture(body, posture).pose);
   }
 
   const [phases, supine] = lain("supine");

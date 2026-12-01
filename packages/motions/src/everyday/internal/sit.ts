@@ -23,10 +23,10 @@ import type {
 import { stand } from "../../compose/locomotion/stand";
 import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -48,6 +48,7 @@ import { sitCarried } from "./sitCarried";
 import { sitHandSpans } from "./sitHandSpans";
 import { sitHands } from "./sitHands";
 import { sitPlace } from "./sitPlace";
+import { standLegs } from "../../compose/locomotion/stand";
 
 /*
  * Sitting down on a chair, bench or stool from standing in front of it: the
@@ -242,7 +243,7 @@ export namespace sit {
       const share: number = crossed
         ? AutoMovieEngineMotionSampling.minimumJerkShare((t - descent) / CROSS)
         : 0;
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = stand.legs(
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = standLegs(
         body,
         root,
         yaw,
@@ -491,7 +492,7 @@ export namespace sit {
     }
 
     // Each hand is brought to its rest and the arm's path is the trajectory
-    // planner's (`AutoMovieMotionHumanArmCarry.carried` over a span): a hand with
+    // planner's (`humanArmCarryCarried` over a span): a hand with
     // an armrest is brought onto it as the seat takes the body, where the
     // lowered shoulder is nearest it; a hand with none hangs while the thighs come up under it and
     // is laid on its thigh from contact to seated.
@@ -512,12 +513,12 @@ export namespace sit {
       const bones: ReadonlySet<AutoMovieHumanoidBone> | undefined = free
         ? new Set<AutoMovieHumanoidBone>([`${side}Hand`, `${side}LowerArm`])
         : undefined;
-      return AutoMovieMotionHumanArmCarry.carried({
+      return humanArmCarryCarried({
         body,
         side,
         from: 0,
         to: duration,
-        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+        rest: humanArmAnglesAngles(context.entry.pose, side),
         weight: (seconds: number): number =>
           sitHandSpans.progress(span, seconds),
         goal: (
@@ -551,15 +552,7 @@ export namespace sit {
           );
           const resolved = poseBones(
             body,
-            resolveHumanPosture.seeded(
-              body,
-              clear,
-              undefined,
-              undefined,
-              read,
-              undefined,
-              projection,
-            ).pose,
+            resolveHumanPosture(body, clear, undefined, undefined, read).pose,
             read(),
             bones,
           );
@@ -605,7 +598,7 @@ export namespace sit {
     });
     function compose(hanging: boolean): IAutoMovieMotionHumanActionPlan {
       const together: IAutoMovieMotionHumanArmPlanned.ITogether =
-        AutoMovieMotionHumanArmPlanned.together(
+        humanArmPlannedTogether(
           context.handover,
           true,
           context.tempo,
