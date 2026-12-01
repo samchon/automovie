@@ -4,18 +4,17 @@ import {
 } from "@automovie/engine";
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
-  AutoMovieMotionHumanChannel,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceDirected,
   IAutoMovieMotionHumanForceImpulsed,
   IAutoMovieMotionHumanMeasureFailure,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanTurnHumanPosture,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -29,14 +28,24 @@ import { humanForceExchangeThrown } from "../compose/internal/humanForceExchange
 import type { IHumanForceExchangeAnswer } from "../compose/internal/IHumanForceExchangeAnswer";
 import type { IHumanForceExchangeStance } from "../compose/internal/IHumanForceExchangeStance";
 import type { IHumanForceExchangeThrow } from "../compose/internal/IHumanForceExchangeThrow";
+import type { IHumanPathKey } from "../compose/prepared/IHumanPathKey";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { keyHumanPath } from "../compose/prepared/keyHumanPath";
+import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
+import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
+import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanPathError } from "../compose/prepared/prepareHumanPathError";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
+import { turnHumanPosture } from "../posture/internal/turnHumanPosture";
 import { AutoMovieMotionHumanBalance } from "./AutoMovieMotionHumanBalance";
+import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
+import { influenceKeyTimes } from "./internal/influenceKeyTimes";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { readHumanStance } from "./internal/readHumanStance";
 
 /**
  * A force exchanged through grips: the pull one performer exerts on another,
@@ -75,7 +84,7 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  * The phases' timing (kuzushi, tsukuri, kake) is not taken from a study of
  * seoi-nage: the instants are the mechanics' own, from the forces and the
  * bodies. The puller plans before the pulled body, which reads the pull in its
- * own `context.forces` (`IAutoMovieMotionHumanAuthoring.IPart.forces`).
+ * own `context.forces` (`IAutoMovieMotionHumanPreparedPart.forces`).
  */
 export namespace AutoMovieMotionHumanForce {
   /**
@@ -83,7 +92,7 @@ export namespace AutoMovieMotionHumanForce {
    *
    * The part records the pull on the partner as one constant sustained force
    * per grip site, the pull spread equally over them, from `from` to `to`
-   * (`IAutoMovieMotionHumanAuthoring.IPart.forces`), which the performance
+   * (`IAutoMovieMotionHumanPreparedPart.forces`), which the performance
    * adds to the partner's `context.forces`. The pull's reaction acts on the
    * puller at `at`, and the puller leans into it so its moment about the
    * ankles is met by the weight (`AutoMovieMotionHumanBalance.leanInto`).
@@ -331,9 +340,10 @@ export namespace AutoMovieMotionHumanForce {
    * across it by the pelvis carried sideways over the planted legs (Winter
    * 1995).
    *
-   * The part is one `balance`-stage modifier on the root and the trunk from
-   * `from` to `to`, and the event `braced` when the counter-lean is full or
-   * `kuzushi` at the break.
+   * The part changes the root and the trunk over the body beneath from `from`
+   * to `to`, keyed at the start, at the brace or break, at `to` and every
+   * tenth of a second between, and carries the event `braced` when the
+   * counter-lean is full or `kuzushi` at the break.
    *
    * Refuses with `parameter` (axis `outcome`) when no sustained pull acts on
    * the body from `from` on, when a stated resist passes the base behind (with
@@ -346,13 +356,11 @@ export namespace AutoMovieMotionHumanForce {
    * @param context The pulled body's context.
    * @param props The phases, the window and the stated outcome.
    * @returns The part.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function respond<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IRespond<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
     const answered: IHumanForceExchangeAnswer = humanForceExchangeAnswer(
@@ -378,23 +386,41 @@ export namespace AutoMovieMotionHumanForce {
         reason: `the base breaks at ${(from + decisive).toFixed(3)} s, after the answer ends at ${to.toFixed(3)} s`,
         fix: "end the answer at or after the break",
       });
-    const modifier: IAutoMovieMotionHumanModifier = {
-      name: `force.respond ${props.from}-${props.to}`,
-      stage: "balance",
-      channels: ["root", "trunk"],
-      influence: { from, to, rise: 0, fall: 0, peak: 1 },
-      write: (
-        write: IAutoMovieMotionHumanModifier.IWrite,
-      ): IAutoMovieMotionHumanPosture =>
-        answered.move(write.posture, write.seconds - from),
-    };
-    const event: IAutoMovieMotionEvent = {
-      name: answered.outcome === "resist" ? "braced" : "kuzushi",
-      share: (from + decisive) / props.phases.duration,
-    };
-    return AutoMovieMotionHumanAuthoring.part({
-      modifiers: [modifier],
-      events: [event],
+    // The answer is read on the body beneath at each key, the feet it
+    // stands on kept, and rides that body as a change between keys.
+    const decided: number = from + decisive;
+    return prepareHumanPart({
+      tracks: prepareHumanChange(
+        context,
+        [
+          ...influenceKeyTimes(
+            { from, to: decided, rise: 0, fall: 0, peak: 1 },
+            true,
+          ),
+          ...influenceKeyTimes(
+            { from: decided, to, rise: 0, fall: 0, peak: 1 },
+            true,
+          ).slice(1),
+        ].map((key: IInfluenceKeyTime): IHumanChangeKey => {
+          const beneath: IAutoMovieMotionHumanPosture = readHumanStance(
+            context,
+            key.time,
+          );
+          return {
+            ...key,
+            beneath,
+            changed: answered.move(beneath, key.time - from),
+          };
+        }),
+        from,
+        to,
+      ),
+      events: [
+        {
+          name: answered.outcome === "resist" ? "braced" : "kuzushi",
+          share: decided / props.phases.duration,
+        },
+      ],
     });
   }
 
@@ -451,7 +477,7 @@ export namespace AutoMovieMotionHumanForce {
    * and flies, its centre on the parabola from the release and its orientation
    * from the kept angular momentum, until its lowest joint reaches the floor.
    *
-   * The part is one primitive on every channel from the break to the end, so
+   * The part places the root and every joint from the break to the end, so
    * the base's planted feet give way there, with the contact window of `on`
    * borne on the thrower's fulcrum from the break to the release, and the
    * events `release` and `land`. A `respond` before it ends at the break.
@@ -466,13 +492,11 @@ export namespace AutoMovieMotionHumanForce {
    * @param context The thrown body's context.
    * @param props The phases, the answer's start, the thrower and the regions.
    * @returns The part.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function pivot<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IPivot<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const from: number = props.phases.at(props.from);
     const duration: number = props.phases.duration;
     const answered: IHumanForceExchangeAnswer = humanForceExchangeAnswer(
@@ -503,12 +527,71 @@ export namespace AutoMovieMotionHumanForce {
         reason: `the thrown body lands at ${land.toFixed(3)} s, after the phases end at ${duration.toFixed(3)} s`,
         fix: "size the phases on `AutoMovieMotionHumanForce.response` with the fulcrum",
       });
-    const primitive: IAutoMovieMotionHumanPrimitive = {
-      channels: CHANNELS,
-      from: broken,
-      to: duration,
-      // The rigid body is the throw's alone: it reads nothing it is given.
-      reads: { type: "fixed", channels: [] },
+    // The rigid body is the throw's alone: its joints hold the shape it was
+    // drawn to, and its root follows the turn and the flight, keyed at the
+    // break, the release, the landing and the end and as closely between as
+    // the film's refinement needs.
+    function path(seconds: number): IAutoMovieRigidTransform {
+      const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
+        turnHumanPosture(thrown.posture(seconds - broken));
+      return { position: turned.position, rotation: turned.rotation };
+    }
+    const keys: readonly IHumanPathKey[] = keyHumanPath(
+      path,
+      placeHumanKeys({
+        times: [broken, broken + thrown.release, land, duration].filter(
+          (time: number, i: number, times: readonly number[]): boolean =>
+            i === 0 || time > times[i - 1]!,
+        ),
+        error: (times: readonly number[]): ((seconds: number) => number) =>
+          prepareHumanPathError(path, times),
+      }),
+    );
+    return prepareHumanPart({
+      tracks: [
+        prepareHumanRootTrack({
+          from: broken,
+          to: duration,
+          position: keys.map(
+            (key: IHumanPathKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+              type: key.type,
+              time: key.time,
+              value: key.point,
+            }),
+          ),
+          rotation: keys.map(
+            (key: IHumanPathKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+              type: key.type,
+              time: key.time,
+              value: key.rotation,
+            }),
+          ),
+        }),
+        ...(
+          Object.entries(thrown.posture(0).joints) as [
+            AutoMovieHumanoidBone,
+            readonly [number, number, number],
+          ][]
+        ).map(
+          ([bone, angles]: [
+            AutoMovieHumanoidBone,
+            readonly [number, number, number],
+          ]): IAutoMovieMotionHumanPreparedJoint =>
+            prepareHumanJointTrack({
+              from: broken,
+              to: duration,
+              bone,
+              blend: "replace",
+              angles: [
+                {
+                  type: "stop",
+                  time: broken,
+                  value: { x: angles[0], y: angles[1], z: angles[2] },
+                },
+              ],
+            }),
+        ),
+      ],
       contacts: [
         {
           part: "back",
@@ -519,13 +602,6 @@ export namespace AutoMovieMotionHumanForce {
           support: { kind: "person", subject: props.by, region: props.fulcrum },
         },
       ],
-      write: (
-        _posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieMotionHumanPosture => thrown.posture(seconds - broken),
-    };
-    return AutoMovieMotionHumanAuthoring.part({
-      primitives: [primitive],
       events: [
         { name: "release", share: (broken + thrown.release) / duration },
         { name: "land", share: land / duration },
@@ -760,21 +836,6 @@ function horizontal(direction: IAutoMovieVector3): IAutoMovieVector3 {
     });
   return { x: direction.x / length, y: 0, z: direction.z / length };
 }
-
-/*
- * Every channel, which a thrown body's rigid turn and flight claim.
- */
-const CHANNELS: readonly AutoMovieMotionHumanChannel[] = [
-  "root",
-  "trunk",
-  "head",
-  "leftLeg",
-  "rightLeg",
-  "leftHand",
-  "rightHand",
-  "leftArm",
-  "rightArm",
-];
 
 /*
  * The breaking pull's inputs that must be positive, in the order a refusal
