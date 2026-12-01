@@ -18,6 +18,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import type { IHumanSimulationMember } from "./IHumanSimulationMember";
+
 /*
  * A performance's impulses on a simulated window's performers, as the solver's
  * impulses on its grid.
@@ -31,21 +33,13 @@ import type {
  * the profile segment that carries the site's bone, the bone's own or its
  * nearest ancestor's.
  * Parameter forces: Every force of the performance.
- * Parameter bodies: The simulated performers' bodies, by subject.
- * Parameter profiles: The profiles the window solves, by subject: the bodies' with
- * the hands welded.
- * Parameter bones: Each simulated performer's displayed bones, by step.
+ * Parameter members: The simulated performers, in the window's order.
  * Parameter clock: The window's first film second, interval count and rate.
  * Returns: The solver's impulses, in the performance's order.
  */
 export function placeHumanSimulationImpulses(
   forces: readonly IAutoMovieMotionHumanForce[],
-  bodies: ReadonlyMap<string, IAutoMovieMotionHumanBody>,
-  profiles: ReadonlyMap<string, IAutoMoviePhysicalProfile>,
-  bones: ReadonlyMap<
-    string,
-    readonly IAutoMovieResolvedBones[]
-  >,
+  members: readonly IHumanSimulationMember[],
   clock: placeHumanSimulationImpulses.IClock,
 ): IAutoMoviePhysicalSimulationInput.IInput["impulses"] {
   const end: number = clock.from + clock.count / clock.rate;
@@ -55,7 +49,10 @@ export function placeHumanSimulationImpulses(
         force: IAutoMovieMotionHumanForce,
       ): force is IAutoMovieMotionHumanImpulse =>
         force.kind === "impulse" &&
-        bodies.has(force.subject) &&
+        members.some(
+          ({ subject }: IHumanSimulationMember): boolean =>
+            subject === force.subject,
+        ) &&
         clock.from <= force.seconds &&
         force.seconds < end,
     )
@@ -67,15 +64,18 @@ export function placeHumanSimulationImpulses(
           clock.count,
           Math.round((impulse.seconds - clock.from) * clock.rate) + 1,
         );
-        const body: IAutoMovieMotionHumanBody = bodies.get(impulse.subject)!;
-        const placed: IAutoMovieResolvedBones =
-          bones.get(impulse.subject)![step - 1]!;
+        const member: IHumanSimulationMember = members.find(
+          ({ subject }: IHumanSimulationMember): boolean =>
+            subject === impulse.subject,
+        )!;
+        const body: IAutoMovieMotionHumanBody = member.body;
+        const placed: IAutoMovieResolvedBones = member.bones[step - 1]!;
         const site: IAutoMovieMotionHumanImpulse["at"] = impulse.at;
         const bone: AutoMovieHumanoidBone =
           site.type === "region"
             ? body.surfaces.regions[site.region].bone
             : site.bone;
-        const frame: IAutoMovieResolvedBone = placed.get(bone)!;
+        const frame: IAutoMovieResolvedBone = placed[AutoMovieEngineBoneIndex[bone]]!;
         const point: IAutoMovieVector3 =
           site.type === "region"
             ? AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
@@ -94,7 +94,7 @@ export function placeHumanSimulationImpulses(
           body: impulse.subject,
           bone: placeHumanSimulationImpulses.carrier(
             body,
-            profiles.get(impulse.subject)!,
+            member.profile,
             bone,
           ),
           impulse: { ...impulse.impulse },
@@ -142,14 +142,12 @@ export namespace placeHumanSimulationImpulses {
     profile: IAutoMoviePhysicalProfile,
     bone: AutoMovieHumanoidBone,
   ): string {
-    const segments: ReadonlySet<string> = new Set(
-      profile.segments.map(
-        (segment: IAutoMoviePhysicalSegment): string => segment.bone,
-      ),
+    const segments: readonly string[] = profile.segments.map(
+      (segment: IAutoMoviePhysicalSegment): string => segment.bone,
     );
     let at: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex[bone]]!;
-    while (!segments.has(at.bone) && at.parent !== null)
-      at = body.bones.get(at.parent)!;
+    while (!segments.includes(at.bone) && at.parent !== null)
+      at = body.bones[AutoMovieEngineBoneIndex[at.parent]]!;
     return at.bone;
   }
 }

@@ -33,9 +33,6 @@ export function admitHumanSimulationTargets(
   profile: IAutoMoviePhysicalProfile,
   displayed: Readonly<Record<string, IAutoMovieRigidTransform>>,
 ): Record<string, IAutoMovieRigidTransform> {
-  const children: Map<string, IAutoMoviePhysicalJoint[]> = new Map();
-  for (const joint of profile.joints)
-    children.set(joint.parent, [...(children.get(joint.parent) ?? []), joint]);
   const root: IAutoMoviePhysicalSegment = profile.segments.find(
     (segment: IAutoMoviePhysicalSegment): boolean =>
       !profile.joints.some(
@@ -47,7 +44,8 @@ export function admitHumanSimulationTargets(
     [root.bone]: structuredClone(displayed[root.bone]!),
   };
   function walk(bone: string): void {
-    for (const joint of children.get(bone) ?? []) {
+    for (const joint of profile.joints) {
+      if (joint.parent !== bone) continue;
       const parent: IAutoMovieRigidTransform = admitted[joint.parent]!;
       const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(

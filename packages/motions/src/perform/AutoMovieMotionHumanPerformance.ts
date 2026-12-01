@@ -258,7 +258,7 @@ export class AutoMovieMotionHumanPerformance
     return reading === undefined
       ? HumanPerformanceRead.bones(this.resolved, subject, seconds)
       : poseBones(
-          reading.performers.get(subject)!.body,
+          HumanPerformanceSimulation.performer(reading, subject)!.body,
           this.pose(subject, seconds),
         );
   }

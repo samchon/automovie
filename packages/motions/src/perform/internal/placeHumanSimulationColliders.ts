@@ -47,7 +47,7 @@ import { readHumanGrips } from "./readHumanGrips";
  */
 export function placeHumanSimulationColliders(
   state: IAutoMovieMotionHumanPerformanceState,
-  subjects: ReadonlySet<string>,
+  subjects: readonly string[],
   clock: placeHumanSimulationColliders.IClock,
   reach: placeHumanSimulationColliders.IBox,
   material: IAutoMoviePhysicalMaterial,
@@ -184,14 +184,14 @@ export namespace placeHumanSimulationColliders {
 function carried(
   state: IAutoMovieMotionHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
-  subjects: ReadonlySet<string>,
+  subjects: readonly string[],
   clock: placeHumanSimulationColliders.IClock,
 ): boolean {
-  if (prop.worn !== undefined && subjects.has(prop.worn.subject)) return true;
+  if (prop.worn !== undefined && subjects.includes(prop.worn.subject)) return true;
   const to: number = clock.from + clock.count / clock.rate;
   return readHumanGrips(state, prop.subject).some(
     (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-      subjects.has(grip.subject) && grip.from <= to && clock.from <= grip.to,
+      subjects.includes(grip.subject) && grip.from <= to && clock.from <= grip.to,
   );
 }
 

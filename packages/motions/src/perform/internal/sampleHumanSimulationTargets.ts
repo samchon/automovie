@@ -24,29 +24,22 @@ export function sampleHumanSimulationTargets(
   body: IAutoMovieMotionHumanBody,
   bones: readonly IAutoMovieResolvedBones[],
 ): sampleHumanSimulationTargets.IResult {
-  const carried: ReadonlySet<string> = new Set(
-    body.profile.segments.map(
-      (segment: IAutoMoviePhysicalSegment): string => segment.bone,
-    ),
+  const carried: readonly string[] = body.profile.segments.map(
+    (segment: IAutoMoviePhysicalSegment): string => segment.bone,
   );
   const displayed: Record<string, IAutoMovieRigidTransform>[] = bones.map(
     (
       placed: IAutoMovieResolvedBones,
-    ): Record<string, IAutoMovieRigidTransform> =>
-      Object.fromEntries(
-        [...placed.values()]
-          .filter((bone: IAutoMovieResolvedBone): boolean =>
-            carried.has(bone.bone),
-          )
-          .map(
-            (
-              bone: IAutoMovieResolvedBone,
-            ): [string, IAutoMovieRigidTransform] => [
-              bone.bone,
-              { position: bone.worldPosition, rotation: bone.worldRotation },
-            ],
-          ),
-      ),
+    ): Record<string, IAutoMovieRigidTransform> => {
+      const frames: Record<string, IAutoMovieRigidTransform> = {};
+      for (const bone of placed)
+        if (bone !== undefined && carried.includes(bone.bone))
+          frames[bone.bone] = {
+            position: bone.worldPosition,
+            rotation: bone.worldRotation,
+          };
+      return frames;
+    },
   );
   const profile: IAutoMoviePhysicalProfile = weldHumanSimulationProfile(
     body.profile,
