@@ -46,7 +46,6 @@ import { martialArt } from "../sport/internal/martialArt";
 import { AutoMovieMotionHumanRacket as racket } from "../sport/internal/AutoMovieMotionHumanRacket";
 import { swim } from "../sport/internal/swim";
 import { defend } from "../striking/internal/defend";
-import { footStrike } from "../striking/internal/footStrike";
 import { kick } from "../striking/internal/kick";
 import { step } from "../striking/internal/step";
 import { useTool } from "../tasks/internal/useTool";
@@ -85,7 +84,6 @@ export const AutoMovieMotionHumanActions: Readonly<
   give,
   stagger,
   perturb,
-  footStrike,
   sit,
   rise,
   shift,

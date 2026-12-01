@@ -62,4 +62,14 @@ export const AutoMovieMotionHumanStrikeTable: readonly IAutoMovieMotionHumanRegi
       discipline: STRIKING_DISCIPLINE,
     },
   },
+  {
+    template: AutoMovieMotionHumanStrike.footStrike,
+    descriptor: {
+      name: "footStrike",
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [{ target: "footStrike", window: { start: "impact", end: 1 }, blend: 0.12 }],
+      }),
+      discipline: STRIKING_DISCIPLINE,
+    },
+  },
 ];

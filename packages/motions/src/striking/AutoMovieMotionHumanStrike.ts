@@ -7,6 +7,8 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCloseStrike,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanKnee,
   IAutoMovieMotionHumanPhases,
@@ -15,6 +17,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanFoot } from "../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
@@ -657,6 +660,166 @@ export namespace AutoMovieMotionHumanStrike {
                 to: "end",
                 rise: phases.at("impact"),
                 fall: phases.duration - phases.at("impact"),
+              }),
+            ]),
+      ],
+      decisive: "impact",
+    });
+  }
+
+  /**
+   * Kick with the foot's heel or sole: a side, back, hook, crescent, axe,
+   * stomp or sweep kick, optionally spinning or jumping.
+   *
+   * One template for every foot strike; pass `technique`, and `spin` or `jump`
+   * for those variants. The foot is driven through a chamber, the knee raised
+   * toward a point a thigh's length before the hips, and meets the target at
+   * 82 % of the extension, after its peak speed (Wasik 2011), then recoils
+   * (`AutoMovieMotionHumanWeapon.strike`). A crescent, a stomp and a sweep
+   * strike with the sole, the others with the heel; a sweep lands through a
+   * person instead of stopping on them. The body turns on the support ball, a
+   * side kick a quarter turn and a back kick a half (mirrored for the left
+   * leg), a spin a whole turn more over one more kick's delivery
+   * (`AutoMovieMotionHumanStep.shuffle`). A jump flies the root to an apex a
+   * quarter of the leg's length (provisional, missing: a measured jumping
+   * kick's centre-of-mass rise), centred on the contact
+   * (`AutoMovieMotionHumanFlight.arc`). The side kick's delivery is its own
+   * measured range, the others the kick's (`STRIKING_RANGES`); both gloves
+   * hold the guard.
+   *
+   * Events: `launch` (`start`), `impact`, the decisive instant, and `recovered`
+   * (`end`).
+   *
+   * @param context The occurrence, with the `technique`, the target `at`, the
+   *   `leg` (`lead` or `rear`, the rear when absent), `spin` and `jump`.
+   * @returns The prepared motion.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) for a target
+   *   of kind `none`; aim the strike at a person, a prop or a point.
+   */
+  export function footStrike(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFootStrike.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const p: IAutoMovieMotionHumanFootStrike.IParams = context.params;
+    if (p.at.kind === "none")
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "at",
+        value: p.at.kind,
+        reason: "a foot strike lands on something",
+        fix: "aim the strike at a person, a prop or a point",
+      });
+    const turns: Readonly<Record<IAutoMovieMotionHumanFootStrike.Technique, number>> = {
+      side: 90,
+      back: 180,
+      hook: 0,
+      crescent: 0,
+      axe: 0,
+      stomp: 0,
+      sweep: 0,
+    };
+    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(context);
+    const kicking: AutoMovieHumanSide = p.leg === "lead" ? stance.lead : stance.rear;
+    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(context, {
+      target: p.at,
+      facing: "entry",
+    });
+    const kick: number = AutoMovieMotionHumanVariation.quantity(context, {
+      range: STRIKING_RANGES.kickDelivery,
+    }).value;
+    const delivery: number =
+      p.technique === "side"
+        ? AutoMovieMotionHumanVariation.quantity(context, { range: STRIKING_RANGES.footSide }).value
+        : kick;
+    const recoil: number = AutoMovieMotionHumanVariation.quantity(context, {
+      range: STRIKING_RANGES.kickRecoil,
+    }).value;
+    const flight: IAutoMovieMotionHumanFlight.ISolved | undefined =
+      p.jump === true
+        ? AutoMovieMotionHumanFlight.solve(context, {
+            from: { type: "root" },
+            to: { type: "root" },
+            apex: 0.25 * (context.body.measure.thigh + context.body.measure.shank),
+          })
+        : undefined;
+    const half: number = flight === undefined ? 0 : flight.seconds / 2;
+    const phases: IAutoMovieMotionHumanPhases<
+      "spin" | "chamber" | "hop" | "impact" | "land" | "start" | "end" | "launch" | "recovered"
+    > = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "spin", length: p.spin === true ? kick : 0, event: false },
+        { name: "chamber", length: Math.max(0, delivery - half), event: false },
+        { name: "hop", length: half, event: false },
+        { name: "impact", length: half },
+        { name: "land", length: Math.max(0, recoil - half), event: false },
+      ],
+      names: { start: "launch", end: "recovered" },
+    });
+    const turn: number =
+      (turns[p.technique] + (p.spin === true ? 360 : 0)) * (kicking === "right" ? 1 : -1);
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanGuard.hold(context, {
+          phases,
+          from: "start",
+          to: "end",
+          lead: stance.lead,
+        }),
+        AutoMovieMotionHumanWeapon.strike(context, {
+          phases,
+          limb: `${kicking}Leg`,
+          effector: {
+            type: "foot",
+            side: kicking,
+            point:
+              p.technique === "crescent" || p.technique === "stomp" || p.technique === "sweep"
+                ? "sole"
+                : "heel",
+          },
+          target,
+          outcome:
+            p.at.kind === "person" && p.technique !== "sweep" ? { type: "stop" } : { type: "land" },
+          peak: STRIKING_RANGES.kickPeak,
+          from: p.spin === true ? "chamber" : "start",
+          at: "impact",
+          to: "end",
+          impact: 0.82,
+          windup: {
+            bend: {
+              type: "pole",
+              target: {
+                type: "offset",
+                of: { type: "root" },
+                transform: {
+                  position: { x: 0, y: 0, z: context.body.measure.thigh },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+              },
+            },
+          },
+        }),
+        ...(turn === 0
+          ? []
+          : [
+              AutoMovieMotionHumanStep.shuffle(context, {
+                phases,
+                travel: { x: 0, y: 0, z: 0 },
+                pivot: kicking === "left" ? "right" : "left",
+                free: true,
+                turn,
+                from: "start",
+                to: "impact",
+              }),
+            ]),
+        ...(flight === undefined
+          ? []
+          : [
+              AutoMovieMotionHumanFlight.arc(context, {
+                phases,
+                from: "hop",
+                to: "land",
+                velocity: flight.velocity,
               }),
             ]),
       ],
