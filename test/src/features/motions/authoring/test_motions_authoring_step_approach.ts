@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanGait,
+  AutoMovieMotionHumanActions,
   AutoMovieMotionHumanStep,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -52,7 +52,7 @@ export async function test_motions_authoring_step_approach(): Promise<void> {
   );
 
   const leader: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanGait.walk.plan(
+    AutoMovieMotionHumanActions.walk.plan(
       motionActionContext(
         body,
         {

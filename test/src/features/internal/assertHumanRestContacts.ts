@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanStance,
+  AutoMovieMotionHumanActions,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -51,7 +51,7 @@ export function assertHumanRestContacts(
       motionActionContext(body, { left, right, hold: 1 });
     let plan: IAutoMovieMotionHumanActionPlan;
     try {
-      plan = AutoMovieMotionHumanStance.rest.plan(context);
+      plan = AutoMovieMotionHumanActions.rest.plan(context);
     } catch (cause: unknown) {
       failures.push(`Could not plan ${left}/${right} rest: ${String(cause)}`);
       continue;

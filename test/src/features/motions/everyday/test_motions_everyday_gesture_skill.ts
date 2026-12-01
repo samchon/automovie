@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanGesture,
+  IAutoMovieMotionHumanActions,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanGesture,
+  AutoMovieMotionHumanActions,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -30,10 +30,10 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_everyday_gesture_skill(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGesture.IParams> =
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanActions.IParams> =
     motionActionContext(body, { kind: "wave" });
   function wave(sequencing: number): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanGesture.gesture.plan({
+    return AutoMovieMotionHumanActions.gesture.plan({
       ...context,
       skill: { ...context.skill, axes: { ...context.skill.axes, sequencing } },
     });

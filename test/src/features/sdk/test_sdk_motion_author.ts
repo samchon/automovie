@@ -26,7 +26,7 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanRefusal,
-  AutoMovieMotionHumanStance,
+  AutoMovieMotionHumanActions,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -130,7 +130,7 @@ export function test_sdk_motion_author(): void {
     });
   const quiet: IAutoMovieMotionHumanActionLaw<
     Omit<IAutoMovieMotionHumanStand.IParams, "sway">
-  > = AutoMovieMotionHumanActionRow.of("quiet", AutoMovieMotionHumanStance.stand, {
+  > = AutoMovieMotionHumanActionRow.of("quiet", AutoMovieMotionHumanActions.stand, {
     sway: 0,
   });
 

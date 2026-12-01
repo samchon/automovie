@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanRefusal,
-  AutoMovieMotionHumanStance,
+  AutoMovieMotionHumanActions,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -51,7 +51,7 @@ export async function test_motions_everyday_rest(): Promise<void> {
   ]);
 
   const still: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanStance.rest.plan(
+    AutoMovieMotionHumanActions.rest.plan(
       motionActionContext(body, { left: "side", right: "side", hold: 1 }),
     );
   const finish = motionActionContext.display(
@@ -93,7 +93,7 @@ function refused(
   axis: string,
 ): boolean {
   try {
-    AutoMovieMotionHumanStance.rest.plan(motionActionContext(body, params));
+    AutoMovieMotionHumanActions.rest.plan(motionActionContext(body, params));
     return false;
   } catch (error: unknown) {
     return error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;

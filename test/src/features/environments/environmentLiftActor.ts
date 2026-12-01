@@ -17,7 +17,7 @@ import type {
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanStance,
+  AutoMovieMotionHumanActions,
   AutoMovieMotionHumanSupport,
 } from "@automovie/motions";
 
@@ -116,7 +116,7 @@ export function environmentLiftActor(input: {
   const node: string = input.node ?? "lift-rider";
   const walkAcross: IAutoMovieMotionHumanActionLaw<Crossing> = {
     name: "liftDockTransfer",
-    interrupts: AutoMovieMotionHumanStance.stand.interrupts,
+    interrupts: AutoMovieMotionHumanActions.stand.interrupts,
     plan: (context) =>
       AutoMovieMotionHumanSupport.supportTransfer({
         ...context,
@@ -139,9 +139,9 @@ export function environmentLiftActor(input: {
   const exitFrom: number = opened.seconds;
   const wait: IAutoMovieMotionHumanActionLaw = {
     name: "liftCabWait",
-    interrupts: AutoMovieMotionHumanStance.stand.interrupts,
+    interrupts: AutoMovieMotionHumanActions.stand.interrupts,
     plan: (context) =>
-      AutoMovieMotionHumanStance.stand.plan({
+      AutoMovieMotionHumanActions.stand.plan({
         ...context,
         params: {
           sway: 0,

@@ -7,7 +7,7 @@ import type {
 import {
   AutoMovieMotionHumanActionRow,
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanStance,
+  AutoMovieMotionHumanActions,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -104,7 +104,7 @@ export function test_motions_chain_action_composition(): void {
     Omit<IAutoMovieMotionHumanStand.IParams, "sway">
   > = AutoMovieMotionHumanActionRow.of(
     "quiet",
-    AutoMovieMotionHumanStance.stand,
+    AutoMovieMotionHumanActions.stand,
     { sway: 0 },
   );
   const Registered: AutoMovieMotionHumanChain.IExtension<

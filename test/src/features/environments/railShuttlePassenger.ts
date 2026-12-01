@@ -19,7 +19,7 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanStance,
+  AutoMovieMotionHumanActions,
   AutoMovieMotionHumanSupport,
 } from "@automovie/motions";
 
@@ -71,14 +71,14 @@ export function railShuttlePassenger(
   const crossing: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSupportTransfer> =
     {
       name: "railDockTransfer",
-      interrupts: AutoMovieMotionHumanStance.stand.interrupts,
+      interrupts: AutoMovieMotionHumanActions.stand.interrupts,
       plan: AutoMovieMotionHumanSupport.supportTransfer,
     };
   const wait: IAutoMovieMotionHumanActionLaw = {
     name: "railCarWait",
-    interrupts: AutoMovieMotionHumanStance.stand.interrupts,
+    interrupts: AutoMovieMotionHumanActions.stand.interrupts,
     plan: (context) =>
-      AutoMovieMotionHumanStance.stand.plan({
+      AutoMovieMotionHumanActions.stand.plan({
         ...context,
         params: {
           sway: 0,

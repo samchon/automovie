@@ -9,7 +9,7 @@ import type {
   IAutoMovieComposition,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanObject,
-  IAutoMovieMotionHumanOperate,
+  IAutoMovieMotionHumanActions,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieVector3,
@@ -18,7 +18,7 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanGrip,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanOperate,
+  AutoMovieMotionHumanActions,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
@@ -68,7 +68,7 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
   const seat = AutoMovieMotionHumanObject.seat(chair, chairAt, "seat", "chair");
   const stagedChair = AutoMovieMotionHumanObject.prop("chair", chair, chairAt);
   const typingParams = { keyboard: "laptop", text: "fj" };
-  const openingParams: IAutoMovieMotionHumanOperate.IParams = {
+  const openingParams: IAutoMovieMotionHumanActions.IParams = {
     kind: {
       kind: "hinge",
       at: { kind: "prop", subject: "laptop", point: "lid" },
@@ -278,7 +278,7 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
   );
   let obstructed: boolean = false;
   try {
-    AutoMovieMotionHumanOperate.typeText.plan({
+    AutoMovieMotionHumanActions.typeText.plan({
       ...closedContext,
       prop: (subject: string): IAutoMovieMotionHumanPropReader => {
         const read: IAutoMovieMotionHumanPropReader =

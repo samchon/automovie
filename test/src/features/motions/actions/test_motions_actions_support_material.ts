@@ -13,7 +13,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanSupport } from "@automovie/motions";
+import { AutoMovieMotionHumanActions } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareSupportInterval } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportInterval";
@@ -269,7 +269,7 @@ function verifyFreeArmSettlement(body: IAutoMovieMotionHumanBody): void {
       },
     };
   const plan: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanSupport.support.plan(context);
+    AutoMovieMotionHumanActions.support.plan(context);
   const samples: readonly number[] = [
     0,
     0.25,

@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanGaze,
+  AutoMovieMotionHumanActions,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
@@ -51,7 +51,7 @@ export async function test_motions_lexicon_look_back(): Promise<void> {
     frame: "world",
     at: { x: 0.17, y: 1.5, z: 0.6 },
   };
-  const look = AutoMovieMotionHumanGaze.look;
+  const look = AutoMovieMotionHumanActions.look;
   const context = motionActionContext<IAutoMovieMotionHumanLook.IParams>(
     body,
     { target: flank, duration: 1.35 },

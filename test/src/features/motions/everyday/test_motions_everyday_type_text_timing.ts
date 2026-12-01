@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanOperate,
+  AutoMovieMotionHumanActions,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -71,7 +71,7 @@ export async function test_motions_everyday_type_text_timing(): Promise<void> {
   function typing(
     pauseAfter?: IAutoMovieMotionHumanTypeText.IPause,
   ): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanOperate.typeText.plan({
+    return AutoMovieMotionHumanActions.typeText.plan({
       ...context,
       skill,
       params: {
