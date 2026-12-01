@@ -11,9 +11,7 @@ import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinem
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { carriedContent } from "./carriedContent";
 import type { ICarriedContent } from "./ICarriedContent";
-import type { IGatePerformShotRegionOverlapsByActorEntryItem } from "./IGatePerformShotRegionOverlapsByActorEntryItem";
-import type { IGatePerformShotRegionOverlapsListItem } from "./IGatePerformShotRegionOverlapsListItem";
-import type { IGatePerformShotRegionOverlapsSortedItem } from "./IGatePerformShotRegionOverlapsSortedItem";
+import type { IAuthoredAction } from "./IAuthoredAction";
 import { performShotActionSpan } from "./performShotActionSpan";
 import { performShotActors } from "./performShotActors";
 
@@ -45,12 +43,12 @@ export function gatePerformShotRegionOverlaps(
   synthesize: IAutoMovieActionSynthesizer,
 ): void {
   const duration: number = context.performance.duration;
-  const byActor: Map<string, IGatePerformShotRegionOverlapsByActorEntryItem[]> =
+  const byActor: Map<string, IAuthoredAction[]> =
     new Map();
   actions.forEach((action: IAutoMovieActionCall, index: number): void => {
     if (action.verb === "frame") return;
     for (const actor of performShotActors(action)) {
-      const list: IGatePerformShotRegionOverlapsListItem[] =
+      const list: IAuthoredAction[] =
         byActor.get(actor) ?? [];
       list.push({ action, index });
       byActor.set(actor, list);
@@ -77,7 +75,7 @@ export function gatePerformShotRegionOverlaps(
       carried.set(action, content);
       return content;
     }
-    const sorted: IGatePerformShotRegionOverlapsSortedItem[] = [...list].sort(
+    const sorted: IAuthoredAction[] = [...list].sort(
       (
         a: { action: IAutoMovieActionCall },
         b: { action: IAutoMovieActionCall },

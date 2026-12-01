@@ -7,7 +7,7 @@ import {
 } from "@automovie/interface";
 import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
 import { builtElementRestMatrices } from "../../architecture/internal/builtElementRestMatrices";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineFraming } from "../AutoMovieEngineFraming";
 
 /*
  * Rest-pose world bounds of the element filling an opening, or `null` when the
@@ -38,5 +38,5 @@ export function openingFillBounds(
   const matrix: number[] | null = builtElementRestMatrices(environment)(fill);
   return matrix === null
     ? null
-    : AutoMovieEngineFilm.unionSubjectBoxes(AutoMovieEngineBuiltEnvironment.placedPartBoxes(model, matrix));
+    : AutoMovieEngineFraming.unionSubjectBoxes(AutoMovieEngineBuiltEnvironment.placedPartBoxes(model, matrix));
 }

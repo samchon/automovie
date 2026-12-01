@@ -7,16 +7,16 @@ import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotio
 import { actorState } from "./actorState";
 import { bakedTransformFromChannels } from "./bakedTransformFromChannels";
 import { bakedVelocity } from "./bakedVelocity";
-import type { IActorAtMotion } from "./IActorAtMotion";
+import type { IAuthoredMotion } from "./IAuthoredMotion";
 import type { IPerformanceEntry } from "./IPerformanceEntry";
-import type { IResolveBeatSnapshotResolveContext } from "./IResolveBeatSnapshotResolveContext";
+import type { IBeatSnapshotContext } from "./IBeatSnapshotContext";
 import type { IWorldOverride } from "./IWorldOverride";
 
 /*
  * One scene actor's state: sampled when it plays a motion, held otherwise.
  */
 export function actorAt(
-  context: IResolveBeatSnapshotResolveContext,
+  context: IBeatSnapshotContext,
   node: IAutoMovieSceneNode,
 ): IAutoMovieBeatEndActorState {
   const performed: IPerformanceEntry | undefined =
@@ -44,7 +44,7 @@ export function actorAt(
             Math.max(0, performed?.performance.startOffset ?? 0),
           ),
         };
-  const motion: IActorAtMotion | undefined =
+  const motion: IAuthoredMotion | undefined =
     motionId === null ? undefined : context.motionById.get(motionId);
   if (motionId !== null && motion === undefined)
     throw new Error(`motion "${motionId}" was not provided`);

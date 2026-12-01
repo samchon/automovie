@@ -3,7 +3,7 @@ import type {
   IAutoMovieEnginePerformShotGateContext,
 } from "@automovie/interface";
 import { IAutoMovieProductionFrameRate } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineProduction } from "../AutoMovieEngineProduction";
 
 /*
  * The exact delivery rate, or undefined when no `fps` is stated or it is
@@ -15,7 +15,7 @@ export function deliveryFrameRate(
 ): IAutoMovieProductionFrameRate | undefined {
   if (format?.fps === undefined) return undefined;
   try {
-    return AutoMovieEngineFilm.resolveProductionFrameRate({
+    return AutoMovieEngineProduction.resolveProductionFrameRate({
       fps: format.fps,
       frameRate: format.frameRate,
     });

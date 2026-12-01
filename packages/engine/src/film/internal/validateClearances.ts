@@ -3,7 +3,7 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 import { IAutoMovieClearanceBox } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineProp } from "../AutoMovieEngineProp";
 import type { IStagedProp } from "./IStagedProp";
 import { soundBox } from "./soundBox";
 
@@ -18,13 +18,13 @@ export function validateClearances(
     const declared: readonly IAutoMovieClearanceBox[] | undefined =
       entry.prop.placement?.clearance;
     if (declared === undefined) continue;
-    AutoMovieEngineFilm.propClearanceBounds({ prop: entry.prop, piece: entry.piece }).forEach(
+    AutoMovieEngineProp.propClearanceBounds({ prop: entry.prop, piece: entry.piece }).forEach(
       (clearance: IAutoMoviePropClearanceBounds, index: number): void => {
         if (!soundBox(declared[index]!)) return;
         for (const candidate of staged)
           if (
             candidate.index !== entry.index &&
-            AutoMovieEngineFilm.propBoundsOverlap(clearance, candidate.occupancy)
+            AutoMovieEngineProp.propBoundsOverlap(clearance, candidate.occupancy)
           )
             out.push(
               "range",

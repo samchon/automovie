@@ -1,7 +1,7 @@
 import { IAutoMovieMotion } from "@automovie/interface";
 
 /** A motion clip and its id. */
-export interface IActorStatePropsMotion {
+export interface IIdentifiedClip {
   id: string;
   clip: IAutoMovieMotion;
 }

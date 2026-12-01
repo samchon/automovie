@@ -15,7 +15,9 @@ import {
   IAutoMovieShot,
   IAutoMovieShotCoverage,
 } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineCamera } from "../AutoMovieEngineCamera";
+import { AutoMovieEngineCameraClearance } from "../AutoMovieEngineCameraClearance";
+import { AutoMovieEngineFraming } from "../AutoMovieEngineFraming";
 import { compilePerformShotFocusPull } from "./compilePerformShotFocusPull";
 import { deliveryFrameRate } from "./deliveryFrameRate";
 import { resolvedPerformShotPoint } from "./resolvedPerformShotPoint";
@@ -79,8 +81,8 @@ export function compilePerformShotCameras(
   const frame: (
     on: IAutoMovieActionTarget,
     start?: number,
-  ) => IAutoMovieFramedSubject = AutoMovieEngineFilm.createPerformShotSubjectFramer(context, props);
-  const cameraMotion: IAutoMovieClip | null = AutoMovieEngineFilm.compileCameraMove({
+  ) => IAutoMovieFramedSubject = AutoMovieEngineFraming.createPerformShotSubjectFramer(context, props);
+  const cameraMotion: IAutoMovieClip | null = AutoMovieEngineCamera.compileCameraMove({
     clipId: `cam:${props.scope}`,
     camera: hero,
     entries: props.frames.map(
@@ -98,7 +100,7 @@ export function compilePerformShotCameras(
       intent,
       camera,
     }: IAutoMoviePerformShotCoverageJob): IAutoMovieShotCoverage =>
-      AutoMovieEngineFilm.compileCameraCoverage({
+      AutoMovieEngineCamera.compileCameraCoverage({
         camera,
         clipId: `cam:${props.scope}:${camera.id}`,
         entries: [
@@ -128,7 +130,7 @@ export function compilePerformShotCameras(
       }),
   );
   const cameraClearance: IAutoMovieShot["cameraClearance"] =
-    AutoMovieEngineFilm.compileCameraClearanceReports({
+    AutoMovieEngineCameraClearance.compileCameraClearanceReports({
       scene: context.staged.scene,
       hero: { camera: hero, motion: cameraMotion },
       coverage,

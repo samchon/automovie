@@ -3,7 +3,7 @@ import { IAutoMovieBuiltEnvironment } from "@automovie/interface";
 import { BUILDING_TARGET_LABELS } from "./BUILDING_TARGET_LABELS";
 import type { BuildingTarget } from "./BuildingTarget";
 import type { Environments } from "./Environments";
-import type { IIndexed } from "./IIndexed";
+import type { IRegistryRecord } from "./IRegistryRecord";
 import { targetId } from "./targetId";
 
 /*
@@ -15,7 +15,7 @@ export function validateBuildingTarget(
   environments: Environments,
   out: IAutoMovieViolationCollector,
 ): void {
-  const matches: readonly IIndexed<IAutoMovieBuiltEnvironment>[] =
+  const matches: readonly IRegistryRecord<IAutoMovieBuiltEnvironment>[] =
     environments.get(target.environment) ?? [];
   if (matches.length !== 1) {
     out.push(

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionTakeAnchor } from "@automovie/interface";
 
 /** The `selection` argument of `resolveMotionTakeAnchor`. */
-export interface IResolveMotionTakeAnchorSelection {
+export interface IMotionTakeAnchorSelection {
   /**
    * Seconds on the edited output clock, within `[0, runtime]`; outside that
    * range the resolution throws.

@@ -9,7 +9,7 @@ import {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEnginePerformance } from "../AutoMovieEnginePerformance";
 import { animatedBaseAt } from "./animatedBaseAt";
 import { performShotActors } from "./performShotActors";
 
@@ -43,6 +43,6 @@ export function leadOf(
   return animatedBaseAt(
     context.nodePositions.get(node)!,
     rotations.get(node)!,
-    AutoMovieEngineFilm.compilePerformance(own, synthesize).performances[node]!,
+    AutoMovieEnginePerformance.compilePerformance(own, synthesize).performances[node]!,
   );
 }

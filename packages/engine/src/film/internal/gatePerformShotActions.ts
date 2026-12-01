@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 import { IAutoMovieActionCall, IAutoMovieVector3 } from "@automovie/interface";
 import { describeInvalidValue } from "../../validation/internal/describeInvalidValue";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineGate } from "../AutoMovieEngineGate";
+import { AutoMovieEngineShot } from "../AutoMovieEngineShot";
 import { gateActors } from "./gateActors";
 import { gateTiming } from "./gateTiming";
 import { performShotActors } from "./performShotActors";
@@ -57,7 +58,7 @@ export function gatePerformShotActions(
     if (action.verb !== "frame") {
       plan.stageActions.push(action);
       plan.stageActionPaths.push(`${path}.region`);
-      AutoMovieEngineFilm.gatePerformShotStageAction(context, plan, action, actors, index);
+      AutoMovieEngineGate.gatePerformShotStageAction(context, plan, action, actors, index);
       return;
     }
     validatePerformShotFraming(context.out, path, action.framing, action.move);
@@ -77,7 +78,7 @@ export function gatePerformShotActions(
           action.lookahead,
         );
     }
-    const subject: IAutoMovieVector3 | null = AutoMovieEngineFilm.resolvePerformShotTarget(
+    const subject: IAutoMovieVector3 | null = AutoMovieEngineShot.resolvePerformShotTarget(
       context,
       {
         target: action.on,
@@ -90,7 +91,7 @@ export function gatePerformShotActions(
     );
     // A timed pull resolves its lens subjects after motion is compiled.
     if (action.focus !== undefined && action.focusPull === undefined)
-      AutoMovieEngineFilm.resolvePerformShotTarget(context, {
+      AutoMovieEngineShot.resolvePerformShotTarget(context, {
         target: action.focus,
         path: `${path}.focus`,
         label: "focus target",

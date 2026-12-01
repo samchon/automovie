@@ -21,11 +21,9 @@ import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotio
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
-import type { ICreateShotContractSubjectReaderCached } from "./ICreateShotContractSubjectReaderCached";
-import type { ICreateShotContractSubjectReaderExtent } from "./ICreateShotContractSubjectReaderExtent";
-import type { ICreateShotContractSubjectReaderMemberExtentResult } from "./ICreateShotContractSubjectReaderMemberExtentResult";
-import type { ICreateShotContractSubjectReaderMemberExtentsEntry } from "./ICreateShotContractSubjectReaderMemberExtentsEntry";
+import { AutoMovieEngineBeat } from "../AutoMovieEngineBeat";
+import { AutoMovieEngineFraming } from "../AutoMovieEngineFraming";
+import type { IInterval } from "./IInterval";
 import { IDENTITY_ROTATION } from "./IDENTITY_ROTATION";
 import { IDENTITY_SCALE } from "./IDENTITY_SCALE";
 import { indexFirst } from "./indexFirst";
@@ -163,7 +161,7 @@ export function createShotContractSubjectReader(
     };
     return pose === null || pose.root === null
       ? placed
-      : AutoMovieEngineFilm.foldRoot(placed, { ...pose.root, scale: IDENTITY_SCALE });
+      : AutoMovieEngineBeat.foldRoot(placed, { ...pose.root, scale: IDENTITY_SCALE });
   }
 
   function spatialAt(
@@ -210,9 +208,9 @@ export function createShotContractSubjectReader(
     // A rig span and the stand-in height are both measured from the
     // placement itself: neither states a floor or a width, so neither may
     // invent one.
-    const extent: IAutoMovieSubjectBox = AutoMovieEngineFilm.nodeSubjectExtent(
-      model === undefined ? null : AutoMovieEngineFilm.computeModelRestExtent(model),
-      rig === null ? null : AutoMovieEngineFilm.computeRestHeight(rig),
+    const extent: IAutoMovieSubjectBox = AutoMovieEngineFraming.nodeSubjectExtent(
+      model === undefined ? null : AutoMovieEngineFraming.computeModelRestExtent(model),
+      rig === null ? null : AutoMovieEngineFraming.computeRestHeight(rig),
     );
     nodeExtents.set(subject, extent);
     return extent;
@@ -220,16 +218,16 @@ export function createShotContractSubjectReader(
 
   const memberExtents: Map<
     string,
-    ICreateShotContractSubjectReaderMemberExtentsEntry
+    IInterval
   > = new Map();
   function memberExtent(
     formation: IAutoMovieCompiledFormation,
-  ): ICreateShotContractSubjectReaderMemberExtentResult {
-    const cached: ICreateShotContractSubjectReaderCached | undefined =
+  ): IInterval {
+    const cached: IInterval | undefined =
       memberExtents.get(formation.id);
     if (cached !== undefined) return cached;
-    const extent: ICreateShotContractSubjectReaderExtent =
-      AutoMovieEngineFilm.formationMemberExtent(formation, compiled.models);
+    const extent: IInterval =
+      AutoMovieEngineFraming.formationMemberExtent(formation, compiled.models);
     memberExtents.set(formation.id, extent);
     return extent;
   }
@@ -259,8 +257,8 @@ export function createShotContractSubjectReader(
       const formation: IAutoMovieCompiledFormation | undefined =
         props.formations.has(subject) ? formations.get(subject) : undefined;
       return formation === undefined
-        ? AutoMovieEngineFilm.nodeSubjectBox(placement, nodeExtent(subject))
-        : AutoMovieEngineFilm.formationSubjectBox({
+        ? AutoMovieEngineFraming.nodeSubjectBox(placement, nodeExtent(subject))
+        : AutoMovieEngineFraming.formationSubjectBox({
             formation,
             motions: compiled.formationMotions ?? [],
             member: memberExtent(formation),

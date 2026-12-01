@@ -1,8 +1,8 @@
 import type { IAutoMoviePreparePlaybackTimeline } from "@automovie/interface";
-import type { ISequenceEditorialMarkerTimelinePropsShotByIdEntry } from "./ISequenceEditorialMarkerTimelinePropsShotByIdEntry";
+import type { IMarkedShot } from "./IMarkedShot";
 
 /** The `props` argument of `sequenceEditorialMarkerTimeline`. */
-export interface ISequenceEditorialMarkerTimelineProps {
+export interface IEditorialMarkerTimelineProps {
   /** Playback entries of the prepared cut on the output clock. */
   timeline: Pick<
     IAutoMoviePreparePlaybackTimeline.IResult["timeline"],
@@ -12,6 +12,6 @@ export interface ISequenceEditorialMarkerTimelineProps {
   /** Prepared source shots keyed by shot id. */
   shotById: ReadonlyMap<
     string,
-    ISequenceEditorialMarkerTimelinePropsShotByIdEntry
+    IMarkedShot
   >;
 }

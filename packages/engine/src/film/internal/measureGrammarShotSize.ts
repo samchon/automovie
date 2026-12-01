@@ -8,7 +8,8 @@ import {
   IAutoMovieCameraIntent,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineFraming } from "../AutoMovieEngineFraming";
+import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
 import { AutoMovieEngineGrammarEpsilon } from "../AutoMovieEngineGrammarEpsilon";
 
 /**
@@ -37,13 +38,13 @@ export function measureGrammarShotSize(
   const camera: IAutoMovieGrammarCameraObservation = shot.camera[boundary];
   const halfY: number = Math.tan((camera.fovY * Math.PI) / 360);
   const point: IAutoMovieVector3 = subject[boundary];
-  const base: IAutoMovieProjectToNdc.IResult = AutoMovieEngineFilm.projectToNdc(
+  const base: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(
     camera,
     point,
     halfY,
     camera.aspect,
   );
-  const top: IAutoMovieProjectToNdc.IResult = AutoMovieEngineFilm.projectToNdc(
+  const top: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(
     camera,
     { ...point, y: point.y + subject.height },
     halfY,
@@ -57,5 +58,5 @@ export function measureGrammarShotSize(
   const occupancy: number = Math.max(vertical, horizontal);
   return occupancy <= AutoMovieEngineGrammarEpsilon
     ? null
-    : AutoMovieEngineFilm.classifyGrammarShotSize(occupancy);
+    : AutoMovieEngineFraming.classifyGrammarShotSize(occupancy);
 }

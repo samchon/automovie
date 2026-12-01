@@ -1,4 +1,4 @@
 import { IAutoMoviePropSpec } from "@automovie/interface";
-import type { IIndexed } from "./IIndexed";
+import type { IRegistryRecord } from "./IRegistryRecord";
 
-export type Props = ReadonlyMap<string, readonly IIndexed<IAutoMoviePropSpec>[]>;
+export type Props = ReadonlyMap<string, readonly IRegistryRecord<IAutoMoviePropSpec>[]>;

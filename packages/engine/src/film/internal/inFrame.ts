@@ -1,7 +1,7 @@
 import type { IAutoMovieResolvedCamera } from "@automovie/interface";
 import { IAutoMovieCamera, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
-import type { IInFrameProjected } from "./IInFrameProjected";
+import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
+import type { INdcPoint } from "./INdcPoint";
 
 /*
  * Whether `point` is inside the camera's frustum, near and far included.
@@ -13,7 +13,7 @@ export function inFrame(
   halfY: number,
   aspect: number,
 ): boolean {
-  const projected: IInFrameProjected = AutoMovieEngineFilm.projectToNdc(
+  const projected: INdcPoint = AutoMovieEngineProjection.projectToNdc(
     resolved,
     point,
     halfY,

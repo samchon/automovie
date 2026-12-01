@@ -8,8 +8,8 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { describeInvalidValue } from "../../validation/internal/describeInvalidValue";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
-import type { IGateCoverageUsable } from "./IGateCoverageUsable";
+import { AutoMovieEngineShot } from "../AutoMovieEngineShot";
+import type { ICoverageUse } from "./ICoverageUse";
 import { validatePerformShotFraming } from "./validatePerformShotFraming";
 
 /*
@@ -53,13 +53,13 @@ export function gateCoverage(
           intent.camera,
         );
       else covered.set(intent.camera, index);
-      const usable: IGateCoverageUsable = validatePerformShotFraming(
+      const usable: ICoverageUse = validatePerformShotFraming(
         context.out,
         path,
         intent.framing,
         intent.move,
       );
-      const subject: IAutoMovieVector3 | null = AutoMovieEngineFilm.resolvePerformShotTarget(
+      const subject: IAutoMovieVector3 | null = AutoMovieEngineShot.resolvePerformShotTarget(
         context,
         {
           target: intent.on,

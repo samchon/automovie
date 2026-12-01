@@ -1,7 +1,7 @@
 import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-/** The `admission` argument of `plantPerformShotStanceFeet`. */
-export interface IPlantPerformShotStanceFeetAdmission {
+/** The shot duration a stance plant admits against, and its violation sink. */
+export interface IStanceAdmission {
   /**
    * Shot duration in seconds. Support windows must begin within it, and
    * support boundaries after the clip end still check the held terminal root

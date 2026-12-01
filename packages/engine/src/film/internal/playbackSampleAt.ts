@@ -4,7 +4,7 @@ import type {
   IAutoMovieSequence,
 } from "@automovie/interface";
 import { IAutoMovieTransition } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEnginePlayback } from "../AutoMovieEnginePlayback";
 
 /**
  * Turn one live timeline entry into the on-screen sample at an output
@@ -41,14 +41,14 @@ export function playbackSampleAt(
     const outgoing: IAutoMoviePlaybackEntry = entries[live.entry - 1]!;
     blend = {
       shot: outgoing.shot,
-      time: AutoMovieEngineFilm.playbackEntryTime(outgoing, seconds),
+      time: AutoMovieEnginePlayback.playbackEntryTime(outgoing, seconds),
       alpha: elapsed / transition.duration,
       kind: transition.kind,
     };
   }
   return {
     shot: live.shot,
-    time: AutoMovieEngineFilm.playbackEntryTime(live, seconds),
+    time: AutoMovieEnginePlayback.playbackEntryTime(live, seconds),
     blend,
   };
 }

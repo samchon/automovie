@@ -6,7 +6,7 @@ import type {
   IAutoMovieProductionRenderFrame,
   IAutoMovieProductionRenderLayer,
 } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineProduction } from "../AutoMovieEngineProduction";
 
 /*
  * Stamp layers with independently computed binary64 time at the rational rate.
@@ -17,7 +17,7 @@ export function frame(
   layers: IAutoMovieProductionRenderLayer[],
 ): IAutoMovieProductionRenderFrame {
   const frameRate: IAutoMovieProductionFrameRate =
-    AutoMovieEngineFilm.resolveProductionFrameRate(timeline);
+    AutoMovieEngineProduction.resolveProductionFrameRate(timeline);
   return {
     globalFrame,
     timelineFrame: globalFrame,

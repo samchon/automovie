@@ -1,6 +1,6 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineBeat } from "../AutoMovieEngineBeat";
 import type { IPerformer } from "./IPerformer";
 
 /*
@@ -8,7 +8,7 @@ import type { IPerformer } from "./IPerformer";
  * startOffset)`, the convention the beat snapshots use.
  */
 export function worldRootAt(performer: IPerformer, t: number): IAutoMovieVector3 {
-  return AutoMovieEngineFilm.foldRoot(
+  return AutoMovieEngineBeat.foldRoot(
     performer.node.transform,
     AutoMovieEngineMotionSampling.sampleRoot(
       performer.motion,

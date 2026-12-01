@@ -8,7 +8,7 @@ import {
 import type { IAutoMovieSampledChannel } from "@automovie/interface";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineBeat } from "../AutoMovieEngineBeat";
 import type { IMeasuredObstacle } from "./IMeasuredObstacle";
 
 /*
@@ -25,7 +25,7 @@ export function movingBounds(
   const base: IAutoMovieTransform =
     actorMotion === undefined
       ? node.transform
-      : AutoMovieEngineFilm.foldRoot(
+      : AutoMovieEngineBeat.foldRoot(
           node.transform,
           AutoMovieEngineMotionSampling.sampleRoot(actorMotion, seconds),
         );

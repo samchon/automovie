@@ -7,9 +7,10 @@ import {
 import type { IAutoMoviePassageBlockage } from "@automovie/interface";
 import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
 import { builtElementRestMatrices } from "../../architecture/internal/builtElementRestMatrices";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineFraming } from "../AutoMovieEngineFraming";
+import { AutoMovieEngineProp } from "../AutoMovieEngineProp";
 import { connectorCorridors } from "./connectorCorridors";
-import type { ICreatePropPassageBlockerPassage } from "./ICreatePropPassageBlockerPassage";
+import type { IPropPassage } from "./IPropPassage";
 
 /**
  * Prepare world passage bounds once and return a read-only intrusion query.
@@ -40,7 +41,7 @@ export function createPropPassageBlocker(
   const models: Map<string, IAutoMovieModel> = new Map();
   for (const model of environment.models)
     if (!models.has(model.id)) models.set(model.id, model);
-  const passages: ICreatePropPassageBlockerPassage[] = [];
+  const passages: IPropPassage[] = [];
   for (const opening of environment.openings) {
     if (opening.fill === null) continue;
     const element: IAutoMovieBuiltElement | undefined = elements.get(
@@ -52,7 +53,7 @@ export function createPropPassageBlocker(
         : models.get(element.model);
     const matrix: number[] | null = restMatrix(opening.fill);
     if (model === undefined || matrix === null) continue;
-    const reveal: IAutoMoviePropBox = AutoMovieEngineFilm.unionSubjectBoxes(
+    const reveal: IAutoMoviePropBox = AutoMovieEngineFraming.unionSubjectBoxes(
       AutoMovieEngineBuiltEnvironment.placedPartBoxes(model, matrix),
     )!;
     passages.push({ kind: "opening", id: opening.id, bounds: [reveal] });
@@ -68,7 +69,7 @@ export function createPropPassageBlocker(
     for (const passage of passages)
       if (
         passage.bounds.some((corridor: IAutoMoviePropBox): boolean =>
-          AutoMovieEngineFilm.propBoundsOverlap(bounds, corridor),
+          AutoMovieEngineProp.propBoundsOverlap(bounds, corridor),
         )
       )
         blocked.push({ kind: passage.kind, id: passage.id });

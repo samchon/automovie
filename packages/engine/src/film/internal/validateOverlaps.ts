@@ -1,5 +1,5 @@
 import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineProp } from "../AutoMovieEngineProp";
 import type { IStagedProp } from "./IStagedProp";
 import { pairKey } from "./pairKey";
 
@@ -22,7 +22,7 @@ export function validateOverlaps(
       if (a.prop.placement === undefined || b.prop.placement === undefined)
         continue;
       if (contacts.has(pairKey(a.prop.node, b.prop.node))) continue;
-      if (!AutoMovieEngineFilm.propBoundsOverlap(a.occupancy, b.occupancy)) continue;
+      if (!AutoMovieEngineProp.propBoundsOverlap(a.occupancy, b.occupancy)) continue;
       out.push(
         "range",
         `$input.props[${b.index}].placement.footprint`,

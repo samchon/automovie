@@ -13,7 +13,7 @@ import type {
 import { bodyRegionBones } from "../../perform/internal/bodyRegionBones";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import type { IAutoMovieMaskedChannels } from "./IAutoMovieMaskedChannels";
-import type { IMaskMotionToRegionKeyframe } from "./IMaskMotionToRegionKeyframe";
+import type { IMaskedKeyframe } from "./IMaskedKeyframe";
 
 export function maskMotionToRegion(
   motion: IAutoMovieMotion,
@@ -32,7 +32,7 @@ export function maskMotionToRegion(
   const dropped: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
   let droppedRoot: boolean = false;
   let droppedExpression: boolean = false;
-  const keyframes: IMaskMotionToRegionKeyframe[] = motion.keyframes.map(
+  const keyframes: IMaskedKeyframe[] = motion.keyframes.map(
     (
       keyframe: IAutoMovieKeyframe,
     ): {

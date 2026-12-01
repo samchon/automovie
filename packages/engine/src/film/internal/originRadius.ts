@@ -1,9 +1,9 @@
-import type { IOriginRadiusExtent } from "./IOriginRadiusExtent";
+import type { IAutoMovieSubjectBox } from "@automovie/interface";
 
 /*
  * Farthest of the box's eight corners from the model origin.
  */
-export function originRadius(extent: IOriginRadiusExtent): number {
+export function originRadius(extent: IAutoMovieSubjectBox): number {
   let radius: number = 0;
   for (const x of [extent.min.x, extent.max.x])
     for (const y of [extent.min.y, extent.max.y])

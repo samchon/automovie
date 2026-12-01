@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineShot } from "../AutoMovieEngineShot";
 import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { animatedBaseAt } from "./animatedBaseAt";
@@ -95,7 +95,7 @@ export function compilePerformShotFocusPull(
   const focus: IAutoMovieVector3 | null =
     action.focus === undefined
       ? null
-      : AutoMovieEngineFilm.resolvePerformShotTarget(motionContext, {
+      : AutoMovieEngineShot.resolvePerformShotTarget(motionContext, {
           target: action.focus,
           path: `${path}.focus`,
           label: "focus pull source",
@@ -104,7 +104,7 @@ export function compilePerformShotFocusPull(
           formationsFramed: true,
         });
   const from: IAutoMovieVector3 | null = focus === null ? null : { ...focus };
-  const to: IAutoMovieVector3 | null = AutoMovieEngineFilm.resolvePerformShotTarget(motionContext, {
+  const to: IAutoMovieVector3 | null = AutoMovieEngineShot.resolvePerformShotTarget(motionContext, {
     target: pull.to,
     path: `${pullPath}.to`,
     label: "focus pull destination",
@@ -173,7 +173,7 @@ function sampledPoint(
         ),
       );
     }
-  return AutoMovieEngineFilm.resolveTargetPoint(target, positions, formations);
+  return AutoMovieEngineShot.resolveTargetPoint(target, positions, formations);
 }
 
 interface ICompilePerformShotFocusPullResult {

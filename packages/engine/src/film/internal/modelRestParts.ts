@@ -7,7 +7,7 @@ import {
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineBeat } from "../AutoMovieEngineBeat";
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
 import { skeletonRestFrames } from "./skeletonRestFrames";
 
@@ -47,7 +47,7 @@ export function modelRestParts(model: IAutoMovieModel): modelRestParts.IPart[] {
         z: mesh.positions[index + 2]!,
       };
       const placed: IAutoMovieVector3 =
-        local === null ? point : AutoMovieEngineFilm.placeTransformedPoint(local, point);
+        local === null ? point : AutoMovieEngineBeat.placeTransformedPoint(local, point);
       points.push(
         frame === undefined
           ? placed

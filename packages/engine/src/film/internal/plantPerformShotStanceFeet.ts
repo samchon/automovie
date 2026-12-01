@@ -29,7 +29,7 @@ import { spaceGround } from "../../space/internal/spaceGround";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { prepareStageSupport } from "../staging/internal/prepareStageSupport";
 import { checkScopedGaitContacts } from "./checkScopedGaitContacts";
-import type { IPlantPerformShotStanceFeetAdmission } from "./IPlantPerformShotStanceFeetAdmission";
+import type { IStanceAdmission } from "./IStanceAdmission";
 import type { IScopedGaitGround } from "./IScopedGaitGround";
 
 /**
@@ -72,7 +72,7 @@ import type { IScopedGaitGround } from "./IScopedGaitGround";
  */
 export function plantPerformShotStanceFeet(
   props: IAutoMoviePlantPerformShotStanceFeet.IProps,
-  admission?: IPlantPerformShotStanceFeetAdmission,
+  admission?: IStanceAdmission,
 ): IAutoMoviePerformedShotSuccess["plants"] {
   const plants: IAutoMoviePerformedShotSuccess["plants"] = [];
   const previousByNode: Map<string, IAutoMovieBeatEndActorState> = new Map(
@@ -124,7 +124,7 @@ export function plantPerformShotStanceFeet(
 
     let support: IAutoMovieTimedGround | undefined;
     const path: string = `$compiled[${JSON.stringify(actor)}].support`;
-    let groundEvidence: Map<number, IScopedGaitGround> | undefined;
+    const groundEvidence: IScopedGaitGround[] = [];
     if (scope !== undefined && admission !== undefined) {
       const last: number = scope.windowStarts[scope.windowStarts.length - 1]!;
       if (last > admission.duration) {
@@ -182,18 +182,19 @@ export function plantPerformShotStanceFeet(
             time <= motion.duration
           ) {
             const window: number = scope.indexAt(time);
-            groundEvidence ??= new Map();
-            let evidence: IScopedGaitGround | undefined =
-              groundEvidence.get(window);
+            let evidence: IScopedGaitGround | undefined = groundEvidence.find(
+              (entry: IScopedGaitGround): boolean => entry.window === window,
+            );
             if (evidence === undefined) {
-              evidence = { low: Infinity, high: -Infinity };
-              groundEvidence.set(window, evidence);
+              evidence = { window, low: Infinity, high: -Infinity };
+              groundEvidence.push(evidence);
             }
             if (kind === "root") {
               const offset: number = world.y - height;
               evidence.low = Math.min(evidence.low, offset);
               evidence.high = Math.max(evidence.high, offset);
-            } else evidence.foot ??= { time, position: world, height };
+            } else if (evidence.foot === undefined)
+              evidence.foot = { time, position: world, height };
           }
           return height === null || height === undefined
             ? null
@@ -203,21 +204,14 @@ export function plantPerformShotStanceFeet(
 
       // The compiled clip may end before the shot. A later support boundary
       // still applies to the actor's held terminal position.
-      let terminalRoot: IAutoMovieVector3 | undefined;
+      const terminalRoot: IAutoMovieVector3 =
+        motion === undefined
+          ? { x: 0, y: 0, z: 0 }
+          : (AutoMovieEngineMotionSampling.sampleMotion(motion, motion.duration)
+              .pose.root?.translation ?? { x: 0, y: 0, z: 0 });
       for (const time of scope.boundaries) {
         if (time > admission.duration) break;
         if (motion !== undefined && time <= motion.duration) continue;
-        terminalRoot ??=
-          motion === undefined
-            ? { x: 0, y: 0, z: 0 }
-            : (AutoMovieEngineMotionSampling.sampleMotion(
-                motion,
-                motion.duration,
-              ).pose.root?.translation ?? {
-                x: 0,
-                y: 0,
-                z: 0,
-              });
         support.at(time, terminalRoot, "root");
       }
     }
@@ -286,7 +280,7 @@ export function plantPerformShotStanceFeet(
       scope !== undefined &&
       gait !== null &&
       gait !== undefined &&
-      groundEvidence !== undefined
+      groundEvidence.length > 0
     )
       checkScopedGaitContacts({
         scope,

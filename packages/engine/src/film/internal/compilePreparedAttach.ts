@@ -1,5 +1,5 @@
 import { IAutoMovieClip } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineCoupling } from "../AutoMovieEngineCoupling";
 import type { ICoupleContext } from "./ICoupleContext";
 
 /*
@@ -8,7 +8,7 @@ import type { ICoupleContext } from "./ICoupleContext";
  */
 export function compilePreparedAttach(
   context: ICoupleContext,
-  input: Parameters<typeof AutoMovieEngineFilm.compileAttach>[0],
+  input: Parameters<typeof AutoMovieEngineCoupling.compileAttach>[0],
 ): IAutoMovieClip {
   if (context.prepareRig !== undefined)
     input.poseResolution = context.prepareRig(
@@ -16,5 +16,5 @@ export function compilePreparedAttach(
       input.jointAxes,
       input.restFrames,
     );
-  return AutoMovieEngineFilm.compileAttach(input);
+  return AutoMovieEngineCoupling.compileAttach(input);
 }

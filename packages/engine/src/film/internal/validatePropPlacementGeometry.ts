@@ -6,7 +6,7 @@ import {
   IAutoMovieBuiltEnvironment,
   IAutoMoviePropBox,
 } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineProp } from "../AutoMovieEngineProp";
 import { createPropPassageBlocker } from "./createPropPassageBlocker";
 import type { IStagedProp } from "./IStagedProp";
 import { judgedEnvironment } from "./judgedEnvironment";
@@ -52,7 +52,7 @@ export function validatePropPlacementGeometry(
       index: entry.index,
       piece: entry.piece,
       located: entry.located,
-      occupancy: AutoMovieEngineFilm.propOccupancyBounds({ prop: entry.prop, piece: entry.piece }),
+      occupancy: AutoMovieEngineProp.propOccupancyBounds({ prop: entry.prop, piece: entry.piece }),
     });
   }
   validateClearances(staged, props.out);

@@ -6,9 +6,7 @@ import {
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { ISkeletonRestFramesByNameEntry } from "./ISkeletonRestFramesByNameEntry";
-import type { ISkeletonRestFramesEntry } from "./ISkeletonRestFramesEntry";
-import type { ISkeletonRestFramesExisting } from "./ISkeletonRestFramesExisting";
+import type { IAuthoredBone } from "./IAuthoredBone";
 
 /**
  * Every bone's rest-pose frame in model space, composed down the parent
@@ -30,10 +28,10 @@ export function skeletonRestFrames(
   AutoMovieHumanoidBone,
   Pick<IAutoMovieTransform, "translation" | "rotation">
 > {
-  const byName: Map<AutoMovieHumanoidBone, ISkeletonRestFramesByNameEntry> =
+  const byName: Map<AutoMovieHumanoidBone, IAuthoredBone> =
     new Map();
   skeleton.bones.forEach((bone: IAutoMovieBone, index: number): void => {
-    const existing: ISkeletonRestFramesExisting | undefined = byName.get(
+    const existing: IAuthoredBone | undefined = byName.get(
       bone.bone,
     );
     if (existing !== undefined)
@@ -58,7 +56,7 @@ export function skeletonRestFrames(
       throw new Error(
         `skeleton "${skeleton.id}" bone parent cycle includes "${name}"`,
       );
-    const entry: ISkeletonRestFramesEntry | undefined = byName.get(name);
+    const entry: IAuthoredBone | undefined = byName.get(name);
     if (entry === undefined)
       throw new Error(
         `skeleton "${skeleton.id}" bone "${name}" was not provided`,

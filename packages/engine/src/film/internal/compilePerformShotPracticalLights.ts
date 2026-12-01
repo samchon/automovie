@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { appendLightMotionsArtifact } from "../../validation/internal/appendLightMotionsArtifact";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEnginePractical } from "../AutoMovieEnginePractical";
 import { AutoMovieEngineFlame } from "../AutoMovieEngineFlame";
 
 /*
@@ -110,7 +110,7 @@ export function compilePerformShotPracticalLights(
       (cue: IAutoMovieFlameCue): boolean => cue.light === binding.id,
     );
     try {
-      const clip: IAutoMovieClip = AutoMovieEngineFilm.compilePracticalLightMotion({
+      const clip: IAutoMovieClip = AutoMovieEnginePractical.compilePracticalLightMotion({
         id: binding.id,
         duration: props.performance.duration,
         light,

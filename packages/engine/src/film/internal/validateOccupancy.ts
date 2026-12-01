@@ -8,7 +8,7 @@ import type {
   IAutoMoviePassageBlockage,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineProp } from "../AutoMovieEngineProp";
 import { boxContains } from "./boxContains";
 import type { IStagedProp } from "./IStagedProp";
 import { openingFillBounds } from "./openingFillBounds";
@@ -41,7 +41,7 @@ export function validateOccupancy(
         )
           return;
         if (
-          !AutoMovieEngineFilm.propSpaceContainsBounds({ environment, space: target.space, bounds })
+          !AutoMovieEngineProp.propSpaceContainsBounds({ environment, space: target.space, bounds })
         )
           out.push(
             "range",

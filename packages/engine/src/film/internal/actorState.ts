@@ -4,7 +4,7 @@ import {
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineBeat } from "../AutoMovieEngineBeat";
 import { FORWARD } from "./FORWARD";
 import { gaitPhaseOf } from "./gaitPhaseOf";
 import type { IActorStateProps } from "./IActorStateProps";
@@ -18,7 +18,7 @@ export function actorState(props: IActorStateProps): IAutoMovieBeatEndActorState
   const transform: IAutoMovieTransform =
     props.world !== null
       ? props.world.transform
-      : AutoMovieEngineFilm.foldRoot(props.node.transform, props.pose?.root ?? null);
+      : AutoMovieEngineBeat.foldRoot(props.node.transform, props.pose?.root ?? null);
   const gaitPhase: number | null =
     props.motion === null
       ? null

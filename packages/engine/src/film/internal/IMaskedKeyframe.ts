@@ -2,12 +2,12 @@ import type {
   AutoMovieEasing,
   IAutoMovieExpression,
 } from "@automovie/interface";
-import type { IMaskMotionToRegionKeyframePose } from "./IMaskMotionToRegionKeyframePose";
+import type { IMaskedKeyframePose } from "./IMaskedKeyframePose";
 
 /** One keyframe of a motion masked to a body region. */
-export interface IMaskMotionToRegionKeyframe {
+export interface IMaskedKeyframe {
   expression: IAutoMovieExpression | null;
-  pose: IMaskMotionToRegionKeyframePose;
+  pose: IMaskedKeyframePose;
   time: number;
   easing: AutoMovieEasing;
   bezier: [number, number, number, number] | null;

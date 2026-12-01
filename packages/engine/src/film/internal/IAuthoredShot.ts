@@ -1,7 +1,7 @@
 import { IAutoMovieShot } from "@automovie/interface";
 
 /** A shot and its position in the authored sequence. */
-export interface IBuiltShot {
+export interface IAuthoredShot {
   /*
    * The first shot supplied under the id.
    */

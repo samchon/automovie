@@ -4,12 +4,12 @@ import {
   IAutoMoviePose,
   IAutoMovieSceneNode,
 } from "@automovie/interface";
-import type { IActorStatePropsMotion } from "./IActorStatePropsMotion";
+import type { IIdentifiedClip } from "./IIdentifiedClip";
 import type { IWorldOverride } from "./IWorldOverride";
 
 export interface IActorStateProps {
   node: IAutoMovieSceneNode;
-  motion: IActorStatePropsMotion | null;
+  motion: IIdentifiedClip | null;
   localTime: number;
   pose: IAutoMoviePose | null;
   mount: IAutoMovieMountBinding | null;

@@ -6,7 +6,7 @@ import {
 import type { IAutoMovieResolvedCamera } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { roundToThousandths } from "../../math/internal/roundToThousandths";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineCamera } from "../AutoMovieEngineCamera";
 import type { ICameraNotesProps } from "./ICameraNotesProps";
 import { inFrame } from "./inFrame";
 import type { IPerformer } from "./IPerformer";
@@ -21,7 +21,7 @@ export function cameraNotes(props: ICameraNotesProps): IAutoMovieReviewNote[] {
   const halfY: number = Math.tan((camera.fovY * Math.PI) / 360);
   const cameras: IAutoMovieResolvedCamera[] = props.times.map(
     (time: number): IAutoMovieResolvedCamera =>
-      AutoMovieEngineFilm.resolveCameraAt(
+      AutoMovieEngineCamera.resolveCameraAt(
         camera.transform,
         props.shot.cameraMotion,
         camera.id,

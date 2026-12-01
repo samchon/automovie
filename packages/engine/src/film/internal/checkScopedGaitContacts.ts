@@ -10,15 +10,15 @@ import type { ICheckScopedGaitContactsProps } from "./ICheckScopedGaitContactsPr
 export function checkScopedGaitContacts(props: ICheckScopedGaitContactsProps): void {
   if (props.period <= 0) return;
   const { indexAt, windowStarts } = props.scope;
-  const contacted: Set<number> = new Set();
+  const contacted: number[] = [];
   for (const plant of props.plants)
     for (
       let window: number = indexAt(plant.start);
       windowStarts[window] !== undefined && windowStarts[window]! <= plant.end;
       ++window
     )
-      contacted.add(window);
-  for (const [window, { low, high, foot }] of props.groundEvidence) {
+      contacted.push(window);
+  for (const { window, low, high, foot } of props.groundEvidence) {
     const end: number = Math.min(
       windowStarts[window + 1] ?? props.duration,
       props.duration,
@@ -26,7 +26,7 @@ export function checkScopedGaitContacts(props: ICheckScopedGaitContactsProps): v
     if (
       end - windowStarts[window]! >= props.period &&
       foot !== undefined &&
-      !contacted.has(window) &&
+      !contacted.includes(window) &&
       (low > STATIC_SUPPORT_HEIGHT_EPSILON ||
         high < -STATIC_SUPPORT_HEIGHT_EPSILON)
     )

@@ -1,7 +1,7 @@
 import { IAutoMovieBuiltEnvironment } from "@automovie/interface";
-import type { IIndexed } from "./IIndexed";
+import type { IRegistryRecord } from "./IRegistryRecord";
 
 export type Environments = ReadonlyMap<
   string,
-  readonly IIndexed<IAutoMovieBuiltEnvironment>[]
+  readonly IRegistryRecord<IAutoMovieBuiltEnvironment>[]
 >;

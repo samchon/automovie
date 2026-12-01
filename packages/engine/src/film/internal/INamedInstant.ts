@@ -1,5 +1,5 @@
 /** A named shot-local instant in seconds. */
-export interface IRealizeShotContractSample {
+export interface INamedInstant {
   id: string;
   time: number;
 }

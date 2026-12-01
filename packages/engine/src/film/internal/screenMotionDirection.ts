@@ -3,7 +3,7 @@ import type {
   IAutoMovieNormalizedGrammarShot,
   IAutoMovieProjectToNdc,
 } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
 import { AutoMovieEngineGrammarEpsilon } from "../AutoMovieEngineGrammarEpsilon";
 import { sign } from "./sign";
 import type { Sign } from "./Sign";
@@ -17,13 +17,13 @@ export function screenMotionDirection(
 ): Sign {
   const startHalfY: number = Math.tan((shot.camera.start.fovY * Math.PI) / 360);
   const endHalfY: number = Math.tan((shot.camera.end.fovY * Math.PI) / 360);
-  const start: IAutoMovieProjectToNdc.IResult = AutoMovieEngineFilm.projectToNdc(
+  const start: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(
     shot.camera.start,
     subject.start,
     startHalfY,
     shot.camera.start.aspect,
   );
-  const end: IAutoMovieProjectToNdc.IResult = AutoMovieEngineFilm.projectToNdc(
+  const end: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(
     shot.camera.end,
     subject.end,
     endHalfY,

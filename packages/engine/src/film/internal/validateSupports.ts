@@ -6,7 +6,7 @@ import type {
   IAutoMoviePropSupportFace,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineProp } from "../AutoMovieEngineProp";
 import type { IStagedProp } from "./IStagedProp";
 import { PLACEMENT_EPSILON } from "./PLACEMENT_EPSILON";
 
@@ -52,14 +52,14 @@ export function validateSupports(
           target.kind === "surface"
             ? environments.get(target.environment)
             : undefined;
-        const face: IAutoMoviePropSupportFace | null = AutoMovieEngineFilm.propSupportFace({
+        const face: IAutoMoviePropSupportFace | null = AutoMovieEngineProp.propSupportFace({
           target,
           environments: environment === undefined ? [] : [environment],
           props: host === undefined ? [] : [host.prop],
           set: host === undefined ? [] : [host.piece],
         });
         if (face === null) return;
-        const gap: number | null = AutoMovieEngineFilm.propSupportGap({
+        const gap: number | null = AutoMovieEngineProp.propSupportGap({
           face,
           bounds: entry.occupancy,
         });

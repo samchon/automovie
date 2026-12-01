@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { BOUNDARY_EPSILON } from "./BOUNDARY_EPSILON";
-import type { ILayerClipsEnvelope } from "./ILayerClipsEnvelope";
-import type { ILayerClipsSample } from "./ILayerClipsSample";
+import type { IClipEnvelope } from "./IClipEnvelope";
+import type { IWeightedPose } from "./IWeightedPose";
 
 /*
  * Sample each region clip at the union of its keyframe and boundary times, then
@@ -28,7 +28,7 @@ import type { ILayerClipsSample } from "./ILayerClipsSample";
  * rather than making discontinuous envelopes.
  */
 export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMotion {
-  const envelopes: ILayerClipsEnvelope[] = clips.map(
+  const envelopes: IClipEnvelope[] = clips.map(
     (
       clip: IAutoMovieMotion,
     ): { clip: IAutoMovieMotion; first: number; last: number } => ({
@@ -74,7 +74,7 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
     } => {
       // An inserted boundary time may fall where NO envelope contributes (all
       // clips rootless and out of span). That instant is honestly rest.
-      const samples: ILayerClipsSample[] = [];
+      const samples: IWeightedPose[] = [];
       let expression: IAutoMovieExpression | null = null;
       for (const { clip, first, last } of envelopes) {
         if (time < first - 1e-9) continue; // not started: no claim yet

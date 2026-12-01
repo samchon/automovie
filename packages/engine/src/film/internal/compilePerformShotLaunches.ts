@@ -11,7 +11,7 @@ import {
   IAutoMovieQuaternion,
   IAutoMovieTrack,
 } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEnginePerformance } from "../AutoMovieEnginePerformance";
 import { leadOf } from "./leadOf";
 
 /**
@@ -58,7 +58,7 @@ export function compilePerformShotLaunches(
   const events: IAutoMovieInteractionEvent[] = [];
   const flights: Map<string, number> = new Map();
   for (const job of plan.launches) {
-    const result: IAutoMovieLaunchResult | null = AutoMovieEngineFilm.compileLaunch({
+    const result: IAutoMovieLaunchResult | null = AutoMovieEnginePerformance.compileLaunch({
       action: job.action,
       origin: job.origin,
       target: job.target,

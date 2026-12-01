@@ -1,6 +1,9 @@
-import { AutoMovieBodyRegion } from "@automovie/interface";
+import type { AutoMovieBodyRegion } from "@automovie/interface";
 
-export const ROOT_REGIONS: Set<AutoMovieBodyRegion> = new Set<AutoMovieBodyRegion>([
+/*
+ * The body regions whose layered clips keep the root displacement.
+ */
+export const ROOT_REGIONS: readonly AutoMovieBodyRegion[] = [
   "lowerBody",
   "fullBody",
-]);
+];

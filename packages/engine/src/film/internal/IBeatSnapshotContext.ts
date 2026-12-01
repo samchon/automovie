@@ -4,10 +4,10 @@ import {
   IAutoMovieMountBinding,
 } from "@automovie/interface";
 import type { IPerformanceEntry } from "./IPerformanceEntry";
-import type { IResolveBeatSnapshotResolveContextMotionByIdEntry } from "./IResolveBeatSnapshotResolveContextMotionByIdEntry";
+import type { IAuthoredMotion } from "./IAuthoredMotion";
 
 /** The channels, bindings and motions a beat snapshot reads at one instant. */
-export interface IResolveBeatSnapshotResolveContext {
+export interface IBeatSnapshotContext {
   /*
    * Shot-local seconds the snapshot is taken at.
    */
@@ -26,7 +26,7 @@ export interface IResolveBeatSnapshotResolveContext {
   /*
    * Accepted motion identities with their original input positions.
    */
-  motionById: ReadonlyMap<string, IResolveBeatSnapshotResolveContextMotionByIdEntry>;
+  motionById: ReadonlyMap<string, IAuthoredMotion>;
 
   /*
    * Unique node performances with pose clocks and duplicate-report positions.

@@ -7,7 +7,7 @@ import {
 } from "@automovie/interface";
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 import type { Environments } from "./Environments";
-import type { IIndexed } from "./IIndexed";
+import type { IRegistryRecord } from "./IRegistryRecord";
 import { locatedEnvironment } from "./locatedEnvironment";
 import type { Props } from "./Props";
 import { RELATION_TARGETS } from "./RELATION_TARGETS";
@@ -20,7 +20,7 @@ import { validatePropAffordanceTarget } from "./validatePropAffordanceTarget";
  * The relation, box and clearance-id rules of one placement.
  */
 export function validatePlacement(
-  entry: IIndexed<IAutoMoviePropSpec>,
+  entry: IRegistryRecord<IAutoMoviePropSpec>,
   environments: Environments,
   unique: ReadonlyMap<string, IAutoMovieBuiltEnvironment>,
   props: Props,
@@ -85,7 +85,7 @@ export function validatePlacement(
           );
         return;
       }
-      const matches: readonly IIndexed<IAutoMoviePropSpec>[] =
+      const matches: readonly IRegistryRecord<IAutoMoviePropSpec>[] =
         props.get(target.prop) ?? [];
       validatePropAffordanceTarget(
         { relation, target, path: rp, node: prop.node, matches },

@@ -3,7 +3,7 @@ import type {
   IAutoMovieClassifySectionPlaneBox,
 } from "@automovie/interface";
 import { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineCameraClearance } from "../AutoMovieEngineCameraClearance";
 import { AXES } from "./AXES";
 
 /**
@@ -48,9 +48,9 @@ export function classifyAutoMovieSectionPlaneBox(
       };
     }
     // If even the extreme toward the removed side survives, the whole box does.
-    if (AutoMovieEngineFilm.autoMovieSectionPlaneDistance(plane, corner(true)) <= 0) continue;
+    if (AutoMovieEngineCameraClearance.autoMovieSectionPlaneDistance(plane, corner(true)) <= 0) continue;
     // If even the extreme toward the kept side is removed, the whole box is.
-    if (AutoMovieEngineFilm.autoMovieSectionPlaneDistance(plane, corner(false)) > 0) return "cut";
+    if (AutoMovieEngineCameraClearance.autoMovieSectionPlaneDistance(plane, corner(false)) > 0) return "cut";
     crossed = true;
   }
   return crossed ? "crossed" : "kept";

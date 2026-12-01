@@ -1,5 +1,5 @@
 /** A closed scalar interval. */
-export interface ICreateShotContractSubjectReaderCached {
+export interface IInterval {
   min: number;
   max: number;
 }

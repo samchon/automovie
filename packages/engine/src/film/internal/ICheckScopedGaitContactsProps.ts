@@ -10,7 +10,7 @@ export interface ICheckScopedGaitContactsProps {
   period: number;
   duration: number;
   plants: readonly IAutoMovieFootPlant[];
-  groundEvidence: ReadonlyMap<number, IScopedGaitGround>;
+  groundEvidence: readonly IScopedGaitGround[];
   out: IAutoMovieViolationAppendSink;
   path: string;
 }

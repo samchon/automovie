@@ -1,5 +1,5 @@
 /** A borrowed registry record and its original authored diagnostic position. */
-export interface IIndexed<Value> {
+export interface IRegistryRecord<Value> {
   /*
    * Borrowed record from the registry bucket.
    */
