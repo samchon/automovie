@@ -34,7 +34,7 @@ A digit that lies along its limb crosses it almost tangentially, so a section st
 
 A toe's sections are carried by the foot's breadth and length as its first joint is. MakeHuman's foot targets are one scale of the foot with its toes, and a toe left at its own size ran into its neighbour on a foot 10 % narrower.
 
-`test/src/reference-conics/FamilyConicPersons.ts` realizes the hand, foot and arm roots on f1's native family with one group of fields changed by 10 %. All 23 cases realize without a diagnostic. The split, port and fairing they replaced refused five of them: arm tissue at 0.9 and 1.1, the bust at 0.9 and 1.1 and hand length at 1.1.
+`test/src/reference-conics/FamilyConicPersons.ts` realizes the hand, foot and arm roots on f1's native family with one group of fields changed by 10 %. All 23 cases of the three roots realize without a diagnostic, and so do six of the ear's port. The split, port and fairing they replaced refused five of them: arm tissue at 0.9 and 1.1, the bust at 0.9 and 1.1 and hand length at 1.1.
 
 ## State
 

@@ -8,14 +8,14 @@ import type {
 
 /**
  * f1's connections on persons who are not f1: the native family with one group of fields scaled by 0.9 or 1.1, each limb's root merges
- * realized alone (the hand with its fingers, the foot with its toes, the arm on the trunk) and every refusal listed.
+ * realized alone (the hand with its fingers, the foot with its toes, the arm and the ear on the trunk) and every refusal listed.
  *
  * Usage, from `test/`, on a bundle of this file: `FamilyConicPersons.cjs [<share k>/<of n>] [<pattern of the cases' names>]`; the shares
  * let several processes divide the cases.
  */
 namespace FamilyConicPersons {
   type Fields = IAutoMovieHumanF1NativeLaw.IFields;
-  type Region = "hand" | "leg" | "arm";
+  type Region = "hand" | "leg" | "arm" | "ear";
 
   /** The factors a group of fields is scaled by. */
   const FACTORS: readonly number[] = [0.9, 1.1];
@@ -52,6 +52,9 @@ namespace FamilyConicPersons {
       regions: ["arm"],
       edit: (x, f): void => [x.wall.bustWall, x.wall.underbustWall, x.roots.breast].forEach((r): void => scale(r, f)),
     },
+    { name: "headSkin", regions: ["ear"], edit: (x, f): void => scale(x.wall.headSkin, f) },
+    { name: "headHeight", regions: ["ear"], edit: (x, f): void => void (x.lengths.headHeight *= f) },
+    { name: "thoraxToHead", regions: ["ear"], edit: (x, f): void => void (x.lengths.thoraxToHead *= f) },
   ];
 
   /** The first node of a tree a test accepts, its hosts and parts included. */
@@ -67,14 +70,19 @@ namespace FamilyConicPersons {
     return null;
   }
 
-  /** One region's merges as a tree of their own. */
+  /** One region's merges, or the ear's port, as a tree of their own. */
   function regionRoot(declared: IAutoMovieHumanF1.IConstruction, region: Region): IAutoMovieConstructionNode {
+    const leaf = (name: string): IAutoMovieConstructionNode => ({ type: "source", name, source: name });
+    if (region === "ear") {
+      const port = find(declared.root, (n) => n.type === "port" && n.partFace === "auricle");
+      if (port === null || port.type !== "port") throw new Error("the construction has no port of the ear");
+      return { ...port, host: leaf("trunk") };
+    }
     const last = find(
       declared.root,
       (n) => n.type === "join" && (region === "arm" ? n.name === "root.arm" : n.seed.hostFace === region),
     );
     if (last === null || last.type !== "join") throw new Error("the construction has no merge of the " + region);
-    const leaf = (name: string): IAutoMovieConstructionNode => ({ type: "source", name, source: name });
     return region === "arm" ? { ...last, host: leaf("trunk"), part: leaf("arm") } : last;
   }
 
@@ -84,7 +92,7 @@ namespace FamilyConicPersons {
     const original: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
     const prepared = AutoMovieHumanF1NativeLaw.prepare(original, AutoMovieHumanF1.constructionFrom(original).sources);
     const cases = [
-      { name: "base", regions: ["hand", "leg", "arm"] satisfies Region[] as Region[], edit: (): void => undefined },
+      { name: "base", regions: ["hand", "leg", "arm", "ear"] satisfies Region[] as Region[], edit: (): void => undefined },
       ...FACTORS.flatMap((factor) =>
         GROUPS.map((g) => ({ name: g.name + factor, regions: g.regions, edit: (x: Fields): void => g.edit(x, factor) })),
       ),
