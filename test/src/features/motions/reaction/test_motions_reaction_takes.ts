@@ -1,10 +1,12 @@
 import type {
   AutoMovieMotionHumanActionName,
+  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanFall,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -45,6 +47,8 @@ export async function test_motions_reaction_takes(): Promise<void> {
             proficiency: { level: "trained" },
           },
         ],
+        // `collapse` is not in the default vocabulary; the take registers it.
+        laws: [AutoMovieMotionHumanFall.collapse as IAutoMovieMotionHumanActionLaw],
         composition: AutoMovieMotionHumanChain.subject("a")
           .stand({ hold: 0.3, sway: 0 })
           .registered(name, params).node,
