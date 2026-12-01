@@ -1,5 +1,6 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanPreparedPart,
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieBone,
@@ -10,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 
 /**
  * The body's joint ranges, the one source every fit and every check reads, and
@@ -88,13 +89,11 @@ export namespace AutoMovieMotionHumanLimits {
    *   before it opens (axis `to`), or an axis is narrowed to no range or past
    *   the body's own range (axis `joints.<bone>.<axis>`, `feasible` the
    *   body's range in degrees).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function narrow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLimits.INarrow<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
     if (to < from)
@@ -137,7 +136,7 @@ export namespace AutoMovieMotionHumanLimits {
             fix: "narrow the axis to a range inside the body's own, its least angle first",
           });
       }
-    return AutoMovieMotionHumanAuthoring.part({
+    return prepareHumanPart({
       limits: [{ joints: props.joints, from, to }],
     });
   }

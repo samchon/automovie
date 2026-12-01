@@ -2,17 +2,16 @@ import {
   AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
+  AutoMovieEngineMotionStack,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBalanceWindow,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionInfluence,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -22,7 +21,16 @@ import { humanBalanceReadingPlacement, humanBalanceReadingProjected } from "../c
 import type { IHumanBalanceReadingPlaced } from "../compose/internal/HumanBalanceReading";
 import { prepareGroundedBalance } from "../everyday/internal/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
+import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { mixHumanPosture } from "../posture/internal/mixHumanPosture";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import {
+  type IInfluenceKeyTime,
+  influenceKeyTimes,
+} from "./internal/influenceKeyTimes";
+import { readHumanStance } from "./internal/readHumanStance";
 
 /**
  * The body's balance over its support: the support polygon, the centre of
@@ -263,16 +271,14 @@ export namespace AutoMovieMotionHumanBalance {
    *   more than the shift range, 0.4 m, off the support
    *   at the window's opening, middle or close (fix: step under the load, or
    *   reach less).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function keep<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props:
       | IAutoMovieMotionHumanBalance.IKeep<Instant>
       | IAutoMovieMotionHumanBalance.IKeepWindow,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
-    if (props.window === null) return EMPTY;
+  ): IAutoMovieMotionHumanPreparedPart {
+    if (props.window === null) return prepareHumanPart({});
     const instants: IAutoMovieMotionHumanBalance.IKeep<Instant> | undefined =
       betweenInstants(props) ? props : undefined;
     const window: IAutoMovieMotionHumanBalanceWindow =
@@ -287,57 +293,57 @@ export namespace AutoMovieMotionHumanBalance {
           };
     const influence: IAutoMovieMotionInfluence =
       instants === undefined
-        ? { from: window.from, to: window.to, rise: 0, fall: 0, peak: 1 }
+        ? {
+            from: window.from,
+            to: window.to,
+            rise: window.ramp.in,
+            fall: window.ramp.out,
+            peak: 1,
+          }
         : instants.phases.influence({ from: instants.from, to: instants.to });
-    const shift: IAutoMovieMotionHumanPrimitive["write"] = prepareGroundedBalance(
-      context.body,
-      window,
-    );
-    return {
-      ...EMPTY,
-      modifiers: [
-        {
-          name: `balance.keep ${window.by} ${window.from}-${window.to}`,
-          stage: "balance",
-          channels: window.by === "trunk" ? ["trunk"] : ["root"],
-          influence,
-          prepare: (prepare: IAutoMovieMotionHumanModifier.IPrepare): void => {
-            for (const seconds of [
-              window.from,
-              (window.from + window.to) / 2,
-              window.to,
-            ]) {
-              const margin: number = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-                ...placedCentre(context, prepare.before(seconds)),
-              );
-              if (margin < -HUMAN_BALANCE_RANGE)
-                throw new AutoMovieMotionHumanRefusal({
-                  kind: "base",
-                  axis: "by",
-                  value: window.by,
-                  feasible: {
-                    kind: "range",
-                    minimum: -HUMAN_BALANCE_RANGE,
-                    maximum: null,
-                    unit: "metres",
-                  },
-                  reason: `the centre lies ${(-margin).toFixed(3)} m off the support at ${seconds.toFixed(3)} s, beyond the ${HUMAN_BALANCE_RANGE} m a ${window.by} shift reaches`,
-                  fix: "step under the load (Step.stance) or reach less",
-                });
-            }
+    for (const seconds of [
+      window.from,
+      (window.from + window.to) / 2,
+      window.to,
+    ])
+      admitKept(context, window, seconds);
+    return prepareHumanPart({
+      tracks: prepareHumanChange(
+        context,
+        influenceKeyTimes(influence, true).map(
+          (key: IInfluenceKeyTime): IHumanChangeKey => {
+            const beneath: IAutoMovieMotionHumanPosture = readHumanStance(
+              context,
+              key.time,
+            );
+            context.work?.({
+              kind: "solve",
+              operation: "humanBalanceShift",
+              command: "AutoMovieMotionHumanBalance.keep",
+            });
+            return {
+              ...key,
+              beneath,
+              changed: mixHumanPosture(
+                beneath,
+                prepareGroundedBalance(context.body, {
+                  ...window,
+                  ramp: { in: 0, out: 0 },
+                })(beneath, key.time, (): IAutoMovieMotionHumanPosture => beneath),
+                AutoMovieEngineMotionStack.weight(influence, key.time),
+              ),
+            };
           },
-          write: (
-            write: IAutoMovieMotionHumanModifier.IWrite,
-          ): IAutoMovieMotionHumanPosture =>
-            shift(write.posture, write.seconds, write.before),
-        },
-      ],
-    };
+        ),
+        influence.from,
+        influence.to,
+      ),
+    });
   }
 
   /**
    * Leans the body into a sustained force so the force's moment is met by
-   * the body weight's: a `balance`-stage modifier that moves the centre of
+   * the body weight's: a change over the body beneath that moves the centre of
    * mass horizontally, the feet staying planted (the ankle strategy).
    *
    * Use it for pushing a cart, pulling a rope, steadying a ladder another
@@ -377,87 +383,61 @@ export namespace AutoMovieMotionHumanBalance {
    * @throws {AutoMovieMotionHumanRefusal} `base` on `force` when the lean the
    *   force needs at the window's opening is longer than the shift range,
    *   0.4 m (fix: brace with a step or take a smaller force).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function leanInto<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBalance.ILeanInto<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
-    const from: number = props.phases.at(props.from);
-    const trunk: boolean = props.by === "trunk";
-    const weight: number =
-      context.body.massModel.mass * AutoMovieEngineGravity.STANDARD;
-    const lean = (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      before: (seconds: number) => IAutoMovieMotionHumanPosture,
-    ): IAutoMovieVector3 => {
-      const ankles: IAutoMovieVector3 = feet(posture);
-      let tx: number = 0;
-      let tz: number = 0;
-      for (const applied of forces(context, props.force, seconds, before)) {
-        const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          applied.at,
-          ankles,
-        );
-        const tau: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-          r,
-          applied.force,
-        );
-        tx += tau.x;
-        tz += tau.z;
-      }
-      return { x: tz / weight, y: 0, z: -tx / weight };
-    };
-    return {
-      ...EMPTY,
-      modifiers: [
-        {
-          name: `balance.leanInto ${props.force.type} ${props.from}-${props.to}`,
-          stage: "balance",
-          channels: trunk ? ["trunk"] : ["root"],
-          influence: props.phases.influence({ from: props.from, to: props.to }),
-          prepare: (prepare: IAutoMovieMotionHumanModifier.IPrepare): void => {
-            const delta: IAutoMovieVector3 = lean(
-              prepare.before(from),
-              from,
-              prepare.before,
-            );
-            const length: number = Math.hypot(delta.x, delta.z);
-            if (length > HUMAN_BALANCE_RANGE)
-              throw new AutoMovieMotionHumanRefusal({
-                kind: "base",
-                axis: "force",
-                value: length,
-                feasible: {
-                  kind: "range",
-                  minimum: 0,
-                  maximum: HUMAN_BALANCE_RANGE,
-                  unit: "metres",
-                },
-                reason: `the force needs the centre ${length.toFixed(3)} m off the ankles, beyond the ${HUMAN_BALANCE_RANGE} m a lean reaches`,
-                fix: "brace with a step or take a smaller force",
-              });
-          },
-          write: (
-            write: IAutoMovieMotionHumanModifier.IWrite,
-          ): IAutoMovieMotionHumanPosture => {
-            const delta: IAutoMovieVector3 = lean(
-              write.posture,
-              write.seconds,
-              write.before,
-            );
-            return trunk
-              ? tipped(context, write.posture, delta)
-              : {
-                  ...write.posture,
-                  root: AutoMovieEngineVector3.add(write.posture.root, delta),
-                };
-          },
+  ): IAutoMovieMotionHumanPreparedPart {
+    const influence: IAutoMovieMotionInfluence = props.phases.influence({
+      from: props.from,
+      to: props.to,
+    });
+    const needed: IAutoMovieVector3 = leant(context, props.force, influence.from);
+    const length: number = Math.hypot(needed.x, needed.z);
+    if (length > HUMAN_BALANCE_RANGE)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "force",
+        value: length,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: HUMAN_BALANCE_RANGE,
+          unit: "metres",
         },
-      ],
-    };
+        reason: `the force needs the centre ${length.toFixed(3)} m off the ankles, beyond the ${HUMAN_BALANCE_RANGE} m a lean reaches`,
+        fix: "brace with a step or take a smaller force",
+      });
+    return prepareHumanPart({
+      tracks: prepareHumanChange(
+        context,
+        influenceKeyTimes(influence, true).map(
+          (key: IInfluenceKeyTime): IHumanChangeKey => {
+            const beneath: IAutoMovieMotionHumanPosture = readHumanStance(
+              context,
+              key.time,
+            );
+            const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+              leant(context, props.force, key.time),
+              AutoMovieEngineMotionStack.weight(influence, key.time),
+            );
+            return {
+              ...key,
+              beneath,
+              changed:
+                props.by === "trunk"
+                  ? tipped(context, beneath, delta)
+                  : {
+                      ...beneath,
+                      root: AutoMovieEngineVector3.add(beneath.root, delta),
+                    },
+            };
+          },
+        ),
+        influence.from,
+        influence.to,
+      ),
+    });
   }
 }
 
@@ -521,17 +501,66 @@ const HAT_MASS: number = 0.678;
 const HAT_CENTRE: number = 0.626;
 
 /*
- * The fields of a part no Balance command fills.
+ * Refuse a centre beyond the shift range off the support at a second.
  */
-const EMPTY: IAutoMovieMotionHumanAuthoring.IPart = {
-  primitives: [],
-  modifiers: [],
-  events: [],
-  claims: [],
-  defaults: [],
-  leans: [],
-  attachments: [],
-};
+function admitKept(
+  context: IAutoMovieMotionHumanActionContext,
+  window: IAutoMovieMotionHumanBalanceWindow,
+  seconds: number,
+): void {
+  const margin: number =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
+      ...placedCentre(context, readHumanStance(context, seconds)),
+    );
+  if (margin < -HUMAN_BALANCE_RANGE)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "base",
+      axis: "by",
+      value: window.by,
+      feasible: {
+        kind: "range",
+        minimum: -HUMAN_BALANCE_RANGE,
+        maximum: null,
+        unit: "metres",
+      },
+      reason: `the centre lies ${(-margin).toFixed(3)} m off the support at ${seconds.toFixed(3)} s, beyond the ${HUMAN_BALANCE_RANGE} m a ${window.by} shift reaches`,
+      fix: "step under the load (Step.stance) or reach less",
+    });
+}
+
+/*
+ * How far the body's centre moves off its ankles so its weight's moment meets a
+ * force's at a second, world metres.
+ */
+function leant(
+  context: IAutoMovieMotionHumanActionContext,
+  force: IAutoMovieMotionHumanBalance.IForce,
+  seconds: number,
+): IAutoMovieVector3 {
+  const posture: IAutoMovieMotionHumanPosture = readHumanStance(
+    context,
+    seconds,
+  );
+  const weight: number =
+    context.body.massModel.mass * AutoMovieEngineGravity.STANDARD;
+  const moment: IAutoMovieVector3 = forces(
+    context,
+    force,
+    seconds,
+    (at: number): IAutoMovieMotionHumanPosture => readHumanStance(context, at),
+  ).reduce(
+    (sum: IAutoMovieVector3, applied: IApplied): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        sum,
+        AutoMovieEngineVector3.cross(
+          AutoMovieEngineVector3.subtract(applied.at, feet(posture)),
+          applied.force,
+        ),
+      ),
+    { x: 0, y: 0, z: 0 },
+  );
+  return { x: moment.z / weight, y: 0, z: -moment.x / weight };
+}
 
 /*
  * Whether a keep names two instants rather than a declared window.

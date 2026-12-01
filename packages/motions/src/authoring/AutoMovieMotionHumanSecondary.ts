@@ -1,13 +1,21 @@
 import type {
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieBone,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAffect,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBreath,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanSecondary,
 } from "@automovie/interface";
 
-import { motionHumanSecondaryFollow } from "../compose/internal/motionHumanSecondaryFollow";
+import { prepareHumanFollow } from "../compose/prepared/prepareHumanFollow";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { prepareAffect } from "./internal/prepareAffect";
 import { prepareBreath } from "./internal/prepareBreath";
 
@@ -46,7 +54,7 @@ export namespace AutoMovieMotionHumanSecondary {
    *   ringing (absent: the `secondary.damping` default);
    * - `from`, `to`: the window the chain swings over.
    *
-   * Result: one `layer`-stage modifier on the chain's channels, its influence
+   * Result: one joint track per bone of the chain, its weight
    * rising after `from` and falling back before `to` over a tenth of the window
    * each. The chain keeps the shape it had on the driver at `from` as its rest
    * and swings about it, so the chain's own motion in the posture beneath is
@@ -71,14 +79,48 @@ export namespace AutoMovieMotionHumanSecondary {
    *   and the window.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function follow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanSecondary.IFollow<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
-    return motionHumanSecondaryFollow(context, props);
+  ): IAutoMovieMotionHumanPreparedPart {
+    admitChain(context.body, props.driver, props.chain);
+    const frequency: IAutoMovieMotionHumanDefault.INumbered | undefined =
+      props.frequency === undefined
+        ? AutoMovieMotionHumanDefaults.number(context, {
+            key: "secondary.frequency",
+          })
+        : undefined;
+    const damping: IAutoMovieMotionHumanDefault.INumbered | undefined =
+      props.damping === undefined
+        ? AutoMovieMotionHumanDefaults.number(context, {
+            key: "secondary.damping",
+          })
+        : undefined;
+    return prepareHumanPart({
+      tracks: prepareHumanFollow(context, {
+        driver: props.driver,
+        chain: props.chain,
+        frequency: AutoMovieMotionHumanRefusal.Bound.above(
+          "frequency",
+          props.frequency ?? frequency!.value,
+          0,
+          "Hz",
+        ),
+        damping: AutoMovieMotionHumanRefusal.Bound.least(
+          "damping",
+          props.damping ?? damping!.value,
+          0,
+        ),
+        window: humanInfluenceKeys(
+          props.phases.influence({ from: props.from, to: props.to }),
+        ),
+      }),
+      defaults: [
+        ...(frequency === undefined ? [] : [frequency.use]),
+        ...(damping === undefined ? [] : [damping.use]),
+      ],
+    });
   }
 
   /**
@@ -146,4 +188,40 @@ export namespace AutoMovieMotionHumanSecondary {
   ): IAutoMovieMotionHumanLayer {
     return prepareAffect(displays);
   }
+}
+
+/*
+ * Refuse a chain that is not a run of the body's bones each the child of the
+ * one before, the first a child of the driver.
+ */
+function admitChain(
+  body: IAutoMovieMotionHumanBody,
+  driver: AutoMovieHumanoidBone,
+  chain: readonly AutoMovieHumanoidBone[],
+): void {
+  if (chain.length === 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "chain",
+      value: chain,
+      reason: "a follow needs at least one bone to swing",
+      fix: "name the chain's bones from the driver outward",
+    });
+  chain.forEach((id: AutoMovieHumanoidBone, i: number): void => {
+    const parent: AutoMovieHumanoidBone = chain[i - 1] ?? driver;
+    const found: IAutoMovieBone | undefined = body.skeleton.bones.find(
+      (bone: IAutoMovieBone): boolean => bone.bone === id,
+    );
+    if (found === undefined || found.parent !== parent)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: `chain[${i}]`,
+        value: id,
+        reason:
+          found === undefined
+            ? `the body has no bone ${id}`
+            : `${id} hangs from ${found.parent ?? "nothing"}, not from ${parent}`,
+        fix: "name the chain's bones in order, each the child of the one before, the first a child of the driver",
+      });
+  });
 }
