@@ -98,47 +98,59 @@ export namespace AutoMovieEnginePhysicalProjectile {
     segment: IAutoMovieProjectileContinue.ISegment,
     seconds: number,
   ): IAutoMovieProjectileState {
-    /*
-     * A segment's centre and velocity at a second since the original launch: a
-     * flight read from its own time zero, a roll's constant deceleration to rest,
-     * a rest's place.
-     * Parameter segment: The segment.
-     * Parameter seconds: Seconds since the original launch, at or after `from`.
-     * Returns: The state.
-     */
+    return prepareContinued(segment)(seconds);
+  }
+
+  /**
+   * Prepare a segment for reading at any second: `continuedAt` of it, with its
+   * flight, its roll's direction and speed or its rest solved once here.
+   *
+   * @param segment The segment.
+   * @returns The state at a second since the original launch, at or after
+   *   `from`.
+   */
+  export function prepareContinued(
+    segment: IAutoMovieProjectileContinue.ISegment,
+  ): (seconds: number) => IAutoMovieProjectileState {
     switch (segment.kind) {
-      case "flight":
-        return AutoMovieEngineAir.projectileAt(segment.projectile, seconds - segment.from);
+      case "flight": {
+        const at: (seconds: number) => IAutoMovieProjectileState =
+          AutoMovieEngineAir.prepareProjectile(segment.projectile);
+        return (seconds: number): IAutoMovieProjectileState =>
+          at(seconds - segment.from);
+      }
       case "roll": {
-        const t: number = Math.min(seconds, segment.until) - segment.from;
         const speed: number = AutoMovieEngineVector3.length(segment.velocity);
         const along: IAutoMovieVector3 =
           speed > 0
             ? AutoMovieEngineVector3.scale(segment.velocity, 1 / speed)
             : segment.velocity;
-        const moving: number = Math.max(0, speed - segment.deceleration * t);
-        return {
-          position: AutoMovieEngineVector3.add(
-            segment.origin,
-            AutoMovieEngineVector3.scale(
-              along,
-              speed * t - 0.5 * segment.deceleration * t * t,
+        return (seconds: number): IAutoMovieProjectileState => {
+          const t: number = Math.min(seconds, segment.until) - segment.from;
+          const moving: number = Math.max(0, speed - segment.deceleration * t);
+          return {
+            position: AutoMovieEngineVector3.add(
+              segment.origin,
+              AutoMovieEngineVector3.scale(
+                along,
+                speed * t - 0.5 * segment.deceleration * t * t,
+              ),
             ),
-          ),
-          velocity: AutoMovieEngineVector3.scale(along, moving),
-          ...(segment.rotation === undefined
-            ? {}
-            : { rotation: segment.rotation }),
+            velocity: AutoMovieEngineVector3.scale(along, moving),
+            ...(segment.rotation === undefined
+              ? {}
+              : { rotation: segment.rotation }),
+          };
         };
       }
       case "rest":
-        return {
+        return (): IAutoMovieProjectileState => ({
           position: segment.position,
           velocity: { x: 0, y: 0, z: 0 },
           ...(segment.rotation === undefined
             ? {}
             : { rotation: segment.rotation }),
-        };
+        });
     }
   }
 

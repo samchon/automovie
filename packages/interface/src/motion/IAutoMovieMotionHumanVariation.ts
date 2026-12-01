@@ -360,11 +360,18 @@ export namespace IAutoMovieMotionHumanVariation {
 
   /** An aimed movement as a primary submovement and the corrections that bring it onto its goal (Meyer et al. 1988). */
   export interface IMovement {
-    /**
-     * The submovements in order, the last ending on the goal. The progress at a share is
-     * their sum, each minimum-jerk over its own window.
-     */
+    /** The submovements in order, the last ending on the goal. */
     strokes: readonly IStroke[];
+
+    /**
+     * The movement's progress toward its goal at a share of its duration: the
+     * sum of its submovements, each minimum-jerk over its own window.
+     *
+     * @param share The share of the movement's duration, in [0, 1].
+     * @returns The share of the distance covered: 0 at the start, 1 at the
+     *   end, beyond 1 inside an overshoot.
+     */
+    progress(share: number): number;
 
     /** The ranges read, as report entries. */
     uses: readonly IUse[];

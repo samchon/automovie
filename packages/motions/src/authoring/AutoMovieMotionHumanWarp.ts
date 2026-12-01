@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionWarp,
   AutoMovieEngineQuaternion,
@@ -20,7 +21,7 @@ import type {
   IAutoMovieMotionHumanWarp,
   IAutoMovieMotionWarp,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -366,7 +367,8 @@ export namespace AutoMovieMotionHumanWarp {
       limb,
       at,
     );
-    const entry: IHumanLimbBeneathGoal = goalAtEntry(context, limb, side);
+    const entry: IHumanLimbBeneathGoal & { bend: IAutoMovieVector3 } =
+      goalAtEntry(context, limb, side);
     function authored(seconds: number): IHumanLimbBeneathGoal {
       return beneath === undefined
         ? entry

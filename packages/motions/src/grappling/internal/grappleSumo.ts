@@ -231,19 +231,19 @@ export namespace grappleSumo {
     // same contact as the stance before's (`supportContact`), and a foot
     // left to bear without its place was set down again by the fit, the lead
     // foot drawn 0.15 m back under the body at the tachiai.
-    const placed: Map<AutoMovieHumanSide, number> = new Map();
+    const placed: Partial<Record<AutoMovieHumanSide, number>> = {};
     function stepTo(
       side: AutoMovieHumanSide,
       z: number,
     ): IAutoMovieMotionHumanSupport.IContact {
-      placed.set(side, z);
+      placed[side] = z;
       return at(side, z);
     }
     function planted(
       side: AutoMovieHumanSide,
       z: number,
     ): IAutoMovieMotionHumanSupport.IContact {
-      const kept: number | undefined = placed.get(side);
+      const kept: number | undefined = placed[side];
       return kept === undefined ? at(side, z, false) : at(side, kept);
     }
     const keys: IAutoMovieMotionHumanSupport.IStance[] = [

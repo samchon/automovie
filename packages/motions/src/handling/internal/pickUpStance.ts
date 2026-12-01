@@ -37,16 +37,8 @@ export function pickUpStance(
   carried?: IAutoMovieVector3,
   closure?: IAutoMovieRigidTransform,
 ): pickUpStance.IChosen {
-  // Each stance's grasp, searched once: the chooser and the lift read the
-  // same one.
-  const searched: Map<IAutoMovieMotionHumanPosture, pickUpSearch.ISearched> =
-    new Map();
   function search(stance: pickUpPosture.IStance): pickUpSearch.ISearched {
-    const known: pickUpSearch.ISearched | undefined = searched.get(
-      stance.posture,
-    );
-    if (known !== undefined) return known;
-    const found: pickUpSearch.ISearched = pickUpSearch(
+    return pickUpSearch(
       context,
       side,
       lift,
@@ -55,8 +47,6 @@ export function pickUpStance(
       carried,
       closure,
     );
-    searched.set(stance.posture, found);
-    return found;
   }
   function missed(found: pickUpSearch.ISearched): boolean {
     return !pickUpPosture.reaches(

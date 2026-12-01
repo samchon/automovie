@@ -82,8 +82,8 @@ export namespace HumanMountReach {
         number,
       ],
     );
-    const circles: Map<AutoMovieHumanSide, ICircle> = new Map(
-      sides.map((side: AutoMovieHumanSide): [AutoMovieHumanSide, ICircle] => {
+    const circles: ICircle[] = sides.map(
+      (side: AutoMovieHumanSide): ICircle => {
         function at(k: number): IAutoMovieVector3 {
           return read[k]![AutoMovieEngineBoneIndex[`${side}UpperArm`]]!
             .worldPosition;
@@ -114,7 +114,8 @@ export namespace HumanMountReach {
       points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
     ): number => {
       const arms: IArc[] = [];
-      for (const [side, c] of circles) {
+      for (const [index, c] of circles.entries()) {
+        const side: AutoMovieHumanSide = sides[index]!;
         const point: IAutoMovieVector3 | undefined = points[side];
         if (point === undefined) continue;
         const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

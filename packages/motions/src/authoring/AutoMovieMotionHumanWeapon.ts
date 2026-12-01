@@ -37,7 +37,6 @@ import { HumanWeaponStop } from "../compose/internal/HumanWeaponStop";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";

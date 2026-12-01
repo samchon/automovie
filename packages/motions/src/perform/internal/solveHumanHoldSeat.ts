@@ -11,7 +11,7 @@ import type {
 
 import { selectHumanCustody } from "./selectHumanCustody";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
-import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
+
 import type { IHumanHoldSeat } from "./IHumanHoldSeat";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 import { findHumanProp } from "./findHumanProp";
@@ -83,13 +83,11 @@ export function solveHumanHoldSeat(
     subject,
     w.caught === undefined && !afterSharedCarry ? w.from - 1e-6 : w.from,
   );
-  const carrier: IHumanHoldCarrier = prepareHumanHoldCarrier(
-    self,
-    subject,
-    input.seconds,
-    input.path,
+  const hand: IAutoMovieRigidTransform = prepareHumanHoldCarrier(self, w)(
+    w.from,
+    undefined,
+    [...input.path, { subject, seconds: input.seconds }],
   );
-  const hand: IAutoMovieRigidTransform = carrier(w, w.from);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.rotation,
   );

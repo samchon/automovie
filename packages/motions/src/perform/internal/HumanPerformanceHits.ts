@@ -16,7 +16,6 @@ import {
   type IAutoMovieMotionHumanPropFlight,
   type IAutoMovieMotionHumanPropOutcome,
   type IAutoMovieMotionHumanSegment,
-  type IAutoMovieResolveContactEvents,
   type IAutoMovieResolvedBone,
   type IAutoMovieVector3,
 } from "@automovie/interface";

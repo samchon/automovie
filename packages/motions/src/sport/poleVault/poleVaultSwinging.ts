@@ -137,19 +137,15 @@ export function poleVaultSwinging(
       ),
     );
   }
-  const handIndex: Map<AutoMovieHumanSide, number> = new Map(
-    pole.hands.map(
-      (
-        hand: IWalkPoleFrameHand,
-        index: number,
-      ): [AutoMovieHumanSide, number] => [hand.side, index],
-    ),
-  );
+  const handIndex = (side: AutoMovieHumanSide): number =>
+    pole.hands.findIndex(
+      (hand: IWalkPoleFrameHand): boolean => hand.side === side,
+    );
   function swingGripOffset(
     side: AutoMovieHumanSide,
     seconds: number,
   ): IAutoMovieRigidTransform {
-    const index: number = handIndex.get(side)!;
+    const index: number = handIndex(side);
     const hand: IWalkPoleFrameHand = pole.hands[index]!;
     const material: IAutoMovieRigidTransform = materialAt(seconds)[index + 1]!;
     const moved: IAutoMovieRigidTransform =

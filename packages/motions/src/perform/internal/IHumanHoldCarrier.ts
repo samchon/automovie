@@ -11,15 +11,15 @@ import type {
  */
 export interface IHumanHoldCarrier {
   /*
-   * Parameter w: The span.
    * Parameter at: Film seconds.
    * Parameter supplied: The performer reading the prop and their own bones,
    * for a socket on a prop they carry.
+   * Parameter path: The socket samples the read is inside, its own included.
    * Returns: The carrier's world frame.
    */
   (
-    w: IAutoMovieMotionHumanPerformanceState.IGrip,
     at: number,
-    supplied?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
+    supplied: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
+    path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
   ): IAutoMovieRigidTransform;
 }

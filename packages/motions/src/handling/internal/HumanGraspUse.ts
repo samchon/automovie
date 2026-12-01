@@ -351,8 +351,7 @@ export namespace HumanGraspUse {
       };
     }
 
-    // Each roll fitted once, however often the search comes back to it: the
-    // arm alone, on the entry's pose resolved once without it for every
+    // Each roll fits the arm alone, on the entry's pose resolved once without it for every
     // candidate (it reads no wrist), never the whole body. Each arm fit is
     // solved cold, so a roll's miss is a function of the roll alone: the arm's
     // fit has several local optima, and one continued from another roll's
@@ -363,10 +362,7 @@ export namespace HumanGraspUse {
     // upright roll judged 60.5 mm off where a cold fit holds it within 3.8 mm).
     // Even a roll continued from its neighbour a refinement step away moved
     // its miss by 0.5 mm.
-    const fitted: Map<number, number> = new Map();
     function missed(roll: number): number {
-      const known: number | undefined = fitted.get(roll);
-      if (known !== undefined) return known;
       const candidate: IAutoMovieMotionHumanGrasp.IKey = key(roll);
       const wrist: IAutoMovieMotionHumanHand.IWrist = candidate.wrist;
       const posture: IAutoMovieMotionHumanPosture = context.entry.posture;

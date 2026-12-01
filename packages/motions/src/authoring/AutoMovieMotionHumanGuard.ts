@@ -6,15 +6,14 @@ import {
 } from "@automovie/engine";
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionEvent,
-  IAutoMovieBodyMeasure,
   AutoMovieHumanSide,
+  IAutoMovieBodyMeasure,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPosture,
@@ -371,7 +370,7 @@ export namespace AutoMovieMotionHumanGuard {
             context.body,
             fitHumanLimb(context.body, pose, limb, goal, []).pose,
             [`${side}Hand`],
-          ).get(`${side}Hand`)!.worldRotation;
+          )[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation;
           return prepareHumanLimbTrack({
             from,
             to,
@@ -498,7 +497,7 @@ export namespace AutoMovieMotionHumanGuard {
       context.entry.from;
     if (from !== undefined && from.family === props.family) {
       const contact: number =
-        from.plan.events.find(
+        from.motion.events.find(
           (event: IAutoMovieMotionEvent): boolean =>
             event.name === props.contact,
         )?.share ?? from.share;
@@ -506,7 +505,7 @@ export namespace AutoMovieMotionHumanGuard {
         props.least,
         AutoMovieMotionHumanVariation.quantity(context, {
           range: props.same ? props.intervals.same : props.intervals.alternating,
-        }).value - Math.max(0, (from.share - contact) * from.plan.duration),
+        }).value - Math.max(0, (from.share - contact) * from.motion.duration),
       );
     }
     function way(side: AutoMovieHumanSide): number {

@@ -415,13 +415,10 @@ function plan(
   const hand: IAutoMovieMotionHumanContactWindow["part"] =
     side === "left" ? "leftHand" : "rightHand";
   // The feet the entry bears on, and the frame each bears on.
-  const planted: Map<
-    IAutoMovieMotionHumanContactWindow["part"],
-    IAutoMovieMotionHumanContactWindow["support"]
-  > = new Map();
+  const planted: pickUpAdjust.IPlanted = {};
   for (const s of context.entry.supports)
     if (s.part === "leftFoot" || s.part === "rightFoot")
-      planted.set(s.part, s.support);
+      planted[s.part] = s.support;
   const goals: IAutoMovieMotionHumanActionPlan = {
     duration,
     events: [
@@ -665,22 +662,17 @@ function plan(
         ).pose;
         return (wristOnly ? readWrist : readHand)(at);
       }
-      const cache = new Map<number, IAutoMovieMotionHumanHand.IWrist>();
       const frames = fit.trajectory({
         closed,
         apex: aperture,
         peak,
         reference: shapeAt,
         wrist: (share) => {
-          const old = cache.get(share);
-          if (old !== undefined) return old;
           const hand = world(share, true)[AutoMovieEngineBoneIndex[handBone]]!;
-          const at = {
+          return {
             point: hand.worldPosition,
             rotation: hand.worldRotation,
           };
-          cache.set(share, at);
-          return at;
         },
         display: (share, at) => {
           digitTrajectory = at;

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
@@ -18,6 +19,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieResolvedJointAngles,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -647,7 +649,12 @@ export namespace AutoMovieMotionHumanBend {
   ): IAutoMovieResolvedJointAngles | null {
     const chain: IHumanBendChain | null = motionHumanBendChain(
       body,
-      prepareHumanBendTrunk(body, { root: { x: 0, y: 0, z: 0 }, yaw: 0 }),
+      prepareHumanBendTrunk(body, {
+        root: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        joints: {},
+        limbs: {},
+      }),
       side,
     );
     if (chain === null) return null;

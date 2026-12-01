@@ -108,12 +108,8 @@ export namespace HumanGraspWorn {
 
     // How far the arm, fitted to the key within its ranges, leaves the
     // wear socket off the region, metres, and how far the closed hand
-    // would lie inside the body there, added as a cost. Each turn is
-    // fitted once, however often the search comes back to it.
-    const fitted: Map<number, number> = new Map();
+    // would lie inside the body there, added as a cost.
     function missed(degrees: number): number {
-      const known: number | undefined = fitted.get(degrees);
-      if (known !== undefined) return known;
       const wrist: IAutoMovieMotionHumanHand.IWrist = keyed(degrees);
       const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };

@@ -91,13 +91,8 @@ export function solveGymnasticsLaidArm(
           },
         },
   ).pose;
-  const before: (IAutoMovieJointPose | undefined)[] = new Map(
-    shown.joints.map(
-      (
-        j: IAutoMovieJointPose,
-      ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [j.bone, j],
-    ),
-  );
+  const before: (IAutoMovieJointPose | undefined)[] = [];
+  for (const j of shown.joints) before[AutoMovieEngineBoneIndex[j.bone]] = j;
   const changed: (readonly [number, number, number] | undefined)[] = [];
   for (const at of solved.joints) {
     const was: IAutoMovieJointPose | undefined =

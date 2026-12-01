@@ -1,9 +1,9 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanTrunk,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -86,10 +87,12 @@ export function solveHumanBehindHeadTurn(
       side,
       angle,
     );
+    const only: (IAutoMovieResolvedBone | undefined)[] = [];
+    only[AutoMovieEngineBoneIndex.head] = head;
     const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
       humanCollidersCast(
         body,
-        new Map([["head", head]]),
+        only,
         ray.from,
         ray.direction,
         2 * HUMAN_BEHIND_HEAD_OUTSIDE,

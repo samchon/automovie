@@ -91,14 +91,7 @@ function plan(
     right: [],
   };
   const byKey: Map<string, number> = new Map();
-  const sites: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
-    piano.prop.affordances?.map(
-      (site: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [
-        site.id,
-        site,
-      ],
-    ),
-  );
+  const sites: readonly IAutoMovieAffordance[] = piano.prop.affordances ?? [];
   const state: Readonly<Record<string, number>> =
     piano.state?.(context.start) ?? {};
   const frame: IAutoMovieRigidTransform = piano.frame(context.start);
@@ -182,7 +175,9 @@ function plan(
         "use different keys for overlapping notes and leave time to transfer a key",
       );
 
-    const key: IAutoMovieAffordance | undefined = sites.get(score.key);
+    const key: IAutoMovieAffordance | undefined = sites.findLast(
+        (site: IAutoMovieAffordance): boolean => site.id === score.key,
+      );
     if (
       !/^key(?:[1-9]|[1-7][0-9]|8[0-8])$/.test(score.key) ||
       key?.kind !== "button" ||

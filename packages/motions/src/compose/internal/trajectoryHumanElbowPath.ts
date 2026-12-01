@@ -66,5 +66,5 @@ export function trajectoryHumanElbowPath(
       },
     ],
     without,
-  ).get(side)!;
+  )[0]!;
 }

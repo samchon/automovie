@@ -199,10 +199,7 @@ export namespace pickUpAdjust {
     end: number,
     up: number,
     share: number,
-    planted?: ReadonlyMap<
-      IAutoMovieMotionHumanContactWindow["part"],
-      IAutoMovieMotionHumanContactWindow["support"]
-    >,
+    planted?: IPlanted,
   ): IAutoMovieMotionHumanContactWindow[] {
     const duration: number = end + up;
     // A time share of the reach, and the second of the return at which the
@@ -235,7 +232,7 @@ export namespace pickUpAdjust {
             return [{ part, kind: "plant", from: 0, to: 1, support: ground }];
           const kept:
             | IAutoMovieMotionHumanContactWindow["support"]
-            | undefined = planted.get(part);
+            | undefined = planted[part];
           return kept === undefined
             ? []
             : [{ part, kind: "plant", from: 0, to: 1, support: kept }];

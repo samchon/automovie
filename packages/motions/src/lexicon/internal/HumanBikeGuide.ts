@@ -1,3 +1,4 @@
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
@@ -171,14 +172,10 @@ function planHumanBikeGuide(
   const inner: IAutoMovieMotionHumanColliders.IHit | undefined =
     humanCollidersCast(
       body,
-      new Map(
+      listResolvedBones(
         HumanBikeGuideData.FLANK.map(
-          (
-            bone: AutoMovieHumanoidBone,
-          ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-            bone,
+          (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone =>
             posed[AutoMovieEngineBoneIndex[bone]]!,
-          ],
         ),
       ),
       AutoMovieEngineVector3.addScaled(

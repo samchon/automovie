@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
@@ -6,21 +7,19 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanLimits,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { humanLegGoal } from "../compose/internal/humanLegGoal";
@@ -38,9 +37,7 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { humanFootOffset } from "../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../posture/internal/HumanFootRotation";
 import { humanFootSockets } from "../posture/internal/humanFootSockets";
-import { HUMAN_FOOT_BEARING } from "../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootRoll } from "../posture/internal/humanFootRoll";
-import { humanFootPivot } from "../posture/internal/humanFootPivot";
 import { humanFootHeadingPitch } from "../posture/internal/humanFootHeadingPitch";
 
 /**
@@ -297,8 +294,6 @@ export namespace AutoMovieMotionHumanFoot {
         prepareHumanLimbTrack({
           body: context.body,
           limb: `${props.side}Leg`,
-          from,
-          to,
           ...(live ? { input } : {}),
           ...humanInfluenceKeys(
             props.phases.influence({ from: props.from, to: props.to }),
@@ -617,9 +612,9 @@ function reachable(
   side: AutoMovieHumanSide,
   ankle: IAutoMovieVector3,
 ): void {
-  const hip: IAutoMovieVector3 = poseBones(context.body, context.entry.pose).get(
-    `${side}UpperLeg`,
-  )!.worldPosition;
+  const hip: IAutoMovieVector3 = poseBones(context.body, context.entry.pose)[
+    AutoMovieEngineBoneIndex[`${side}UpperLeg`]
+  ]!.worldPosition;
   const length: number = AutoMovieEngineVector3.distance(
     context.body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!,
     context.body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!,

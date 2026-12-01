@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieHit } from "../physics/IAutoMovieHit";
 import type { IAutoMovieProjectile } from "../physics/IAutoMovieProjectile";
 import type { IAutoMovieProjectileContinue } from "../physics/IAutoMovieProjectileContinue";
+import type { IAutoMovieProjectileState } from "../physics/IAutoMovieProjectileState";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPropFlight";
 
@@ -45,6 +46,15 @@ export namespace IAutoMovieMotionHumanPropOutcome {
 
     /** The engine's segment, its times since the launch. */
     segment: IAutoMovieProjectileContinue.ISegment;
+
+    /**
+     * The segment, prepared once with the leg.
+     *
+     * @param seconds Seconds since the launch, at or after the leg's start and
+     *   before its end.
+     * @returns The centre's state.
+     */
+    at: (seconds: number) => IAutoMovieProjectileState;
 
     /** Seconds since the launch it ends at a contact; Infinity when it does not. */
     end: number;

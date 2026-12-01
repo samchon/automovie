@@ -31,7 +31,7 @@ import type { IHumanArmPlannedSolveScope } from "./IHumanArmPlannedSolveScope";
  */
 export function motionHumanArmPlannedSolve(
   scope: IHumanArmPlannedSolveScope,
-): Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played> {
+): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
   const {
     body,
     span,
@@ -131,12 +131,11 @@ export function motionHumanArmPlannedSolve(
   const instants: number[] = [...fingers.keys()].sort(
     (x: number, y: number): number => x - y,
   );
-  return new Map(
-    carries.map(
+  return carries.map(
       (
         c: IAutoMovieMotionHumanArmPlanned.IPlanned,
         a: number,
-      ): [AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played] => {
+      ): IAutoMovieMotionHumanArmTrajectory.Played => {
         const played: (
           seconds: number,
         ) => IAutoMovieMotionHumanPosture["joints"] =
@@ -148,16 +147,12 @@ export function motionHumanArmPlannedSolve(
             ),
           );
         const arm: IAutoMovieMotionHumanArmTrajectory.Trajectory = solved[a]!;
-        return [
-          c.side,
-          (seconds: number): IAutoMovieMotionHumanArmTrajectory.IPlayed => ({
+        return (seconds: number): IAutoMovieMotionHumanArmTrajectory.IPlayed => ({
             ...arm(seconds),
             digits: played(seconds),
-          }),
-        ];
+          });
       },
-    ),
-  );
+    );
 
   /*
    * Try separate paths while keeping the coupled clock and borrowing
@@ -197,7 +192,7 @@ export function motionHumanArmPlannedSolve(
               prior,
               { tempo: plan?.tempo },
               trajectory.read.context.speed,
-            ).get(carry.side)!,
+            )[0]!,
         );
       return certifyHumanArmTracks(trajectory.read.context, tracks);
     } catch (error: unknown) {

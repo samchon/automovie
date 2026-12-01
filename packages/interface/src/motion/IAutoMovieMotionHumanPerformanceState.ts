@@ -8,6 +8,7 @@ import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
 import type { IAutoMovieMotionHumanLayerSource } from "./IAutoMovieMotionHumanLayerSource";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
 import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
+import type { IAutoMovieMotionHumanPerformanceHold } from "./IAutoMovieMotionHumanPerformanceHold";
 import type { IAutoMovieMotionHumanPerformanceSoft } from "./IAutoMovieMotionHumanPerformanceSoft";
 import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanPreparedWeapon } from "./IAutoMovieMotionHumanPreparedWeapon";
@@ -209,10 +210,10 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     readonly tethered: readonly IAutoMovieMotionHumanPerformanceState.ITethered[];
 
     /**
-     * Its articulations' writers in film order, solved once when the
-     * performance is prepared; none before.
+     * Its articulations' writers in film order: those of the actions placed so
+     * far, then the final ones once the performance is prepared.
      */
-    writers?: readonly IAutoMovieMotionHumanPerformanceState.IWriter[];
+    writers: () => readonly IAutoMovieMotionHumanPerformanceState.IWriter[];
 
     /**
      * The spans in which it is held or worn: who holds it in which hand or
@@ -222,8 +223,21 @@ export namespace IAutoMovieMotionHumanPerformanceState {
      */
     grips?: IAutoMovieMotionHumanPerformanceState.IGrip[];
 
-    /** Its flights, solved once when the performance is prepared; none before. */
-    flights?: readonly IAutoMovieMotionHumanPropFlight.IFlight[];
+    /**
+     * Its flights in film order: those the actions placed so far launch, swept
+     * through a film second, then the final ones once the performance is
+     * prepared.
+     */
+    flights: (
+      through?: number,
+    ) => readonly IAutoMovieMotionHumanPropFlight.IFlight[];
+
+    /**
+     * Its world frame as its carriers and flights leave it, before the lines
+     * that hold it: read on the actions placed so far, then on its prepared
+     * grips and flights (`prepareHumanPropFrame`).
+     */
+    frame: IAutoMovieMotionHumanPerformanceState.IPropFrame;
 
     /**
      * Its flights while they are being found, so a launch reading its prop sees
@@ -236,6 +250,31 @@ export namespace IAutoMovieMotionHumanPerformanceState {
      * prepared; none before, and none for a rigid prop.
      */
     soft?: IAutoMovieMotionHumanPerformanceSoft.ISolved;
+  }
+
+  /** Reads a prop's world frame. */
+  export interface IPropFrame {
+    /**
+     * @param seconds Film seconds.
+     * @param own The performer reading the prop and their own bones, for a prop
+     *   they may carry.
+     * @param path The socket samples the read is inside.
+     * @returns Its frame.
+     */
+    (
+      seconds: number,
+      own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
+      path?: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
+    ): IAutoMovieRigidTransform;
+  }
+
+  /** One socket sample a mounted carrier's read is inside. */
+  export interface IMountVisit {
+    /** The prop read. */
+    subject: string;
+
+    /** The film second it is read at. */
+    seconds: number;
   }
 
   /** One declared performer's layers. */
@@ -339,6 +378,13 @@ export namespace IAutoMovieMotionHumanPerformanceState {
      * start.
      */
     offset?: IAutoMovieRigidTransform;
+
+    /**
+     * The prop's frame in the hand's frame that puts it on the socket it is set
+     * exactly on as the span ends, solved once when the performance is
+     * prepared; none for any other span.
+     */
+    arrives?: IAutoMovieRigidTransform;
   }
 
   /** The mount object of {@link IGrip}. */

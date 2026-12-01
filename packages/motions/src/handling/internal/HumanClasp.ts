@@ -285,28 +285,10 @@ export namespace HumanClasp {
       HumanClaspClearance.prepareDigits(one.body, side);
     const digitsTwo: ReturnType<typeof HumanClaspClearance.prepareDigits> =
       HumanClaspClearance.prepareDigits(two.body, side);
-    const aDigits: Map<number, readonly HumanClaspClearance.IPhalanx[]> =
-      new Map(
-        aAdmitted.map(
-          (
-            index: number,
-          ): [number, readonly HumanClaspClearance.IPhalanx[]] => [
-            index,
-            digitsOne(aFrames.bones.get(index)!),
-          ],
-        ),
-      );
-    const bDigits: Map<number, readonly HumanClaspClearance.IPhalanx[]> =
-      new Map(
-        bAdmitted.map(
-          (
-            index: number,
-          ): [number, readonly HumanClaspClearance.IPhalanx[]] => [
-            index,
-            digitsTwo(bFrames.bones.get(index)!),
-          ],
-        ),
-      );
+    const aDigits: (readonly HumanClaspClearance.IPhalanx[])[] =
+      aFrames.bones.map(digitsOne);
+    const bDigits: (readonly HumanClaspClearance.IPhalanx[])[] =
+      bFrames.bones.map(digitsTwo);
     const aForearms: Map<
       number,
       ReturnType<typeof HumanClaspClearance.forearm>

@@ -1,3 +1,4 @@
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -116,7 +117,7 @@ export namespace HumanClaspClearance {
     const bone: AutoMovieHumanoidBone = `${side}LowerArm`;
     return humanCollidersReading(
       body,
-      new Map([[bone, bones[AutoMovieEngineBoneIndex[bone]]!]]),
+      listResolvedBones([bones[AutoMovieEngineBoneIndex[bone]]!]),
     );
   }
 

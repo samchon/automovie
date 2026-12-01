@@ -967,7 +967,7 @@ export namespace AutoMovieMotionHumanDefaults {
    *   once).
    */
   export function override(
-    context: IAutoMovieMotionHumanActionContext,
+    _context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanDefault.IOverrides,
   ): IAutoMovieMotionHumanPreparedPart {
     props.overrides.forEach(

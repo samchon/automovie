@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -7,9 +8,9 @@ import {
 } from "@automovie/engine";
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
-  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
@@ -40,6 +41,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -1970,7 +1972,7 @@ function recourse(
       reason: `the body is upright at ${upright} s, before the arm leaves its last goal at ${trajectory.relax} s`,
       fix: "name an upright instant at or after the last stage's leave",
     });
-  let ladder: readonly IAutoMovieMotionHumanReach.Recourse[] | undefined =
+  let ladder: readonly IAutoMovieMotionHumanDefault.Recourse[] | undefined =
     props.recourse;
   let opened: number = trajectory.start;
   let openedName: string = props.from ?? "start";
@@ -2040,7 +2042,7 @@ function recourse(
               });
             uses.push(valued.use);
             ladder = Array.isArray(valued.value)
-              ? (valued.value as readonly IAutoMovieMotionHumanReach.Recourse[])
+              ? (valued.value as readonly IAutoMovieMotionHumanDefault.Recourse[])
               : [];
           }
           if (!ladder.includes("lean")) return;
@@ -2133,7 +2135,7 @@ function recourse(
           });
         uses.push(valued.use);
         ladder = Array.isArray(valued.value)
-          ? (valued.value as readonly IAutoMovieMotionHumanReach.Recourse[])
+          ? (valued.value as readonly IAutoMovieMotionHumanDefault.Recourse[])
           : [];
       }
       const above: boolean = targetAboveShoulder(
@@ -3191,7 +3193,7 @@ function handAtEntry(
   const bone: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-  ).get(name)!;
+  )[AutoMovieEngineBoneIndex[name]]!;
   return { position: bone.worldPosition, rotation: bone.worldRotation };
 }
 

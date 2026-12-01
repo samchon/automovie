@@ -244,7 +244,7 @@ export function humanArmPlannedPlanned(
   plan?: Pick<IAutoMovieMotionHumanArmPlanned.ITogether, "warm" | "last" | "stretches" | "tempo" | "ordinal">,
   inheritedPace?: (seconds: number) => number,
   still?: boolean,
-): Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played> {
+): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   const written: IHumanArmPlannedReads =
@@ -369,7 +369,7 @@ export function humanArmPlannedPlanned(
     chosen = readAt();
     if (still === true) {
       stands(chosen);
-      return new Map();
+      return [];
     }
     laid = lay(chosen);
   } else {
@@ -481,7 +481,7 @@ export function humanArmPlannedPlanned(
           "the trajectory laid at the plan's choice of its goals is not admitted",
         fix: "choose the plan's goals elsewhere in their families",
       });
-    if (still === true) return new Map();
+    if (still === true) return [];
     chosen = taken.chosen;
     laid = taken.laid;
   }
@@ -493,7 +493,7 @@ export function humanArmPlannedPlanned(
   function solve(
     chosen: IChosen,
     laid: ReturnType<typeof humanArmTrajectoryTrajectory>,
-  ): Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played> {
+  ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
     const {
       without,
       read,

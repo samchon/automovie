@@ -35,8 +35,7 @@ export namespace HumanPropFlightFrame {
     seconds: number,
   ): IAutoMovieRigidTransform {
     if (seconds < latest.end) {
-      const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
-        latest.projectile,
+      const state: IAutoMovieProjectileState = latest.at(
         seconds - latest.launch,
       );
       return originFrame(
@@ -53,7 +52,7 @@ export namespace HumanPropFlightFrame {
     for (const leg of latest.legs ?? []) {
       if (t < leg.from) break;
       if (t < leg.end) {
-        const state: IAutoMovieProjectileState = HumanPropOutcome.at(leg, t);
+        const state: IAutoMovieProjectileState = leg.at(t);
         return originFrame(
           latest.published.sphere,
           state.position,

@@ -54,7 +54,7 @@ export namespace IAutoMovieMotionHumanArmPlanned {
      * Each arm's trajectory, once solved, with its hand's finger state as the
      * plan plays it.
      */
-    solved?: Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played>;
+    solved?: readonly IAutoMovieMotionHumanArmTrajectory.Played[];
 
     /**
      * Whether the group is being solved, so a member asked during the solve is

@@ -91,11 +91,13 @@ export namespace IAutoMovieMotionHumanBalance {
    */
   export interface IPoise {
     /**
-     * The family's keyed postures, world metres, at least two, by rising share.
-     * Between keys the root and joints interpolate linearly. The centre of mass
-     * must move monotonically along `axis` as the share grows.
+     * The posture at a share of the family, world metres; its centre of mass
+     * must move monotonically along `axis` as the share grows from 0 to 1.
+     *
+     * @param share The share, in [0, 1].
+     * @returns The posture.
      */
-    keys: readonly IAutoMovieMotionHumanBalance.IPoiseKey[];
+    posture: (share: number) => IAutoMovieMotionHumanPosture;
 
     /** The point the centre of mass must lie over, world metres. */
     over: IAutoMovieVector3;
@@ -105,15 +107,6 @@ export namespace IAutoMovieMotionHumanBalance {
      * world; any length but zero.
      */
     axis: IAutoMovieVector3;
-  }
-
-  /** One keyed posture of a poised family. */
-  export interface IPoiseKey {
-    /** The key's share of the family, in [0, 1]; the first is 0, the last 1. */
-    share: number;
-
-    /** The posture at that share, world metres. */
-    posture: IAutoMovieMotionHumanPosture;
   }
 
   /** The poised member of a family. */

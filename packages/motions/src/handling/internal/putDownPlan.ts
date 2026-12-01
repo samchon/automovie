@@ -344,16 +344,10 @@ export function putDownPlan(
             rising,
             duration - rising,
             1,
-            new Map(
-              feet.map(
-                (
-                  s: IAutoMovieMotionHumanEntryState.ISupport,
-                ): [
-                  IAutoMovieMotionHumanContactWindow["part"],
-                  IAutoMovieMotionHumanContactWindow["support"],
-                ] => [s.part, s.support],
-              ),
-            ),
+            {
+              leftFoot: feet.find((s) => s.part === "leftFoot")?.support,
+              rightFoot: feet.find((s) => s.part === "rightFoot")?.support,
+            },
           )),
       {
         part,

@@ -9,10 +9,13 @@ import type {
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformanceHold,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieRigidTransform,
   IAutoMovieSchedule,
   IAutoMovieScheduleContext,
   IAutoMovieScheduleCue,
@@ -30,6 +33,7 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceSchedule } from "./HumanPerformanceSchedule";
 import { HumanPerformanceSoftBudget } from "./HumanPerformanceSoftBudget";
 import { HumanPerformanceTether } from "./HumanPerformanceTether";
+import { HumanPropFlight } from "./HumanPropFlight";
 import { arrestHumanStrikes } from "./arrestHumanStrikes";
 import { composeHumanPerson } from "./composeHumanPerson";
 import { sourceHumanLayers } from "./sourceHumanLayers";
@@ -239,6 +243,18 @@ export class HumanPerformanceState {
         prop,
         sharedCarry: [],
         tethered: HumanPerformanceTether.lines(prop, props),
+        writers: (): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =>
+          HumanPerformanceObject.collect(this, prop),
+        flights: (
+          through?: number,
+        ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] =>
+          HumanPropFlight.sweep(this, prop.subject, through),
+        frame: (
+          seconds: number,
+          own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
+          path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] = [],
+        ): IAutoMovieRigidTransform =>
+          HumanPerformanceHold.placed(this, prop.subject, seconds, own, path),
       }),
     );
     HumanPerformanceHold.indexSharedCarry(input, this.props);

@@ -90,7 +90,7 @@ export function preparePickUpDigitTrajectory(
     return bind(admitted)({ skeleton: body.skeleton.id, root: null });
   }
   const rest = resolve({})[AutoMovieEngineBoneIndex[hand]]!;
-  const shapes = new Map<AutoMovieHumanoidBone, Capsule>();
+  const shapes: (Capsule | undefined)[] = [];
   for (const bone of [...thumb, ...index, ...others.flat()]) {
     const capsule = body.profile.segments
       .find((part) => part.bone === bone)

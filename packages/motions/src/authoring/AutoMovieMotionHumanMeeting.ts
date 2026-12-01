@@ -600,7 +600,7 @@ export namespace AutoMovieMotionHumanMeeting {
         });
       return at + delay - context.start;
     }
-    const event: IAutoMovieMotionEvent | undefined = partner.plan.events.find(
+    const event: IAutoMovieMotionEvent | undefined = partner.motion.events.find(
       (candidate: IAutoMovieMotionEvent): boolean =>
         candidate.name === props.event,
     );
@@ -611,7 +611,7 @@ export namespace AutoMovieMotionHumanMeeting {
         value: props.event,
         feasible: {
           kind: "alternatives",
-          values: partner.plan.events.map(
+          values: partner.motion.events.map(
             (candidate: IAutoMovieMotionEvent): string => candidate.name,
           ),
         },
@@ -619,7 +619,7 @@ export namespace AutoMovieMotionHumanMeeting {
         fix: "wait on one of the partner action's events",
       });
     return (
-      partner.start + event.share * partner.plan.duration + delay - context.start
+      partner.start + event.share * partner.motion.duration + delay - context.start
     );
   }
 
@@ -849,12 +849,15 @@ function joint(
   axis: string,
   role: string,
 ): void {
-  if (!key.bones.has(bone))
+  if (key.bones[AutoMovieEngineBoneIndex[bone]] === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis,
       value: bone,
-      feasible: { kind: "alternatives", values: [...key.bones.keys()] },
+      feasible: { kind: "alternatives", values: key.bones.flatMap(
+          (each: IAutoMovieResolvedBone | undefined): string[] =>
+            each === undefined ? [] : [each.bone],
+        ) },
       reason: `the key pose of the role "${role}" has no joint ${bone}`,
       fix: "name a joint the role's key pose resolves",
     });
@@ -872,9 +875,10 @@ function placed(
     origin: { x: 0, y: 0, z: 0 },
     yaw: frame.yaw,
   };
-  const joints: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
-  for (const [bone, point] of local.joints)
-    joints.set(bone, humanFramePoint(frame, point));
+  const joints: readonly (IAutoMovieVector3 | undefined)[] = local.joints.map(
+    (point: IAutoMovieVector3 | undefined): IAutoMovieVector3 | undefined =>
+      point === undefined ? undefined : humanFramePoint(frame, point),
+  );
   const limbs: IAutoMovieMotionHumanPosture.LimbGoals = {};
   for (const [limb, goal] of Object.entries(local.limbs) as [
     AutoMovieHumanLimb,

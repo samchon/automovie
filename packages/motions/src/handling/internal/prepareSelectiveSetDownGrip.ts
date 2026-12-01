@@ -339,22 +339,17 @@ export function prepareSelectiveSetDownGrip(
       ),
     };
   };
-  const grips: Map<number, prepareSelectiveSetDownGrip.IGrip | undefined> =
-    new Map();
   function gripAt(
     depth: number,
   ): prepareSelectiveSetDownGrip.IGrip | undefined {
-    if (!grips.has(depth)) {
-      // Prefer the centre line, then move across the palm up to the box's
+    // Prefer the centre line, then move across the palm up to the box's
       // width. A candidate must still touch the palm and the ring pad.
       let candidate: prepareSelectiveSetDownGrip.IGrip | undefined;
       for (const share of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2]) {
         candidate = storedAt(depth, share * retained.halfExtents.y);
         if (candidate !== undefined) break;
       }
-      grips.set(depth, candidate);
-    }
-    return grips.get(depth);
+    return candidate;
   }
   const depth: IAutoMovieHumanLimbGoalAxisRange = {
     from: 1,
@@ -965,16 +960,18 @@ function merged(
   base: readonly IAutoMovieJointPose[],
   over: readonly IAutoMovieJointPose[],
 ): IAutoMovieJointPose[] {
-  const byBone: (IAutoMovieJointPose | undefined)[] = new Map(
-    base.map(
-      (
-        joint: IAutoMovieJointPose,
-      ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [joint.bone, joint],
+  const last = (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
+    over.findLast(
+      (later: IAutoMovieJointPose): boolean => later.bone === joint.bone,
+    ) ?? joint;
+  return [
+    ...base.map(last),
+    ...over.filter(
+      (joint: IAutoMovieJointPose, at: number): boolean =>
+        !base.some((kept) => kept.bone === joint.bone) &&
+        over.findLastIndex((later) => later.bone === joint.bone) === at,
     ),
-  );
-  for (const joint of over)
-    byBone[AutoMovieEngineBoneIndex[joint.bone]] = joint;
-  return [...byBone.values()];
+  ];
 }
 
 /*

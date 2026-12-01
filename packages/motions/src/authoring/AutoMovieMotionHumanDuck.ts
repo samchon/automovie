@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
@@ -19,6 +20,7 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -313,9 +315,7 @@ interface IKey {
 }
 
 /* The bones whose colliders form the head. */
-const HEAD: readonly AutoMovieHumanoidBone[] = new Set<AutoMovieHumanoidBone>(
-  ["head"],
-);
+const HEAD: readonly AutoMovieHumanoidBone[] = ["head"];
 
 /* The contact tolerance a crown is placed to, metres. */
 const CONTACT: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
@@ -397,7 +397,7 @@ function sunk(
 function clearance(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  edge: IAutoMovieMotionHumanDuck.IEdge,
+  edge: IAutoMovieRigidTransform,
 ): number {
   const up: IAutoMovieVector3 = above(edge);
   const bones: IAutoMovieResolvedBones =
@@ -456,7 +456,7 @@ function deepestDrop(body: IAutoMovieMotionHumanBody): number {
 }
 
 /* The direction up out of an edge's underside: its frame's -Y. */
-function above(edge: IAutoMovieMotionHumanDuck.IEdge): IAutoMovieVector3 {
+function above(edge: IAutoMovieRigidTransform): IAutoMovieVector3 {
   return AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(edge.rotation, { x: 0, y: -1, z: 0 }),
   );

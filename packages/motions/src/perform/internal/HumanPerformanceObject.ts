@@ -46,7 +46,7 @@ export namespace HumanPerformanceObject {
     self: IAutoMovieMotionHumanPerformanceState,
     prop: IAutoMovieMotionHumanProp,
   ): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] {
-    return findHumanProp(self, prop.subject)?.writers ?? collect(self, prop);
+    return findHumanProp(self, prop.subject)?.writers() ?? [];
   }
 
   /*
@@ -126,12 +126,7 @@ export namespace HumanPerformanceObject {
     prop: IAutoMovieMotionHumanProp,
     seconds: number,
   ): Record<string, number> {
-    const prepared:
-      | readonly IAutoMovieMotionHumanPerformanceState.IWriter[]
-      | undefined = findHumanProp(self, prop.subject)?.writers;
-    return prepared === undefined
-      ? travel(collect(self, prop), seconds)
-      : travel(prepared, seconds);
+    return travel(writers(self, prop), seconds);
   }
 
   /*
@@ -242,18 +237,11 @@ export namespace HumanPerformanceObject {
     seconds: number,
   ): IAutoMovieMotionHumanProp.IPosed | undefined {
     if (prop.articulate === undefined) return undefined;
-    const prepared:
-      | readonly IAutoMovieMotionHumanPerformanceState.IWriter[]
-      | undefined = findHumanProp(self, prop.subject)?.writers;
-    if (prepared !== undefined)
-      return prepared.length === 0
-        ? undefined
-        : prop.articulate(travel(prepared, seconds));
-    const placed: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
-      collect(self, prop);
-    return placed.length === 0
+    const moving: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
+      writers(self, prop);
+    return moving.length === 0
       ? undefined
-      : prop.articulate(travel(placed, seconds));
+      : prop.articulate(travel(moving, seconds));
   }
 
   /*

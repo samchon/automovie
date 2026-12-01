@@ -890,27 +890,13 @@ export namespace AutoMovieEngineMotionKinematics {
       | null =
       rotation === undefined
         ? null
-        : (
-            upper: IAutoMovieQuaternion,
-            lower: IAutoMovieQuaternion,
-            preparedAbove?: IAutoMovieQuaternion,
-          ): number =>
-            (erring ??= AutoMovieEngineMotionKinematics.fitHingedRotationError(
-              props,
-              prepared,
-              axes,
-              rotation,
-              rig,
-            ))(upper, lower, preparedAbove);
-    // The scorer of the displayed rotation error is prepared by the first
-    // candidate measured: a fit its closed roots answer measures none.
-    let erring:
-      | ((
-          upper: IAutoMovieQuaternion,
-          lower: IAutoMovieQuaternion,
-          preparedAbove?: IAutoMovieQuaternion,
-        ) => number)
-      | undefined;
+        : AutoMovieEngineMotionKinematics.fitHingedRotationError(
+            props,
+            prepared,
+            axes,
+            rotation,
+            rig,
+          );
     function measure(
       upper: IAutoMovieQuaternion,
       lower: IAutoMovieQuaternion,
@@ -973,26 +959,29 @@ export namespace AutoMovieEngineMotionKinematics {
       props.chain.lower,
       "decomposeJointRotation axes",
     );
-    // The overshoot the decomposition's chart choice scored for the angles it
-    // returned (`decomposeJointRotationOnBasis.scored`), the root's gate sum
+    // The root's angles with the overshoot the decomposition's chart choice
+    // scored for them (`scoreDecomposedJointRotation`), the root's gate sum
     // where its constraint is ungated.
-    const scoredUpper: AutoMovieEngineKinematicsJointRotation.IScore = {
-      overshoot: undefined,
-    };
-    function upperOf(upper: IAutoMovieQuaternion): IAutoMovieJointPose {
+    function decomposed(upper: IAutoMovieQuaternion): IHingedAngles {
+      const scored: AutoMovieEngineKinematicsJointRotation.IScore = {
+        overshoot: undefined,
+      };
       const read: IAutoMovieResolvedJointAngles =
         AutoMovieEngineKinematicsJointRotation.scoreDecomposedJointRotation(
           upper,
           upperBasis,
           props.restFrames?.[props.chain.upper],
           prepared.upperDomain,
-          scoredUpper,
+          scored,
         );
       return {
-        bone: props.chain.upper,
-        flexion: read.flexion,
-        abduction: read.abduction,
-        twist: read.twist,
+        joint: {
+          bone: props.chain.upper,
+          flexion: read.flexion,
+          abduction: read.abduction,
+          twist: read.twist,
+        },
+        overshoot: scored.overshoot,
       };
     }
     const before: [IAutoMovieQuaternion | null, IAutoMovieQuaternion | null] = [
@@ -1051,13 +1040,8 @@ export namespace AutoMovieEngineMotionKinematics {
         : rig.rotatedOvershoot(props.chain.upper);
     const lowerOvershoot: (joint: IAutoMovieJointPose) => number =
       rig.overshoot(props.chain.lower);
-    // A sweep's candidates on one bend branch share one mid rotation, the
-    // same record, and differ only in the swivel of the root. What depends on
-    // the mid rotation alone is read once per record: the same values, read
-    // once instead of per candidate.
-    let mid: IHingedMid | undefined;
+    // What depends on the mid rotation alone.
     function midOf(lower: IAutoMovieQuaternion): IHingedMid {
-      if (mid !== undefined && mid.rotation === lower) return mid;
       const read: IAutoMovieResolvedJointAngles =
         AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
           lower,
@@ -1071,8 +1055,7 @@ export namespace AutoMovieEngineMotionKinematics {
         abduction: read.abduction,
         twist: read.twist,
       };
-      mid = {
-        rotation: lower,
+      return {
         joint,
         overshoot: lowerOvershoot(joint),
         effort: AutoMovieEngineKinematics.clinicalDeviation({
@@ -1082,28 +1065,11 @@ export namespace AutoMovieEngineMotionKinematics {
         }),
         turned: apart(lower, before[1]),
       };
-      return mid;
     }
     const range: IFitHingedChainCandidateRange | null = rig.hingeRange(
       (): { min: number; max: number } | null =>
         readHingeRange(props, prepared, axes, lowerBasis),
     );
-    // The root angles of the last two candidates decomposed, kept for the
-    // answer.
-    // answer, each with the overshoot its chart choice scored.
-    let latest: IHingedAngles | undefined;
-    let earlier: IHingedAngles | undefined;
-    function decomposed(upper: IAutoMovieQuaternion): IHingedAngles {
-      if (latest?.rotation === upper) return latest;
-      if (earlier?.rotation === upper) return earlier;
-      const joint: IAutoMovieJointPose = upperOf(upper);
-      earlier = latest;
-      latest = { rotation: upper, joint, overshoot: scoredUpper.overshoot };
-      return latest;
-    }
-    function anglesOf(upper: IAutoMovieQuaternion): IAutoMovieJointPose {
-      return decomposed(upper).joint;
-    }
     // The chart choice scores an ungated root by the gate's own sum on the
     // same constraint the root's scorer reads, so that sum is its overshoot.
     const scoredByChart: boolean =
@@ -1252,7 +1218,7 @@ export namespace AutoMovieEngineMotionKinematics {
     function pointing(
       posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     ): AutoMovieEngineDistalEndSwivelReadings.IProps {
-      const end: IHingedEnd = (ended ??= hingedEnd(props, rig));
+      const end: IHingedEnd = hingedEnd(props, rig);
       const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         AutoMovieEngineQuaternion.normalize(rotation!),
       );
@@ -1301,7 +1267,6 @@ export namespace AutoMovieEngineMotionKinematics {
         ),
       ) >
         1 - 1e-9;
-    let ended: IHingedEnd | undefined;
     // The arc the chosen swivel's requested rotation is admitted in, whether
     // the arc a continued seed was admitted in vanished, and whether it
     // vanished because no swivel at all takes the rotation
@@ -1317,7 +1282,7 @@ export namespace AutoMovieEngineMotionKinematics {
     function immobileRoots(
       posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     ): number[] | null {
-      const end: IHingedEnd = (ended ??= hingedEnd(props, rig));
+      const end: IHingedEnd = hingedEnd(props, rig);
       return AutoMovieEngineKinematics.immobileAxisSwivels({
         basis: end.basis,
         frame: end.frame,
@@ -1369,7 +1334,7 @@ export namespace AutoMovieEngineMotionKinematics {
     function twisting(
       posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     ): AutoMovieEngineDistalTwistSwivelRange.IRange | null {
-      const end: IHingedEnd = (ended ??= hingedEnd(props, rig));
+      const end: IHingedEnd = hingedEnd(props, rig);
       return distalTwistRange({
         prepared,
         axis: lowerBasis.twist,
@@ -2012,7 +1977,7 @@ export namespace AutoMovieEngineMotionKinematics {
               geometry,
               near: props.near,
               rotation,
-              end: (ended ??= hingedEnd(props, rig)),
+              end: hingedEnd(props, rig),
               score: (
                 upper: IAutoMovieQuaternion,
                 lower: IAutoMovieQuaternion,
@@ -2066,10 +2031,7 @@ export namespace AutoMovieEngineMotionKinematics {
       solved = search(false);
     if (solved === null) return null;
 
-    // The chosen candidate's root angles: one of the last two decomposed when
-    // its score read them, else decomposed now, the same pure reading of the
-    // same record.
-    const upper: IAutoMovieJointPose = anglesOf(solved.upper);
+    const upper: IAutoMovieJointPose = decomposed(solved.upper).joint;
     const lower: IAutoMovieJointPose = midOf(solved.lower).joint;
     return {
       hinge: prepared.hinge,
@@ -2479,11 +2441,6 @@ function overlappingArcs(
  */
 interface IHingedMid {
   /*
-   * The mid rotation the values were read from.
-   */
-  rotation: IAutoMovieQuaternion;
-
-  /*
    * Its clinical angles.
    */
   joint: IAutoMovieJointPose;
@@ -2509,11 +2466,6 @@ interface IHingedMid {
  * (NaN where it scored none).
  */
 interface IHingedAngles {
-  /*
-   * The candidate's root rotation.
-   */
-  rotation: IAutoMovieQuaternion;
-
   /*
    * Its clinical angles.
    */

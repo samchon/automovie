@@ -14,16 +14,16 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanCustody } from "./IHumanCustody";
 import { selectHumanCustody } from "./selectHumanCustody";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { readHumanGrips } from "./readHumanGrips";
+import { guideHumanSharedCarry } from "./guideHumanSharedCarry";
 import { refuseHumanMissing } from "./refuseHumanMissing";
+import { refuseHumanMountCycle } from "./refuseHumanMountCycle";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanPropHold } from "./HumanPropHold";
-import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
-import type { IHumanMountVisit } from "./IHumanMountVisit";
+
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
 import { solveHumanHoldMoved } from "./solveHumanHoldMoved";
@@ -60,7 +60,7 @@ export namespace HumanPerformanceHold {
     seconds: number,
     own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
   ): IAutoMovieRigidTransform {
-    return read(self, subject, seconds, own);
+    return declared(self, subject).frame(seconds, own);
   }
 
   /*
@@ -79,7 +79,11 @@ export namespace HumanPerformanceHold {
     );
     const { active, since } = custody;
     return active?.mount !== undefined &&
-      guided(self, subject, seconds, custody) === undefined &&
+      guideHumanSharedCarry(
+      findHumanProp(self, subject)?.sharedCarry ?? [],
+      seconds,
+      custody,
+    ) === undefined &&
       HumanPropFlight.active(self, subject, seconds, since) === undefined
       ? active.mount
       : undefined;
@@ -108,7 +112,11 @@ export namespace HumanPerformanceHold {
     const { active, since } = custody;
     const episode:
       | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
-      | undefined = guided(self, subject, seconds, custody);
+      | undefined = guideHumanSharedCarry(
+      findHumanProp(self, subject)?.sharedCarry ?? [],
+      seconds,
+      custody,
+    );
     if (episode !== undefined) {
       let primary: IAutoMovieMotionHumanSharedCarry.IPreparedRole | undefined;
       for (const role of episode.roles)
@@ -129,26 +137,6 @@ export namespace HumanPerformanceHold {
       HumanPropFlight.active(self, subject, seconds, since) !== undefined
       ? undefined
       : { subject: active.subject, side: active.side };
-  }
-
-  /*
-   * Resolve a frame while keeping the current chain of socket samples, for a
-   * mounted carrier read along that chain (`prepareHumanHoldCarrier`).
-   * Parameter self: The performance's state.
-   * Parameter subject: The prop.
-   * Parameter seconds: Film seconds.
-   * Parameter own: The performer reading the prop and their own bones, if any.
-   * Parameter path: The socket chain's samples read so far.
-   * Returns: Its frame.
-   */
-  export function frame(
-    self: IAutoMovieMotionHumanPerformanceState,
-    subject: string,
-    seconds: number,
-    own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
-    path?: readonly IHumanMountVisit[],
-  ): IAutoMovieRigidTransform {
-    return read(self, subject, seconds, own, path);
   }
 
   /*
@@ -259,34 +247,26 @@ export namespace HumanPerformanceHold {
   }
 
   /*
-   * Resolve a frame while keeping the current chain of socket samples.
+   * A prop's frame on the actions placed so far, while the schedule is resolved
+   * and until the performance prepares it (`prepareHumanPropFrame`): its grips
+   * are collected, and a grip's seat solved, for this read.
+   * Parameter self: The performance's state.
+   * Parameter subject: The prop.
+   * Parameter seconds: Film seconds.
+   * Parameter own: The performer reading the prop and their own bones, if any.
+   * Parameter path: The socket chain's samples read so far.
+   * Returns: Its frame.
    */
-  function read(
+  export function placed(
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
     seconds: number,
     own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
-    path?: readonly IHumanMountVisit[],
+    path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
   ): IAutoMovieRigidTransform {
-    if (
-      path?.some(
-        (visit: IHumanMountVisit): boolean =>
-          visit.subject === subject && visit.seconds === seconds,
-      ) === true
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: `props.${subject}.mounted`,
-        value: subject,
-        reason: `the socket chain returns to ${subject} at ${seconds} s`,
-        fix: "detach one prop from the chain before mounting its carrier",
-      });
+    refuseHumanMountCycle(subject, seconds, path);
 
-    const prop: IAutoMovieMotionHumanProp | undefined = findHumanProp(self, subject)?.prop;
-    if (prop === undefined)
-      throw refuseHumanMissing("prop", subject, [
-        ...self.props.map(({ prop }): string => prop.subject),
-      ]);
+    const prop: IAutoMovieMotionHumanProp = declared(self, subject).prop;
     if (prop.motion !== undefined) return prop.motion(seconds);
     const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
       readHumanGrips(self, subject);
@@ -309,18 +289,18 @@ export namespace HumanPerformanceHold {
     if (flown !== undefined) return flown;
     const episode:
       | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
-      | undefined = guided(self, subject, seconds, custody);
+      | undefined = guideHumanSharedCarry(
+      findHumanProp(self, subject)?.sharedCarry ?? [],
+      seconds,
+      custody,
+    );
     if (episode !== undefined) return episode.frame(seconds);
     const window: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
       active ?? released;
     if (window === undefined) return prop.frame;
     const at: number = Math.min(seconds, window.to);
-    const carrier: IHumanHoldCarrier = prepareHumanHoldCarrier(
-      self,
-      subject,
-      seconds,
-      path ?? [],
-    );
+    const visited: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] =
+      [...path, { subject, seconds }];
     // Carried by the performer reading it: their own body as the read gives it.
     function hold(
       w: IAutoMovieMotionHumanPerformanceState.IGrip,
@@ -331,7 +311,11 @@ export namespace HumanPerformanceHold {
         w.mount !== undefined ||
         w.subject !== own.subject
       ) {
-        const hand: IAutoMovieRigidTransform = carrier(w, at, own);
+        const hand: IAutoMovieRigidTransform = prepareHumanHoldCarrier(self, w)(
+          at,
+          own,
+          visited,
+        );
         return {
           offset: solveHumanHoldMoved({
           state: self,
@@ -339,7 +323,7 @@ export namespace HumanPerformanceHold {
           grips,
           grip: w,
           seconds,
-          path: path ?? [],
+          path,
           at,
         }),
           hand,
@@ -365,7 +349,7 @@ export namespace HumanPerformanceHold {
           grips,
           grip: w,
           seconds,
-          path: path ?? [],
+          path,
           at,
         }),
         hand,
@@ -412,29 +396,21 @@ export namespace HumanPerformanceHold {
   }
 }
 
-/* The first closure itself still reads the preceding carrier. After release,
- * a later ordinary custody operation supersedes the settled shared path. */
-function guided(
+/*
+ * A declared prop's state; refused for a subject the performance declares no
+ * prop under.
+ */
+function declared(
   self: IAutoMovieMotionHumanPerformanceState,
   subject: string,
-  seconds: number,
-  custody: IHumanCustody,
-): IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined {
-  const episodes:
-    | readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[]
-    | undefined = findHumanProp(self, subject)?.sharedCarry;
-  if (episodes === undefined) return undefined;
-  for (let i: number = episodes.length - 1; i >= 0; --i) {
-    const episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode =
-      episodes[i]!;
-    if (episode.from >= seconds) continue;
-    return seconds <= episode.to ||
-      (custody.since < episode.to &&
-        (custody.active === undefined || custody.active.from < episode.to))
-      ? episode
-      : undefined;
-  }
-  return undefined;
+): IAutoMovieMotionHumanPerformanceState.IPropState {
+  const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
+    findHumanProp(self, subject);
+  if (state === undefined)
+    throw refuseHumanMissing("prop", subject, [
+      ...self.props.map(({ prop }): string => prop.subject),
+    ]);
+  return state;
 }
 
 /* A fresh reader result cannot change the stored settled frame. */

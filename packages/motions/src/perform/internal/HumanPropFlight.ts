@@ -1,3 +1,4 @@
+import { AutoMovieEngineAir } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformanceState,
@@ -22,6 +23,7 @@ import { HumanPropOutcome } from "./HumanPropOutcome";
 import { HumanPropSweep } from "./HumanPropSweep";
 import { launchPropProjectile } from "./launchPropProjectile";
 import { findHumanProp } from "./findHumanProp";
+import { selectHumanFlight } from "./selectHumanFlight";
 
 /*
  * Props that fly: every launch an action publishes
@@ -57,8 +59,8 @@ import { findHumanProp } from "./findHumanProp";
 export namespace HumanPropFlight {
   /*
    * A prop's flights in film order: those the performance prepared once it was
-   * placed (`IAutoMovieMotionHumanPerformanceState.flights`), or those the
-   * placed performance gives now.
+   * placed (`IAutoMovieMotionHumanPerformanceState.IPropState.flights`), or
+   * those the placed performance gives now.
    * Parameter self: The performance.
    * Parameter subject: The prop.
    * Parameter through: Optional film second limiting a point-in-time read during
@@ -78,10 +80,9 @@ export namespace HumanPropFlight {
     through: number = Infinity,
     reserved: readonly HumanPropCatchHands.IApproach[] = [],
   ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] {
-    return (
-      (reserved.length === 0 ? findHumanProp(self, subject)?.flights : undefined) ??
-      sweep(self, subject, through, reserved)
-    );
+    return reserved.length === 0
+      ? (findHumanProp(self, subject)?.flights(through) ?? [])
+      : sweep(self, subject, through, reserved);
   }
 
   /*
@@ -177,24 +178,12 @@ export namespace HumanPropFlight {
     subject: string,
     seconds: number,
     since: number = -Infinity,
-    reserved: readonly HumanPropCatchHands.IApproach[] = [],
   ): IAutoMovieMotionHumanPropFlight.IFlight | undefined {
-    const list: readonly IAutoMovieMotionHumanPropFlight.IFlight[] = flights(
-      self,
-      subject,
+    return selectHumanFlight(
+      findHumanProp(self, subject)?.flights(seconds) ?? [],
       seconds,
-      reserved,
+      since,
     );
-    for (let index: number = list.length - 1; index >= 0; --index) {
-      const flight: IAutoMovieMotionHumanPropFlight.IFlight = list[index]!;
-      if (
-        flight.launch <= seconds &&
-        flight.launch >= since &&
-        seconds <= (flight.supersededAt ?? Infinity)
-      )
-        return flight;
-    }
-    return undefined;
   }
 
   /*
@@ -215,13 +204,8 @@ export namespace HumanPropFlight {
     before: number,
     reserved: readonly HumanPropCatchHands.IApproach[] = [],
   ): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined {
-    const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined = active(
-      self,
-      subject,
-      seconds,
-      -Infinity,
-      reserved,
-    );
+    const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
+      selectHumanFlight(flights(self, subject, seconds, reserved), seconds);
     if (flight === undefined || before < flight.launch || before > seconds)
       return undefined;
     const frame: IAutoMovieRigidTransform = HumanPropFlightFrame.sample(
@@ -486,6 +470,7 @@ export namespace HumanPropFlight {
       source,
       published: launch,
       projectile,
+      at: AutoMovieEngineAir.prepareProjectile(projectile),
       end: Infinity,
       ...(supersededAt === undefined ? {} : { supersededAt }),
       ...(capturedAt === undefined ? {} : { capturedAt }),

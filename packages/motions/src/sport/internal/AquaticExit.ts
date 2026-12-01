@@ -2,15 +2,7 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieResolvedBones } from "@automovie/interface";
 
 import { humanLegGoal } from "../../compose/internal/humanLegGoal";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
@@ -187,11 +179,11 @@ export namespace AquaticExit {
    * The midpoint of two feet, world metres.
    */
   function midpoint(
-    feet: ReadonlyMap<string, IAutoMovieResolvedBone>,
+    feet: IAutoMovieResolvedBones,
   ): IAutoMovieVector3 {
     return AutoMovieEngineVector3.lerp(
-      feet.get("leftFoot")!.worldPosition,
-      feet.get("rightFoot")!.worldPosition,
+      feet[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+      feet[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
       0.5,
     );
   }

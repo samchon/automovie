@@ -185,10 +185,10 @@ export namespace AutoMovieMotionHumanHandFrame {
    */
   export function of(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<
-      AutoMovieHumanoidBone,
-      Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
-    >,
+    bones: readonly (
+      | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
+      | undefined
+    )[],
     side: AutoMovieHumanSide,
     surface: IAutoMovieMotionHumanHand.Surface,
     shape: IAutoMovieMotionHumanHand.Shape = "relaxed",

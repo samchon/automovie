@@ -19,7 +19,6 @@ import type {
   IAutoMovieMotionFrameTargetWorn,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
@@ -144,7 +143,7 @@ function onLinks(
  */
 function scoped(
   context: IAutoMovieMotionHumanActionContext,
-  before: (seconds: number) => IAutoMovieMotionHumanPosture,
+  before: ((seconds: number) => IAutoMovieMotionHumanPosture) | undefined,
   delay: number | undefined,
 ): IAutoMovieMotionEntityReader.IScope {
   const scope: IAutoMovieMotionEntityReader.IScope = humanFrameScope(
@@ -321,7 +320,7 @@ function place(
   target: IAutoMovieMotionFrameTargetPlace,
   film: number,
   solves: IHumanFrameSolves,
-  before: (seconds: number) => IAutoMovieMotionHumanPosture,
+  before: ((seconds: number) => IAutoMovieMotionHumanPosture) | undefined,
 ): IAutoMovieMotionFrameTarget.IEntity {
   if (
     target.name === "presented" ||

@@ -80,7 +80,7 @@ export function humanArmCarryCarried(
   // lets it hang there (`hung`), the arm its writes hold off the plan.
   function solve(
     before: (seconds: number) => IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played> {
+  ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
     return props.beside === undefined
       ? humanArmPlannedPlanned(
           props.body,
@@ -109,11 +109,8 @@ export function humanArmCarryCarried(
   // goals lie close cannot pass through each other.
   function besides(
     before: (seconds: number) => IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played> {
-    const solved: Map<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanArmTrajectory.Played
-    > = new Map();
+  ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
+    const solved: IAutoMovieMotionHumanArmTrajectory.Played[] = [];
     const placed: IPlacedMember[] = [];
     // A member's own span, or the action's where it states none.
     function spanOf(
@@ -163,8 +160,8 @@ export function humanArmCarryCarried(
           shown,
           group,
           humanArmCarryPace([member]),
-        ).get(member.side)!;
-      solved.set(member.side, played);
+        )[0]!;
+      solved[group.carries.indexOf(member)] = played;
       placed.push({ side: member.side, span: own, played });
     }
     return solved;
@@ -190,7 +187,7 @@ export function humanArmCarryCarried(
         group.solving = false;
       }
     }
-    return group.solved.get(props.side)!;
+    return group.solved[group.carries.indexOf(props)]!;
   }
   // What the arm reads of other performers, solved once the performance is
   // placed (`ready`): a followed arm's correction grid

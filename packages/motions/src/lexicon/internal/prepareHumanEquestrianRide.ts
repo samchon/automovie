@@ -149,21 +149,15 @@ export function prepareHumanEquestrianRide(
     AutoMovieEngineQuaternion.inverse(origin.rotation),
     AutoMovieEngineVector3.subtract(saddle, origin.position),
   );
-  const ranges: readonly (
+  const ranges: (
     | ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
     | undefined
-  )[] = new Map(
-    BONES.map(
-      (bone: "spine" | "chest" | "neck" | "head") =>
-        [
-          bone,
-          AutoMovieEngineKinematics.getConstraint(
+  )[] = [];
+  for (const bone of BONES)
+    ranges[AutoMovieEngineBoneIndex[bone]] = AutoMovieEngineKinematics.getConstraint(
             bone,
             readHumanBone(context.body, bone)?.constraint ?? null,
-          ),
-        ] as const,
-    ),
-  );
+          );
   return {
     ...(jump === undefined ? {} : { offSeat: [jump[0], jump[3]] as const }),
     at: (

@@ -50,13 +50,12 @@ export function prepareChainFitRig(
   let held: IAutoMovieJointPose | undefined;
   for (const joint of props.pose.joints)
     if (joint.bone === props.chain.effector) held = joint;
-  held ??= {
+  const heldJoint: IAutoMovieJointPose = held ?? {
     bone: props.chain.effector,
     flexion: null,
     abduction: null,
     twist: null,
   };
-  const heldJoint: IAutoMovieJointPose = held;
   const heldRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     prepared?.effectorBaseRotation ??
       constant.bone(props.chain.effector)?.rest.rotation ??

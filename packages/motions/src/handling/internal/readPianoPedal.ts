@@ -23,16 +23,12 @@ export function readPianoPedal(
   const id: string = context.params.prop;
   const source: IAutoMovieMotionHumanPropReader = context.prop(id);
   const { prop } = source;
-  const byId: Map<string, IAutoMovieAffordance> = new Map(
-    prop.affordances?.map(
-      (site: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [
-        site.id,
-        site,
-      ],
-    ),
-  );
-  const pedal: IAutoMovieAffordance | undefined = byId.get("damperPedal");
-  const hinge: IAutoMovieAffordance | undefined = byId.get("damperPedalHinge");
+  const affordance = (name: string): IAutoMovieAffordance | undefined =>
+    prop.affordances?.find(
+      (site: IAutoMovieAffordance): boolean => site.id === name,
+    );
+  const pedal: IAutoMovieAffordance | undefined = affordance("damperPedal");
+  const hinge: IAutoMovieAffordance | undefined = affordance("damperPedalHinge");
   if (
     prop.fixed !== true ||
     prop.motion !== undefined ||

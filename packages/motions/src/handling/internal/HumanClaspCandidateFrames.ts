@@ -77,11 +77,9 @@ export function HumanClaspCandidateFrames(
   );
   return {
     indices,
-    bones: new Map(
-      indices.map((index: number): [number, IAutoMovieResolvedBones] => [
-        index,
+    bones: indices.map(
+      (index: number): IAutoMovieResolvedBones =>
         readContact(reaches[index]!.pose),
-      ]),
     ),
   };
 }
@@ -96,7 +94,8 @@ type IHumanClaspCandidateFramesResult = {
    */
   indices: number[];
   /*
-   * Lower arm, hand and digit frames of each admitted fit, world metres.
+   * Lower arm, hand and digit frames of each admitted fit, world metres, in the
+   * order of `indices`.
    */
-  bones: Map<number, IAutoMovieResolvedBones>;
+  bones: IAutoMovieResolvedBones[];
 };

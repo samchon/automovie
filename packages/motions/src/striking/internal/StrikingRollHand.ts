@@ -188,16 +188,6 @@ export namespace StrikingRollHand {
   }
 }
 
-/*
- * Exact finite angle identity; do not conflate negative and positive zero.
- */
-function key(values: readonly number[]): string {
-  return values
-    .map((value: number): string =>
-      Object.is(value, -0) ? "-0" : String(value),
-    )
-    .join("/");
-}
 
 /*
  * The record of `IStrikingRollHandCandidate`'s site.

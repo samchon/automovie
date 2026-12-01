@@ -1,6 +1,7 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieProjectile } from "../physics/IAutoMovieProjectile";
+import type { IAutoMovieProjectileState } from "../physics/IAutoMovieProjectileState";
 import type { IAutoMovieMotionHumanPropFlightStruckGround } from "./IAutoMovieMotionHumanPropFlightStruckGround";
 import type { IAutoMovieMotionHumanPropFlightStruckPerson } from "./IAutoMovieMotionHumanPropFlightStruckPerson";
 import type { IAutoMovieMotionHumanPropFlightStruckProp } from "./IAutoMovieMotionHumanPropFlightStruckProp";
@@ -57,6 +58,14 @@ export namespace IAutoMovieMotionHumanPropFlight {
 
     /** The flight, its time zero at `launch`. */
     projectile: IAutoMovieProjectile;
+
+    /**
+     * The flight before its first collision, prepared once at its launch.
+     *
+     * @param seconds Seconds since the launch.
+     * @returns The centre's state.
+     */
+    at: (seconds: number) => IAutoMovieProjectileState;
 
     /**
      * Film second of its first collision; Infinity when no collision was

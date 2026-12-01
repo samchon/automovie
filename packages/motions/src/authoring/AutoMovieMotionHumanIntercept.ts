@@ -34,7 +34,6 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
@@ -502,8 +501,10 @@ function read(
   const lo: number = Math.min(props.from, props.at ?? props.from);
   const hi: number = Math.max(props.to, props.at ?? props.to);
   const launch: IAutoMovieMotionPropLaunch = launched(context, props);
+  const owner: NonNullable<IAutoMovieMotionHumanPropReader["launchAt"]> =
+    launchAt;
   function owns(seconds: number): boolean {
-    return launchAt(film(seconds)) === launch;
+    return owner(film(seconds)) === launch;
   }
   // The flight's span inside [lo, hi]: the first grid second the launch owns
   // the prop and the first after it that it no longer does, each boundary
@@ -589,10 +590,10 @@ function launched(
     props.anchor,
   );
   const launches: readonly IAutoMovieMotionPropLaunch[] =
-    source.plan.launches?.filter(
+    source.motion.launches.filter(
       (launch: IAutoMovieMotionPropLaunch): boolean =>
         launch.prop === props.prop,
-    ) ?? [];
+    );
   if (launches.length !== 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",

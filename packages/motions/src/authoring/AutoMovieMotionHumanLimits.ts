@@ -1,13 +1,12 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPreparedPart,
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieBone,
   IAutoMovieJointConstraint,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanLimits,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";

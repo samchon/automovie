@@ -259,12 +259,18 @@ export namespace HumanPropOutcome {
           end >= next.until ||
           end <= next.from + CONTACT_SECOND
         ) {
-          out.push({ from: next.from, segment: next, end: Infinity });
+          out.push({
+            from: next.from,
+            segment: next,
+            at: AutoMovieEnginePhysicalProjectile.prepareContinued(next),
+            end: Infinity,
+          });
           return out;
         }
         out.push({
           from: next.from,
           segment: next,
+          at: AutoMovieEnginePhysicalProjectile.prepareContinued(next),
           end,
           contact: props.settle(met, rolling!, next.from),
         });
@@ -346,7 +352,8 @@ export namespace HumanPropOutcome {
       out.push({
         from: next.from,
         segment: next,
-        end,
+          at: AutoMovieEnginePhysicalProjectile.prepareContinued(next),
+          end,
         ...(met === null
           ? {}
           : { contact: props.settle(met, next.projectile, next.from) }),

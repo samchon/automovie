@@ -167,20 +167,15 @@ export namespace prepareMountHang {
     affordances: readonly IAutoMovieAffordance[],
     tread: string,
   ): IAutoMovieAffordance | undefined {
-    const byId: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
-      affordances.map(
-        (a: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [a.id, a],
-      ),
-    );
     let found: IAutoMovieAffordance | undefined = articulation(
-      byId,
-      byId.get(tread)?.rides,
+      affordances,
+      affordances.findLast((a: IAutoMovieAffordance): boolean => a.id === tread)?.rides,
     );
     while (
       found !== undefined &&
-      (found.follows !== undefined || articulation(byId, found.rides))
+      (found.follows !== undefined || articulation(affordances, found.rides))
     )
-      found = articulation(byId, found.rides);
+      found = articulation(affordances, found.rides);
     return found;
   }
 
@@ -227,10 +222,10 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  * A named hinge, or undefined for any other or missing affordance.
  */
 function articulation(
-  byId: ReadonlyMap<string, IAutoMovieAffordance>,
+  affordances: readonly IAutoMovieAffordance[],
   id: string | undefined,
 ): IAutoMovieAffordance | undefined {
   const found: IAutoMovieAffordance | undefined =
-    id === undefined ? undefined : byId.get(id);
+    id === undefined ? undefined : affordances.findLast((a: IAutoMovieAffordance): boolean => a.id === id);
   return found?.kind === "hinge" ? found : undefined;
 }

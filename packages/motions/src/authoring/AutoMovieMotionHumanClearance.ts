@@ -8,8 +8,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionChain,
   IAutoMovieMotionChainFabrik,
   IAutoMovieMotionHumanActionContext,
@@ -20,7 +20,7 @@ import type {
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -28,6 +28,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_ARMS } from "../posture/internal/HUMAN_BONES_ARMS";
 import { poseBones } from "../posture/internal/poseBones";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../posture/internal/IPrepareHumanAdaptiveKnotsKnots";
 import { prepareHumanAdaptiveKnots } from "../posture/internal/prepareHumanAdaptiveKnots";
 import { humanSampledKnotLimit } from "../posture/internal/humanSampledKnotLimit";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
@@ -193,7 +194,7 @@ export namespace AutoMovieMotionHumanClearance {
     props: IAutoMovieMotionHumanClearance.IKeep<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     const arm: AutoMovieHumanoidBone | undefined = props.parts.find(
-      (part: AutoMovieHumanoidBone): boolean => HUMAN_BONES_ARMS.has(part),
+      (part: AutoMovieHumanoidBone): boolean => HUMAN_BONES_ARMS.includes(part),
     );
     if (arm !== undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -208,7 +209,7 @@ export namespace AutoMovieMotionHumanClearance {
     );
     const chains: IKeptChain[] = props.parts.map(
       (part: AutoMovieHumanoidBone): IKeptChain => {
-        if (!carriers.has(part))
+        if (!carriers.includes(part))
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: "parts",
@@ -244,25 +245,24 @@ export namespace AutoMovieMotionHumanClearance {
     );
     // The bones measured each second: the parts and the own bones they keep
     // clear of. The bones posed: those, and every chain with its parent.
-    const measured: readonly AutoMovieHumanoidBone[] =
-      new Set<AutoMovieHumanoidBone>([
-        ...props.parts,
-        ...props.subjects.flatMap(
-          (
-            subject: IAutoMovieMotionHumanClearance.ISubject,
-          ): readonly AutoMovieHumanoidBone[] =>
-            subject.type === "own" ? subject.bones : [],
-        ),
-      ]);
+    const measured: readonly AutoMovieHumanoidBone[] = [
+      ...props.parts,
+      ...props.subjects.flatMap(
+        (
+          subject: IAutoMovieMotionHumanClearance.ISubject,
+        ): readonly AutoMovieHumanoidBone[] =>
+          subject.type === "own" ? subject.bones : [],
+      ),
+    ];
     const scope: IKeptScope = {
-      requested: new Set<AutoMovieHumanoidBone>([
+      requested: [
         ...measured,
         ...chains.flatMap(
           (chain: IKeptChain): AutoMovieHumanoidBone[] => [
             ...chain.prepared.requested,
           ],
         ),
-      ]),
+      ],
       place: prepareHumanCollidersPlaced(context.body, measured),
     };
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
@@ -336,7 +336,7 @@ export namespace AutoMovieMotionHumanClearance {
     // The kept joints at a second, in units of the angle refinement, so one
     // absolute tolerance is each angle's own: the restoration runs only at
     // the knots AutoKnots places.
-    const knots: prepareHumanAdaptiveKnots.IKnots = prepareHumanAdaptiveKnots({
+    const knots: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
       from,
       to,
       evaluate: (seconds: number): number[] => {

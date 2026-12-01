@@ -492,8 +492,6 @@ export namespace AutoMovieMotionHumanHand {
             ...target[bone]!,
           );
           return prepareHumanJointTrack({
-            from: opens,
-            to: closes,
             ...humanInfluenceKeys(influence),
             bone,
             blend: "replace",
@@ -683,8 +681,6 @@ export namespace AutoMovieMotionHumanHand {
                     : []),
                 ];
           return prepareHumanJointTrack({
-            from: aperture?.from ?? closingFrom,
-            to,
             ...humanInfluenceKeys(
               aperture === undefined
                 ? {

@@ -1,7 +1,5 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
-import type { IHumanMountVisit } from "./IHumanMountVisit";
-
 /*
  * The input of `solveHumanHoldSeat`: one span of a prop's grips and the read
  * it is solved for.
@@ -36,5 +34,5 @@ export interface IHumanHoldSeat {
   /*
    * The socket chain's visits read so far.
    */
-  path: readonly IHumanMountVisit[];
+  path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[];
 }

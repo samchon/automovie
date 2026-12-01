@@ -1465,6 +1465,7 @@ function admitRanges(
             ? limits?.abduction
             : limits?.twist;
       if (range === null || range === undefined) return;
+      const { min, max }: IAutoMovieAngleRange = range;
       const curve: AutoMovieEngineMotionKeyCurve.IPrepared =
         path.curves[6 + 3 * b + axis]!;
       for (let s: number = 0; s + 1 < times.length; ++s) {
@@ -1482,7 +1483,7 @@ function admitRanges(
         function within(q: readonly number[]): boolean {
           return q.every(
             (v: number): boolean =>
-              v >= range.min - RANGE_TOLERANCE && v <= range.max + RANGE_TOLERANCE,
+              v >= min - RANGE_TOLERANCE && v <= max + RANGE_TOLERANCE,
           );
         }
         if (within(p)) continue;

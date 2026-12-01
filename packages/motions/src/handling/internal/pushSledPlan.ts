@@ -218,17 +218,12 @@ export function pushSledPlan(
     const gripAt: ReturnType<typeof HumanHand.preparePoint> =
       HumanHand.preparePoint(body, side, "grip", "fist");
     const { frame: at, symmetry, length } = grips[side];
-    const grasps: Map<number, Map<number, Grasp>> = new Map();
 
     // A turn and a place on the handle: the point, the hold the arm takes
     // it with, its elbow toward its place of least joint strain
     // (`AutoMovieMotionHumanBend.solve`), and how far the fitted fist is
     // off the point.
     function grasp(values: readonly number[]): Grasp {
-      const previous: Grasp | undefined = grasps
-        .get(values[0]!)
-        ?.get(values[1]!);
-      if (previous !== undefined) return previous;
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         at.point,
         AutoMovieEngineVector3.scale(at.forward, values[1]!),
@@ -255,7 +250,7 @@ export function pushSledPlan(
       const bones: IAutoMovieResolvedBones = fit(taking, side, { wrist, bend });
       const hand: IAutoMovieResolvedBone =
         bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-      const result: Grasp = {
+      return {
         point,
         hold: {
           wrist: { point: hand.worldPosition, rotation: hand.worldRotation },
@@ -265,11 +260,6 @@ export function pushSledPlan(
           AutoMovieEngineVector3.subtract(gripAt(bones), point),
         ),
       };
-      let positions: Map<number, Grasp> | undefined = grasps.get(values[0]!);
-      if (positions === undefined)
-        grasps.set(values[0]!, (positions = new Map()));
-      positions.set(values[1]!, result);
-      return result;
     }
     // The turns tried first: round a round post `TURN` apart, nearest the
     // authored turn first, so the search starts on every side of it (the
