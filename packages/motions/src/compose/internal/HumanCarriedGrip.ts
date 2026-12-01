@@ -108,10 +108,10 @@ export function humanCarriedGrip(
     grip.clearance.clear.map(transform);
   const rests: IAutoMovieMotionHumanColliders.IPlaced[] =
     grip.clearance.rests.map(transform);
-  const distances: Distance[] = [...clear, ...rests].flatMap(
-    (part: IAutoMovieMotionHumanColliders.IPlaced): Distance[] =>
+  const distances: AutoMovieEnginePhysics.ISegmentDistance[] = [...clear, ...rests].flatMap(
+    (part: IAutoMovieMotionHumanColliders.IPlaced): AutoMovieEnginePhysics.ISegmentDistance[] =>
       part.shapes.map(
-        (shape: IAutoMoviePhysicalShape): Distance =>
+        (shape: IAutoMoviePhysicalShape): AutoMovieEnginePhysics.ISegmentDistance =>
           AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
             part.pose,
             shape,
@@ -243,9 +243,3 @@ export function humanCarriedGrip(
   return chosen;
 }
 
-/*
- * A shape's signed distance to a pair of world points.
- */
-type Distance = ReturnType<
-  typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
->;

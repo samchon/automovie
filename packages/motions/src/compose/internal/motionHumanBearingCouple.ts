@@ -24,6 +24,7 @@ import type {
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTurnHumanPosture,
   IAutoMovieMotionMeetingKind,
@@ -191,9 +192,7 @@ function borne(
   bodyOf: (r: CastRole) => IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanAuthoring.IPart {
   const carried: (
-    bearers: Parameters<
-      ReturnType<typeof prepareHumanCarriedCouplingPosePosture>
-    >[0],
+    bearers: Readonly<Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>>,
   ) => IAutoMovieMotionHumanPosture = prepareHumanCarriedCouplingPosePosture(
     context.body,
     coupling,
@@ -338,7 +337,7 @@ function borne(
           limbs: {},
           ...(entry.digits === undefined ? {} : { digits: entry.digits }),
         };
-    const down: ReturnType<typeof AutoMovieMotionHumanBase.settle> =
+    const down: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanBase.settle(context, {
         phases: props.phases,
         posture: target,
@@ -417,7 +416,7 @@ function borne(
     entity: props.partners.bearer,
     link: coupling.anchor,
   };
-  const settled: ReturnType<typeof AutoMovieMotionHumanBase.settle> =
+  const settled: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.settle(context, {
       phases: props.phases,
       posture: target,

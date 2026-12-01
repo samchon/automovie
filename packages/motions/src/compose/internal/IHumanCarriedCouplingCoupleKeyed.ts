@@ -1,7 +1,9 @@
-import type { IAutoMovieMotionHumanCarried } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanCarried,
+} from "@automovie/interface";
 
 import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
-import type { HumanCarriedCouplingCoupleGrip } from "./HumanCarriedCouplingCoupleGrip";
 
 /*
  * One bearer's key: the borne body's row on it and the grips its hands may
@@ -17,7 +19,7 @@ export interface IHumanCarriedCouplingCoupleKeyed {
    * The borne regions the bearer's left and right hands hold: the described
    * grip first, then nearer ones in preference order.
    */
-  grips: readonly HumanCarriedCouplingCoupleGrip[];
+  grips: readonly readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null][];
 
   /*
    * Whether the borne body's lowest region also rests on the floor, as in a

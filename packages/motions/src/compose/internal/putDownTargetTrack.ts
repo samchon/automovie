@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
 
 import type { IPutDownTargetTrack } from "./IPutDownTargetTrack";
 
@@ -19,7 +23,8 @@ export function putDownTargetTrack(
   while (!visited.has(reader.prop.subject)) {
     visited.add(reader.prop.subject);
     if (reader.prop.motion !== undefined) return { reader, mounts };
-    const mount: typeof reader.prop.mounted = reader.prop.mounted;
+    const mount: IAutoMovieMotionHumanProp.IMounted | undefined =
+      reader.prop.mounted;
     if (mount === undefined) break;
     reader = context.prop(mount.prop);
     mounts.push({ parent: reader, point: mount.point });

@@ -31,7 +31,7 @@ export function prepareHumanCarriedCouplingPosePosture(
   body: IAutoMovieMotionHumanBody,
   coupling: IAutoMovieMotionCoupling,
   row: IAutoMovieMotionHumanCarried.IRow,
-): (bearers: Bearers) => IAutoMovieMotionHumanPosture {
+): (bearers: Readonly<Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>>) => IAutoMovieMotionHumanPosture {
   const keyPose: IAutoMovieMotionHumanPosture = humanCarriedCouplingPoseKey(row, coupling.key.legs);
   const grips: ICling[] = [];
   const fingers: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -57,13 +57,13 @@ export function prepareHumanCarriedCouplingPosePosture(
     coupling.key.rotation,
     AutoMovieEngineQuaternion.inverse(humanPostureHeading(keyed)),
   );
-  return (bearers: Bearers): IAutoMovieMotionHumanPosture =>
+  return (bearers: Readonly<Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>>): IAutoMovieMotionHumanPosture =>
     placedPosture(coupling, bearers, keyed, keyTurn, grips);
 }
 
 function placedPosture(
   coupling: IAutoMovieMotionCoupling,
-  bearers: Bearers,
+  bearers: Readonly<Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>>,
   keyed: IAutoMovieMotionHumanPosture,
   keyTurn: IAutoMovieQuaternion,
   grips: readonly ICling[],
@@ -148,9 +148,6 @@ function placedPosture(
 /*
  * The known bearers and prepared hand geometry for one carried plan.
  */
-type Bearers = Readonly<
-  Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>
->;
 
 interface ICling {
   contact: IAutoMovieMotionCoupling.IContact;

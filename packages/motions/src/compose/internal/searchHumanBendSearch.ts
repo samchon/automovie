@@ -37,7 +37,9 @@ function prepareHumanBendSearch(
   source?: IHumanBendChainPrepared,
 ): (
   goal: Pick<IAutoMovieMotionHumanBend.ISolve, "point" | "rotation">,
-  rank: Parameters<typeof searchHumanBendSearch>[1],
+  rank: (
+    chain: IHumanBendChain,
+  ) => (candidate: IHumanBendSearchCandidate) => IHumanBendSearchScore,
 ) => IHumanBendSearchCandidate | string {
   const chain: IHumanBendChain | null = motionHumanBendChain(
     props.body,
@@ -48,7 +50,9 @@ function prepareHumanBendSearch(
   const neutral: IHumanBendSearchAngles | null = props.body.hanging[props.side];
   return (
     goal: Pick<IAutoMovieMotionHumanBend.ISolve, "point" | "rotation">,
-    rank: Parameters<typeof searchHumanBendSearch>[1],
+    rank: (
+      chain: IHumanBendChain,
+    ) => (candidate: IHumanBendSearchCandidate) => IHumanBendSearchScore,
   ): IHumanBendSearchCandidate | string => {
     if (chain === null || neutral === null) return "the rig has no arm chain";
     const distance: number = AutoMovieEngineVector3.length(

@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPutDown,
+  IAutoMovieMotionHumanPutDown,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -42,7 +43,7 @@ export function putDownTargetCheckContact(
   seconds: number,
 ): void {
   const { body } = context;
-  const onto: NonNullable<typeof context.params.onto> = context.params.onto!;
+  const onto: IAutoMovieMotionHumanPutDown.IParamsOnto = context.params.onto!;
   const time: number = context.start + seconds;
   putDownTargetRequireRigid(offset, context.params.prop, context.start);
   const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(

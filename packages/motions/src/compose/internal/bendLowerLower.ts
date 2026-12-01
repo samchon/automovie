@@ -136,7 +136,7 @@ export function bendLowerLower(
     // The lumbar and thoracic sections share the frontal inclination as
     // in a unilateral carry. Preserve each section's flexion and twist.
     for (const bone of ["spine", "chest"] as const) {
-      const angles: NonNullable<typeof joints.spine> = joints[bone] ?? [
+      const angles: NonNullable<IAutoMovieMotionHumanPosture["joints"]["spine"]> = joints[bone] ?? [
         0, 0, 0,
       ];
       joints[bone] = [

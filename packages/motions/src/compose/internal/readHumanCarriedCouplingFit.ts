@@ -123,7 +123,7 @@ export function readHumanCarriedCouplingFit(
       );
     return { fit: registration.fit, mine: registration.bones, theirs };
   }
-  const gaps: ReturnType<typeof prepareHumanCarriedGripGaps> =
+  const gaps: (reading: IHumanCarriedCouplingFitRead) => number[] =
     prepareHumanCarriedGripGaps(bearer, borne, row, grips, sides, planted);
   const keyed: IHumanCarriedCouplingFitRead = at(start);
   const keyGaps: number[] = gaps(keyed);

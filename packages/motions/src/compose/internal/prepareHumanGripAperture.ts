@@ -1,14 +1,15 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
   IAutoMoviePoseResolution,
+  IAutoMovieResolvedBone,
   IAutoMovieSkeletonPoseResolution,
+  IAutoMovieSkeletonPoseResolution,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -61,7 +62,7 @@ export function prepareHumanGripAperture(
   }
   return (joints: IAutoMovieMotionHumanPosture["joints"]): number => {
     const skeleton: string = body.skeleton.id;
-    const staged: ReturnType<typeof readTips> = readTips(joints);
+    const staged: IAutoMovieSkeletonPoseResolution.ITupleRead = readTips(joints);
     const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       staged({ skeleton, root: null }, resolution());
     return AutoMovieEngineVector3.distance(

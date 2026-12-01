@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanLeanInto,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -66,7 +67,8 @@ export function humanOperatePlan(
     width: HUMAN_OPERATE_WIDTH.insert,
   });
   if (routed.plan !== undefined) return routed.plan;
-  const context: typeof entered = routed.context;
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams> =
+    routed.context;
   const body: IAutoMovieMotionHumanBody = context.body;
   const mechanism: IAutoMovieMotionHumanOperate.IMechanism =
     context.params.kind;
@@ -77,7 +79,7 @@ export function humanOperatePlan(
   );
   const at: IAutoMovieMotionTarget =
     mechanism.kind === "insert" ? mechanism.into : mechanism.at;
-  const place: ReturnType<typeof context.aim> = context.aim(
+  const place: IAutoMovieMotionHumanPerformanceAim.IResult = context.aim(
     at,
     context.start,
   );

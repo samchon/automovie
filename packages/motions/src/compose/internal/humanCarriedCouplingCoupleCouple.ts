@@ -4,9 +4,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  AutoMovieHumanoidRegion,
+  AutoMovieHumanSide,
   IAutoMovieMotionCoupling,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
@@ -41,7 +42,6 @@ import { humanCarriedPitch } from "./HumanCarriedPitch";
 import type { IHumanCarriedCouplingCoupleRoles } from "./IHumanCarriedCouplingCoupleRoles";
 import type { IHumanCarriedCouplingCoupleKeyed } from "./IHumanCarriedCouplingCoupleKeyed";
 import type { IHumanCarriedCouplingCoupleSecond } from "./IHumanCarriedCouplingCoupleSecond";
-import type { HumanCarriedCouplingCoupleGrip } from "./HumanCarriedCouplingCoupleGrip";
 
 /*
  * The coupling of a borne body between its bearers, refused when a bearer
@@ -83,7 +83,7 @@ export function humanCarriedCouplingCoupleCouple(
   // reach the holds; a second helper keeps both bearers upright. The
   // described grip is taken where it reaches, a nearer one only where it
   // does not, so a later grip costs a fit only when an earlier one missed.
-  const grips: readonly HumanCarriedCouplingCoupleGrip[] = keyed.grips;
+  const grips: readonly readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null][] = keyed.grips;
   // A hand seat rests the body on the bearers' locked hands, touching
   // neither trunk, so nothing is fitted and both bearers stand upright.
   const seats: readonly IHumanCarriedCouplingSeatSeat[] = keyed.seats ?? [];
@@ -112,9 +112,9 @@ export function humanCarriedCouplingCoupleCouple(
         read: readHumanCarriedCouplingSeat(bearer, borne, row, seats, elbow),
         held: [null, null],
       }
-    : humanTargetFeasible<HumanCarriedCouplingCoupleGrip, IGripFit>({
+    : humanTargetFeasible<readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null], IGripFit>({
         candidates: grips,
-        test: (grip: HumanCarriedCouplingCoupleGrip): IGripFit => ({
+        test: (grip: readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null]): IGripFit => ({
           read: readHumanCarriedCouplingFit(
             bearer,
             borne,
@@ -278,7 +278,7 @@ export function humanCarriedCouplingCoupleCouple(
     // arm there (`humanCarriedGripGapsGap`), or the described one.
     // Bound after narrowing: the hoisted `reaches` below reads it.
     const helper: IHumanCarriedCouplingCoupleSecond = second;
-    function reaches(grip: HumanCarriedCouplingCoupleGrip): boolean {
+    function reaches(grip: readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null]): boolean {
       return SIDES.every(
         (hand: AutoMovieHumanSide, index: number): boolean => {
           const region: HeldRegion =
@@ -327,9 +327,9 @@ export function humanCarriedCouplingCoupleCouple(
         },
       );
     }
-    const options: readonly HumanCarriedCouplingCoupleGrip[] = second.keyed.grips;
+    const options: readonly readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null][] = second.keyed.grips;
     // A keyed role always lists at least one grip.
-    const first: HumanCarriedCouplingCoupleGrip = options[0]!;
+    const first: readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null] = options[0]!;
     besides.push({
       role: roles.SECOND,
       row: second.keyed.row,
@@ -525,14 +525,14 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 /*
  * A borne region a hand holds, or no grip for that hand.
  */
-type HeldRegion = HumanCarriedCouplingCoupleGrip[number];
+type HeldRegion = AutoMovieHumanoidRegion | null;
 
 /*
  * A reachable placement and the grip its reach was checked against.
  */
 interface IGripFit {
   read: IHumanCarriedCouplingFitRead;
-  held: HumanCarriedCouplingCoupleGrip;
+  held: readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null];
 }
 
 /*
@@ -541,7 +541,7 @@ interface IGripFit {
 interface IBearingSide {
   role: string;
   row: IAutoMovieMotionHumanCarried.IRow;
-  held: HumanCarriedCouplingCoupleGrip;
+  held: readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null];
   seats: readonly ISeated[];
 }
 

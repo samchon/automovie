@@ -4,8 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieHumanForceSite,
   AutoMovieHumanoidBone,
+  IAutoMovieHumanForceSite,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -26,7 +27,7 @@ export function humanForceExchangeSite(
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, at.point),
     );
   }
-  const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][typeof at.region] =
+  const frame: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.regions[at.region];
   return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
     frame,
