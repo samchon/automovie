@@ -8,7 +8,7 @@ Define an action's interaction through time-bounded effector goals.
 | --- | --- |
 | End effector | A measured body point, such as palm center or seat bones |
 | Target | A region, socket, prop grip or surface, set point or aim point |
-| Approach and retreat | Directions in and out, such as the contact normal |
+| Approach and retreat | Direction and attitude in and out of the contact |
 | Window | When the goal holds, such as from grip to release |
 | Tracking | Freeze the target at window start or track it throughout |
 
