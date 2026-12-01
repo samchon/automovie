@@ -55,6 +55,6 @@ Compare against the reference at each stage. Distinguish original 2D curves, der
 
 Inspect form in clay under the scene's lights with material detail disabled. Judge lighting and materials in the beauty render.
 
-## Fields judged only where needed
+## Fields judged only for their use
 
 Judge coarse forms from silhouette and construction. Inspect weights, UVs, curvature or raking light only where they affect the required use, supplied as marks from their owner.

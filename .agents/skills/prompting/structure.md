@@ -36,7 +36,7 @@ Use heading slugs as link targets. Add an explicit anchor only when a link must 
 
 ## Portals and resources
 
-Start at the root `AGENTS.md` and follow the relevant `SKILL.md` and task links. Open only the resources the current task needs.
+Start at the root `AGENTS.md` and follow the `SKILL.md` and task links that match the task. Open only the resources the current task needs.
 
 When a skill covers several substantial topics that can be read independently, make `SKILL.md` a portal. Keep the scope, shared rules and task-specific links there, and put each topic in its own document in the skill folder. Nest folders and portals when they help a reader reach the right topic.
 

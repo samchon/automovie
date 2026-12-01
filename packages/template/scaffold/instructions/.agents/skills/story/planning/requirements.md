@@ -10,7 +10,7 @@ Preserve fixed premises, meanings, events, reveal order and wording. Mark each r
 
 Write for the commissioned audience and the next layer. Follow the adopted language, voice and form, including fixed quotations and deliberate departures.
 
-Cite instruction sections from the settings and treatments that adopt or realize them, or from a short or directly written screenplay. Cite them from work contracts as needed. Use [repair](../correction/repair.md) to propagate changed or withdrawn requirements.
+Cite instruction sections from the settings and treatments that adopt or realize them, or from a short or directly written screenplay. Cite them from the work contracts they govern. Use [repair](../correction/repair.md) to propagate changed or withdrawn requirements.
 
 ## Asking the user
 

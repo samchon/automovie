@@ -72,6 +72,6 @@ The handoff issue holds:
 - the baseline results;
 - each open item, in order, with:
   - its verified cause and the measurements that ruled out others;
-  - the relevant code;
+  - the code it involves;
   - the next action;
 - every finding a successor needs, written in the issue itself.

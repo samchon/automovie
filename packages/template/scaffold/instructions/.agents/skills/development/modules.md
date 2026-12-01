@@ -24,7 +24,7 @@ Use one definition per subject or action. Vary it through parameters or a seed. 
 
 Build a place as [Environments](../3d-modeling/environments.md) sets out, and cite its items' named frames for entrances, seats and other motion targets. Keep the production's dimensions and scene-specific selections in its set source.
 
-Actors who use overlapping floors or cross between supports cite the appropriate walkable surfaces in their staged support windows. Check the assembled scene and its contacts with the production's own capture.
+Actors who use overlapping floors or cross between supports cite the walkable surfaces they stand on in their staged support windows. Check the assembled scene and its contacts with the production's own capture.
 
 ## Shots and films
 

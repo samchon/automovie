@@ -8,7 +8,7 @@ Does the test exercise the operation that owns the behavior with direct typed in
 
 Call the operation on the smallest in-memory fixture that makes the behavior observable. Test a composition's decisions with prepared inputs and exercise its parts directly.
 
-Use the relevant system check when the contract requires physical simulation, a complete scene, rendering or a host process.
+Use a system check that runs it when the contract requires physical simulation, a complete scene, rendering or a host process.
 
 ## Independent expectations
 
