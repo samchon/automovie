@@ -68,11 +68,12 @@ export function treeClimbRouteExpand(
       continue;
     }
     const parts: string[] = [
-      ...new Set(
-        [...current, ...stance.holds].map(
-          (hold: treeClimbRoute.IHold): string => hold.part,
+      ...[...current, ...stance.holds]
+        .map((hold: treeClimbRoute.IHold): string => hold.part)
+        .filter(
+          (value: string, at: number, list: readonly string[]): boolean =>
+            list.indexOf(value) === at,
         ),
-      ),
     ];
     function of(
       holds: readonly treeClimbRoute.IHold[],
@@ -102,7 +103,14 @@ export function treeClimbRouteExpand(
     // The changes of one rank go together: the new holds, then the feet,
     // then the hands, then the holds let go, each group one stance, so a
     // step costs at most four keys whatever the number of limbs it moves.
-    const ranks: number[] = [...new Set(changes.map(rank))];
+    const ranks: number[] = [
+      ...changes
+        .map(rank)
+        .filter(
+          (value: number, at: number, list: readonly number[]): boolean =>
+            list.indexOf(value) === at,
+        ),
+    ];
     ranks.forEach((r: number, i: number): void => {
       for (const part of changes.filter(
         (p: string): boolean => rank(p) === r,

@@ -1,4 +1,7 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -96,7 +99,13 @@ export function admitLadderClimb(
       ): number => (off(index) < off(nearest) ? index : nearest),
       0,
     );
-  AutoMovieMotionHumanRefusal.Bound.within("rungs", hands + count, 1, ladder.count, "");
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "rungs",
+    hands + count,
+    1,
+    ladder.count,
+    "",
+  );
   for (const rung of rungs.slice(0, count))
     for (const side of ["left", "right"] as const)
       AutoMovieMotionHumanRefusal.Bound.within(
@@ -109,8 +118,8 @@ export function admitLadderClimb(
   return {
     hands,
     lane: {
-      left: body.rest.get("leftUpperArm")!.x,
-      right: body.rest.get("rightUpperArm")!.x,
+      left: body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!.x,
+      right: body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.x,
     },
     feet,
     toes,
@@ -148,4 +157,3 @@ export namespace admitLadderClimb {
     defaults: IAutoMovieMotionHumanDefault.IUse[];
   }
 }
-

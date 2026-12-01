@@ -1,11 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -50,10 +51,7 @@ export function seatLadderAccessGrips(
   plan: IAutoMovieMotionHumanActionPlan,
   grips: readonly ILadderAccessGrip[],
 ): IAutoMovieMotionHumanActionPlan["posture"] {
-  const rung: ReturnType<typeof hangHands> = hangHands(
-    body,
-    normal,
-  );
+  const rung: ReturnType<typeof hangHands> = hangHands(body, normal);
   function rail(
     side: AutoMovieHumanSide,
   ): ReturnType<typeof prepareHumanHandTargetFrame> {
@@ -83,21 +81,22 @@ export function seatLadderAccessGrips(
     from: number,
     to: number,
   ): (seconds: number) => number[] {
-    function bonesAt(t: number): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    function bonesAt(t: number): IAutoMovieResolvedBones {
       return body.poseResolution.resolveMap(
         resolveHumanPosture(body, plan.posture(t)).pose,
       );
     }
-    const start: IAutoMovieQuaternion = bonesAt(from).get(
-      `${side}Hand`,
-    )!.worldRotation;
+    const start: IAutoMovieQuaternion =
+      bonesAt(from)[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation;
     return prepareHumanSampledTrajectory({
       from,
       to,
       sample: (t: number): number[] => {
-        const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bonesAt(t);
-        const wrist: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
-        const elbow: IAutoMovieResolvedBone = bones.get(`${side}LowerArm`)!;
+        const bones: IAutoMovieResolvedBones = bonesAt(t);
+        const wrist: IAutoMovieResolvedBone =
+          bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+        const elbow: IAutoMovieResolvedBone =
+          bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!;
         const q: IAutoMovieQuaternion = wrist.worldRotation;
         const sign: number =
           q.x * start.x + q.y * start.y + q.z * start.z + q.w * start.w < 0
@@ -143,7 +142,7 @@ export function seatLadderAccessGrips(
       );
       const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
         resolveHumanPosture(body, middle).pose,
-      ).get(`${side}UpperArm`)!.worldPosition;
+      )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
       const behind: boolean =
         AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(grip.point, shoulder),

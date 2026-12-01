@@ -1,12 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
@@ -16,6 +15,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -49,9 +49,13 @@ export function treeClimbDrop(
     const frozen: ReturnType<typeof GymnasticsFlight.freeze> =
       GymnasticsFlight.freeze(body, plan.posture(release));
     const hang: IAutoMovieMotionHumanPosture = frozen.posture;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(frozen.pose);
-    const left: IAutoMovieVector3 = bones.get("leftToes")!.worldPosition;
-    const right: IAutoMovieVector3 = bones.get("rightToes")!.worldPosition;
+    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+      frozen.pose,
+    );
+    const left: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
+    const right: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.rightToes]!.worldPosition;
     function lowest(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanFoot.ISocket {
@@ -82,18 +86,16 @@ export function treeClimbDrop(
       ...standPosture(body, feet, hang.yaw),
       limbs: {},
     };
-    const joints: Set<keyof IAutoMovieMotionHumanPosture["joints"]> = new Set([
+    const joints: (keyof IAutoMovieMotionHumanPosture["joints"])[] = [
       ...Object.keys(landed.joints),
       ...Object.keys(end.joints),
-    ] as (keyof IAutoMovieMotionHumanPosture["joints"])[]);
+    ] as (keyof IAutoMovieMotionHumanPosture["joints"])[];
     function foot(side: AutoMovieHumanSide): IFoot {
       const { socket, point }: IAutoMovieMotionHumanFoot.ISocket = soles[side];
-      const rotation: IAutoMovieQuaternion = bones.get(
-        `${side}Foot`,
-      )!.worldRotation;
-      const knee: IAutoMovieVector3 = bones.get(
-        `${side}LowerLeg`,
-      )!.worldPosition;
+      const rotation: IAutoMovieQuaternion =
+        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldRotation;
+      const knee: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
       const bend: IAutoMovieVector3 = { ...knee, y: knee.y - height };
       const remaining: number = Math.max(0, point.y - height - ground);
       return {
@@ -310,7 +312,7 @@ interface IDrop {
   /*
    * All displayed joints read by the absorption blend.
    */
-  joints: ReadonlySet<keyof IAutoMovieMotionHumanPosture["joints"]>;
+  joints: readonly (keyof IAutoMovieMotionHumanPosture["joints"])[];
   /*
    * Contact sockets and landing acquisitions by foot.
    */

@@ -1,11 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -19,6 +18,7 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -197,7 +197,7 @@ export function planLadderAccess(
   const staged: Map<string, IAutoMovieVector3> = new Map();
   const rung: ReturnType<typeof HumanLadder.prepareRung> =
     HumanLadder.prepareRung(ladder);
-  const dip: number = Math.abs(body.rest.get("leftFoot")!.x);
+  const dip: number = Math.abs(body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x);
   if (
     dip + planLadderAccessBounds.SOLE_MARGIN >
       Math.min(
@@ -228,17 +228,21 @@ export function planLadderAccess(
     frame.point({ x: 0, y: 0, z: -planLadderAccessBounds.FLOOR_STANCE }),
     yaw,
   );
-  const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(
+  const entered: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
     context.entry.pose,
   );
   const toes: Points = {
-    left: entered.get("leftToes")!.worldPosition,
-    right: entered.get("rightToes")!.worldPosition,
+    left: entered[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
+    right: entered[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
   };
   function neutralToe(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const leg: IAutoMovieHumanLimbGoal =
       floor.limbs[side === "left" ? "leftLeg" : "rightLeg"]!;
-    return prepareHumanFootPoint(body, side, "mtp")({
+    return prepareHumanFootPoint(
+      body,
+      side,
+      "mtp",
+    )({
       ankle: leg.point,
       rotation: leg.rotation!,
     });
@@ -284,10 +288,7 @@ export function planLadderAccess(
     ),
   );
   const history: IAutoMovieMotionHumanSupport.IStance[] = [];
-  const current: Map<
-    IAutoMovieMotionHumanClimbLadder.Limb,
-    IAutoMovieMotionHumanSupport.IContact
-  > = new Map();
+  const current: (IAutoMovieMotionHumanSupport.IContact | undefined)[] = [];
   function capture(
     event: string,
     seconds: number = planLadderAccessBounds.BEAT,
@@ -301,7 +302,11 @@ export function planLadderAccess(
     });
   }
   function put(contact: IAutoMovieMotionHumanSupport.IContact): void {
-    current.set(contact.part as IAutoMovieMotionHumanClimbLadder.Limb, contact);
+    current[
+      AutoMovieEngineBoneIndex[
+        contact.part as IAutoMovieMotionHumanClimbLadder.Limb
+      ]
+    ] = contact;
   }
   function hand(
     side: AutoMovieHumanSide,
@@ -389,7 +394,9 @@ export function planLadderAccess(
     capture(side + "Landing");
   }
   for (const side of planLadderAccessBounds.SIDES) {
-    current.delete(side === "left" ? "leftHand" : "rightHand");
+    current[
+      AutoMovieEngineBoneIndex[side === "left" ? "leftHand" : "rightHand"]
+    ] = undefined;
     capture(side + "Release", planLadderAccessBounds.RELEASE, true);
   }
   capture("landing", planLadderAccessBounds.SETTLE, true);
