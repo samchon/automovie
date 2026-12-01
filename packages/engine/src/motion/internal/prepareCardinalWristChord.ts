@@ -32,9 +32,9 @@ export function prepareCardinalWristChord(
   if (a < 0 || f < 0 || t < 0 || a === f || a === t || f === t)
     return undefined;
 
-  const abductionKey: (typeof AXES)[number] = AXES[a]!;
-  const flexionKey: (typeof AXES)[number] = AXES[f]!;
-  const crossKey: (typeof AXES)[number] = AXES[t]!;
+  const abductionKey: "x" | "y" | "z" = AXES[a]!;
+  const flexionKey: "x" | "y" | "z" = AXES[f]!;
+  const crossKey: "x" | "y" | "z" = AXES[t]!;
   const sign: number = (a - f + 3) % 3 === 1 ? 1 : -1;
   const abd: ReturnType<typeof arc> = arc(
     abduction,

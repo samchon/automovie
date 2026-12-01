@@ -47,7 +47,7 @@ export const ropeSkip = {
     if (
       context.entry.base.kind !== "standing" ||
       SIDES.some(
-        (side: (typeof SIDES)[number]): boolean =>
+        (side: "left" | "right"): boolean =>
           !context.entry.feet[side].planted ||
           HumanSupportFrame.contact(context, `${side}Foot`).kind !== "ground",
       )
@@ -62,7 +62,7 @@ export const ropeSkip = {
       });
     if (
       SIDES.some(
-        (side: (typeof SIDES)[number]): boolean =>
+        (side: "left" | "right"): boolean =>
           context.entry.holds[side] !== undefined,
       )
     )
@@ -92,9 +92,7 @@ export const ropeSkip = {
       events: hop.events,
       contact: "ropeUnder",
       contacts: SIDES.flatMap(
-        (
-          side: (typeof SIDES)[number],
-        ): IAutoMovieMotionHumanContactWindow[] => [
+        (side: "left" | "right"): IAutoMovieMotionHumanContactWindow[] => [
           {
             part: `${side}Foot`,
             kind: "plant",

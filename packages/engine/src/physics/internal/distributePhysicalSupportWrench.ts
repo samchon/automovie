@@ -91,12 +91,9 @@ export function distributePhysicalSupportWrench(
     upper: input.maximumForce / scale,
   });
   const desired: number[] = [
+    ...axes.map((axis: "x" | "y" | "z"): number => input.force[axis] / scale),
     ...axes.map(
-      (axis: (typeof axes)[number]): number => input.force[axis] / scale,
-    ),
-    ...axes.map(
-      (axis: (typeof axes)[number]): number =>
-        input.torque[axis] / (length * scale),
+      (axis: "x" | "y" | "z"): number => input.torque[axis] / (length * scale),
     ),
   ];
   for (const [index, coefficients] of design.entries())

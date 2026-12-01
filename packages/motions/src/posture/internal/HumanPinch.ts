@@ -460,7 +460,7 @@ interface IPlace {
 /* One free axis of one joint of the pinching digits. */
 interface IVariable {
   bone: AutoMovieHumanoidBone;
-  axis: (typeof AXES)[number];
+  axis: "flexion" | "abduction" | "twist";
 }
 
 /* Whether the pads oppose along the line between them within the tilt at

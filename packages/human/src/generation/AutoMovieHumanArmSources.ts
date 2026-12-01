@@ -36,7 +36,7 @@ export namespace AutoMovieHumanArmSources {
   ): string[] {
     return [
       ...FINGERS.map(
-        (finger: (typeof FINGERS)[number]): string =>
+        (finger: "Index" | "Middle" | "Ring" | "Little"): string =>
           `finger.${side}.${finger.toLowerCase()}`,
       ),
       `thumb.${side}`,
@@ -188,7 +188,7 @@ export namespace AutoMovieHumanArmSources {
     const digits: Map<string, () => IAutoMovieHumanBodyLane.IDigit> = new Map(
       FINGERS.map(
         (
-          f: (typeof FINGERS)[number],
+          f: "Index" | "Middle" | "Ring" | "Little",
           k: number,
         ): [string, () => IAutoMovieHumanBodyLane.IDigit] => [
           `finger.${side}.${f.toLowerCase()}`,

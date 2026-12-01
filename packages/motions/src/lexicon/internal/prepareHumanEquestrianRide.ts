@@ -149,7 +149,7 @@ export function prepareHumanEquestrianRide(
     ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
   > = new Map(
     BONES.map(
-      (bone: (typeof BONES)[number]) =>
+      (bone: "spine" | "chest" | "neck" | "head") =>
         [
           bone,
           AutoMovieEngineKinematics.getConstraint(

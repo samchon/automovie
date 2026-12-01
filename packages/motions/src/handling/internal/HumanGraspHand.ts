@@ -307,7 +307,7 @@ function phalangesOf(
   side: AutoMovieHumanSide,
 ): IPhalanx[] {
   const bones: AutoMovieHumanoidBone[] = FINGERS.flatMap(
-    (digit: (typeof FINGERS)[number]): AutoMovieHumanoidBone[] =>
+    (digit: "Index" | "Middle" | "Ring" | "Little"): AutoMovieHumanoidBone[] =>
       AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
   );
   const wrist: AutoMovieHumanoidBone = `${side}Hand`;

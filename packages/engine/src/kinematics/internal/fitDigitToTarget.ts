@@ -458,7 +458,7 @@ function softTarget(
  */
 interface IVariable {
   bone: AutoMovieHumanoidBone;
-  axis: (typeof AXES)[number];
+  axis: "flexion" | "abduction" | "twist";
 
   /*
    * The axis's range, clinical degrees; none when the joint has no constraint.

@@ -145,7 +145,7 @@ export function buildLiftEnvironment(
     );
   }
   function leafOffset(
-    leaf: (typeof LEAVES)[number],
+    leaf: "leftDoor" | "rightDoor",
     opened: boolean,
   ): IAutoMovieVector3 {
     const slider: IAutoMovieAffordance = car.affordance(leaf);
@@ -507,7 +507,7 @@ function landingOperation(
 ): IAutoMovieOpeningOperation {
   return {
     panels: LEAVES.map(
-      (leaf: (typeof LEAVES)[number]): IAutoMovieMovablePanel => {
+      (leaf: "leftDoor" | "rightDoor"): IAutoMovieMovablePanel => {
         const slider: IAutoMovieAffordance = car.affordance(leaf);
         const { width, height } = boxPart(car, `${leaf}-leaf`).geometry.shape;
         return {
@@ -528,7 +528,7 @@ function landingOperation(
       (state: "closed" | "open"): IAutoMovieOperationState => ({
         id: state,
         panels: LEAVES.map(
-          (leaf: (typeof LEAVES)[number]): IAutoMoviePanelValue => ({
+          (leaf: "leftDoor" | "rightDoor"): IAutoMoviePanelValue => ({
             panel: leaf,
             value: state === "open" ? car.affordance(leaf).travel! : 0,
           }),

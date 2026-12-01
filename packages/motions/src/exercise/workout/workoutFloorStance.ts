@@ -28,15 +28,16 @@ export function workoutFloorStance(
     floorStance &&
     (p.kind === "plank" || p.kind === "pushUp") &&
     context.entry.base.kind === "leaning" &&
-    BEARING.every((part: (typeof BEARING)[number]): boolean =>
-      context.entry.supports.some(
-        (
-          support: IAutoMovieMotionHumanActionContext["entry"]["supports"][number],
-        ): boolean =>
-          support.part === part &&
-          support.support.kind === "ground" &&
-          (support.kind === "plant" || support.kind === "bear"),
-      ),
+    BEARING.every(
+      (part: "leftHand" | "rightHand" | "leftFoot" | "rightFoot"): boolean =>
+        context.entry.supports.some(
+          (
+            support: IAutoMovieMotionHumanActionContext["entry"]["supports"][number],
+          ): boolean =>
+            support.part === part &&
+            support.support.kind === "ground" &&
+            (support.kind === "plant" || support.kind === "bear"),
+        ),
     );
   const lowered: boolean =
     floorStance &&

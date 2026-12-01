@@ -511,8 +511,11 @@ const GRIP_BONES: Record<AutoMovieHumanSide, ReadonlySet<string>> = {
  */
 function gripBones(side: AutoMovieHumanSide): ReadonlySet<string> {
   return new Set(
-    DIGITS.flatMap((digit: (typeof DIGITS)[number]): AutoMovieHumanoidBone[] =>
-      AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
+    DIGITS.flatMap(
+      (
+        digit: "Thumb" | "Index" | "Middle" | "Ring" | "Little",
+      ): AutoMovieHumanoidBone[] =>
+        AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
     ),
   );
 }

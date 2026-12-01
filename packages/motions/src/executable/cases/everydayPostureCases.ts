@@ -147,7 +147,7 @@ export function everydayPostureCases(
 
   if (wants("bend")) {
     const strategies = ["stoop", "semiSquat", "squat"] as const;
-    const points: Record<(typeof strategies)[number], IAutoMovieVector3> = {
+    const points: Record<"stoop" | "semiSquat" | "squat", IAutoMovieVector3> = {
       stoop: {
         x: -0.15,
         y: body.measure.ankleHeight + 0.6 * body.measure.shank,
