@@ -494,7 +494,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEngineMotionAirborneTakeoff.solve and AutoMovieEngineMotionKeyCurve.
+    // Calls AutoMovieEngineMotionAirborneTakeoff.solve and AutoMovieEngineMotionKeyChannels.prepare.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.takeoff",
       [context, props],
@@ -530,7 +530,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ILand<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEngineMotionOscillator and AutoMovieEngineMotionKeyCurve.
+    // Calls AutoMovieEngineMotionOscillator and AutoMovieEngineMotionKeyChannels.prepare.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.land",
       [context, props],
@@ -601,13 +601,30 @@ export namespace AutoMovieMotionHumanFlight {
   }
 
   /**
-   * Fall with drag toward terminal speed, open a canopy and land.
+   * Fall through air toward terminal speed, open a canopy and land.
    *
-   * Modeled on RocketPy `9bd6ad3`, `rocketpy/rocket/parachute.py`: drag area, trigger height and inflation.
+   * Read the seconds from `measureFall`. Use it for skydives, base jumps and high
+   * falls. For a short jump use `arc`; for a fall on a line use `arrest` or
+   * `tether`.
+   *
+   * The speed follows `dv/dt = g − ρ Cd A v² / 2m`. The canopy's drag area grows over
+   * its inflation and slows the body to its own terminal speed. `keys` shape the
+   * body throughout.
+   *
+   * Result: every channel over `[from, to]`; no contact window; events `opened`,
+   * `inflated` and `touchdown`. It ends `airborne`; add `land`. It reports no
+   * defaults. Skill and seed change nothing.
+   *
+   * Modeled on RocketPy `9bd6ad3`, `rocketpy/rocket/parachute.py`: drag area,
+   * trigger height and inflation.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, drag, canopy, landing, instants and postures.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `drag` not positive: give
+   *   a positive one; `parameter` on `canopy.height` above the exit: open lower;
+   *   `parameter` on `open` or `to` off the fall's own seconds: take them from
+   *   `measureFall`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function fall<Instant extends string>(
@@ -622,13 +639,17 @@ export namespace AutoMovieMotionHumanFlight {
   }
 
   /**
-   * Read a long fall's canopy and landing seconds and its speeds.
+   * Read a long fall's opening and landing seconds, its terminal speed and its
+   * landing speed.
+   *
+   * Use it to time the phases `fall` takes. Skill and seed change nothing.
    *
    * Modeled on RocketPy `9bd6ad3`, `rocketpy/simulation/flight.py`.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The drag, canopy and landing.
+   * @returns The measure, or why it cannot be taken: `parameter` on `drag` or
+   *   `canopy.height`, or `reach` on `land` off the fall's path.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function measureFall(
@@ -643,13 +664,16 @@ export namespace AutoMovieMotionHumanFlight {
   }
 
   /**
-   * Read when a cord goes taut, when the body is lowest, and the drop, metres.
+   * Read when a cord goes taut, when the body is lowest, and the drop.
+   *
+   * Use it to time `tether`. Skill and seed change nothing.
    *
    * Modeled on MuJoCo `da8449a`, `src/engine/engine_passive.c`.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The anchor and the cord.
+   * @returns The measure, or why it cannot be taken: `parameter` on `length` or
+   *   `stiffness`, or `reach` on `anchor` when the body passes the ground.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function measureTether(
