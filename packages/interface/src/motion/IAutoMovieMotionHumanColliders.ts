@@ -83,9 +83,9 @@ export namespace IAutoMovieMotionHumanColliders {
      * flying ball, a metal rail, a glass pane.
      *
      * A limb then keeps clear of the segment's exact surface. Absent, the
-     * segment is read as soft-skinned, as a body or a saddle is, and a limb
-     * may sink into it by the skin depth the tangle and partner audits allow.
-     * A segment the goal lays the hand on gives no depth either way. The arm
+     * segment is read as soft-skinned, as a body or a saddle is, and a limb may
+     * sink into it by the skin depth the tangle and partner audits allow. A
+     * segment the goal lays the hand on gives no depth either way. The arm
      * planner measures the segment's solids against the arm's own by their
      * exact convex distance at every waypoint, rigid or not (GJK with its
      * penetration depth, Gilbert, Johnson and Keerthi 1988), and refuses a
@@ -97,6 +97,24 @@ export namespace IAutoMovieMotionHumanColliders {
      * parts.
      */
     rigid?: true;
+
+    /**
+     * The limb's parts that may bear on the segment, each sinking into it up to
+     * a depth whatever {@link rigid} says: a fingertip pinch's pads on the
+     * support under a small item, the pulp's own yield. The arm planner admits
+     * each of these parts against the segment down to that depth; every other
+     * part keeps the segment's own allowance. None when absent.
+     */
+    pressed?: IPressed;
+  }
+
+  /** Parts of a limb that may bear on an external segment, and how deep. */
+  export interface IPressed {
+    /** The bones whose colliders may sink into the segment. */
+    bones: readonly AutoMovieHumanoidBone[];
+
+    /** The deepest they may sink, metres, zero or more. */
+    depth: number;
   }
 
   /** A signed distance and the segment it is measured to. */

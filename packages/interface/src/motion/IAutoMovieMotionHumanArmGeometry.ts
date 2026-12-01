@@ -165,23 +165,30 @@ export namespace IAutoMovieMotionHumanArmGeometry {
     readonly hullBox?: Readonly<Float64Array>;
 
     /**
-     * Whether the segment belongs to no human body: a prop or an animal,
-     * given on the goal as `IAutoMovieMotionHumanColliders.IExternal`. The
-     * planner sets it; a law never does. Such a segment is measured against
-     * the arm's own solids at every waypoint by their exact convex distance
-     * (GJK with its penetration depth, Gilbert, Johnson and Keerthi 1988).
-     * The arm's surface probes also sweep it between waypoints. A body's
-     * segment, with this absent, is read by the probes alone.
+     * Whether the segment belongs to no human body: a prop or an animal, given
+     * on the goal as `IAutoMovieMotionHumanColliders.IExternal`. The planner
+     * sets it; a law never does. Such a segment is measured against the arm's
+     * own solids at every waypoint by their exact convex distance (GJK with its
+     * penetration depth, Gilbert, Johnson and Keerthi 1988). The arm's surface
+     * probes also sweep it between waypoints. A body's segment, with this
+     * absent, is read by the probes alone.
      */
     external?: true;
 
     /**
      * Whether that external segment is hard all through, copied from
-     * `IAutoMovieMotionHumanColliders.IExternal.rigid`: the arm keeps clear
-     * of its exact surface. Absent, the arm may sink into it by the skin
-     * depth the tangle and partner audits allow.
+     * `IAutoMovieMotionHumanColliders.IExternal.rigid`: the arm keeps clear of
+     * its exact surface. Absent, the arm may sink into it by the skin depth the
+     * tangle and partner audits allow.
      */
     rigid?: true;
+
+    /**
+     * The arm's parts that may bear on that external segment and how deep,
+     * copied from `IAutoMovieMotionHumanColliders.IExternal.pressed`: each of
+     * those parts may sink into it down to that depth, rigid or not.
+     */
+    pressed?: IAutoMovieMotionHumanColliders.IPressed;
   }
 
   /** The arm placed: its probes and its segments' world frames. */
