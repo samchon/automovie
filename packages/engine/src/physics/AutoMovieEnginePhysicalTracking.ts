@@ -138,24 +138,11 @@ export namespace AutoMovieEnginePhysicalTracking {
     const before: number = Math.floor(sample);
     const after: number = Math.ceil(sample);
     const completed: number = before / input.rate;
-    const forecasts: Map<
-      string,
-      IAutoMoviePhysicalSimulationInput.IDiagnostic["saturated"]
-    > = new Map(
-      diagnostics
-        .filter(
-          (entry: (typeof diagnostics)[number]): boolean =>
-            entry.seconds === completed,
-        )
-        .map(
-          (
-            entry: IAutoMoviePhysicalSimulationInput.IDiagnostic,
-          ): [
-            string,
-            IAutoMoviePhysicalSimulationInput.IDiagnostic["saturated"],
-          ] => [JSON.stringify([entry.body, entry.joint]), entry.saturated],
-        ),
-    );
+    const forecasts: IAutoMoviePhysicalSimulationInput.IDiagnostic[] =
+      diagnostics.filter(
+        (entry: (typeof diagnostics)[number]): boolean =>
+          entry.seconds === completed,
+      );
     const result: IAutoMoviePhysicalSimulationInput.IDiagnostic[] = [];
     for (const body of input.bodies) {
       const goals: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
@@ -185,7 +172,10 @@ export namespace AutoMovieEnginePhysicalTracking {
           2 *
           Math.atan2(Math.hypot(delta.x, delta.y, delta.z), Math.abs(delta.w));
         const saturated: IAutoMoviePhysicalSimulationInput.IDiagnostic["saturated"] =
-          forecasts.get(JSON.stringify([body.id, joint.id])) ?? [];
+          forecasts.findLast(
+            (entry: IAutoMoviePhysicalSimulationInput.IDiagnostic): boolean =>
+              entry.body === body.id && entry.joint === joint.id,
+          )?.saturated ?? [];
         result.push({
           seconds,
           body: body.id,
@@ -234,7 +224,7 @@ export namespace AutoMovieEnginePhysicalTracking {
     target: IAutoMoviePhysicalSimulationInput.ITarget,
     contacts: readonly IAutoMovieContactReceipt[],
     seconds: number,
-    released: Set<string>,
+    released: string[],
   ): IAutoMoviePhysicalSimulationInput.ITarget {
     /*
      * Resolve declared contact-triggered withdrawal from causal solver samples.
@@ -249,7 +239,7 @@ export namespace AutoMovieEnginePhysicalTracking {
     const policy: NonNullable<
       IAutoMoviePhysicalSimulationInput.IBody["releaseOnContact"]
     > = declared;
-    if (!released.has(body.id) && seconds >= policy.earliest) {
+    if (!released.includes(body.id) && seconds >= policy.earliest) {
       function matches(
         own: IAutoMovieContactReceipt["a"],
         other: IAutoMovieContactReceipt["a"],
@@ -289,9 +279,9 @@ export namespace AutoMovieEnginePhysicalTracking {
                 receipt.separation <= 0),
         )
       )
-        released.add(body.id);
+        released.push(body.id);
     }
-    return released.has(body.id)
+    return released.includes(body.id)
       ? {
           ...target,
           dynamicSegments: undefined,
@@ -318,15 +308,16 @@ export namespace AutoMovieEnginePhysicalTracking {
      * damping and the joint constraints. The caller verifies that no explicit
      * protective joint remains active.
      */
-    for (const rigid of bound.segments.get(body.id)!.values()) {
+    const at: number = bound.ids.indexOf(body.id);
+    for (const { value: rigid } of bound.segments[at]!) {
       rigid.resetForces();
       rigid.resetTorques();
     }
-    if (bound.released.has(body.id)) return;
+    if (bound.released[at] === true) return;
     for (const joint of body.profile.joints)
       configurePhysicalJointMotorPhysics({
         world,
-        native: bound.joints.get(`${body.id}/${joint.id}`)!,
+        native: bound.joints[at]!.find((entry) => entry.key === joint.id)!.value,
         joint,
         current: { x: 0, y: 0, z: 0, w: 1 },
         target: { x: 0, y: 0, z: 0, w: 1 },
@@ -334,7 +325,7 @@ export namespace AutoMovieEnginePhysicalTracking {
         targetVelocity: { x: 0, y: 0, z: 0 },
         strength: 0,
       });
-    bound.released.add(body.id);
+    bound.released[at] = true;
   }
 
   /**
@@ -363,7 +354,9 @@ export namespace AutoMovieEnginePhysicalTracking {
     ): boolean {
       return (
         selected.length > 0 &&
-        new Set(selected).size === selected.length &&
+        selected.every(
+          (id: string, index: number): boolean => selected.indexOf(id) === index,
+        ) &&
         selected.every((id: string): boolean =>
           profile.segments.some((segment: IAutoMoviePhysicalSegment): boolean =>
             segment.shapes.some(

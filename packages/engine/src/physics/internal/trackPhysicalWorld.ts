@@ -2,6 +2,7 @@ import type {
   IAutoMovieAdvancePhysicalBalance,
   IAutoMovieCollectPhysicalSupports,
   IAutoMovieContactReceipt,
+  IAutoMovieEntry,
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalGravityTorques,
   IAutoMoviePhysicalRecoveryState,
@@ -43,7 +44,7 @@ export function trackPhysicalWorld(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   bound: IAutoMovieEnginePhysicalBinding,
   step: number,
-  softened: Map<string, number>,
+  softened: IAutoMovieEntry<string, number>[],
   diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
   recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
   contacts: readonly IAutoMovieContactReceipt[],
@@ -53,7 +54,7 @@ export function trackPhysicalWorld(
   let scene:
     | Record<string, Record<string, IAutoMovieRigidTransform>>
     | undefined;
-  for (const body of input.bodies) {
+  for (const [at, body] of input.bodies.entries()) {
     const sampled: IAutoMoviePhysicalSimulationInput.ITarget =
       AutoMovieEnginePhysicalTracking.sampleTarget(
         body,
@@ -86,7 +87,7 @@ export function trackPhysicalWorld(
     // Fully dynamic withdrawal has no authored pose authority. Retain native
     // contacts, passive constraints and force cleanup without rebuilding goals.
     if (physicalBodyWithdrawn(body, target, bound)) {
-      if (!bound.released.has(body.id))
+      if (bound.released[at] !== true)
         AutoMovieEnginePhysicalTracking.release(world, body, bound);
       continue;
     }
@@ -109,11 +110,11 @@ export function trackPhysicalWorld(
         authoredGoals,
         seconds,
       );
-    const root: IAutoMoviePhysicalSegment = bound.order.get(body.id)![0]!;
+    const root: IAutoMoviePhysicalSegment = bound.order[at]![0]!;
     const earlyFit: boolean =
       body.mode.kind === "kinematic" ||
       target.dynamicSegments !== undefined ||
-      hasPhysicalHandoff(bound.handoffs.get(body.id));
+      hasPhysicalHandoff(bound.handoffs[at]);
     const goals: typeof authoredGoals = played
       ? AutoMovieEnginePhysicalSpanPose.pose({
           body,
@@ -149,7 +150,7 @@ export function trackPhysicalWorld(
         recovery[body.id],
         { contacts, recovery },
       );
-    const dynamic: Set<string> =
+    const dynamic: string[] =
       AutoMovieEnginePhysics.advancePhysicalOwnership({
         body,
         target,
@@ -158,28 +159,28 @@ export function trackPhysicalWorld(
         tick: Math.round(seconds * input.rate * input.substeps!),
         nativeRate: input.rate * input.substeps!,
       });
-    const rootDynamic: boolean = dynamic.has(root.bone);
+    const rootDynamic: boolean = dynamic.includes(root.bone);
     if (scene) scene = readPhysicalScene(bound, scene, body.id);
     for (const segment of body.profile.segments) {
-      const rigid: AutoMovieEngineXpbdBody = bound.bodies.get(
-        `${body.id}/${segment.bone}`,
-      )!;
+      const rigid: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
+        (entry) => entry.key === segment.bone,
+      )!.value;
       rigid.resetForces();
       rigid.resetTorques();
     }
     if (body.mode.kind === "kinematic") continue;
-    if (!dynamic.size) {
+    if (!dynamic.length) {
       // Authored ownership is not withdrawal: clear the release while leaving
       // kinematic velocity and handoff authority intact.
-      bound.released.delete(body.id);
+      bound.released[at] = false;
       continue;
     }
     if (AutoMovieEnginePhysicalTracking.withdrawn(target)) {
       AutoMovieEnginePhysicalTracking.release(world, body, bound);
       continue;
     }
-    const actuation: Map<string, IAutoMovieVector3> | undefined =
-      body.actuation === "internal" ? new Map() : undefined;
+    const actuation: IAutoMovieEntry<string, IAutoMovieVector3>[] | undefined =
+      body.actuation === "internal" ? [] : undefined;
     function supportsFor(
       pattern: IAutoMovieFootfallPattern,
     ): IAutoMovieCollectPhysicalSupports.ISupport[] {
@@ -189,7 +190,7 @@ export function trackPhysicalWorld(
             body: body.id,
             profile: body.profile,
             pattern,
-            segments: bound.segments.get(body.id)!,
+            segments: bound.segments[at]!,
             colliders: bound.colliders,
             contacts,
             seconds,
@@ -236,7 +237,7 @@ export function trackPhysicalWorld(
       AutoMovieEnginePhysicalTracking.release(world, body, bound);
       continue;
     }
-    bound.released.delete(body.id);
+    bound.released[at] = false;
     const endpointGoals: typeof goals = { ...authoredGoals };
     for (const limb of body.balance?.pattern.limbs ?? []) {
       const point: IAutoMovieVector3 | undefined = assessment?.goals[limb.bone];
@@ -298,34 +299,43 @@ export function trackPhysicalWorld(
       body.compensateGravity
         ? AutoMovieEnginePhysics.physicalGravityTorques(
             body.profile,
-            bound.gravityOrder.get(body.id)!,
-            bound.segments.get(body.id)!,
+            bound.gravityOrder[at]!,
+            bound.segments[at]!,
             AutoMovieEngineVector3.scale(
               input.gravity,
               body.mode.kind === "exaggerated" ? body.mode.gravity : 1,
             ),
           )
-        : { joints: new Map(), root: { x: 0, y: 0, z: 0 } };
+        : { joints: [], root: { x: 0, y: 0, z: 0 } };
     AutoMovieEnginePhysicalSupportTracking.track({
       body,
       target: effort,
       goals: endpointGoals,
-      segments: bound.segments.get(body.id)!,
+      segments: bound.segments[at]!,
       dt,
       recoveryBones: AutoMovieEnginePhysics.physicalRecoveryLifted(recovery[body.id]),
       actuation,
-      constrained: new Set(
-        endpointSupports.map(
-          (support: (typeof endpointSupports)[number]): string => support.bone,
-        ),
+      constrained: endpointSupports.map(
+        (support: (typeof endpointSupports)[number]): string => support.bone,
       ),
       dynamic,
       floor: input.floor,
       tolerance: input.contactTolerance!,
     });
-    const base: AutoMovieEngineXpbdBody = bound.bodies.get(
-      `${body.id}/${root.bone}`,
-    )!;
+    const base: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
+        (entry) => entry.key === root.bone,
+      )!.value;
+    // The controllers' states begin with the body's first assessment.
+    if (assessment && assessment.state.pressure === undefined)
+      assessment.state.pressure = {
+        bias: { x: 0, z: 0 },
+        acceleration: { x: 0, z: 0 },
+      };
+    if (assessment && assessment.state.icp === undefined)
+      assessment.state.icp = {
+        ...AutoMovieEnginePhysicalIcpController.create(),
+        key: "",
+      };
     const rooted: AutoMovieEnginePhysicalRootTracking.IResult =
       AutoMovieEnginePhysicalRootTracking.track({
         world,
@@ -343,10 +353,7 @@ export function trackPhysicalWorld(
         seating: assessment?.state.seating,
         ...(assessment
           ? {
-              integral: (assessment.state.pressure ??= {
-                bias: { x: 0, z: 0 },
-                acceleration: { x: 0, z: 0 },
-              }),
+              integral: assessment.state.pressure!,
             }
           : {}),
 
@@ -355,10 +362,7 @@ export function trackPhysicalWorld(
         // the recovery's (`AutoMovieEnginePhysicalBipedPressure`).
         ...(assessment
           ? {
-              icp: (assessment.state.icp ??= {
-                ...AutoMovieEnginePhysicalIcpController.create(),
-                key: "",
-              }),
+              icp: assessment.state.icp!,
             }
           : {}),
         ...(assessment?.state.desired
@@ -400,8 +404,8 @@ export function trackPhysicalWorld(
         seconds,
         dt,
       });
-    const posture: ReadonlySet<string> = assessment
-      ? bound.posture.get(body.id)!
+    const posture: readonly string[] = assessment
+      ? bound.posture[at]!
       : NO_POSTURE;
     AutoMovieEnginePhysics.trackPhysicalRootSupportTargets({
       body,
@@ -484,4 +488,4 @@ function plantedPoses(
 /*
  * No balance posture is excluded when that controller is inactive.
  */
-const NO_POSTURE: ReadonlySet<string> = new Set();
+const NO_POSTURE: readonly string[] = [];

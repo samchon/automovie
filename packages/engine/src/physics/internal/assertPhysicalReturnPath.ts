@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEntry,
   IAutoMoviePhysicalHandoff,
   IAutoMoviePhysicalMaterial,
   IAutoMoviePhysicalSegment,
@@ -31,9 +32,9 @@ export function assertPhysicalReturnPath(
   phase: "before" | "after",
 ): void {
   if (
-    ![...bound.handoffs.values()].some(
-      (state: Record<string, unknown>): boolean =>
-        Object.keys(state).length > 0,
+    !bound.handoffs.some(
+      (state: Record<string, unknown> | undefined): boolean =>
+        state !== undefined && Object.keys(state).length > 0,
     )
   )
     return;
@@ -43,15 +44,18 @@ export function assertPhysicalReturnPath(
     string,
     Record<string, IAutoMovieRigidTransform>
   > = Object.fromEntries(
-    [...bound.segments].map(
-      ([id, segments]: [string, Map<string, AutoMovieEngineXpbdBody>]): [
-        string,
-        Record<string, IAutoMovieRigidTransform>,
-      ] => [
-        id,
+    bound.segments.map(
+      (
+        segments: readonly IAutoMovieEntry<string, AutoMovieEngineXpbdBody>[],
+        body: number,
+      ): [string, Record<string, IAutoMovieRigidTransform>] => [
+        bound.ids[body]!,
         Object.fromEntries(
-          [...segments].map(
-            ([bone, rigid]: [string, AutoMovieEngineXpbdBody]): [
+          segments.map(
+            ({
+              key: bone,
+              value: rigid,
+            }: IAutoMovieEntry<string, AutoMovieEngineXpbdBody>): [
               string,
               IAutoMovieRigidTransform,
             ] => [
@@ -93,16 +97,20 @@ export function assertPhysicalReturnPath(
             ),
         ),
     );
-  for (const body of input.bodies) {
+  for (const [at, body] of input.bodies.entries()) {
     const transitions: Record<string, IAutoMoviePhysicalHandoff> =
-      bound.handoffs.get(body.id) ?? {};
+      bound.handoffs[at] ?? {};
     if (!Object.keys(transitions).length) continue;
     for (const joint of body.profile.joints)
       if (transitions[joint.child] || transitions[joint.parent]) {
         if (
           phase === "before" &&
-          (bound.segments.get(body.id)!.get(joint.parent)!.isDynamic() ||
-            bound.segments.get(body.id)!.get(joint.child)!.isDynamic())
+          (bound.segments[at]!.find(
+            (entry) => entry.key === joint.parent,
+          )!.value.isDynamic() ||
+            bound.segments[at]!.find(
+              (entry) => entry.key === joint.child,
+            )!.value.isDynamic())
         )
           continue;
         const transition: IAutoMoviePhysicalHandoff | undefined =

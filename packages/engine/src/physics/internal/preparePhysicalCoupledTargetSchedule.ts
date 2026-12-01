@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEntry,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
@@ -19,7 +20,7 @@ export function preparePhysicalCoupledTargetSchedule(
   input: IAutoMoviePhysicalSimulationInput.IInput,
 ): IAutoMovieEnginePhysicalBinding.ICoupledTargetSchedule | undefined {
   const end: number = Math.round(input.duration * input.rate);
-  let steps: Map<number, Map<string, Body[]>> | undefined;
+  const steps: IAutoMovieEntry<number, IAutoMovieEntry<string, Body[]>[]>[] = [];
   for (const body of input.bodies)
     for (const [step, target] of body.targets.entries()) {
       const label: string | undefined = target.coupledGroup;
@@ -43,14 +44,16 @@ export function preparePhysicalCoupledTargetSchedule(
           reason: "membership",
           detail: "An inactive native target cannot request a coupled fit.",
         });
-      steps ??= new Map();
-      let groups: Map<string, Body[]> | undefined = steps.get(step);
-      if (groups === undefined) steps.set(step, (groups = new Map()));
-      let members: Body[] | undefined = groups.get(label);
-      if (members === undefined) groups.set(label, (members = []));
-      members.push(body);
+      const groups: IAutoMovieEntry<string, Body[]>[] =
+        steps.find((entry) => entry.key === step)?.value ?? [];
+      if (groups.length === 0) steps.push({ key: step, value: groups });
+      const members: Body[] | undefined = groups.find(
+        (entry) => entry.key === label,
+      )?.value;
+      if (members === undefined) groups.push({ key: label, value: [body] });
+      else members.push(body);
     }
-  if (steps === undefined) return undefined;
+  if (steps.length === 0) return undefined;
 
   const profiles: Readonly<Record<string, IAutoMoviePhysicalProfile>> =
     Object.fromEntries(
@@ -59,34 +62,22 @@ export function preparePhysicalCoupledTargetSchedule(
         body.profile,
       ]),
     );
-  return new Map(
-    [...steps.entries()]
-      .sort(
-        (
-          [a]: [number, Map<string, Body[]>],
-          [b]: [number, Map<string, Body[]>],
-        ): number => a - b,
-      )
-      .map(
-        ([step, groups]: [number, Map<string, Body[]>]): [
-          number,
-          IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup[],
-        ] => [
-          step,
-          [...groups.entries()]
-            .sort(([a]: [string, Body[]], [b]: [string, Body[]]): number =>
-              AutoMovieEngineText.compareCodeUnits(a, b),
-            )
-            .map(
-              ([group, bodies]: [
-                string,
-                Body[],
-              ]): IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup =>
-                admitGroup(step, group, bodies, profiles),
-            ),
-        ],
-      ),
-  );
+  return [...steps]
+    .sort((a, b): number => a.key - b.key)
+    .map(({ key: step, value: groups }) => ({
+      key: step,
+      value: [...groups]
+        .sort((a, b): number =>
+          AutoMovieEngineText.compareCodeUnits(a.key, b.key),
+        )
+        .map(
+          ({
+            key: group,
+            value: bodies,
+          }): IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup =>
+            admitGroup(step, group, bodies, profiles),
+        ),
+    }));
 }
 type Body = IAutoMoviePhysicalSimulationInput.IBody;
 
@@ -110,7 +101,11 @@ function admitGroup(
     bodies,
     members: bodies.map((body: Body): string => body.id),
   };
-  if (bodies.length < 2 || new Set(result.members).size !== bodies.length)
+  if (bodies.length < 2 ||
+    result.members.some(
+      (member: string, index: number): boolean =>
+        result.members.indexOf(member) !== index,
+    ))
     throw new AutoMovieEnginePhysicalCoupledTargetError({
       step,
       group,
@@ -147,9 +142,8 @@ function admitGroup(
         };
         relationships += plan.bindings.length + (plan.pointBounds?.length ?? 0);
         const bones: string[] = physicalContactTargetBones(plan);
-        const selected: Set<string> = new Set(bones);
         for (const joint of body.profile.joints)
-          if (selected.has(joint.child))
+          if (bones.includes(joint.child))
             for (const axis of joint.axes)
               if (axis.maximum > axis.minimum) coordinates++;
         return { body: body.id, bones, plan };
@@ -190,15 +184,12 @@ function unsupportedMember(body: Body, target: Target): string | undefined {
   if (body.releaseOnContact !== undefined)
     return "a coupled member cannot declare a contact-triggered release.";
   if (body.mode.kind === "kinematic") return undefined;
-  const children: Set<string> = new Set(
-    body.profile.joints.map(
-      (joint: IAutoMoviePhysicalProfile["joints"][number]): string =>
-        joint.child,
-    ),
+  const children: string[] = body.profile.joints.map(
+    (joint: IAutoMoviePhysicalProfile["joints"][number]): string => joint.child,
   );
   const root: string | undefined = body.profile.segments.find(
     (segment: IAutoMoviePhysicalProfile["segments"][number]): boolean =>
-      !children.has(segment.bone),
+      !children.includes(segment.bone),
   )?.bone;
   const nativeRoot: boolean =
     target.dynamicSegments === undefined ||

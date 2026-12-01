@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEntry,
   IAutoMoviePhysicalHandoff,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalSegment,
@@ -34,44 +35,50 @@ import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
  */
 export function advancePhysicalOwnershipPhysics(
   input: IAdvancePhysicalOwnershipInput,
-): Set<string> {
+): string[] {
   const seconds: number = input.tick / input.nativeRate;
   const previousSeconds: number = (input.tick - 1) / input.nativeRate;
   const dt: number = 1 / input.nativeRate;
   const kinematic: boolean = input.body.mode.kind === "kinematic";
-  const selected: Set<string> = new Set(
+  const selected: string[] = (
     kinematic
       ? []
       : (input.target.dynamicSegments ??
-          input.body.profile.segments.map(
-            (segment: IAutoMoviePhysicalSegment): string => segment.bone,
-          )),
-  );
-  let owned: Set<string> | undefined;
-  const segments: Map<string, AutoMovieEngineXpbdBody> =
-    input.bound.segments.get(input.body.id)!;
+        input.body.profile.segments.map(
+          (segment: IAutoMoviePhysicalSegment): string => segment.bone,
+        ))
+  ).filter((bone, index, list) => list.indexOf(bone) === index);
+  const owned: string[] = [];
+  const at: number = input.bound.ids.indexOf(input.body.id);
+  const segments: readonly IAutoMovieEntry<string, AutoMovieEngineXpbdBody>[] =
+    input.bound.segments[at]!;
+  const jointByChild: readonly IAutoMovieEntry<
+    string,
+    IAutoMoviePhysicalJoint
+  >[] = input.bound.jointByChild[at]!;
   const transitions: Record<string, IAutoMoviePhysicalHandoff> =
-    input.bound.handoffs.get(input.body.id) ?? Object.create(null);
-  input.bound.handoffs.set(input.body.id, transitions);
-  const previous: Set<string> = input.bound.dynamic.get(input.body.id)!;
-  const ordered: readonly IAutoMoviePhysicalSegment[] = input.bound.order.get(
-    input.body.id,
-  )!;
-  input.bound.dynamic.set(input.body.id, selected);
+    input.bound.handoffs[at] ?? Object.create(null);
+  input.bound.handoffs[at] = transitions;
+  const previous: string[] = input.bound.dynamic[at]!;
+  const ordered: readonly IAutoMoviePhysicalSegment[] = input.bound.order[at]!;
+  input.bound.dynamic[at] = selected;
   if (
     (selected === previous ||
-      (selected.size === previous.size &&
-        [...selected].every((bone: string): boolean => previous.has(bone)))) &&
+      (selected.length === previous.length &&
+        selected.every((bone: string): boolean => previous.includes(bone)))) &&
     !hasPhysicalHandoff(transitions)
   ) {
     for (const segment of ordered)
-      if (!selected.has(segment.bone)) author(segment);
+      if (!selected.includes(segment.bone)) author(segment);
     return selected;
   }
   const actual: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
     Object.fromEntries(
-      [...segments].map(
-        ([bone, rigid]: [string, AutoMovieEngineXpbdBody]): [
+      segments.map(
+        ({
+          key: bone,
+          value: rigid,
+        }: IAutoMovieEntry<string, AutoMovieEngineXpbdBody>): [
           string,
           IAutoMovieSamplePhysicalTarget.IResult,
         ] => [
@@ -87,21 +94,22 @@ export function advancePhysicalOwnershipPhysics(
   const authored: Record<string, IAutoMovieSamplePhysicalTarget.IResult> = {
     ...input.goals,
   };
-  const entering: Set<string> = new Set();
+  const entering: string[] = [];
   for (const segment of ordered)
     if (
-      !selected.has(segment.bone) &&
-      segments.get(segment.bone)!.isDynamic()
+      !selected.includes(segment.bone) &&
+      segments.find((entry) => entry.key === segment.bone)!.value.isDynamic()
     ) {
-      entering.add(segment.bone);
-      const parent: string | undefined = input.bound.jointByChild
-        .get(input.body.id)!
-        .get(segment.bone)?.parent;
-      if (parent !== undefined) entering.add(parent);
+      if (!entering.includes(segment.bone)) entering.push(segment.bone);
+      const parent: string | undefined = jointByChild.find(
+        (entry) => entry.key === segment.bone,
+      )?.value.parent;
+      if (parent !== undefined && !entering.includes(parent))
+        entering.push(parent);
     }
   const before: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
     Object.fromEntries(
-      [...entering].map(
+      entering.map(
         (bone: string): [string, IAutoMovieSamplePhysicalTarget.IResult] => {
           const goal: IAutoMovieSamplePhysicalTarget.IResult = authored[bone]!;
           return [
@@ -127,8 +135,10 @@ export function advancePhysicalOwnershipPhysics(
     );
   for (const segment of ordered) {
     const bone: string = segment.bone;
-    const rigid: AutoMovieEngineXpbdBody = segments.get(bone)!;
-    if (selected.has(bone)) {
+    const rigid: AutoMovieEngineXpbdBody = segments.find(
+      (entry) => entry.key === bone,
+    )!.value;
+    if (selected.includes(bone)) {
       delete transitions[bone];
       if (!rigid.isDynamic()) {
         const velocity: IAutoMovieVector3 = rigid.linvel();
@@ -145,9 +155,9 @@ export function advancePhysicalOwnershipPhysics(
       }
       continue;
     }
-    const joint: IAutoMoviePhysicalJoint | undefined = input.bound.jointByChild
-      .get(input.body.id)!
-      .get(bone);
+    const joint: IAutoMoviePhysicalJoint | undefined = jointByChild.find(
+      (entry) => entry.key === bone,
+    )?.value;
     const parent: string | undefined = joint?.parent;
     writable(bone);
     if (rigid.isDynamic()) {
@@ -390,9 +400,9 @@ export function advancePhysicalOwnershipPhysics(
   function author(segment: IAutoMoviePhysicalSegment): void {
     const bone: string = segment.bone;
     const goal: IAutoMovieSamplePhysicalTarget.IResult = writable(bone);
-    const joint: IAutoMoviePhysicalJoint | undefined = input.bound.jointByChild
-      .get(input.body.id)!
-      .get(bone);
+    const joint: IAutoMoviePhysicalJoint | undefined = jointByChild.find(
+      (entry) => entry.key === bone,
+    )?.value;
     if (joint) {
       const parent: IAutoMovieSamplePhysicalTarget.IResult =
         input.goals[joint.parent]!;
@@ -424,9 +434,9 @@ export function advancePhysicalOwnershipPhysics(
    * Detach only coordinates this ownership pass actually changes.
    */
   function writable(bone: string): IAutoMovieSamplePhysicalTarget.IResult {
-    if (!owned?.has(bone)) {
+    if (!owned.includes(bone)) {
       input.goals[bone] = AutoMovieEnginePhysics.copyPhysicalTarget(input.goals[bone]!);
-      (owned ??= new Set()).add(bone);
+      owned.push(bone);
     }
     return input.goals[bone]!;
   }
@@ -437,7 +447,9 @@ export function advancePhysicalOwnershipPhysics(
   function write(segment: IAutoMoviePhysicalSegment): void {
     const bone: string = segment.bone;
     const goal: IAutoMovieSamplePhysicalTarget.IResult = input.goals[bone]!;
-    const rigid: AutoMovieEngineXpbdBody = segments.get(bone)!;
+    const rigid: AutoMovieEngineXpbdBody = segments.find(
+      (entry) => entry.key === bone,
+    )!.value;
     rigid.setNextKinematicTranslation(goal.pose.position);
     rigid.setNextKinematicRotation(goal.pose.rotation);
   }

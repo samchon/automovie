@@ -15,6 +15,7 @@ import type {
 import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
 import { fitPhysicalCoupledTargetGroup } from "./fitPhysicalCoupledTargetGroup";
 import { preparePhysicalContactTargetSeed } from "./preparePhysicalContactTargetSeed";
+import { recordPhysicalCoupledFit } from "./recordPhysicalCoupledFit";
 import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
@@ -29,8 +30,8 @@ export function trackPhysicalCoupledTargets(
   const { input, bound, step } = props;
   const label: string = props.target.coupledGroup!;
   const group: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup | undefined = bound.coupling?.schedule
-    .get(step)
-    ?.find(
+    .find((entry) => entry.key === step)
+    ?.value.find(
       (candidate: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup): boolean =>
         candidate.group === label,
     );
@@ -110,21 +111,20 @@ export function trackPhysicalCoupledTargets(
     });
 
   // Publish only after the whole group converged.
-  for (const member of members)
-    bound.contactTargets.set(
-      member.body.id,
-      AutoMovieEnginePhysicalTargetInterval.plan({
+  for (const member of members) {
+    const at: number = bound.ids.indexOf(member.body.id);
+    bound.contactTargets[at] = AutoMovieEnginePhysicalTargetInterval.plan({
         step,
         revision: member.revision,
         seconds: props.seconds,
         rate: input.rate,
         nativeRate: input.rate * input.substeps!,
-        previous: bound.contactTargets.get(member.body.id),
+        previous: bound.contactTargets[at],
         initial: member.seed.initial,
         targets: fit.targets[member.body.id]!,
-      }),
-    );
-  bound.coupling!.record([fit.report]);
+    });
+  }
+  recordPhysicalCoupledFit(bound.coupling!.fits, fit.report);
 }
 type Body = IAutoMoviePhysicalSimulationInput.IBody;
 

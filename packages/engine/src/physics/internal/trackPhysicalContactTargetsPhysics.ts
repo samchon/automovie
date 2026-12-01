@@ -1,6 +1,7 @@
 import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMoviePhysicalTargetInterval,
   IAutoMovieRigidTransform,
   IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
@@ -45,10 +46,11 @@ export function trackPhysicalContactTargetsPhysics(
     (target.strength === 0 && body.mode.kind !== "kinematic")
   )
     return scene;
-  let planned: ReturnType<typeof bound.contactTargets.get> =
-    bound.contactTargets.get(body.id);
+  const at: number = bound.ids.indexOf(body.id);
+  let planned: IAutoMoviePhysicalTargetInterval.IPlan | undefined =
+    bound.contactTargets[at];
   if (planned?.step !== step || planned.revision !== revision) {
-    scene ??= readPhysicalScene(bound);
+    if (scene === undefined) scene = readPhysicalScene(bound);
 
     // A coupled member's plan is written with every other member's plan.
     if (target.coupledGroup !== undefined) {
@@ -77,9 +79,7 @@ export function trackPhysicalContactTargetsPhysics(
         revision,
         scene,
       );
-      bound.contactTargets.set(
-        body.id,
-        AutoMovieEnginePhysicalTargetInterval.plan({
+      bound.contactTargets[at] = AutoMovieEnginePhysicalTargetInterval.plan({
           step,
           revision,
           seconds,
@@ -108,10 +108,9 @@ export function trackPhysicalContactTargetsPhysics(
             geometry: bound.geometry!,
             floor: input.floor - input.contactTolerance!,
           }).targets,
-        }),
-      );
+      });
     }
-    planned = bound.contactTargets.get(body.id)!;
+    planned = bound.contactTargets[at]!;
   }
   Object.assign(goals, AutoMovieEnginePhysicalTargetInterval.sample(planned, seconds, input.rate));
   return scene;

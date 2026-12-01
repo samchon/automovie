@@ -1,5 +1,6 @@
 import type {
   IAutoMovieContactReceipt,
+  IAutoMovieEntry,
   IAutoMoviePhysicalControllerCheckpoint,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalRecoveryState,
@@ -77,13 +78,7 @@ export namespace settlePhysicalBodies {
      */
     recovery: Record<string, IAutoMoviePhysicalRecoveryState>;
 
-    /*
-     * Settled bodies' collider bounds by collider handle, each read once after
-     * its body settles and dropped when it wakes. A settled collider does not
-     * move, so these are the bounds it would read, and a resumed run, which
-     * starts with none, reads the same ones again.
-     */
-    bounds: Map<number, IAutoMoviePhysicalShapeBounds.IResult>;
+    
   }
 
   /*
@@ -98,13 +93,13 @@ export namespace settlePhysicalBodies {
     seconds: number,
   ): void {
     const { input, bound }: IContext = context;
-    if (bound.settled.size === 0) return;
+    if (!bound.settled.some((held) => held !== undefined)) return;
     rouse(
       context,
       input.bodies
         .filter(
           (body: IAutoMoviePhysicalSimulationInput.IBody): boolean =>
-            bound.settled.has(body.id) &&
+            bound.settled[bound.ids.indexOf(body.id)] !== undefined &&
             (!passive(context, body, step, seconds) ||
               (substep === 1 && struck(input, body.id, step))),
         )
@@ -127,15 +122,23 @@ export namespace settlePhysicalBodies {
    */
   export function reach(context: IContext): void {
     const { bound }: IContext = context;
-    if (bound.settled.size === 0) return;
+    if (!bound.settled.some((held) => held !== undefined)) return;
     const scene: IBox[] = boxes(context);
     const touching: [number, number][] = pairs(scene);
-    const woken: Set<string> = new Set();
+    const woken: string[] = [];
     function moving(owner: string | null): boolean {
-      return owner === null || !bound.settled.has(owner) || woken.has(owner);
+      return (
+        owner === null ||
+        bound.settled[bound.ids.indexOf(owner)] === undefined ||
+        woken.includes(owner)
+      );
     }
     function asleep(owner: string | null): owner is string {
-      return owner !== null && bound.settled.has(owner) && !woken.has(owner);
+      return (
+        owner !== null &&
+        bound.settled[bound.ids.indexOf(owner)] !== undefined &&
+        !woken.includes(owner)
+      );
     }
     for (let changed: boolean = true; changed; ) {
       changed = false;
@@ -148,14 +151,14 @@ export namespace settlePhysicalBodies {
           [b, a],
         ] as const)
           if (asleep(sleeper) && moving(mover)) {
-            woken.add(sleeper);
+            woken.push(sleeper);
             changed = true;
           }
       }
     }
     rouse(
       context,
-      [...bound.settled.keys()].filter((id: string): boolean => woken.has(id)),
+      bound.ids.filter((id: string): boolean => woken.includes(id)),
     );
   }
 
@@ -178,7 +181,8 @@ export namespace settlePhysicalBodies {
     const { input, bound }: IContext = context;
     const scene: IBox[] = boxes(context).filter(
       (entry: IBox): boolean =>
-        entry.owner === null || !bound.settled.has(entry.owner),
+        entry.owner === null ||
+        bound.settled[bound.ids.indexOf(entry.owner)] === undefined,
     );
 
     // Union-find over the colliders: one body's colliders, and any two whose
@@ -196,59 +200,60 @@ export namespace settlePhysicalBodies {
       const b: number = root(j);
       if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
     }
-    const first: Map<string, number> = new Map();
     for (const [index, entry] of scene.entries())
-      if (entry.owner !== null)
-        if (first.has(entry.owner)) join(first.get(entry.owner)!, index);
-        else first.set(entry.owner, index);
+      if (entry.owner !== null) {
+        const first: number = scene.findIndex(
+          (candidate: IBox): boolean => candidate.owner === entry.owner,
+        );
+        if (first < index) join(first, index);
+      }
     for (const [i, j] of pairs(scene)) join(i, j);
 
-    const quietness: Map<string, boolean> = new Map();
-    for (const body of input.bodies)
-      if (!bound.settled.has(body.id))
-        quietness.set(
-          body.id,
-          passive(context, body, step, seconds) && quiet(context, body, scene),
-        );
-    const island: Map<string, number> = new Map();
-    const still: Map<number, boolean> = new Map();
+    const quietness: boolean[] = input.bodies.map(
+      (
+        body: IAutoMoviePhysicalSimulationInput.IBody,
+        index: number,
+      ): boolean =>
+        bound.settled[index] === undefined &&
+        passive(context, body, step, seconds) &&
+        quiet(context, body, scene),
+    );
+    const island: (number | undefined)[] = [];
+    const still: (boolean | undefined)[] = [];
     for (const [index, entry] of scene.entries()) {
       const name: number = root(index);
-      if (entry.owner !== null) island.set(entry.owner, name);
-      still.set(
-        name,
-        (still.get(name) ?? true) &&
-          entry.owner !== null &&
-          quietness.get(entry.owner) === true,
-      );
+      const owner: number =
+        entry.owner === null ? -1 : bound.ids.indexOf(entry.owner);
+      if (owner >= 0) island[owner] = name;
+      still[name] = (still[name] ?? true) && quietness[owner] === true;
     }
 
-    const fewest: Map<number, number> = new Map();
-    for (const body of input.bodies) {
-      if (bound.settled.has(body.id)) continue;
-      const name: number | undefined = island.get(body.id);
-      if (name === undefined || still.get(name) !== true) {
-        bound.still.delete(body.id);
+    const fewest: (number | undefined)[] = [];
+    for (const at of input.bodies.keys()) {
+      if (bound.settled[at] !== undefined) continue;
+      const name: number | undefined = island[at];
+      if (name === undefined || still[name] !== true) {
+        bound.still[at] = 0;
         continue;
       }
-      const count: number = (bound.still.get(body.id) ?? 0) + 1;
-      bound.still.set(body.id, count);
-      fewest.set(name, Math.min(fewest.get(name) ?? count, count));
+      const count: number = bound.still[at]! + 1;
+      bound.still[at] = count;
+      fewest[name] = Math.min(fewest[name] ?? count, count);
     }
-    for (const body of input.bodies) {
-      const name: number | undefined = island.get(body.id);
+    for (const [at, body] of input.bodies.entries()) {
+      const name: number | undefined = island[at];
       if (
         name === undefined ||
-        bound.settled.has(body.id) ||
-        (fewest.get(name) ?? 0) <= input.settleSeconds! * input.rate
+        bound.settled[at] !== undefined ||
+        (fewest[name] ?? 0) <= input.settleSeconds! * input.rate
       )
         continue;
       const held: Record<string, IAutoMoviePhysicalSegmentState> =
         Object.create(null);
       for (const segment of body.profile.segments) {
-        const rigid: AutoMovieEngineXpbdBody = bound.bodies.get(
-          `${body.id}/${segment.bone}`,
-        )!;
+        const rigid: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
+          (entry) => entry.key === segment.bone,
+        )!.value;
         held[segment.bone] = {
           position: rigid.translation(),
           rotation: rigid.rotation(),
@@ -259,8 +264,8 @@ export namespace settlePhysicalBodies {
         rigid.setAngvel(ZERO);
         rigid.setDynamic(false);
       }
-      bound.settled.set(body.id, held);
-      bound.still.delete(body.id);
+      bound.settled[at] = held;
+      bound.still[at] = 0;
     }
   }
 
@@ -270,18 +275,21 @@ export namespace settlePhysicalBodies {
    * and repeats its last sample at this step's seconds.
    */
   export function hold(
-    bound: Pick<IAutoMovieEnginePhysicalBinding, "settled">,
-    active: ReadonlyMap<string, IAutoMovieContactReceipt>,
-    found: Set<string>,
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "settled">,
+    active: readonly IAutoMovieEntry<string, IAutoMovieContactReceipt>[],
+    found: string[],
     seconds: number,
   ): void {
     function resting(side: IAutoMovieContactReceipt["a"]): boolean {
-      return side.body === "floor" || bound.settled.has(side.body);
+      return (
+        side.body === "floor" ||
+        bound.settled[bound.ids.indexOf(side.body)] !== undefined
+      );
     }
-    for (const [key, receipt] of active) {
-      if (found.has(key) || !resting(receipt.a) || !resting(receipt.b))
+    for (const { key, value: receipt } of active) {
+      if (found.includes(key) || !resting(receipt.a) || !resting(receipt.b))
         continue;
-      found.add(key);
+      found.push(key);
       receipt.endSeconds = seconds;
       // A geometric receipt measures no samples to repeat.
       const last:
@@ -298,12 +306,14 @@ export namespace settlePhysicalBodies {
    * states, so the frames repeat them bit for bit.
    */
   export function frame(
-    bound: Pick<IAutoMovieEnginePhysicalBinding, "settled">,
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "settled">,
     read: IAutoMoviePhysicalFrame,
   ): IAutoMoviePhysicalFrame {
-    for (const [body, held] of bound.settled)
+    for (const [at, held] of bound.settled.entries()) {
+      if (held === undefined) continue;
       for (const [bone, state] of Object.entries(held))
-        read.bodies[body]![bone] = structuredClone(state);
+        read.bodies[bound.ids[at]!]![bone] = structuredClone(state);
+    }
     return read;
   }
 
@@ -317,14 +327,16 @@ export namespace settlePhysicalBodies {
     checkpoint: IAutoMoviePhysicalControllerCheckpoint,
   ): void {
     for (const [body, held] of Object.entries(checkpoint.settled ?? {})) {
-      bound.settled.set(
-        body,
-        Object.assign(Object.create(null), structuredClone(held)),
+      const at: number = bound.ids.indexOf(body);
+      bound.settled[at] = Object.assign(
+        Object.create(null),
+        structuredClone(held),
       );
-      for (const bone of Object.keys(held)) bound.dynamic.get(body)!.add(bone);
+      for (const bone of Object.keys(held))
+        if (!bound.dynamic[at]!.includes(bone)) bound.dynamic[at]!.push(bone);
     }
     for (const [body, count] of checkpoint.still ?? [])
-      bound.still.set(body, count);
+      bound.still[bound.ids.indexOf(body)] = count;
   }
 
   /*
@@ -345,14 +357,12 @@ export namespace settlePhysicalBodies {
    */
   function rouse(context: IContext, ids: readonly string[]): void {
     const { bound }: IContext = context;
-    for (const collider of context.world.colliders)
-      if (ids.includes(bound.colliders.get(collider.handle)?.body ?? ""))
-        context.bounds.delete(collider.handle);
     for (const id of ids) {
-      for (const [bone, state] of Object.entries(bound.settled.get(id)!)) {
-        const rigid: AutoMovieEngineXpbdBody = bound.bodies.get(
-          `${id}/${bone}`,
-        )!;
+      const at: number = bound.ids.indexOf(id);
+      for (const [bone, state] of Object.entries(bound.settled[at]!)) {
+        const rigid: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
+          (entry) => entry.key === bone,
+        )!.value;
         rigid.place(state.position, state.rotation);
         rigid.previousCenter = { ...rigid.center };
         rigid.previousOrientation = { ...rigid.orientation };
@@ -361,30 +371,22 @@ export namespace settlePhysicalBodies {
         rigid.setDynamic(true);
         rigid.freezeInverseInertia();
       }
-      bound.settled.delete(id);
-      bound.still.delete(id);
+      bound.settled[at] = undefined;
+      bound.still[at] = 0;
     }
   }
 
   /*
-   * Every collider but the floor's, in creation order. A settled body's
-   * colliders keep the bounds first read after it settled (`IContext.bounds`);
-   * every other collider's are read at its current pose.
+   * Every collider but the floor's, in creation order, with its bounds at its
+   * current pose.
    */
   function boxes(context: IContext): IBox[] {
     const out: IBox[] = [];
     for (const collider of context.world.colliders) {
       const owner: string | null =
-        context.bound.colliders.get(collider.handle)?.body ?? null;
+        context.bound.colliders[collider.handle]?.body ?? null;
       if (owner === "floor") continue;
-      let box: IAutoMoviePhysicalShapeBounds.IResult | undefined =
-        context.bounds.get(collider.handle);
-      if (box === undefined) {
-        box = collider.bounds();
-        if (owner !== null && context.bound.settled.has(owner))
-          context.bounds.set(collider.handle, box);
-      }
-      out.push({ owner, rigid: collider.body, box });
+      out.push({ owner, rigid: collider.body, box: collider.bounds() });
     }
     return out;
   }
@@ -452,9 +454,9 @@ export namespace settlePhysicalBodies {
     const { input, bound }: IContext = context;
     const limit: number = input.contactTolerance! * input.rate;
     for (const segment of body.profile.segments) {
-      const rigid: AutoMovieEngineXpbdBody = bound.bodies.get(
-        `${body.id}/${segment.bone}`,
-      )!;
+      const rigid: AutoMovieEngineXpbdBody = bound.segments[
+        bound.ids.indexOf(body.id)
+      ]!.find((entry) => entry.key === segment.bone)!.value;
       const centre: IAutoMovieVector3 = rigid.worldCom();
       let reach: number = 0;
       for (const entry of scene) {

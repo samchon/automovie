@@ -1,6 +1,7 @@
 import type {
   IAutoMovieAdvancePhysicalBalance,
   IAutoMovieContactReceipt,
+  IAutoMovieEntry,
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegment,
@@ -111,7 +112,7 @@ export namespace AutoMovieEnginePhysicsTrackingTypes {
     root: IRootSupportRoot;
 
     /** The coordinates balance posture already owns. */
-    excluded: ReadonlySet<string>;
+    excluded: readonly string[];
 
     /** The enclosing cache interval. */
     step: number;
@@ -180,7 +181,7 @@ export namespace AutoMovieEnginePhysicsTrackingTypes {
     pattern: readonly IAutoMovieFootfallPattern.ILimb[];
 
     /** The body's native segments by name. */
-    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
+    segments: readonly IAutoMovieEntry<string, AutoMovieEngineXpbdBody>[];
 
     /** The planted stance limbs. */
     stance: readonly IAutoMovieFootfallPattern.ILimb[];

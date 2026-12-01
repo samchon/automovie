@@ -2,6 +2,7 @@ import type {
   IAutoMovieAdvancePhysicalBalance,
   IAutoMovieCollectPhysicalSupports,
   IAutoMovieContactReceipt,
+  IAutoMovieEntry,
   IAutoMoviePhysicalRecoveryPolicy,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulationInput,
@@ -87,22 +88,27 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
           };
         })()
       : undefined;
+    const tracked: boolean =
+      rootDynamic && !!body.balance && target.strength > 0;
+    // The body's recovery state begins with its first tracked substep.
+    if (tracked && recovery[body.id] === undefined)
+      recovery[body.id] = {
+        last: "supported",
+        steps: [],
+        offsets: Object.create(null),
+      };
     const assessment: IAutoMovieAdvancePhysicalBalance.IResult | undefined =
-      rootDynamic && body.balance && target.strength > 0
+      tracked && body.balance
         ? AutoMovieEnginePhysicalBalance.advance({
             world,
             body: body.id,
             profile: body.profile,
-            segments: bound.segments.get(body.id)!,
+            segments: bound.segments[bound.ids.indexOf(body.id)]!,
             colliders: bound.colliders,
             contacts,
             policy: body.balance,
             ...(authored ? { command: authored } : {}),
-            state: (recovery[body.id] ??= {
-              last: "supported",
-              steps: [],
-              offsets: Object.create(null),
-            }),
+            state: recovery[body.id]!,
             targets: Object.fromEntries(
               Object.entries(authoredGoals).map(
                 ([bone, goal]: [
@@ -135,13 +141,11 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
               ),
             ),
             unavailable: [
-              ...new Set([
-                ...(target.unavailableSupports ?? []),
-                ...Object.entries(target.supportStrength ?? {})
-                  .filter((entry: [string, number]): boolean => entry[1] === 0)
-                  .map((entry: [string, number]): string => entry[0]),
-              ]),
-            ],
+              ...(target.unavailableSupports ?? []),
+              ...Object.entries(target.supportStrength ?? {})
+                .filter((entry: [string, number]): boolean => entry[1] === 0)
+                .map((entry: [string, number]): string => entry[0]),
+            ].filter((bone, index, list) => list.indexOf(bone) === index),
             seconds,
             dt,
             gravity:
@@ -197,7 +201,7 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
     rootDynamic: boolean;
 
     /** The internal actuation's accumulated moments, by joint. */
-    actuation: Map<string, IAutoMovieVector3> | undefined;
+    actuation: IAutoMovieEntry<string, IAutoMovieVector3>[] | undefined;
 
     /** The balance pattern's measured supports. */
     balanceSupports: IAutoMovieCollectPhysicalSupports.ISupport[];

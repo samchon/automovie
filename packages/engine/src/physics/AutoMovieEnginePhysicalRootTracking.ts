@@ -79,8 +79,11 @@ export namespace AutoMovieEnginePhysicalRootTracking {
           !input.target.unavailableSupports?.includes(limb.bone) &&
           (input.target.supportStrength?.[limb.bone] ?? 1) > 0,
       );
-      const segments: ReadonlyMap<string, AutoMovieEngineXpbdBody> =
-        bound.segments.get(body.id)!;
+      const at: number = bound.ids.indexOf(body.id);
+      const segments: readonly IAutoMovieEntry<
+        string,
+        AutoMovieEngineXpbdBody
+      >[] = bound.segments[at]!;
 
       // The capture-point controller is initialized whenever its walking state
       // changes, as IHMC initializes it on every new ICP plan
@@ -100,7 +103,7 @@ export namespace AutoMovieEnginePhysicalRootTracking {
           body,
           segments,
           base,
-          root: bound.order.get(body.id)![0]!.bone,
+          root: bound.order[at]![0]!.bone,
           rootIntent,
           rootGoal,
           strength,
@@ -249,10 +252,10 @@ export namespace AutoMovieEnginePhysicalRootTracking {
      */ desired?: IInputDesired;
     /** Whether an external push lands on the body this control frame. */ pushed?: boolean;
     /** Declared gravity-compensation moment about the root. */ gravity: IAutoMovieVector3;
-    /** Internal Cartesian moments accumulate into bounded joint motors. */ actuation?: Map<
+    /** Internal Cartesian moments accumulate into bounded joint motors. */ actuation?: IAutoMovieEntry<
       string,
       IAutoMovieVector3
-    >;
+    >[];
     /**
      * Actual solved floor witnesses with their measured impulses and centres of
      * pressure.
@@ -378,9 +381,9 @@ export namespace AutoMovieEnginePhysicalRootTracking {
  */
 function swingHip(
   body: IAutoMoviePhysicalSimulationInput.IBody,
-  segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>,
+  segments: readonly IAutoMovieEntry<string, AutoMovieEngineXpbdBody>[],
   swing: string | undefined,
-  torques: ReadonlyMap<string, IAutoMovieVector3>,
+  torques: readonly IAutoMovieEntry<string, IAutoMovieVector3>[],
 ): IAutoMovieVector3 {
   const limb: IAutoMovieFootfallPattern["limbs"][number] | undefined = (
     body.supportTracking?.pattern ?? body.balance?.pattern
@@ -395,11 +398,11 @@ function swingHip(
       )
     : undefined;
   const local: IAutoMovieVector3 | undefined = joint
-    ? torques.get(joint.id)
+    ? torques.find((entry) => entry.key === joint.id)?.value
     : undefined;
   if (!joint || !local) return { x: 0, y: 0, z: 0 };
   const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    segments.get(joint.parent)!.rotation(),
+    segments.find((entry) => entry.key === joint.parent)!.value.rotation(),
     joint.parentFrame.rotation,
   );
   return AutoMovieEngineQuaternion.rotateVector(frame, local);
@@ -425,7 +428,7 @@ function submit(
         body.supportTracking?.pattern ??
         body.balance?.pattern ?? { limbs: [] }
       ).limbs,
-      segments: bound.segments.get(body.id)!,
+      segments: bound.segments[bound.ids.indexOf(body.id)]!,
       stance: limbs,
       requested: input.requested ?? [],
       lifted: input.recoveryBones ?? [],

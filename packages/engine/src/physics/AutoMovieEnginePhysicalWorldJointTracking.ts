@@ -1,6 +1,7 @@
 import type {
   IAutoMovieAdvancePhysicalBalance,
   IAutoMovieConfigurePhysicalJointMotor,
+  IAutoMovieEntry,
   IAutoMoviePhysicalGravityTorques,
   IAutoMoviePhysicalRecoveryPolicy,
   IAutoMoviePhysicalRecoveryState,
@@ -56,14 +57,15 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
       rooted,
       gravity,
     }: AutoMovieEnginePhysicalWorldJointTracking.IScope = scope;
+    const at: number = bound.ids.indexOf(body.id);
     for (const joint of body.profile.joints) {
-      if (!dynamic.has(joint.child)) continue;
-      const parent: AutoMovieEngineXpbdBody = bound.bodies.get(
-        `${body.id}/${joint.parent}`,
-      )!;
-      const child: AutoMovieEngineXpbdBody = bound.bodies.get(
-        `${body.id}/${joint.child}`,
-      )!;
+      if (!dynamic.includes(joint.child)) continue;
+      const parent: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
+        (entry) => entry.key === joint.parent,
+      )!.value;
+      const child: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
+        (entry) => entry.key === joint.child,
+      )!.value;
       const parentFrame: IAutoMovieRigidTransform["rotation"] =
         AutoMovieEngineQuaternion.multiply(
           parent.rotation(),
@@ -204,14 +206,16 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
             ? target.jointStrength[joint.id]!
             : undefined,
         recovery: moving ? (body.balance!.jointStrength ?? 1) : undefined,
-        softenedUntil: softened.get(`${body.id}/${joint.child}`),
+        softenedUntil: softened.find(
+          (entry) => entry.key === `${body.id}/${joint.child}`,
+        )?.value,
         seconds,
         compliance: body.complianceStrength,
       });
       const result: IAutoMovieConfigurePhysicalJointMotor.IResult =
         AutoMovieEnginePhysics.configurePhysicalJointMotor({
           world,
-          native: bound.joints.get(`${body.id}/${joint.id}`)!,
+          native: bound.joints[at]!.find((entry) => entry.key === joint.id)!.value,
           joint,
           current: AutoMovieEngineQuaternion.multiply(inv, childFrame),
           target: reference.target,
@@ -219,8 +223,8 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
           targetVelocity,
           strength,
           feedForward: AutoMovieEngineVector3.add(
-            gravity.joints.get(joint.id) ?? { x: 0, y: 0, z: 0 },
-            actuation?.get(joint.id) ?? { x: 0, y: 0, z: 0 },
+            gravity.joints.find((entry) => entry.key === joint.id)?.value ?? { x: 0, y: 0, z: 0 },
+            actuation?.find((entry) => entry.key === joint.id)?.value ?? { x: 0, y: 0, z: 0 },
           ),
         });
       if (
@@ -252,7 +256,7 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
     step: number;
 
     /** The softened tracking's end seconds, by body/bone key. */
-    softened: ReadonlyMap<string, number>;
+    softened: readonly IAutoMovieEntry<string, number>[];
 
     /** Where saturated motors are recorded. */
     diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[];
@@ -281,10 +285,12 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
     goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>;
 
     /** Its dynamically owned segments. */
-    dynamic: ReadonlySet<string>;
+    dynamic: readonly string[];
 
     /** The internal actuation's accumulated moments, by joint. */
-    actuation: ReadonlyMap<string, IAutoMovieVector3> | undefined;
+    actuation:
+      | readonly IAutoMovieEntry<string, IAutoMovieVector3>[]
+      | undefined;
 
     /** The balance's assessment, if it ran. */
     assessment: IAutoMovieAdvancePhysicalBalance.IResult | undefined;
