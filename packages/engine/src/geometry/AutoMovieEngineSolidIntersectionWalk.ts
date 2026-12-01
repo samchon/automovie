@@ -59,7 +59,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
     function tangent(
       p: IPoint,
       along: Vec3 | null,
-      observation?: Observation.IState,
+      observation?: AutoMovieEngineSolidTraceSolve.IObservation,
     ): Vec3 | null {
       /*
        * Part partials at this accepted preimage.
@@ -191,7 +191,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       T: Vec3,
       h: number,
       previous: IPoint | null,
-      observation?: Observation.IState,
+      observation?: AutoMovieEngineSolidTraceSolve.IObservation,
       halving: number = 0,
     ): IPoint | null {
       /*
@@ -280,7 +280,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
      * walk from the other: an ear's mirrored hollow lost its walk at the point
      * its twin passes, the twin walking it the other way round.
      */
-    const directions: Observation.IDirection[] = [];
+    const directions: AutoMovieEngineSolidTraceSolve.IDirection[] = [];
     function around(sense: 1 | -1): IAutoMovieResult<IAdaptiveWalk> {
       let h: number = stride;
       const points: Vec3[] = [start.point];
@@ -305,14 +305,15 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
        * Accumulated world chords of the first walk, mm.
        */
       let length: number = 0;
-      let attempt: Observation.IState | null = null;
+      let attempt: AutoMovieEngineSolidTraceSolve.IObservation | null = null;
 
       /*
        * Detach only a terminal accepted/attempted pair before the other
        * direction runs.
        */
-      function retain(reason: Observation.Reason): void {
-        const tried: Observation.IDirection["step"] = attempt?.step ?? null;
+      function retain(reason: AutoMovieEngineSolidTraceSolve.Reason): void {
+        const tried: AutoMovieEngineSolidTraceSolve.IDirection["step"] =
+          attempt?.step ?? null;
         directions.push({
           sense,
           reason,

@@ -14,7 +14,6 @@ import { AutoMovieEngineSolidIntersectionWalk } from "./AutoMovieEngineSolidInte
 import { AutoMovieEngineSolidTraceLaw } from "./AutoMovieEngineSolidTraceLaw";
 import { AutoMovieEngineSolidTraceSolve } from "./AutoMovieEngineSolidTraceSolve";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import type { AutoMovieSolidTraceObservation } from "./construction/AutoMovieSolidTraceObservation";
 
 /**
  * Existing trace orchestration and public host/domain adapters behind the
@@ -111,7 +110,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
      * The last meeting attempt's refusal, named in the diagnostic when the seed
      * or the trace is lost.
      */
-    const attempt: AutoMovieSolidTraceObservation.IState = {
+    const attempt: AutoMovieEngineSolidTraceSolve.IObservation = {
       failure: null,
       trial: null,
       meeting: null,
@@ -123,7 +122,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
      * chart point, residual and crossings left.
      */
     function refusal(): string {
-      const last: AutoMovieSolidTraceObservation.IFailure | null =
+      const last: AutoMovieEngineSolidTraceSolve.IFailure | null =
         attempt.failure;
       return last === null
         ? ""

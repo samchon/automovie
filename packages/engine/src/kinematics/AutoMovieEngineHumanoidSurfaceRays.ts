@@ -156,7 +156,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
         s.share,
       );
     }
-    /*
+    /**
      * The demand is private; every entry still tests all original colliders and
      * the same miss gate.
      */
@@ -216,37 +216,53 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     return { at, bounds, local, station, exit, surface };
   }
 
-  /*
-   * Actual ray queries share only one fixed rest-shape frame.
+  /**
+   * The distance along a ray from inside a rest collider to its surface.
+   *
+   * @param origin The ray's origin, world metres.
+   * @param direction The ray's unit direction, world.
+   * @returns The exit distance, metres.
    */
-  type Exit = (
+  export type IExit = (
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ) => number;
 
-  /*
+  /**
+   * The collider's outward surface normal at a surface point.
+   *
+   * @param point The surface point, world metres.
+   * @param fallback The normal to return where the surface has none.
+   * @returns The unit normal, world.
+   */
+  export type INormal = (
+    point: IAutoMovieVector3,
+    fallback: IAutoMovieVector3,
+  ) => IAutoMovieVector3;
+
+  /**
    * A rest collider shares fixed exit/normal metadata, never a ray or surface
    * answer.
    */
-  interface IShapeReading {
-    /*
+  export interface IShapeReading {
+    /**
      * Original admitted collider, borrowed only with its unchanged segment.
      */
     shape: IAutoMoviePhysicalShape;
 
-    /*
+    /**
      * Actual origin/direction intersection through the collider.
      */
-    exit: Exit;
+    exit: IExit;
 
-    /*
+    /**
      * The collider's surface normal reader.
      */
-    normal: ReturnType<typeof physicalShapeNormalPrepare>;
+    normal: INormal;
   }
 
   /** The six actual rest observations consumed by anatomical surface owners. */
-  interface ITools {
+  export interface ITools {
     /** Current reader-owned resolved rest bone; missing bones throw. */
     at: (bone: AutoMovieHumanoidBone) => IAutoMovieResolvedBone;
 
@@ -287,14 +303,14 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     ) => IAutoMovieHumanoidSurfaceRays.ISurfacePoint;
   }
 
-  /*
+  /**
    * Prepare the fixed shape frame; every actual ray retains the original exact
    * intersection.
    */
   function prepareExit(
     frame: IAutoMovieRigidTransform,
     shape: IAutoMoviePhysicalShape,
-  ): Exit {
+  ): IExit {
     const parentPosition: IAutoMovieVector3 = frame.position;
     const centre: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       frame.rotation,
@@ -431,7 +447,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     };
   }
 
-  /*
+  /**
    * Preserve the ray-sphere discriminant and boundary branch without a per-ray
    * closure.
    */
@@ -453,18 +469,18 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
       : -b + Math.sqrt(Math.max(0, disc));
   }
 
-  interface IToolsBoundsResult {
+  export interface IToolsBoundsResult {
     min: IAutoMovieVector3;
     max: IAutoMovieVector3;
   }
 
-  interface IToolsBoundsResultShape {
+  export interface IToolsBoundsResultShape {
     min: IAutoMovieVector3;
     max: IAutoMovieVector3;
   }
 }
 
-/*
+/**
  * Metres a station may sit outside a collider and still count as on it: the
  * colliders are closed sets, so a station on a face or a cap must not miss by
  * rounding.

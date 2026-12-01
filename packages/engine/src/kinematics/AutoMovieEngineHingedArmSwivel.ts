@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieHingedArmSpan,
   IAutoMovieHingedArmSwivel,
   IAutoMovieHingedChainGeometry,
   IAutoMovieQuaternion,
@@ -267,7 +268,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
    */
   export function prepare(
     source: Omit<IAutoMovieHingedChainGeometry, "target" | "range">,
-    shared?: hingedArmSpan.ISpan,
+    shared?: IAutoMovieHingedArmSpan.ISpan,
   ): IPrepared {
     const fixed: Omit<IAutoMovieHingedChainGeometry, "target" | "range"> = {
       upper: {

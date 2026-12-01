@@ -45,8 +45,8 @@ import { hingedReferenceInterval } from "./hingedReferenceInterval";
 import { hingedRotationStart } from "./hingedRotationStart";
 import { hingedTwistStart } from "./hingedTwistStart";
 import { posedHingeSwing } from "./posedHingeSwing";
-import type { prepareChainFit } from "./prepareChainFit";
 import { readHingeRange } from "./readHingeRange";
+import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
  * The hinged chain's candidate: `hingedArmArticulation`'s swivel sweep with
@@ -143,7 +143,7 @@ export function fitHingedChainCandidate(
   prepared: NonNullable<IAutoMoviePreparedChainPlant | null>,
   axes: IAutoMovieJointAxes,
   rotation: IAutoMovieQuaternion | undefined,
-  rig: prepareChainFit.IRig,
+  rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
 ): IAutoMovieSolvedChainPlant | null {
   const turn:
     | ((
@@ -1411,7 +1411,7 @@ interface IEnd {
  */
 function endOf(
   props: IAutoMovieFitChainToTargetProps,
-  rig: prepareChainFit.IRig,
+  rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
 ): IEnd {
   const effector: AutoMovieHumanoidBone = props.chain.effector;
   const bone: IAutoMovieBone | undefined = rig.bone(effector);

@@ -3,7 +3,6 @@ import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointPose,
   IAutoMoviePose,
-  IAutoMoviePrepareChainFit,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -19,6 +18,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { prepareChainFitRig } from "./prepareChainFitRig";
 import { prepareChainPlant } from "./prepareChainPlant";
 import { resolveBoneMap } from "./resolveBoneMap";
+import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
  * Prepare the unchanged dependencies of several target fits for one chain. The
@@ -73,11 +73,8 @@ export function prepareChainFit(
     fixed === undefined
       ? (plant?.() ?? prepareChainPlant(props, resolution, poseResolution))
       : fixed.prepared;
-  const rig: prepareChainFit.IRig = prepareChainFitRig(
-    props,
-    prepared,
-    fixed?.rig,
-  );
+  const rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig =
+    prepareChainFitRig(props, prepared, fixed?.rig);
   let reading: prepareChainFit.IReading | undefined;
   let referenceLower: IAutoMovieResolvedBone | undefined;
   let articulation:
@@ -289,11 +286,6 @@ export namespace prepareChainFit {
   }
 
   /*
-   * The interface contract (`IAutoMoviePrepareChainFit.IRig`).
-   */
-  export type IRig = IAutoMoviePrepareChainFit.IRig;
-
-  /*
    * Fixed source request and lazy readings; callers keep all dependencies
    * unchanged until release.
    */
@@ -313,7 +305,7 @@ export namespace prepareChainFit {
      * One lazy preparation shared by all bend/orientation targets of this
      * source.
      */
-    rig: IRig;
+    rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig;
 
     /*
      * Actually admit the unchanged complete source/root without demanding an

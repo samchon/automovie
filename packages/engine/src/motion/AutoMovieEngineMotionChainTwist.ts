@@ -16,11 +16,11 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { normalizeJointAxes } from "../kinematics/internal/normalizeJointAxes";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import type { prepareChainFit } from "./internal/prepareChainFit";
 import { resolveBoneMap } from "./internal/resolveBoneMap";
 import { resolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
 import { resolvePreparedChainFrames } from "./internal/resolvePreparedChainFrames";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
+import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
 
 /** A distal pose and its selected solve's completed effector projection. */
 export namespace AutoMovieEngineMotionChainTwist {
@@ -62,7 +62,7 @@ export namespace AutoMovieEngineMotionChainTwist {
     pose: IAutoMoviePose,
     rotation: IAutoMovieQuaternion,
     prepared?: IAutoMoviePreparedChainPlant,
-    rig?: prepareChainFit.IRig,
+    rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
   ): IAutoMoviePose {
     return splitPose(props, axes, pose, rotation, prepared, rig, false).pose;
   }
@@ -95,7 +95,7 @@ export namespace AutoMovieEngineMotionChainTwist {
     pose: IAutoMoviePose,
     rotation: IAutoMovieQuaternion,
     prepared?: IAutoMoviePreparedChainPlant,
-    rig?: prepareChainFit.IRig,
+    rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
   ): IResult {
     return splitPose(props, axes, pose, rotation, prepared, rig, true);
   }
@@ -110,7 +110,7 @@ function splitPose(
   pose: IAutoMoviePose,
   rotation: IAutoMovieQuaternion,
   prepared: IAutoMoviePreparedChainPlant | undefined,
-  rig: prepareChainFit.IRig | undefined,
+  rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig | undefined,
   paired: boolean,
 ): AutoMovieEngineMotionChainTwist.IResult {
   const lowerAxes: IAutoMovieJointAxes | undefined = axes[props.chain.lower];
@@ -189,8 +189,12 @@ function splitPose(
     normalizeJointAxes(lowerAxes, "splitDistalTwist axes");
   const lowerFrame: IAutoMovieRestFrame | undefined =
     props.restFrames?.[props.chain.lower];
-  const composeLower: ReturnType<typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis> =
-    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(lowerBasis, lowerFrame);
+  const composeLower: ReturnType<
+    typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
+  > = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+    lowerBasis,
+    lowerFrame,
+  );
   const articulated: IAutoMovieQuaternion = composeLower(current);
   const above: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     world.worldRotation,
@@ -211,51 +215,54 @@ function splitPose(
           map.get(props.chain.effector)!,
         )
       : (effectorBone?.rest.rotation ?? AutoMovieEngineQuaternion.identity()));
-  const options: Parameters<typeof AutoMovieEngineMotionDistalTwist.solve>[0] = {
-    joint: current,
-    effector: held,
-    above,
-    lowerBasis,
-    lowerFrame,
-    effectorRest: rest,
-    readArticulated: (): IAutoMovieQuaternion => articulated,
-    composeLower,
-    ...(rig !== undefined && prepared !== undefined && held === rig.held()
-      ? {
-          readHeldRotation: (): IAutoMovieQuaternion => rig.heldRotation(),
-          readHeldInverse: (): IAutoMovieQuaternion =>
-            rig.heldRotationInverse(),
-        }
-      : {}),
-    effectorRestInverse:
-      (prepared === undefined ? undefined : rig?.effectorRestInverse()) ??
-      AutoMovieEngineQuaternion.inverse(rest),
-    effectorBasis:
-      rig?.basis(props.chain.effector, "splitDistalTwist axes") ??
-      normalizeJointAxes(
-        axes[props.chain.effector] ?? AutoMovieEngineDefaultJointAxes,
-        "splitDistalTwist axes",
-      ),
-    effectorFrame: props.restFrames?.[props.chain.effector],
-    rotation,
-    skeleton: props.skeleton,
-    // A fit continued from a nearby pose's seed continues its twist.
-    ...(props.near?.twist === undefined ? {} : { reference: props.near.twist }),
-    ...(rig === undefined
-      ? {}
-      : {
-          clamps: {
-            lower: rig.clamp(props.chain.lower),
-            effector: rig.clamp(props.chain.effector),
-          },
-          projectEffector: rig.effectorProjection(),
-          projectEffectorWithQuaternion:
-            rig.effectorProjection().withQuaternion,
-          ...(prepared === undefined
-            ? {}
-            : { preparedEffector: rig.distalTwist() }),
-        }),
-  };
+  const options: Parameters<typeof AutoMovieEngineMotionDistalTwist.solve>[0] =
+    {
+      joint: current,
+      effector: held,
+      above,
+      lowerBasis,
+      lowerFrame,
+      effectorRest: rest,
+      readArticulated: (): IAutoMovieQuaternion => articulated,
+      composeLower,
+      ...(rig !== undefined && prepared !== undefined && held === rig.held()
+        ? {
+            readHeldRotation: (): IAutoMovieQuaternion => rig.heldRotation(),
+            readHeldInverse: (): IAutoMovieQuaternion =>
+              rig.heldRotationInverse(),
+          }
+        : {}),
+      effectorRestInverse:
+        (prepared === undefined ? undefined : rig?.effectorRestInverse()) ??
+        AutoMovieEngineQuaternion.inverse(rest),
+      effectorBasis:
+        rig?.basis(props.chain.effector, "splitDistalTwist axes") ??
+        normalizeJointAxes(
+          axes[props.chain.effector] ?? AutoMovieEngineDefaultJointAxes,
+          "splitDistalTwist axes",
+        ),
+      effectorFrame: props.restFrames?.[props.chain.effector],
+      rotation,
+      skeleton: props.skeleton,
+      // A fit continued from a nearby pose's seed continues its twist.
+      ...(props.near?.twist === undefined
+        ? {}
+        : { reference: props.near.twist }),
+      ...(rig === undefined
+        ? {}
+        : {
+            clamps: {
+              lower: rig.clamp(props.chain.lower),
+              effector: rig.clamp(props.chain.effector),
+            },
+            projectEffector: rig.effectorProjection(),
+            projectEffectorWithQuaternion:
+              rig.effectorProjection().withQuaternion,
+            ...(prepared === undefined
+              ? {}
+              : { preparedEffector: rig.distalTwist() }),
+          }),
+    };
   const solution: AutoMovieEngineMotionDistalTwist.IResult | undefined = paired
     ? AutoMovieEngineMotionDistalTwist.withProjection(options)
     : undefined;

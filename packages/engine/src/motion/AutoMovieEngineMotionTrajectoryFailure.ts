@@ -77,12 +77,12 @@ export namespace AutoMovieEngineMotionTrajectoryFailure {
     /** The first failed physical probe, copied only on rejection. */
     probe?: AutoMovieEngineMotionTrajectoryFailure.IConstructRejectionProbe;
   }
-}
 
-/** An actual angular RHS reading at a rejected trial's endpoint. */
-interface IEndpoint {
-  /** Owned quaternion supplied to the RHS, before any later knot normalization. */
-  q: IAutoMovieQuaternion;
-  /** Owned body angular rate returned for that quaternion, rad/s. */
-  w: IAutoMovieVector3;
+  /** An actual angular RHS reading at a rejected trial's endpoint. */
+  export interface IEndpoint {
+    /** Owned quaternion supplied to the RHS, before any later knot normalization. */
+    q: IAutoMovieQuaternion;
+    /** Owned body angular rate returned for that quaternion, rad/s. */
+    w: IAutoMovieVector3;
+  }
 }

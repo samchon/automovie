@@ -36,12 +36,32 @@ import { resolveSubjectReviewUnit } from "./internal/resolveSubjectReviewUnit";
 
 /** Address, describe, compare and compose subjects in compiled shots. */
 export namespace AutoMovieEngineSubjects {
-  /** Return the stable address for a subject kind and its ids. */
-  export function address(
-    ...subject: Parameters<typeof subjectAddress>
-  ): string {
+  /**
+   * Return the stable address for a subject kind and its ids, as subject
+   * description and diff spell it: `prototype:<model>`,
+   * `prototype-part:<model>/<part>`, `element:<node>`,
+   * `element-part:<node>/<part>`, `instance-set:<set>`,
+   * `space:<environment>/<space>` and `building:<environment>/<building>`.
+   * Ids are inserted verbatim and not escaped, so an id containing `/` can
+   * make two subjects of one kind spell the same address.
+   *
+   * @param subject The subject kind followed by the ids that name it, in the
+   *   order the address spells them.
+   * @returns The subject's address.
+   */
+  export function address(...subject: AddressParts): string {
     return subjectAddress(...subject);
   }
+
+  /** A subject kind followed by the ids that name it. */
+  export type AddressParts =
+    | [kind: "prototype", model: string]
+    | [kind: "prototype-part", model: string, part: string]
+    | [kind: "element", node: string]
+    | [kind: "element-part", node: string, part: string]
+    | [kind: "instance-set", set: string]
+    | [kind: "space", environment: string, space: string]
+    | [kind: "building", environment: string, building: string];
 
   /** Page subject member addresses in render-id order. */
   export function memberSummary(
@@ -101,14 +121,7 @@ export namespace AutoMovieEngineSubjects {
     revision: string,
     points: (model: IAutoMovieModel) => readonly IAutoMovieVector3[],
   ): IAutoMovieSubjectDescription {
-    return describeInstanceSubject(
-      set,
-      slot,
-      models,
-      space,
-      revision,
-      points,
-    );
+    return describeInstanceSubject(set, slot, models, space, revision, points);
   }
 
   /** Describe one logical space in a built environment. */
@@ -118,12 +131,7 @@ export namespace AutoMovieEngineSubjects {
     revision: string,
     memberOffset: number,
   ): IAutoMovieSubjectDescription {
-    return describeSpaceSubject(
-      environment,
-      space,
-      revision,
-      memberOffset,
-    );
+    return describeSpaceSubject(environment, space, revision, memberOffset);
   }
 
   /** Describe one stored or regenerable subject by its stable address. */
@@ -158,12 +166,7 @@ export namespace AutoMovieEngineSubjects {
     viewpoints: readonly IAutoMovieSubjectReviewViewpoint[],
     observations: readonly IAutoMovieCurrentSubjectReviewObservation[],
   ): IAutoMovieSubjectReviewCoverage {
-    return foldSubjectReviewCoverage(
-      unit,
-      current,
-      viewpoints,
-      observations,
-    );
+    return foldSubjectReviewCoverage(unit, current, viewpoints, observations);
   }
 
   /** Merge contributions in their authored order. */

@@ -11,7 +11,7 @@ import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
 import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { prepareChainFit } from "./prepareChainFit";
+import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
  * Resolve only a prepared chain's mid frame after its two supplied
@@ -58,18 +58,23 @@ export namespace resolvePreparedChainLower {
     upper: IAutoMovieQuaternion,
     lower: IAutoMovieQuaternion,
   ): IAutoMovieChainBone {
-    const upperRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      prepared.upper.worldRotation,
-      upper,
-    );
+    const upperRotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.multiply(prepared.upper.worldRotation, upper);
     const lowerPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       prepared.upper.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(upperRotation, prepared.lowerOffset),
+      AutoMovieEngineQuaternion.rotateVector(
+        upperRotation,
+        prepared.lowerOffset,
+      ),
     );
-    const lowerRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(upperRotation, prepared.lowerRotation),
-      lower,
-    );
+    const lowerRotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.multiply(
+          upperRotation,
+          prepared.lowerRotation,
+        ),
+        lower,
+      );
     return { worldPosition: lowerPosition, worldRotation: lowerRotation };
   }
 }
@@ -116,5 +121,5 @@ interface IProps extends Pick<
   /*
    * Optional lazy basis owner of this exact unchanged rig and mappings.
    */
-  rig?: prepareChainFit.IRig;
+  rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig;
 }

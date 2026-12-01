@@ -1,54 +1,265 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieChainBone,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMoviePoseResolution,
+  IAutoMoviePrepareChainFit,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSeededChainFit,
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieSolvedChainPlant,
+  IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
-import type { continueHingedOrientation } from "./internal/continueHingedOrientation";
 import { fitChainToTarget as fitChainToTargetImplementation } from "./internal/fitChainToTarget";
 import { fitHingedChainAt as fitHingedChainAtImplementation } from "./internal/fitHingedChainAt";
 import { fitHingedChainCandidate as fitHingedChainCandidateImplementation } from "./internal/fitHingedChainCandidate";
 import { fitHingedRotationError as fitHingedRotationErrorImplementation } from "./internal/fitHingedRotationError";
 import { fitSeededChainToTarget as fitSeededChainToTargetImplementation } from "./internal/fitSeededChainToTarget";
-import type { prepareChainFit } from "./internal/prepareChainFit";
 import { readHingedChainSeed as readHingedChainSeedImplementation } from "./internal/readHingedChainSeed";
+import type { IAutoMovieEngineChainContinuationObserver } from "./IAutoMovieEngineChainContinuationObserver";
 
 /** Public articulated-chain fitting operations for Auto Movie Engine Motion. */
 export namespace AutoMovieEngineMotionKinematics {
-  /** A placed hinged-chain candidate, including its legal-shell shortfall. */
-  export type IHingedChainPlacement = fitHingedChainAtImplementation.IPlaced;
+  /**
+   * Reads the admitted lower prefix and final projected orientation immediately.
+   */
+  export type IChainEffectorReading = (
+    rotation: IAutoMovieQuaternion,
+    position: () => IAutoMovieVector3,
+  ) => void;
 
-  /** Joint angles and Euler charts before range-of-motion projection. */
-  export type IHingedChainFreeFit = fitHingedChainAtImplementation.IFree;
+  /**
+   * A uniquely admitted root return carries its facts.
+   */
+  export interface IOrientationRooted {
+    /**
+     * Set by the continuation on the one result it admits.
+     */
+    rooted?: IOrientationRoot;
+  }
 
-  /** A joint's principal and alternate Euler readings. */
-  export type IHingedChainJointCharts = fitHingedChainAtImplementation.Charts;
+  /**
+   * Actual local uniqueness and work facts; no trajectory or goal is certified.
+   */
+  export interface IOrientationRoot {
+    /**
+     * Selected hinge branch of this actual result.
+     */
+    readonly branch: number;
+    /**
+     * Selected swivel in degrees, including its original zero sign.
+     */
+    readonly swivel: number;
+    /**
+     * Finite isolated roots proposed over the full swivel turn.
+     */
+    readonly proposals: number;
+    /**
+     * In-bracket roots actually sent through physical verification.
+     */
+    readonly trials: number;
+    /**
+     * Physically admitted in-bracket candidates; always one for an issued read.
+     */
+    readonly accepted: number;
+  }
 
-  /** Root and effector chart readings for a free hinged-chain fit. */
-  export type IHingedChainCharts = fitHingedChainAtImplementation.ICharts;
+  /**
+   * A chain placed at a swivel.
+   */
+  export interface IHingedChainPlacement extends IAutoMovieSeededChainFit {
+    /**
+     * How far the target lies beyond the branch's legal shell, metres.
+     */
+    shortfall: number;
 
-  /** Workspace for repeated targets against one unchanged fit source. */
-  export type ISeededChainFitWorkspace =
-    fitSeededChainToTargetImplementation.IWorkspace;
+    /**
+     * Whether the range of motion moved a joint off the swivel's own pose.
+     */
+    clamped: boolean;
 
-  /** Fixed source fields for a repeated target-search operation. */
-  export type ISeededChainFitSource =
-    fitSeededChainToTargetImplementation.ISource;
+    /**
+     * The request's obstruction read at the swivel's own mid and end joints
+     * (`IAutoMovieFitChainToTargetProps.obstruction`); 0 without one, positive
+     * where the chain passes through what the fit keeps clear of.
+     */
+    blocked: number;
+  }
 
-  /** Live fit fields bound to a fixed repeated-target source. */
-  export type ISeededChainFitOptions =
-    fitSeededChainToTargetImplementation.IOptions;
+  /**
+   * A chain's joint angles at a swivel before the range of motion applies:
+   * Tolani, Goswami and Badler's theta_1 to theta_7 (2000, sections 3.2.3 and
+   * 3.2.4), clinical degrees, the end joint's three read as one spherical joint
+   * on its own basis.
+   */
+  export interface IHingedChainFreeFit {
+    /**
+     * The root joint (theta_1 to theta_3).
+     */
+    upper: IAutoMovieJointPose;
+
+    /**
+     * The mid joint, its hinge only (theta_4).
+     */
+    lower: IAutoMovieJointPose;
+
+    /**
+     * The end joint relative to the hinge-only mid bone (theta_5 to theta_7),
+     * its twist the distal twist the mid bone takes on a limb that twists
+     * distally; null without a requested effector rotation.
+     */
+    effector: IAutoMovieJointPose | null;
+
+    /**
+     * Both Euler charts of the root and the end joint (Tolani, Goswami and
+     * Badler 2000, section 3.3: two families of solutions for each, so four
+     * combinations), each read without a range: the principal and the
+     * alternate, in that order.
+     */
+    charts: IHingedChainCharts;
+  }
+
+  /**
+   * A joint's two Euler readings: the principal chart, then the alternate.
+   */
+  export type IHingedChainJointCharts = readonly [
+    IAutoMovieJointPose,
+    IAutoMovieJointPose,
+  ];
+
+  /**
+   * The root's and the end joint's two Euler readings.
+   */
+  export interface IHingedChainCharts {
+    /**
+     * The root joint's (theta_1 to theta_3).
+     */
+    upper: IHingedChainJointCharts;
+
+    /**
+     * The end joint's (theta_5 to theta_7); null without an effector rotation.
+     */
+    effector: IHingedChainJointCharts | null;
+  }
+
+  /**
+   * A fit operation's borrowed source dependencies and exact chain-frame
+   * reader. Keep the rig, topology, source/reference poses, mappings and
+   * callback dependencies unchanged for this workspace's lifetime. Results
+   * borrow the source root and unrelated joints, which must also remain
+   * unchanged while the workspace is in use. Release the workspace when that
+   * operation ends.
+   *
+   * States input stability, borrowed result members, caller-owned lifetime and
+   * the two operations' frames. Fixed source dependencies admit several
+   * independent model-metre targets without making the previous answer a new
+   * source or continuation seed. The contact re-aim consumer needs only another
+   * fit and its actual reached rotation; internal preparation and lazy caches
+   * stay private. fit keeps its source's fixed cold/near policy. Explicit
+   * continued accepts a deterministic curve owner's candidate seed; it does not
+   * certify the cold global winner, curve continuity or current final
+   * orientation/contact.
+   */
+  export interface ISeededChainFitWorkspace {
+    /**
+     * Fit one target using the original source pose and unchanged search
+     * policy. Keep that target's coordinate record unchanged until the fit
+     * returns. An optional `near` replaces the source's cold/near mode for this
+     * target only: the fit continues that seed (a later contact re-aim pass
+     * continuing its first pass's answer for a target millimetres away). A
+     * prescribed seed (`IAutoMovieSwivelNear.prescribed`) is placed in closed
+     * form where that placement reaches the target within range and clear of
+     * the obstruction, and refined from otherwise; this call's prescribed
+     * `near` wins over the source's, so a re-aim pass keeps the swivel its
+     * first pass settled on. An optional `incumbent` (ignored with `near`) is a
+     * seed the caller holds for this swept fit: it only starts the bounded
+     * sweep's stop (`IAutoMovieFitChainToTargetProps.incumbent`), so the answer
+     * is the swept fit's either way.
+     *
+     * States model-metre input, fixed source/search meaning and the per-target
+     * continuation. Signature only; prepare owns the fit composition. No body
+     * is declared here. The signature performs no solve. The producer documents
+     * shared preparation and unchanged candidate work. The producer owns
+     * invariant sharing. The signature acquires nothing.
+     */
+    fit(
+      target: IAutoMovieVector3,
+      near?: IAutoMovieSwivelNear,
+      incumbent?: IAutoMovieSwivelSeed,
+      capture?: IChainEffectorReading,
+    ): IAutoMovieSeededChainFit;
+
+    /**
+     * Evaluate an explicit continuous-curve candidate at the current target.
+     * The curve owner supplies a deterministic branch/swivel with positive
+     * degree-valued bracket tolerance and verifies current final effector
+     * orientation, pole side, ROM, contacts/clearance and branch events.
+     * Eligible native two-axis orientation roots first receive actual
+     * post-clamp point, rotation, ROM and pole checks. Unsupported or failed
+     * roots retain near fitting, whose actual post-clamp shell must pass the
+     * ordinary bend residual gate; otherwise the complete cold fit runs on this
+     * same source. The original source/root still receives actual ordered
+     * admission. An explicit rig uses an empty FK demand; a raw source keeps
+     * full authored FK. Only the unchanged fixed source may share successful
+     * admission. Invalid seed numbers also decline the candidate and run cold.
+     * No last query is retained and no global cold-score equivalence is
+     * promised. An optional observer reports actual orientation-root
+     * trials/acceptance and near/cold attempts; its events never control
+     * physical admission.
+     */
+    continued(
+      target: IAutoMovieVector3,
+      near: IAutoMovieSwivelNear,
+      observe?: IAutoMovieEngineChainContinuationObserver,
+    ): IAutoMovieSeededChainFit;
+
+    /**
+     * Read a fit result's actual effector rotation in the same resolved model
+     * frame. The pose must be this workspace's result, with its root, ancestors
+     * and intermediate joints unchanged; a result with null preparation uses
+     * full FK.
+     *
+     * States actual rotation, fit-result admission and unchanged non-chain
+     * dependencies. Signature only; prepare delegates to the chain-frame
+     * reader. No body is declared here. The signature computes no frame. The
+     * producer documents the joint scan and constant-size FK. The producer owns
+     * prepared-frame reuse. The signature acquires nothing.
+     */
+    rotation(pose: IAutoMoviePose): IAutoMovieQuaternion;
+
+    /**
+     * Actual joint centre and rotation after projection, in the same model
+     * frame as fit targets.
+     */
+    effector(pose: IAutoMoviePose): IAutoMovieChainBone;
+  }
+
+  /**
+   * Fixed rig, original pose, chain and clinical mappings of a synchronous goal
+   * search.
+   */
+  export type ISeededChainFitSource = Pick<
+    IAutoMovieFitChainToTargetProps,
+    "skeleton" | "pose" | "chain" | "topology" | "jointAxes" | "restFrames"
+  >;
+
+  /**
+   * Live goal/search fields; target points remain the bound workspace's fit
+   * input.
+   */
+  export type ISeededChainFitOptions = Omit<
+    IAutoMovieFitChainToTargetProps,
+    keyof ISeededChainFitSource | "target"
+  >;
 
   /** Authored frame reader admitted by a seeded fit workspace. */
   export type ISeededChainReadAuthored = () => ReadonlyMap<
@@ -74,8 +285,10 @@ export namespace AutoMovieEngineMotionKinematics {
   export type ISeededChainFitSkeletonResolution =
     IAutoMovieSkeletonPoseResolution.IRig;
 
-  /** Fixed rig prepared for scoring hinged-chain candidates. */
-  export type IHingedChainFitRig = prepareChainFit.IRig;
+  /**
+   * The interface contract (`IAutoMoviePrepareChainFit.IRig`).
+   */
+  export type IHingedChainFitRig = IAutoMoviePrepareChainFit.IRig;
 
   /** Fit a reachable two-bone chain to a model-frame target under effective ROM. */
   export function fitChainToTarget(
@@ -125,8 +338,8 @@ export namespace AutoMovieEngineMotionKinematics {
 
   /** Read producer-owned orientation-root provenance from one exact fit result. */
   export function seededChainFitOrientationRoot(
-    result: IAutoMovieSeededChainFit & continueHingedOrientation.IRooted,
-  ): continueHingedOrientation.IRoot | undefined {
+    result: IAutoMovieSeededChainFit & IOrientationRooted,
+  ): IOrientationRoot | undefined {
     return fitSeededChainToTargetImplementation.orientationRoot(result);
   }
 
@@ -163,8 +376,28 @@ export namespace AutoMovieEngineMotionKinematics {
     return fitHingedChainAtImplementation.prepare(source);
   }
 
-  /** A source prepared for hinged-chain placements at any target. */
-  export type IHingedChainPlacer = fitHingedChainAtImplementation.IPrepared;
+  /**
+   * A source prepared for placements at any target (`prepare`).
+   */
+  export interface IHingedChainPlacer {
+    /**
+     * `place` of a request sharing the source's fields.
+     */
+    place(
+      props: IAutoMovieFitChainToTargetProps,
+      swivel: number,
+      branch: number,
+    ): IHingedChainPlacement | null;
+
+    /**
+     * `free` of a request sharing the source's fields.
+     */
+    free(
+      props: IAutoMovieFitChainToTargetProps,
+      swivel: number,
+      branch: number,
+    ): IHingedChainFreeFit | null;
+  }
 
   /** Read hinged-chain angles and charts at a swivel without placement. */
   export function fitHingedChainAtFree(

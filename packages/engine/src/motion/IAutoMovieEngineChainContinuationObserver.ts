@@ -5,7 +5,7 @@
  * observer may collect counters but must not mutate source, goal, rig or seed
  * inputs while their fit is active; a thrown observer error propagates.
  */
-export interface IAutoMovieChainContinuationObserver {
+export interface IAutoMovieEngineChainContinuationObserver {
   /**
    * Each invocation represents one actual event, with no retained callback
    * after return.

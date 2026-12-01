@@ -4,6 +4,7 @@ export * from "./AutoMovieEngineMotionTrajectoryFailure";
 export * from "./AutoMovieEngineMotionPlanting";
 
 export * from "./AutoMovieEngineMotionKinematics";
+export * from "./IAutoMovieEngineChainContinuationObserver";
 
 export * from "./AutoMovieEngineMotionAirborneRotation";
 export * from "./AutoMovieEngineMotionAirborneTakeoff";

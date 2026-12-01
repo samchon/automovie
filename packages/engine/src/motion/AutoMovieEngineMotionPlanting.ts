@@ -10,34 +10,36 @@ import type {
   IAutoMoviePinStanceTargets,
   IAutoMoviePlantChain,
   IAutoMoviePlantedFeet,
+  IAutoMoviePlantStanceFeet,
   IAutoMoviePrepareChainConstants,
   IAutoMoviePrepareChainRigConstants,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
+  IAutoMovieRekeyPlantedFeet,
   IAutoMovieResolvePreparedChainEffectorResolvedPreparedEffectorProps,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
-  IAutoMovieSolvePreparedChainPlantProps,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieSolvedChainPlant,
+  IAutoMovieSolvePreparedChainPlantProps,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineKinematicsChains } from "../kinematics/AutoMovieEngineKinematicsChains";
 import type { AutoMovieEngineSkeletonPose } from "../kinematics/AutoMovieEngineSkeletonPose";
-import type { IPlantStanceFeetProps as IPlantStanceFeetInternalProps } from "./internal/IPlantStanceFeetProps";
-import type { IRekeyPlantedFeetProps as IRekeyPlantedFeetInternalProps } from "./internal/IRekeyPlantedFeetProps";
 import { assemblePlantedFeet as assemblePlantedFeetImplementation } from "./internal/assemblePlantedFeet";
 import { contactMask as contactMaskImplementation } from "./internal/contactMask";
 import { pinStanceTargets as pinStanceTargetsImplementation } from "./internal/pinStanceTargets";
 import { placeChainPlant as placeChainPlantImplementation } from "./internal/placeChainPlant";
 import { plantStanceFeet as plantStanceFeetImplementation } from "./internal/plantStanceFeet";
 import { prepareChainConstants as prepareChainConstantsImplementation } from "./internal/prepareChainConstants";
-import type { prepareChainFit } from "./internal/prepareChainFit";
 import { prepareChainPlant as prepareChainPlantImplementation } from "./internal/prepareChainPlant";
 import { prepareChainRigConstants as prepareChainRigConstantsImplementation } from "./internal/prepareChainRigConstants";
 import { rekeyPlantedFeet as rekeyPlantedFeetImplementation } from "./internal/rekeyPlantedFeet";
 import { resolvePreparedChainEffector as resolvePreparedChainEffectorImplementation } from "./internal/resolvePreparedChainEffector";
 import { solvePreparedChainPlant as solvePreparedChainPlantImplementation } from "./internal/solvePreparedChainPlant";
+import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
+import type { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 
 /** Public operations for detecting and correcting planted-foot contacts. */
 export namespace AutoMovieEngineMotionPlanting {
@@ -62,8 +64,17 @@ export namespace AutoMovieEngineMotionPlanting {
     return pinStanceTargetsImplementation(props);
   }
 
-  /** Props accepted by the full motion stance planting operation. */
-  export type IPlantStanceFeetProps = IPlantStanceFeetInternalProps;
+  /**
+   * The planting props with an optional prepared rig.
+   */
+  export interface IPlantStanceFeetProps
+    extends IAutoMoviePlantStanceFeet.IProps {
+    /**
+     * Explicit immutable snapshot of this exact rig and clinical tables; omitted
+     * keeps full raw FK admission.
+     */
+    poseResolution?: IAutoMovieSkeletonPoseResolution.IRig;
+  }
 
   /** Sample, detect, pin and fit leg contacts on an admitted motion. */
   export function plantStanceFeet(
@@ -72,8 +83,23 @@ export namespace AutoMovieEngineMotionPlanting {
     return plantStanceFeetImplementation(props);
   }
 
-  /** Props for re-keying one admitted parallel pose/target sample set. */
-  export type IRekeyPlantedFeetProps = IRekeyPlantedFeetInternalProps;
+  /**
+   * The re-keying props with the optional shared FK reader and prepared rig.
+   */
+  export interface IRekeyPlantedFeetProps
+    extends IAutoMovieRekeyPlantedFeet.IProps {
+    /**
+     * Optional same-operation exact FK reader shared with stance detection.
+     */
+    resolution?: ReturnType<
+      typeof AutoMovieEngineKinematics.preparePoseResolution
+    >;
+
+    /**
+     * Optional immutable snapshot of this exact rig/topology/clinical tables.
+     */
+    poseResolution?: IAutoMovieSkeletonPoseResolution.IRig;
+  }
 
   /** Fit the targeted leg chains into corrected keyframes. */
   export function rekeyPlantedFeet(
@@ -135,7 +161,7 @@ export namespace AutoMovieEngineMotionPlanting {
   /** Solve a prepared chain for its target and bend normal. */
   export function solvePreparedChainPlant(
     props: IAutoMovieSolvePreparedChainPlantProps,
-    rig?: prepareChainFit.IRig,
+    rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
     target?: AutoMovieEngineKinematicsChains.ITwoBonePreparedTarget,
   ): IAutoMovieSolvedChainPlant | null {
     return solvePreparedChainPlantImplementation(props, rig, target);

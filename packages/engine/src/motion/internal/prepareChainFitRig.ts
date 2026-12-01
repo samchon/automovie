@@ -11,8 +11,8 @@ import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngin
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import type { prepareChainFit } from "./prepareChainFit";
 import { prepareChainRigConstants } from "./prepareChainRigConstants";
+import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
  * Own lazy rig preparation for every target of one unchanged source chain. Axes
@@ -29,8 +29,8 @@ import { prepareChainRigConstants } from "./prepareChainRigConstants";
 export function prepareChainFitRig(
   props: Omit<IAutoMovieFitChainToTargetProps, "target">,
   prepared: IAutoMoviePreparedChainPlant | null,
-  fixed?: prepareChainFit.IRig,
-): prepareChainFit.IRig {
+  fixed?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
+): AutoMovieEngineMotionKinematics.IHingedChainFitRig {
   const reference: ReturnType<typeof prepareReferences> =
     prepareReferences(props);
   if (fixed !== undefined)
@@ -83,7 +83,7 @@ export function prepareChainFitRig(
           },
           constant.span,
         );
-  const rig: prepareChainFit.IRig = {
+  const rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig = {
     bone: constant.bone,
     domain: constant.domain,
     basis: constant.basis,
@@ -122,7 +122,7 @@ function prepareReferences(
   return {
     rotation: (
       bone: AutoMovieHumanoidBone,
-      rig: prepareChainFit.IRig,
+      rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
     ): IAutoMovieQuaternion | null => {
       let reference: IAutoMovieQuaternion | null | undefined =
         references.get(bone);
@@ -163,7 +163,7 @@ function prepareReferences(
 interface IPrepareReferencesResult {
   rotation: (
     bone: AutoMovieHumanoidBone,
-    rig: prepareChainFit.IRig,
+    rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
   ) => IAutoMovieQuaternion | null;
   weight: () => number;
 }

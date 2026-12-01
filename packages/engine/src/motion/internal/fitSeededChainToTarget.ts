@@ -13,8 +13,7 @@ import type {
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
-import type { IAutoMovieChainContinuationObserver } from "../IAutoMovieChainContinuationObserver";
-import type { IAutoMovieEngineMotionChainEffectorReading } from "./IAutoMovieEngineMotionChainEffectorReading";
+import type { IAutoMovieEngineChainContinuationObserver } from "../IAutoMovieEngineChainContinuationObserver";
 import { continueHingedOrientation } from "./continueHingedOrientation";
 import { fitChainBend } from "./fitChainBend";
 import { fitHingedChainAt } from "./fitHingedChainAt";
@@ -23,6 +22,7 @@ import { orientChainEffector } from "./orientChainEffector";
 import { prepareChainFit } from "./prepareChainFit";
 import { resolveBoneMap } from "./resolveBoneMap";
 import { resolvePreparedChainFrames } from "./resolvePreparedChainFrames";
+import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
  * Scoped preparation for repeated targets of one unchanged source request.
@@ -46,101 +46,10 @@ export namespace fitSeededChainToTarget {
    * only its scalar result and retains no query, callback or handle.
    */
   export function orientationRoot(
-    result: IAutoMovieSeededChainFit & continueHingedOrientation.IRooted,
-  ): continueHingedOrientation.IRoot | undefined {
+    result: IAutoMovieSeededChainFit &
+      AutoMovieEngineMotionKinematics.IOrientationRooted,
+  ): AutoMovieEngineMotionKinematics.IOrientationRoot | undefined {
     return continueHingedOrientation.root(result);
-  }
-
-  /*
-   * A fit operation's borrowed source dependencies and exact chain-frame
-   * reader. Keep the rig, topology, source/reference poses, mappings and
-   * callback dependencies unchanged for this workspace's lifetime. Results
-   * borrow the source root and unrelated joints, which must also remain
-   * unchanged while the workspace is in use. Release the workspace when that
-   * operation ends.
-   *
-   * States input stability, borrowed result members, caller-owned lifetime and
-   * the two operations' frames. Fixed source dependencies admit several
-   * independent model-metre targets without making the previous answer a new
-   * source or continuation seed. The contact re-aim consumer needs only another
-   * fit and its actual reached rotation; internal preparation and lazy caches
-   * stay private. fit keeps its source's fixed cold/near policy. Explicit
-   * continued accepts a deterministic curve owner's candidate seed; it does not
-   * certify the cold global winner, curve continuity or current final
-   * orientation/contact.
-   */
-  export interface IWorkspace {
-    /*
-     * Fit one target using the original source pose and unchanged search
-     * policy. Keep that target's coordinate record unchanged until the fit
-     * returns. An optional `near` replaces the source's cold/near mode for this
-     * target only: the fit continues that seed (a later contact re-aim pass
-     * continuing its first pass's answer for a target millimetres away). A
-     * prescribed seed (`IAutoMovieSwivelNear.prescribed`) is placed in closed
-     * form where that placement reaches the target within range and clear of
-     * the obstruction, and refined from otherwise; this call's prescribed
-     * `near` wins over the source's, so a re-aim pass keeps the swivel its
-     * first pass settled on. An optional `incumbent` (ignored with `near`) is a
-     * seed the caller holds for this swept fit: it only starts the bounded
-     * sweep's stop (`IAutoMovieFitChainToTargetProps.incumbent`), so the answer
-     * is the swept fit's either way.
-     *
-     * States model-metre input, fixed source/search meaning and the per-target
-     * continuation. Signature only; prepare owns the fit composition. No body
-     * is declared here. The signature performs no solve. The producer documents
-     * shared preparation and unchanged candidate work. The producer owns
-     * invariant sharing. The signature acquires nothing.
-     */
-    fit(
-      target: IAutoMovieVector3,
-      near?: IAutoMovieSwivelNear,
-      incumbent?: IAutoMovieSwivelSeed,
-      capture?: IAutoMovieEngineMotionChainEffectorReading,
-    ): IAutoMovieSeededChainFit;
-
-    /*
-     * Evaluate an explicit continuous-curve candidate at the current target.
-     * The curve owner supplies a deterministic branch/swivel with positive
-     * degree-valued bracket tolerance and verifies current final effector
-     * orientation, pole side, ROM, contacts/clearance and branch events.
-     * Eligible native two-axis orientation roots first receive actual
-     * post-clamp point, rotation, ROM and pole checks. Unsupported or failed
-     * roots retain near fitting, whose actual post-clamp shell must pass the
-     * ordinary bend residual gate; otherwise the complete cold fit runs on this
-     * same source. The original source/root still receives actual ordered
-     * admission. An explicit rig uses an empty FK demand; a raw source keeps
-     * full authored FK. Only the unchanged fixed source may share successful
-     * admission. Invalid seed numbers also decline the candidate and run cold.
-     * No last query is retained and no global cold-score equivalence is
-     * promised. An optional observer reports actual orientation-root
-     * trials/acceptance and near/cold attempts; its events never control
-     * physical admission.
-     */
-    continued(
-      target: IAutoMovieVector3,
-      near: IAutoMovieSwivelNear,
-      observe?: IAutoMovieChainContinuationObserver,
-    ): IAutoMovieSeededChainFit;
-
-    /*
-     * Read a fit result's actual effector rotation in the same resolved model
-     * frame. The pose must be this workspace's result, with its root, ancestors
-     * and intermediate joints unchanged; a result with null preparation uses
-     * full FK.
-     *
-     * States actual rotation, fit-result admission and unchanged non-chain
-     * dependencies. Signature only; prepare delegates to the chain-frame
-     * reader. No body is declared here. The signature computes no frame. The
-     * producer documents the joint scan and constant-size FK. The producer owns
-     * prepared-frame reuse. The signature acquires nothing.
-     */
-    rotation(pose: IAutoMoviePose): IAutoMovieQuaternion;
-
-    /*
-     * Actual joint centre and rotation after projection, in the same model
-     * frame as fit targets.
-     */
-    effector(pose: IAutoMoviePose): IAutoMovieChainBone;
   }
 
   /*
@@ -192,7 +101,7 @@ export namespace fitSeededChainToTarget {
     > = AutoMovieEngineKinematics.preparePoseResolution(),
     poseResolution?: AutoMovieEngineSkeletonPose.IRig,
     plant?: Parameters<typeof prepareChainFit>[5],
-  ): IWorkspace {
+  ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
     const workspace: prepareChainFit.IWorkspace = prepareChainFit(
       source,
       readAuthored,
@@ -203,24 +112,6 @@ export namespace fitSeededChainToTarget {
     );
     return preparedWorkspace(workspace, resolution, poseResolution);
   }
-
-  /*
-   * Fixed rig, original pose, chain and clinical mappings of a synchronous goal
-   * search.
-   */
-  export type ISource = Pick<
-    IAutoMovieFitChainToTargetProps,
-    "skeleton" | "pose" | "chain" | "topology" | "jointAxes" | "restFrames"
-  >;
-
-  /*
-   * Live goal/search fields; target points remain the bound workspace's fit
-   * input.
-   */
-  export type IOptions = Omit<
-    IAutoMovieFitChainToTargetProps,
-    keyof ISource | "target"
-  >;
 
   /*
    * Prepare one unchanged source for a synchronous search whose goals may
@@ -239,15 +130,19 @@ export namespace fitSeededChainToTarget {
    * prepare's same admission and matching-source requirements.
    */
   export function prepareSource(
-    source: ISource,
+    source: AutoMovieEngineMotionKinematics.ISeededChainFitSource,
     readAuthored?: Parameters<typeof prepareChainFit>[1],
     resolution: ReturnType<
       typeof AutoMovieEngineKinematics.preparePoseResolution
     > = AutoMovieEngineKinematics.preparePoseResolution(),
     poseResolution?: AutoMovieEngineSkeletonPose.IRig,
-  ): (options: IOptions) => IWorkspace {
+  ): (
+    options: AutoMovieEngineMotionKinematics.ISeededChainFitOptions,
+  ) => AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
     let fixed: prepareChainFit.IWorkspace | undefined;
-    return (options: IOptions): IWorkspace => {
+    return (
+      options: AutoMovieEngineMotionKinematics.ISeededChainFitOptions,
+    ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace => {
       const {
         bend,
         effectorRotation,
@@ -256,7 +151,7 @@ export namespace fitSeededChainToTarget {
         obstruction,
         strain,
         near,
-      }: IOptions = options;
+      }: AutoMovieEngineMotionKinematics.ISeededChainFitOptions = options;
       if (fixed === undefined) {
         const {
           skeleton,
@@ -265,7 +160,7 @@ export namespace fitSeededChainToTarget {
           topology,
           jointAxes,
           restFrames,
-        }: ISource = source;
+        }: AutoMovieEngineMotionKinematics.ISeededChainFitSource = source;
         fixed = prepareChainFit(
           { skeleton, pose, chain, topology, jointAxes, restFrames },
           readAuthored,
@@ -373,11 +268,11 @@ function preparedWorkspace(
     typeof AutoMovieEngineKinematics.preparePoseResolution
   >,
   poseResolution?: AutoMovieEngineSkeletonPose.IRig,
-): fitSeededChainToTarget.IWorkspace {
+): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
   function finish(
     props: IAutoMovieFitChainToTargetProps,
     bend: IAutoMovieSeededChainFit,
-    capture?: IAutoMovieEngineMotionChainEffectorReading,
+    capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
   ): IAutoMovieSeededChainFit {
     const pose: IAutoMoviePose = orientChainEffector(
       props,
@@ -397,13 +292,13 @@ function preparedWorkspace(
   // setup is built once, at the first one (`fitHingedChainAt.prepare`): the
   // same records a placement prepared alone builds, so each placement is the
   // same to the bit.
-  let placing: fitHingedChainAt.IPrepared | undefined;
+  let placing: AutoMovieEngineMotionKinematics.IHingedChainPlacer | undefined;
   return {
     fit: (
       target: IAutoMovieVector3,
       near?: IAutoMovieSwivelNear,
       incumbent?: IAutoMovieSwivelSeed,
-      capture?: IAutoMovieEngineMotionChainEffectorReading,
+      capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
     ): IAutoMovieSeededChainFit => {
       // A prescribed seed, this call's or else the workspace's own, is
       // placed in closed form at every target (a contact's re-aims
@@ -489,7 +384,7 @@ function preparedWorkspace(
     continued: (
       target: IAutoMovieVector3,
       near: IAutoMovieSwivelNear,
-      observe?: IAutoMovieChainContinuationObserver,
+      observe?: IAutoMovieEngineChainContinuationObserver,
     ): IAutoMovieSeededChainFit => {
       const props: IAutoMovieFitChainToTargetProps = {
         ...workspace.props,

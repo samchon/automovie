@@ -19,11 +19,10 @@ import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinem
 import { getConstraint } from "../../rom/internal/getConstraint";
 import { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMotionJointProjection";
 import { AutoMovieEngineMotionChainTwist } from "../AutoMovieEngineMotionChainTwist";
-import type { IAutoMovieEngineMotionChainEffectorReading } from "./IAutoMovieEngineMotionChainEffectorReading";
-import type { prepareChainFit } from "./prepareChainFit";
 import { resolveBoneMap } from "./resolveBoneMap";
 import { resolveChainEffectorBaseRotation } from "./resolveChainEffectorBaseRotation";
 import { resolvePreparedChainFrames } from "./resolvePreparedChainFrames";
+import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
  * Turn a fitted effector toward a requested model-frame rotation within its
@@ -53,22 +52,23 @@ export function orientChainEffector(
   props: IAutoMovieFitChainToTargetProps,
   fitted: IAutoMoviePose,
   prepared?: IAutoMoviePreparedChainPlant,
-  rig?: prepareChainFit.IRig,
-  capture?: IAutoMovieEngineMotionChainEffectorReading,
+  rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
+  capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
 ): IAutoMoviePose {
   if (props.effectorRotation === undefined) return fitted;
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     prepared !== undefined && props.jointAxes !== undefined
       ? props.jointAxes
       : skeletonJointAxes(props.skeleton, props.jointAxes);
-  const split: AutoMovieEngineMotionChainTwist.IResult = AutoMovieEngineMotionChainTwist.withProjection(
-    props,
-    axes,
-    fitted,
-    props.effectorRotation,
-    prepared,
-    rig,
-  );
+  const split: AutoMovieEngineMotionChainTwist.IResult =
+    AutoMovieEngineMotionChainTwist.withProjection(
+      props,
+      axes,
+      fitted,
+      props.effectorRotation,
+      prepared,
+      rig,
+    );
   const pose: IAutoMoviePose = split.pose;
 
   // Full FK remains the standalone admission owner, in authored record order.
@@ -142,7 +142,8 @@ export function orientChainEffector(
         props.skeleton,
       ),
     });
-  const previous: AutoMovieEngineMotionChainTwist.IResult["projection"] = split.projection;
+  const previous: AutoMovieEngineMotionChainTwist.IResult["projection"] =
+    split.projection;
   const effector: IAutoMovieJointPose =
     previous !== undefined &&
     Object.is(previous.local.x, local.x) &&
@@ -157,13 +158,19 @@ export function orientChainEffector(
       props.restFrames?.[effector.bone],
     )(effector);
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(lower.worldRotation, prepared.effectorBaseRotation),
+      AutoMovieEngineQuaternion.multiply(
+        lower.worldRotation,
+        prepared.effectorBaseRotation,
+      ),
       articulation,
     );
     capture(rotation, () =>
       AutoMovieEngineVector3.add(
         lower.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(lower.worldRotation, prepared.effectorOffset),
+        AutoMovieEngineQuaternion.rotateVector(
+          lower.worldRotation,
+          prepared.effectorOffset,
+        ),
       ),
     );
   }

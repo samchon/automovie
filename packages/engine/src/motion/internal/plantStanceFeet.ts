@@ -17,12 +17,12 @@ import type { prepareSkeletonPoseResolution } from "../../kinematics/internal/pr
 import { groundFunction } from "../../space/internal/groundFunction";
 import { AutoMovieEngineHumanoidLegChains } from "../AutoMovieEngineHumanoidLegChains";
 import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
-import type { IPlantStanceFeetProps } from "./IPlantStanceFeetProps";
 import { assemblePlantedFeet } from "./assemblePlantedFeet";
 import { pinStanceTargets } from "./pinStanceTargets";
 import { rekeyPlantedFeet } from "./rekeyPlantedFeet";
 import { resolveBoneMap } from "./resolveBoneMap";
 import { sampleStanceTimes } from "./sampleStanceTimes";
+import type { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 
 /*
  * Sample admitted motion on a fixed clock plus any authored support boundaries.
@@ -32,7 +32,7 @@ import { sampleStanceTimes } from "./sampleStanceTimes";
  * error. Opening plants resume authoritative targets during opening stance.
  */
 export function plantStanceFeet(
-  props: IPlantStanceFeetProps,
+  props: AutoMovieEngineMotionPlanting.IPlantStanceFeetProps,
 ): IAutoMoviePlantedFeet {
   const groundAt: (x: number, z: number) => number = groundFunction(
     props.groundY ?? DEFAULT_GROUND_Y,

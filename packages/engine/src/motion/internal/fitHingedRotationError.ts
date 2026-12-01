@@ -19,7 +19,7 @@ import { getConstraint } from "../../rom/internal/getConstraint";
 import { AutoMovieEngineMotionDistalTwist } from "../AutoMovieEngineMotionDistalTwist";
 import { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMotionJointProjection";
 import { basisOf } from "./basisOf";
-import type { prepareChainFit } from "./prepareChainFit";
+import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
  * Prepare the actual displayed rotation error, degrees, of hinged candidates.
@@ -44,7 +44,7 @@ export function fitHingedRotationError(
   prepared: NonNullable<IAutoMoviePreparedChainPlant | null>,
   axes: IAutoMovieJointAxes,
   rotation: IAutoMovieQuaternion,
-  rig?: prepareChainFit.IRig,
+  rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
 ): (
   upper: IAutoMovieQuaternion,
   lower: IAutoMovieQuaternion,

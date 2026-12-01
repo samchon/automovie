@@ -14,8 +14,8 @@ import type {
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import type { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
-import type { IRekeyPlantedFeetProps } from "./IRekeyPlantedFeetProps";
 import { fitSeededChainToTarget } from "./fitSeededChainToTarget";
+import type { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 
 /*
  * Emit one corrected keyframe per admitted parallel time/pose/target sample
@@ -24,7 +24,7 @@ import { fitSeededChainToTarget } from "./fitSeededChainToTarget";
  * prior corrected pose ranks equally accurate bend choices.
  */
 export function rekeyPlantedFeet(
-  props: IRekeyPlantedFeetProps,
+  props: AutoMovieEngineMotionPlanting.IRekeyPlantedFeetProps,
 ): IAutoMovieKeyframe[] {
   const topology: IAutoMovieSkeletonTopology = props.topology;
   const keyframes: IAutoMovieKeyframe[] = [];

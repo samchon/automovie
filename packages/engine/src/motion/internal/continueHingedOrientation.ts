@@ -19,11 +19,12 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { wrapDegrees } from "../../math/internal/wrapDegrees";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResidualEpsilon";
-import type { IAutoMovieChainContinuationObserver } from "../IAutoMovieChainContinuationObserver";
+import type { IAutoMovieEngineChainContinuationObserver } from "../IAutoMovieEngineChainContinuationObserver";
 import { orientChainEffector } from "./orientChainEffector";
 import type { prepareChainFit } from "./prepareChainFit";
 import { readHingeRange } from "./readHingeRange";
 import { resolvePreparedChainFrames } from "./resolvePreparedChainFrames";
+import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
  * Continue an explicit constrained curve through orientation-exact swivel
@@ -53,7 +54,7 @@ export function continueHingedOrientation(
   props: IAutoMovieFitChainToTargetProps,
   workspace: prepareChainFit.IWorkspace,
   near: IAutoMovieSwivelNear,
-  observe?: IAutoMovieChainContinuationObserver,
+  observe?: IAutoMovieEngineChainContinuationObserver,
 ): IAutoMovieSeededChainFit | null {
   const prepared: prepareChainFit.IWorkspace["prepared"] = workspace.prepared;
   if (
@@ -73,8 +74,9 @@ export function continueHingedOrientation(
     "decomposeJointRotation axes",
   );
   if (lowerBasis.twistPlacement === "distal") return null;
-  const project: ReturnType<prepareChainFit.IRig["effectorProjection"]> =
-    workspace.rig.effectorProjection();
+  const project: ReturnType<
+    AutoMovieEngineMotionKinematics.IHingedChainFitRig["effectorProjection"]
+  > = workspace.rig.effectorProjection();
   if (project.swivelCandidates === undefined) return null;
   const rawAxes: IAutoMovieJointAxes =
     props.jointAxes?.[props.chain.lower] ?? AutoMovieEngineDefaultJointAxes;
@@ -141,7 +143,8 @@ export function continueHingedOrientation(
     props.effectorRotation,
   );
   let best:
-    | (IAutoMovieSeededChainFit & continueHingedOrientation.IRooted)
+    | (IAutoMovieSeededChainFit &
+        AutoMovieEngineMotionKinematics.IOrientationRooted)
     | null = null;
   let distance: number = Infinity;
   let selected: number | undefined;
@@ -257,49 +260,14 @@ export function continueHingedOrientation(
  */
 export namespace continueHingedOrientation {
   /*
-   * Actual local uniqueness and work facts; no trajectory or goal is certified.
-   */
-  export interface IRoot {
-    /*
-     * Selected hinge branch of this actual result.
-     */
-    readonly branch: number;
-    /*
-     * Selected swivel in degrees, including its original zero sign.
-     */
-    readonly swivel: number;
-    /*
-     * Finite isolated roots proposed over the full swivel turn.
-     */
-    readonly proposals: number;
-    /*
-     * In-bracket roots actually sent through physical verification.
-     */
-    readonly trials: number;
-    /*
-     * Physically admitted in-bracket candidates; always one for an issued read.
-     */
-    readonly accepted: number;
-  }
-
-  /*
    * Return copied facts only for this actual result with unchanged pose and
    * seed.
    */
   export function root(
-    result: IAutoMovieSeededChainFit & IRooted,
-  ): IRoot | undefined {
+    result: IAutoMovieSeededChainFit &
+      AutoMovieEngineMotionKinematics.IOrientationRooted,
+  ): AutoMovieEngineMotionKinematics.IOrientationRoot | undefined {
     return result.rooted === undefined ? undefined : { ...result.rooted };
-  }
-
-  /*
-   * A uniquely admitted root return carries its facts.
-   */
-  export interface IRooted {
-    /*
-     * Set by the continuation on the one result it admits.
-     */
-    rooted?: IRoot;
   }
 }
 

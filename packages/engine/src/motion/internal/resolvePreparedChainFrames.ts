@@ -7,9 +7,9 @@ import type {
 
 import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import type { prepareChainFit } from "./prepareChainFit";
 import { resolvePreparedChainEffector } from "./resolvePreparedChainEffector";
 import { resolvePreparedChainLower } from "./resolvePreparedChainLower";
+import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
  * Read a fitted chain's mid and effector frames without walking unrelated
@@ -155,7 +155,7 @@ interface IProps extends Pick<
    * Optional lazy basis owner of this same prepared rig; record admission order
    * is unchanged.
    */
-  rig?: prepareChainFit.IRig;
+  rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig;
 }
 
 /*

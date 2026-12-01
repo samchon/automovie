@@ -7,7 +7,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
   IAutoMovieRestFrame,
-  IAutoMovieSeededChainFit,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -21,6 +20,7 @@ import { getConstraint } from "../../rom/internal/getConstraint";
 import { basisOf } from "./basisOf";
 import { orientChainEffector } from "./orientChainEffector";
 import { prepareHingedChainAt } from "./prepareHingedChainAt";
+import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
  * Companion types of `fitHingedChainAt`.
@@ -33,7 +33,7 @@ export namespace fitHingedChainAt {
     props: IAutoMovieFitChainToTargetProps,
     swivel: number,
     branch: number,
-  ): IPlaced | null {
+  ): AutoMovieEngineMotionKinematics.IHingedChainPlacement | null {
     return placeHingedChainAt(
       props,
       prepareHingedChainAt(props),
@@ -54,7 +54,9 @@ export namespace fitHingedChainAt {
    * shares; its target is not read.
    * Returns: The prepared placer.
    */
-  export function prepare(source: IAutoMovieFitChainToTargetProps): IPrepared {
+  export function prepare(
+    source: IAutoMovieFitChainToTargetProps,
+  ): AutoMovieEngineMotionKinematics.IHingedChainPlacer {
     let prepared: prepareHingedChainAt.ISource | null | undefined;
     function at(
       props: IAutoMovieFitChainToTargetProps,
@@ -67,58 +69,15 @@ export namespace fitHingedChainAt {
         props: IAutoMovieFitChainToTargetProps,
         swivel: number,
         branch: number,
-      ): IPlaced | null => placeHingedChainAt(props, at(props), swivel, branch),
+      ): AutoMovieEngineMotionKinematics.IHingedChainPlacement | null =>
+        placeHingedChainAt(props, at(props), swivel, branch),
       free: (
         props: IAutoMovieFitChainToTargetProps,
         swivel: number,
         branch: number,
-      ): IFree | null => freeHingedChainAt(props, at(props), swivel, branch),
+      ): AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null =>
+        freeHingedChainAt(props, at(props), swivel, branch),
     };
-  }
-
-  /*
-   * A source prepared for placements at any target (`prepare`).
-   */
-  export interface IPrepared {
-    /*
-     * `place` of a request sharing the source's fields.
-     */
-    place(
-      props: IAutoMovieFitChainToTargetProps,
-      swivel: number,
-      branch: number,
-    ): IPlaced | null;
-
-    /*
-     * `free` of a request sharing the source's fields.
-     */
-    free(
-      props: IAutoMovieFitChainToTargetProps,
-      swivel: number,
-      branch: number,
-    ): IFree | null;
-  }
-
-  /*
-   * A chain placed at a swivel.
-   */
-  export interface IPlaced extends IAutoMovieSeededChainFit {
-    /*
-     * How far the target lies beyond the branch's legal shell, metres.
-     */
-    shortfall: number;
-
-    /*
-     * Whether the range of motion moved a joint off the swivel's own pose.
-     */
-    clamped: boolean;
-
-    /*
-     * The request's obstruction read at the swivel's own mid and end joints
-     * (`IAutoMovieFitChainToTargetProps.obstruction`); 0 without one, positive
-     * where the chain passes through what the fit keeps clear of.
-     */
-    blocked: number;
   }
 
   /*
@@ -147,66 +106,13 @@ export namespace fitHingedChainAt {
     props: IAutoMovieFitChainToTargetProps,
     swivel: number,
     branch: number,
-  ): IFree | null {
+  ): AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null {
     return freeHingedChainAt(
       props,
       prepareHingedChainAt(props),
       swivel,
       branch,
     );
-  }
-
-  /*
-   * A chain's joint angles at a swivel before the range of motion applies:
-   * Tolani, Goswami and Badler's theta_1 to theta_7 (2000, sections 3.2.3 and
-   * 3.2.4), clinical degrees, the end joint's three read as one spherical joint
-   * on its own basis.
-   */
-  export interface IFree {
-    /*
-     * The root joint (theta_1 to theta_3).
-     */
-    upper: IAutoMovieJointPose;
-
-    /*
-     * The mid joint, its hinge only (theta_4).
-     */
-    lower: IAutoMovieJointPose;
-
-    /*
-     * The end joint relative to the hinge-only mid bone (theta_5 to theta_7),
-     * its twist the distal twist the mid bone takes on a limb that twists
-     * distally; null without a requested effector rotation.
-     */
-    effector: IAutoMovieJointPose | null;
-
-    /*
-     * Both Euler charts of the root and the end joint (Tolani, Goswami and
-     * Badler 2000, section 3.3: two families of solutions for each, so four
-     * combinations), each read without a range: the principal and the
-     * alternate, in that order.
-     */
-    charts: ICharts;
-  }
-
-  /*
-   * A joint's two Euler readings: the principal chart, then the alternate.
-   */
-  export type Charts = readonly [IAutoMovieJointPose, IAutoMovieJointPose];
-
-  /*
-   * The root's and the end joint's two Euler readings.
-   */
-  export interface ICharts {
-    /*
-     * The root joint's (theta_1 to theta_3).
-     */
-    upper: Charts;
-
-    /*
-     * The end joint's (theta_5 to theta_7); null without an effector rotation.
-     */
-    effector: Charts | null;
   }
 }
 
@@ -249,7 +155,7 @@ function placeHingedChainAt(
   at: prepareHingedChainAt.IPrepared | null,
   swivel: number,
   branch: number,
-): fitHingedChainAt.IPlaced | null {
+): AutoMovieEngineMotionKinematics.IHingedChainPlacement | null {
   if (at === null) return null;
   const index: number = Math.min(
     Math.max(0, Math.round(branch)),
@@ -319,7 +225,7 @@ function freeHingedChainAt(
   at: prepareHingedChainAt.IPrepared | null,
   swivel: number,
   branch: number,
-): fitHingedChainAt.IFree | null {
+): AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null {
   if (at === null) return null;
   const index: number = Math.min(
     Math.max(0, Math.round(branch)),
@@ -451,7 +357,7 @@ interface IEffector {
   /*
    * The principal and the alternate chart.
    */
-  charts: fitHingedChainAt.Charts;
+  charts: AutoMovieEngineMotionKinematics.IHingedChainJointCharts;
 }
 
 /*
@@ -467,7 +373,7 @@ function charts(
   q: IAutoMovieQuaternion,
   basis: IAutoMovieJointAxes,
   frame: IAutoMovieRestFrame | undefined,
-): fitHingedChainAt.Charts {
+): AutoMovieEngineMotionKinematics.IHingedChainJointCharts {
   const rig: IAutoMovieResolvedJointAngles = decomposeJointRotationOnBasis.run(
     q,
     basis,

@@ -12,7 +12,7 @@ import type {
 import { decomposeJointRotation } from "../../kinematics/internal/decomposeJointRotation";
 import { decomposeJointRotationOnBasis } from "../../kinematics/internal/decomposeJointRotationOnBasis";
 import { twoBoneChainArticulation } from "../../kinematics/internal/twoBoneChainArticulation";
-import type { prepareChainFit } from "./prepareChainFit";
+import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
  * Solve one prepared two-bone chain for a model-metre target and bend normal.
@@ -27,7 +27,7 @@ import type { prepareChainFit } from "./prepareChainFit";
  */
 export function solvePreparedChainPlant(
   props: IAutoMovieSolvePreparedChainPlantProps,
-  rig?: prepareChainFit.IRig,
+  rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
   target?: twoBoneChainArticulation.IPreparedTarget,
 ): IAutoMovieSolvedChainPlant | null {
   const { chain, upper, lower }: IAutoMoviePreparedChainPlant = props.prepared;
@@ -75,7 +75,7 @@ export function solvePreparedChainPlant(
  */
 function angles(
   props: IAutoMovieSolvePreparedChainPlantProps,
-  rig: prepareChainFit.IRig | undefined,
+  rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig | undefined,
   bone: AutoMovieHumanoidBone,
   rotation: IAutoMovieQuaternion,
   domain: IAutoMovieJointRotationDomain,

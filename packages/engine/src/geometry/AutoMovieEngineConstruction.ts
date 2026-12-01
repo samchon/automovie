@@ -44,8 +44,6 @@ import {
   type IAutoMovieViewOutline,
   type IAutoMovieViewPart,
 } from "@automovie/interface";
-
-import { type AutoMovieSolidTraceObservation as Observation } from "./construction/AutoMovieSolidTraceObservation";
 import { constructionBoundary as constructionBoundaryImplementation } from "./construction/internal/constructionBoundary";
 import { constructionBridgeRealize as constructionBridgeRealizeImplementation } from "./construction/internal/constructionBridgeRealize";
 import { constructionContinuationRealize as constructionContinuationRealizeImplementation } from "./construction/internal/constructionContinuationRealize";
@@ -83,6 +81,7 @@ import { triangulateSolidBoundary as triangulateSolidBoundaryImplementation } fr
 import { viewHermiteDerivativeRange as viewHermiteDerivativeRangeImplementation } from "./construction/internal/viewHermiteDerivativeRange";
 import { viewLoftInputs as viewLoftInputsImplementation } from "./construction/internal/viewLoftInputs";
 import { witnessSolidChartTriangle as witnessSolidChartTriangleImplementation } from "./construction/internal/witnessSolidChartTriangle";
+import type { AutoMovieEngineSolidTraceSolve } from "./AutoMovieEngineSolidTraceSolve";
 
 /** Public operations for Auto Movie Engine Construction. */
 export namespace AutoMovieEngineConstruction {
@@ -541,7 +540,7 @@ export namespace AutoMovieEngineConstruction {
     u: number,
     v: number,
     canCross: boolean,
-    observation?: Observation.IState,
+    observation?: AutoMovieEngineSolidTraceSolve.IObservation,
   ): IAutoMovieSolidTraceTrialTrial | null {
     return solidTraceTrialImplementation(
       host,

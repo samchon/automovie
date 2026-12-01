@@ -1,3 +1,5 @@
+import type { AutoMovieEngineSubjects } from "../AutoMovieEngineSubjects";
+
 /*
  * The stable address of one stored subject, as subject description and diff
  * spell it.
@@ -15,14 +17,7 @@
  * Returns: The subject's address.
  */
 export function subjectAddress(
-  ...subject:
-    | [kind: "prototype", model: string]
-    | [kind: "prototype-part", model: string, part: string]
-    | [kind: "element", node: string]
-    | [kind: "element-part", node: string, part: string]
-    | [kind: "instance-set", set: string]
-    | [kind: "space", environment: string, space: string]
-    | [kind: "building", environment: string, building: string]
+  ...subject: AutoMovieEngineSubjects.AddressParts
 ): string {
   return `${subject[0]}:${subject.slice(1).join("/")}`;
 }

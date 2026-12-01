@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieEngineSolidDomain } from "../../AutoMovieEngineSolidDomain";
 import { AutoMovieSolidTraceObservation as Observation } from "../AutoMovieSolidTraceObservation";
+import type { AutoMovieEngineSolidTraceSolve } from "../../AutoMovieEngineSolidTraceSolve";
 
 /*
  * Read a feasible Newton host trial, using declared atlas adjacency at a closed
@@ -24,18 +25,15 @@ export function solidTraceTrial(
   u: number,
   v: number,
   canCross: boolean,
-  observation?: Observation.IState,
+  observation?: AutoMovieEngineSolidTraceSolve.IObservation,
 ): IAutoMovieSolidTraceTrialTrial | null {
   if (observation !== undefined) observation.trial = null;
   const current: IAutoMovieSolidSurface | undefined = host.faces[face];
   if (current === undefined)
     return Observation.reject(observation, "invalid-host-chart", [u, v], face);
   if (AutoMovieEngineSolidDomain.contains(current, u)) {
-    const jet: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
-      current,
-      u,
-      v,
-    );
+    const jet: IAutoMovieSolidSurface.IJet | null =
+      AutoMovieEngineSolidDomain.jet(current, u, v);
     return jet === null
       ? Observation.reject(observation, "host-jet-unavailable", [u, v], face)
       : { face, u, v, crossed: false, jet };
@@ -62,11 +60,8 @@ export function solidTraceTrial(
       [next.u, next.v],
       next.face,
     );
-  const jet: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
-    surface,
-    next.u,
-    next.v,
-  );
+  const jet: IAutoMovieSolidSurface.IJet | null =
+    AutoMovieEngineSolidDomain.jet(surface, next.u, next.v);
   return jet === null
     ? Observation.reject(
         observation,
