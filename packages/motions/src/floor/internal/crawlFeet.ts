@@ -69,7 +69,7 @@ export namespace crawlFeet {
     heading: number,
     lift: number,
     share: number,
-  ): IRolledResult {
+  ): IPrepareRollResult2 {
     return prepareRoll(body, side, standing, heading, lift)(share);
   }
 
@@ -83,7 +83,7 @@ export namespace crawlFeet {
     standing: IAutoMovieMotionHumanFoot.IPlacement,
     heading: number,
     lift: number,
-  ): (share: number) => IPrepareRollResult {
+  ): (share: number) => IPrepareRollResult2 {
     const from: number = humanFootHeading(standing.rotation);
     const extension: number = Math.min(
       lift,
@@ -219,24 +219,6 @@ export namespace crawlFeet {
  * The record of `IPrepareRollResult2`'s site.
  */
 type IPrepareRollResult2 = {
-  placement: IAutoMovieMotionHumanFoot.IPlacement;
-  toes: number;
-  mtp: IAutoMovieVector3;
-};
-
-/*
- * The record of `IPrepareRollResult`'s site.
- */
-type IPrepareRollResult = {
-  placement: IAutoMovieMotionHumanFoot.IPlacement;
-  toes: number;
-  mtp: IAutoMovieVector3;
-};
-
-/*
- * The record of `IRolledResult`'s site.
- */
-type IRolledResult = {
   placement: IAutoMovieMotionHumanFoot.IPlacement;
   toes: number;
   mtp: IAutoMovieVector3;

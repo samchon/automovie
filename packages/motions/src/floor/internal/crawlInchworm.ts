@@ -157,7 +157,7 @@ export namespace crawlInchworm {
       modifiers.tempo;
     const step: number = STEP * scale;
 
-    const { stances, steps }: IPlan = ((): IPlanResult => {
+    const { stances, steps }: IPlanResult = ((): IPlanResult => {
       const resolution: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution();
       const projection: IAutoMovieMotionHumanPosture.Projection =
@@ -298,7 +298,7 @@ export namespace crawlInchworm {
           { name: `${s.limb}Touchdown${s.n}`, share: share(`bear${s.at}`) },
         ]),
         { name: "rising", share: share(`folded${cycles}`) },
-      ].sort((a: IPlanA, b: IPlanB): number => a.share - b.share),
+      ].sort((a: IPlanB, b: IPlanB): number => a.share - b.share),
       base: { kind: "standing" },
     };
   }
@@ -322,26 +322,11 @@ export namespace crawlInchworm {
    */
   type IPlanResult = {
     stances: IAutoMovieMotionHumanSupport.IStance[];
-    steps: IStepsItemResult[];
+    steps: IPlanStepsItem2[];
   };
 
-  /*
-   * The record of `IStepsItemResult`'s site.
-   */
-  type IStepsItemResult = { limb: Limb; n: number; at: number };
 
-  /*
-   * The record of `IPlan`'s site.
-   */
-  type IPlan = {
-    stances: IAutoMovieMotionHumanSupport.IStance[];
-    steps: IPlanStepsItem[];
-  };
 
-  /*
-   * The record of `IPlanStepsItem`'s site.
-   */
-  type IPlanStepsItem = { limb: Limb; n: number; at: number };
 }
 
 /*
@@ -349,10 +334,6 @@ export namespace crawlInchworm {
  */
 type IPlanB = { share: number };
 
-/*
- * The record of `IPlanA`'s site.
- */
-type IPlanA = { share: number };
 
 /*
  * The record of `IPlanItemResult`'s site.
