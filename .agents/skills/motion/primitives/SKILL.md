@@ -7,6 +7,8 @@ description: Guides the engine kernels, authoring commands and grammar operators
 
 Primitives are the public engine kernels, authoring commands and grammar operators that templates and production laws compose. They hold all of motion's computation: solvers, searches, fits and optimization.
 
+"Primitive" names only this layer. Name the kernel, command or operator you mean, because robotics calls an elementary movement a motion primitive, and that is a command here. A path is geometry without time; a trajectory is a path with time.
+
 | Read | For |
 | --- | --- |
 | [Ownership](ownership.md) | Place, source and export a primitive or missing capability |

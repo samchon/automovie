@@ -1,6 +1,6 @@
 ---
 name: motion
-description: Routes work on action templates, the motion primitives they compose and the laws every action meets.
+description: Routes work on action templates, the commands and kernels they compose, and the laws every action meets.
 ---
 
 # Motion

@@ -1,6 +1,6 @@
 # Template authoring
 
-An action template is an action law that `motions` registers and ships. It holds only what [a law holds](laws/law-design.md#what-a-law-holds), and it composes the public commands and kernels that [primitive authoring](primitives/SKILL.md) owns. With well-designed primitives, developing a template takes about 30 minutes.
+An action template is an action law that `motions` registers and ships. Call it an action template, never a motion template: a motion is the sampled pose output, and an action is a named movement. It holds only what [a law holds](laws/law-design.md#what-a-law-holds), and it composes the public commands and kernels that [primitive authoring](primitives/SKILL.md) owns. With well-designed primitives, developing a template takes about 30 minutes.
 
 ## Choosing the form
 
