@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
@@ -52,16 +53,14 @@ export function prepareHumanCarry(
         (held.source !== undefined && held.source.entry > segment.entry)
       )
         return [];
+      const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+      for (const bone of Object.keys(held.carry) as AutoMovieHumanoidBone[])
+        if (channels.includes(motionHumanChannel(bone)))
+          joints[bone] = held.carry[bone]!;
       return prepareHeldJoints({
         from,
         to,
-        joints: Object.fromEntries(
-          Object.entries(held.carry).filter(([bone]): boolean =>
-            channels.includes(
-              motionHumanChannel(bone as AutoMovieHumanoidBone),
-            ),
-          ),
-        ),
+        joints,
         ...(to === Infinity
           ? {}
           : { weight: prepareHumanRamp(-Infinity, to, HumanSegmentClock.FADE) }),

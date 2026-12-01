@@ -1,10 +1,13 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import { composeHumanSegment } from "./composeHumanSegment";
+import { prepareHumanCarry } from "./prepareHumanCarry";
 import { prepareHumanInertialization } from "./prepareHumanInertialization";
 import { readHumanFrame } from "./readHumanFrame";
 
@@ -18,16 +21,24 @@ export function prepareHumanTransition(
   person: IAutoMovieMotionHumanSegment.IPerson,
   source: IAutoMovieMotionHumanSegment,
   segment: IAutoMovieMotionHumanSegment,
-  row: IAutoMovieMotionHumanInterruptRow | undefined,
+  row:
+    | Pick<IAutoMovieMotionHumanInterruptRow, "kind" | "blend">
+    | undefined,
 ): IAutoMovieMotionHumanSegment.ITransition {
   const kind: IAutoMovieMotionHumanInterruptRow["kind"] =
     row?.kind ?? "inertialize";
   const blend: number = row?.blend ?? BLEND;
   const cut: number = segment.entryTime;
   const step: number = HumanSegmentClock.STEP;
-  const alone: IAutoMovieMotionHumanSegment = {
+  const bare: IAutoMovieMotionHumanSegment = {
     ...segment,
-    composed: composeHumanSegment({ ...person, segments: [segment] }, segment),
+    ...(segment.transition === undefined
+      ? {}
+      : { transition: { ...segment.transition, offsets: [] } }),
+  };
+  const alone: IAutoMovieMotionHumanSegment = {
+    ...bare,
+    composed: composeHumanSegment({ ...person, segments: [bare] }, bare),
   };
   const before: readHumanFrame.IPerson = { ...person, segments: [source] };
   const after: readHumanFrame.IPerson = { ...person, segments: [alone] };
@@ -45,6 +56,11 @@ export function prepareHumanTransition(
             cut,
             blend,
             step,
+            carried: prepareHumanCarry(person.holds, segment).map(
+              (
+                track: IAutoMovieMotionHumanPreparedJoint,
+              ): AutoMovieHumanoidBone => track.bone,
+            ),
             left: [
               readHumanFrame(before, cut).posture,
               readHumanFrame(before, cut - step).posture,

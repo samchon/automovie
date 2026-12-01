@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -1623,9 +1624,10 @@ function entryHand(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanHand.IWrist {
-  const bone: IAutoMovieResolvedBone = humanFrameScope
-    .posed(context.body, context.entry.posture)
-    .get(`${side}Hand`)!;
+  const bone: IAutoMovieResolvedBone = humanFrameScope.posed(
+    context.body,
+    context.entry.posture,
+  )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   return { point: bone.worldPosition, rotation: bone.worldRotation };
 }
 
@@ -1953,15 +1955,15 @@ function straightDigit(
   surface: IAutoMovieMotionHumanHand.DigitSurface,
 ): IStraightDigit | undefined {
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
-  const wrist: IAutoMovieVector3 | undefined = body.rest.get(hand);
-  if (wrist === undefined || !body.topology.reachableBones.has(hand))
+  const wrist: IAutoMovieVector3 | undefined = body.rest[AutoMovieEngineBoneIndex[hand]];
+  if (wrist === undefined || !body.topology.reachableBones.includes(hand))
     return undefined;
   const first: ISurfaceJoint | undefined = FIRST_JOINTS.find(
     ([named]: ISurfaceJoint): boolean => named === surface,
   );
   const joint: AutoMovieHumanoidBone = `${side}${first![1]}`;
-  const knuckle: IAutoMovieVector3 | undefined = body.rest.get(joint);
-  if (knuckle === undefined || !body.topology.reachableBones.has(joint))
+  const knuckle: IAutoMovieVector3 | undefined = body.rest[AutoMovieEngineBoneIndex[joint]];
+  if (knuckle === undefined || !body.topology.reachableBones.includes(joint))
     return undefined;
   const offset: IAutoMovieVector3 = HumanHand.offset(
     body,

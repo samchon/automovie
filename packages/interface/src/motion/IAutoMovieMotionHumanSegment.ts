@@ -123,7 +123,7 @@ export namespace IAutoMovieMotionHumanSegment {
      * Prepare the person's actions shown at a film second before it is read;
      * set only while the performance prepares its actions.
      */
-    ready?: (seconds: number) => void;
+    ready?: ((seconds: number) => void) | undefined;
   }
 
   /** A layer and the film seconds it runs in. */

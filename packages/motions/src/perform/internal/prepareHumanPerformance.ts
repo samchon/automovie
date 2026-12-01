@@ -9,6 +9,7 @@ import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceSoft } from "./HumanPerformanceSoft";
 import { HumanPropFlight } from "./HumanPropFlight";
+import { prepareHumanSegments } from "./prepareHumanSegments";
 
 /*
  * Prepare a resolved performance's props: each one's articulation writers, its
@@ -38,6 +39,7 @@ export function prepareHumanPerformance(
   for (const prop of self.props.values())
     self.flights.set(prop.subject, HumanPropFlight.sweep(self, prop.subject));
 
+  prepareHumanSegments([...self.people.values()]);
   self.hits = HumanPerformanceHits.solve(self);
   for (const prop of self.props.values())
     if (soft(prop))

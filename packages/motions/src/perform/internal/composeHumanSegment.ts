@@ -40,7 +40,6 @@ export function composeHumanSegment(
     )?.entryTime ?? Infinity;
   const joined: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     placed(segment),
-    prepareHumanPart({ tracks: segment.transition?.offsets ?? [] }),
     prepareHumanPart({ tracks: prepareHumanCarry(person.holds, segment) }),
     ...person.overlays
       .filter(
@@ -66,6 +65,7 @@ export function composeHumanSegment(
           }),
       ),
     }),
+    prepareHumanPart({ tracks: segment.transition?.offsets ?? [] }),
   ]);
   const motion: IAutoMovieMotionHumanPrepared = {
     ...joined,

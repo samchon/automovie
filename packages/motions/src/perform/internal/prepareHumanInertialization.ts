@@ -1,16 +1,13 @@
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedJoint,
-  IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 
 /*
@@ -24,27 +21,23 @@ import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
  * x(t) = (d - t)^4 (b + c (d - t)), b = (5 x0 + v0 d) / d^4 and
  * c = -(4 x0 + v0 d) / d^5, expanded in powers of t.
  *
- * A limb the entered motion closes on a goal at the cut takes none, since its
- * goal was keyed from the entry state and a held contact stays exact.
+ * A limb that a limb track closes at the cut takes none, since its goal was
+ * keyed from the entry state and a held contact stays exact. A posture's limb
+ * takes its own, and the evaluator places a planted one again over it.
  */
 export function prepareHumanInertialization(
   props: prepareHumanInertialization.IProps,
 ): IAutoMovieMotionHumanPreparedJoint[] {
-  const closed: readonly AutoMovieMotionHumanChannel[] = Array.from(props.motion.tracks.flatMap(
+  const second: number = props.cut - props.start;
+  const closed: readonly AutoMovieMotionHumanChannel[] =
+    props.motion.tracks.flatMap(
       (
         track: IAutoMovieMotionHumanPreparedTrack,
       ): AutoMovieMotionHumanChannel[] =>
-        track.from > props.cut - props.start ||
-        track.to <= props.cut - props.start
-          ? []
-          : track.type === "limb"
-            ? [track.limb]
-            : track.type === "posture"
-              ? planted(track, props.cut - props.start)
-              : [],
-    )).filter(
-(item: AutoMovieMotionHumanChannel, index: number, list: readonly AutoMovieMotionHumanChannel[]): boolean => list.indexOf(item) === index,
-);
+        track.type === "limb" && track.from <= second && track.to > second
+          ? [track.limb]
+          : [],
+    );
   return (
     Object.keys({
       ...props.left[0].joints,
@@ -53,6 +46,7 @@ export function prepareHumanInertialization(
   )
     .filter(
       (bone: AutoMovieHumanoidBone): boolean =>
+        !props.carried.includes(bone) &&
         !closed.includes(motionHumanChannel(bone)),
     )
     .map(
@@ -62,24 +56,10 @@ export function prepareHumanInertialization(
         to: props.cut + props.blend,
         bone,
         blend: "add",
+        transition: true,
         angles: decay(props, bone),
       }),
     );
-}
-
-/*
- * The limbs a posture plants at a second, which its evaluation places last.
- */
-function planted(
-  track: IAutoMovieMotionHumanPreparedPosture,
-  seconds: number,
-): AutoMovieHumanLimb[] {
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] =
-    track.read(seconds).posture.limbs;
-  return HUMAN_POSTURE_LIMBS.filter(
-    (limb: AutoMovieHumanLimb): boolean =>
-      track.channels.includes(limb) && limbs[limb]?.planted === true,
-  );
 }
 
 export namespace prepareHumanInertialization {
@@ -105,6 +85,9 @@ export namespace prepareHumanInertialization {
       IAutoMovieMotionHumanPosture,
       IAutoMovieMotionHumanPosture,
     ];
+
+    /* The bones a held prop's carry writes, which take no difference. */
+    carried: readonly AutoMovieHumanoidBone[];
 
     /* Seconds between the two postures of each side. */
     step: number;
