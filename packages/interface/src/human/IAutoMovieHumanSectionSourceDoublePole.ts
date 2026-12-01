@@ -1,3 +1,4 @@
+/** Closing points at both ends of the source axis. */
 export interface IAutoMovieHumanSectionSourceDoublePole {
   /**
    * Discriminant selecting the lower end, upper end, or both ends of the

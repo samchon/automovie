@@ -1,3 +1,4 @@
+/** The family's one full closure failed and keeps its thrown error. */
 export interface IAutoMovieHumanHeadCanonicalClosureFailed {
   /** The closure failed; this branch retains its thrown error. */
   readonly success: false;
