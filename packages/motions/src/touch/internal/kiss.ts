@@ -115,7 +115,7 @@ function act(
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const p: IAutoMovieMotionHumanKiss.IParams = context.params;
   const hold: number = p.hold ?? kiss.HOLD;
-  const turn: number = TURNED.includes(p.region)
+  const turn: number = TURNED.has(p.region)
     ? p.side === "left"
       ? kiss.TURN
       : -kiss.TURN
@@ -277,11 +277,11 @@ const MOUTH: IAutoMovieMotionFrameTarget = { type: "site", site: "mouth" };
 /*
  * The regions a kiss turns the head for, so the noses stay clear.
  */
-const TURNED: readonly IAutoMovieMotionHumanKiss.IParams["region"][] = [
+const TURNED: ReadonlySet<IAutoMovieMotionHumanKiss.IParams["region"]> = new Set([
   "cheekLeft",
   "cheekRight",
   "mouth",
-];
+]);
 
 /*
  * The kiss's instants.

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntry,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanSupport,
@@ -36,15 +35,15 @@ export function supportWindows(
   // ends on the departing key, before the limb begins to travel. The
   // ordered keys supply these boundaries independently of event labels.
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
-  const open: IAutoMovieEntry<string, IAutoMovieMotionHumanContactWindow>[] = [];
+  const open: Map<string, IAutoMovieMotionHumanContactWindow> = new Map();
   for (const key of keys) {
     const share: number = key.seconds / duration;
-    const held: string[] = [];
+    const held: Set<string> = new Set();
     for (const contact of key.contacts) {
       const id: string = supportContactId(contact);
-      if (!held.includes(id)) held.push(id);
+      held.add(id);
       const existing: IAutoMovieMotionHumanContactWindow | undefined =
-        open.find((entry: IAutoMovieEntry<string, IAutoMovieMotionHumanContactWindow>): boolean => entry.key === id)?.value;
+        open.get(id);
       if (existing !== undefined) {
         existing.to = share;
         continue;
@@ -60,18 +59,10 @@ export function supportWindows(
         ...(holds === undefined ? {} : { socket: holds }),
       };
       contacts.push(window);
-      {
-const at: number = open.findIndex((entry: IAutoMovieEntry<string, IAutoMovieMotionHumanContactWindow>): boolean => entry.key === id);
-const next: IAutoMovieEntry<string, IAutoMovieMotionHumanContactWindow> = { key: id, value: window };
-if (at < 0) open.push(next);
-else open[at] = next;
-}
+      open.set(id, window);
       observe?.(window, contact);
     }
-    for (const id of open.map((entry: IAutoMovieEntry<string, IAutoMovieMotionHumanContactWindow>): string => entry.key)) if (!held.includes(id)) {
-const at: number = open.findIndex((entry: IAutoMovieEntry<string, IAutoMovieMotionHumanContactWindow>): boolean => entry.key === id);
-if (at >= 0) open.splice(at, 1);
-}
+    for (const id of open.keys()) if (!held.has(id)) open.delete(id);
   }
   return contacts;
 }

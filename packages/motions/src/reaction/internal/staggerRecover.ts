@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieEntry,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
@@ -303,7 +302,7 @@ export namespace staggerRecover {
             crossing,
           )
       : undefined;
-    const taken: IAutoMovieEntry<string, IPrefix>[] = [];
+    const taken: Map<string, IPrefix> = new Map();
     for (const order of orders) {
       if (order.length < fewest) continue;
       pendulum.reset();
@@ -313,7 +312,7 @@ export namespace staggerRecover {
         // feet is stepped once, and an order that repeats it takes up its
         // state.
         const key: string = order.slice(0, k + 1).join(",");
-        let known: IPrefix | undefined = taken.find((entry: IAutoMovieEntry<string, IPrefix>): boolean => entry.key === key)?.value;
+        let known: IPrefix | undefined = taken.get(key);
         if (known === undefined) {
           const result: staggerStep.IResult = staggerStep.take(
             pendulum,
@@ -323,12 +322,7 @@ export namespace staggerRecover {
             admit,
           );
           known = { done: result.done, state: pendulum.snapshot() };
-          {
-const at: number = taken.findIndex((entry: IAutoMovieEntry<string, IPrefix>): boolean => entry.key === key);
-const next: IAutoMovieEntry<string, IPrefix> = { key: key, value: known };
-if (at < 0) taken.push(next);
-else taken[at] = next;
-}
+          taken.set(key, known);
         } else pendulum.restore(known.state);
         if (known.done === null) break;
 

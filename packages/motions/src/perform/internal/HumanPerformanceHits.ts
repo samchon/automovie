@@ -1,4 +1,3 @@
-import type { IAutoMovieEntry } from "@automovie/interface";
 import {
   AutoMovieEngineKinematics,
   AutoMovieEngineText,
@@ -214,19 +213,14 @@ export namespace HumanPerformanceHits {
   ): IAutoMovieInteractionEvent[] {
     const out: IAutoMovieInteractionEvent[] = [];
     for (const prop of self.props.values()) {
-      const launchIds: IAutoMovieEntry<string, number>[] = [];
+      const launchIds: Map<string, number> = new Map();
       for (const f of HumanPropFlight.flights(self, prop.subject)) {
         let contact: IAutoMovieMotionHumanPropFlight.IContact | undefined =
           f.contact;
         let time: number = f.end;
         const base: string = `flight:${f.prop}:${f.launch.toFixed(6)}`;
-        const occurrence: number = launchIds.find((entry: IAutoMovieEntry<string, number>): boolean => entry.key === base)?.value ?? 0;
-        {
-const at: number = launchIds.findIndex((entry: IAutoMovieEntry<string, number>): boolean => entry.key === base);
-const next: IAutoMovieEntry<string, number> = { key: base, value: occurrence + 1 };
-if (at < 0) launchIds.push(next);
-else launchIds[at] = next;
-}
+        const occurrence: number = launchIds.get(base) ?? 0;
+        launchIds.set(base, occurrence + 1);
         const id: string =
           occurrence === 0 ? base : `${base}:launch:${occurrence}`;
         for (let index: number = 0; contact !== undefined; ++index) {

@@ -6,7 +6,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRigReader,
-  IAutoMovieEntry,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionHumanBilliards,
@@ -70,7 +69,14 @@ export namespace AutoMovieMotionProp {
   export function articulate<Link extends string>(
     props: IAutoMovieMotionProp.IArticulateProps<Link>,
   ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
-    const types: IAutoMovieEntry<string, string>[] = props.entity.rig.bones.map((bone: (typeof props.entity.rig.bones)[number]): IAutoMovieEntry<string, string> => ({ key: bone.bone, value: bone.joint.type }));
+    const types: Map<string, string> = new Map(
+      props.entity.rig.bones.map(
+        (bone: (typeof props.entity.rig.bones)[number]): [string, string] => [
+          bone.bone,
+          bone.joint.type,
+        ],
+      ),
+    );
     if (props.tracks.length === 0)
       return {
         success: false,
@@ -80,11 +86,11 @@ export namespace AutoMovieMotionProp {
         reason: "no joint is moved",
         fix: "give at least one track",
       };
-    const byLink: IAutoMovieEntry<Link, IPlanned[]>[] = [];
+    const byLink: Map<Link, IPlanned[]> = new Map();
     const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
     const cycles: IAutoMovieMotionCycle[] = [];
     for (const [i, track] of props.tracks.entries()) {
-      const type: string | undefined = types.findLast((entry: IAutoMovieEntry<string, string>): boolean => entry.key === track.link)?.value;
+      const type: string | undefined = types.get(track.link);
       if (type === undefined || !ONE.includes(type))
         return {
           success: false,
@@ -99,7 +105,7 @@ export namespace AutoMovieMotionProp {
         };
       const plan: IAutoMovieMotionProfile.IPlan =
         AutoMovieEngineMotionProfile.prepare(track.profile);
-      const list: IPlanned[] = byLink.find((entry: IAutoMovieEntry<Link, IPlanned[]>): boolean => entry.key === track.link)?.value ?? [];
+      const list: IPlanned[] = byLink.get(track.link) ?? [];
       const previous: IPlanned | undefined = list.at(-1);
       if (previous !== undefined) {
         const last: number = previous.plan.at(previous.plan.end).value;
@@ -129,12 +135,7 @@ export namespace AutoMovieMotionProp {
           };
       }
       list.push({ start: plan.start, plan, profile: track.profile });
-      {
-const at: number = byLink.findIndex((entry: IAutoMovieEntry<Link, IPlanned[]>): boolean => entry.key === track.link);
-const next: IAutoMovieEntry<Link, IPlanned[]> = { key: track.link, value: list };
-if (at < 0) byLink.push(next);
-else byLink[at] = next;
-}
+      byLink.set(track.link, list);
       if (track.profile.type === "pendulum")
         cycles.push(
           AutoMovieEngineMotionCycle.fromTime({
@@ -149,7 +150,7 @@ else byLink[at] = next;
           instants.push({ name: `launch:${track.link}`, seconds });
       }
     }
-    const plans: IAutoMovieMotionProfile.IPlan[] = [...byLink.map((entry: IAutoMovieEntry<Link, IPlanned[]>): IPlanned[] => entry.value)].flatMap(
+    const plans: IAutoMovieMotionProfile.IPlan[] = [...byLink.values()].flatMap(
       (list: IPlanned[]): IAutoMovieMotionProfile.IPlan[] =>
         list.map(
           (entry: IPlanned): IAutoMovieMotionProfile.IPlan => entry.plan,
@@ -157,7 +158,7 @@ else byLink[at] = next;
     );
     function travelsAt(seconds: number): Partial<Record<Link, number>> {
       const travels: Partial<Record<Link, number>> = {};
-      for (const { key: link, value: list } of byLink) {
+      for (const [link, list] of byLink) {
         const chosen: IPlanned =
           list[
             AutoMovieEngineKeyframeSearch.firstAfter(
@@ -180,7 +181,7 @@ else byLink[at] = next;
       AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig);
     const breaks: number[] = [
       ...new Set(
-        [...byLink.map((entry: IAutoMovieEntry<Link, IPlanned[]>): IPlanned[] => entry.value)].flatMap((list: IPlanned[]): number[] =>
+        [...byLink.values()].flatMap((list: IPlanned[]): number[] =>
           list.flatMap((entry: IPlanned): number[] => [
             entry.plan.start,
             settled(entry.profile, entry.plan),

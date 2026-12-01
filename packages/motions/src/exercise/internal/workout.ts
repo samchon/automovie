@@ -430,12 +430,12 @@ export namespace workout {
     if (admit !== undefined) {
       const project: IAutoMovieMotionHumanPosture.Projection =
         body.projection;
-      const tested: IAutoMovieMotionHumanExerciseKey.IKey[] = [];
+      const tested: Set<IAutoMovieMotionHumanExerciseKey.IKey> = new Set();
       const firstWork: number = clock.at(work);
       spans.forEach((span: workoutSpans.ISpan, index: number): void => {
         const at: number = starts[index]!;
-        if (at < firstWork || at > to * duration || tested.includes(span.a)) return;
-        if (!tested.includes(span.a)) tested.push(span.a);
+        if (at < firstWork || at > to * duration || tested.has(span.a)) return;
+        tested.add(span.a);
         admit(write(standing, at, undefined, project));
       });
     }

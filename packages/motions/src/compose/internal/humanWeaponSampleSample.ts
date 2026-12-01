@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieEntry,
-  IAutoMovieMotionWeaponPath,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionWeaponPath, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanWeaponAxis } from "./IHumanWeaponAxis";
 import { readHumanWeaponSample } from "./readHumanWeaponSample";
@@ -19,22 +15,22 @@ export function humanWeaponSampleSample(
 ): ReadonlyMap<IAutoMovieMotionWeaponPath, IHumanWeaponAxis> {
   // The capsules of one chain read the chain's ends once for the second.
   const axes: Map<IAutoMovieMotionWeaponPath, IHumanWeaponAxis> = new Map();
-  const posed: IAutoMovieEntry<IAutoMovieMotionWeaponPath.IChain["ends"], readonly IAutoMovieVector3[]>[] = [];
+  const posed: Map<
+    IAutoMovieMotionWeaponPath.IChain["ends"],
+    readonly IAutoMovieVector3[]
+  > = new Map();
   for (const weapon of weapons) {
     const chain: IAutoMovieMotionWeaponPath.IChain | undefined = weapon.chain;
     if (chain === undefined) {
       axes.set(weapon, readHumanWeaponSample(weapon, seconds));
       continue;
     }
-    let ends: readonly IAutoMovieVector3[] | undefined = posed.find((entry: IAutoMovieEntry<IAutoMovieMotionWeaponPath.IChain["ends"], readonly IAutoMovieVector3[]>): boolean => entry.key === chain.ends)?.value;
+    let ends: readonly IAutoMovieVector3[] | undefined = posed.get(
+      chain.ends,
+    );
     if (ends === undefined) {
       ends = chain.ends(seconds);
-      {
-const at: number = posed.findIndex((entry: IAutoMovieEntry<IAutoMovieMotionWeaponPath.IChain["ends"], readonly IAutoMovieVector3[]>): boolean => entry.key === chain.ends);
-const next: IAutoMovieEntry<IAutoMovieMotionWeaponPath.IChain["ends"], readonly IAutoMovieVector3[]> = { key: chain.ends, value: ends };
-if (at < 0) posed.push(next);
-else posed[at] = next;
-}
+      posed.set(chain.ends, ends);
     }
     axes.set(weapon, [ends[chain.index]!, ends[chain.index + 1]]);
   }

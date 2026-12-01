@@ -1,7 +1,6 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieEntry,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -273,16 +272,11 @@ export namespace crawlInchworm {
       ...context,
       params: { stances },
     });
-    const shares: IAutoMovieEntry<string, number>[] = [];
+    const shares: Map<string, number> = new Map();
     for (const event of planned.events)
-      if (!shares.some((entry: IAutoMovieEntry<string, number>): boolean => entry.key === event.name)) {
-const at: number = shares.findIndex((entry: IAutoMovieEntry<string, number>): boolean => entry.key === event.name);
-const next: IAutoMovieEntry<string, number> = { key: event.name, value: event.share };
-if (at < 0) shares.push(next);
-else shares[at] = next;
-}
+      if (!shares.has(event.name)) shares.set(event.name, event.share);
     function share(name: string): number {
-      const found: number | undefined = shares.find((entry: IAutoMovieEntry<string, number>): boolean => entry.key === name)?.value;
+      const found: number | undefined = shares.get(name);
       if (found === undefined)
         throw new Error(`The inchworm support plan has no event ${name}`);
       return found;

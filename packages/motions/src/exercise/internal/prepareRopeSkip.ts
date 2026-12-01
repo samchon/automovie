@@ -5,9 +5,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
-  IAutoMovieEntry,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanRopeSkipPresentation,
@@ -76,10 +75,15 @@ export function prepareRopeSkip(
   );
   const anchored: IAutoMovieMotionHumanSegment | undefined =
     matches.length === 1 ? matches[0] : undefined;
-  const phases: readonly IAutoMovieEntry<string, number>[] = anchored?.plan.events.map((event): IAutoMovieEntry<string, number> => ({ key: event.name, value: event.share }));
-  const lift: number | undefined = phases.findLast((entry: IAutoMovieEntry<string, number>): boolean => entry.key === "takeoff")?.value;
-  const pass: number | undefined = phases.findLast((entry: IAutoMovieEntry<string, number>): boolean => entry.key === "ropeUnder")?.value;
-  const land: number | undefined = phases.findLast((entry: IAutoMovieEntry<string, number>): boolean => entry.key === "landed")?.value;
+  const phases: ReadonlyMap<string, number> = new Map(
+    anchored?.plan.events.map((event): [string, number] => [
+      event.name,
+      event.share,
+    ]),
+  );
+  const lift: number | undefined = phases.get("takeoff");
+  const pass: number | undefined = phases.get("ropeUnder");
+  const land: number | undefined = phases.get("landed");
   if (
     anchored === undefined ||
     lift === undefined ||

@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
-  IAutoMovieEntry,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieMotionVehicleDriveFailure,
@@ -26,9 +25,15 @@ export namespace vehicleAdmission {
     entity: IAutoMovieEntity<Link>,
     roles: readonly IRole<Link>[],
   ): IAutoMovieMotionVehicleDriveFailure | null {
-    const joints: IAutoMovieEntry<string, string>[] = entity.rig.bones.map((bone: IAutoMovieEntity<Link>["rig"]["bones"][number]): IAutoMovieEntry<string, string> => ({ key: bone.bone, value: bone.joint.type }));
+    const joints: Map<string, string> = new Map(
+      entity.rig.bones.map(
+        (
+          bone: IAutoMovieEntity<Link>["rig"]["bones"][number],
+        ): [string, string] => [bone.bone, bone.joint.type],
+      ),
+    );
     for (const role of roles) {
-      const type: string | undefined = joints.findLast((entry: IAutoMovieEntry<string, string>): boolean => entry.key === role.link)?.value;
+      const type: string | undefined = joints.get(role.link);
       if (type !== undefined && role.types.includes(type)) continue;
       return {
         success: false,

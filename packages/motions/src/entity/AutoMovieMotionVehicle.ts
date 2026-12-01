@@ -7,7 +7,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
-  IAutoMovieEntry,
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieJoint,
   IAutoMovieMotionEntityPlan,
@@ -235,7 +234,13 @@ export namespace AutoMovieMotionVehicle {
     const radius: number = Math.hypot(lever.y, lever.z);
     const rest: number = Math.atan2(lever.y, lever.z);
     const free: boolean = front === undefined || front.pitch !== undefined;
-    const joints: readonly IAutoMovieEntry<string, IAutoMovieJoint>[] = props.entity.rig.bones.map((bone: IAutoMovieEntity<Link>["rig"]["bones"][number]): IAutoMovieEntry<string, IAutoMovieJoint> => ({ key: bone.bone, value: bone.joint }));
+    const joints: ReadonlyMap<string, IAutoMovieJoint> = new Map(
+      props.entity.rig.bones.map(
+        (
+          bone: IAutoMovieEntity<Link>["rig"]["bones"][number],
+        ): [string, IAutoMovieJoint] => [bone.bone, bone.joint],
+      ),
+    );
 
     // The leader's site, its ground (the root's origin) and their velocities.
     const scope: IAutoMovieMotionEntityReader.IScope = {
@@ -286,7 +291,7 @@ export namespace AutoMovieMotionVehicle {
         : Math.sign(
             AutoMovieEngineQuaternion.rotateVector(
               frames.get(front.pitch)!.rotation,
-              axis(joints.findLast((entry: IAutoMovieEntry<string, IAutoMovieJoint>): boolean => entry.key === front.pitch)!.value),
+              axis(joints.get(front.pitch)!),
             ).x,
           );
     if (hinge === 0)
@@ -403,7 +408,7 @@ export namespace AutoMovieMotionVehicle {
       const rolls: readonly number[] = x.slice(headings);
       [...rear, ...fore].forEach((each: IWheelOffset<Link>, i: number): void => {
         travels[each.wheel.spin] = vehicleWheels.travel(
-          joints.findLast((entry: IAutoMovieEntry<string, IAutoMovieJoint>): boolean => entry.key === each.wheel.spin)!.value,
+          joints.get(each.wheel.spin)!,
           (rolls[i]! / each.wheel.radius) * DEGREES,
         );
       });

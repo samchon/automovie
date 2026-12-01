@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieEntry,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieMotionHumanWalkGait,
@@ -314,7 +313,7 @@ export function prepareWalkLocomoteGround(
 ): IWalkLocomoteGroundGround {
   const flights: Map<string, [number, number]> = new Map();
   const descents: Map<string, IWalkDescentPlan> = new Map();
-  const ends: IAutoMovieEntry<string, IWalkFootEnd>[] = [];
+  const ends: Map<string, IWalkFootEnd> = new Map();
   const settle: IWalkLocomoteGroundGround["settle"] = (
     t: number,
     feet: Feet,
@@ -323,21 +322,19 @@ export function prepareWalkLocomoteGround(
   ): IWalkReachGround =>
     ground(context, flights, descents, t, feet, amount, hips);
   function settleEnd(side: AutoMovieHumanSide, t: number): void {
-    {
-const next: IAutoMovieEntry<string, IWalkFootEnd> = { key: `${side}:${t}`, value: settle(t, {
+    ends.set(
+      `${side}:${t}`,
+      settle(t, {
         left: context.steps.foot("left", t),
         right: context.steps.foot("right", t),
-      }).feet[side] };
-const at: number = ends.findIndex((entry: IAutoMovieEntry<string, IWalkFootEnd>): boolean => entry.key === next.key);
-if (at < 0) ends.push(next);
-else ends[at] = next;
-}
+      }).feet[side],
+    );
   }
   const end: IWalkLocomoteGroundGround["end"] = (
     side: AutoMovieHumanSide,
     t: number,
   ): IWalkFootEnd => {
-    const settled: IWalkFootEnd | undefined = ends.find((entry: IAutoMovieEntry<string, IWalkFootEnd>): boolean => entry.key === `${side}:${t}`)?.value;
+    const settled: IWalkFootEnd | undefined = ends.get(`${side}:${t}`);
     if (settled === undefined)
       throw new Error(
         `walkLocomoteGround: no ${side} stance end is prepared at ${t} s.`,

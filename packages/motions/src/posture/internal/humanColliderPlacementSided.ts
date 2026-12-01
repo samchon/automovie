@@ -1,12 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieEntry,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
-  IAutoMoviePhysicalSegment,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMoviePhysicalSegment, IAutoMovieVector3 } from "@automovie/interface";
 import type { HumanColliderRig } from "./HumanColliderRig";
 import { humanColliderPlacementMirrored } from "./humanColliderPlacementMirrored";
 
@@ -60,16 +53,11 @@ export function humanColliderPlacementSided(
     if (read === null) continue;
     out.push(mirroredFrom === undefined ? read : humanColliderPlacementMirrored(read, segment.bone));
   }
-  const canonical: IAutoMovieEntry<string, AutoMovieHumanoidBone>[] = [];
-  for (const bone of body.skeleton.bones) {
-const at: number = canonical.findIndex((entry: IAutoMovieEntry<string, AutoMovieHumanoidBone>): boolean => entry.key === bone.bone);
-const next: IAutoMovieEntry<string, AutoMovieHumanoidBone> = { key: bone.bone, value: bone.bone };
-if (at < 0) canonical.push(next);
-else canonical[at] = next;
-}
+  const canonical: Map<string, AutoMovieHumanoidBone> = new Map();
+  for (const bone of body.skeleton.bones) canonical.set(bone.bone, bone.bone);
   const bones: Set<AutoMovieHumanoidBone> = new Set();
   for (const segment of out) {
-    const bone: AutoMovieHumanoidBone | undefined = canonical.find((entry: IAutoMovieEntry<string, AutoMovieHumanoidBone>): boolean => entry.key === segment.bone)?.value;
+    const bone: AutoMovieHumanoidBone | undefined = canonical.get(segment.bone);
     if (bone !== undefined) bones.add(bone);
   }
   return { segments: out, bones };

@@ -174,7 +174,7 @@ export namespace gestureStroke {
     // 5.8 mm inside the waving hand): that bend is measured once per plan, on
     // the posture the gesture is entered on (`bend`), and carried in the
     // heading frame. Pointing and self-touch already read the posed trunk.
-    if (TRUNK_POSED.includes(kind)) return goal;
+    if (TRUNK_POSED.has(kind)) return goal;
     const heading: IAutoMovieQuaternion = humanPostureHeading(input.base);
     const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       heading,
@@ -321,11 +321,11 @@ export namespace gestureStroke {
   /*
    * The gesture kinds whose hand goals read the posed trunk already.
    */
-  const TRUNK_POSED: readonly IAutoMovieMotionHumanGestureStroke.Kind[] =
-    [
+  const TRUNK_POSED: ReadonlySet<IAutoMovieMotionHumanGestureStroke.Kind> =
+    new Set<IAutoMovieMotionHumanGestureStroke.Kind>([
       "point",
       "touchFace",
       "pushGlasses",
       "scratchHead",
-    ];
+    ]);
 }

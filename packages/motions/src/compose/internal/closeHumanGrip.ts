@@ -150,7 +150,7 @@ export function closeHumanGrip(
   // pinch or a hook takes a plate between digits on both its faces, so its
   // far face is where a digit closes (a shoe's heel counter pinched across
   // its wall).
-  const stops: IAutoMovieCurlChainUntilContact.ICollider[] = PALMED.includes(kind)
+  const stops: IAutoMovieCurlChainUntilContact.ICollider[] = PALMED.has(kind)
     ? farFaces(
         moved,
         rest.worldPosition,
@@ -596,10 +596,10 @@ function clearThumb(
  * two-hand hold grips as a power grip), whose digits stay behind a slab's
  * far face (`farFaces`).
  */
-const PALMED: readonly AutoMovieGripKind[] = [
+const PALMED: ReadonlySet<AutoMovieGripKind> = new Set<AutoMovieGripKind>([
   "power",
   "two-hand",
-];
+]);
 
 /*
  * The fingers a power grip wraps a bar with, whose knuckles `wrapped` turns.

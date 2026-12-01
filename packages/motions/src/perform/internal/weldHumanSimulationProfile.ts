@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
-  IAutoMovieEntry,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
@@ -38,24 +37,19 @@ import type {
 export function weldHumanSimulationProfile(
   profile: IAutoMoviePhysicalProfile,
 ): IAutoMoviePhysicalProfile {
-  const children: IAutoMovieEntry<string, string[]>[] = [];
+  const children: Map<string, string[]> = new Map();
   for (const joint of profile.joints)
-    {
-const at: number = children.findIndex((entry: IAutoMovieEntry<string, string[]>): boolean => entry.key === joint.parent);
-const next: IAutoMovieEntry<string, string[]> = { key: joint.parent, value: [
-      ...(children.find((entry: IAutoMovieEntry<string, string[]>): boolean => entry.key === joint.parent)?.value ?? []),
+    children.set(joint.parent, [
+      ...(children.get(joint.parent) ?? []),
       joint.child,
-    ] };
-if (at < 0) children.push(next);
-else children[at] = next;
-}
+    ]);
 
   // Each welded bone by the segment that carries it: a weld's root and every
   // bone below it ride the root's parent segment.
   const welded: Map<string, string> = new Map();
   function below(carrier: string, bone: string): void {
     welded.set(bone, carrier);
-    for (const child of children.find((entry: IAutoMovieEntry<string, string[]>): boolean => entry.key === bone)?.value ?? []) below(carrier, child);
+    for (const child of children.get(bone) ?? []) below(carrier, child);
   }
   for (const root of WELDS) {
     const joint: IAutoMoviePhysicalJoint | undefined = profile.joints.find(

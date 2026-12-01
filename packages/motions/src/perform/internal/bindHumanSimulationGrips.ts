@@ -257,11 +257,11 @@ function carrier(
   profile: IAutoMoviePhysicalProfile,
   bone: AutoMovieHumanoidBone,
 ): string {
-  const segments: readonly string[] = Array.from(profile.segments.map((s: IAutoMoviePhysicalSegment): string => s.bone)).filter(
-(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
-);
+  const segments: ReadonlySet<string> = new Set(
+    profile.segments.map((s: IAutoMoviePhysicalSegment): string => s.bone),
+  );
   let at: IAutoMovieBone = body.bones.get(bone)!;
-  while (!segments.includes(at.bone) && at.parent !== null)
+  while (!segments.has(at.bone) && at.parent !== null)
     at = body.bones.get(at.parent)!;
   return at.bone;
 }

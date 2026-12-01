@@ -7,7 +7,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieEntry,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
@@ -136,10 +135,19 @@ export namespace HumanPerformanceSimulation {
         window,
         `a window must lie within the film's ${performance.duration} s and last at least one ${RATE} Hz interval`,
       );
-    const people: IAutoMovieEntry<string, IAutoMovieMotionHumanPerformer>[] = performance.performers.map((performer: IAutoMovieMotionHumanPerformer): IAutoMovieEntry<string, IAutoMovieMotionHumanPerformer> => ({ key: performer.subject, value: performer }));
-    const subjects: readonly string[] = window.subjects ?? [...people.map((entry: IAutoMovieEntry<string, IAutoMovieMotionHumanPerformer>): string => entry.key)];
+    const people: Map<string, IAutoMovieMotionHumanPerformer> = new Map(
+      performance.performers.map(
+        (
+          performer: IAutoMovieMotionHumanPerformer,
+        ): [string, IAutoMovieMotionHumanPerformer] => [
+          performer.subject,
+          performer,
+        ],
+      ),
+    );
+    const subjects: readonly string[] = window.subjects ?? [...people.keys()];
     for (const subject of [...subjects, ...(window.released ?? [])])
-      if (!people.some((entry: IAutoMovieEntry<string, IAutoMovieMotionHumanPerformer>): boolean => entry.key === subject) || !subjects.includes(subject))
+      if (!people.has(subject) || !subjects.includes(subject))
         throw refusal(
           "window.subjects",
           subject,
@@ -148,7 +156,7 @@ export namespace HumanPerformanceSimulation {
     const bodies: Map<string, IAutoMovieMotionHumanBody> = new Map(
       subjects.map((subject: string): [string, IAutoMovieMotionHumanBody] => [
         subject,
-        people.findLast((entry: IAutoMovieEntry<string, IAutoMovieMotionHumanPerformer>): boolean => entry.key === subject)!.value.body,
+        people.get(subject)!.body,
       ]),
     );
     const clock: bindHumanSimulationGrips.IClock = {

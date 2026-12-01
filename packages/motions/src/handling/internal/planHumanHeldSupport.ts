@@ -175,13 +175,11 @@ export function planHumanHeldSupport(
   }
   const limb: PlanHumanHeldSupportLimb = `${other}Arm`;
   const supportBone: AutoMovieHumanoidBone = `${other}Hand`;
-  const supportArm: readonly string[] = [
+  const supportArm: ReadonlySet<string> = new Set([
     supportBone,
     `${other}UpperArm`,
     `${other}LowerArm`,
-  ].filter(
-(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
-);
+  ]);
   // A digit of the support hand, which its closure moves.
   function supportDigit(bone: string): boolean {
     return (
@@ -243,8 +241,8 @@ export function planHumanHeldSupport(
         AutoMovieMotionHumanAuditTangle.pose(body, shownBones).some(
           (pair): boolean =>
             pair.depth > AutoMovieEngineFilmTolerance.SELF &&
-            ((supportArm.includes(pair.a) && !supportDigit(pair.b)) ||
-              (supportArm.includes(pair.b) && !supportDigit(pair.a))),
+            ((supportArm.has(pair.a) && !supportDigit(pair.b)) ||
+              (supportArm.has(pair.b) && !supportDigit(pair.a))),
         )
       )
         continue;
@@ -342,8 +340,8 @@ export function planHumanHeldSupport(
         poseBones(body, closedPose),
       ).filter(
         (pair) =>
-          supportArm.includes(AutoMovieMotionHumanAuditTangleModel.group(pair.a)) ||
-          supportArm.includes(AutoMovieMotionHumanAuditTangleModel.group(pair.b)),
+          supportArm.has(AutoMovieMotionHumanAuditTangleModel.group(pair.a)) ||
+          supportArm.has(AutoMovieMotionHumanAuditTangleModel.group(pair.b)),
       );
       if (
         issues.some(

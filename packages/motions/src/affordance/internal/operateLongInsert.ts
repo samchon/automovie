@@ -4,10 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
-  IAutoMovieEntry,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
@@ -174,7 +173,10 @@ export function operateLongInsert(
   });
   // Each step's walk, from the entry for the first, then from the legs the
   // walk before it ended on, read once per walk (`operateLongInsertStep`).
-  const ended: IAutoMovieEntry<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPosture>[] = [];
+  const ended: Map<
+    IAutoMovieMotionHumanActionPlan,
+    IAutoMovieMotionHumanPosture
+  > = new Map();
   let last: IAutoMovieMotionHumanPosture | undefined;
   function stepped(from: number, to: number): IAutoMovieMotionHumanActionPlan {
     const walk: IAutoMovieMotionHumanActionPlan = operateLongInsertStep(
@@ -184,12 +186,7 @@ export function operateLongInsert(
       to,
       last,
     );
-    {
-const at: number = ended.findIndex((entry: IAutoMovieEntry<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPosture>): boolean => entry.key === walk);
-const next: IAutoMovieEntry<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPosture> = { key: walk, value: (last = walk.posture(walk.duration)) };
-if (at < 0) ended.push(next);
-else ended[at] = next;
-}
+    ended.set(walk, (last = walk.posture(walk.duration)));
     return walk;
   }
 
@@ -290,7 +287,7 @@ else ended[at] = next;
       context.entry.posture,
       toward,
       done?.to ?? 0,
-      done === undefined ? undefined : ended.find((entry: IAutoMovieEntry<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPosture>): boolean => entry.key === done.plan)?.value,
+      done === undefined ? undefined : ended.get(done.plan),
     );
   }
   // The feet stand on the entry's supports between the steps, and on each

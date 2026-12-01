@@ -1,6 +1,5 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
-  IAutoMovieEntry,
   IAutoMovieMotionClock,
   IAutoMovieMotionClockInstant,
   IAutoMovieMotionEvent,
@@ -23,26 +22,24 @@ export function motionClock(
   instants: readonly IAutoMovieMotionClockInstant[],
 ): IAutoMovieMotionClock {
   if (duration <= 0) throw new Error("A clock lasts a positive time");
-  const times: IAutoMovieEntry<string, number>[] = [{ key: MOTION_CLOCK_START, value: 0 }, { key: MOTION_CLOCK_END, value: duration }];
+  const times: Map<string, number> = new Map([
+    [MOTION_CLOCK_START, 0],
+    [MOTION_CLOCK_END, duration],
+  ]);
   for (const instant of instants) {
-    if (times.some((entry: IAutoMovieEntry<string, number>): boolean => entry.key === instant.name))
+    if (times.has(instant.name))
       throw new Error(`A clock names "${instant.name}" once`);
     if (instant.seconds < 0 || instant.seconds > duration + 1e-9)
       throw new Error(
         `The instant "${instant.name}" lies outside the clock's duration`,
       );
-    {
-const at: number = times.findIndex((entry: IAutoMovieEntry<string, number>): boolean => entry.key === instant.name);
-const next: IAutoMovieEntry<string, number> = { key: instant.name, value: Math.min(duration, instant.seconds) };
-if (at < 0) times.push(next);
-else times[at] = next;
-}
+    times.set(instant.name, Math.min(duration, instant.seconds));
   }
   const sorted: IAutoMovieMotionClockInstant[] = instants
     .map(
       (i: IAutoMovieMotionClockInstant): IAutoMovieMotionClockInstant => ({
         name: i.name,
-        seconds: times.findLast((entry: IAutoMovieEntry<string, number>): boolean => entry.key === i.name)!.value,
+        seconds: times.get(i.name)!,
       }),
     )
     .sort(
@@ -52,7 +49,7 @@ else times[at] = next;
       ): number => a.seconds - b.seconds,
     );
   function at(name: string): number {
-    const seconds: number | undefined = times.findLast((entry: IAutoMovieEntry<string, number>): boolean => entry.key === name)?.value;
+    const seconds: number | undefined = times.get(name);
     if (seconds === undefined)
       throw new Error(`The clock has no instant "${name}"`);
     return seconds;

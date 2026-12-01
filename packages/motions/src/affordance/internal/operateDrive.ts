@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieAffordanceKind,
   IAutoMovieAffordance,
-  IAutoMovieEntry,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperate,
@@ -182,13 +181,13 @@ export namespace operateDrive {
     );
     let link: IAutoMovieAffordance | undefined = contact;
     let operated: IAutoMovieAffordance | undefined;
-    const seen: string[] = [];
-    const dependencies: string[] = [];
-    while (link !== undefined && !seen.includes(link.id)) {
-      if (!seen.includes(link.id)) seen.push(link.id);
+    const seen: Set<string> = new Set();
+    const dependencies: Set<string> = new Set();
+    while (link !== undefined && !seen.has(link.id)) {
+      seen.add(link.id);
       const leader: string | null =
         AutoMovieEngineAffordanceArticulation.leader(byId, link.id);
-      if (leader !== null) { if (!dependencies.includes(leader)) dependencies.push(leader); }
+      if (leader !== null) dependencies.add(leader);
       if (operated === undefined && kinds.has(link.kind)) operated = link;
       link = link.rides === undefined ? undefined : byId.get(link.rides);
     }
@@ -213,18 +212,23 @@ export namespace operateDrive {
     const degree: string =
       AutoMovieEngineAffordanceArticulation.leader(byId, articulation) ??
       articulation;
-    if (dependencies.includes(degree)) dependencies.splice(dependencies.indexOf(degree), 1);
+    dependencies.delete(degree);
 
     // A prior writer may name a reversible follower. Resolve its ownership
     // once, retain unrelated opening inputs for legacy full-posing props, and
     // borrow only the current inputs capable of moving this contact.
-    const leaders: readonly IAutoMovieEntry<string, string | null>[] = Array.from(byId.keys(), (id: string): IAutoMovieEntry<string, string | null> => ({ key: id, value: AutoMovieEngineAffordanceArticulation.leader(byId, id) }));
+    const leaders: ReadonlyMap<string, string | null> = new Map(
+      Array.from(byId.keys(), (id: string): [string, string | null] => [
+        id,
+        AutoMovieEngineAffordanceArticulation.leader(byId, id),
+      ]),
+    );
     const narrow: typeof held.prop.articulateSite =
       AutoMovieMotionHumanObject.articulateSite(held.prop);
     const unrelated: Readonly<Record<string, number>> = Object.fromEntries(
       Object.entries(before).filter(([id]: [string, number]): boolean => {
-        const leader: string = leaders.findLast((entry: IAutoMovieEntry<string, string | null>): boolean => entry.key === id)?.value ?? id;
-        return leader !== degree && !dependencies.includes(leader);
+        const leader: string = leaders.get(id) ?? id;
+        return leader !== degree && !dependencies.has(leader);
       }),
     );
     function site(
@@ -270,13 +274,13 @@ export namespace operateDrive {
       const state: Record<string, number> = {
         [articulation]: base + amount * progress,
       };
-      if (dependencies.length !== 0)
+      if (dependencies.size !== 0)
         for (const [id, travel] of Object.entries(
           seconds === undefined || seconds === context.start
             ? before
             : (held.state?.(seconds) ?? before),
         ))
-          if (dependencies.includes(leaders.findLast((entry: IAutoMovieEntry<string, string | null>): boolean => entry.key === id)?.value ?? id)) state[id] = travel;
+          if (dependencies.has(leaders.get(id) ?? id)) state[id] = travel;
       return contactFrame(shown, site(contactId, state));
     }
     return {

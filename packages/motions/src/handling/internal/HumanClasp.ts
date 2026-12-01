@@ -4,10 +4,9 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
-  IAutoMovieEntry,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -286,26 +285,68 @@ export namespace HumanClasp {
       HumanClaspClearance.prepareDigits(one.body, side);
     const digitsTwo: ReturnType<typeof HumanClaspClearance.prepareDigits> =
       HumanClaspClearance.prepareDigits(two.body, side);
-    const aDigits: IAutoMovieEntry<number, readonly HumanClaspClearance.IPhalanx[]>[] =
-      aAdmitted.map((index: number): IAutoMovieEntry<number, readonly HumanClaspClearance.IPhalanx[]> => ({ key: index, value: digitsOne(aFrames.bones.get(index)!) }));
-    const bDigits: IAutoMovieEntry<number, readonly HumanClaspClearance.IPhalanx[]>[] =
-      bAdmitted.map((index: number): IAutoMovieEntry<number, readonly HumanClaspClearance.IPhalanx[]> => ({ key: index, value: digitsTwo(bFrames.bones.get(index)!) }));
-    const aForearms: IAutoMovieEntry<number, ReturnType<typeof HumanClaspClearance.forearm>>[] = aAdmitted.map((index: number): IAutoMovieEntry<number, ReturnType<typeof HumanClaspClearance.forearm>> => ({ key: index, value: HumanClaspClearance.forearm(
+    const aDigits: Map<number, readonly HumanClaspClearance.IPhalanx[]> =
+      new Map(
+        aAdmitted.map(
+          (
+            index: number,
+          ): [number, readonly HumanClaspClearance.IPhalanx[]] => [
+            index,
+            digitsOne(aFrames.bones.get(index)!),
+          ],
+        ),
+      );
+    const bDigits: Map<number, readonly HumanClaspClearance.IPhalanx[]> =
+      new Map(
+        bAdmitted.map(
+          (
+            index: number,
+          ): [number, readonly HumanClaspClearance.IPhalanx[]] => [
+            index,
+            digitsTwo(bFrames.bones.get(index)!),
+          ],
+        ),
+      );
+    const aForearms: Map<
+      number,
+      ReturnType<typeof HumanClaspClearance.forearm>
+    > = new Map(
+      aAdmitted.map(
+        (
+          index: number,
+        ): [number, ReturnType<typeof HumanClaspClearance.forearm>] => [
+          index,
+          HumanClaspClearance.forearm(
             one.body,
             aFrames.bones.get(index)!,
             side,
-          ) }));
-    const bForearms: IAutoMovieEntry<number, ReturnType<typeof HumanClaspClearance.forearm>>[] = bAdmitted.map((index: number): IAutoMovieEntry<number, ReturnType<typeof HumanClaspClearance.forearm>> => ({ key: index, value: HumanClaspClearance.forearm(
+          ),
+        ],
+      ),
+    );
+    const bForearms: Map<
+      number,
+      ReturnType<typeof HumanClaspClearance.forearm>
+    > = new Map(
+      bAdmitted.map(
+        (
+          index: number,
+        ): [number, ReturnType<typeof HumanClaspClearance.forearm>] => [
+          index,
+          HumanClaspClearance.forearm(
             two.body,
             bFrames.bones.get(index)!,
             side,
-          ) }));
+          ),
+        ],
+      ),
+    );
     let best: IChooseBest | undefined;
     for (const i of aAdmitted)
       for (const j of bAdmitted) {
         const clear: number = Math.min(
-          HumanClaspClearance.between(aDigits.findLast((entry: IAutoMovieEntry<number, readonly HumanClaspClearance.IPhalanx[]>): boolean => entry.key === i)!.value, bForearms.findLast((entry: IAutoMovieEntry<number, ReturnType<typeof HumanClaspClearance.forearm>>): boolean => entry.key === j)!.value),
-          HumanClaspClearance.between(bDigits.findLast((entry: IAutoMovieEntry<number, readonly HumanClaspClearance.IPhalanx[]>): boolean => entry.key === j)!.value, aForearms.findLast((entry: IAutoMovieEntry<number, ReturnType<typeof HumanClaspClearance.forearm>>): boolean => entry.key === i)!.value),
+          HumanClaspClearance.between(aDigits.get(i)!, bForearms.get(j)!),
+          HumanClaspClearance.between(bDigits.get(j)!, aForearms.get(i)!),
         );
         // Each hand's miss, millimetres of the hand, with its elbow's
         // departure from the hint carried the same way, as the arc the elbow

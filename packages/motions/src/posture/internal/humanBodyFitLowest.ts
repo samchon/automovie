@@ -11,12 +11,10 @@ export function humanBodyFitLowest(r: IHumanBodyFitRowsReading): number[] {
   if (r.members.length === 0) return [];
   if (r.members.length === 1) {
     if (r.members[0] === undefined) return [];
-    const mine: number[] = Array.from(r.members[0]).filter(
-(item: number, index: number, list: readonly number[]): boolean => list.indexOf(item) === index,
-);
+    const mine: Set<number> = new Set(r.members[0]);
     let best: number = -1;
     r.heights.forEach((h: number, c: number): void => {
-      if (mine.includes(r.of[c]!) && (best < 0 || h < r.heights[best]!)) best = c;
+      if (mine.has(r.of[c]!) && (best < 0 || h < r.heights[best]!)) best = c;
     });
     return best < 0 ? [] : [best];
   }

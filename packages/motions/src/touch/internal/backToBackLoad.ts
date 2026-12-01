@@ -33,13 +33,13 @@ export namespace backToBackLoad {
   /*
    * The trunk's segments above the pelvis.
    */
-  export const TRUNK: readonly string[] = [
+  export const TRUNK: ReadonlySet<string> = new Set([
     "spine",
     "chest",
     "upperChest",
     "neck",
     "head",
-  ];
+  ]);
 
   /*
    * A segment's bone and mass.

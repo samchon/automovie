@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntry,
   IAutoMovieMotionHumanClimbLadder,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionHumanWallClimb,
@@ -35,15 +34,15 @@ export function wallClimbSupport(
     move?: IAutoMovieMotionHumanWallClimb.IMove,
   ): IAutoMovieMotionHumanSupport.IStance {
     const contacts: IAutoMovieMotionHumanSupport.IContact[] = [];
-    const occupied: IAutoMovieEntry<string, IAutoMovieMotionHumanClimbLadder.Limb>[] =
-      [];
+    const occupied: Map<string, IAutoMovieMotionHumanClimbLadder.Limb> =
+      new Map();
     for (const limb of LIMBS) {
       const target: IAutoMovieMotionHumanWallClimb.IHold | undefined =
         holds[limb];
       if (target === undefined) continue;
       const id: string = holdIdentity(target);
       const other: IAutoMovieMotionHumanClimbLadder.Limb | undefined =
-        occupied.find((entry: IAutoMovieEntry<string, IAutoMovieMotionHumanClimbLadder.Limb>): boolean => entry.key === id)?.value;
+        occupied.get(id);
       if (other !== undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
@@ -52,12 +51,7 @@ export function wallClimbSupport(
           reason: `${limb} and ${other} cannot occupy the same wall hold`,
           fix: "release the occupied hold before assigning it to another limb",
         });
-      {
-const at: number = occupied.findIndex((entry: IAutoMovieEntry<string, IAutoMovieMotionHumanClimbLadder.Limb>): boolean => entry.key === id);
-const next: IAutoMovieEntry<string, IAutoMovieMotionHumanClimbLadder.Limb> = { key: id, value: limb };
-if (at < 0) occupied.push(next);
-else occupied[at] = next;
-}
+      occupied.set(id, limb);
       contacts.push({
         part: limb,
         kind: limb.endsWith("Hand") ? "grip" : "bear",

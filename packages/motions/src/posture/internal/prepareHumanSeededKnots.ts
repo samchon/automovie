@@ -1,4 +1,3 @@
-import type { IAutoMovieEntry } from "@automovie/interface";
 import type { IHumanKnot } from "./IHumanKnot";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
@@ -98,7 +97,7 @@ export function prepareHumanSeededKnots<T>(props: IPrepareHumanAdaptiveKnotsSeed
         times,
         points.map((p: IPrepareHumanAdaptiveKnotsPoint<T>): readonly number[] => p.values),
       );
-      const added: IAutoMovieEntry<number, ISplit<T>>[] = [];
+      const added: Map<number, ISplit<T>> = new Map();
       for (const i of pending) {
         const a: number = times[i]!;
         const b: number = times[i + 1]!;
@@ -147,12 +146,7 @@ export function prepareHumanSeededKnots<T>(props: IPrepareHumanAdaptiveKnotsSeed
             );
           }) &&
           (props.accept?.(point, points[i]!, points[i + 1]!, guess) ?? true);
-        {
-const place: number = added.findIndex((entry: IAutoMovieEntry<number, ISplit<T>>): boolean => entry.key === i);
-const next: IAutoMovieEntry<number, ISplit<T>> = { key: i, value: { at: middle, point, pass } };
-if (place < 0) added.push(next);
-else added[place] = next;
-}
+        added.set(i, { at: middle, point, pass });
       }
       // Each tested sub-interval split at its midpoint, both halves at the
       // status the test gave.
@@ -160,7 +154,7 @@ else added[place] = next;
       const nextPoints: IPrepareHumanAdaptiveKnotsPoint<T>[] = [points[0]!];
       const nextStatus: number[] = [];
       for (let i: number = 0; i < status.length; ++i) {
-        const split: ISplit<T> | undefined = added.find((entry: IAutoMovieEntry<number, ISplit<T>>): boolean => entry.key === i)?.value;
+        const split: ISplit<T> | undefined = added.get(i);
         if (split !== undefined) {
           const s: number = status[i]! + (split.pass ? 1 : 0);
           nextTimes.push(split.at);

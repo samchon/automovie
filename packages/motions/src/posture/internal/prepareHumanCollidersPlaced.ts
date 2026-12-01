@@ -15,12 +15,12 @@ export function prepareHumanCollidersPlaced(
 ): (
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
 ) => IHumanColliderPlacementPlaced[] {
-  const names: string[] = [];
-  for (const bone of requested) { if (!names.includes(bone)) names.push(bone); }
+  const names: Set<string> = new Set();
+  for (const bone of requested) names.add(bone);
   const selected: IAutoMovieMotionHumanColliders.ISegment[] =
     body.colliders.segments.filter(
       (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
-        names.includes(segment.bone),
+        names.has(segment.bone),
     );
   return (
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,

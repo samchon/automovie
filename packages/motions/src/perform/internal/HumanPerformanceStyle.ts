@@ -57,7 +57,7 @@ export namespace HumanPerformanceStyle {
     const out: IAutoMovieMotionHumanStyle.IReach[] = [];
     if (style.armSwing !== undefined)
       out.push(
-        GAITS.includes(family)
+        GAITS.has(family)
           ? (resolved as IGaitParams).armSwing === undefined
             ? { type: "applied", preference: "armSwing" }
             : { type: "inactive", preference: "armSwing", reason: "explicit" }
@@ -99,8 +99,8 @@ export namespace HumanPerformanceStyle {
 /*
  * The families whose own `armSwing` a style fills.
  */
-const GAITS: readonly AutoMovieMotionHumanActionKey[] =
-  ["walk", "run"];
+const GAITS: ReadonlySet<AutoMovieMotionHumanActionKey> =
+  new Set<AutoMovieMotionHumanActionKey>(["walk", "run"]);
 
 /*
  * The Effort factors a style fills.

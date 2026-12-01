@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieEntry,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
@@ -57,9 +56,14 @@ export function prepareHumanPostureCorrection(
 
   // The forced knots solved first, the joints they write fixing the trajectory's
   // coordinates; the trajectory samples them again from these solutions.
-  const forced: IAutoMovieEntry<number, IPair>[] = [window.from, ...marks, window.to].map((t: number): IAutoMovieEntry<number, IPair> => ({ key: t, value: solve(t) }));
+  const forced: Map<number, IPair> = new Map(
+    [window.from, ...marks, window.to].map((t: number): [number, IPair] => [
+      t,
+      solve(t),
+    ]),
+  );
   const bones: AutoMovieHumanoidBone[] = [];
-  for (const { after } of forced.map((entry: IAutoMovieEntry<number, IPair>): IPair => entry.value))
+  for (const { after } of forced.values())
     for (const bone of Object.keys(after.joints) as AutoMovieHumanoidBone[])
       if (!bones.includes(bone)) bones.push(bone);
 
@@ -70,7 +74,7 @@ export function prepareHumanPostureCorrection(
     to: window.to,
     marks,
     sample: (seconds: number): number[] => {
-      const { before, after }: IPair = forced.findLast((entry: IAutoMovieEntry<number, IPair>): boolean => entry.key === seconds)?.value ?? solve(seconds);
+      const { before, after }: IPair = forced.get(seconds) ?? solve(seconds);
       const value: number[] = [
         (after.root.x - before.root.x) / requirement.root,
         (after.root.y - before.root.y) / requirement.root,

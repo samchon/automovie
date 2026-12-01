@@ -191,7 +191,7 @@ function act(
       fix: "give clear in hand lengths above 0, or omit it for a touch that lands",
     });
   const kind: IAutoMovieMotionHumanTouchForm.Kind = p.kind ?? "pat";
-  const still: boolean = STILL.includes(kind);
+  const still: boolean = STILL.has(kind);
   const count: number = p.count ?? (kind === "stroke" || still ? 1 : 3);
   const hold: number = p.hold ?? (still ? 1.2 : 0.4);
   if (!Number.isInteger(count) || count < 1)
@@ -516,11 +516,11 @@ function restsOf(
 /*
  * The still kinds: the hand rests on the region without a stroke.
  */
-const STILL: readonly IAutoMovieMotionHumanTouchForm.Kind[] = [
+const STILL: ReadonlySet<IAutoMovieMotionHumanTouchForm.Kind> = new Set([
   "press",
   "squeeze",
   "hold",
-];
+]);
 
 /*
  * One kind's stroke on the region, in hand lengths: the lift off the region

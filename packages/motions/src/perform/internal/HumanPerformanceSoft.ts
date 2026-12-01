@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieEntry,
   IAutoMovieMotionHumanPerformanceSoft,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
@@ -192,8 +191,20 @@ export namespace HumanPerformanceSoft {
       // performance; its record reads every particle that hand bears, so a
       // grip of the same hand adds no record of its own.
       const subject: string = prop.subject;
-      const anchored: IAutoMovieEntry<string, IAutoMovieMotionHumanPerformanceSoft.IHandAnchor>[] = HumanPerformanceSoft.held(prop.soft).map((h: IAutoMovieMotionHumanPerformanceSoft.IHandAnchor): IAutoMovieEntry<string, IAutoMovieMotionHumanPerformanceSoft.IHandAnchor> => ({ key: `${h.person}:${h.side}`, value: h }));
-      for (const h of anchored.map((entry: IAutoMovieEntry<string, IAutoMovieMotionHumanPerformanceSoft.IHandAnchor>): IAutoMovieMotionHumanPerformanceSoft.IHandAnchor => entry.value))
+      const anchored: Map<
+        string,
+        IAutoMovieMotionHumanPerformanceSoft.IHandAnchor
+      > = new Map(
+        HumanPerformanceSoft.held(prop.soft).map(
+          (
+            h: IAutoMovieMotionHumanPerformanceSoft.IHandAnchor,
+          ): [string, IAutoMovieMotionHumanPerformanceSoft.IHandAnchor] => [
+            `${h.person}:${h.side}`,
+            h,
+          ],
+        ),
+      );
+      for (const h of anchored.values())
         out.push({
           kind: "sustained",
           subject: h.person,
@@ -216,7 +227,7 @@ export namespace HumanPerformanceSoft {
           },
         });
       for (const g of readHumanGrips(state, prop.subject)) {
-        if (g.bone !== undefined || anchored.some((entry: IAutoMovieEntry<string, IAutoMovieMotionHumanPerformanceSoft.IHandAnchor>): boolean => entry.key === `${g.subject}:${g.side}`))
+        if (g.bone !== undefined || anchored.has(`${g.subject}:${g.side}`))
           continue;
         out.push({
           kind: "sustained",

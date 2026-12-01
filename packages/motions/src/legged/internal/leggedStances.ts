@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntry,
   IAutoMovieGaitTable,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
@@ -299,20 +298,15 @@ export namespace leggedStances {
           seconds: entry.end,
         });
     }
-    const counts: IAutoMovieEntry<string, number>[] = [];
+    const counts: Map<string, number> = new Map();
     for (const stride of strides) {
       for (const pair of leggedTable.pairs(reading, stride.slots)) {
         const second: number =
           landed[stride.index]![limbIndex(limbs, pair.fore)]!;
         if (Number.isNaN(second) || second <= start) continue;
         const name: string = `${pair.side}${pair.type === "diagonal" ? "Diagonal" : "Lateral"}On`;
-        const count: number = (counts.find((entry: IAutoMovieEntry<string, number>): boolean => entry.key === name)?.value ?? 0) + 1;
-        {
-const at: number = counts.findIndex((entry: IAutoMovieEntry<string, number>): boolean => entry.key === name);
-const next: IAutoMovieEntry<string, number> = { key: name, value: count };
-if (at < 0) counts.push(next);
-else counts[at] = next;
-}
+        const count: number = (counts.get(name) ?? 0) + 1;
+        counts.set(name, count);
         instants.push({ name: `${name}${count}`, seconds: second });
       }
       const before: leggedStrides.IStride<Gait> | undefined =

@@ -179,11 +179,11 @@ export namespace AutoMovieMotionHumanObject {
   ): IAutoMovieMotionHumanProp {
     const affordances: readonly IAutoMovieAffordance[] =
       model.affordances ?? [];
-    const ids: readonly string[] = Array.from(affordances.map(
+    const ids: ReadonlySet<string> = new Set(
+      affordances.map(
         (affordance: IAutoMovieAffordance): string => affordance.id,
-      )).filter(
-(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
-);
+      ),
+    );
     const shapes: IAutoMoviePhysicalShape[] | undefined = model.shapes?.();
     const articulate: IAutoMovieMotionHumanProp["articulate"] =
       model.articulate === undefined
@@ -252,7 +252,7 @@ export namespace AutoMovieMotionHumanObject {
               seconds: number,
               state: Readonly<Record<string, number>>,
             ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined => {
-              if (!ids.includes(id)) return undefined;
+              if (!ids.has(id)) return undefined;
               const at: IAutoMovieTransform = contact(id, seconds, state);
               return {
                 point: at.translation,

@@ -1,6 +1,5 @@
 import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
-  IAutoMovieEntry,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,7 +14,7 @@ export function crawlTrajectory(
   limb: IAutoMovieMotionHumanCrawl.Limb,
   seconds: number,
 ) => IAutoMovieVector3 {
-  const trajectories: IAutoMovieEntry<IAutoMovieMotionHumanCrawl.Limb, ITrajectory>[] = [];
+  const trajectories: Map<IAutoMovieMotionHumanCrawl.Limb, ITrajectory> = new Map();
   for (const limb of props.limbs) {
     const points: IAutoMovieVector3[] = [];
     const intervals: IInterval[] = [];
@@ -25,23 +24,18 @@ export function crawlTrajectory(
       const from: number = props.lift(limb, k);
       intervals.push({ from, to: from + props.swing });
     }
-    {
-const at: number = trajectories.findIndex((entry: IAutoMovieEntry<IAutoMovieMotionHumanCrawl.Limb, ITrajectory>): boolean => entry.key === limb);
-const next: IAutoMovieEntry<IAutoMovieMotionHumanCrawl.Limb, ITrajectory> = { key: limb, value: {
+    trajectories.set(limb, {
       points,
       intervals,
       height: limb.endsWith("Hand") ? props.handLift : props.kneeLift,
-    } };
-if (at < 0) trajectories.push(next);
-else trajectories[at] = next;
-}
+    });
   }
   const swing: number = props.swing;
   return (
     limb: IAutoMovieMotionHumanCrawl.Limb,
     seconds: number,
   ): IAutoMovieVector3 => {
-    const trajectory: ITrajectory = trajectories.find((entry: IAutoMovieEntry<IAutoMovieMotionHumanCrawl.Limb, ITrajectory>): boolean => entry.key === limb)!.value;
+    const trajectory: ITrajectory = trajectories.get(limb)!;
     let lo: number = 0;
     let hi: number = trajectory.intervals.length;
     while (lo < hi) {

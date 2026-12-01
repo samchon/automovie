@@ -18,13 +18,13 @@ export function humanGripFingers(
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanPosture["joints"] {
   const out: IAutoMovieMotionHumanPosture["joints"] = {};
-  const digits: string[] = Array.from((["Index", "Middle", "Ring", "Little", "Thumb"] as const).flatMap(
+  const digits: Set<string> = new Set(
+    (["Index", "Middle", "Ring", "Little", "Thumb"] as const).flatMap(
       (d: IAutoMovieMotionHumanGrip.Digit): string[] => humanGripBones(side, d),
-    )).filter(
-(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
-);
+    ),
+  );
   for (const j of pose.joints)
-    if (digits.includes(j.bone))
+    if (digits.has(j.bone))
       out[j.bone] = [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
   return out;
 }

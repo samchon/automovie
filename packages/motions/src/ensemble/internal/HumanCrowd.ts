@@ -5,7 +5,6 @@ import {
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieCrowdAgent,
-  IAutoMovieEntry,
   IAutoMovieMotionHumanCrowd,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
@@ -190,25 +189,20 @@ export namespace HumanCrowd {
   ): IAutoMovieMotionHumanCrowd.IResult {
     const members: readonly IAutoMovieMotionHumanEnsemble.IMember[] =
       ensemble.members;
-    const grouped: IAutoMovieEntry<number, IAutoMovieMotionHumanEnsemble.IGroup>[] =
-      [];
+    const grouped: Map<number, IAutoMovieMotionHumanEnsemble.IGroup> =
+      new Map();
     for (const group of request.groups ?? [])
-      for (const index of group.members) {
-const at: number = grouped.findIndex((entry: IAutoMovieEntry<number, IAutoMovieMotionHumanEnsemble.IGroup>): boolean => entry.key === index);
-const next: IAutoMovieEntry<number, IAutoMovieMotionHumanEnsemble.IGroup> = { key: index, value: group };
-if (at < 0) grouped.push(next);
-else grouped[at] = next;
-}
+      for (const index of group.members) grouped.set(index, group);
 
     // One agent per lone member and per group, led by its first member.
     const leaders: IAutoMovieMotionHumanEnsemble.IMember[] = members.filter(
       (m: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
-        (grouped.find((entry: IAutoMovieEntry<number, IAutoMovieMotionHumanEnsemble.IGroup>): boolean => entry.key === m.index)?.value?.members[0] ?? m.index) === m.index,
+        (grouped.get(m.index)?.members[0] ?? m.index) === m.index,
     );
     const agents: IAutoMovieCrowdAgent[] = leaders.map(
       (m: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieCrowdAgent => {
         const group: IAutoMovieMotionHumanEnsemble.IGroup | undefined =
-          grouped.find((entry: IAutoMovieEntry<number, IAutoMovieMotionHumanEnsemble.IGroup>): boolean => entry.key === m.index)?.value;
+          grouped.get(m.index);
         const breadth: number = (group?.members ?? [m.index]).reduce(
           (sum: number, i: number): number => sum + 2 * half(members[i]!),
           0,
@@ -292,9 +286,16 @@ else grouped[at] = next;
         samples: values,
       }),
     );
-    const byLeader: IAutoMovieEntry<number, number>[] = leaders.map((m: IAutoMovieMotionHumanEnsemble.IMember, a: number): IAutoMovieEntry<number, number> => ({ key: m.index, value: a }));
+    const byLeader: Map<number, number> = new Map(
+      leaders.map(
+        (
+          m: IAutoMovieMotionHumanEnsemble.IMember,
+          a: number,
+        ): [number, number] => [m.index, a],
+      ),
+    );
     function agentOf(m: IAutoMovieMotionHumanEnsemble.IMember): number {
-      return byLeader.findLast((item: IAutoMovieEntry<number, number>): boolean => item.key === grouped.find((entry: IAutoMovieEntry<number, IAutoMovieMotionHumanEnsemble.IGroup>): boolean => entry.key === m.index)?.value?.members[0] ?? m.index)!.value;
+      return byLeader.get(grouped.get(m.index)?.members[0] ?? m.index)!;
     }
     return {
       frames: members.map(

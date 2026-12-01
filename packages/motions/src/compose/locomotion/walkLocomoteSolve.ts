@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieEntry,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieMotionHumanWalkGait,
@@ -123,7 +122,8 @@ export function prepareWalkLocomoteSolve(
     right: walkReachPrepareSwing(body, "right"),
   };
   // The landings of footfalls taken in place at the arrival, by foot and heel strike.
-  const turning: readonly string[] = Array.from(steps.stances
+  const turning: ReadonlySet<string> = new Set(
+    steps.stances
       .filter(
         (s: IAutoMovieMotionHumanWalkSteps.IStance): boolean =>
           s.inPlace === true,
@@ -131,9 +131,8 @@ export function prepareWalkLocomoteSolve(
       .map(
         (s: IAutoMovieMotionHumanWalkSteps.IStance): string =>
           `${s.side}:${s.from}`,
-      )).filter(
-(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
-);
+      ),
+  );
   // A running swing holds its reach from the stance it leaves: a constant
   // of the step, kept by its foot and toe-off.
   const leavings: Map<string, IAutoMovieVector3> = new Map();
@@ -163,7 +162,7 @@ export function prepareWalkLocomoteSolve(
   // rule (`walkStepsFootprints`), and its bound is its thigh's flexion over
   // the foot it leaves, settled at the toe-off; a foot that stays within the
   // limb solver's place tolerance steps in place.
-  const flexions: IAutoMovieEntry<string, number>[] = [];
+  const flexions: Map<string, number> = new Map();
   if (gait.swing <= 1) {
     const flexed: Record<
       AutoMovieHumanSide,
@@ -194,8 +193,9 @@ export function prepareWalkLocomoteSolve(
         continue;
       // The pelvis at the toe-off as every second's solve settles it.
       const amount: number = steps.amount(swing.off);
-      {
-const next: IAutoMovieEntry<string, number> = { key: `${swing.side}:${swing.off}`, value: flexed[swing.side](
+      flexions.set(
+        `${swing.side}:${swing.off}`,
+        flexed[swing.side](
           context.ground.settle(
             swing.off,
             {
@@ -206,11 +206,8 @@ const next: IAutoMovieEntry<string, number> = { key: `${swing.side}:${swing.off}
             context.pelvis(swing.off, steps.phase(swing.off), amount),
           ),
           from,
-        ) };
-const at: number = flexions.findIndex((entry: IAutoMovieEntry<string, number>): boolean => entry.key === next.key);
-if (at < 0) flexions.push(next);
-else flexions[at] = next;
-}
+        ),
+      );
     }
   }
   // Each swing's floor-clearing lift, the one search of a swing's read,
@@ -220,10 +217,11 @@ else flexions[at] = next;
   // ranges' fades (`walkReach.FADE`), where the ranges' rule changes, and
   // read between them from a knot trajectory (`prepareHumanSampledTrajectory`); a
   // read then raises the foot only by what still sinks (closed form).
-  const lifts: IAutoMovieEntry<string, (u: number) => number[]>[] = [];
+  const lifts: Map<string, (u: number) => number[]> = new Map();
   for (const swing of swings)
-    {
-const next: IAutoMovieEntry<string, (u: number) => number[]> = { key: `${swing.side}:${swing.off}`, value: prepareHumanSampledTrajectory({
+    lifts.set(
+      `${swing.side}:${swing.off}`,
+      prepareHumanSampledTrajectory({
         from: 0,
         to: 1,
         marks: [WALK_REACH_FADE, 1 - WALK_REACH_FADE],
@@ -239,7 +237,7 @@ const next: IAutoMovieEntry<string, (u: number) => number[]> = { key: `${swing.s
               undefined,
               undefined,
               undefined,
-              flexions.find((entry: IAutoMovieEntry<string, number>): boolean => entry.key === `${swing.side}:${swing.off}`)?.value,
+              flexions.get(`${swing.side}:${swing.off}`),
             ).lift,
           ];
         },
@@ -248,11 +246,8 @@ const next: IAutoMovieEntry<string, (u: number) => number[]> = { key: `${swing.s
           absolute: WALK_LOCOMOTE_LOWERING_TOLERANCE,
         },
         step: HUMAN_ARM_TRAJECTORY_STEP / (swing.on - swing.off),
-      }) };
-const at: number = lifts.findIndex((item: IAutoMovieEntry<string, (u: number) => number[]>): boolean => item.key === next.key);
-if (at < 0) lifts.push(next);
-else lifts[at] = next;
-}
+      }),
+    );
   return (
     t: number,
     legs: readonly AutoMovieHumanSide[],
@@ -292,12 +287,12 @@ else lifts[at] = next;
         // footfall taken in place at the arrival, lands with the leg folded
         // under the turning body, where those ranges and the stance's rockers
         // disagree: it fades both, so it lands on the stance it reaches.
-        steps.inPlace === true || turning.includes(`${side}:${swing.on}`)
+        steps.inPlace === true || turning.has(`${side}:${swing.on}`)
           ? swing.u
           : Math.min(swing.u, 0.5),
         gait.swing > 1 ? leaving(leavings, side, swing.off) : undefined,
-        Math.max(0, lifts.find((entry: IAutoMovieEntry<string, (u: number) => number[]>): boolean => entry.key === `${side}:${swing.off}`)?.value?.(swing.u)[0] ?? 0),
-        flexions.find((entry: IAutoMovieEntry<string, number>): boolean => entry.key === `${side}:${swing.off}`)?.value,
+        Math.max(0, lifts.get(`${side}:${swing.off}`)?.(swing.u)[0] ?? 0),
+        flexions.get(`${side}:${swing.off}`),
       );
     }
     return {

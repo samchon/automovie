@@ -182,9 +182,9 @@ export namespace HumanPerformanceHold {
     props: ReadonlyMap<string, IAutoMovieMotionHumanProp>,
   ): IAutoMovieMotionHumanPerformanceState["sharedCarry"] {
     if ((input.sharedCarry?.length ?? 0) === 0) return undefined;
-    const cast: string[] = Array.from(input.performers.map(({ subject }) => subject)).filter(
-(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
-);
+    const cast: Set<string> = new Set(
+      input.performers.map(({ subject }) => subject),
+    );
     const indexed: Map<
       string,
       IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[]
@@ -210,7 +210,7 @@ export namespace HumanPerformanceHold {
         first.anchor === second.anchor ||
         episode.roles.some(
           (role) =>
-            !cast.includes(role.subject) ||
+            !cast.has(role.subject) ||
             !prop.affordances?.some(
               (site) => site.id === role.handle && site.kind === "handle",
             ),

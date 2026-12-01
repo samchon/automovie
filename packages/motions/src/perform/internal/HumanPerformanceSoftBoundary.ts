@@ -4,10 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
-  AutoMovieHumanSide,
-  IAutoMovieEntry,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformanceState,
@@ -228,7 +227,20 @@ export namespace HumanPerformanceSoftBoundary {
         Math.max(0, Math.floor(window.from / dt)),
         Math.min(count, Math.ceil(window.to / dt)),
       );
-    const read: IAutoMovieEntry<string, Map<number, ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>>>[] = [...steps].map(([person, wanted]: [string, Set<number>]): IAutoMovieEntry<string, Map<number, ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>>> => ({ key: person, value: new Map(
+    const read: Map<
+      string,
+      Map<number, ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>>
+    > = new Map(
+      [...steps].map(
+        ([person, wanted]: [string, Set<number>]): [
+          string,
+          Map<
+            number,
+            ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>
+          >,
+        ] => [
+          person,
+          new Map(
             [...wanted].map(
               (
                 k: number,
@@ -237,12 +249,15 @@ export namespace HumanPerformanceSoftBoundary {
                 ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
               ] => [k, HumanPerformanceRead.bones(state, person, k * dt)],
             ),
-          ) }));
+          ),
+        ],
+      ),
+    );
     return (
       person: string,
       k: number,
     ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-      read.findLast((entry: IAutoMovieEntry<string, Map<number, ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>>>): boolean => entry.key === person)!.value.get(k)!;
+      read.get(person)!.get(k)!;
   }
 
   /*

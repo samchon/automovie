@@ -174,9 +174,7 @@ export namespace AquaticPosture {
     function demanded(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture {
-      const kept: Limb[] = Array.from(needed).filter(
-(item: Limb, index: number, list: readonly Limb[]): boolean => list.indexOf(item) === index,
-);
+      const kept: Set<Limb> = new Set(needed);
       for (let grown: boolean = true; grown; ) {
         grown = false;
         for (const limb of kept) {
@@ -185,13 +183,13 @@ export namespace AquaticPosture {
             on === undefined
               ? undefined
               : LIMBS.find((other: Limb): boolean => CHAIN[other].test(on));
-          if (rider !== undefined && !kept.includes(rider)) {
-            if (!kept.includes(rider)) kept.push(rider);
+          if (rider !== undefined && !kept.has(rider)) {
+            kept.add(rider);
             grown = true;
           }
         }
       }
-      if (kept.length === LIMBS.length && digits) return posture;
+      if (kept.size === LIMBS.length && digits) return posture;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
       for (const limb of kept)
         if (posture.limbs[limb] !== undefined)

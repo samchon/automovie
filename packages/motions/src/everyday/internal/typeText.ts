@@ -5,11 +5,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionName,
   IAutoMovieAffordance,
-  IAutoMovieEntry,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -491,13 +490,13 @@ function requireKeyboardClearance(
 ): void {
   // A moving cover can obstruct a stroke. The fixed deck is the intended
   // bearing surface and the modeled key travel goes below its face.
-  const driven: readonly string[] = Array.from((read.prop.affordances ?? []).flatMap(
+  const driven: ReadonlySet<string> = new Set(
+    (read.prop.affordances ?? []).flatMap(
       (affordance: IAutoMovieAffordance): string[] =>
         affordance.kind === "hinge" ? (affordance.parts ?? []) : [],
-    )).filter(
-(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
-);
-  if (driven.length === 0) return;
+    ),
+  );
+  if (driven.size === 0) return;
 
   const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
     read.snapshot?.(seconds);
@@ -509,31 +508,26 @@ function requireKeyboardClearance(
       read.prop
     ).shapes ?? [];
   const covers: IAutoMoviePhysicalShape[] = shapes.filter(
-    (shape: IAutoMoviePhysicalShape): boolean => driven.includes(shape.id),
+    (shape: IAutoMoviePhysicalShape): boolean => driven.has(shape.id),
   );
   if (covers.length === 0) return;
 
   const propFrame: IAutoMovieRigidTransform =
     snapshot?.frame ?? read.frame(seconds);
-  const strokes: IAutoMovieEntry<string, IKeyboardStroke>[] = [];
+  const strokes: Map<string, IKeyboardStroke> = new Map();
   for (const key of keys) {
     const id: string = `${key.at.x},${key.at.z}`;
-    if (strokes.some((entry: IAutoMovieEntry<string, IKeyboardStroke>): boolean => entry.key === id)) continue;
-    {
-const place: number = strokes.findIndex((entry: IAutoMovieEntry<string, IKeyboardStroke>): boolean => entry.key === id);
-const next: IAutoMovieEntry<string, IKeyboardStroke> = { key: id, value: {
+    if (strokes.has(id)) continue;
+    strokes.set(id, {
       from: humanFramePoint(keyboard, { ...key.at, y: typeText.HOVER }),
       to: humanFramePoint(keyboard, { ...key.at, y: -typeText.TRAVEL }),
-    } };
-if (place < 0) strokes.push(next);
-else strokes[place] = next;
-}
+    });
   }
   const resting: IAutoMovieVector3[] = Object.values(home).map(
     (position: IAutoMovieVector3): IAutoMovieVector3 =>
       humanFramePoint(keyboard, { ...position, y: typeText.HOVER }),
   );
-  const planned: IKeyboardStroke[] = [...strokes.map((entry: IAutoMovieEntry<string, IKeyboardStroke>): IKeyboardStroke => entry.value)];
+  const planned: IKeyboardStroke[] = [...strokes.values()];
   const roundoff: number = 1e-9;
   for (const shape of covers) {
     const distance: ReturnType<

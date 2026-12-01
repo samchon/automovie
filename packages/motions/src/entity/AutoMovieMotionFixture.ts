@@ -8,7 +8,6 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
-  IAutoMovieEntry,
   IAutoMovieJoint,
   IAutoMovieMotionConveyor,
   IAutoMovieMotionEntityPlan,
@@ -63,10 +62,10 @@ export namespace AutoMovieMotionFixture {
       fixtureAdmission.prismatic(props.entity, props.band, "band") ??
       fixtureAdmission.rated(props);
     if (refused !== null) return refused;
-    const names: string[] = [];
+    const names: Set<string> = new Set();
     for (const rail of props.rails ?? []) {
-      if (!names.includes(rail.name)) {
-        names.push(rail.name);
+      if (!names.has(rail.name)) {
+        names.add(rail.name);
         continue;
       }
       return {
@@ -102,7 +101,13 @@ export namespace AutoMovieMotionFixture {
       };
     const prepared: IAutoMovieMotionConveyor.IPrepared = band.value;
     const root: IAutoMovieRigidTransform = props.placement;
-    const rails: readonly IAutoMovieEntry<string, IAutoMovieMotionFixture.IRail>[] = (props.rails ?? []).map((rail: IAutoMovieMotionFixture.IRail): IAutoMovieEntry<string, IAutoMovieMotionFixture.IRail> => ({ key: rail.name, value: rail }));
+    const rails: ReadonlyMap<string, IAutoMovieMotionFixture.IRail> = new Map(
+      (props.rails ?? []).map(
+        (
+          rail: IAutoMovieMotionFixture.IRail,
+        ): [string, IAutoMovieMotionFixture.IRail] => [rail.name, rail],
+      ),
+    );
     function tread(station: number, seconds: number): IAutoMovieRigidTransform {
       const local: IAutoMovieTransform = prepared.frame(station, seconds);
       return {
@@ -143,7 +148,7 @@ export namespace AutoMovieMotionFixture {
         seconds: number,
       ): IAutoMovieRigidTransform => {
         const rail: IAutoMovieMotionFixture.IRail | undefined =
-          rails.findLast((entry: IAutoMovieEntry<string, IAutoMovieMotionFixture.IRail>): boolean => entry.key === name)?.value;
+          rails.get(name);
         if (rail === undefined)
           throw new Error(
             `AutoMovieMotionFixture: the conveyor has no rail ${name}`,

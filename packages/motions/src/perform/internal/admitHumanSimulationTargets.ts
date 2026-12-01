@@ -4,7 +4,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieEntry,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
@@ -34,14 +33,9 @@ export function admitHumanSimulationTargets(
   profile: IAutoMoviePhysicalProfile,
   displayed: Readonly<Record<string, IAutoMovieRigidTransform>>,
 ): Record<string, IAutoMovieRigidTransform> {
-  const children: IAutoMovieEntry<string, IAutoMoviePhysicalJoint[]>[] = [];
+  const children: Map<string, IAutoMoviePhysicalJoint[]> = new Map();
   for (const joint of profile.joints)
-    {
-const at: number = children.findIndex((entry: IAutoMovieEntry<string, IAutoMoviePhysicalJoint[]>): boolean => entry.key === joint.parent);
-const next: IAutoMovieEntry<string, IAutoMoviePhysicalJoint[]> = { key: joint.parent, value: [...(children.find((entry: IAutoMovieEntry<string, IAutoMoviePhysicalJoint[]>): boolean => entry.key === joint.parent)?.value ?? []), joint] };
-if (at < 0) children.push(next);
-else children[at] = next;
-}
+    children.set(joint.parent, [...(children.get(joint.parent) ?? []), joint]);
   const root: IAutoMoviePhysicalSegment = profile.segments.find(
     (segment: IAutoMoviePhysicalSegment): boolean =>
       !profile.joints.some(
@@ -53,7 +47,7 @@ else children[at] = next;
     [root.bone]: structuredClone(displayed[root.bone]!),
   };
   function walk(bone: string): void {
-    for (const joint of children.find((entry: IAutoMovieEntry<string, IAutoMoviePhysicalJoint[]>): boolean => entry.key === bone)?.value ?? []) {
+    for (const joint of children.get(bone) ?? []) {
       const parent: IAutoMovieRigidTransform = admitted[joint.parent]!;
       const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(

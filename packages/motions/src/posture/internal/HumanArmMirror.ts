@@ -1,7 +1,6 @@
 import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieEntry,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalHullFaces,
   IAutoMovieQuaternion,
@@ -262,12 +261,24 @@ export namespace HumanArmMirror {
     base: IHumanArmBase,
     by: IReflector,
   ): Pick<IHumanArmBase, MirroredOthersResult> {
-    const images: IAutoMovieEntry<IAutoMovieMotionHumanColliders.IPlaced, IAutoMovieMotionHumanColliders.IPlaced>[] = base.others.map((placed: IAutoMovieMotionHumanColliders.IPlaced): IAutoMovieEntry<IAutoMovieMotionHumanColliders.IPlaced, IAutoMovieMotionHumanColliders.IPlaced> => ({ key: placed, value: by.reflected(placed) }));
+    const images: Map<
+      IAutoMovieMotionHumanColliders.IPlaced,
+      IAutoMovieMotionHumanColliders.IPlaced
+    > = new Map(
+      base.others.map(
+        (
+          placed: IAutoMovieMotionHumanColliders.IPlaced,
+        ): [
+          IAutoMovieMotionHumanColliders.IPlaced,
+          IAutoMovieMotionHumanColliders.IPlaced,
+        ] => [placed, by.reflected(placed)],
+      ),
+    );
     return {
       others: base.others.map(
         (
           placed: IAutoMovieMotionHumanColliders.IPlaced,
-        ): IAutoMovieMotionHumanColliders.IPlaced => images.findLast((entry: IAutoMovieEntry<IAutoMovieMotionHumanColliders.IPlaced, IAutoMovieMotionHumanColliders.IPlaced>): boolean => entry.key === placed)!.value,
+        ): IAutoMovieMotionHumanColliders.IPlaced => images.get(placed)!,
       ),
       ...(base.rests === undefined
         ? {}
@@ -276,7 +287,7 @@ export namespace HumanArmMirror {
               (
                 placed: IAutoMovieMotionHumanColliders.IPlaced,
               ): IAutoMovieMotionHumanColliders.IPlaced =>
-                images.findLast((entry: IAutoMovieEntry<IAutoMovieMotionHumanColliders.IPlaced, IAutoMovieMotionHumanColliders.IPlaced>): boolean => entry.key === placed)?.value ?? by.reflected(placed),
+                images.get(placed) ?? by.reflected(placed),
             ),
           }),
       ...(base.externals === undefined

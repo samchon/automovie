@@ -1,4 +1,3 @@
-import type { IAutoMovieEntry } from "@automovie/interface";
 import { AutoMovieEngineText } from "@automovie/engine";
 
 import type { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
@@ -31,9 +30,9 @@ export function coupleHumanSimulationGrips(
         step < releases.get(grip.subject)! &&
         step < releases.get(grip.partner)!,
     );
-    const parent: IAutoMovieEntry<string, string>[] = [];
+    const parent: Map<string, string> = new Map();
     function find(subject: string): string {
-      const up: string = parent.find((entry: IAutoMovieEntry<string, string>): boolean => entry.key === subject)!.value;
+      const up: string = parent.get(subject)!;
       return up === subject ? subject : find(up);
     }
     for (const grip of active)
@@ -44,35 +43,20 @@ export function coupleHumanSimulationGrips(
         )
       ) {
         for (const subject of [grip.subject, grip.partner])
-          if (!parent.some((entry: IAutoMovieEntry<string, string>): boolean => entry.key === subject)) {
-const at: number = parent.findIndex((entry: IAutoMovieEntry<string, string>): boolean => entry.key === subject);
-const next: IAutoMovieEntry<string, string> = { key: subject, value: subject };
-if (at < 0) parent.push(next);
-else parent[at] = next;
-}
+          if (!parent.has(subject)) parent.set(subject, subject);
         const a: string = find(grip.subject);
         const b: string = find(grip.partner);
-        if (a !== b) {
-const next: IAutoMovieEntry<string, string> = { key: a < b ? b : a, value: a < b ? a : b };
-const at: number = parent.findIndex((entry: IAutoMovieEntry<string, string>): boolean => entry.key === next.key);
-if (at < 0) parent.push(next);
-else parent[at] = next;
-}
+        if (a !== b) parent.set(a < b ? b : a, a < b ? a : b);
       }
-    if (parent.length === 0) continue;
-    const members: IAutoMovieEntry<string, string[]>[] = [];
-    for (const subject of parent.map((entry: IAutoMovieEntry<string, string>): string => entry.key))
-      {
-const next: IAutoMovieEntry<string, string[]> = { key: find(subject), value: [
-        ...(members.find((entry: IAutoMovieEntry<string, string[]>): boolean => entry.key === find(subject))?.value ?? []),
+    if (parent.size === 0) continue;
+    const members: Map<string, string[]> = new Map();
+    for (const subject of parent.keys())
+      members.set(find(subject), [
+        ...(members.get(find(subject)) ?? []),
         subject,
-      ] };
-const at: number = members.findIndex((entry: IAutoMovieEntry<string, string[]>): boolean => entry.key === next.key);
-if (at < 0) members.push(next);
-else members[at] = next;
-}
+      ]);
     const labels: Map<string, string> = new Map();
-    for (const set of members.map((entry: IAutoMovieEntry<string, string[]>): string[] => entry.value))
+    for (const set of members.values())
       for (const subject of set)
         labels.set(
           subject,

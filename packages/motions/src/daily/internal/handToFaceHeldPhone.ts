@@ -95,10 +95,8 @@ export function handToFaceHeldPhone(
     const from: number = Math.max(start, interval?.entryTime ?? start);
     const to: number = Math.min(end, interval?.end ?? end);
     if (from > to) return;
-    const witnesses: number[] = [from, (from + to) / 2, to].filter(
-(item: number, index: number, list: readonly number[]): boolean => list.indexOf(item) === index,
-);
-    if (from < stroke && stroke < to) { if (!witnesses.includes(stroke)) witnesses.push(stroke); }
+    const witnesses: Set<number> = new Set([from, (from + to) / 2, to]);
+    if (from < stroke && stroke < to) witnesses.add(stroke);
     for (const seconds of [...witnesses].sort((a, b) => a - b)) {
       const shown: ReturnType<typeof bones> = bones(seconds, requested);
       const head: IAutoMovieResolvedBone | undefined = shown.get(ear.bone);

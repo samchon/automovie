@@ -7,7 +7,6 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
-  IAutoMovieEntry,
   IAutoMovieMotionClockInstant,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -220,10 +219,12 @@ export namespace juggle {
     const held: Record<AutoMovieHumanSide, IHeld[]> = { left: [], right: [] };
     const launches: IAutoMovieMotionPropLaunch[] = [];
     const instants: IAutoMovieMotionClockInstant[] = [];
-    const dropped: string[] = [];
+    const dropped: Set<string> = new Set();
     // Each ball's holder and from when it is held: at the start, one in each
     // hand and any third on the first.
-    const since: IAutoMovieEntry<string, number>[] = p.balls.map((b: string): IAutoMovieEntry<string, number> => ({ key: b, value: 0 }));
+    const since: Map<string, number> = new Map(
+      p.balls.map((b: string): [string, number] => [b, 0]),
+    );
     const queue: Record<AutoMovieHumanSide, string[]> = {
       right: p.balls.filter((_: string, i: number): boolean => i % 2 === 0),
       left: p.balls.filter((_: string, i: number): boolean => i % 2 === 1),
@@ -261,7 +262,7 @@ export namespace juggle {
           z: 0,
         },
       );
-      held[from].push({ ball: which, from: since.findLast((entry: IAutoMovieEntry<string, number>): boolean => entry.key === which)!.value, to: t });
+      held[from].push({ ball: which, from: since.get(which)!, to: t });
       launches.push({
         prop: which,
         seconds: t,
@@ -286,17 +287,12 @@ export namespace juggle {
       });
       instants.push({ name: `throw${j + 1}`, seconds: t });
       if ((p.drops ?? []).includes(j + 1)) {
-        if (!dropped.includes(which)) dropped.push(which);
+        dropped.add(which);
         last = Math.max(last, t);
         continue;
       }
       instants.push({ name: `catch${j + 1}`, seconds: caught });
-      {
-const at: number = since.findIndex((entry: IAutoMovieEntry<string, number>): boolean => entry.key === which);
-const next: IAutoMovieEntry<string, number> = { key: which, value: caught };
-if (at < 0) since.push(next);
-else since[at] = next;
-}
+      since.set(which, caught);
       queue[to].push(which);
       last = Math.max(last, caught);
     }
@@ -304,7 +300,7 @@ else since[at] = next;
     const end: number = last + 0.6;
     for (const side of ["left", "right"] as const)
       for (const b of queue[side])
-        held[side].push({ ball: b, from: since.findLast((entry: IAutoMovieEntry<string, number>): boolean => entry.key === b)!.value, to: end });
+        held[side].push({ ball: b, from: since.get(b)!, to: end });
     instants.push({ name: "relax", seconds: last });
 
     // Each hand: at its throw point when throwing, its catch point when

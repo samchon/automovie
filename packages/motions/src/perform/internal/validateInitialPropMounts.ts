@@ -17,15 +17,15 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function validateInitialPropMounts(
   props: ReadonlyMap<string, IAutoMovieMotionHumanProp>,
 ): void {
-  const verified: string[] = [];
+  const verified: Set<string> = new Set();
   for (const start of props.values()) {
-    if (start.mounted === undefined || verified.includes(start.subject)) continue;
-    const path: string[] = [];
+    if (start.mounted === undefined || verified.has(start.subject)) continue;
+    const path: Set<string> = new Set();
     let prop: IAutoMovieMotionHumanProp = start;
-    while (prop.mounted !== undefined && !verified.includes(prop.subject)) {
+    while (prop.mounted !== undefined && !verified.has(prop.subject)) {
       const mount: IAutoMovieMotionHumanProp.IMounted = prop.mounted;
       const axis: string = `props.${prop.subject}.mounted`;
-      if (path.includes(prop.subject))
+      if (path.has(prop.subject))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis,
@@ -33,7 +33,7 @@ export function validateInitialPropMounts(
           reason: `initial mounts return to ${prop.subject}`,
           fix: "break the chain at a prop with an independent placement",
         });
-      if (!path.includes(prop.subject)) path.push(prop.subject);
+      path.add(prop.subject);
 
       if (
         prop.worn !== undefined ||
@@ -93,6 +93,6 @@ export function validateInitialPropMounts(
         });
       prop = parent;
     }
-    for (const subject of path) { if (!verified.includes(subject)) verified.push(subject); }
+    for (const subject of path) verified.add(subject);
   }
 }

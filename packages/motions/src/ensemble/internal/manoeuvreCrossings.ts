@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntry,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanManoeuvre,
@@ -37,19 +36,20 @@ export function manoeuvreCrossings(
   );
 
   // Each station's formation, prepared once for every part that keeps it.
-  const stations: IAutoMovieEntry<IAutoMovieMotionHumanFormation, HumanFormation.IPrepared>[] = [];
+  const stations: Map<
+    IAutoMovieMotionHumanFormation,
+    HumanFormation.IPrepared
+  > = new Map();
   for (const p of parts)
-    if (p.station !== undefined && !stations.some((entry: IAutoMovieEntry<IAutoMovieMotionHumanFormation, HumanFormation.IPrepared>): boolean => entry.key === p.station.formation))
-      {
-const at: number = stations.findIndex((entry: IAutoMovieEntry<IAutoMovieMotionHumanFormation, HumanFormation.IPrepared>): boolean => entry.key === p.station.formation);
-const next: IAutoMovieEntry<IAutoMovieMotionHumanFormation, HumanFormation.IPrepared> = { key: p.station.formation, value: HumanFormation.prepare(p.station.formation) };
-if (at < 0) stations.push(next);
-else stations[at] = next;
-}
+    if (p.station !== undefined && !stations.has(p.station.formation))
+      stations.set(
+        p.station.formation,
+        HumanFormation.prepare(p.station.formation),
+      );
   function where(i: number, t: number): IAutoMovieVector3 {
     const p: IAutoMovieMotionHumanManoeuvre.IPart = parts[i]!;
     if (p.station !== undefined)
-      return stations.find((entry: IAutoMovieEntry<IAutoMovieMotionHumanFormation, HumanFormation.IPrepared>): boolean => entry.key === p.station.formation)!.value.slot(p.station.slot, at + t).at;
+      return stations.get(p.station.formation)!.slot(p.station.slot, at + t).at;
     const s: number = Math.max(0, (t - p.delay) * speeds[i]!);
     const arcs: number[] = lengths[i]!;
     let k: number = 0;
@@ -69,7 +69,7 @@ else stations[at] = next;
       (p: IAutoMovieMotionHumanManoeuvre.IPart, i: number): number =>
         p.station === undefined
           ? p.delay + lengths[i]![lengths[i]!.length - 1]! / speeds[i]!
-          : (stations.find((entry: IAutoMovieEntry<IAutoMovieMotionHumanFormation, HumanFormation.IPrepared>): boolean => entry.key === p.station.formation)!.value.end ?? at) - at,
+          : (stations.get(p.station.formation)!.end ?? at) - at,
     ),
   );
   const n: number = parts.length;

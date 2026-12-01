@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
-  IAutoMovieEntry,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClockInstant,
   IAutoMovieMotionEvent,
@@ -248,13 +247,13 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
       ? read(seconds)
       : props.base.posture(seconds);
   }
-  const rests: IAutoMovieEntry<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles>[] =
-    [];
-  const starts: number[] = Array.from(arms.map(
+  const rests: Map<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles> =
+    new Map();
+  const starts: Set<number> = new Set<number>(
+    arms.map(
       (arm: ITrajectoryArmGoalArm): number => (arm.span ?? props.span).start,
-    )).filter(
-(item: number, index: number, list: readonly number[]): boolean => list.indexOf(item) === index,
-);
+    ),
+  );
   for (const start of starts)
     if (start > 1e-9)
       for (const [limb, rest] of trajectoryArmGoalShownRests(
@@ -267,12 +266,7 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
         ),
         start,
       ))
-        {
-const at: number = rests.findIndex((entry: IAutoMovieEntry<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles>): boolean => entry.key === limb);
-const next: IAutoMovieEntry<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles> = { key: limb, value: rest };
-if (at < 0) rests.push(next);
-else rests[at] = next;
-}
+        rests.set(limb, rest);
   // The plan's events, seconds: each one inside an arm's hold carries the
   // goal's pose there and is a waypoint of its trajectory (`ISpan.knots`).
   const events: readonly number[] = plan.events.map(
@@ -310,7 +304,7 @@ else rests[at] = next;
         // the entry's at the action's start, and the plan's own as the display
         // shows it there for a trajectory that starts later
         // (`trajectoryArmGoalShownRests`), so the seam before the span meets it.
-        rest: rests.find((entry: IAutoMovieEntry<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles>): boolean => entry.key === limb)?.value ?? trajectoryArmGoalRest(props.context, arm),
+        rest: rests.get(limb) ?? trajectoryArmGoalRest(props.context, arm),
         // A return ends on the plan's own arm at the span's end, which the
         // plan shows from there on, or whose angles the arm keeps after it
         // (`after: "angles"`), so the seam after the span meets it.
