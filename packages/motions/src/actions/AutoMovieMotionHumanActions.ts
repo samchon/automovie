@@ -59,7 +59,6 @@ import { catchObject } from "../throwing/internal/catchObject";
 import { release } from "../throwing/internal/release";
 import { stageCatch } from "../throwing/internal/stageCatch";
 import { throwObject } from "../throwing/internal/throwObject";
-import { highFive } from "../touch/internal/highFive";
 import { kiss } from "../touch/internal/kiss";
 import { selfAction } from "../touch/internal/selfAction";
 import { touch } from "../touch/internal/touch";
@@ -130,7 +129,6 @@ export const AutoMovieMotionHumanActions: Readonly<
   carry,
   pushPull,
   kiss,
-  highFive,
   selfAction,
   exercise,
   stretch,
