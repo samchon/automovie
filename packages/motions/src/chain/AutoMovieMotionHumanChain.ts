@@ -47,7 +47,11 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainCore {
     const cast: readonly string[] = parts.map(
       (part: AutoMovieMotionHumanChain.IPart): string => part.chain.subject,
     );
-    if (new Set(cast).size !== cast.length)
+    if (
+      cast.some(
+        (subject: string, i: number): boolean => cast.indexOf(subject) !== i,
+      )
+    )
       throw new Error(
         `one person takes two parts of an act: ${cast.join(", ")}`,
       );
