@@ -25,8 +25,10 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * midfoot joints to the toe roots, its forefoot rings centred on and spanning
  * the toe roots' girths across the foot; every other segment is three round
  * rings from its joint to its end, narrowing to the next segment or bevelled
- * at a leaf. Shoulder, scapula, foot, eye, jaw and atlas joints drive others and
- * carry no module.
+ * at a leaf. A hand phalanx, which collides as its girth capsule rather than
+ * as the hull of its rings, keeps every ring within that capsule: a leaf's
+ * bevelled ring is set back from the tip onto the capsule's cap. Shoulder,
+ * scapula, foot, eye, jaw and atlas joints drive others and carry no module.
  * Parameter bones: The rest joints, parent before child, in the Human frame.
  * Returns: The modules in drawing order: hips, spine, head, chest, neck, each
  * side's hand and two foot modules, then every remaining segment in joint
@@ -469,6 +471,25 @@ export function resolveHumanoidRingModules(
     );
     const outlineAxis: IAutoMovieVector3 | undefined =
       toe === null ? undefined : footAxes.get(toe[1]!);
+    // A hand phalanx collides as the capsule of its girth radius from its
+    // joint, whose cap ends at its tip (the profile's capsule phalanges); its
+    // other rings lie within that capsule, and a leaf's bevelled end ring is
+    // set back from the tip until it does too: the cap's centre lies
+    // c = min(r, span) behind the tip, so a ring of radius rho at depth s
+    // behind the tip lies on the cap when (c - s)^2 + rho^2 = r^2.
+    const length: number = Math.sqrt(AutoMovieEngineVector3.dot(axis, axis));
+    const setBack: number =
+      bone.tip !== null && HAND_DIGIT.test(bone.bone)
+        ? Math.max(
+            0,
+            Math.min(bone.radius, length) -
+              Math.sqrt(bone.radius * bone.radius - distal * distal),
+          )
+        : 0;
+    const last: IAutoMovieVector3 =
+      setBack === 0
+        ? finish
+        : AutoMovieEngineVector3.lerp(start, finish, 1 - setBack / length);
     add(
       bone,
       [
@@ -478,7 +499,7 @@ export function resolveHumanoidRingModules(
           depth: bone.radius,
           breadth: bone.radius,
         },
-        { centre: finish, depth: distal, breadth: distal },
+        { centre: last, depth: distal, breadth: distal },
       ],
       outlineAxis ?? axis,
       outlineAxis === undefined
@@ -546,6 +567,14 @@ const CHEST_SHARE: number = 0.85;
  * bevelled tip.
  */
 const TIP_BEVEL: number = 0.5;
+
+/*
+ * A phalanx of the hand: the physical profile gives it a girth-radius capsule
+ * rather than the hull of its rings (`AutoMovieHumanCanonicalSolids`' own
+ * `DIGIT`), so its drawn rings are kept within that capsule.
+ */
+const HAND_DIGIT: RegExp =
+  /(?:Thumb|Index|Middle|Ring|Little)(?:Metacarpal|Proximal|Intermediate|Distal)$/;
 
 /* Rear overlap for the stock junction's qualified 25° pitch witness. */
 const NECK_PITCH_TANGENT: number = Math.tan((25 * Math.PI) / 180);
