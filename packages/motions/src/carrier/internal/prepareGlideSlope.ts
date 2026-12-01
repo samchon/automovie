@@ -130,7 +130,7 @@ export function prepareGlideSlope(
         AutoMovieEngineVector3.subtract(position, face.frame.position),
         normal,
       );
-      if (Math.abs(distance) > CONTACT)
+      if (Math.abs(distance) > AutoMovieEngineFilmTolerance.SITE)
         return refuse(
           `an entering sole is ${(Math.abs(distance) * 1000).toFixed(1)} mm from ${named.id}`,
         );
@@ -230,7 +230,6 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * How far the entering boots' material may lie off the slope's plane, metres:
  * a contact site's placement bound (`AutoMovieEngineFilmTolerance.SITE`).
  */
-const CONTACT: number = AutoMovieEngineFilmTolerance.SITE;
 
 /*
  * Angular agreement required between the material and authored plane.
