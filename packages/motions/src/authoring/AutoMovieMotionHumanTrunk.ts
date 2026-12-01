@@ -98,6 +98,7 @@ import { humanReachTrajectoryArm } from "../compose/internal/motionHumanReachTra
 import { humanTrunkPoseCrouched } from "../compose/internal/HumanTrunkPose";
 import type { IHumanTrunkPoseCrouchFit } from "../compose/internal/IHumanTrunkPoseCrouchFit";
 import { humanFrameLocal } from "../posture/internal/HumanFrame";
+import type { IMinimizeHumanBrentMinimum } from "../posture/internal/IMinimizeHumanBrentMinimum";
 
 /**
  * Moves the body above the legs: a lean, a turn about the vertical, a crouch
@@ -2039,7 +2040,7 @@ function admitWithin(
     judge(lean.at + worst * step);
     return;
   }
-  const found: ReturnType<typeof minimizeHumanBrent> = minimizeHumanBrent(
+  const found: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
     (seconds: number): number => -need(seconds),
     lean.at + Math.max(0, worst - 1) * step,
     lean.at + Math.min(GRID, worst + 1) * step,

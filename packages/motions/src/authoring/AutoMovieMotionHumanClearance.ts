@@ -8,8 +8,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieMotionChain,
   IAutoMovieMotionChainFabrik,
   IAutoMovieMotionHumanActionContext,
@@ -20,6 +20,7 @@ import type {
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -47,6 +48,7 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
 import { humanColliderBones } from "../posture/internal/HumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../posture/internal/HumanColliderPlacement";
+import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
 
 /**
  * Clearance between body parts and what they must not pass through: signed
@@ -441,7 +443,9 @@ interface IStopped {
  */
 interface IKeptScope {
   requested: ReadonlySet<AutoMovieHumanoidBone>;
-  place: ReturnType<typeof prepareHumanCollidersPlaced>;
+  place: (
+    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  ) => IHumanColliderPlacementPlaced[];
 }
 
 /*

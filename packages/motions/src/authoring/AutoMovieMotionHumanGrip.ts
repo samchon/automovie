@@ -8,9 +8,9 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieAffordanceKind,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanLimbGoal,
@@ -38,6 +38,7 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionPropHold,
   IAutoMovieMotionSlot,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -53,8 +54,10 @@ import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import { readPreparedRotation, readPreparedVector } from "../perform/internal/readPreparedCurve";
+import { readPreparedRotation } from "../perform/internal/readPreparedRotation";
+import { readPreparedVector } from "../perform/internal/readPreparedVector";
 import { HUMAN_GRIP_CLOSING, humanGripBones, prepareHumanGripClearance } from "../compose/internal/HumanGrip";
+import type { IHumanGripPressed } from "../compose/internal/HumanGrip";
 import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -1473,7 +1476,7 @@ function affordance<Instant extends string>(
     freedom: chosen.freedom,
   };
   const rotation: IAutoMovieQuaternion = held.rotation;
-  const rest: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
+  const rest: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
     context.body,
     props.side,
     "grip",
@@ -2056,7 +2059,13 @@ function clearPreshape(
   const closed: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const bone of digits)
     if (fingers[bone] !== undefined) closed[bone] = fingers[bone]!;
-  const clearance: ReturnType<typeof prepareHumanGripClearance> =
+  const clearance: (
+    joints: IAutoMovieMotionHumanPosture["joints"],
+    hand: IAutoMovieMotionHumanHand.IWrist,
+    colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+    stop?: number,
+    pressed?: IHumanGripPressed,
+  ) => number =
     prepareHumanGripClearance(body, side);
   // The farthest a digit's surface reaches from the wrist: the hand's length,
   // and half its breadth for the phalanges' radii and the thumb's spread.
@@ -2116,9 +2125,7 @@ function clearPreshape(
       // whose bounds lie farther cannot meet one.
       part: moved.filter(
         (c: IAutoMovieCurlChainUntilContact.ICollider): boolean => {
-          const box: ReturnType<
-            typeof AutoMovieEnginePhysics.physicalShapeBounds
-          > = AutoMovieEnginePhysics.physicalShapeBounds(c.frame, c.shape);
+          const box: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(c.frame, c.shape);
           return (
             Math.hypot(
               Math.max(0, box.min.x - point.x, point.x - box.max.x),
@@ -2163,7 +2170,9 @@ function clearPreshape(
   // Open the least toward flat that clears the part on every knot before the
   // closing instant: the more open the clearer, so the last share that does
   // not clear, bisected from the aperture's shape (0) to flat (1).
-  const opening: ReturnType<typeof prepareHumanShapeBlend> =
+  const opening: (
+    weight: number,
+  ) => IAutoMovieMotionHumanPosture["joints"] =
     prepareHumanShapeBlend(open, HumanHandShape(side, "flat"));
   const approaching: readonly IKnot[] = coarse.slice(0, -1);
   function clears(share: number): boolean {
@@ -2179,7 +2188,9 @@ function clearPreshape(
         )
       : 1;
   const opened: IAutoMovieMotionHumanPosture["joints"] = opening(spread);
-  const closure: ReturnType<typeof prepareHumanShapeBlend> =
+  const closure: (
+    weight: number,
+  ) => IAutoMovieMotionHumanPosture["joints"] =
     prepareHumanShapeBlend(opened, closed);
   function limit(at: IKnot): number {
     return at.seconds >= to
@@ -2340,7 +2351,7 @@ function articulation<Instant extends string>(
 const MECHANISMS: Readonly<
   Record<
     IAutoMovieMotionHumanGrip.IMechanism["type"],
-    Parameters<typeof operateDrive.part>[3]
+    Exclude<IAutoMovieMotionHumanOperate.IMechanism["kind"], "insert">
   >
 > = {
   press: "button",

@@ -31,7 +31,6 @@ import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "../compos
 import { motionHumanBendChain } from "../compose/internal/motionHumanBendChain";
 import { prepareHumanBendSide } from "../compose/internal/motionHumanBendSide";
 import { motionHumanBendSweep } from "../compose/internal/motionHumanBendSweep";
-import { StandData } from "../compose/locomotion/StandData";
 import { standPosture } from "../compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
@@ -43,6 +42,7 @@ import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import type { IHumanBendChain } from "../compose/internal/IHumanBendChain";
 import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
 import { humanFramePoint } from "../posture/internal/HumanFrame";
+import { STAND_ELBOW } from "../compose/locomotion/STAND_ELBOW";
 
 /**
  * Bend hints: the world point an elbow or a knee bends toward, from a named
@@ -656,7 +656,7 @@ export namespace AutoMovieMotionHumanBend {
     // of the straight arm.
     const upper: number = body.measure.upperArm;
     const fore: number = body.measure.forearm;
-    const flexion: number = (StandData.ELBOW * Math.PI) / 180;
+    const flexion: number = (STAND_ELBOW * Math.PI) / 180;
     const share: number =
       Math.sqrt(
         upper * upper + fore * fore + 2 * upper * fore * Math.cos(flexion),

@@ -7,9 +7,9 @@ import {
 } from "@automovie/engine";
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
@@ -18,6 +18,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
@@ -27,6 +28,10 @@ import type {
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanReachGoalStage,
   IAutoMovieMotionHumanStep,
@@ -37,10 +42,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedInput,
-  IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../compose/internal/AutoMovieMotionHumanArmAngles";
@@ -904,7 +905,7 @@ export namespace AutoMovieMotionHumanReach {
           variations: [],
         },
       )(posture, seconds);
-      const request: Parameters<typeof AutoMovieMotionHumanBend.solve>[0] = {
+      const request: IAutoMovieMotionHumanBend.ISolve = {
         body: context.body,
         posture,
         side,
@@ -1981,10 +1982,7 @@ function recourse(
   // the upright instant.
   const recruited: Partial<Record<"lower" | "turn", IRecruit>> = {};
   // The base rises on the toes once and steps once for the act.
-  const based: {
-    risen?: { angle: number; from: string; peak: string; until: string };
-    stepped?: { root: IAutoMovieRigidTransform; from: string; to: string };
-  } = {};
+  const based: IBased = {};
   function recruit(
     rung: "lower" | "turn",
     amount: number,
@@ -2243,7 +2241,7 @@ function recourse(
         by: { type: "yaw", degrees: turn.amount },
       }),
     );
-  const risen: (typeof based)["risen"] = based.risen;
+  const risen: IRisen | undefined = based.risen;
   if (risen !== undefined)
     for (const foot of ["left", "right"] as const)
       parts.push(
@@ -2258,7 +2256,7 @@ function recourse(
           to: uprightName,
         }),
       );
-  const stepped: (typeof based)["stepped"] = based.stepped;
+  const stepped: IStepped | undefined = based.stepped;
   if (stepped !== undefined)
     parts.push(
       AutoMovieMotionHumanStep.toward(context, {
@@ -3231,4 +3229,31 @@ function defaulted(
     AutoMovieMotionHumanDefaults.value(context, { key });
   uses.push(valued.use);
   return typeof valued.value === "number" ? valued.value : 0;
+}
+
+/*
+ * What the base does once for the act: rise on the toes and step.
+ */
+interface IBased {
+  risen?: IRisen;
+  stepped?: IStepped;
+}
+
+/*
+ * The rise on the toes: its angle and the instants it starts, peaks and ends.
+ */
+interface IRisen {
+  angle: number;
+  from: string;
+  peak: string;
+  until: string;
+}
+
+/*
+ * The step: the root it reaches and the instants it starts and ends.
+ */
+interface IStepped {
+  root: IAutoMovieRigidTransform;
+  from: string;
+  to: string;
 }

@@ -40,7 +40,6 @@ import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
 import { walk } from "../compose/locomotion/walk";
 import { walkLevelSupport } from "../compose/locomotion/walkLevelSupport";
 import { walkLocomote } from "../compose/locomotion/walkLocomote";
-import type { IHumanWalkPlan } from "../compose/locomotion/IHumanWalkPlan";
 import { type IPlannedWalk, planHumanWalk } from "../compose/locomotion/planHumanWalk";
 import { prepareHumanWalk } from "../compose/locomotion/prepareHumanWalk";
 import { prepareHumanShuffle } from "../compose/prepared/prepareHumanShuffle";
@@ -69,6 +68,8 @@ import { planWalkApproach } from "../compose/locomotion/walkApproach";
 import { climbStairsStepTiming } from "../compose/stairs/climbStairsStep";
 import { climbStairsStepPart } from "../compose/stairs/climbStairsStep";
 import { walkCuts } from "../compose/locomotion/walkCuts";
+import type { IHumanWalkStep } from "../compose/locomotion/IHumanWalkStep";
+import { WALK_YIELDS } from "../compose/locomotion/WALK_YIELDS";
 
 /**
  * Moves the body's support in whole steps: travelling to a root frame, catching
@@ -131,7 +132,7 @@ export namespace AutoMovieMotionHumanStep {
    * @todo Delete once a template's descriptor declares its cuts and yields.
    */
   export function yields(): IAutoMovieMotionHumanActionLaw["yields"] {
-    return walk.yields;
+    return WALK_YIELDS;
   }
 
   /**
@@ -1274,7 +1275,7 @@ export namespace AutoMovieMotionHumanStep {
           seconds: planned.plan.seconds,
           footfalls: planned.plan.steps.map(
             (
-              step: IHumanWalkPlan.IStep,
+              step: IHumanWalkStep,
             ): IAutoMovieMotionHumanStep.ILocomoteFootfall => ({
               side: step.side,
               seconds: step.lands,

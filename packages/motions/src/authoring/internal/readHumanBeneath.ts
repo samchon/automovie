@@ -10,7 +10,7 @@ import type {
 
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
-import { evaluatePreparedTracks } from "../../perform/internal/evaluatePreparedTracks";
+import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { displayHumanPosture } from "../../posture/internal/displayHumanPosture";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
@@ -37,31 +37,29 @@ export function readHumanBeneath(
     context.beneath ?? [];
   if (beneath.length === 0) return under;
   const joined: IAutoMovieMotionHumanPreparedPart = joinHumanParts(beneath);
-  return evaluatePreparedTracks(
-    {
-      motion: {
-        ...joined,
-        tracks: orderHumanTracks(joined.tracks),
-        duration: Infinity,
-      },
-      body: context.body,
-      seconds,
-      inputs: Object.fromEntries(
-        joined.inputs.map(
-          (
-            input: IAutoMovieMotionHumanPreparedInput,
-          ): [string, IAutoMovieMotionFrameSample] => [
-            input.name,
-            AutoMovieMotionHumanFrame.sample(context, {
-              target: input.target,
-              seconds: seconds - (input.delay ?? 0),
-            }),
-          ],
-        ),
-      ),
+  return AutoMovieMotionHumanEvaluator.sample({
+    motion: {
+      ...joined,
+      tracks: orderHumanTracks(joined.tracks),
+      duration: Infinity,
     },
-    under,
-  );
+    body: context.body,
+    seconds,
+    inputs: Object.fromEntries(
+      joined.inputs.map(
+        (
+          input: IAutoMovieMotionHumanPreparedInput,
+        ): [string, IAutoMovieMotionFrameSample] => [
+          input.name,
+          AutoMovieMotionHumanFrame.sample(context, {
+            target: input.target,
+            seconds: seconds - (input.delay ?? 0),
+          }),
+        ],
+      ),
+    ),
+    beneath: under,
+  });
 }
 
 /*

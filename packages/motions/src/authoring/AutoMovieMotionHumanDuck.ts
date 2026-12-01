@@ -26,7 +26,7 @@ import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTra
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
-import { resolveHumanTrunk } from "../compose/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../posture/internal/HumanArmTrajectoryTerms";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";

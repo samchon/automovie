@@ -46,7 +46,6 @@ import { motionHumanCrawl } from "../compose/floor/motionHumanCrawl";
 import { motionHumanGetUp } from "../compose/floor/motionHumanGetUp";
 import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
 import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
-import { walk as walkLaw } from "../compose/locomotion/walk";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
@@ -82,6 +81,7 @@ import type { IHangBracedStance } from "../compose/locomotion/hangBraced";
 import type { HangBracedLimb } from "../compose/locomotion/hangBraced";
 import type { IHangBracedHold } from "../compose/locomotion/hangBraced";
 import { RUN_GAITS } from "../compose/locomotion/run";
+import { WALK_FROUDE } from "../compose/locomotion/WALK_FROUDE";
 
 /**
  * What carries the body during an act: the whole-body motion every channel
@@ -2615,11 +2615,7 @@ function frictional(
   props: IAutoMovieMotionHumanBase.IHang<string>,
   plan: IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanActionPlan {
-  const rubbing: {
-    at: number;
-    hold: IAutoMovieMotionHumanBase.IHold;
-    axis: string;
-  }[] = props.stances.flatMap(
+  const rubbing: IRubbing[] = props.stances.flatMap(
     (stance: IAutoMovieMotionHumanBase.IHangStance<string>, i: number) =>
       stance.holds.flatMap(
         (hold: IAutoMovieMotionHumanBase.IHold, j: number) =>
@@ -2650,13 +2646,13 @@ function frictional(
     const middle: number =
       ((window.from + Math.min(window.to, gripped)) / 2) * plan.duration;
     // The rubbing hold this window bears: its part's, stanced nearest.
-    const own: (typeof rubbing)[number] | undefined = rubbing
+    const own: IRubbing | undefined = rubbing
       .filter(
-        (r: (typeof rubbing)[number]): boolean =>
+        (r: IRubbing): boolean =>
           holdPart(r.hold.effector) === window.part,
       )
       .sort(
-        (a: (typeof rubbing)[number], b: (typeof rubbing)[number]): number =>
+        (a: IRubbing, b: IRubbing): number =>
           Math.abs(a.at - middle) - Math.abs(b.at - middle),
       )[0];
     // A seat bears the pelvis itself: no limb leans off its normal.
@@ -2772,7 +2768,7 @@ const ENTERED_BY: Readonly<
  */
 function expect(
   context: IAutoMovieMotionHumanActionContext,
-  kind: keyof typeof ENTERED_BY,
+  kind: "standing" | "seated" | "kneeling" | "lying",
 ): void {
   const entered: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
   if (entered === kind) return;
@@ -2995,7 +2991,7 @@ function routed(
   const gait: IAutoMovieMotionHumanWalkGait =
     pace !== undefined && running(pace)
       ? RUN_GAITS[pace]
-      : walkWalking(walkLaw.FROUDE[pace ?? "normal"]);
+      : walkWalking(WALK_FROUDE[pace ?? "normal"]);
   return AutoMovieMotionHumanStep.gait(
     {
       ...context,
@@ -3338,3 +3334,13 @@ function running(
  * A heel strike's event name (`<side>HeelStrike<n>`).
  */
 const HEEL_STRIKE: RegExp = /HeelStrike\d+$/;
+
+/*
+ * A hold whose friction lets it rub along its rail: the second its stance
+ * takes it, the hold, and the axis it slides along.
+ */
+interface IRubbing {
+  at: number;
+  hold: IAutoMovieMotionHumanBase.IHold;
+  axis: string;
+}

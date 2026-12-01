@@ -12,8 +12,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
@@ -30,6 +30,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTarget,
+  IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -39,7 +40,7 @@ import type {
 
 import { readHumanBone } from "../body/internal/readHumanBone";
 import { HUMAN_TARGET_DEFAULTS, humanTargetFallback, resolveHumanTarget } from "../compose/internal/AutoMovieMotionHumanTarget";
-import { humanTrunkRegion } from "../compose/internal/HumanTrunk";
+import { humanTrunkRegion } from "../compose/internal/humanTrunkRegion";
 import { handReach } from "../everyday/internal/handReach";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
@@ -1522,7 +1523,7 @@ function behindHeadTurn(
       body,
       resolveHumanPosture(body, posture).pose,
     );
-    const region: ReturnType<typeof humanTrunkRegion> = humanTrunkRegion(
+    const region: IAutoMovieMotionHumanTrunk.IRegionResult = humanTrunkRegion(
       body,
       posture,
       "headBack",

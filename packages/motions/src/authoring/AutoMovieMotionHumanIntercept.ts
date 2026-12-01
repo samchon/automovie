@@ -809,7 +809,7 @@ function span(
   for (let i: number = 0; i <= count; ++i) {
     const seconds: number = Math.min(flight.end, flight.start + i * STEP);
     if (arms.some((hand: IArm): boolean => meets(hand, seconds))) {
-      first ??= seconds;
+      if (first === null) first = seconds;
       last = seconds;
     }
   }

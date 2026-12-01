@@ -6,10 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  readPreparedRotation,
-  readPreparedVector,
-} from "../../perform/internal/readPreparedCurve";
+import { readPreparedRotation } from "../../perform/internal/readPreparedRotation";
+import { readPreparedVector } from "../../perform/internal/readPreparedVector";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./IHumanLimbBeneathGoal";

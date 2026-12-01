@@ -7,9 +7,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -25,6 +27,7 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanVariation,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -495,7 +498,13 @@ export namespace AutoMovieMotionHumanPose {
     }
     // Each key's whole posture, its root rested on the support and kept over
     // the pivot, read on the key's own posture once.
-    const rest: ReturnType<typeof prepareHumanFloorRest> | undefined =
+    const rest:
+      | ((
+          posture: IAutoMovieMotionHumanPosture,
+          resolution?: IAutoMoviePoseResolution.ISource,
+          projection?: IAutoMovieMotionHumanPosture.Projection,
+        ) => IPrepareHumanFloorRestRest)
+      | undefined =
       props.support === undefined && props.pivot === undefined
         ? undefined
         : prepareHumanFloorRest(context.body, props.pivot);
@@ -1284,12 +1293,6 @@ const TRAJECTORY_STEP: number = 1 / 120;
 const AXES: readonly string[] = ["flexion", "abduction", "twist"];
 
 /*
- * One axis's range, as the rig's constraint gives it.
- */
-type AngleRange = NonNullable<
-  NonNullable<ReturnType<typeof AutoMovieEngineKinematics.getConstraint>>["twist"]
->;
-/*
  * The angles of a bone the posture holds none for.
  */
 const ZERO: readonly [number, number, number] = [0, 0, 0];
@@ -1453,13 +1456,13 @@ function admitRanges(
   keyed: readonly IKeyed<string>[],
 ): void {
   bones.forEach((bone: AutoMovieHumanoidBone, b: number): void => {
-    const limits: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
+    const limits: IAutoMovieJointConstraint | null =
       AutoMovieEngineKinematics.getConstraint(
         bone,
         readHumanBone(body, bone)?.constraint ?? null,
       );
     ([0, 1, 2] as const).forEach((axis: 0 | 1 | 2): void => {
-      const range: AngleRange | null | undefined =
+      const range: IAutoMovieAngleRange | null | undefined =
         axis === 0
           ? limits?.flexion
           : axis === 1
