@@ -1,5 +1,4 @@
 import type {
-  AutoMovieMotionHumanActionName,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSegment,
@@ -32,7 +31,7 @@ export async function test_motions_reaction_takes(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const play = (
     label: string,
-    name: AutoMovieMotionHumanActionName,
+    name: string,
     params: object,
   ): void => {
     const take: AutoMovieMotionHumanPerformance =
@@ -64,7 +63,7 @@ export async function test_motions_reaction_takes(): Promise<void> {
 
   // Every take is played before any failure is reported, so one fault does not
   // hide another.
-  const takes: [string, AutoMovieMotionHumanActionName, object][] = [
+  const takes: [string, string, object][] = [
     // 1. The flinch.
     ["flinch", "flinch", { intensity: 1 }],
     // 2. The gives.
@@ -80,7 +79,7 @@ export async function test_motions_reaction_takes(): Promise<void> {
     ["perturb fall", "perturb", { outcome: "fall" }],
   ];
   const faults: string[] = takes.flatMap(
-    ([label, name, params]: [string, AutoMovieMotionHumanActionName, object]): string[] => {
+    ([label, name, params]: [string, string, object]): string[] => {
       try {
         play(label, name, params);
         return [];
