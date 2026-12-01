@@ -11,7 +11,8 @@ export type IAutoMovieProductionAudioProcessing =
   | IAutoMovieProductionAudioProcessingStereo;
 
 export namespace IAutoMovieProductionAudioProcessing {
-  interface IOutput {
+  /** The mixer-facing output every processing variant shares. */
+  export interface IOutput {
     /** Mixer-facing channel count; the decoder always folds to mono. */
     outputChannels: 1;
 

@@ -172,7 +172,7 @@ export namespace IAutoMovieProductionCheck {
   }
 
   /** Metadata shared by the authored measurement and retained receipt criteria. */
-  interface IBase {
+  export interface IBase {
     /** Stable nonblank criterion key, unique among the subject's checks. */
     readonly id: string;
 

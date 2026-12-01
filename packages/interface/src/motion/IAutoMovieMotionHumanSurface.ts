@@ -306,7 +306,8 @@ export namespace IAutoMovieMotionHumanSurface {
    */
   export type SurfboardTransfer = "overlap" | "flight";
 
-  interface ISnowGlideBase extends IGlideParams {
+  /** The fields every snow glide shares. */
+  export interface ISnowGlideBase extends IGlideParams {
     /**
      * Descent angle in degrees along the entry heading, in [-20, 20]. Absent is
      * level.

@@ -44,7 +44,8 @@ export namespace IAutoMovieMotionPropWear {
     | IAutoMovieMotionPropWearSavedBone
     | IAutoMovieMotionPropWearSavedTarget;
 
-  interface ISlack {
+  /** The free length both wear links share. */
+  export interface ISlack {
     /**
      * The most the two ends may separate, metres: a chain's or a rope's free
      * length.

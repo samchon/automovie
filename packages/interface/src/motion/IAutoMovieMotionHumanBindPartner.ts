@@ -34,7 +34,8 @@ export namespace IAutoMovieMotionHumanBindPartner {
     | IAutoMovieMotionHumanBindPartnerSavedRegion
     | IAutoMovieMotionHumanBindPartnerSavedTarget;
 
-  interface ISlack {
+  /** The free length both binding variants share. */
+  export interface ISlack {
     /**
      * The most the two ends may separate, metres: a chain's or a rope's free
      * length.

@@ -56,7 +56,8 @@ export namespace IAutoMovieMotionHumanPutDown {
     offset: IAutoMovieRigidTransform;
   };
 
-  interface IPlacementOptions {
+  /** The fields every put-down placement shares. */
+  export interface IPlacementOptions {
     /** The held prop's subject id. */
     prop: string;
 

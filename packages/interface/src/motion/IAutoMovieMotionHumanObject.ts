@@ -132,13 +132,17 @@ export namespace IAutoMovieMotionHumanObject {
     fixed?: boolean;
   }
 
-  interface IRigidPlacementFields
+  /** A placement given as a rigid transform, without the floor fields. */
+  export interface IRigidPlacementFields
     extends IAutoMovieRigidTransform, IPlacementOptions {
     at?: never;
     yaw?: never;
   }
 
-  interface IFloorPlacementFields extends IPlacementOptions {
+  /**
+   * A placement given as a floor point and heading, without the rigid fields.
+   */
+  export interface IFloorPlacementFields extends IPlacementOptions {
     position?: never;
     rotation?: never;
 

@@ -18,7 +18,8 @@ export namespace IAutoMovieMotionHumanLogRoll {
   /** The positions a log roll ends in. */
   export type End = "supine" | "prone";
 
-  interface IBase {
+  /** The fields every log-roll variant shares. */
+  export interface IBase {
     /** The side of the body rolled toward. */
     toward: AutoMovieHumanSide;
 

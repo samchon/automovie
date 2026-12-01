@@ -27,7 +27,8 @@ export namespace IAutoMovieMotionHumanClasp {
     | IAutoMovieMotionHumanClaspSavedPartnerBone
     | IAutoMovieMotionHumanClaspSavedPropContact;
 
-  interface IBase {
+  /** The hold fields every clasp variant shares. */
+  export interface IBase {
     /** How long the hold lasts, seconds. */
     duration: number;
 

@@ -172,13 +172,15 @@ export namespace IAutoMovieMotionHumanContactWindow {
     rotation: IAutoMovieQuaternion;
   }
 
-  interface ISocketSelection {
+  /** Excludes a bare point's coordinates from a named socket. */
+  export interface ISocketSelection {
     x?: never;
     y?: never;
     z?: never;
   }
 
-  interface IPersonSupport {
+  /** The fields every support on another person shares. */
+  export interface IPersonSupport {
     kind: "person";
     subject: string;
   }

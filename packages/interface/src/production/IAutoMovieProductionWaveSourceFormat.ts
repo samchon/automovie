@@ -59,7 +59,8 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     mask: 0x3;
   }
 
-  interface IFacts {
+  /** The source facts every WAVE format variant shares. */
+  export interface IFacts {
     /** Media-family discriminant; WAVE is the only decoded family. */
     kind: "wave";
 
@@ -70,7 +71,8 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     sampleRate: number;
   }
 
-  interface ILegacyHeader {
+  /** A legacy `WAVEFORMATEX` header, which has no SubFormat GUID. */
+  export interface ILegacyHeader {
     /** Format-envelope spelling for a legacy tag. */
     header: "wave-format-ex";
 
@@ -78,12 +80,14 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     subFormatGuid: null;
   }
 
-  interface IExtensibleHeader {
+  /** A `WAVEFORMATEXTENSIBLE` header. */
+  export interface IExtensibleHeader {
     /** Format-envelope spelling for tag `0xFFFE` with a cbSize of at least 22. */
     header: "wave-format-extensible";
   }
 
-  interface IPcm {
+  /** Little-endian signed 16-bit PCM samples. */
+  export interface IPcm {
     /** Little-endian signed 16-bit PCM. */
     encoding: "pcm-s16le";
     /** Bits each encoded channel sample occupies. */
@@ -92,7 +96,8 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     validBits: 16;
   }
 
-  interface IFloat {
+  /** Little-endian 32-bit IEEE float samples. */
+  export interface IFloat {
     /** Little-endian 32-bit IEEE float. */
     encoding: "float-f32le";
     /** Bits each encoded channel sample occupies. */
@@ -101,12 +106,14 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     validBits: 32;
   }
 
-  interface IPcmSubFormat {
+  /** The SubFormat GUID of extensible PCM. */
+  export interface IPcmSubFormat {
     /** Lowercase canonical SubFormat GUID text for PCM. */
     subFormatGuid: "00000001-0000-0010-8000-00aa00389b71";
   }
 
-  interface IFloatSubFormat {
+  /** The SubFormat GUID of extensible IEEE float. */
+  export interface IFloatSubFormat {
     /** Lowercase canonical SubFormat GUID text for IEEE float. */
     subFormatGuid: "00000003-0000-0010-8000-00aa00389b71";
   }

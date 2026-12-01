@@ -100,7 +100,8 @@ export namespace IAutoMovieMotionHumanHeldWork {
     at: IAutoMovieMotionHumanWrite.IVertex;
   }
 
-  interface IBase {
+  /** The fields every held-work variant shares. */
+  export interface IBase {
     /** The held prop's subject id. */
     prop: string;
 

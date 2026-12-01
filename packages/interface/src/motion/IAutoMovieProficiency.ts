@@ -62,7 +62,8 @@ export namespace IAutoMovieProficiency {
     | "anticipation"
     | "sequencing";
 
-  interface IOverrides {
+  /** Per-axis overrides every proficiency variant accepts. */
+  export interface IOverrides {
     /** Per-axis overrides in [0, 1]. */
     axes?: Partial<Record<Axis, number>>;
   }
