@@ -16,7 +16,7 @@ The law places keys only at its [events](#events-and-the-decisive-instant) and b
 
 Carry the displayed predecessor state through dependent phases, cuts and layers.
 
-A sample depends on no hidden state, so repeated, shuffled and reverse-order reads at one second return one pose. It evaluates each requested channel from the prepared data and any live input the channel depends on, such as a moving support or a tracked partner.
+A sample depends on no hidden state, so repeated, shuffled and reverse-order reads at one second return one pose. It evaluates each requested channel from the prepared data and the channel's live inputs, such as a moving support or a tracked partner.
 
 A take plays in real time. Preparation plus sampling every frame costs at most the take's duration on one core, and one sample leaves most of its frame's time for rendering.
 
