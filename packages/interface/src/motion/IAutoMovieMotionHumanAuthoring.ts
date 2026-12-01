@@ -4,27 +4,27 @@ import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanAuthoringDrive } from "./IAutoMovieMotionHumanAuthoringDrive";
+import type { IAutoMovieMotionHumanAuthoringHold } from "./IAutoMovieMotionHumanAuthoringHold";
+import type { IAutoMovieMotionHumanAuthoringLaunch } from "./IAutoMovieMotionHumanAuthoringLaunch";
+import type { IAutoMovieMotionHumanAuthoringMount } from "./IAutoMovieMotionHumanAuthoringMount";
+import type { IAutoMovieMotionHumanAuthoringTool } from "./IAutoMovieMotionHumanAuthoringTool";
+import type { IAutoMovieMotionHumanAuthoringWear } from "./IAutoMovieMotionHumanAuthoringWear";
 import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanFlight } from "./IAutoMovieMotionHumanFlight";
-import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
+import type { IAutoMovieMotionHumanForceSustainedInput } from "./IAutoMovieMotionHumanForceSustainedInput";
 import type { IAutoMovieMotionHumanLimits } from "./IAutoMovieMotionHumanLimits";
 import type { IAutoMovieMotionHumanModifier } from "./IAutoMovieMotionHumanModifier";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrimitive";
 import type { IAutoMovieMotionHumanStrikingRecord } from "./IAutoMovieMotionHumanStrikingRecord";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionPropDrive } from "./IAutoMovieMotionPropDrive";
-import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
-import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
-import type { IAutoMovieMotionPropMount } from "./IAutoMovieMotionPropMount";
-import type { IAutoMovieMotionPropWear } from "./IAutoMovieMotionPropWear";
 import type { IAutoMovieMotionSlot } from "./IAutoMovieMotionSlot";
 import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
 import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
-import type { IAutoMovieMotionWieldedTool } from "./IAutoMovieMotionWieldedTool";
 
 /**
  * Contracts of an authored human action law and the parts it composes
@@ -84,7 +84,7 @@ export namespace IAutoMovieMotionHumanAuthoring {
      * The props the part holds, wears, mounts, drives or wields, as the plan
      * records them.
      */
-    attachments: readonly Attachment[];
+    attachments: readonly IAttachment[];
 
     /**
      * The striking surfaces the part offers to the performance's joint contact
@@ -144,7 +144,7 @@ export namespace IAutoMovieMotionHumanAuthoring {
      * (`IAutoMovieMotionHumanActionContext.forces`) beside the scene's. None
      * when absent.
      */
-    forces?: readonly IAutoMovieMotionHumanForce.ISustainedInput[];
+    forces?: readonly IAutoMovieMotionHumanForceSustainedInput[];
   }
 
   /**
@@ -327,76 +327,11 @@ export namespace IAutoMovieMotionHumanAuthoring {
    * (`drives`), the wielded tool (`wields`), one per act, and a prop set flying
    * (`launches`).
    */
-  export type Attachment = IHold | IWear | IMount | IDrive | ITool | ILaunch;
-
-  /** A hand's hold on a prop (`IAutoMovieMotionHumanActionPlan.holds`). */
-  export interface IHold extends IAutoMovieMotionPropHold {
-    /** The variant's tag. */
-    type: "hold";
-  }
-
-  /** A prop worn on a body (`IAutoMovieMotionHumanActionPlan.wears`). */
-  export interface IWear extends IAutoMovieMotionPropWear {
-    /** The variant's tag. */
-    type: "wear";
-  }
-
-  /**
-   * A prop mounted on another prop's point
-   * (`IAutoMovieMotionHumanActionPlan.mounts`).
-   */
-  export interface IMount extends IAutoMovieMotionPropMount {
-    /** The variant's tag. */
-    type: "mount";
-  }
-
-  /**
-   * A prop articulation the performer drives
-   * (`IAutoMovieMotionHumanActionPlan.drives`).
-   */
-  export interface IDrive extends IAutoMovieMotionPropDrive {
-    /** The variant's tag. */
-    type: "drive";
-  }
-
-  /**
-   * The tool the performer wields (`IAutoMovieMotionHumanActionPlan.wields`);
-   * an act wields one at most.
-   */
-  export interface ITool extends IAutoMovieMotionWieldedTool {
-    /** The variant's tag. */
-    type: "tool";
-  }
-
-  /**
-   * A prop the performer sets flying
-   * (`IAutoMovieMotionHumanActionPlan.launches`): a throw's release, a toss.
-   * Its point and velocity are the held prop's at the release second, which
-   * exist only once the act's posture is composed, so the part gives a resolver
-   * the act calls once, after composing.
-   */
-  export interface ILaunch {
-    /** The variant's tag. */
-    type: "launch";
-
-    /** The prop set flying. */
-    prop: string;
-
-    /** Seconds since the action's start at which the prop leaves the hand. */
-    seconds: number;
-
-    /**
-     * The launch record from the act's composed posture.
-     *
-     * Read only this performer's posture and the part's own constants: the act
-     * calls it while composing, before the performance has placed any partner.
-     *
-     * @param posture The act's composed posture, modifiers included, at any
-     *   second since the action's start.
-     * @returns The launch record.
-     */
-    resolve(
-      posture: IAutoMovieMotionHumanPrimitive.Reader,
-    ): IAutoMovieMotionPropLaunch;
-  }
+  export type IAttachment =
+    | IAutoMovieMotionHumanAuthoringHold
+    | IAutoMovieMotionHumanAuthoringWear
+    | IAutoMovieMotionHumanAuthoringMount
+    | IAutoMovieMotionHumanAuthoringDrive
+    | IAutoMovieMotionHumanAuthoringTool
+    | IAutoMovieMotionHumanAuthoringLaunch;
 }

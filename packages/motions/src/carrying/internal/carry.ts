@@ -190,7 +190,7 @@ export namespace carry {
 
     // The lean into the load: its weight from the hands, or a cart's rolling
     // resistance against the push at the handle.
-    const force: IAutoMovieMotionHumanBalance.Force =
+    const force: IAutoMovieMotionHumanBalance.IForce =
       how === "push"
         ? {
             type: "force",

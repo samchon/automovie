@@ -95,7 +95,7 @@ export async function test_motions_authoring_clearance_query(): Promise<void> {
   function one(
     context: IAutoMovieMotionHumanActionContext,
     part: AutoMovieHumanoidBone,
-    subject: IAutoMovieMotionHumanClearance.Subject,
+    subject: IAutoMovieMotionHumanClearance.ISubject,
   ): number {
     return AutoMovieMotionHumanClearance.query(context, {
       parts: [part],

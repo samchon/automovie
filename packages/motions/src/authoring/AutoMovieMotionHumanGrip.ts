@@ -92,6 +92,12 @@ export namespace AutoMovieMotionHumanGrip {
    * sample. This supplies wrist geometry for a limb goal. The caller chooses
    * its bend, digit closure and contact window.
    *
+   * Refusals: none. Skill and seed change nothing.
+   *
+   * Source: the socket bound once and read on live transforms, as Godot's
+   * `BoneAttachment3D` binds a bone; the slide's point as Godot's
+   * `Geometry3D.get_closest_point_to_segment` projects onto a segment.
+   *
    * @param body The performer's body with its anatomical grip socket.
    * @param side The holding hand.
    * @returns A reader for a live handle's world centre, rotation and optional
@@ -216,10 +222,13 @@ export namespace AutoMovieMotionHumanGrip {
    * - `release`, the instant the hand opens (held past the action when absent);
    *   `back`, the instant the arm is back at its entry angles after the release
    *   (it stays where it let go when absent).
-   * - `digits`: the digits that close on this site, so one hand holds two
-   *   props, the others keeping the prop they hold as the action enters, as
-   *   MoveIt's `AttachedCollisionObject.touch_links` names the links an
-   *   attached object may touch; every digit the grip kind closes when absent.
+   * - `digits`: `close`, the digits that close on this site, so one hand
+   *   holds two props, the others keeping the prop they hold as the action
+   *   enters, as MoveIt's `AttachedCollisionObject.touch_links` names the
+   *   links an attached object may touch (every digit the grip kind closes
+   *   when absent); `open`, `clear` for a preshape planned clear of the part
+   *   along the approach, or `closure` for the closure opening the hand from
+   *   the arm's leaving, fitted to the reach (`clear` when absent).
    * - `arrive`: `moving` for a site riding a moving support, met at `at` with
    *   the site's velocity and braked with it over the first stage after `at`,
    *   as Ruckig's `target_velocity` sets a non-zero target state; `still`
@@ -273,8 +282,6 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * @param context The occurrence's context.
    * @param props The site, the hand, the instants, the stages and the options.
-   * @param options Fit the aperture and closure to the given reach when
-   *   requested.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `reach` on `affordance` as `at`
    *   refuses a prop site (an affordance the prop does not declare, a prop with
@@ -292,32 +299,31 @@ export namespace AutoMovieMotionHumanGrip {
    *   presented for its use: grip another affordance or name another line; and
    *   the refusals of `AutoMovieMotionHumanReach.arm` and
    *   `AutoMovieMotionHumanHand.close`.
-   * @todo Not implemented: `digits`, `arrive: "moving"` and
+   * @todo Not implemented: `digits.close`, `arrive: "moving"` and
    *   `along: "nearest"` throw until their bodies land; without them the call
    *   works.
    */
   export function on<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IOn<Instant>,
-    options?: { fitDigits?: true },
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    if (props.digits !== undefined)
+    if (props.digits?.close !== undefined)
       return pendingAuthoringMember(
         "AutoMovieMotionHumanGrip.on digits",
         "human-primitives",
-        [context, props, options],
+        [context, props],
       );
     if (props.arrive === "moving")
       return pendingAuthoringMember(
         "AutoMovieMotionHumanGrip.on arrive",
         "human-primitives",
-        [context, props, options],
+        [context, props],
       );
     if (props.along === "nearest")
       return pendingAuthoringMember(
         "AutoMovieMotionHumanGrip.on along nearest",
         "human-primitives",
-        [context, props, options],
+        [context, props],
       );
     const duration: number = props.phases.duration;
     const at: number = props.phases.at(props.at);
@@ -512,7 +518,7 @@ export namespace AutoMovieMotionHumanGrip {
           at: props.at,
           ...(props.release === undefined ? {} : { until: props.release }),
         },
-        options?.fitDigits
+        props.digits?.open === "closure"
           ? { from: start, peak, joints: grasp.open }
           : undefined,
       );
@@ -551,7 +557,7 @@ export namespace AutoMovieMotionHumanGrip {
       reach,
       close,
       AutoMovieMotionHumanAuthoring.part({
-        modifiers: options?.fitDigits
+        modifiers: props.digits?.open === "closure"
           ? []
           : [preshape(context, props.side, grasp, prop, start, at, peak)],
         events: [
@@ -617,6 +623,9 @@ export namespace AutoMovieMotionHumanGrip {
    * shares leave too little room between the hands. Use a longer handle or move
    * the hands apart. Each individual grip can also refuse if its arm cannot
    * reach it or the hand cannot wrap the handle.
+   *
+   * Source: each hand's grasp as `on` makes it (the closure of Miller and
+   * Allen 2004, the preshape of Smeets and Brenner 1999).
    */
   export function together<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -629,7 +638,7 @@ export namespace AutoMovieMotionHumanGrip {
       .prop.affordances?.find(
         (a: IAutoMovieAffordance): boolean => a.id === site,
       )?.length;
-    if (length === undefined || !(length > 0))
+    if (length === undefined || length <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "target",
@@ -1227,7 +1236,7 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * Inputs: `mechanism`, the drive's mechanism. Result: the defaults key of its
    * kind, `drive.press`, `drive.turn`, `drive.slide` or `drive.swing`, whatever
-   * its travel or angle. Skill and seed change nothing.
+   * its travel or angle. Refusals: none. Skill and seed change nothing.
    *
    * @param context The occurrence's context.
    * @param props The mechanism.
@@ -1262,6 +1271,10 @@ export namespace AutoMovieMotionHumanGrip {
    * prop binds the particle nearest the hand's grip socket when the grip
    * closes. No event, slot claim or default: a soft prop has no site to claim.
    * Skill and seed change nothing.
+   *
+   * Source: the fist as `AutoMovieMotionHumanHand.shape` writes it; the
+   * binding as MoveIt attaches an object to a link only on an explicit attach
+   * (`AttachedCollisionObject`).
    *
    * @param context The occurrence's context.
    * @param props The phases, the hand, the prop and the window.
@@ -1587,7 +1600,7 @@ function along<Instant extends string>(
     .prop.affordances?.find(
       (a: IAutoMovieAffordance): boolean => a.id === props.target.site,
     );
-  if (!(share >= 0 && share <= 1) || declared?.length === undefined)
+  if (share < 0 || share > 1 || declared?.length === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "along",
@@ -1906,7 +1919,7 @@ function preshape(
   const colliders:
     | readonly IAutoMovieCurlChainUntilContact.ICollider[]
     | undefined = grasp.colliders;
-  if (colliders === undefined || colliders.length === 0 || !(to > top))
+  if (colliders === undefined || colliders.length === 0 || to <= top)
     return {
       name: `grip.preshape.${side}`,
       stage: "reach",
@@ -2297,7 +2310,7 @@ function articulation<Instant extends string>(
 /** The operate kind whose articulations each mechanism moves. */
 const MECHANISMS: Readonly<
   Record<
-    IAutoMovieMotionHumanGrip.Mechanism["type"],
+    IAutoMovieMotionHumanGrip.IMechanism["type"],
     Parameters<typeof operateDrive.part>[3]
   >
 > = {
@@ -2313,7 +2326,7 @@ const MECHANISMS: Readonly<
  * own.
  */
 function mechanismAmount(
-  mechanism: IAutoMovieMotionHumanGrip.Mechanism,
+  mechanism: IAutoMovieMotionHumanGrip.IMechanism,
   driven: IDriven | undefined,
 ): number {
   switch (mechanism.type) {
@@ -2424,7 +2437,7 @@ function straight<Instant extends string>(
   amount: number,
   at: number,
 ): ((value: number, seconds: number) => IMotion) | undefined {
-  const type: IAutoMovieMotionHumanGrip.Mechanism["type"] =
+  const type: IAutoMovieMotionHumanGrip.IMechanism["type"] =
     props.mechanism.type;
   if (
     driven === undefined ||
@@ -2612,7 +2625,7 @@ const KNOT_DEPTH: number = 10;
  */
 function moved(
   context: IAutoMovieMotionHumanActionContext,
-  mechanism: IAutoMovieMotionHumanGrip.Mechanism,
+  mechanism: IAutoMovieMotionHumanGrip.IMechanism,
   site: IAutoMovieRigidTransform,
   driven: IDriven | undefined,
   at: number,

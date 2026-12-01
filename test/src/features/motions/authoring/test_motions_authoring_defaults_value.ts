@@ -35,7 +35,7 @@ export async function test_motions_authoring_defaults_value(): Promise<void> {
       keys.every((key: IAutoMovieMotionHumanDefault.Key): boolean => {
         const given: IAutoMovieMotionHumanDefault.IEntry =
           AutoMovieMotionHumanDefaults.ENTRIES[key];
-        const source: IAutoMovieMotionHumanDefault.Source = given.source;
+        const source: IAutoMovieMotionHumanDefault.ISource = given.source;
         return (
           given.key === key &&
           (source.type === "cited"

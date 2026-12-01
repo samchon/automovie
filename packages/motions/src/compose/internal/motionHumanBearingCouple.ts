@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanBearingDownLie,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarriedCouplingPose,
@@ -288,7 +289,7 @@ function borne(
     // rode, its root a half chest depth up on its back or front and a half
     // shoulder width up on a side.
     const lying: boolean = way.type === "lie";
-    const side: IAutoMovieMotionHumanBearing.IDownLie["side"] =
+    const side: IAutoMovieMotionHumanBearingDownLie["side"] =
       way.type === "lie" ? (way.side ?? "supine") : undefined;
     const target: IAutoMovieMotionHumanPosture = lying
       ? {

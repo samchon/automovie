@@ -1,5 +1,9 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionHumanClearanceEntity } from "./IAutoMovieMotionHumanClearanceEntity";
+import type { IAutoMovieMotionHumanClearanceObstacles } from "./IAutoMovieMotionHumanClearanceObstacles";
+import type { IAutoMovieMotionHumanClearanceOwn } from "./IAutoMovieMotionHumanClearanceOwn";
+import type { IAutoMovieMotionHumanClearancePerformer } from "./IAutoMovieMotionHumanClearancePerformer";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
@@ -25,40 +29,18 @@ import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVari
  */
 export namespace IAutoMovieMotionHumanClearance {
   /** What a part must clear: its own body, any entity, another performer, or the scene's obstacles. */
-  export type Subject = IOwn | IEntity | IPerformer | IObstacles;
-
-  /** Bones of the performer's own body. */
-  export interface IOwn {
-    type: "own";
-    /** The bones. */
-    bones: readonly AutoMovieHumanoidBone[];
-  }
-
-  /** Any placed entity's colliders: a prop, a vehicle, an animal, a tree. */
-  export interface IEntity {
-    type: "entity";
-    /** The entity. */
-    entity: string;
-  }
-
-  /** Another performer's colliders. */
-  export interface IPerformer {
-    type: "performer";
-    /** The performer. */
-    subject: string;
-  }
-
-  /** The scene's obstacles. */
-  export interface IObstacles {
-    type: "obstacles";
-  }
+  export type ISubject =
+    | IAutoMovieMotionHumanClearanceOwn
+    | IAutoMovieMotionHumanClearanceEntity
+    | IAutoMovieMotionHumanClearancePerformer
+    | IAutoMovieMotionHumanClearanceObstacles;
 
   /** Distances to measure on a posture. */
   export interface IQuery {
     /** The parts measured, each against its own collider. */
     parts: readonly AutoMovieHumanoidBone[];
     /** What they are measured against. */
-    subjects: readonly Subject[];
+    subjects: readonly ISubject[];
     /** The posture. */
     posture: IAutoMovieMotionHumanPosture;
     /** The second, since the action's start, at which moving subjects are read. */
@@ -70,7 +52,7 @@ export namespace IAutoMovieMotionHumanClearance {
     /** The part. */
     part: AutoMovieHumanoidBone;
     /** The subject, as given. */
-    subject: Subject;
+    subject: ISubject;
     /** The signed distance, metres; negative inside. */
     distance: number;
   }
@@ -93,7 +75,7 @@ export namespace IAutoMovieMotionHumanClearance {
      */
     parts: readonly AutoMovieHumanoidBone[];
     /** What they are kept clear of. */
-    subjects: readonly Subject[];
+    subjects: readonly ISubject[];
     /**
      * The minimum distance, metres: a number fixes it, and a measured range
      * sets it at the performer's proficiency before seed scatter. The seed

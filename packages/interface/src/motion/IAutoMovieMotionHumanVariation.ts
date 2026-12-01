@@ -72,7 +72,7 @@ export namespace IAutoMovieMotionHumanVariation {
     unit: IAutoMovieMotionHumanDefault.Unit;
 
     /** Where the two values come from. */
-    source: IAutoMovieMotionHumanDefault.Source;
+    source: IAutoMovieMotionHumanDefault.ISource;
 
     /**
      * The skill axis the quantity follows; `path` for a spatial quantity when
@@ -110,7 +110,7 @@ export namespace IAutoMovieMotionHumanVariation {
     options: readonly IOption[];
 
     /** Where the weights come from. */
-    source: IAutoMovieMotionHumanDefault.Source;
+    source: IAutoMovieMotionHumanDefault.ISource;
   }
 
   /** One option of a categorical quantity. */
@@ -312,7 +312,7 @@ export namespace IAutoMovieMotionHumanVariation {
     value: number;
 
     /** The basis of the range the value was read from. */
-    source: IAutoMovieMotionHumanDefault.Source;
+    source: IAutoMovieMotionHumanDefault.ISource;
   }
 
   /**

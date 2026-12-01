@@ -102,7 +102,7 @@ export namespace IAutoMovieMotionHumanPerformance {
      * (`IAutoMovieMotionHumanActionContext.forces`). A force starts no action.
      * None when absent.
      */
-    forces?: readonly IAutoMovieMotionHumanForce.Input[];
+    forces?: readonly IAutoMovieMotionHumanForce.IInput[];
 
     /**
      * What stands in the performers' way: the scene's walls and solid objects

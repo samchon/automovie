@@ -18,6 +18,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSustainedForce,
@@ -203,13 +204,13 @@ export namespace HumanForceExchange {
     force: number;
     from: number;
     to: number;
-  }): IAutoMovieMotionHumanForce.ISustainedInput[] {
+  }): IAutoMovieMotionHumanForceSustainedInput[] {
     const each: number =
       props.sites.length === 0 ? 0 : props.force / props.sites.length;
     return props.sites.map(
       (
         site: AutoMovieHumanForceSite.Input,
-      ): IAutoMovieMotionHumanForce.ISustainedInput => ({
+      ): IAutoMovieMotionHumanForceSustainedInput => ({
         kind: "sustained",
         subject: props.subject,
         at: site,

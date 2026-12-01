@@ -80,7 +80,7 @@ export async function test_motions_authoring_hand_drive_held(): Promise<void> {
     });
   }
   const part: IAutoMovieMotionHumanAuthoring.IPart = drive("lever");
-  const attachment: IAutoMovieMotionHumanAuthoring.Attachment =
+  const attachment: IAutoMovieMotionHumanAuthoring.IAttachment =
     part.attachments[0]!;
   TestValidator.predicate(
     "the drive follows the lever window",

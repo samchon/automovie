@@ -27,9 +27,9 @@ import { TestValidator } from "@nestia/e2e";
  *
  * 1. `Flight.bounced`, `bounce`, `swung`, `swing` and `arrest` each throw an
  *    error naming the member.
- * 2. `Bearing.bear` with a `load` of either kind, and `Grip.on` with `digits`,
- *    `arrive: "moving"` or `along: "nearest"`, throw an error naming the
- *    option.
+ * 2. `Bearing.bear` with a `load` of either kind, and `Grip.on` with
+ *    `digits.close`, `arrive: "moving"` or `along: "nearest"`, throw an error
+ *    naming the option.
  * 3. `Clearance.arms` over an ordered window returns one `clear` modifier on
  *    the named arms' channels; over a window that does not close after it
  *    opens it refuses `parameter` on `to`.
@@ -98,7 +98,7 @@ export function test_motions_authoring_interfaces_published(): void {
       "AutoMovieMotionHumanGrip.on digits",
       () =>
         AutoMovieMotionHumanGrip.on(undefined as never, {
-          digits: ["Thumb", "Index"],
+          digits: { close: ["Thumb", "Index"] },
         } as never),
     ],
     [

@@ -6,12 +6,18 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanAuthoringDrive,
+  IAutoMovieMotionHumanAuthoringHold,
+  IAutoMovieMotionHumanAuthoringLaunch,
+  IAutoMovieMotionHumanAuthoringMount,
+  IAutoMovieMotionHumanAuthoringTool,
+  IAutoMovieMotionHumanAuthoringWear,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanFlight,
-  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
@@ -147,6 +153,8 @@ export namespace AutoMovieMotionHumanAuthoring {
    * command, as `part({ defaults })` or `part({ variations })`.
    *
    * Variation: none; the part is the fields as given.
+   *
+   * Refusals: none.
    *
    * @param props The part's fields: any of the primitives, modifiers, events,
    *   claims, defaults, leans and attachments, each empty when absent, and the
@@ -347,24 +355,24 @@ export namespace AutoMovieMotionHumanAuthoring {
         fix: "record the strike on one weapon of the act",
       });
 
-    const attachments: IAutoMovieMotionHumanAuthoring.Attachment[] =
+    const attachments: IAutoMovieMotionHumanAuthoring.IAttachment[] =
       parts.flatMap(
         (
           part: IAutoMovieMotionHumanAuthoring.IPart,
-        ): readonly IAutoMovieMotionHumanAuthoring.Attachment[] =>
+        ): readonly IAutoMovieMotionHumanAuthoring.IAttachment[] =>
           part.attachments,
       );
-    const tools: IAutoMovieMotionHumanAuthoring.ITool[] = attachments.filter(
+    const tools: IAutoMovieMotionHumanAuthoringTool[] = attachments.filter(
       (
-        a: IAutoMovieMotionHumanAuthoring.Attachment,
-      ): a is IAutoMovieMotionHumanAuthoring.ITool => a.type === "tool",
+        a: IAutoMovieMotionHumanAuthoring.IAttachment,
+      ): a is IAutoMovieMotionHumanAuthoringTool => a.type === "tool",
     );
     if (tools.length > 1 || (tools.length === 1 && props.base.wields))
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "attachments",
         value: tools.map(
-          (tool: IAutoMovieMotionHumanAuthoring.ITool): string => tool.prop,
+          (tool: IAutoMovieMotionHumanAuthoringTool): string => tool.prop,
         ),
         reason: "an act wields one tool at most",
         fix: "wield the second tool in an action of its own",
@@ -389,7 +397,7 @@ export namespace AutoMovieMotionHumanAuthoring {
       parts,
       axis,
     );
-    const forces: IAutoMovieMotionHumanForce.ISustainedInput[] = exerted(
+    const forces: IAutoMovieMotionHumanForceSustainedInput[] = exerted(
       context,
       parts,
       props.phases.duration,
@@ -509,23 +517,23 @@ export namespace AutoMovieMotionHumanAuthoring {
     ];
     const holds: IAutoMovieMotionPropHold[] = [
       ...(composed.holds ?? []),
-      ...records<IAutoMovieMotionHumanAuthoring.IHold>(attachments, "hold"),
+      ...records<IAutoMovieMotionHumanAuthoringHold>(attachments, "hold"),
     ];
     const wears: IAutoMovieMotionPropWear[] = [
       ...(props.base.wears ?? []),
-      ...records<IAutoMovieMotionHumanAuthoring.IWear>(attachments, "wear"),
+      ...records<IAutoMovieMotionHumanAuthoringWear>(attachments, "wear"),
     ];
     const mounts: IAutoMovieMotionPropMount[] = [
       ...(props.base.mounts ?? []),
-      ...records<IAutoMovieMotionHumanAuthoring.IMount>(attachments, "mount"),
+      ...records<IAutoMovieMotionHumanAuthoringMount>(attachments, "mount"),
     ];
     const drives: IAutoMovieMotionPropDrive[] = [
       ...(props.base.drives ?? []),
-      ...records<IAutoMovieMotionHumanAuthoring.IDrive>(attachments, "drive"),
+      ...records<IAutoMovieMotionHumanAuthoringDrive>(attachments, "drive"),
     ];
     const wields: IAutoMovieMotionWieldedTool | undefined =
       props.base.wields ??
-      records<IAutoMovieMotionHumanAuthoring.ITool>(attachments, "tool")[0];
+      records<IAutoMovieMotionHumanAuthoringTool>(attachments, "tool")[0];
     // The base's windows give way where a primitive moves their limb; the
     // primitives' follow, then the windows the parts hold without a channel.
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
@@ -579,12 +587,12 @@ export namespace AutoMovieMotionHumanAuthoring {
       ...attachments
         .filter(
           (
-            a: IAutoMovieMotionHumanAuthoring.Attachment,
-          ): a is IAutoMovieMotionHumanAuthoring.ILaunch => a.type === "launch",
+            a: IAutoMovieMotionHumanAuthoring.IAttachment,
+          ): a is IAutoMovieMotionHumanAuthoringLaunch => a.type === "launch",
         )
         .map(
           (
-            launch: IAutoMovieMotionHumanAuthoring.ILaunch,
+            launch: IAutoMovieMotionHumanAuthoringLaunch,
           ): IAutoMovieMotionPropLaunch => launch.resolve(composedPlan.posture),
         ),
     ];
@@ -968,11 +976,11 @@ function exerted(
   parts: readonly IAutoMovieMotionHumanAuthoring.IPart[],
   duration: number,
   axis: (i: number, field: string, j: number) => string,
-): IAutoMovieMotionHumanForce.ISustainedInput[] {
-  const forces: IAutoMovieMotionHumanForce.ISustainedInput[] = [];
+): IAutoMovieMotionHumanForceSustainedInput[] {
+  const forces: IAutoMovieMotionHumanForceSustainedInput[] = [];
   parts.forEach((part: IAutoMovieMotionHumanAuthoring.IPart, i: number): void =>
     (part.forces ?? []).forEach(
-      (force: IAutoMovieMotionHumanForce.ISustainedInput, j: number): void => {
+      (force: IAutoMovieMotionHumanForceSustainedInput, j: number): void => {
         const at: string = axis(i, "forces", j);
         if (
           !(
@@ -1100,7 +1108,7 @@ function influenced(
       reason: `the ramps take ${rise} s and ${fall} s of a ${to - from} s window`,
       fix: "shorten the ramps to fit the window together",
     });
-  if (!(peak >= 0 && peak <= 1))
+  if (peak < 0 || peak > 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis,
@@ -1149,13 +1157,13 @@ function claimed(
 /*
  * The attachments of one kind as the plan records them, without their tag.
  */
-function records<T extends IAutoMovieMotionHumanAuthoring.Attachment>(
-  attachments: readonly IAutoMovieMotionHumanAuthoring.Attachment[],
+function records<T extends IAutoMovieMotionHumanAuthoring.IAttachment>(
+  attachments: readonly IAutoMovieMotionHumanAuthoring.IAttachment[],
   type: T["type"],
 ): Omit<T, "type">[] {
   return attachments
     .filter(
-      (a: IAutoMovieMotionHumanAuthoring.Attachment): a is T => a.type === type,
+      (a: IAutoMovieMotionHumanAuthoring.IAttachment): a is T => a.type === type,
     )
     .map((a: T): Omit<T, "type"> => {
       const { type: _, ...record } = a;

@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBalanceWindow,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -46,7 +46,7 @@ const REQUIREMENT: prepareHumanPostureCorrection.IRequirement = {
  * @evidence contracts/development/testing.md#independent-expectations The constant input fixes a 0.1 m translation and 5-degree spine value. The smooth input's sine-squared formula fixes its values at the forced marks and throughout the grid, within the prescribed half-millimetre bound.
  */
 export function test_motions_compose_prepare_human_posture_correction(): void {
-  const window: IAutoMovieMotionHumanBalance.IWindow = {
+  const window: IAutoMovieMotionHumanBalanceWindow = {
     by: "hips",
     weight: 1,
     from: 1,

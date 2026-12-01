@@ -72,7 +72,7 @@ export namespace AutoMovieMotionHumanForce {
    * Refuses with `parameter` (axis `to`) for a window that closes at or before
    * its opening, (axis `force`) for a pull that is not positive and (axis
    * `direction`) for a direction with no horizontal part; and as `leanInto`
-   * refuses a lean past its range.
+   * refuses a lean past its range. Skill and seed change nothing.
    *
    * @param context The puller's context.
    * @param props The phases, the partner, the grips, the puller's frame, the
@@ -85,7 +85,7 @@ export namespace AutoMovieMotionHumanForce {
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
-    if (!(to > from))
+    if (to <= from)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
@@ -100,7 +100,7 @@ export namespace AutoMovieMotionHumanForce {
         reason: `the pull ends at ${to.toFixed(3)} s, not after it starts at ${from.toFixed(3)} s`,
         fix: "name an end instant after the start",
       });
-    if (!(props.force > 0))
+    if (props.force <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "force",
@@ -148,7 +148,8 @@ export namespace AutoMovieMotionHumanForce {
    *
    * Refuses with `parameter` (axis `until`) for a break at or before the
    * start, (axis `edge`) when the partner's centre already lies outside its
-   * base along the pull, and as `pull` refuses.
+   * base along the pull, and as `pull` refuses. Skill and seed change
+   * nothing.
    *
    * @param context The puller's context.
    * @param props The phases, the partner, the grips, the puller's frame, the
@@ -161,7 +162,7 @@ export namespace AutoMovieMotionHumanForce {
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const from: number = props.phases.at(props.from);
     const until: number = props.phases.at(props.until);
-    if (!(until > from))
+    if (until <= from)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "until",
@@ -234,7 +235,7 @@ export namespace AutoMovieMotionHumanForce {
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
-    if (!(to > from))
+    if (to <= from)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
@@ -283,6 +284,10 @@ export namespace AutoMovieMotionHumanForce {
   /**
    * A pulled body's answer to the sustained forces on it.
    *
+   * Use it in the pulled body's own law, after the puller's `pull` or
+   * `unbalance`: read its instants first with `response`, and turn a drawn
+   * body over a fulcrum with `pivot`.
+   *
    * The pull is the horizontal sum of the sustained forces open at `from`, or
    * of the first to open after it, answered from its onset, lasting until the
    * first of them ends. The body resists while the counter-lean's shift `F h /
@@ -304,6 +309,8 @@ export namespace AutoMovieMotionHumanForce {
    * the force range that can be resisted), or when a stated draw's pull ends
    * before the base breaks (with the force that breaks it in time); and (axis
    * `to`) when the base breaks after `to`.
+   *
+   * Skill and seed change nothing.
    *
    * @param context The pulled body's context.
    * @param props The phases, the window and the stated outcome.
@@ -364,7 +371,11 @@ export namespace AutoMovieMotionHumanForce {
    * counter-lean is full, when the base breaks and, with a fulcrum, when the
    * thrown body leaves it and lands; seconds since `from`.
    *
+   * Use it to author the phases that `respond` and `pivot` then fill; it
+   * plans nothing.
+   *
    * Refuses as `respond` refuses the answer, and as `pivot` refuses the throw.
+   * Skill and seed change nothing.
    *
    * @param context The pulled body's context.
    * @param props The answer's start, the stated outcome and the throw.
@@ -416,6 +427,8 @@ export namespace AutoMovieMotionHumanForce {
    * `by`) for a thrower the performance has not placed; with `parameter` (axis
    * `outcome`) when the swing stops before the vertical; and (axis `phases`)
    * when the landing falls after the phases end.
+   *
+   * Skill and seed change nothing.
    *
    * @param context The thrown body's context.
    * @param props The phases, the answer's start, the thrower and the regions.
@@ -492,6 +505,10 @@ export namespace AutoMovieMotionHumanForce {
    * speed `x'(t) = (F / M ω) sinh ωt`; its extrapolated centre is `x + x' /
    * ω`. Negative seconds read the rest state.
    *
+   * Use it to read how far a pull has drawn a body by a second, to check or
+   * stage a pull; `respond` applies it to a body. Refusals: none. Skill and
+   * seed change nothing.
+   *
    * @param props The partner's mass, its eigenfrequency, the pull and the
    *   seconds since the pull started.
    * @returns The offset in metres, the speed in metres per second and the
@@ -509,8 +526,12 @@ export namespace AutoMovieMotionHumanForce {
    * The pull is `F = e M ω² / (e^{ωT} - 1)`, at which the extrapolated centre
    * reaches the base's edge `e` at `T`.
    *
+   * Use it to choose the force `pull` takes so a base breaks on a beat;
+   * `unbalance` does this from a partner where the performance places it.
+   *
    * Refuses with `parameter` when the mass, the frequency, the edge or the
-   * instant is not positive, naming the first at fault.
+   * instant is not positive, naming the first at fault. Skill and seed change
+   * nothing.
    *
    * @param props The partner's mass, its eigenfrequency, the base's extent
    *   along the pull and the instant.
@@ -520,7 +541,7 @@ export namespace AutoMovieMotionHumanForce {
     props: IAutoMovieMotionHumanForce.IBreakingProps,
   ): number {
     for (const axis of POSITIVE)
-      if (!(props[axis] > 0))
+      if (props[axis] <= 0)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis,
@@ -546,6 +567,8 @@ export namespace AutoMovieMotionHumanForce {
    *
    * The instant is `T = ln(1 + e M ω² / F) / ω`.
    *
+   * Refusals: none. Skill and seed change nothing.
+   *
    * @param props The partner's mass, its eigenfrequency, the base's extent
    *   along the pull and the pull.
    * @returns Seconds since the pull began; `Infinity` for a pull of zero or
@@ -567,6 +590,9 @@ export namespace AutoMovieMotionHumanForce {
    * The shift is the pull's moment at grip height over the weight, `F h / (M
    * g)`, by static moment balance.
    *
+   * Use it to check whether a partner can resist a pull before stating
+   * `respond`'s outcome. Refusals: none. Skill and seed change nothing.
+   *
    * @param props The partner's mass, the pull, the grip's height, the base's
    *   extent along the pull and the gravity.
    * @returns Metres toward the pull, or null when the shift passes the base's
@@ -586,7 +612,7 @@ export namespace AutoMovieMotionHumanForce {
  */
 function horizontal(direction: IAutoMovieVector3): IAutoMovieVector3 {
   const length: number = Math.hypot(direction.x, direction.z);
-  if (!(length > 0))
+  if (length <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "direction",

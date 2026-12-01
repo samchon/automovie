@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBalanceWindow,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -48,6 +49,8 @@ export namespace AutoMovieMotionHumanBalance {
    * counter-clockwise seen from above, each at the height of the sole point it
    * came from. Skill and seed change nothing here.
    *
+   * Refusals: none.
+   *
    * Source: the base of support as the convex hull of the contact area (Hof,
    * Gazendam and Sinke 2005); Andrew's monotone chain for the hull.
    *
@@ -76,6 +79,8 @@ export namespace AutoMovieMotionHumanBalance {
    * where a fixed leg length is not. Only the horizontal part of `velocity`
    * moves the extrapolated centre, which keeps the centre's height. Skill and
    * seed change nothing here.
+   *
+   * Refusals: none.
    *
    * Source: the extrapolated centre of mass (Hof, Gazendam and Sinke 2005);
    * the linear inverted pendulum (Kajita et al. 2001).
@@ -267,7 +272,7 @@ export namespace AutoMovieMotionHumanBalance {
     if (props.window === null) return EMPTY;
     const instants: IAutoMovieMotionHumanBalance.IKeep<Instant> | undefined =
       betweenInstants(props) ? props : undefined;
-    const window: IAutoMovieMotionHumanBalance.IWindow =
+    const window: IAutoMovieMotionHumanBalanceWindow =
       instants === undefined
         ? props.window!
         : {
@@ -653,7 +658,7 @@ function feet(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
  */
 function forces(
   context: IAutoMovieMotionHumanActionContext,
-  force: IAutoMovieMotionHumanBalance.Force,
+  force: IAutoMovieMotionHumanBalance.IForce,
   seconds: number,
   before: (seconds: number) => IAutoMovieMotionHumanPosture,
 ): IApplied[] {

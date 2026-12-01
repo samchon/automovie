@@ -108,7 +108,7 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
     duration: 2,
     posture: standing,
   });
-  const subjects: readonly IAutoMovieMotionHumanClearance.Subject[] = [
+  const subjects: readonly IAutoMovieMotionHumanClearance.ISubject[] = [
     { type: "obstacles" },
   ];
   const gap = (posture: IAutoMovieMotionHumanPosture, seconds: number): number =>

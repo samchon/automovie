@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBalanceWindow,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import {
@@ -20,7 +20,7 @@ const REQUIREMENT: prepareHumanPostureCorrection.IRequirement = {
 };
 
 /** A window from 1 to 3 s, its ramps half a second, its phase 1.8 to 2.4 s. */
-const WINDOW: IAutoMovieMotionHumanBalance.IWindow = {
+const WINDOW: IAutoMovieMotionHumanBalanceWindow = {
   by: "hips",
   weight: 1,
   from: 1,

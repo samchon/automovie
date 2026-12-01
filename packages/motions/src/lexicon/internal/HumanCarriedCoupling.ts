@@ -1,6 +1,8 @@
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanBearingBearerGrip,
+  IAutoMovieMotionHumanBearingOwnGrip,
   IAutoMovieMotionHumanCarried,
 } from "@automovie/interface";
 
@@ -180,8 +182,8 @@ type Grip = readonly [
  */
 type Taken =
   | AutoMovieHumanoidRegion
-  | IAutoMovieMotionHumanBearing.IBearerGrip
-  | IAutoMovieMotionHumanBearing.IOwnGrip;
+  | IAutoMovieMotionHumanBearingBearerGrip
+  | IAutoMovieMotionHumanBearingOwnGrip;
 
 /*
  * What a bearer's left and right hands take; null for a free hand.

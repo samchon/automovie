@@ -8,6 +8,7 @@ import type {
   IAutoMovieImpactBodyState,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanSustainedForce,
   IAutoMovieVector3,
@@ -30,7 +31,7 @@ export namespace HumanForce {
    * A force with its site and sustained value under their tags.
    */
   export function prepare(
-    input: IAutoMovieMotionHumanForce.Input,
+    input: IAutoMovieMotionHumanForce.IInput,
   ): IAutoMovieMotionHumanForce {
     const at: AutoMovieHumanForceSite = prepareSite(input.at);
     if (input.kind === "impulse") return { ...input, at };
@@ -158,7 +159,7 @@ export namespace HumanForce {
  * vector are the shorthands; a vector declares no tag.
  */
 function prepareValue(
-  input: IAutoMovieMotionHumanForce.ISustainedInput,
+  input: IAutoMovieMotionHumanForceSustainedInput,
 ): IAutoMovieMotionHumanSustainedForce.Value {
   const value: IAutoMovieMotionHumanSustainedForce.ValueInput = input.force;
   if (typeof value === "function")

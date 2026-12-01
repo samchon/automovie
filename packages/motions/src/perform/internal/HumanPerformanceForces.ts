@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
@@ -77,7 +78,7 @@ function exerted(
   for (const [subject, person] of state.people)
     for (const segment of [...person.segments, ...person.overlays])
       (segment.plan.forces ?? []).forEach(
-        (force: IAutoMovieMotionHumanForce.ISustainedInput, k: number): void => {
+        (force: IAutoMovieMotionHumanForceSustainedInput, k: number): void => {
           if (!performers.includes(force.subject))
             throw new AutoMovieMotionHumanRefusal({
               kind: "participant",
@@ -105,7 +106,7 @@ function exerted(
  * null when nothing of the window is played.
  */
 function film(
-  force: IAutoMovieMotionHumanForce.ISustainedInput,
+  force: IAutoMovieMotionHumanForceSustainedInput,
   segment: IAutoMovieMotionHumanSegment,
 ): IAutoMovieMotionHumanSustainedForce | null {
   const from: number = Math.max(segment.entryTime, segment.start + force.from);

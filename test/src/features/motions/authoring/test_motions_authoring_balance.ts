@@ -280,7 +280,7 @@ export async function test_motions_authoring_balance(): Promise<void> {
   );
 
   // 6: leanInto, closed-form moment balance about the ankles' midpoint.
-  const lean = (force: IAutoMovieMotionHumanBalance.Force) =>
+  const lean = (force: IAutoMovieMotionHumanBalance.IForce) =>
     act(context, [
       AutoMovieMotionHumanBalance.leanInto(context, {
         phases,
@@ -358,7 +358,7 @@ export async function test_motions_authoring_balance(): Promise<void> {
   // Winter 2009 Table 4.1) shifted by delta takes `asin(|delta| / (0.678 ·
   // 0.626 · h))`, half in the spine and half in the chest, forward as the
   // first angle and toward the body's right as the second.
-  const trunkLean = (force: IAutoMovieMotionHumanBalance.Force) =>
+  const trunkLean = (force: IAutoMovieMotionHumanBalance.IForce) =>
     act(context, [
       AutoMovieMotionHumanBalance.leanInto(context, {
         phases,
@@ -429,7 +429,7 @@ export async function test_motions_authoring_balance(): Promise<void> {
   // 8: the lean's range, 1 µm either side. A force -F z at height h above the
   // ankles gives |delta| = F h / W.
   const height: number = hand.y - feetAt(on).y;
-  const forward = (length: number): IAutoMovieMotionHumanBalance.Force => ({
+  const forward = (length: number): IAutoMovieMotionHumanBalance.IForce => ({
     type: "force",
     newtons: { x: 0, y: 0, z: -(length * weight) / height },
     at: world({ x: feetAt(on).x, y: hand.y, z: feetAt(on).z }),

@@ -59,6 +59,9 @@ export namespace AutoMovieMotionHumanGuard {
    * Variation: none; the body's measures decide the stance. The bounce's
    * height and rate are provisional (missing: a measured bounce).
    *
+   * Source: the stance's length and foot angles of the IBA coaching manual,
+   * pp. 34 to 39.
+   *
    * @param context The occurrence's context, whose entry stands the feet.
    * @param props The phases, the window, the lead, the facing and the bounce.
    * @returns The part.
@@ -71,17 +74,17 @@ export namespace AutoMovieMotionHumanGuard {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
     const until: number = props.until === undefined ? props.phases.duration : props.phases.at(props.until);
-    if (!(to > from) || until < to)
+    if (to <= from || until < to)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
-        axis: !(to > from) ? "to" : "until",
-        value: !(to > from) ? props.to : props.until,
+        axis: to <= from ? "to" : "until",
+        value: to <= from ? props.to : props.until,
         feasible: {
           kind: "range",
-          minimum: !(to > from) ? from : to,
+          minimum: to <= from ? from : to,
           maximum: null,
           unit: "s",
-          ...(!(to > from) ? { open: "minimum" as const } : {}),
+          ...(to <= from ? { open: "minimum" as const } : {}),
         },
         reason: `the stance forms from ${from} s to ${to} s and holds to ${until} s`,
         fix: "set the stance after it starts forming, and hold it no shorter than that",
@@ -158,7 +161,7 @@ export namespace AutoMovieMotionHumanGuard {
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
-    if (!(to > from))
+    if (to <= from)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
@@ -211,6 +214,9 @@ export namespace AutoMovieMotionHumanGuard {
    * line is the heading's forward.
    *
    * Refusals: none. Skill and seed change nothing here.
+   *
+   * Source: the lead and the line of a fighting stance as the IBA coaching
+   * manual, pp. 34 to 39, sets them.
    *
    * @param context The occurrence's context, whose entry stands the feet.
    * @returns The stance.

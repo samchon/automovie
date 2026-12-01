@@ -2,6 +2,8 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { AutoMovieHumanForceSite } from "./AutoMovieHumanForceSite";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanForceImpulseInput } from "./IAutoMovieMotionHumanForceImpulseInput";
+import type { IAutoMovieMotionHumanForceSustainedInput } from "./IAutoMovieMotionHumanForceSustainedInput";
 import type { IAutoMovieMotionHumanImpulse } from "./IAutoMovieMotionHumanImpulse";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanSustainedForce } from "./IAutoMovieMotionHumanSustainedForce";
@@ -26,28 +28,9 @@ export namespace IAutoMovieMotionHumanForce {
    * A force as authored, whose site and sustained value may still use their
    * untagged forms; preparation tags both.
    */
-  export type Input = IImpulseInput | ISustainedInput;
-
-  /** An impulse as authored, its site in any accepted form. */
-  export interface IImpulseInput extends Omit<
-    IAutoMovieMotionHumanImpulse,
-    "at"
-  > {
-    /** Where the impulse acts; an untagged site is tagged in preparation. */
-    at: AutoMovieHumanForceSite.Input;
-  }
-
-  /** A sustained force as authored, its site and value in any accepted form. */
-  export interface ISustainedInput extends Omit<
-    IAutoMovieMotionHumanSustainedForce,
-    "at" | "force"
-  > {
-    /** Where the force acts; an untagged site is tagged in preparation. */
-    at: AutoMovieHumanForceSite.Input;
-
-    /** The force value over film time, tagged during preparation. */
-    force: IAutoMovieMotionHumanSustainedForce.ValueInput;
-  }
+  export type IInput =
+    | IAutoMovieMotionHumanForceImpulseInput
+    | IAutoMovieMotionHumanForceSustainedInput;
 
   /** The receiver of a hit: its mass and its velocity at the struck point. */
   export interface IReceiver {

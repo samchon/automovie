@@ -1,7 +1,7 @@
 import { AutoMovieEngineScheduleCut } from "@automovie/engine";
 import type {
   AutoMovieHumanForceSite,
-  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanForceImpulseInput,
   IAutoMovieMotionHumanImpulse,
 } from "@automovie/interface";
 import LZString from "lz-string";
@@ -241,11 +241,11 @@ export namespace PlaygroundAddress {
 
   /** Read saved impulses with their sites under the tags the performance takes. */
   function migrateForces(
-    forces: readonly IAutoMovieMotionHumanForce.IImpulseInput[],
+    forces: readonly IAutoMovieMotionHumanForceImpulseInput[],
   ): IAutoMovieMotionHumanImpulse[] {
     return forces.map(
       (
-        force: IAutoMovieMotionHumanForce.IImpulseInput,
+        force: IAutoMovieMotionHumanForceImpulseInput,
       ): IAutoMovieMotionHumanImpulse => ({
         ...force,
         at: taggedSite(force.at),

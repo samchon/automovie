@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClearance,
+  IAutoMovieMotionHumanClearanceOwn,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPerformerReader,
@@ -50,8 +51,8 @@ export namespace motionHumanClearanceSubjects {
   export function framed(
     context: IAutoMovieMotionHumanActionContext,
     subject: Exclude<
-      IAutoMovieMotionHumanClearance.Subject,
-      IAutoMovieMotionHumanClearance.IOwn
+      IAutoMovieMotionHumanClearance.ISubject,
+      IAutoMovieMotionHumanClearanceOwn
     >,
     film: number,
   ): readonly IAutoMovieMotionHumanColliders.IFramed[] {
@@ -73,8 +74,8 @@ export namespace motionHumanClearanceSubjects {
   export function lay(
     context: IAutoMovieMotionHumanActionContext,
     subject: Exclude<
-      IAutoMovieMotionHumanClearance.Subject,
-      IAutoMovieMotionHumanClearance.IOwn
+      IAutoMovieMotionHumanClearance.ISubject,
+      IAutoMovieMotionHumanClearanceOwn
     >,
     film: number,
   ): ILaid {

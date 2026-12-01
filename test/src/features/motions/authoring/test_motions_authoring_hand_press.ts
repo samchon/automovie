@@ -206,7 +206,7 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
     button,
     "button",
   );
-  const driven: IAutoMovieMotionHumanAuthoring.Attachment | undefined =
+  const driven: IAutoMovieMotionHumanAuthoring.IAttachment | undefined =
     driving.attachments[0];
   const span: IAutoMovieMotionHumanPrimitive = driving.primitives[0]!;
   TestValidator.predicate(

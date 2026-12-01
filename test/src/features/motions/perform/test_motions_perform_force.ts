@@ -2,6 +2,7 @@ import {
   type IAutoMovieInteractionEvent,
   type IAutoMovieMotionHumanBlast,
   type IAutoMovieMotionHumanForce,
+  type IAutoMovieMotionHumanForceSustainedInput,
   type IAutoMovieMotionHumanImpulse,
   type IAutoMovieMotionHumanSustainedForce,
   type IAutoMovieVector3,
@@ -101,7 +102,7 @@ function scenario_test_motions_perform_force(): void {
  *    interval.
  */
 function scenario_test_motions_perform_force_admission(): void {
-  const savedInput: IAutoMovieMotionHumanForce.Input = JSON.parse(
+  const savedInput: IAutoMovieMotionHumanForce.IInput = JSON.parse(
     '{"kind":"sustained","subject":"ann","at":"sternum","from":2,"to":3,"force":{"x":5,"y":0,"z":0}}',
   );
   const saved: IAutoMovieMotionHumanForce = HumanForce.prepare(savedInput);
@@ -113,7 +114,7 @@ function scenario_test_motions_perform_force_admission(): void {
       vclose(HumanForce.at(saved, 2.5), { x: 5, y: 0, z: 0 }, 1e-12),
   );
   const times: number[] = [];
-  const input: IAutoMovieMotionHumanForce.ISustainedInput = {
+  const input: IAutoMovieMotionHumanForceSustainedInput = {
     kind: "sustained",
     subject: "ann",
     from: 2,

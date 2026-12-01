@@ -32,6 +32,10 @@ export namespace AutoMovieMotionHumanCut {
    * (`AutoMovieMotionHumanDefaults.ENTRIES`), read as stated, since a cut
    * table is declared once for the law, outside any occurrence.
    *
+   * Use it to read how long a named blend lasts; a row reads a named blend
+   * itself, so pass `row` the name. Refusals: none. Skill and seed change
+   * nothing.
+   *
    * @param name The blend's name.
    * @returns Its seconds.
    */
@@ -41,6 +45,9 @@ export namespace AutoMovieMotionHumanCut {
 
   /**
    * One declared cut, as the vocabulary reads it.
+   *
+   * Use it for each cut a law declares, then collect the rows into the law's
+   * `interrupts` with `table`.
    *
    * A named window opens at the source's start (`anytime`) or at its
    * `stroke`, `strokeEnd` or `relax` instant and stays open to its end; a
@@ -85,7 +92,7 @@ export namespace AutoMovieMotionHumanCut {
       });
     const seconds: number | undefined =
       typeof props.blend === "string" ? blend(props.blend) : props.blend;
-    if (seconds !== undefined && !(seconds >= 0))
+    if (seconds !== undefined && seconds < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "blend",
@@ -165,7 +172,7 @@ const WINDOWS: Readonly<
  * Refuses a share outside [0, 1] on its axis; an event name passes.
  */
 function share(axis: string, value: number | string): void {
-  if (typeof value === "number" && !(value >= 0 && value <= 1))
+  if (typeof value === "number" && (value < 0 || value > 1))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis,

@@ -1,5 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanBalanceForce } from "./IAutoMovieMotionHumanBalanceForce";
+import type { IAutoMovieMotionHumanBalanceLoad } from "./IAutoMovieMotionHumanBalanceLoad";
+import type { IAutoMovieMotionHumanBalanceWeight } from "./IAutoMovieMotionHumanBalanceWeight";
+import type { IAutoMovieMotionHumanBalanceWindow } from "./IAutoMovieMotionHumanBalanceWindow";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
@@ -180,37 +183,10 @@ export namespace IAutoMovieMotionHumanBalance {
   }
 
   /** A force leaned into. */
-  export type Force = ILoad | IForce | IWeight;
-
-  /** A partner's load borne through a frame (a climber on a steadied ladder), leaned into about the ankles. */
-  export interface ILoad {
-    type: "load";
-    /** The partner whose weight loads the frame. */
-    subject: string;
-    /** The frame the load comes through. */
-    through: IAutoMovieMotionFrameTarget;
-  }
-
-  /** A stated force applied at a frame (pushing a cart), leaned into about the ankles. */
-  export interface IForce {
-    type: "force";
-    /** The force on the body, newtons, world. */
-    newtons: IAutoMovieVector3;
-    /** Where it acts. */
-    at: IAutoMovieMotionFrameTarget;
-  }
-
-  /**
-   * A carried weight as a share of body mass hung at the holding hands,
-   * leaned against about the hips (carry's lean, Winter's segment tables).
-   */
-  export interface IWeight {
-    type: "weight";
-    /** The weight's share of body mass. */
-    share: number;
-    /** Where it hangs: the holding hands' frames. */
-    at: readonly IAutoMovieMotionFrameTarget[];
-  }
+  export type IForce =
+    | IAutoMovieMotionHumanBalanceLoad
+    | IAutoMovieMotionHumanBalanceForce
+    | IAutoMovieMotionHumanBalanceWeight;
 
   /**
    * A sustained force leaned into over a window.
@@ -221,7 +197,7 @@ export namespace IAutoMovieMotionHumanBalance {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The force. */
-    force: Force;
+    force: IForce;
     /** The instant the lean starts. */
     from: Instant;
     /** The instant it ends. */
@@ -235,27 +211,6 @@ export namespace IAutoMovieMotionHumanBalance {
     by?: "root" | "trunk";
   }
 
-  /**
-   * A placed action's prepared balance, shared by its posture and audit. The
-   * numeric bounds use seconds since that action's own time zero.
-   */
-  export interface IWindow extends IInterval {
-    /** The body part that performs the shift. */
-    by: Part;
-
-    /**
-     * The eligible support phase when only part of the authored interval can
-     * move the selected part.
-     */
-    phase?: IInterval;
-
-    /** The full share of the needed shift before easing, from 0 to 1. */
-    weight: number;
-
-    /** Durations of the opening and closing blends in seconds. */
-    ramp: IRamp;
-  }
-
   /** A closed interval in seconds on the prepared action clock. */
   export interface IInterval {
     /** First action second. */
@@ -265,7 +220,7 @@ export namespace IAutoMovieMotionHumanBalance {
   }
 
   /** A placed balance window or null where the action applies none. */
-  export type Window = IWindow | null;
+  export type Window = IAutoMovieMotionHumanBalanceWindow | null;
 
   /**
    * Minimum-jerk blends at the two ends of a balance window, measured in

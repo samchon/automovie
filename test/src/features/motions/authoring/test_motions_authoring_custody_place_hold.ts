@@ -92,7 +92,7 @@ export async function test_motions_authoring_custody_place_hold(): Promise<void>
     when: IAutoMovieMotionHumanPhases.Instant,
   ): void {
     const share: number = phases.at(when) / phases.duration;
-    const wear: IAutoMovieMotionHumanAuthoring.Attachment =
+    const wear: IAutoMovieMotionHumanAuthoring.IAttachment =
       part.attachments[0]!;
     TestValidator.predicate(
       `grip ends and chest wear starts at ${when}`,

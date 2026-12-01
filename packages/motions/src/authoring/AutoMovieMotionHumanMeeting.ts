@@ -504,7 +504,7 @@ function hold(
   key: string,
   novice: number,
   elite: number,
-  source: IAutoMovieMotionHumanDefault.Source,
+  source: IAutoMovieMotionHumanDefault.ISource,
 ): IAutoMovieMotionHumanMeeting.IKindDwell {
   return { type: "hold", seconds: dwell(key, novice, elite, source) };
 }
@@ -516,7 +516,7 @@ function rebound(
   key: string,
   novice: number,
   elite: number,
-  source: IAutoMovieMotionHumanDefault.Source,
+  source: IAutoMovieMotionHumanDefault.ISource,
 ): IAutoMovieMotionHumanMeeting.IKindDwell {
   return { type: "rebound", seconds: dwell(key, novice, elite, source) };
 }
@@ -529,7 +529,7 @@ function dwell(
   key: string,
   novice: number,
   elite: number,
-  source: IAutoMovieMotionHumanDefault.Source,
+  source: IAutoMovieMotionHumanDefault.ISource,
 ): IAutoMovieMotionHumanVariation.IRange {
   return { key, novice, elite, unit: "s", source, axis: "timing" };
 }

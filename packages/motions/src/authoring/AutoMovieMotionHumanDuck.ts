@@ -46,7 +46,11 @@ export namespace AutoMovieMotionHumanDuck {
    * Use it to read or draw a bow of a stated depth; `depth` finds the share an
    * edge needs. A share of 0 returns the posture's own angles, 1 takes every
    * bowing joint to the end of its flexion range (the default humanoid
-   * ranges); abduction and twist are kept. Pure.
+   * ranges); abduction and twist are kept. Pure. Refusals: none. Skill and
+   * seed change nothing.
+   *
+   * Source: the joints' flexion ranges; no study fixes each joint's share of
+   * a bow, so each takes the same share of what its range leaves.
    *
    * @param posture The posture.
    * @param share The share of each joint's remaining flexion, 0 to 1.
@@ -75,7 +79,10 @@ export namespace AutoMovieMotionHumanDuck {
    * Result: `share` 0 and `drop` 0 when the head already clears; the least
    * `share` that clears (to the share that moves the head 1 mm) with `drop`
    * 0 when the bow alone clears; else `share` 1 and the `drop` in metres the
-   * hips must sink. Pure.
+   * hips must sink. Pure. Skill and seed change nothing.
+   *
+   * Source: the least bow by bisection on the crown's height below the edge's
+   * plane; the drop in closed form, since a drop lowers the crown one for one.
    *
    * @param body The body.
    * @param props The posture, the edge and the margin.

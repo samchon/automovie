@@ -1,7 +1,12 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanBearingBearerGrip } from "./IAutoMovieMotionHumanBearingBearerGrip";
+import type { IAutoMovieMotionHumanBearingBorneGrip } from "./IAutoMovieMotionHumanBearingBorneGrip";
+import type { IAutoMovieMotionHumanBearingDownLie } from "./IAutoMovieMotionHumanBearingDownLie";
+import type { IAutoMovieMotionHumanBearingDownStand } from "./IAutoMovieMotionHumanBearingDownStand";
 import type { IAutoMovieMotionHumanBearingLeanLoad } from "./IAutoMovieMotionHumanBearingLeanLoad";
+import type { IAutoMovieMotionHumanBearingOwnGrip } from "./IAutoMovieMotionHumanBearingOwnGrip";
 import type { IAutoMovieMotionHumanBearingSegmentLoad } from "./IAutoMovieMotionHumanBearingSegmentLoad";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
@@ -44,11 +49,11 @@ export namespace IAutoMovieMotionHumanBearing {
      * Absent, the window declares no load and shares the body's weight
      * equally with the other bearing windows.
      */
-    load?: Load;
+    load?: ILoad;
   }
 
   /** The weight a bearing part carries (`IBear.load`). */
-  export type Load =
+  export type ILoad =
     | IAutoMovieMotionHumanBearingSegmentLoad
     | IAutoMovieMotionHumanBearingLeanLoad;
 
@@ -147,26 +152,9 @@ export namespace IAutoMovieMotionHumanBearing {
    * How a borne body is set down: standing, or lying (an assisted lowering of a
    * person who faints or falls, Clinical Skills 3.7 and UCSF catch-and-glide).
    */
-  export type ICoupleDown = IDownStand | IDownLie;
-
-  /** Set down on the feet, in the borne person's own entry posture. */
-  export interface IDownStand {
-    /** The variant's tag. */
-    type: "stand";
-  }
-
-  /**
-   * Laid down on the floor; the borne part then ends the act on a lying base
-   * (`IAutoMovieMotionHumanAuthoring.IPart.ends`), so the next action enters
-   * from the floor.
-   */
-  export interface IDownLie {
-    /** The variant's tag. */
-    type: "lie";
-
-    /** The side the body lies on; on its back (`supine`) when absent. */
-    side?: "supine" | "prone" | "left" | "right";
-  }
+  export type ICoupleDown =
+    | IAutoMovieMotionHumanBearingDownStand
+    | IAutoMovieMotionHumanBearingDownLie;
 
   /** The performers of a coupling's roles, by role. */
   export interface ICouplePartners {
@@ -318,55 +306,8 @@ export namespace IAutoMovieMotionHumanBearing {
    * and grasps the other bearer's right wrist with his left hand. This forms
    * the seat (packsaddle)."
    */
-  export type ICoupleGrip = IBorneGrip | IBearerGrip | IOwnGrip;
-
-  /** A hand on a region of the borne body. */
-  export interface IBorneGrip {
-    /** The variant's tag. */
-    type: "borne";
-
-    /** The borne region the hand holds. */
-    region: AutoMovieHumanoidRegion;
-  }
-
-  /**
-   * A hand on a region of the other bearer: its wrist or forearm, clasped for
-   * as long as the coupling holds.
-   */
-  export interface IBearerGrip {
-    /** The variant's tag. */
-    type: "bearer";
-
-    /** The other bearer's role; never the hand's own. */
-    role: "bearer" | "second";
-
-    /** The other bearer's region the hand holds. */
-    region: AutoMovieHumanoidRegion;
-
-    /**
-     * The borne region the clasp closes under: the hand and the clasped wrist
-     * both go to that region's place on the key, palm up beneath it, so the two
-     * bearers' hands meet there. Absent, the hand goes to the other bearer's
-     * region where it lies with that bearer standing.
-     */
-    at?: AutoMovieHumanoidRegion;
-  }
-
-  /**
-   * A hand on the bearer's own other wrist or forearm, as each bearer of a
-   * four-hand seat holds one of its own wrists; never the hand's own wrist.
-   */
-  export interface IOwnGrip {
-    /** The variant's tag. */
-    type: "own";
-
-    /** The bearer's own region the hand holds, on the other arm. */
-    region: AutoMovieHumanoidRegion;
-
-    /**
-     * The borne region the grip closes under, palm up beneath it, as for a
-     * clasp; absent, the region where it lies with the bearer standing.
-     */
-    at?: AutoMovieHumanoidRegion;
-  }
+  export type ICoupleGrip =
+    | IAutoMovieMotionHumanBearingBorneGrip
+    | IAutoMovieMotionHumanBearingBearerGrip
+    | IAutoMovieMotionHumanBearingOwnGrip;
 }

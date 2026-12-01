@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanAuthoringDrive,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGrip,
@@ -1473,7 +1474,7 @@ function pressDrive(
   target: IAutoMovieMotionFrameTarget,
   articulation: string,
   window: { from: number; to: number; depth: (seconds: number) => number },
-): IAutoMovieMotionHumanAuthoring.IDrive {
+): IAutoMovieMotionHumanAuthoringDrive {
   if (target.type !== "site" || target.entity === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -1568,7 +1569,7 @@ function pressing<Instant extends string>(
     const u: number = Math.min(1, Math.max(0, s));
     return u * u * u * (10 - 15 * u + 6 * u * u);
   }
-  const driven: IAutoMovieMotionHumanAuthoring.IDrive | undefined =
+  const driven: IAutoMovieMotionHumanAuthoringDrive | undefined =
     drive === undefined
       ? undefined
       : pressDrive(context, keys[0]!.target, drive, {

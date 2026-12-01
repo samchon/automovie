@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanDefaultProvisional,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -107,6 +108,14 @@ export namespace AutoMovieMotionHumanDefaults {
       "m",
       provisional(
         "the gap a limb keeps from another person's body when not touching them",
+      ),
+    ),
+    "clearance.armSwing": entry(
+      "clearance.armSwing",
+      40,
+      "degrees",
+      provisional(
+        "the most shoulder abduction a hanging or swinging arm takes to clear the thigh before it no longer reads as the gait's own arm",
       ),
     ),
     "handover.overlap": entry(
@@ -849,7 +858,7 @@ export namespace AutoMovieMotionHumanDefaults {
         type: "cited",
         citation: declared.citation,
       });
-    const scaling: IAutoMovieMotionHumanDefault.Scaling | undefined =
+    const scaling: IAutoMovieMotionHumanDefault.IScaling | undefined =
       given.scaling;
     if (scaling === undefined || typeof given.value !== "number")
       return valued(given, given.value, false, given.source);
@@ -997,8 +1006,8 @@ function entry(
   key: IAutoMovieMotionHumanDefault.Key,
   value: IAutoMovieMotionHumanDefault.Value,
   unit: IAutoMovieMotionHumanDefault.Unit,
-  source: IAutoMovieMotionHumanDefault.Source,
-  scaling?: IAutoMovieMotionHumanDefault.Scaling,
+  source: IAutoMovieMotionHumanDefault.ISource,
+  scaling?: IAutoMovieMotionHumanDefault.IScaling,
 ): IAutoMovieMotionHumanDefault.IEntry {
   return {
     key,
@@ -1012,7 +1021,7 @@ function entry(
 /*
  * A provisional source naming its missing measurement.
  */
-function provisional(missing: string): IAutoMovieMotionHumanDefault.IProvisional {
+function provisional(missing: string): IAutoMovieMotionHumanDefaultProvisional {
   return { type: "provisional", missing };
 }
 
@@ -1023,7 +1032,7 @@ function valued(
   given: IAutoMovieMotionHumanDefault.IEntry,
   value: IAutoMovieMotionHumanDefault.Value,
   overridden: boolean,
-  source: IAutoMovieMotionHumanDefault.Source,
+  source: IAutoMovieMotionHumanDefault.ISource,
 ): IAutoMovieMotionHumanDefault.IValued {
   return {
     value,
@@ -1034,7 +1043,7 @@ function valued(
 /*
  * A source's text, as a derivation names what it scales.
  */
-function basis(source: IAutoMovieMotionHumanDefault.Source): string {
+function basis(source: IAutoMovieMotionHumanDefault.ISource): string {
   switch (source.type) {
     case "cited":
       return source.citation;

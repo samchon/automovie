@@ -1,3 +1,9 @@
+import type { IAutoMovieMotionHumanDefaultBodyScaling } from "./IAutoMovieMotionHumanDefaultBodyScaling";
+import type { IAutoMovieMotionHumanDefaultCited } from "./IAutoMovieMotionHumanDefaultCited";
+import type { IAutoMovieMotionHumanDefaultDerived } from "./IAutoMovieMotionHumanDefaultDerived";
+import type { IAutoMovieMotionHumanDefaultLoadScaling } from "./IAutoMovieMotionHumanDefaultLoadScaling";
+import type { IAutoMovieMotionHumanDefaultProvisional } from "./IAutoMovieMotionHumanDefaultProvisional";
+
 /**
  * A value a mechanism uses when the law states none: a movement time, a give's
  * stiffness, a clearance margin, a contact's tolerance. Each value has a
@@ -79,6 +85,7 @@ export namespace IAutoMovieMotionHumanDefault {
     | "reach.margin"
     | "clearance.margin"
     | "clearance.partner"
+    | "clearance.armSwing"
     | "handover.overlap"
     | "handover.hold"
     | "give.frequency"
@@ -229,84 +236,28 @@ export namespace IAutoMovieMotionHumanDefault {
     unit: Unit;
 
     /** Where the value comes from. */
-    source: Source;
+    source: ISource;
 
     /**
      * How the value scales with the occurrence: with the body, or linearly
      * with a load's mass. The value is used as stated when absent.
      */
-    scaling?: Scaling;
+    scaling?: IScaling;
   }
 
   /**
    * A default's basis: derived from the body or a measurement by a formula, a
    * study, or a pending measurement.
    */
-  export type Source = IDerived | ICited | IProvisional;
-
-  /** A value derived from the body or a measurement. */
-  export interface IDerived {
-    /** The variant. */
-    type: "derived";
-
-    /**
-     * The formula and what it reads, such as "Fitts 1954 aimed time,
-     * motionHumanTiming.aimed" or "0.41 x stature".
-     */
-    formula: string;
-
-    /**
-     * The defaults the derivation read, in the order the formula reads them;
-     * empty when it reads only the body or a measurement.
-     */
-    from: readonly Key[];
-  }
-
-  /** A value taken from a study. */
-  export interface ICited {
-    /** The variant. */
-    type: "cited";
-
-    /** Author, year and table or figure. */
-    citation: string;
-  }
-
-  /** A value pending a measurement. */
-  export interface IProvisional {
-    /** The variant. */
-    type: "provisional";
-
-    /** The measurement that would settle it. */
-    missing: string;
-  }
+  export type ISource =
+    | IAutoMovieMotionHumanDefaultDerived
+    | IAutoMovieMotionHumanDefaultCited
+    | IAutoMovieMotionHumanDefaultProvisional;
 
   /** How a default's value scales with the occurrence. */
-  export type Scaling = IBody | ILoad;
-
-  /**
-   * Scaled by the body the value is read for: a length by the body's stature
-   * relative to the reference body the value was measured on.
-   */
-  export interface IBody {
-    /** The variant. */
-    type: "body";
-  }
-
-  /**
-   * Linear in a load's mass between two measured points and clamped at both:
-   * a lighter load than `from` takes `from`'s value, a heavier one than `to`
-   * takes `to`'s.
-   */
-  export interface ILoad {
-    /** The variant. */
-    type: "load";
-
-    /** The lighter measured point. */
-    from: IPoint;
-
-    /** The heavier measured point. */
-    to: IPoint;
-  }
+  export type IScaling =
+    | IAutoMovieMotionHumanDefaultBodyScaling
+    | IAutoMovieMotionHumanDefaultLoadScaling;
 
   /** One measured point of a load scaling. */
   export interface IPoint {
@@ -371,7 +322,7 @@ export namespace IAutoMovieMotionHumanDefault {
      * The basis of this value: the entry's source, the override's citation,
      * or the derivation that scaled it.
      */
-    source: Source;
+    source: ISource;
 
     /** Whether the act's override replaced the entry. */
     overridden: boolean;

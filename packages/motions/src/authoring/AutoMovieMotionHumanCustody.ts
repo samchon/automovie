@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanAuthoringHold,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanDefault,
@@ -1291,7 +1292,7 @@ export namespace AutoMovieMotionHumanCustody {
           : props.sides.map(
               (
                 side: AutoMovieHumanSide,
-              ): IAutoMovieMotionHumanAuthoring.IHold => ({
+              ): IAutoMovieMotionHumanAuthoringHold => ({
                 type: "hold",
                 side,
                 prop: props.prop,
@@ -1949,7 +1950,7 @@ interface IPartFields {
   primitives?: readonly IAutoMovieMotionHumanPrimitive[];
   modifiers?: readonly IAutoMovieMotionHumanModifier[];
   defaults?: readonly IAutoMovieMotionHumanDefault.IUse[];
-  attachments?: readonly IAutoMovieMotionHumanAuthoring.Attachment[];
+  attachments?: readonly IAutoMovieMotionHumanAuthoring.IAttachment[];
   variations?: readonly IAutoMovieMotionHumanVariation.IUse[];
   contacts?: readonly IAutoMovieMotionHumanContactWindow[];
 }

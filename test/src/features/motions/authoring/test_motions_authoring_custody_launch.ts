@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanAuthoringLaunch,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
@@ -250,7 +251,7 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
       aim: { type: "rebound", at: "end", surface: world({ x: 0, y: 0, z: 0 }) },
     });
   const hold = dribble.attachments.find(
-    (a: IAutoMovieMotionHumanAuthoring.Attachment): boolean =>
+    (a: IAutoMovieMotionHumanAuthoring.IAttachment): boolean =>
       a.type === "hold",
   );
   TestValidator.predicate(
@@ -323,10 +324,10 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
  */
 function launched(
   part: IAutoMovieMotionHumanAuthoring.IPart,
-): IAutoMovieMotionHumanAuthoring.ILaunch {
-  const found: IAutoMovieMotionHumanAuthoring.Attachment | undefined =
+): IAutoMovieMotionHumanAuthoringLaunch {
+  const found: IAutoMovieMotionHumanAuthoring.IAttachment | undefined =
     part.attachments.find(
-      (a: IAutoMovieMotionHumanAuthoring.Attachment): boolean =>
+      (a: IAutoMovieMotionHumanAuthoring.IAttachment): boolean =>
         a.type === "launch",
     );
   if (found?.type !== "launch") throw new Error("The part records no launch");

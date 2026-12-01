@@ -53,8 +53,8 @@ export namespace AutoMovieMotionHumanFlight {
    * @returns The take-off velocity and the flight's seconds.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `apex` when neither
    *   or both of `apex` and `seconds` are given (fix: give exactly one); on
-   *   `apex` or `seconds` when it is not positive and finite (fix: give a
-   *   positive value). `reach`: on `apex` when it lies below the rise to `to`,
+   *   `apex` or `seconds` when it is not positive (fix: give a positive
+   *   value). `reach`: on `apex` when it lies below the rise to `to`,
    *   with `feasible` the heights from that rise up (fix: jump higher, or
    *   aim lower).
    */
@@ -138,8 +138,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `to` when it does
    *   not come after `from` (fix: order the instants); on `gravity` when it is
-   *   negative or not finite (fix: give standard gravity or 0); on a velocity
-   *   component that is not finite (fix: solve it with `solve`). `reach`: on
+   *   negative (fix: give standard gravity or 0). `reach`: on
    *   `land` when the flying point at `to` misses the landing's height by
    *   more than a centimetre, with `feasible` that height (fix: size the
    *   window from `solve`'s seconds).
@@ -150,7 +149,7 @@ export namespace AutoMovieMotionHumanFlight {
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
-    if (!(to > from))
+    if (to <= from)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
@@ -159,24 +158,14 @@ export namespace AutoMovieMotionHumanFlight {
         fix: "end the arc at an instant after its take-off",
       });
     const g: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
-    if (!(Number.isFinite(g) && g >= 0))
+    if (g < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "gravity",
         value: g,
-        reason: "gravity's acceleration must be finite and not negative",
+        reason: "gravity's acceleration must not be negative",
         fix: "give standard gravity, or 0 for a coast",
       });
-    if (props.velocity !== undefined)
-      for (const axis of ["x", "y", "z"] as const)
-        if (!Number.isFinite(props.velocity[axis]))
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "parameter",
-            axis: `velocity.${axis}`,
-            value: props.velocity[axis],
-            reason: "a take-off velocity must be finite",
-            fix: "solve the velocity with AutoMovieMotionHumanFlight.solve",
-          });
     // The root at take-off and the take-off velocity, fixed once from the
     // posture before the arc: the velocity as given, or the projectile's
     // from the root there to where that posture holds it at the arc's end.
@@ -491,10 +480,10 @@ const ROOT: readonly ["root"] = ["root"];
 const LAND_TOLERANCE: number = 0.01;
 
 /*
- * Refuse a value that is not positive and finite.
+ * Refuse a value that is not positive.
  */
 function positive(axis: string, value: number, unit: string): void {
-  if (Number.isFinite(value) && value > 0) return;
+  if (value > 0) return;
   throw new AutoMovieMotionHumanRefusal({
     kind: "parameter",
     axis,
@@ -506,7 +495,7 @@ function positive(axis: string, value: number, unit: string): void {
       unit,
       open: "minimum",
     },
-    reason: `the flight's ${axis} must be positive and finite`,
+    reason: `the flight's ${axis} must be positive`,
     fix: `give a positive ${axis}`,
   });
 }

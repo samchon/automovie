@@ -170,8 +170,10 @@ export namespace HumanTravelLeaf {
                 // the reach check at prepare does.
                 beneath: (seconds: number): IAutoMovieMotionHumanPosture =>
                   base.posture(seconds),
+                // The closure opens the hand on the way, fitted to the
+                // leaning reach.
+                digits: { open: "closure" },
               },
-              { fitDigits: true },
             ),
           ],
         };

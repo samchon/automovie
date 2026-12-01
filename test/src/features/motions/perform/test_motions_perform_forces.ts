@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanRefusal,
@@ -12,7 +13,7 @@ import { HumanForce } from "../../../../../packages/motions/src/perform/internal
 import { HumanPerformanceForces } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceForces";
 
 /** A 120 N forward pull on the partner's right wrist, 0.4 to 1.4 s of the act. */
-const PULL: IAutoMovieMotionHumanForce.ISustainedInput = {
+const PULL: IAutoMovieMotionHumanForceSustainedInput = {
   kind: "sustained",
   subject: "uke",
   at: "wristRight",
@@ -22,7 +23,7 @@ const PULL: IAutoMovieMotionHumanForce.ISustainedInput = {
 };
 
 /** A pull growing 100 N per second of the act, from 1.5 s to 3 s of it. */
-const GROWING: IAutoMovieMotionHumanForce.ISustainedInput = {
+const GROWING: IAutoMovieMotionHumanForceSustainedInput = {
   kind: "sustained",
   subject: "uke",
   at: "wristLeft",
@@ -155,7 +156,7 @@ export function test_motions_perform_forces(): void {
  * exerting the forces.
  */
 function state(
-  forces: readonly IAutoMovieMotionHumanForce.ISustainedInput[],
+  forces: readonly IAutoMovieMotionHumanForceSustainedInput[],
 ): IAutoMovieMotionHumanPerformanceState {
   return {
     people: new Map([

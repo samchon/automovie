@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFlight,
-  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
@@ -403,7 +403,7 @@ const PLANT: IAutoMovieMotionHumanContactWindow = {
  * A 120 N forward pull on the partner's right wrist from 0.4 to 1.4 s of the
  * act.
  */
-const PULL: IAutoMovieMotionHumanForce.ISustainedInput = {
+const PULL: IAutoMovieMotionHumanForceSustainedInput = {
   kind: "sustained",
   subject: "uke",
   at: "wristRight",

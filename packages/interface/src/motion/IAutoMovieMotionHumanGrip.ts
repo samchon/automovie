@@ -8,6 +8,10 @@ import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget"
 import type { IAutoMovieMotionHumanCustody } from "./IAutoMovieMotionHumanCustody";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
+import type { IAutoMovieMotionHumanGripPress } from "./IAutoMovieMotionHumanGripPress";
+import type { IAutoMovieMotionHumanGripSlide } from "./IAutoMovieMotionHumanGripSlide";
+import type { IAutoMovieMotionHumanGripSwing } from "./IAutoMovieMotionHumanGripSwing";
+import type { IAutoMovieMotionHumanGripTurn } from "./IAutoMovieMotionHumanGripTurn";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
@@ -154,13 +158,11 @@ export namespace IAutoMovieMotionHumanGrip {
      */
     freedom?: IAutoMovieMotionContactFreedom;
     /**
-     * The digits that close on this site, so one hand holds two props: the
-     * named digits take this prop while the others keep the prop they hold as
-     * the action enters (a pen held by the ring and little fingers while the
-     * thumb and index take a cap). Every digit the grip kind closes when
+     * How the digits take the site: which close and how the hand opens on the
+     * way. Every digit the grip kind closes, opened clear of the part, when
      * absent.
      */
-    digits?: readonly Digit[];
+    digits?: IDigits;
     /**
      * How the hand meets the site at `at`: `still`, coming to rest on it, or
      * `moving`, matching the velocity of a site that rides a moving support (a
@@ -168,6 +170,27 @@ export namespace IAutoMovieMotionHumanGrip {
      * `at`; `still` when absent.
      */
     arrive?: "still" | "moving";
+  }
+
+  /** How a gripping hand's digits take a site (`IOn.digits`). */
+  export interface IDigits {
+    /**
+     * The digits that close on this site, so one hand holds two props: the
+     * named digits take this prop while the others keep the prop they hold as
+     * the action enters (a pen held by the ring and little fingers while the
+     * thumb and index take a cap). Every digit the grip kind closes when
+     * absent.
+     */
+    close?: readonly Digit[];
+
+    /**
+     * How the hand opens on its way to the site: `clear`, a preshape planned
+     * along the approach so the open digits clear the part; or `closure`, the
+     * closure itself opening the hand from the arm's leaving to the grasp's
+     * open shape, fitted to the reach (a handle taken while the body leans
+     * toward it). `clear` when absent.
+     */
+    open?: "clear" | "closure";
   }
 
   /** Both hands sharing one handle without taking custody of the prop. */
@@ -283,50 +306,11 @@ export namespace IAutoMovieMotionHumanGrip {
   }
 
   /** How a gripping hand moves a mechanism. */
-  export type Mechanism = IPress | ITurn | ISlide | ISwing;
-
-  /** Pushed in against the target's +Y, its outward normal (a button, a pedal). */
-  export interface IPress {
-    /** The variant's tag. */
-    type: "press";
-    /**
-     * How far it is pushed in, metres, positive; the target articulation's own
-     * `travel` when absent.
-     */
-    travel?: number;
-  }
-
-  /**
-   * Turned right-handed about the target's +Y through its origin (a knob, a
-   * key).
-   */
-  export interface ITurn {
-    /** The variant's tag. */
-    type: "turn";
-    /** The turn, degrees, right-handed about +Y; negative turns back. */
-    angle: number;
-  }
-
-  /** Slid along the target's +X (a drawer, a slider). */
-  export interface ISlide {
-    /** The variant's tag. */
-    type: "slide";
-    /** The travel along +X, metres; negative slides back. */
-    travel: number;
-  }
-
-  /** Swung right-handed about a hinge line (a door, a lid). */
-  export interface ISwing {
-    /** The variant's tag. */
-    type: "swing";
-    /** The swing, degrees, right-handed about the hinge's +Y. */
-    angle: number;
-    /**
-     * The hinge's frame, its origin on the hinge line and its +Y along it; the
-     * hinge articulation the target rides when absent.
-     */
-    hinge?: IAutoMovieMotionFrameTarget;
-  }
+  export type IMechanism =
+    | IAutoMovieMotionHumanGripPress
+    | IAutoMovieMotionHumanGripTurn
+    | IAutoMovieMotionHumanGripSlide
+    | IAutoMovieMotionHumanGripSwing;
 
   /**
    * A gripping hand that drives a mechanism, and the joint behind it when the
@@ -350,7 +334,7 @@ export namespace IAutoMovieMotionHumanGrip {
      */
     effector: IAutoMovieMotionHumanEffector.IHand;
     /** How it moves. */
-    mechanism: Mechanism;
+    mechanism: IMechanism;
     /**
      * The travel over film seconds, in the mechanism's unit (metres or degrees)
      * from where it rests at `at`; the mechanism's amount on a minimum-jerk
@@ -373,7 +357,7 @@ export namespace IAutoMovieMotionHumanGrip {
   /** A mechanism whose drive time is asked. */
   export interface IDuration {
     /** The mechanism. */
-    mechanism: Mechanism;
+    mechanism: IMechanism;
   }
 
   /** A hand's rotation, for laws that compose it with a frame. */

@@ -11,6 +11,7 @@ import type { IAutoMovieMotionGoal } from "./IAutoMovieMotionGoal";
 import type { IAutoMovieMotionHumanArmCarry } from "./IAutoMovieMotionHumanArmCarry";
 import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
 import type { IAutoMovieMotionHumanClearance } from "./IAutoMovieMotionHumanClearance";
+import type { IAutoMovieMotionHumanClearanceOwn } from "./IAutoMovieMotionHumanClearanceOwn";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
@@ -280,8 +281,8 @@ export namespace IAutoMovieMotionHumanReach {
      * already.
      */
     subjects: readonly Exclude<
-      IAutoMovieMotionHumanClearance.Subject,
-      IAutoMovieMotionHumanClearance.IOwn
+      IAutoMovieMotionHumanClearance.ISubject,
+      IAutoMovieMotionHumanClearanceOwn
     >[];
     /**
      * Metres the arm keeps beyond the planner's own gap from the subjects; the

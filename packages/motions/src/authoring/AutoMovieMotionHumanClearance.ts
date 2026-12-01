@@ -34,6 +34,7 @@ import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Clearance between body parts and what they must not pass through: signed
@@ -83,7 +84,7 @@ export namespace AutoMovieMotionHumanClearance {
     const subjects: readonly (readonly IAutoMovieMotionHumanColliders.IFramed[])[] =
       props.subjects.map(
         (
-          subject: IAutoMovieMotionHumanClearance.Subject,
+          subject: IAutoMovieMotionHumanClearance.ISubject,
         ): readonly IAutoMovieMotionHumanColliders.IFramed[] =>
           subject.type === "own"
             ? []
@@ -105,7 +106,7 @@ export namespace AutoMovieMotionHumanClearance {
           fix: "name a bone that carries a collider segment",
         });
       props.subjects.forEach(
-        (subject: IAutoMovieMotionHumanClearance.Subject, i: number): void => {
+        (subject: IAutoMovieMotionHumanClearance.ISubject, i: number): void => {
           const bones: readonly AutoMovieHumanoidBone[] =
             subject.type === "own" ? subject.bones : [];
           const others: readonly IAutoMovieMotionHumanColliders.IFramed[] =
@@ -234,7 +235,7 @@ export namespace AutoMovieMotionHumanClearance {
         ...props.parts,
         ...props.subjects.flatMap(
           (
-            subject: IAutoMovieMotionHumanClearance.Subject,
+            subject: IAutoMovieMotionHumanClearance.ISubject,
           ): readonly AutoMovieHumanoidBone[] =>
             subject.type === "own" ? subject.bones : [],
         ),
@@ -260,7 +261,7 @@ export namespace AutoMovieMotionHumanClearance {
     const general: number | undefined =
       props.margin === undefined &&
       props.subjects.some(
-        (subject: IAutoMovieMotionHumanClearance.Subject): boolean =>
+        (subject: IAutoMovieMotionHumanClearance.ISubject): boolean =>
           subject.type !== "performer",
       )
         ? margin("clearance.margin")
@@ -268,7 +269,7 @@ export namespace AutoMovieMotionHumanClearance {
     const partner: number | undefined =
       props.margin === undefined &&
       props.subjects.some(
-        (subject: IAutoMovieMotionHumanClearance.Subject): boolean =>
+        (subject: IAutoMovieMotionHumanClearance.ISubject): boolean =>
           subject.type === "performer",
       )
         ? margin("clearance.partner")
@@ -293,7 +294,7 @@ export namespace AutoMovieMotionHumanClearance {
               return { preferred, minimum };
             })(props.margin);
     const margins: readonly IKeptMargin[] = props.subjects.map(
-      (subject: IAutoMovieMotionHumanClearance.Subject): IKeptMargin => {
+      (subject: IAutoMovieMotionHumanClearance.ISubject): IKeptMargin => {
         if (stated !== undefined) return stated;
         const value: number = subject.type === "performer" ? partner! : general!;
         return { preferred: value, minimum: value };
@@ -357,9 +358,10 @@ export namespace AutoMovieMotionHumanClearance {
    *
    * Result: a part with one `clear`-stage modifier on the named arms' channels
    * over `[from, to]`. At each second each arm takes the least added shoulder
-   * abduction, up to 40°, at which its room beside the thigh is at least its
-   * room in the quiet stance. An arm that hangs no deeper than in the quiet
-   * stance is left as written. No event, no defaults. Skill and seed change
+   * abduction, up to the `clearance.armSwing` default (40°), at which its room
+   * beside the thigh is at least its room in the quiet stance. An arm that
+   * hangs no deeper than in the quiet stance is left as written. No event; it
+   * reports the `clearance.armSwing` default it read. Skill and seed change
    * nothing.
    *
    * Source: the least abduction is found by bisection on the thigh clearance
@@ -370,6 +372,8 @@ export namespace AutoMovieMotionHumanClearance {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `to` when the window
    *   does not close after it opens (fix: order the instants).
+   * @todo Not implemented: an override of `clearance.armSwing` throws until
+   *   its body lands; without one the call works.
    */
   export function arms<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -377,7 +381,7 @@ export namespace AutoMovieMotionHumanClearance {
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
-    if (!(to > from))
+    if (to <= from)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
@@ -386,7 +390,16 @@ export namespace AutoMovieMotionHumanClearance {
         fix: "end the window at an instant after it opens",
       });
     const sides: readonly AutoMovieHumanSide[] = props.sides ?? BOTH;
+    const span: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key: "clearance.armSwing" });
+    if (span.value !== HumanArmSwing.SPAN)
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanClearance.arms clearance.armSwing override",
+        "human-primitives",
+        [context, props],
+      );
     return AutoMovieMotionHumanAuthoring.part({
+      defaults: [span.use],
       modifiers: [
         {
           name: `clearance.arms ${sides.join(" ")}`,
@@ -477,7 +490,7 @@ const SHIFT: number = 1e-4;
  */
 function kept(
   context: IAutoMovieMotionHumanActionContext,
-  subjects: readonly IAutoMovieMotionHumanClearance.Subject[],
+  subjects: readonly IAutoMovieMotionHumanClearance.ISubject[],
   minimum: readonly number[],
   preferred: readonly number[] | undefined,
   chains: readonly IKeptChain[],
@@ -490,7 +503,7 @@ function kept(
   const others: readonly (readonly IAutoMovieMotionHumanColliders.IFramed[] | null)[] =
     subjects.map(
       (
-        subject: IAutoMovieMotionHumanClearance.Subject,
+        subject: IAutoMovieMotionHumanClearance.ISubject,
       ): readonly IAutoMovieMotionHumanColliders.IFramed[] | null =>
         subject.type === "own"
           ? null
@@ -540,7 +553,7 @@ function kept(
  */
 function restore(
   body: IAutoMovieMotionHumanActionContext["body"],
-  subjects: readonly IAutoMovieMotionHumanClearance.Subject[],
+  subjects: readonly IAutoMovieMotionHumanClearance.ISubject[],
   others: readonly (readonly IAutoMovieMotionHumanColliders.IFramed[] | null)[],
   margins: readonly number[],
   chains: readonly IKeptChain[],
@@ -580,7 +593,7 @@ function restore(
             placed.bone === chain.part,
         );
       for (let j: number = 0; j < subjects.length; ++j) {
-        const subject: IAutoMovieMotionHumanClearance.Subject = subjects[j]!;
+        const subject: IAutoMovieMotionHumanClearance.ISubject = subjects[j]!;
         const against: readonly IAutoMovieMotionHumanColliders.IFramed[] =
           others[j] ??
           own.filter(

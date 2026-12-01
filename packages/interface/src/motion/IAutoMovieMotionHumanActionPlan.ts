@@ -15,7 +15,7 @@ import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefaul
 import type { IAutoMovieMotionHumanEvaluation } from "./IAutoMovieMotionHumanEvaluation";
 import type { IAutoMovieMotionHumanFlight } from "./IAutoMovieMotionHumanFlight";
 import type { IAutoMovieMotionHumanFollow } from "./IAutoMovieMotionHumanFollow";
-import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
+import type { IAutoMovieMotionHumanForceSustainedInput } from "./IAutoMovieMotionHumanForceSustainedInput";
 import type { IAutoMovieMotionHumanKickGeometry } from "./IAutoMovieMotionHumanKickGeometry";
 import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPlayback } from "./IAutoMovieMotionHumanPlayback";
@@ -342,7 +342,7 @@ export interface IAutoMovieMotionHumanActionPlan {
    * the action plays, and adds it to its subject's forces; the subject's
    * actions are placed again on them. None when absent.
    */
-  forces?: readonly IAutoMovieMotionHumanForce.ISustainedInput[];
+  forces?: readonly IAutoMovieMotionHumanForceSustainedInput[];
 
   /**
    * Hands this action drives with no contact window, such as a wave or a point.

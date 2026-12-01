@@ -120,7 +120,7 @@ export namespace HumanCustody {
     destination: IAutoMovieMotionHumanCustody.Destination,
     bond: IAutoMovieMotionHumanCustody.IBond | undefined,
     share: number,
-  ): IAutoMovieMotionHumanAuthoring.Attachment[] {
+  ): IAutoMovieMotionHumanAuthoring.IAttachment[] {
     switch (destination.type) {
       case "rest":
         return [];

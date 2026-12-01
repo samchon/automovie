@@ -72,9 +72,15 @@ export namespace AutoMovieMotionHumanHandFrame {
   /**
    * A hand surface's world frame on a played performance at a film second.
    *
+   * Use it from outside a law to stage a prop or a target on a performer's
+   * hand; on a pose you hold, use `ofPose`, and on resolved bones, `of`.
+   *
    * The body is the performer's own (`performers[i].body`), and the pose is the
    * one the performance displays at `seconds`, layers and baked simulation
    * windows included (`performance.bones`).
+   *
+   * Source: as Unreal's `USceneComponent::GetSocketTransform` returns a
+   * socket's world transform.
    *
    * @param performance The performance, or any view of it that reads its
    *   performers and their world bones.
@@ -123,6 +129,12 @@ export namespace AutoMovieMotionHumanHandFrame {
    *
    * Only the bones the surface rides on, and their ancestors, are resolved.
    *
+   * Use it on a pose such as `performance.pose` returns; for a played
+   * performance at a second, use `at`. Refusals: none.
+   *
+   * Source: as Godot's `Skeleton3D.get_bone_global_pose` reads one bone's
+   * pose from the skeleton's current pose.
+   *
    * @param body The body the pose belongs to.
    * @param pose The pose, in the body's canonical rig.
    * @param side The hand.
@@ -156,6 +168,12 @@ export namespace AutoMovieMotionHumanHandFrame {
   /**
    * A hand surface's world frame from a body's resolved world bones, such as
    * `performance.bones` returns.
+   *
+   * Use it when the world bones are already resolved; from a pose, use
+   * `ofPose`. Refusals: none.
+   *
+   * Source: as Godot's `BoneAttachment3D` places a socket on a bone's global
+   * pose.
    *
    * @param body The body the bones belong to.
    * @param bones The pose's resolved world bones; at least the hand's, and a
