@@ -238,7 +238,7 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainSport {
   public static pair(
     a: AutoMovieMotionHumanChain,
     b: AutoMovieMotionHumanChain,
-  ): IPairResult {
+  ): AutoMovieMotionHumanChain.IPair {
     return {
       handOver: (
         params: Omit<IAutoMovieMotionHumanHandoverAction.IParams, "to">,
@@ -262,6 +262,36 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainSport {
 
 /** The typing of chains extended with registered laws. */
 export namespace AutoMovieMotionHumanChain {
+  /**
+   * Two people's chains joined for a mutual action (`pair`): each member
+   * plans the action on both chains and returns the joined composition.
+   */
+  export interface IPair {
+    /**
+     * A handshake between the two: the first chain's person offers, the
+     * second's responds (`AutoMovieMotionHumanMutual.handshake`).
+     *
+     * @param params The handshake's parameters but its partner, which the
+     *   pair supplies; its defaults when absent.
+     * @returns The joined composition.
+     */
+    handshake(
+      params?: Omit<IAutoMovieMotionHumanHandshake.IParams, "partner">,
+    ): IAutoMovieChain;
+
+    /**
+     * A handover from the first chain's person, the giver, to the second's,
+     * the receiver (`AutoMovieMotionHumanMutual.handOver`).
+     *
+     * @param params The handover's parameters but its receiver, which the
+     *   pair supplies.
+     * @returns The joined composition.
+     */
+    handOver(
+      params: Omit<IAutoMovieMotionHumanHandoverAction.IParams, "to">,
+    ): IAutoMovieChain;
+  }
+
   /** The parameters a law plans from. */
   export type Parameters<Law> = Law extends {
     /**
@@ -308,12 +338,3 @@ export namespace AutoMovieMotionHumanChain {
   }
 }
 
-/** The record of `IPairResult`'s site. */
-type IPairResult = {
-  handshake(
-    params?: Omit<IAutoMovieMotionHumanHandshake.IParams, "partner">,
-  ): IAutoMovieChain;
-  handOver(
-    params: Omit<IAutoMovieMotionHumanHandoverAction.IParams, "to">,
-  ): IAutoMovieChain;
-};
