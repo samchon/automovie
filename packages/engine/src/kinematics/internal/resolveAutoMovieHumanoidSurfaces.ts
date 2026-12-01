@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResolvedBone,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieHumanoidSocket,
@@ -15,10 +16,10 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineHumanoidSurfaceRays } from "../AutoMovieEngineHumanoidSurfaceRays";
 import { AutoMovieEngineHumanoidSurfaceRegions } from "../AutoMovieEngineHumanoidSurfaceRegions";
-import type { AutoMovieHumanoidNeutralBounds } from "./AutoMovieHumanoidNeutralBounds";
 import { AutoMovieHumanoidSurfacePlacement } from "./AutoMovieHumanoidSurfacePlacement";
 import { humanoidDigitSurfaces } from "./humanoidDigitSurfaces";
 import { humanoidSurfaceExtents } from "./humanoidSurfaceExtents";
+import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
  * Companion types and helpers of resolveAutoMovieHumanoidSurfaces.
@@ -56,8 +57,8 @@ export namespace resolveAutoMovieHumanoidSurfaces {
    */
   export function place(
     frame: IAutoMovieHumanoidSurfaces.IFrame,
-    bone: Parameters<typeof AutoMovieHumanoidSurfacePlacement.run>[1],
-  ): ReturnType<typeof AutoMovieHumanoidSurfacePlacement.run> {
+    bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
+  ): IAutoMovieHumanoidSurfaces.IPlaceResult {
     return AutoMovieHumanoidSurfacePlacement.run(frame, bone);
   }
 
@@ -292,7 +293,7 @@ export namespace resolveAutoMovieHumanoidSurfaces {
 function resolveHumanoidSurfacesRun(
   skeleton: IAutoMovieSkeleton,
   profile: IAutoMoviePhysicalProfile,
-  neutral?: AutoMovieHumanoidNeutralBounds.IPrepared,
+  neutral?: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds,
 ): IAutoMovieHumanoidSurfaces.ISurfaces {
   const rays: ReturnType<typeof AutoMovieEngineHumanoidSurfaceRays.tools> =
     AutoMovieEngineHumanoidSurfaceRays.tools(skeleton, profile, neutral);

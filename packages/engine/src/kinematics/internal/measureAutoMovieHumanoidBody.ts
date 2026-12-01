@@ -20,6 +20,7 @@ import { physicalShapeCore } from "../../physics/internal/physicalShapeCore";
 import { physicalShapeHull } from "../../physics/internal/physicalShapeHull";
 import { AutoMovieHumanoidNeutralBounds } from "./AutoMovieHumanoidNeutralBounds";
 import { resolveAutoMovieHumanoidSurfaces } from "./resolveAutoMovieHumanoidSurfaces";
+import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
  * Sequential measure and surface derivation share only exact neutral bounds.
@@ -38,8 +39,8 @@ export namespace measureAutoMovieHumanoidBody {
   export function withSurfaces(
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
-  ): IWithSurfacesResult {
-    const neutral: AutoMovieHumanoidNeutralBounds.IPrepared =
+  ): AutoMovieEngineKinematics.IMeasuredBody {
+    const neutral: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds =
       AutoMovieHumanoidNeutralBounds.prepare(profile);
     try {
       const measure: IAutoMovieBodyMeasure = measureAutoMovieHumanoidBody.run(
@@ -53,12 +54,6 @@ export namespace measureAutoMovieHumanoidBody {
     } finally {
       AutoMovieHumanoidNeutralBounds.release(neutral);
     }
-  }
-
-  /** The result of `withSurfaces`. */
-  export interface IWithSurfacesResult {
-    measure: IAutoMovieBodyMeasure;
-    surfaces: IAutoMovieHumanoidSurfaces.ISurfaces;
   }
 }
 
@@ -91,7 +86,7 @@ export namespace measureAutoMovieHumanoidBody {
 function measureHumanoidBodyRun(
   skeleton: IAutoMovieSkeleton,
   profile: IAutoMoviePhysicalProfile,
-  neutral?: AutoMovieHumanoidNeutralBounds.IPrepared,
+  neutral?: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds,
 ): IAutoMovieBodyMeasure {
   const segments: Map<string, IAutoMoviePhysicalSegment> = new Map();
   for (const part of profile.segments)

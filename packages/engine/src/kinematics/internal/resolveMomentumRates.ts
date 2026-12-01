@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../physics/AutoMovieEnginePhysicalInertiaTensor";
 import type { AutoMovieEngineKinematicsTypes } from "../AutoMovieEngineKinematicsTypes";
-import { resolveAutoMovieMomentum } from "./resolveAutoMovieMomentum";
+import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
  * Instantaneous centroidal momentum from actual bone-origin rates.
@@ -38,7 +38,7 @@ import { resolveAutoMovieMomentum } from "./resolveAutoMovieMomentum";
  */
 export function resolveMomentumRates(
   model: IAutoMovieResolveCenterOfMass.IModel,
-  posed: resolveAutoMovieMomentum.IPosed,
+  posed: AutoMovieEngineKinematics.IPosedBody,
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   rates: ReadonlyMap<
     AutoMovieHumanoidBone,

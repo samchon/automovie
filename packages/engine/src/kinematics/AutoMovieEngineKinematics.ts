@@ -19,6 +19,7 @@ import {
   type IAutoMovieBone,
   type IAutoMovieBoxExcludedSwivels,
   type IAutoMovieClampPose,
+  type IAutoMovieCombinePhysicalMassProperties,
   type IAutoMovieFitDigitDescent,
   type IAutoMovieFitDigitToTarget,
   type IAutoMovieGazeChainJoints,
@@ -39,19 +40,22 @@ import {
   type IAutoMovieMotion,
   type IAutoMovieMotionSample,
   type IAutoMoviePhysicalProfile,
+  type IAutoMoviePhysicalSegment,
   type IAutoMoviePose,
   type IAutoMoviePoseJointCodec,
   type IAutoMoviePoseResolution,
   type IAutoMoviePoseRig,
+  type IAutoMoviePrincipalTensorFrame,
   type IAutoMovieQuaternion,
   type IAutoMovieResolveBalanceOutcome,
   type IAutoMovieResolveCenterOfMass,
-  type IAutoMovieResolveHumanoidRingModules,
   type IAutoMovieResolvedBone,
   type IAutoMovieResolvedJointAngles,
+  type IAutoMovieResolveHumanoidRingModules,
   type IAutoMovieRestFrame,
   type IAutoMovieScanJointRom,
   type IAutoMovieSkeleton,
+  type IAutoMovieSkeletonPoseResolution,
   type IAutoMovieSkeletonTopology,
   type IAutoMovieSwivelArcs,
   type IAutoMovieTwoBoneIK,
@@ -81,7 +85,6 @@ import { type AutoMovieEngineDistalEndSwivelReadings } from "./AutoMovieEngineDi
 import { type AutoMovieEngineDistalTwistSwivelRange } from "./AutoMovieEngineDistalTwistSwivelRange";
 import type { AutoMovieEngineKinematicsTypes } from "./AutoMovieEngineKinematicsTypes";
 import { type AutoMovieEngineSwingTwistRange } from "./AutoMovieEngineSwingTwistRange";
-import type { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeutralBounds";
 import { aimRotationImplementation } from "./internal/aimRotationImplementation";
 import { aimYawPitch as aimYawPitchImplementation } from "./internal/aimYawPitch";
 import { alternateRigJointAngles as alternateRigJointAnglesImplementation } from "./internal/alternateRigJointAngles";
@@ -851,7 +854,7 @@ export namespace AutoMovieEngineKinematics {
    */
   export function resolveAutoMovieMomentumRates(
     model: IAutoMovieResolveCenterOfMass.IModel,
-    posed: resolveAutoMovieMomentumImplementation.IPosed,
+    posed: IPosedBody,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     rates: ReadonlyMap<
       AutoMovieHumanoidBone,
@@ -2225,9 +2228,18 @@ export namespace AutoMovieEngineKinematics {
     );
   }
 
-  /** Measure a body and derive its surfaces in one unchanged-profile scope. */
-  export const measureAutoMovieHumanoidBodyWithSurfaces: typeof measureAutoMovieHumanoidBodyImplementation.withSurfaces =
-    measureAutoMovieHumanoidBodyImplementation.withSurfaces;
+  /**
+   * Measure a body and derive its surfaces in one unchanged-profile scope.
+   */
+  export function measureAutoMovieHumanoidBodyWithSurfaces(
+    skeleton: IAutoMovieSkeleton,
+    profile: IAutoMoviePhysicalProfile,
+  ): AutoMovieEngineKinematics.IMeasuredBody {
+    return measureAutoMovieHumanoidBodyImplementation.withSurfaces(
+      skeleton,
+      profile,
+    );
+  }
 
   /** Resolve anatomical regions and contact sockets onto a humanoid rig. */
   export function resolveAutoMovieHumanoidSurfaces(
@@ -2242,36 +2254,127 @@ export namespace AutoMovieEngineKinematics {
     );
   }
 
-  /** Place a bone-local surface point in world coordinates. */
-  export const resolveAutoMovieHumanoidSurfacePoint: typeof resolveAutoMovieHumanoidSurfacesImplementation.point =
-    resolveAutoMovieHumanoidSurfacesImplementation.point;
-  /** Place a bone-local surface normal in world coordinates. */
-  export const resolveAutoMovieHumanoidSurfaceNormal: typeof resolveAutoMovieHumanoidSurfacesImplementation.normal =
-    resolveAutoMovieHumanoidSurfacesImplementation.normal;
-  /** Place a bone-local point and normal in world coordinates. */
-  export const resolveAutoMovieHumanoidSurfacePointNormal: typeof resolveAutoMovieHumanoidSurfacesImplementation.pointNormal =
-    resolveAutoMovieHumanoidSurfacesImplementation.pointNormal;
-  /** Place a complete bone-local surface frame in world coordinates. */
-  export const resolveAutoMovieHumanoidSurfacePlace: typeof resolveAutoMovieHumanoidSurfacesImplementation.place =
-    resolveAutoMovieHumanoidSurfacesImplementation.place;
-  /** Whether the named region is defined by a ray exit. */
-  export const resolveAutoMovieHumanoidSurfaceRayed: typeof resolveAutoMovieHumanoidSurfacesImplementation.rayed =
-    resolveAutoMovieHumanoidSurfacesImplementation.rayed;
-  /** Offset a surface frame by a distance along its normal. */
-  export const resolveAutoMovieHumanoidSurfaceOffset: typeof resolveAutoMovieHumanoidSurfacesImplementation.offset =
-    resolveAutoMovieHumanoidSurfacesImplementation.offset;
-  /** Read the mirrored partner of a surface region, when it has one. */
-  export const resolveAutoMovieHumanoidSurfaceTwin: typeof resolveAutoMovieHumanoidSurfacesImplementation.twin =
-    resolveAutoMovieHumanoidSurfacesImplementation.twin;
-  /** Whether a surface region lies on the body's median plane. */
-  export const resolveAutoMovieHumanoidSurfaceMedian: typeof resolveAutoMovieHumanoidSurfacesImplementation.median =
-    resolveAutoMovieHumanoidSurfacesImplementation.median;
-  /** Center a surface frame on the median plane. */
-  export const resolveAutoMovieHumanoidSurfaceCentred: typeof resolveAutoMovieHumanoidSurfacesImplementation.centred =
-    resolveAutoMovieHumanoidSurfacesImplementation.centred;
-  /** Mirror a surface frame across the body's median plane. */
-  export const resolveAutoMovieHumanoidSurfaceMirrored: typeof resolveAutoMovieHumanoidSurfacesImplementation.mirrored =
-    resolveAutoMovieHumanoidSurfacesImplementation.mirrored;
+  /**
+   * Place a bone-local surface point in world coordinates.
+   */
+  export function resolveAutoMovieHumanoidSurfacePoint(
+    frame: IAutoMovieHumanoidSurfaces.IFrame,
+    bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
+  ): IAutoMovieVector3 {
+    return resolveAutoMovieHumanoidSurfacesImplementation.point(frame, bone);
+  }
+  /**
+   * Place a bone-local surface normal in world coordinates.
+   */
+  export function resolveAutoMovieHumanoidSurfaceNormal(
+    frame: Pick<IAutoMovieHumanoidSurfaces.IFrame, "normal">,
+    bone: Pick<IAutoMovieResolvedBone, "worldRotation">,
+  ): IAutoMovieVector3 {
+    return resolveAutoMovieHumanoidSurfacesImplementation.normal(frame, bone);
+  }
+  /**
+   * Place a bone-local point and normal in world coordinates.
+   */
+  export function resolveAutoMovieHumanoidSurfacePointNormal(
+    frame: IAutoMovieHumanoidSurfaces.IFrame,
+    bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
+  ): Omit<IAutoMovieHumanoidSurfaces.IPlaceResult, "forward"> {
+    return resolveAutoMovieHumanoidSurfacesImplementation.pointNormal(
+      frame,
+      bone,
+    );
+  }
+  /**
+   * Place a complete bone-local surface frame in world coordinates.
+   *
+   * @param frame The bone-local frame.
+   * @param bone The bone's resolved world placement.
+   * @returns World point (metres) and unit normal.
+   */
+  export function resolveAutoMovieHumanoidSurfacePlace(
+    frame: IAutoMovieHumanoidSurfaces.IFrame,
+    bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
+  ): IAutoMovieHumanoidSurfaces.IPlaceResult {
+    return resolveAutoMovieHumanoidSurfacesImplementation.place(frame, bone);
+  }
+  /**
+   * Whether the named region is defined by a ray exit.
+   *
+   * @param region The region.
+   * @returns False for the palms, soles, heels, seat and the digits' tips and pads, which take a socket's point or a phalanx's line.
+   */
+  export function resolveAutoMovieHumanoidSurfaceRayed(
+    region: AutoMovieHumanoidRegion,
+  ): boolean {
+    return resolveAutoMovieHumanoidSurfacesImplementation.rayed(region);
+  }
+  /**
+   * Offset a surface frame by a distance along its normal.
+   *
+   * @param skeleton The canonical rig.
+   * @param profile Its physical profile, segments keyed by rig bones.
+   * @param region A region placed by a ray: every region but the palms, soles, heels, seat and the digits' tips and pads.
+   * @param tangent The offset on the region's tangent plane.
+   * @returns The bone-local frame of the surface point.
+   * @throws {Error} When the region is not placed by a ray, or a bone or segment it needs is missing.
+   */
+  export function resolveAutoMovieHumanoidSurfaceOffset(
+    skeleton: IAutoMovieSkeleton,
+    profile: IAutoMoviePhysicalProfile,
+    region: AutoMovieHumanoidRegion,
+    tangent: IAutoMovieHumanoidSurfaces.ITangent,
+  ): IAutoMovieHumanoidSurfaces.IFrame {
+    return resolveAutoMovieHumanoidSurfacesImplementation.offset(
+      skeleton,
+      profile,
+      region,
+      tangent,
+    );
+  }
+  /**
+   * Read the mirrored partner of a surface region, when it has one.
+   *
+   * @param region The region.
+   * @returns Its right twin, when it is a left region.
+   */
+  export function resolveAutoMovieHumanoidSurfaceTwin(
+    region: AutoMovieHumanoidRegion,
+  ): AutoMovieHumanoidRegion | undefined {
+    return resolveAutoMovieHumanoidSurfacesImplementation.twin(region);
+  }
+  /**
+   * Whether a surface region lies on the body's median plane.
+   *
+   * @param region The region.
+   * @returns Whether it is median.
+   */
+  export function resolveAutoMovieHumanoidSurfaceMedian(
+    region: AutoMovieHumanoidRegion,
+  ): boolean {
+    return resolveAutoMovieHumanoidSurfacesImplementation.median(region);
+  }
+  /**
+   * Center a surface frame on the median plane.
+   *
+   * @param frame The frame.
+   * @returns The frame, its own mirror image.
+   */
+  export function resolveAutoMovieHumanoidSurfaceCentred(
+    frame: IAutoMovieHumanoidSurfaces.IFrame,
+  ): IAutoMovieHumanoidSurfaces.IFrame {
+    return resolveAutoMovieHumanoidSurfacesImplementation.centred(frame);
+  }
+  /**
+   * Mirror a surface frame across the body's median plane.
+   *
+   * @param frame The frame.
+   * @returns Its mirror image.
+   */
+  export function resolveAutoMovieHumanoidSurfaceMirrored(
+    frame: IAutoMovieHumanoidSurfaces.IFrame,
+  ): IAutoMovieHumanoidSurfaces.IFrame {
+    return resolveAutoMovieHumanoidSurfacesImplementation.mirrored(frame);
+  }
 
   /** Prepare a mass-model snapshot for a synchronous physical operation. */
   export function prepareAutoMovieMassModel(
@@ -2279,37 +2382,138 @@ export namespace AutoMovieEngineKinematics {
   ): IPreparedMassModel {
     return prepareAutoMovieMassModelImplementation.run(source);
   }
-  /** Opaque prepared mass-model handle, invalid after release. */
-  export type IPreparedMassModel =
-    prepareAutoMovieMassModelImplementation.IPrepared;
-  /** Internal neutral-bound scope shared by a measure-and-surfaces read. */
-  export type IPreparedHumanoidNeutralBounds =
-    AutoMovieHumanoidNeutralBounds.IPrepared;
+  /**
+   * An opaque prepared mass-model handle from {@link prepareAutoMovieMassModel}:
+   * a snapshot of the model's numbers that later edits of its source leave
+   * unchanged. Pass it only to this owner's mass-model readers, and release it
+   * with {@link releaseAutoMovieMassModel} after the last read; a read after
+   * release throws.
+   */
+  export interface IPreparedMassModel {
+    /** The handle's kind. */
+    readonly type: "prepared-mass-model";
+  }
+
+  /** A body's measure and its surfaces, read in one pass. */
+  export interface IMeasuredBody {
+    /** The body's measure, metres and kilograms. */
+    measure: IAutoMovieBodyMeasure;
+
+    /** The body's surface frames and contact sockets. */
+    surfaces: IAutoMovieHumanoidSurfaces.ISurfaces;
+  }
+
+  /**
+   * One unchanged-profile epoch with every segment's bounds measured.
+   */
+  export interface IPreparedHumanoidNeutralBounds {
+    /**
+     * Borrowed unchanged source for identity admission.
+     */
+    readonly profile: IAutoMoviePhysicalProfile;
+
+    /**
+     * One six-coordinate result per actual segment object; empty after release.
+     */
+    readonly bounds: Map<IAutoMoviePhysicalSegment, IHumanoidNeutralBounds>;
+  }
+
+  /**
+   * Exact axis bounds in world metres; every outward copy owns its vectors.
+   */
+  export interface IHumanoidNeutralBounds {
+    /**
+     * Axis minima, world metres.
+     */
+    min: IAutoMovieVector3;
+
+    /**
+     * Axis maxima, world metres.
+     */
+    max: IAutoMovieVector3;
+  }
   /** Resolved surface frames and contact sockets of a humanoid. */
   export type IHumanoidSurfaces = IAutoMovieHumanoidSurfaces.ISurfaces;
   /** Segmental mass model for a humanoid rig and physical profile. */
   export type IMassModel = IAutoMovieResolveCenterOfMass.IModel;
-  /** Read the bones represented by a prepared mass model. */
-  export const prepareAutoMovieMassModelBones: typeof prepareAutoMovieMassModelImplementation.bones =
-    prepareAutoMovieMassModelImplementation.bones;
-  /** Pose the segments of a prepared mass model. */
-  export const prepareAutoMovieMassModelPose: typeof prepareAutoMovieMassModelImplementation.pose =
-    prepareAutoMovieMassModelImplementation.pose;
-  /** Place a prepared body's centre of mass under a posed skeleton. */
-  export const prepareAutoMovieMassModelPlace: typeof prepareAutoMovieMassModelImplementation.place =
-    prepareAutoMovieMassModelImplementation.place;
-  /** Read a prepared body's inertia tensor. */
-  export const prepareAutoMovieMassModelInertia: typeof prepareAutoMovieMassModelImplementation.inertia =
-    prepareAutoMovieMassModelImplementation.inertia;
-  /** Read momentum between two poses of a prepared mass model. */
-  export const prepareAutoMovieMassModelBetween: typeof prepareAutoMovieMassModelImplementation.between =
-    prepareAutoMovieMassModelImplementation.between;
-  /** Read momentum from supplied segment bone rates. */
-  export const prepareAutoMovieMassModelRates: typeof prepareAutoMovieMassModelImplementation.rates =
-    prepareAutoMovieMassModelImplementation.rates;
-  /** Release the operation-owned prepared mass-model handle. */
-  export const releaseAutoMovieMassModel: typeof prepareAutoMovieMassModelImplementation.release =
-    prepareAutoMovieMassModelImplementation.release;
+  /**
+   * Read the bones represented by a prepared mass model.
+   */
+  export function prepareAutoMovieMassModelBones(
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
+  ): ReadonlySet<AutoMovieHumanoidBone> {
+    return prepareAutoMovieMassModelImplementation.bones(prepared);
+  }
+  /**
+   * Pose the segments of a prepared mass model.
+   */
+  export function prepareAutoMovieMassModelPose(
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
+    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  ): AutoMovieEngineKinematics.IPosedBody {
+    return prepareAutoMovieMassModelImplementation.pose(prepared, bones);
+  }
+  /**
+   * Place a prepared body's centre of mass under a posed skeleton.
+   */
+  export function prepareAutoMovieMassModelPlace(
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
+    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  ): IAutoMovieVector3 {
+    return prepareAutoMovieMassModelImplementation.place(prepared, bones);
+  }
+  /**
+   * Read a prepared body's inertia tensor.
+   */
+  export function prepareAutoMovieMassModelInertia(
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
+    posed: AutoMovieEngineKinematics.IPosedBody,
+  ): number[][] {
+    return prepareAutoMovieMassModelImplementation.inertia(prepared, posed);
+  }
+  /**
+   * Read momentum between two poses of a prepared mass model.
+   */
+  export function prepareAutoMovieMassModelBetween(
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
+    before: AutoMovieEngineKinematics.IPosedBody,
+    after: AutoMovieEngineKinematics.IPosedBody,
+    seconds: number,
+  ): IAutoMovieBodyMomentum {
+    return prepareAutoMovieMassModelImplementation.between(
+      prepared,
+      before,
+      after,
+      seconds,
+    );
+  }
+  /**
+   * Read momentum from supplied segment bone rates.
+   */
+  export function prepareAutoMovieMassModelRates(
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
+    posed: AutoMovieEngineKinematics.IPosedBody,
+    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    rates: ReadonlyMap<
+      AutoMovieHumanoidBone,
+      AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+    >,
+  ): IAutoMovieBodyMomentum {
+    return prepareAutoMovieMassModelImplementation.rates(
+      prepared,
+      posed,
+      bones,
+      rates,
+    );
+  }
+  /**
+   * Release the operation-owned prepared mass-model handle.
+   */
+  export function releaseAutoMovieMassModel(
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
+  ): void {
+    prepareAutoMovieMassModelImplementation.release(prepared);
+  }
 
   /** Resolve a body's segmental mass model from its rig and physical profile. */
   export function resolveAutoMovieCenterOfMass(
@@ -2321,30 +2525,115 @@ export namespace AutoMovieEngineKinematics {
   /** Pendulum length as a share of hip height. */
   export const AUTO_MOVIE_CENTER_OF_MASS_PENDULUM =
     resolveAutoMovieCenterOfMassImplementation.PENDULUM;
-  /** Resolve a mass model from a prepared immutable rig. */
-  export const resolveAutoMovieCenterOfMassFromRig: typeof resolveAutoMovieCenterOfMassImplementation.fromRig =
-    resolveAutoMovieCenterOfMassImplementation.fromRig;
-  /** Pendulum length as a share of hip height. */
-  export const resolveAutoMovieCenterOfMassPendulum: typeof resolveAutoMovieCenterOfMassImplementation.pendulum =
-    resolveAutoMovieCenterOfMassImplementation.pendulum;
-  /** Inverted-pendulum frequency at a hip height. */
-  export const resolveAutoMovieCenterOfMassFrequency: typeof resolveAutoMovieCenterOfMassImplementation.frequency =
-    resolveAutoMovieCenterOfMassImplementation.frequency;
-  /** Place a model's centre of mass under a resolved pose. */
-  export const resolveAutoMovieCenterOfMassPlace: typeof resolveAutoMovieCenterOfMassImplementation.place =
-    resolveAutoMovieCenterOfMassImplementation.place;
-  /** Place a segment's centre of mass under a resolved bone. */
-  export const resolveAutoMovieCenterOfMassPoint: typeof resolveAutoMovieCenterOfMassImplementation.point =
-    resolveAutoMovieCenterOfMassImplementation.point;
-  /** Find the mass-weighted mean of segment points. */
-  export const resolveAutoMovieCenterOfMassMean: typeof resolveAutoMovieCenterOfMassImplementation.mean =
-    resolveAutoMovieCenterOfMassImplementation.mean;
-  /** Extrapolate the centre of mass from its velocity. */
-  export const resolveAutoMovieCenterOfMassExtrapolate: typeof resolveAutoMovieCenterOfMassImplementation.extrapolate =
-    resolveAutoMovieCenterOfMassImplementation.extrapolate;
-  /** Read the margin of stability against a support hull. */
-  export const resolveAutoMovieCenterOfMassMargin: typeof resolveAutoMovieCenterOfMassImplementation.margin =
-    resolveAutoMovieCenterOfMassImplementation.margin;
+  /**
+   * Resolve a mass model from a prepared immutable rig.
+   */
+  export function resolveAutoMovieCenterOfMassFromRig(
+    rig: IAutoMovieSkeletonPoseResolution.IRig,
+    profile: IAutoMoviePhysicalProfile,
+  ): IAutoMovieResolveCenterOfMass.IModel {
+    return resolveAutoMovieCenterOfMassImplementation.fromRig(rig, profile);
+  }
+  /**
+   * Pendulum length as a share of hip height.
+   *
+   * @param hipHeight The body's hip height, metres.
+   * @returns The pendulum's length, metres.
+   */
+  export function resolveAutoMovieCenterOfMassPendulum(
+    hipHeight: number,
+  ): number {
+    return resolveAutoMovieCenterOfMassImplementation.pendulum(hipHeight);
+  }
+  /**
+   * Inverted-pendulum frequency at a hip height.
+   *
+   * @param length The pendulum's length, metres; positive.
+   * @param gravity Gravitational acceleration, m/s²; 9.80665 when absent.
+   * @returns Radians per second.
+   * @throws {Error} When the length or gravity is not positive.
+   */
+  export function resolveAutoMovieCenterOfMassFrequency(
+    length: number,
+    gravity?: number,
+  ): number {
+    return resolveAutoMovieCenterOfMassImplementation.frequency(
+      length,
+      gravity,
+    );
+  }
+  /**
+   * Place a model's centre of mass under a resolved pose.
+   *
+   * @param model The mass model.
+   * @param bones The posed bones, world frame.
+   * @returns The centre of mass, world metres.
+   * @throws {Error} When a segment's bone is not posed.
+   */
+  export function resolveAutoMovieCenterOfMassPlace(
+    model: IAutoMovieResolveCenterOfMass.IModel,
+    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  ): IAutoMovieVector3 {
+    return resolveAutoMovieCenterOfMassImplementation.place(model, bones);
+  }
+  /**
+   * Place a segment's centre of mass under a resolved bone.
+   */
+  export function resolveAutoMovieCenterOfMassPoint(
+    segment: IAutoMovieResolveCenterOfMass.ISegment,
+    bone: IAutoMovieResolvedBone,
+  ): IAutoMovieVector3 {
+    return resolveAutoMovieCenterOfMassImplementation.point(segment, bone);
+  }
+  /**
+   * Find the mass-weighted mean of segment points.
+   */
+  export function resolveAutoMovieCenterOfMassMean(
+    model: IAutoMovieResolveCenterOfMass.IModel,
+    read: (
+      segment: IAutoMovieResolveCenterOfMass.ISegment,
+      index: number,
+    ) => IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return resolveAutoMovieCenterOfMassImplementation.mean(model, read);
+  }
+  /**
+   * Extrapolate the centre of mass from its velocity.
+   *
+   * @param com The centre of mass, world metres.
+   * @param velocity Its velocity, metres per second.
+   * @param length The pendulum length, metres; positive.
+   * @param gravity Gravitational acceleration, m/s²; 9.80665 when absent.
+   * @returns The extrapolated centre of mass, world metres.
+   * @throws {Error} When the length or gravity is not positive.
+   */
+  export function resolveAutoMovieCenterOfMassExtrapolate(
+    com: IAutoMovieVector3,
+    velocity: IAutoMovieVector3,
+    length: number,
+    gravity?: number,
+  ): IAutoMovieVector3 {
+    return resolveAutoMovieCenterOfMassImplementation.extrapolate(
+      com,
+      velocity,
+      length,
+      gravity,
+    );
+  }
+  /**
+   * Read the margin of stability against a support hull.
+   *
+   * @param point The point, world metres; its height is ignored.
+   * @param support The support contact points, world metres.
+   * @returns The signed margin, metres.
+   * @throws {Error} When there is no support point.
+   */
+  export function resolveAutoMovieCenterOfMassMargin(
+    point: IAutoMovieVector3,
+    support: readonly IAutoMovieVector3[],
+  ): number {
+    return resolveAutoMovieCenterOfMassImplementation.margin(point, support);
+  }
 
   /** Resolve linear and angular momentum over a positive pose interval. */
   export function resolveAutoMovieMomentum(
@@ -2360,35 +2649,158 @@ export namespace AutoMovieEngineKinematics {
       seconds,
     );
   }
-  /** A body pose represented by its segment centres and frames. */
-  export type IPosedBody = resolveAutoMovieMomentumImplementation.IPosed;
-  /** Momentum measured at a posed body's instant. */
-  export type IMomentumMeasure =
-    resolveAutoMovieMomentumImplementation.IMomentum;
-  /** The principal frame of a body's inertia tensor. */
-  export type IPrincipalMassFrame =
-    resolveAutoMovieMomentumImplementation.IPrincipal;
-  /** Read segment poses from the resolved bones of a mass model. */
-  export const resolveAutoMovieMomentumPose: typeof resolveAutoMovieMomentumImplementation.pose =
-    resolveAutoMovieMomentumImplementation.pose;
-  /** Read momentum between two posed states. */
-  export const resolveAutoMovieMomentumBetween: typeof resolveAutoMovieMomentumImplementation.between =
-    resolveAutoMovieMomentumImplementation.between;
-  /** Prepare interval scratch for repeated momentum reads. */
-  export const prepareAutoMovieMomentumIntervals: typeof resolveAutoMovieMomentumImplementation.prepareIntervals =
-    resolveAutoMovieMomentumImplementation.prepareIntervals;
-  /** Read a body's inertia tensor at a posed state. */
-  export const resolveAutoMovieMomentumInertia: typeof resolveAutoMovieMomentumImplementation.inertia =
-    resolveAutoMovieMomentumImplementation.inertia;
-  /** Read the principal frame and moments of an inertia tensor. */
-  export const resolveAutoMovieMomentumPrincipal: typeof resolveAutoMovieMomentumImplementation.principal =
-    resolveAutoMovieMomentumImplementation.principal;
-  /** Apply an inertia tensor to an angular velocity. */
-  export const applyAutoMovieMomentumTensor: typeof resolveAutoMovieMomentumImplementation.apply =
-    resolveAutoMovieMomentumImplementation.apply;
-  /** Read each segment's contribution to whole-body momentum. */
-  export const resolveAutoMovieMomentumParts: typeof resolveAutoMovieMomentumImplementation.parts =
-    resolveAutoMovieMomentumImplementation.parts;
+
+  /**
+   * One model's parts and whole-body centre at the same posed instant.
+   *
+   * Both use the bones' common frame and the model's segment order. The caller
+   * owns this reduction and must not combine it with a different model or
+   * mutate it while its interval or tensor is being read.
+   */
+  export interface IPosedBody {
+    /**
+     * Rigid parts in model order, with SI masses, centres and inertia.
+     */
+    parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[];
+
+    /**
+     * Mass-weighted centre in the parts' common frame, metres.
+     */
+    centre: IAutoMovieVector3;
+  }
+
+  /**
+   * Linear/angular momentum at a measurement instant; the two-pose entry
+   * measures at its interval's middle.
+   */
+  export interface IMomentumMeasure {
+    /**
+     * Whole-body centre at the measurement instant, metres; the interval entry
+     * uses the mean of its two endpoint centres.
+     */
+    centre: IAutoMovieVector3;
+
+    /**
+     * The centre's velocity at the measurement instant, metres per second; the
+     * interval entry uses its endpoint chord.
+     */
+    velocity: IAutoMovieVector3;
+
+    /**
+     * Whole-body linear momentum in the common frame, kg m/s.
+     */
+    linear: IAutoMovieVector3;
+
+    /**
+     * Angular momentum about `centre`, kg m²/s.
+     */
+    angular: IAutoMovieVector3;
+  }
+
+  /**
+   * A tensor's principal frame.
+   */
+  export interface IPrincipalMassFrame {
+    /**
+     * The principal moments in ascending order, in the tensor's unit.
+     */
+    moments: IAutoMovieVector3;
+
+    /**
+     * The rotation from the principal frame to the tensor's frame; its columns
+     * are the moments' axes.
+     */
+    rotation: IAutoMovieQuaternion;
+  }
+  /**
+   * Read segment poses from the resolved bones of a mass model.
+   */
+  export function resolveAutoMovieMomentumPose(
+    model: IAutoMovieResolveCenterOfMass.IModel,
+    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  ): AutoMovieEngineKinematics.IPosedBody {
+    return resolveAutoMovieMomentumImplementation.pose(model, bones);
+  }
+  /**
+   * Read momentum between two posed states.
+   */
+  export function resolveAutoMovieMomentumBetween(
+    model: IAutoMovieResolveCenterOfMass.IModel,
+    before: AutoMovieEngineKinematics.IPosedBody,
+    after: AutoMovieEngineKinematics.IPosedBody,
+    seconds: number,
+  ): AutoMovieEngineKinematics.IMomentumMeasure {
+    return resolveAutoMovieMomentumImplementation.between(
+      model,
+      before,
+      after,
+      seconds,
+    );
+  }
+  /**
+   * Prepare interval scratch for repeated momentum reads.
+   */
+  export function prepareAutoMovieMomentumIntervals(): (
+    model: IAutoMovieResolveCenterOfMass.IModel,
+    before: AutoMovieEngineKinematics.IPosedBody,
+    after: AutoMovieEngineKinematics.IPosedBody,
+    seconds: number,
+  ) => AutoMovieEngineKinematics.IMomentumMeasure {
+    return resolveAutoMovieMomentumImplementation.prepareIntervals();
+  }
+  /**
+   * Read a body's inertia tensor at a posed state.
+   *
+   * @param model The body's mass model.
+   * @param bones The posed bones.
+   * @returns The symmetric tensor, kg m².
+   * @throws {Error} When a segment's bone is not posed.
+   */
+  export function resolveAutoMovieMomentumInertia(
+    model: IAutoMovieResolveCenterOfMass.IModel,
+    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  ): number[][] {
+    return resolveAutoMovieMomentumImplementation.inertia(model, bones);
+  }
+  /**
+   * Read the principal frame and moments of an inertia tensor.
+   *
+   * @param tensor A symmetric 3x3 tensor.
+   * @returns Its principal frame.
+   * @throws {Error} When every entry is zero.
+   */
+  export function resolveAutoMovieMomentumPrincipal(
+    tensor: readonly (readonly number[])[],
+  ): IAutoMoviePrincipalTensorFrame {
+    return resolveAutoMovieMomentumImplementation.principal(tensor);
+  }
+  /**
+   * Apply an inertia tensor to an angular velocity.
+   *
+   * @param tensor A 3x3 tensor.
+   * @param v The vector.
+   * @returns The product.
+   */
+  export function applyAutoMovieMomentumTensor(
+    tensor: readonly (readonly number[])[],
+    v: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return resolveAutoMovieMomentumImplementation.apply(tensor, v);
+  }
+  /**
+   * Read each segment's contribution to whole-body momentum.
+   *
+   * @param model The body's mass model.
+   * @param bones The posed bones.
+   * @returns The parts, in the bones' frame, in the model's segment order.
+   * @throws {Error} When a segment's bone is not posed.
+   */
+  export function resolveAutoMovieMomentumParts(
+    model: IAutoMovieResolveCenterOfMass.IModel,
+    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  ): IAutoMovieCombinePhysicalMassProperties.IPart[] {
+    return resolveAutoMovieMomentumImplementation.parts(model, bones);
+  }
 
   /** The `props` argument of `immobileAxisSwivels`. */
   export interface IImmobileAxisSwivelsProps {

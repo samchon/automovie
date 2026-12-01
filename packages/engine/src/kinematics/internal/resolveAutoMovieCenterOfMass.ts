@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieSkeletonPoseResolution,
   AutoMovieHumanoidBone,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
@@ -38,7 +39,7 @@ export namespace resolveAutoMovieCenterOfMass {
    * principal moments retain their original profile ownership.
    */
   export function fromRig(
-    rig: prepareSkeletonPoseResolution.IRig,
+    rig: IAutoMovieSkeletonPoseResolution.IRig,
     profile: IAutoMoviePhysicalProfile,
   ): IAutoMovieResolveCenterOfMass.IModel {
     return fromRest(profile, prepareSkeletonPoseResolution.rest(rig));

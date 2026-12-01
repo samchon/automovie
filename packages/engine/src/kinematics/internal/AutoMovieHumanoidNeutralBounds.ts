@@ -1,10 +1,10 @@
 import type {
   IAutoMoviePhysicalSegment,
-  IAutoMovieVector3,
   IAutoMoviePhysicalProfile as P,
 } from "@automovie/interface";
 
 import { physicalShapeBoundsImplementation } from "../../physics/internal/physicalShapeBoundsImplementation";
+import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
  * Operation-owned exact neutral segment bounds for sequential body derivation.
@@ -14,40 +14,15 @@ import { physicalShapeBoundsImplementation } from "../../physics/internal/physic
  */
 export namespace AutoMovieHumanoidNeutralBounds {
   /*
-   * One unchanged-profile epoch with every segment's bounds measured.
-   */
-  export interface IPrepared {
-    /*
-     * Borrowed unchanged source for identity admission.
-     */
-    readonly profile: P;
-
-    /*
-     * One six-coordinate result per actual segment object; empty after release.
-     */
-    readonly bounds: Map<IAutoMoviePhysicalSegment, IBounds>;
-  }
-
-  /*
-   * Exact axis bounds in world metres; every outward copy owns its vectors.
-   */
-  export interface IBounds {
-    /*
-     * Axis minima, world metres.
-     */
-    min: IAutoMovieVector3;
-
-    /*
-     * Axis maxima, world metres.
-     */
-    max: IAutoMovieVector3;
-  }
-
-  /*
    * Start a bounds epoch, measuring each segment of the profile once.
    */
-  export function prepare(profile: P): IPrepared {
-    const bounds: Map<IAutoMoviePhysicalSegment, IBounds> = new Map();
+  export function prepare(
+    profile: P,
+  ): AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds {
+    const bounds: Map<
+      IAutoMoviePhysicalSegment,
+      AutoMovieEngineKinematics.IHumanoidNeutralBounds
+    > = new Map();
     for (const segment of profile.segments)
       bounds.set(segment, calculate(segment));
     return { profile, bounds };
@@ -59,10 +34,10 @@ export namespace AutoMovieHumanoidNeutralBounds {
   export function read(
     profile: P,
     segment: IAutoMoviePhysicalSegment,
-    handle?: IPrepared,
-  ): IBounds {
+    handle?: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds,
+  ): AutoMovieEngineKinematics.IHumanoidNeutralBounds {
     if (handle === undefined) return calculate(segment);
-    const bounds: IBounds | undefined =
+    const bounds: AutoMovieEngineKinematics.IHumanoidNeutralBounds | undefined =
       handle.profile === profile ? handle.bounds.get(segment) : undefined;
     if (bounds === undefined)
       throw new Error(
@@ -75,7 +50,9 @@ export namespace AutoMovieHumanoidNeutralBounds {
    * End the epoch and invalidate every later read; repeated release is
    * harmless.
    */
-  export function release(handle: IPrepared): void {
+  export function release(
+    handle: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds,
+  ): void {
     handle.bounds.clear();
   }
 }
@@ -90,13 +67,13 @@ const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
  */
 function calculate(
   segment: IAutoMoviePhysicalSegment,
-): AutoMovieHumanoidNeutralBounds.IBounds {
-  const bounds: AutoMovieHumanoidNeutralBounds.IBounds = {
+): AutoMovieEngineKinematics.IHumanoidNeutralBounds {
+  const bounds: AutoMovieEngineKinematics.IHumanoidNeutralBounds = {
     min: { x: Infinity, y: Infinity, z: Infinity },
     max: { x: -Infinity, y: -Infinity, z: -Infinity },
   };
   for (const shape of segment.shapes) {
-    const next: AutoMovieHumanoidNeutralBounds.IBounds =
+    const next: AutoMovieEngineKinematics.IHumanoidNeutralBounds =
       physicalShapeBoundsImplementation.physicalShapeBounds(
         segment.neutral,
         shape,

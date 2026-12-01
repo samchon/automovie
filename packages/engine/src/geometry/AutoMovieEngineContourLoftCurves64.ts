@@ -3,6 +3,7 @@ import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
   IAutoMovieContourLoftCurves64,
+  IAutoMovieContourSlit64,
   IAutoMovieCubicBezierCurve64,
 } from "@automovie/interface";
 
@@ -93,8 +94,21 @@ export namespace AutoMovieEngineContourLoftCurves64 {
     return AutoMovieContourLoftCurves64Data.mul(sum, 1 / points.length);
   }
 
-  /** Original join operation owned by the continuous contour slit helper. */
-  export const join: typeof Slit.join = Slit.join;
+  /**
+   * Original join operation owned by the continuous contour slit helper.
+   */
+  export function join(
+    a: AutoMovieVector3Tuple[],
+    b: AutoMovieVector3Tuple[],
+    inserted: (
+      p: AutoMovieVector3Tuple,
+      a: AutoMovieVector3Tuple,
+      b: AutoMovieVector3Tuple,
+      t: number,
+    ) => void,
+  ): AutoMovieVector3Tuple[] {
+    return Slit.join(a, b, inserted);
+  }
 
   /**
    * Materialize a compact source leaf through its original De Casteljau half
@@ -196,8 +210,16 @@ export namespace AutoMovieEngineContourLoftCurves64 {
     return result;
   }
 
-  /** Original closest operation owned by the continuous contour slit helper. */
-  export const closest: typeof Slit.closest = Slit.closest;
+  /**
+   * Original closest operation owned by the continuous contour slit helper.
+   */
+  export function closest(
+    p: AutoMovieVector3Tuple,
+    a: AutoMovieVector3Tuple,
+    b: AutoMovieVector3Tuple,
+  ): IAutoMovieContourSlit64.IClosestResult {
+    return Slit.closest(p, a, b);
+  }
 
   /**
    * Whether physical samples span an affine plane rather than one line or

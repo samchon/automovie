@@ -21,6 +21,7 @@ import { physicalShapeHull } from "../physics/internal/physicalShapeHull";
 import { physicalShapeNormalPrepare } from "../physics/internal/physicalShapeNormalPrepare";
 import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeutralBounds";
 import { resolvePose } from "./internal/resolvePose";
+import type { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 
 /**
  * The rest-pose readers a humanoid's surfaces are resolved with
@@ -38,7 +39,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
   export function tools(
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
-    neutral?: AutoMovieHumanoidNeutralBounds.IPrepared,
+    neutral?: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds,
   ): ITools {
     const segments: Map<string, IAutoMoviePhysicalSegment> = new Map();
     for (const part of profile.segments)

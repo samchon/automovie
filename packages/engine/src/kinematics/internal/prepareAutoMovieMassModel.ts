@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../physics/AutoMovieEnginePhysicalInertiaTensor";
 import type { AutoMovieEngineKinematicsTypes } from "../AutoMovieEngineKinematicsTypes";
@@ -23,7 +24,6 @@ export namespace prepareAutoMovieMassModel {
    * Execute the operation without merging a callable with this namespace.
    */
   export const run = prepareMassModelRun;
-  export type IPrepared = PreparedMassModel;
 
   /*
    * The segment-bearing bones of this model, for demand-driven FK. The fresh
@@ -42,7 +42,7 @@ export namespace prepareAutoMovieMassModel {
    * the fresh set; the function stores no additional population or handle.
    */
   export function bones(
-    prepared: IPrepared,
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
   ): ReadonlySet<AutoMovieHumanoidBone> {
     const names: Set<AutoMovieHumanoidBone> = new Set();
     for (const segment of PreparedMassModel.read(prepared).model.segments)
@@ -71,9 +71,9 @@ export namespace prepareAutoMovieMassModel {
    * until release, with no bone map or pose population.
    */
   export function pose(
-    prepared: IPrepared,
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ): resolveAutoMovieMomentum.IPosed {
+  ): AutoMovieEngineKinematics.IPosedBody {
     const parts: IAutoMovieCombinePhysicalMassProperties.IPart[] = [];
     const centre: IAutoMovieVector3 = resolveAutoMovieCenterOfMass.mean(
       PreparedMassModel.read(prepared).model,
@@ -111,7 +111,7 @@ export namespace prepareAutoMovieMassModel {
    * the token owns its O(S) last-frame data until release.
    */
   export function place(
-    prepared: IPrepared,
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IAutoMovieVector3 {
     return resolveAutoMovieCenterOfMass.mean(
@@ -142,8 +142,8 @@ export namespace prepareAutoMovieMassModel {
    * releases the reader with all model state.
    */
   export function inertia(
-    prepared: IPrepared,
-    posed: resolveAutoMovieMomentum.IPosed,
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
+    posed: AutoMovieEngineKinematics.IPosedBody,
   ): number[][] {
     const state: IPreparedMassState = PreparedMassModel.read(prepared);
     if (state.active)
@@ -177,9 +177,9 @@ export namespace prepareAutoMovieMassModel {
    * token.
    */
   export function between(
-    prepared: IPrepared,
-    before: resolveAutoMovieMomentum.IPosed,
-    after: resolveAutoMovieMomentum.IPosed,
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
+    before: AutoMovieEngineKinematics.IPosedBody,
+    after: AutoMovieEngineKinematics.IPosedBody,
     seconds: number,
   ): IAutoMovieBodyMomentum {
     const state: IPreparedMassState = PreparedMassModel.read(prepared);
@@ -203,8 +203,8 @@ export namespace prepareAutoMovieMassModel {
    * snapshot. No source, rate map or result is retained.
    */
   export function rates(
-    prepared: IPrepared,
-    posed: resolveAutoMovieMomentum.IPosed,
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
+    posed: AutoMovieEngineKinematics.IPosedBody,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     rates: ReadonlyMap<
       AutoMovieHumanoidBone,
@@ -219,7 +219,9 @@ export namespace prepareAutoMovieMassModel {
     );
   }
 
-  export function release(prepared: IPrepared): void {
+  export function release(
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
+  ): void {
     PreparedMassModel.release(prepared);
   }
 }
@@ -235,20 +237,31 @@ interface IPreparedMassState {
   >;
 }
 
-class PreparedMassModel {
+class PreparedMassModel
+  implements AutoMovieEngineKinematics.IPreparedMassModel
+{
+  public readonly type: "prepared-mass-model" = "prepared-mass-model";
   #state: IPreparedMassState | undefined;
 
   public constructor(state: IPreparedMassState) {
     this.#state = state;
   }
 
-  public static read(prepared: PreparedMassModel): IPreparedMassState {
-    if (prepared.#state !== undefined) return prepared.#state;
+  public static read(
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
+  ): IPreparedMassState {
+    // Every handle is made by this owner's run, so it is this class.
+    const state: IPreparedMassState | undefined = (
+      prepared as PreparedMassModel
+    ).#state;
+    if (state !== undefined) return state;
     throw new Error("The prepared mass model is released");
   }
 
-  public static release(prepared: PreparedMassModel): void {
-    prepared.#state = undefined;
+  public static release(
+    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
+  ): void {
+    (prepared as PreparedMassModel).#state = undefined;
   }
 }
 
@@ -264,7 +277,7 @@ class PreparedMassModel {
  */
 function prepareMassModelRun(
   source: IAutoMovieResolveCenterOfMass.IModel,
-): prepareAutoMovieMassModel.IPrepared {
+): AutoMovieEngineKinematics.IPreparedMassModel {
   const segments: IAutoMovieResolveCenterOfMass.ISegment[] =
     source.segments.map(
       (
