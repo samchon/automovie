@@ -35,6 +35,7 @@ export function prepareHumanSegments(
   );
   for (const person of people) {
     person.ready = undefined;
+    person.resolving = false;
     composeHumanPerson(person);
   }
 }

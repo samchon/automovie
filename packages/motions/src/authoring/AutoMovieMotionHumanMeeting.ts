@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -16,15 +17,16 @@ import type {
   IAutoMovieMotionHumanMeetingKindHand,
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTargetGrid,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { motionHumanMeetingKind } from "../compose/internal/motionHumanMeetingKind";

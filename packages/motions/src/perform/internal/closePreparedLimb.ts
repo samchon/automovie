@@ -46,6 +46,7 @@ export function closePreparedLimb(
   const posed: IAutoMovieHingedArmSwivel.IPoseResultShape = posePreparedLimb(
     chain,
     limb === "leftArm" || limb === "leftLeg" ? -swivel : swivel,
+    goal.branch,
   );
   const upper: IAutoMovieJointPose = clampPreparedJoint(
     body,

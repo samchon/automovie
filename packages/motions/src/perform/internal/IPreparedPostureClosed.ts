@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieMotionHumanPreparedFits,
 } from "@automovie/interface";
 
 /*
@@ -11,8 +11,8 @@ export interface IPreparedPostureClosed {
   /* The planted goals. */
   plants: IAutoMovieMotionHumanPosture["limbs"];
 
-  /* The fits just shown. */
-  seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
+  /* Their prepared fits. */
+  fits: IAutoMovieMotionHumanPreparedFits;
 
   /* The toes as the goals were closed. */
   toes: Record<

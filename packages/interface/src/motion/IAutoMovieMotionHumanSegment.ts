@@ -132,6 +132,12 @@ export namespace IAutoMovieMotionHumanSegment {
      * set only while the performance prepares its actions.
      */
     ready?: ((seconds: number) => void) | undefined;
+
+    /**
+     * Whether the performance still prepares the person, whose acts may hold no
+     * fits yet; a display reads it only after.
+     */
+    resolving?: boolean;
   }
 
   /** A layer and the film seconds it runs in. */

@@ -125,6 +125,7 @@ export function createHumanPerformancePerson(
       }),
     ),
     layers: [],
+    resolving: true,
     layer: {
       subject: performer.subject,
       body,

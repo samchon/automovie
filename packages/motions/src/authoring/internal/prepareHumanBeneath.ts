@@ -11,6 +11,7 @@ import type {
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { PREPARED_POSTURE_SOLVER } from "../../perform/internal/PREPARED_POSTURE_SOLVER";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { IHumanFrameReader } from "./IHumanFrameReader";
 import { prepareHumanFrame } from "./prepareHumanFrame";
@@ -55,7 +56,7 @@ export function prepareHumanBeneath(
           frame.sample(seconds - (joined.inputs[i]!.delay ?? 0)),
       ),
       beneath: under,
-    });
+    }, PREPARED_POSTURE_SOLVER);
 }
 
 /*

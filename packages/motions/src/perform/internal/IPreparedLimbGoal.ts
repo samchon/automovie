@@ -27,4 +27,9 @@ export interface IPreparedLimbGoal {
    * The mid joint's clinical twist, radians.
    */
   twist: number;
+
+  /*
+   * The bend branch, 0 or 1; the one that comes nearest the target when absent.
+   */
+  branch?: number;
 }

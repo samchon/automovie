@@ -5,6 +5,8 @@ import type {
 
 import type { IPreparedPostureClosed } from "./internal/IPreparedPostureClosed";
 import type { IPreparedPostureLaid } from "./internal/IPreparedPostureLaid";
+import type { IPreparedPostureSolved } from "./internal/IPreparedPostureSolved";
+import type { IPreparedPostureSolver } from "./internal/IPreparedPostureSolver";
 import { closePreparedPosture } from "./internal/closePreparedPosture";
 import { layPreparedAim } from "./internal/layPreparedAim";
 import { layPreparedCompression } from "./internal/layPreparedCompression";
@@ -68,6 +70,7 @@ export namespace AutoMovieMotionHumanEvaluator {
    */
   export function sample(
     props: IAutoMovieMotionHumanEvaluator.ISample,
+    solver?: IPreparedPostureSolver,
   ): IAutoMovieMotionHumanPosture {
     const posture: IAutoMovieMotionHumanPosture = {
       ...(props.beneath ?? {
@@ -81,6 +84,7 @@ export namespace AutoMovieMotionHumanEvaluator {
     };
     const laid: IPreparedPostureLaid[] = [];
     const closed: IPreparedPostureClosed[] = [];
+    const solved: IPreparedPostureSolved[] = [];
     // The body before a transition's offsets, on which a posture's goals
     // close; none where no offset is laid over a posture.
     let bare: IAutoMovieMotionHumanPosture | undefined;
@@ -90,18 +94,17 @@ export namespace AutoMovieMotionHumanEvaluator {
         case "posture":
           laid[track.slot] = layPreparedPosture(props, posture, track);
           break;
-        case "goals":
-          if (laid[track.slot] !== undefined)
+        case "goals": {
+          const open: IPreparedPostureLaid | undefined = laid[track.slot];
+          if (open === undefined) break;
+          if (track.fits !== undefined)
             closed.push(
-              ...closePreparedPosture(
-                props,
-                posture,
-                laid[track.slot]!,
-                track.fits,
-                bare,
-              ),
+              ...closePreparedPosture(props, posture, open, track.fits, bare),
             );
+          else if (solver !== undefined)
+            solved.push(...solver.close(props, posture, open, bare));
           break;
+        }
         case "root":
           layPreparedRoot(props, posture, track);
           break;
@@ -131,6 +134,7 @@ export namespace AutoMovieMotionHumanEvaluator {
       }
     }
     for (const limbs of closed) plantPreparedPosture(props, posture, limbs);
+    for (const limbs of solved) solver!.plant(props, posture, limbs);
     return posture;
   }
 }

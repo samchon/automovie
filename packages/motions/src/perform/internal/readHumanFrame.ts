@@ -15,6 +15,8 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { findEnteredHumanSegment } from "./findEnteredHumanSegment";
 import type { IHumanFrame } from "./IHumanFrame";
+import type { IPreparedPostureSolver } from "./IPreparedPostureSolver";
+import { PREPARED_POSTURE_SOLVER } from "./PREPARED_POSTURE_SOLVER";
 
 /*
  * A person at a film second: the composed motion of the last action entered,
@@ -46,7 +48,7 @@ export namespace readHumanFrame {
   /* What a read takes of a person. */
   export type IPerson = Pick<
     IAutoMovieMotionHumanSegment.IPerson,
-    "performer" | "segments" | "initial" | "ready"
+    "performer" | "segments" | "initial" | "ready" | "resolving"
   >;
 }
 
@@ -70,13 +72,17 @@ function evaluate(
       ): IAutoMovieMotionFrameSample | undefined =>
         input.own || !live(input, seconds) ? undefined : input.sample(local),
     );
+  // While the performance is prepared an act may hold no fits yet: its goals
+  // are then solved at the second the preparation reads.
+  const solver: IPreparedPostureSolver | undefined =
+    person.resolving === true ? PREPARED_POSTURE_SOLVER : undefined;
   function before(at: number): IAutoMovieMotionHumanPosture {
     return AutoMovieMotionHumanEvaluator.sample({
       motion: composed.free,
       body,
       seconds: segment.context.start + at,
       inputs: others,
-    });
+    }, solver);
   }
   return AutoMovieMotionHumanEvaluator.sample({
     motion: composed.motion,
@@ -92,7 +98,7 @@ function evaluate(
           : others[i],
     ),
     ...(channels === undefined ? {} : { channels }),
-  });
+  }, solver);
 }
 
 /*
