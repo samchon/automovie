@@ -221,6 +221,31 @@ export namespace AquaticEdgeExit {
     const feet: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(body, ["leftFoot", "rightFoot"]);
     const nominal: ReturnType<typeof feet> = feet(upright);
+    // Each foot's standing ankle and rotation, where the feet settle to.
+    const finishes: Record<
+      AutoMovieHumanSide,
+      { ankle: IAutoMovieVector3; rotation: IAutoMovieQuaternion }
+    > = {
+      left: {
+        ankle: nominal[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+        rotation: nominal[AutoMovieEngineBoneIndex.leftFoot]!.worldRotation,
+      },
+      right: {
+        ankle: nominal[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+        rotation: nominal[AutoMovieEngineBoneIndex.rightFoot]!.worldRotation,
+      },
+    };
+    // The point each elbow is placed toward, along the edge and out.
+    const elbows: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+      left: AutoMovieEngineVector3.add(
+        out,
+        AutoMovieEngineVector3.scale(edge.across, -0.8),
+      ),
+      right: AutoMovieEngineVector3.add(
+        out,
+        AutoMovieEngineVector3.scale(edge.across, 0.8),
+      ),
+    };
     if (deck !== undefined) {
       const opening: IHumanMaterialContactFace = deck.at(
         context.start + PLACE * DURATION,
@@ -275,19 +300,15 @@ export namespace AquaticEdgeExit {
       for (const side of HumanHand.SIDES) {
         const name = side === "left" ? "leftFoot" : "rightFoot";
         const from = shown[AutoMovieEngineBoneIndex[name]]!;
-        const finish = nominal[AutoMovieEngineBoneIndex[name]]!;
         limbs[side === "left" ? "leftLeg" : "rightLeg"] = humanLegGoal(
           body,
           posture,
           side,
           settled
-            ? { ankle: finish.worldPosition, rotation: finish.worldRotation }
+            ? { ...finishes[side] }
             : humanLegArc(
                 { ankle: from.worldPosition, rotation: from.worldRotation },
-                {
-                  ankle: finish.worldPosition,
-                  rotation: finish.worldRotation,
-                },
+                { ...finishes[side] },
                 body.measure.footLength * 0.2,
                 transfer,
               ),
@@ -310,14 +331,12 @@ export namespace AquaticEdgeExit {
         const frame = u > PRESS ? { ...target, limits: undefined } : target;
         return posture === undefined || u < PLACE || u > KNEE
           ? frame
-          : motionHumanElbowPlace(body, posture, side, frame, () =>
-              AutoMovieEngineVector3.add(
-                out,
-                AutoMovieEngineVector3.scale(
-                  edge.across,
-                  side === "left" ? -0.8 : 0.8,
-                ),
-              ),
+          : motionHumanElbowPlace(
+              body,
+              posture,
+              side,
+              frame,
+              (): IAutoMovieVector3 => ({ ...elbows[side] }),
             );
       }
       return {
@@ -334,8 +353,8 @@ export namespace AquaticEdgeExit {
         { name: "knee", share: KNEE },
         { name: "standing", share: 1 },
       ],
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const u: number = Math.max(0, Math.min(1, seconds / DURATION));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const u: number = Math.max(0, Math.min(1, t / DURATION));
         function plant(
           posture: IAutoMovieMotionHumanPosture,
         ): IAutoMovieMotionHumanPosture {
@@ -348,8 +367,8 @@ export namespace AquaticEdgeExit {
         }
         if (u >= KNEE) {
           const shaped = rise((u - KNEE) / (1 - KNEE));
-          if (seconds > LET_GO * DURATION) return plant(shaped);
-          if (seconds === LET_GO * DURATION) {
+          if (t > LET_GO * DURATION) return plant(shaped);
+          if (t === LET_GO * DURATION) {
             const shown = armRest(shaped);
             function neutral(
               side: AutoMovieHumanSide,
@@ -445,8 +464,8 @@ export namespace AquaticEdgeExit {
       ...trajectory,
       posture: (...args): IAutoMovieMotionHumanPosture => {
         const posture = trajectory.posture(...args);
-        const [seconds, channels] = args;
-        const u = seconds / DURATION;
+        const [t, channels] = args;
+        const u = t / DURATION;
         if (u <= 0 || u >= LET_GO) return posture;
         const weight = AutoMovieEngineMotionSampling.minimumJerkShare(
           Math.max(0, Math.min(1, u / PLACE, (LET_GO - u) / (LET_GO - KNEE))),

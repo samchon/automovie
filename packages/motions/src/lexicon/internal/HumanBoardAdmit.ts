@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBoard,
+  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -34,22 +35,16 @@ export function HumanBoardAdmit(
 ): void {
   // The take-off's velocity against the seat, and the way's reach, rise and drop.
   const h: number = 1 / 60;
-  function self(film: number): IAutoMovieVector3 {
-    return context.performer(context.subject).root(film).position;
-  }
-  function relative(film: number): IAutoMovieVector3 {
-    const frame: IAutoMovieRigidTransform = carrier(film);
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
-      AutoMovieEngineVector3.subtract(self(film), frame.position),
-    );
-  }
   // A performer with no motion of its own before the act has none against the
   // seat: the performance refuses a read of where they are before their first
   // placed act (`participant`), and that refusal alone reads as no slip. Any
   // other error propagates.
   let slip: number = 0;
   try {
+    const relative: (t: number) => IAutoMovieVector3 = prepareRelative(
+      context,
+      carrier,
+    );
     slip = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.subtract(
@@ -89,6 +84,29 @@ export function HumanBoardAdmit(
         fix: "board a carrier that may carry the load, or lighten it",
       });
   }
+}
+
+/*
+ * The performer's root against the seat's frame at a second: the root in the
+ * seat's own axes, metres.
+ */
+function prepareRelative(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBoard>,
+  carrier: HumanMountedFrame.Reader,
+): (t: number) => IAutoMovieVector3 {
+  const performer: IAutoMovieMotionHumanPerformerReader = context.performer(
+    context.subject,
+  );
+  return (t: number): IAutoMovieVector3 => {
+    const frame: IAutoMovieRigidTransform = carrier(t);
+    return AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(frame.rotation),
+      AutoMovieEngineVector3.subtract(
+        performer.root(t).position,
+        frame.position,
+      ),
+    );
+  };
 }
 
 /*

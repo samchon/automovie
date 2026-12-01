@@ -1,6 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanContactWindow,
@@ -168,82 +167,61 @@ export namespace HumanContactWindow {
       throw new Error(
         `A plan of ${props.duration} s holds fewer than the four samples a toe's velocity is extrapolated from`,
       );
-    function seconds(sample: number): number {
-      return Math.min(props.duration, sample / RATE);
-    }
-    const kept: IAutoMovieMotionHumanContactWindow[] = props.windows.filter(
-      (w: IAutoMovieMotionHumanContactWindow): boolean =>
-        !(
-          (w.part === "leftFoot" || w.part === "rightFoot") &&
-          BEARING.includes(w.kind)
-        ),
-    );
-    // Both toes at every sample, read once.
-    const sampled: readonly Toes[] = Array.from(
+    // Each sample's second.
+    const times: readonly number[] = Array.from(
       { length: count },
-      (_: unknown, sample: number): Toes => props.toes(seconds(sample)),
+      (_: unknown, sample: number): number =>
+        Math.min(props.duration, sample / RATE),
     );
-    const states: Record<Foot, readonly boolean[]> = {
-      leftFoot: contacts(
-        sampled.map((toes: Toes): IAutoMovieVector3 => toes.leftFoot),
-      ),
-      rightFoot: contacts(
-        sampled.map((toes: Toes): IAutoMovieVector3 => toes.rightFoot),
-      ),
-    };
-    // Each foot's contact labels, the source's `curr_bone_contacts`: the
-    // detected runs a declared bearing window keeps, so a foot the law holds in
-    // the air is never locked.
-    const labels: Record<Foot, boolean[]> = {
-      leftFoot: new Array<boolean>(count).fill(false),
-      rightFoot: new Array<boolean>(count).fill(false),
-    };
-    const timed: IAutoMovieMotionHumanContactWindow[] = FEET.flatMap(
-      (foot: Foot): IAutoMovieMotionHumanContactWindow[] => {
-        const declared: IAutoMovieMotionHumanContactWindow[] =
-          props.windows.filter(
-            (w: IAutoMovieMotionHumanContactWindow): boolean =>
-              w.part === foot && BEARING.includes(w.kind),
-          );
-        if (declared.length === 0) return [];
-        const runs: readonly IRun[] = runsOf(states[foot]);
-        return runs.flatMap(
-          (run: IRun): IAutoMovieMotionHumanContactWindow[] => {
-            const from: number = seconds(run.first);
-            const to: number = seconds(run.last);
-            const intent: IAutoMovieMotionHumanContactWindow | undefined =
-              declared.find(
-                (w: IAutoMovieMotionHumanContactWindow): boolean =>
-                  w.from * props.duration <= to &&
-                  from <= w.to * props.duration,
-              );
-            if (intent === undefined) return [];
-            for (let s: number = run.first; s <= run.last; ++s)
-              labels[foot][s] = true;
-            return [
-              {
-                ...intent,
-                from: from / props.duration,
-                to: to / props.duration,
-              },
-            ];
-          },
-        );
-      },
+    // The windows sorted once as they enter: each foot's bearing ones in
+    // order, and every other, kept as declared.
+    const kept: IAutoMovieMotionHumanContactWindow[] = [];
+    const left: IAutoMovieMotionHumanContactWindow[] = [];
+    const right: IAutoMovieMotionHumanContactWindow[] = [];
+    for (const w of props.windows)
+      (!BEARING.includes(w.kind)
+        ? kept
+        : w.part === "leftFoot"
+          ? left
+          : w.part === "rightFoot"
+            ? right
+            : kept
+      ).push(w);
+    // Both toes at every sample, read once.
+    const sampled: readonly Toes[] = times.map(
+      (t: number): Toes => props.toes(t),
+    );
+    const leftToes: IAutoMovieVector3[] = sampled.map(
+      (toes: Toes): IAutoMovieVector3 => toes.leftFoot,
+    );
+    const rightToes: IAutoMovieVector3[] = sampled.map(
+      (toes: Toes): IAutoMovieVector3 => toes.rightFoot,
+    );
+    const leftTimed: ITimed = timed(
+      props.duration,
+      times,
+      left,
+      contacts(leftToes),
+    );
+    const rightTimed: ITimed = timed(
+      props.duration,
+      times,
+      right,
+      contacts(rightToes),
     );
     return {
-      windows: [...kept, ...timed],
+      windows: [...kept, ...leftTimed.windows, ...rightTimed.windows],
       offsets: {
         leftFoot: locks(
-          sampled.map((toes: Toes): IAutoMovieVector3 => toes.leftFoot),
-          labels.leftFoot,
+          leftToes,
+          leftTimed.labels,
           props.floor === undefined
             ? undefined
             : (toe: IAutoMovieVector3): number => props.floor!("leftFoot", toe),
         ),
         rightFoot: locks(
-          sampled.map((toes: Toes): IAutoMovieVector3 => toes.rightFoot),
-          labels.rightFoot,
+          rightToes,
+          rightTimed.labels,
           props.floor === undefined
             ? undefined
             : (toe: IAutoMovieVector3): number =>
@@ -254,48 +232,118 @@ export namespace HumanContactWindow {
   }
 
   /*
+   * A foot's bearing windows timed by its contact runs, and its contact labels,
+   * the source's `curr_bone_contacts`: the detected runs a declared bearing
+   * window keeps, so a foot the law holds in the air is never locked.
+   */
+  function timed(
+    duration: number,
+    times: readonly number[],
+    declared: readonly IAutoMovieMotionHumanContactWindow[],
+    states: readonly boolean[],
+  ): ITimed {
+    const labels: boolean[] = new Array<boolean>(times.length).fill(false);
+    if (declared.length === 0) return { windows: [], labels };
+    const windows: IAutoMovieMotionHumanContactWindow[] = [];
+    for (const run of runsOf(states)) {
+      const start: number = times[run.first]!;
+      const end: number = times[run.last]!;
+      const intent: IAutoMovieMotionHumanContactWindow | undefined =
+        declared.find(
+          (w: IAutoMovieMotionHumanContactWindow): boolean =>
+            w.from * duration <= end && start <= w.to * duration,
+        );
+      if (intent === undefined) continue;
+      labels.fill(true, run.first, run.last + 1);
+      windows.push({ ...intent, from: start / duration, to: end / duration });
+    }
+    return { windows, labels };
+  }
+
+  /*
    * A plan's posture with each foot's lock laid on its leg goal: the goal's
    * point and bend moved by the lock's offset from the animated toe at the
    * second (`fromPath`), as the source's controller moves the heel's IK target
    * by the locked contact's offset (`controller.cpp`). A leg with no world goal
    * is left as it is.
-   * Parameter posture: The plan's posture at the second.
    * Parameter path: The plan's contacts, timed and locked.
-   * Parameter seconds: The action's second.
    * Parameter duration: The plan's length, seconds.
-   * Returns: The posture with its feet locked.
+   * Returns: The reader of the posture with its feet locked, at the plan's
+   * posture at an action second and that second.
    */
-  export function locked(
-    posture: IAutoMovieMotionHumanPosture,
+  export function prepareLocked(
     path: IContacts,
-    seconds: number,
     duration: number,
-  ): IAutoMovieMotionHumanPosture {
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    for (const foot of FEET) {
-      const leg: AutoMovieHumanLimb =
-        foot === "leftFoot" ? "leftLeg" : "rightLeg";
-      const goal: IAutoMovieHumanLimbGoal | undefined = limbs[leg];
-      if (goal === undefined || goal.on !== undefined) continue;
-      const table: readonly IAutoMovieVector3[] = path.offsets[foot];
-      const at: number = Math.min(
-        table.length - 1,
-        Math.max(0, Math.min(seconds, duration) * RATE),
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ) => IAutoMovieMotionHumanPosture {
+    const left: LockedGoal = prepareLockedGoal(
+      path.offsets.leftFoot,
+      duration,
+    );
+    const right: LockedGoal = prepareLockedGoal(
+      path.offsets.rightFoot,
+      duration,
+    );
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ): IAutoMovieMotionHumanPosture => {
+      const { leftLeg, rightLeg }: IAutoMovieMotionHumanPosture["limbs"] =
+        posture.limbs;
+      return {
+        ...posture,
+        limbs: {
+          ...posture.limbs,
+          ...(leftLeg === undefined || leftLeg.on !== undefined
+            ? {}
+            : { leftLeg: left(leftLeg, t) }),
+          ...(rightLeg === undefined || rightLeg.on !== undefined
+            ? {}
+            : { rightLeg: right(rightLeg, t) }),
+        },
+      };
+    };
+  }
+
+  /*
+   * A leg's goal moved by its foot's lock offset at an action second.
+   */
+  function prepareLockedGoal(
+    offsets: readonly IAutoMovieVector3[],
+    duration: number,
+  ): LockedGoal {
+    const end: number = offsets.length - 1;
+    return (
+      goal: IAutoMovieHumanLimbGoal,
+      t: number,
+    ): IAutoMovieHumanLimbGoal => {
+      const sample: number = Math.min(
+        end,
+        Math.max(0, Math.min(t, duration) * RATE),
       );
-      const k: number = Math.min(table.length - 2, Math.floor(at));
+      const k: number = Math.min(end - 1, Math.floor(sample));
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        table[k]!,
-        table[k + 1]!,
-        at - k,
+        offsets[k]!,
+        offsets[k + 1]!,
+        sample - k,
       );
-      limbs[leg] = {
+      return {
         ...goal,
         point: AutoMovieEngineVector3.add(goal.point, offset),
         bend: AutoMovieEngineVector3.add(goal.bend, offset),
       };
-    }
-    return { ...posture, limbs };
+    };
   }
+
+  /*
+   * A leg's goal at an action second, its foot locked.
+   */
+  type LockedGoal = (
+    goal: IAutoMovieHumanLimbGoal,
+    t: number,
+  ) => IAutoMovieHumanLimbGoal;
 
   /*
    * A foot a path times.
@@ -320,7 +368,7 @@ export namespace HumanContactWindow {
      * Both feet's toe joints at an action second, each in the frame of the
      * support it bears on, metres.
      */
-    toes: (seconds: number) => Toes;
+    toes: (t: number) => Toes;
 
     /*
      * The least height a foot's toe joint may be shown at over the support
@@ -375,16 +423,16 @@ export namespace HumanContactWindow {
   function contacts(points: readonly IAutoMovieVector3[]): boolean[] {
     const n: number = points.length;
     const velocities: IAutoMovieVector3[] = points.map(
-      (point: IAutoMovieVector3, t: number): IAutoMovieVector3 =>
-        t === 0 || t === n - 1
+      (point: IAutoMovieVector3, sample: number): IAutoMovieVector3 =>
+        sample === 0 || sample === n - 1
           ? point
           : AutoMovieEngineVector3.add(
               AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.subtract(points[t + 1]!, point),
+                AutoMovieEngineVector3.subtract(points[sample + 1]!, point),
                 0.5 * RATE,
               ),
               AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.subtract(point, points[t - 1]!),
+                AutoMovieEngineVector3.subtract(point, points[sample - 1]!),
                 0.5 * RATE,
               ),
             ),
@@ -405,9 +453,9 @@ export namespace HumanContactWindow {
     );
     const before: number = Math.floor(FILTER / 2);
     const after: number = Math.floor((FILTER - 1) / 2);
-    const filtered: boolean[] = raw.map((_: boolean, t: number): boolean => {
+    const filtered: boolean[] = raw.map((_: boolean, sample: number): boolean => {
       let on: number = 0;
-      for (let k: number = t - before; k <= t + after; k++)
+      for (let k: number = sample - before; k <= sample + after; k++)
         if (raw[Math.min(n - 1, Math.max(0, k))]) on++;
       return on >= FILTER - before;
     });
@@ -419,13 +467,29 @@ export namespace HumanContactWindow {
    */
   function runsOf(states: readonly boolean[]): IRun[] {
     const runs: IRun[] = [];
-    states.forEach((on: boolean, t: number): void => {
-      if (!on) return;
-      const last: IRun | undefined = runs.at(-1);
-      if (last !== undefined && last.last === t - 1) last.last = t;
-      else runs.push({ first: t, last: t });
-    });
+    for (let first: number = 0; first < states.length; ++first) {
+      if (!states[first]) continue;
+      let last: number = first;
+      while (states[last + 1]) ++last;
+      runs.push({ first, last });
+      first = last;
+    }
     return runs;
+  }
+
+  /*
+   * A foot's timed windows and contact labels.
+   */
+  interface ITimed {
+    /*
+     * The foot's windows, timed by its contact runs.
+     */
+    windows: IAutoMovieMotionHumanContactWindow[];
+
+    /*
+     * Whether each sample is in contact.
+     */
+    labels: boolean[];
   }
 
   /*
@@ -440,71 +504,85 @@ export namespace HumanContactWindow {
     states: readonly boolean[],
     floor?: (toe: IAutoMovieVector3) => number,
   ): IAutoMovieVector3[] {
-    const dt: number = 1 / RATE;
-    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    // contact_reset.
-    let state: boolean = false;
-    let lock: boolean = false;
-    let position: IAutoMovieVector3 = points[0]!;
-    let point: IAutoMovieVector3 = points[0]!;
-    let target: IAutoMovieVector3 = points[0]!;
-    let offsetX: IAutoMovieVector3 = zero;
-    let offsetV: IAutoMovieVector3 = zero;
+    const step: ReturnType<typeof prepareLockStep> = prepareLockStep(floor);
     const out: IAutoMovieVector3[] = [];
-    points.forEach((input: IAutoMovieVector3, t: number): void => {
-      const inputState: boolean = states[t]!;
+    // contact_reset.
+    let lock: ILock = {
+      state: false,
+      held: false,
+      point: points[0]!,
+      target: points[0]!,
+      offsetX: { x: 0, y: 0, z: 0 },
+      offsetV: { x: 0, y: 0, z: 0 },
+    };
+    for (let sample: number = 0; sample < points.length; ++sample) {
+      const updated: ILockStep = step(lock, points[sample]!, states[sample]!);
+      out.push(updated.offset);
+      lock = updated.lock;
+    }
+    return out;
+  }
+
+  /*
+   * One sample of the lock's controller: the lock after it, from the lock
+   * before it, the animated toe and whether it is in contact.
+   */
+  function prepareLockStep(
+    floor?: (toe: IAutoMovieVector3) => number,
+  ): (
+    before: ILock,
+    input: IAutoMovieVector3,
+    inputState: boolean,
+  ) => ILockStep {
+    const dt: number = 1 / RATE;
+    const rate: number = 1 / (dt + EPSILON);
+    const y: number = (4 * LN2) / (HALFLIFE + DAMPING_EPSILON) / 2;
+    const ydt: number = y * dt;
+    const eydt: number = negexp(ydt);
+    return (
+      before: ILock,
+      input: IAutoMovieVector3,
+      inputState: boolean,
+    ): ILockStep => {
       const inputVelocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(input, target),
-        1 / (dt + EPSILON),
+        AutoMovieEngineVector3.subtract(input, before.target),
+        rate,
       );
-      target = input;
 
       // inertialize_update: decay the offset, then add it to the fed input.
-      const y: number = (4 * LN2) / (HALFLIFE + DAMPING_EPSILON) / 2;
       const j1: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        offsetV,
-        AutoMovieEngineVector3.scale(offsetX, y),
+        before.offsetV,
+        AutoMovieEngineVector3.scale(before.offsetX, y),
       );
-      const eydt: number = negexp(y * dt);
-      offsetX = AutoMovieEngineVector3.scale(
+      const offsetX: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
-          offsetX,
+          before.offsetX,
           AutoMovieEngineVector3.scale(j1, dt),
         ),
         eydt,
       );
-      offsetV = AutoMovieEngineVector3.scale(
+      const offsetV: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.subtract(
-          offsetV,
-          AutoMovieEngineVector3.scale(j1, y * dt),
+          before.offsetV,
+          AutoMovieEngineVector3.scale(j1, ydt),
         ),
         eydt,
       );
-      position = AutoMovieEngineVector3.add(lock ? point : input, offsetX);
+      const position: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        before.held ? before.point : input,
+        offsetX,
+      );
 
       const unlock: boolean =
-        lock && AutoMovieEngineVector3.distance(point, input) > UNLOCK;
-      if (!state && inputState) {
-        lock = true;
-        // contact_point.y = foot_height: the floor beneath the lock.
-        point = {
-          ...position,
-          y: floor === undefined ? input.y : floor(position),
-        };
-        offsetX = AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(input, offsetX),
-          point,
-        );
-        offsetV = AutoMovieEngineVector3.add(inputVelocity, offsetV);
-      } else if ((lock && state && !inputState) || unlock) {
-        lock = false;
-        offsetX = AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(point, offsetX),
-          input,
-        );
-        offsetV = AutoMovieEngineVector3.subtract(offsetV, inputVelocity);
-      }
-      state = inputState;
+        before.held &&
+        AutoMovieEngineVector3.distance(before.point, input) > UNLOCK;
+      const locking: boolean = !before.state && inputState;
+      const unlocking: boolean =
+        !locking && ((before.held && before.state && !inputState) || unlock);
+      // contact_point.y = foot_height: the floor beneath the lock.
+      const point: IAutoMovieVector3 = locking
+        ? { ...position, y: floor === undefined ? input.y : floor(position) }
+        : before.point;
 
       // The shown contact never passes through the support beneath it: its
       // height is held at least the floor's there (`controller.cpp`,
@@ -514,9 +592,82 @@ export namespace HumanContactWindow {
         floor === undefined
           ? position
           : { ...position, y: Math.max(position.y, floor(position)) };
-      out.push(AutoMovieEngineVector3.subtract(shown, input));
-    });
-    return out;
+      return {
+        offset: AutoMovieEngineVector3.subtract(shown, input),
+        lock: {
+          state: inputState,
+          held: locking || (before.held && !unlocking),
+          point,
+          target: input,
+          offsetX: locking
+            ? AutoMovieEngineVector3.subtract(
+                AutoMovieEngineVector3.add(input, offsetX),
+                point,
+              )
+            : unlocking
+              ? AutoMovieEngineVector3.subtract(
+                  AutoMovieEngineVector3.add(point, offsetX),
+                  input,
+                )
+              : offsetX,
+          offsetV: locking
+            ? AutoMovieEngineVector3.add(inputVelocity, offsetV)
+            : unlocking
+              ? AutoMovieEngineVector3.subtract(offsetV, inputVelocity)
+              : offsetV,
+        },
+      };
+    };
+  }
+
+  /*
+   * A foot's lock after a sample.
+   */
+  interface ILock {
+    /*
+     * Whether the toe is in contact.
+     */
+    state: boolean;
+
+    /*
+     * Whether the toe is locked.
+     */
+    held: boolean;
+
+    /*
+     * The locked point.
+     */
+    point: IAutoMovieVector3;
+
+    /*
+     * The animated toe.
+     */
+    target: IAutoMovieVector3;
+
+    /*
+     * The blend's offset.
+     */
+    offsetX: IAutoMovieVector3;
+
+    /*
+     * The offset's velocity.
+     */
+    offsetV: IAutoMovieVector3;
+  }
+
+  /*
+   * What a sample of the controller gives.
+   */
+  interface ILockStep {
+    /*
+     * The offset of the shown contact from the animated toe.
+     */
+    offset: IAutoMovieVector3;
+
+    /*
+     * The lock after it.
+     */
+    lock: ILock;
   }
 
   /*
@@ -541,8 +692,4 @@ export namespace HumanContactWindow {
    */
   const LN2: number = 0.69314718056;
 
-  /*
-   * The feet a path times.
-   */
-  const FEET: readonly Foot[] = ["leftFoot", "rightFoot"];
 }

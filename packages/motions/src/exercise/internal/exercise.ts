@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { exercisePlan } from "./exercisePlan";
 
 /*
  * A standing bodyweight exercise counted in repetitions: the squat, the forward
@@ -119,11 +118,6 @@ export namespace exercise {
       forward: m.shank * Math.sin(beta) - m.thigh * Math.cos(alpha),
     };
   }
-
-  /*
-   * exercisePlan, read through this namespace.
-   */
-  export const plan: typeof exercisePlan = exercisePlan;
 
   /** The result of `bottom`. */
   export interface IBottomResult {

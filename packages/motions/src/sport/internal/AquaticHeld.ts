@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineKeyframeSearch,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
@@ -65,7 +66,7 @@ export namespace AquaticHeld {
     /*
      * The law's posture at a second, every held arm's goal on its control.
      */
-    posture: (seconds: number) => IAutoMovieMotionHumanPosture;
+    posture: (t: number) => IAutoMovieMotionHumanPosture;
 
     /*
      * The held arms.
@@ -97,7 +98,7 @@ export namespace AquaticHeld {
      * The law's posture at a second as a sample reads it, each held arm's goal
      * without the elbow place its seed makes unread; `posture` when absent.
      */
-    shown?: (seconds: number) => IAutoMovieMotionHumanPosture;
+    shown?: (t: number) => IAutoMovieMotionHumanPosture;
   }
 
   /*
@@ -109,7 +110,7 @@ export namespace AquaticHeld {
      * before it and the last's after it.
      */
     seeds: (
-      seconds: number,
+      t: number,
     ) => Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>;
 
     /*
@@ -123,9 +124,9 @@ export namespace AquaticHeld {
    */
   export interface IReading {
     /*
-     * The second, from the plan's start.
+     * The time, in seconds from the plan's start.
      */
-    seconds: number;
+    time: number;
 
     /*
      * The pose there.
@@ -156,7 +157,7 @@ export namespace AquaticHeld {
     );
     const under: AutoMovieHumanLimb | undefined =
       props.beneath === undefined ? undefined : `${props.beneath}Arm`;
-    const shown: (seconds: number) => IAutoMovieMotionHumanPosture =
+    const shown: (t: number) => IAutoMovieMotionHumanPosture =
       props.shown ?? props.posture;
     const arms: readonly RegExp[] = patterns(sides);
 
@@ -218,7 +219,7 @@ export namespace AquaticHeld {
           seeds,
           held: limbs,
         },
-        reading: { seconds, pose: solved.pose },
+        reading: { time: seconds, pose: solved.pose },
       };
     }
 
@@ -234,54 +235,77 @@ export namespace AquaticHeld {
       readings.push(fitted.reading);
     });
 
-    let rates: readonly TrajectoryLimbSwivelKnotsRates[] =
-      trajectoryLimbSwivelKnotsRates(knots, limbs);
-    function seedsAt(
-      seconds: number,
-    ): Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> {
-      let i: number = 0;
-      while (i + 1 < knots.length && knots[i + 1]!.seconds <= seconds) ++i;
-      return i + 1 === knots.length || seconds <= knots[0]!.seconds
-        ? knots[i]!.seeds
-        : trajectoryLimbSwivelKnotsBetween(
-            seconds,
-            knots[i]!,
-            knots[i + 1]!,
-            rates[i]!,
-            rates[i + 1]!,
-          );
-    }
-    const read: string[] = [];
+    // Whether the interval between a knot and the next was read, by the
+    // knot's place; a cut replaces its interval by its two halves.
+    const read: boolean[] = knots.slice(1).map((): boolean => false);
+    const tangled: ReturnType<typeof prepareDeepest> = prepareDeepest(
+      body,
+      arms,
+    );
     for (;;) {
+      const seedsAt: IHeld["seeds"] = prepareSeeds(
+        knots,
+        trajectoryLimbSwivelKnotsRates(knots, limbs),
+      );
       const cut: number[] = [];
       for (let i: number = 0; i + 1 < knots.length; ++i) {
-        const from: number = knots[i]!.seconds;
-        const to: number = knots[i + 1]!.seconds;
-        const key: string = `${from}|${to}`;
-        if (read.includes(key)) continue;
-        read.push(key);
-        const middle: number = (from + to) / 2;
+        if (read[i] === true) continue;
+        read[i] = true;
+        const start: number = knots[i]!.seconds;
+        const end: number = knots[i + 1]!.seconds;
+        const middle: number = (start + end) / 2;
         const reading: IReading = {
-          seconds: middle,
+          time: middle,
           pose: resolveHumanPosture(
             body,
             seeded(shown(middle), seedsAt(middle)),
           ).pose,
         };
-        if (deepest(body, arms, reading.pose) === undefined) continue;
-        if (to - from < 2 * HUMAN_ARM_TRAJECTORY_STEP) readings.push(reading);
+        if (tangled(reading.pose) === undefined) continue;
+        if (end - start < 2 * HUMAN_ARM_TRAJECTORY_STEP)
+          readings.push(reading);
         else cut.push(i);
       }
-      if (cut.length === 0) break;
+      if (cut.length === 0) return { readings, seeds: seedsAt };
       for (const i of cut.reverse()) {
         const middle: number = (knots[i]!.seconds + knots[i + 1]!.seconds) / 2;
         const fitted = fit(middle, knots[i]);
         knots.splice(i + 1, 0, fitted.knot);
+        read.splice(i, 1, false, false);
         readings.push(fitted.reading);
       }
-      rates = trajectoryLimbSwivelKnotsRates(knots, limbs);
     }
-    return { readings, seeds: seedsAt };
+  }
+
+  /*
+   * The seeds at a second between the fitted knots: the first knot's before it
+   * and the last's after it.
+   */
+  function prepareSeeds(
+    knots: readonly ITrajectoryLimbSwivelKnotsSwivelKnot[],
+    rates: readonly TrajectoryLimbSwivelKnotsRates[],
+  ): IHeld["seeds"] {
+    return (
+      t: number,
+    ): Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> => {
+      const i: number = Math.max(
+        0,
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          knots.length,
+          (index: number): number => knots[index]!.seconds,
+          t,
+        ) - 1,
+      );
+      return i + 1 === knots.length || t <= knots[0]!.seconds
+        ? knots[i]!.seeds
+        : trajectoryLimbSwivelKnotsBetween(
+            t,
+            knots[i]!,
+            knots[i + 1]!,
+            rates[i]!,
+            rates[i + 1]!,
+          );
+    };
   }
 
   /*
@@ -323,25 +347,25 @@ export namespace AquaticHeld {
     readings: readonly IReading[],
     fix: string,
   ): void {
-    const arms: readonly RegExp[] = patterns(sides);
-    for (const { seconds, pose } of readings) {
-      const worst: IAutoMovieMotionHumanAuditTangle.IPair | undefined = deepest(
-        body,
-        arms,
-        pose,
-      );
+    const tangled: ReturnType<typeof prepareDeepest> = prepareDeepest(
+      body,
+      patterns(sides),
+    );
+    for (const { time, pose } of readings) {
+      const worst: IAutoMovieMotionHumanAuditTangle.IPair | undefined =
+        tangled(pose);
       if (worst !== undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "clearance",
-          value: { seconds, a: worst.a, b: worst.b, depth: worst.depth },
+          value: { seconds: time, a: worst.a, b: worst.b, depth: worst.depth },
           feasible: {
             kind: "range",
             minimum: 0,
             maximum: AutoMovieEngineFilmTolerance.SELF,
             unit: "m",
           },
-          reason: `the ${worst.a} lies ${(worst.depth * 1000).toFixed(1)} mm in the ${worst.b} at ${seconds.toFixed(3)} s while the hand holds its control`,
+          reason: `the ${worst.a} lies ${(worst.depth * 1000).toFixed(1)} mm in the ${worst.b} at ${time.toFixed(3)} s while the hand holds its control`,
           fix,
         });
     }
@@ -365,21 +389,26 @@ function patterns(sides: readonly AutoMovieHumanSide[]): RegExp[] {
  * it, past the audit's limit (`AquaticHeld.clear`); none when every held arm
  * clears.
  */
-function deepest(
+function prepareDeepest(
   body: IAutoMovieMotionHumanBody,
   arms: readonly RegExp[],
-  pose: IAutoMoviePose,
-): IAutoMovieMotionHumanAuditTangle.IPair | undefined {
-  let worst: IAutoMovieMotionHumanAuditTangle.IPair | undefined;
-  for (const pair of AutoMovieMotionHumanAuditTangle.pose(
-    body,
-    poseBones(body, pose),
-  ))
-    if (
-      pair.depth > AutoMovieEngineFilmTolerance.SELF &&
-      (worst === undefined || pair.depth > worst.depth) &&
-      arms.some((arm: RegExp): boolean => arm.test(pair.a) || arm.test(pair.b))
-    )
-      worst = pair;
-  return worst;
+): (pose: IAutoMoviePose) => IAutoMovieMotionHumanAuditTangle.IPair | undefined {
+  return (
+    pose: IAutoMoviePose,
+  ): IAutoMovieMotionHumanAuditTangle.IPair | undefined => {
+    let worst: IAutoMovieMotionHumanAuditTangle.IPair | undefined;
+    for (const pair of AutoMovieMotionHumanAuditTangle.pose(
+      body,
+      poseBones(body, pose),
+    ))
+      if (
+        pair.depth > AutoMovieEngineFilmTolerance.SELF &&
+        (worst === undefined || pair.depth > worst.depth) &&
+        arms.some(
+          (arm: RegExp): boolean => arm.test(pair.a) || arm.test(pair.b),
+        )
+      )
+        worst = pair;
+    return worst;
+  };
 }

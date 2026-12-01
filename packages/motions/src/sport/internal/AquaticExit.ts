@@ -43,11 +43,9 @@ export namespace AquaticExit {
       });
 
     // Standing on the ground ahead of the entered root.
-    const ground: IAutoMovieVector3 = AquaticPosture.along(
+    const ground: IAutoMovieVector3 = AquaticPosture.prepareAlong(
       entry.posture,
-      AHEAD * body.measure.stature,
-      0,
-    );
+    )(AHEAD * body.measure.stature, 0);
     const stand: IAutoMovieMotionHumanPosture = AquaticPosture.key(
       entry.posture,
       ExerciseKey.from(body, {}, {}),
@@ -123,8 +121,8 @@ export namespace AquaticExit {
         { name: "footDown", share: PLANT },
         { name: "upright", share: 1 },
       ],
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const u: number = Math.max(0, Math.min(1, seconds / DURATION));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const u: number = Math.max(0, Math.min(1, t / DURATION));
         const shaped: IAutoMovieMotionHumanPosture =
           u < PLANT ? down(u / PLANT) : up((u - PLANT) / (1 - PLANT));
         if (u < PLANT - LAND) return shaped;

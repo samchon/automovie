@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanBikeGuideStance } from "./HumanBikeGuideStance";
+import { prepareHumanBikeGuideStance } from "./HumanBikeGuideStance";
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
 
 /*
@@ -10,42 +10,51 @@ import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
  * lift-off (Perry's forefoot rocker); between prints the foot swings from that
  * lifted pose to the next print with a clearance pulse.
  */
-export function HumanBikeGuidePlace(
+export function prepareHumanBikeGuidePlace(
   prints: readonly IHumanBikeGuidePrint[],
-  t: number,
   ball: IAutoMovieVector3,
-): IHumanBikeGuidePrint {
-  for (let i: number = 0; i < prints.length; ++i) {
-    const now: IHumanBikeGuidePrint = prints[i]!;
-    const next: IHumanBikeGuidePrint | undefined = prints[i + 1];
-    if (next === undefined || t <= now.lift)
-      return HumanBikeGuideStance(now, t, ball);
-    if (t < next.land) {
-      const from: IHumanBikeGuidePrint = HumanBikeGuideStance(
-        now,
-        now.lift,
-        ball,
-      );
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        (t - now.lift) / (next.land - now.lift),
-      );
-      const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        from.ankle,
-        next.ankle,
-        share,
-      );
-      return {
-        land: Infinity,
-        lift: -Infinity,
-        ankle: {
-          ...ankle,
-          y: ankle.y + CLEARANCE * Math.sin(Math.PI * share) ** 2,
-        },
-        rotation: AutoMovieEngineQuaternion.slerp(from.rotation, next.rotation, share),
-      };
+): (t: number) => IHumanBikeGuidePrint {
+  const stances: ((t: number) => IHumanBikeGuidePrint)[] = prints.map(
+    (print: IHumanBikeGuidePrint): ((t: number) => IHumanBikeGuidePrint) =>
+      prepareHumanBikeGuideStance(print, ball),
+  );
+  // The pose each swing leaves from: its print at its own lift-off.
+  const lifted: IHumanBikeGuidePrint[] = prints.map(
+    (print: IHumanBikeGuidePrint, i: number): IHumanBikeGuidePrint =>
+      stances[i]!(print.lift),
+  );
+  return (t: number): IHumanBikeGuidePrint => {
+    for (let i: number = 0; i < prints.length; ++i) {
+      const now: IHumanBikeGuidePrint = prints[i]!;
+      const next: IHumanBikeGuidePrint | undefined = prints[i + 1];
+      if (next === undefined || t <= now.lift) return stances[i]!(t);
+      if (t < next.land) {
+        const from: IHumanBikeGuidePrint = lifted[i]!;
+        const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          (t - now.lift) / (next.land - now.lift),
+        );
+        const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+          from.ankle,
+          next.ankle,
+          u,
+        );
+        return {
+          land: Infinity,
+          lift: -Infinity,
+          ankle: {
+            ...ankle,
+            y: ankle.y + CLEARANCE * Math.sin(Math.PI * u) ** 2,
+          },
+          rotation: AutoMovieEngineQuaternion.slerp(
+            from.rotation,
+            next.rotation,
+            u,
+          ),
+        };
+      }
     }
-  }
-  return HumanBikeGuideStance(prints.at(-1)!, t, ball);
+    return stances[prints.length - 1]!(t);
+  };
 }
 
 /*

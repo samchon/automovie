@@ -153,20 +153,23 @@ function reach(
   // each angle's quaternion the one Quaternion.fromAxisAngle gives.
   const flexed: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(basis.f);
+  const circle: (
+    azimuthDegrees: number,
+  ) => (swing: number) => IAutoMovieVector3 =
+    AutoMovieEngineSwingTwistBasis.prepareRay(rayBasis);
+  const reached: (direction: IAutoMovieVector3) => boolean = prepareReached(
+    constraint,
+    frame,
+    basis,
+    across,
+    flexed,
+    free,
+  );
   for (let ray: number = 0; ray < AutoMovieEngineSwingTwistBasis.RAYS; ++ray) {
     const azimuth: number = (360 * ray) / AutoMovieEngineSwingTwistBasis.RAYS;
-    const direction: (swing: number) => IAutoMovieVector3 =
-      AutoMovieEngineSwingTwistBasis.prepareRay(rayBasis, azimuth);
+    const direction: (swing: number) => IAutoMovieVector3 = circle(azimuth);
     function inside(swing: number): boolean {
-      return reached(
-        constraint,
-        frame,
-        basis,
-        direction(swing),
-        across,
-        flexed,
-        free,
-      );
+      return reached(direction(swing));
     }
     const angle: number = azimuth / AutoMovieEngineSwingTwistBasis.DEG;
     const farthest: number =
@@ -330,10 +333,9 @@ function widen(
     twist === null
   )
     return table;
-  const ends: readonly number[] = [
-    AutoMovieEngineKinematics.toRigAngle(twist.min, joint.frame?.twist)!,
-    AutoMovieEngineKinematics.toRigAngle(twist.max, joint.frame?.twist)!,
-  ];
+  const rig: (clinical: number | null) => number | null =
+    AutoMovieEngineKinematics.prepareToRigAngle(joint.frame?.twist);
+  const ends: readonly number[] = [rig(twist.min)!, rig(twist.max)!];
   const low: number = Math.min(...ends);
   const high: number = Math.max(...ends);
 
@@ -413,97 +415,101 @@ function raise(table: Float64Array): Float64Array {
  * turns it about its own axis, which keeps the part along that axis, so that
  * part gives the flexion twice and the abduction follows for each.
  */
-function reached(
+function prepareReached(
   constraint: IAutoMovieJointConstraint,
   frame: IAutoMovieRestFrame | undefined,
   basis: IAutoMovieSwingTwistBasis.IBasis,
-  direction: IAutoMovieVector3,
   across: number,
   flexed: (degrees: number) => IAutoMovieQuaternion,
   free: boolean,
-): boolean {
+): (direction: IAutoMovieVector3) => boolean {
   const flexion: IAutoMovieAngleRange = constraint.flexion!;
   const abduction: IAutoMovieAngleRange = constraint.abduction!;
-  const first: number =
-    Math.asin(
-      AutoMovieEngineSwingTwistBasis.clamp(
-        AutoMovieEngineVector3.dot(direction, basis.a) / across,
-        -1,
-        1,
-      ),
-    ) * AutoMovieEngineSwingTwistBasis.DEG;
-  const projected: IAutoMovieVector3 = flat(direction, basis.a);
-  for (const f of [first, 180 - first]) {
-    // A branch outside the flexion interval is unreachable for every abduction.
-    const clinical: number = AutoMovieEngineMath.nearestAngleAlias(
-      AutoMovieEngineKinematics.toClinicalAngle(f, frame?.flexion)!,
-      flexion,
-    );
-    if (clinical < flexion.min || clinical > flexion.max) continue;
-    const swung: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      flexed(f),
-      basis.u,
-    );
-    const from: IAutoMovieVector3 = flat(swung, basis.a);
-    const to: IAutoMovieVector3 = projected;
-    if (
-      AutoMovieEngineVector3.length(from) < 1e-9 ||
-      AutoMovieEngineVector3.length(to) < 1e-9
-    ) {
-      // On the abduction axis any abduction keeps the direction.
-      for (const a of [
-        abduction.min,
-        abduction.max,
-        (abduction.min + abduction.max) / 2,
-      ])
-        if (
-          admits(
-            constraint,
-            frame,
-            free,
-            abduction,
-            clinical,
-            AutoMovieEngineKinematics.toRigAngle(a, frame?.abduction)!,
-          )
-        )
-          return true;
-      continue;
-    }
-    const a: number =
-      Math.atan2(
-        AutoMovieEngineVector3.dot(
-          basis.a,
-          AutoMovieEngineVector3.cross(from, to),
+  const clinicalFlexion: (rig: number | null) => number | null =
+    AutoMovieEngineKinematics.prepareToClinicalAngle(frame?.flexion);
+  const admits: (f: number, rigAbduction: number) => boolean = prepareAdmits(
+    constraint,
+    frame,
+    free,
+    abduction,
+  );
+  const rigAbduction: (clinical: number | null) => number | null =
+    AutoMovieEngineKinematics.prepareToRigAngle(frame?.abduction);
+  return (direction: IAutoMovieVector3): boolean => {
+    const first: number =
+      Math.asin(
+        AutoMovieEngineSwingTwistBasis.clamp(
+          AutoMovieEngineVector3.dot(direction, basis.a) / across,
+          -1,
+          1,
         ),
-        AutoMovieEngineVector3.dot(from, to),
       ) * AutoMovieEngineSwingTwistBasis.DEG;
-    if (admits(constraint, frame, free, abduction, clinical, a)) return true;
-  }
-  return false;
+    const projected: IAutoMovieVector3 = flat(direction, basis.a);
+    for (const f of [first, 180 - first]) {
+      // A branch outside the flexion interval is unreachable for every abduction.
+      const clinical: number = AutoMovieEngineMath.nearestAngleAlias(
+        clinicalFlexion(f)!,
+        flexion,
+      );
+      if (clinical < flexion.min || clinical > flexion.max) continue;
+      const swung: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        flexed(f),
+        basis.u,
+      );
+      const from: IAutoMovieVector3 = flat(swung, basis.a);
+      const to: IAutoMovieVector3 = projected;
+      if (
+        AutoMovieEngineVector3.length(from) < 1e-9 ||
+        AutoMovieEngineVector3.length(to) < 1e-9
+      ) {
+        // On the abduction axis any abduction keeps the direction.
+        for (const a of [
+          abduction.min,
+          abduction.max,
+          (abduction.min + abduction.max) / 2,
+        ])
+          if (admits(clinical, rigAbduction(a)!)) return true;
+        continue;
+      }
+      const a: number =
+        Math.atan2(
+          AutoMovieEngineVector3.dot(
+            basis.a,
+            AutoMovieEngineVector3.cross(from, to),
+          ),
+          AutoMovieEngineVector3.dot(from, to),
+        ) * AutoMovieEngineSwingTwistBasis.DEG;
+      if (admits(clinical, a)) return true;
+    }
+    return false;
+  };
 }
 
 /*
- * Test one clinical reading with the same frame, interval and swing-cone order.
+ * Prepare the test of one clinical reading with the same frame, interval and
+ * swing-cone order.
  */
-function admits(
+function prepareAdmits(
   constraint: IAutoMovieJointConstraint,
   frame: IAutoMovieRestFrame | undefined,
   free: boolean,
   abduction: IAutoMovieAngleRange,
-  f: number,
-  rigAbduction: number,
-): boolean {
-  const a: number = AutoMovieEngineMath.nearestAngleAlias(
-    AutoMovieEngineKinematics.toClinicalAngle(rigAbduction, frame?.abduction)!,
-    abduction,
-  );
-  return (
-    a >= abduction.min &&
-    a <= abduction.max &&
-    (free ||
-      typeof constraint.swingDeg !== "number" ||
-      AutoMovieEngineKinematics.swingConeAngle(f, a) <= constraint.swingDeg)
-  );
+): (f: number, rigAbduction: number) => boolean {
+  const clinical: (rig: number | null) => number | null =
+    AutoMovieEngineKinematics.prepareToClinicalAngle(frame?.abduction);
+  return (f: number, rigAbduction: number): boolean => {
+    const a: number = AutoMovieEngineMath.nearestAngleAlias(
+      clinical(rigAbduction)!,
+      abduction,
+    );
+    return (
+      a >= abduction.min &&
+      a <= abduction.max &&
+      (free ||
+        typeof constraint.swingDeg !== "number" ||
+        AutoMovieEngineKinematics.swingConeAngle(f, a) <= constraint.swingDeg)
+    );
+  };
 }
 
 /*

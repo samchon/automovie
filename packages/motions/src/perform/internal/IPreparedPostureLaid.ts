@@ -1,15 +1,9 @@
-import type {
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPosture,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 /*
  * A posture track laid on the posture read, whose limb goals are still open.
  */
 export interface IPreparedPostureLaid {
-  /* The track. */
-  track: IAutoMovieMotionHumanPreparedPosture;
-
   /* What it read at the second. */
   read: IAutoMovieMotionHumanPosture;
 
@@ -17,11 +11,5 @@ export interface IPreparedPostureLaid {
   assembled: IAutoMovieMotionHumanPosture.IAssembled;
 
   /* Its weight. */
-  share: number;
-
-  /* The root as it left it. */
-  root: IAutoMovieMotionHumanPosture["root"];
-
-  /* The pelvis's angles as it left them. */
-  hips: IAutoMovieMotionHumanPosture["joints"]["hips"];
+  weight: number;
 }

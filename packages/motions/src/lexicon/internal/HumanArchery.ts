@@ -30,7 +30,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { release } from "../../throwing/internal/release";
 import { HUMAN_ARCHERY_PRESENT_BOW } from "../presets/HUMAN_ARCHERY_PRESENT_BOW";
-import { HumanArcheryCue } from "./HumanArcheryCue";
+import { prepareHumanArcheryCue } from "./HumanArcheryCue";
 import { HumanArcheryData } from "./HumanArcheryData";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
 
@@ -140,7 +140,7 @@ export namespace HumanArchery {
         IAutoMovieMotionHumanLexiconParams["archery"]["drawBow"]
       >,
     ): IAutoMovieMotionHumanActionPlan =>
-      HumanArcheryData.drawRow.plan(toAnchor(onBowArm(context))),
+      HumanArcheryData.drawRow.plan(prepareToAnchor(prepareOnBowArm(context))),
   };
 
   /*
@@ -166,7 +166,7 @@ export namespace HumanArchery {
           reason: "the staged hand-off has its own prop and destination",
           fix: "supply continuation on its own or use the existing release parameters",
         });
-      return HumanArcheryCue(context, continuation, false);
+      return prepareHumanArcheryCue(context, continuation, false);
     },
   };
 
@@ -240,7 +240,7 @@ export namespace HumanArchery {
             "the staged hand-off must identify a single source and destination",
           fix: "use continuation with the depicted crossbow and omit shot",
         });
-      return HumanArcheryCue(context, continuation, true);
+      return prepareHumanArcheryCue(context, continuation, true);
     },
   };
 }
@@ -256,7 +256,7 @@ export namespace HumanArchery {
  * Parameter context: The draw's context, its bow read off the bow arm.
  * Returns: The context whose slider travel ends at the anchor.
  */
-function toAnchor(
+function prepareToAnchor(
   context: IAutoMovieMotionHumanActionContext<
     IAutoMovieMotionHumanLexiconParams["archery"]["drawBow"]
   >,
@@ -272,29 +272,13 @@ function toAnchor(
     mechanism.at.subject,
   );
   if (reader.prop.articulate === undefined) return context;
-  // Bound after narrowing: the hoisted `at` below reads it.
-  const articulate: NonNullable<IAutoMovieMotionHumanProp["articulate"]> =
-    reader.prop.articulate;
   const state: Readonly<Record<string, number>> =
     reader.state?.(context.start) ?? {};
   const rest: number = state[point] ?? 0;
   const frame: IAutoMovieRigidTransform = reader.frame(context.start);
   // The string's world point at a travel from its rest.
-  function at(travel: number): IAutoMovieVector3 | undefined {
-    const posed: IAutoMovieAffordance | undefined = articulate({
-      ...state,
-      [point]: rest + travel,
-    }).affordances.find((a: IAutoMovieAffordance): boolean => a.id === point);
-    return posed === undefined
-      ? undefined
-      : AutoMovieEngineVector3.add(
-          frame.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            frame.rotation,
-            posed.frame.translation,
-          ),
-        );
-  }
+  const at: (travel: number) => IAutoMovieVector3 | undefined =
+    prepareStringAt(reader.prop.articulate, state, point, rest, frame);
   const start: IAutoMovieVector3 | undefined = at(0);
   const along: IAutoMovieVector3 | undefined = at(mechanism.travel);
   if (start === undefined || along === undefined) return context;
@@ -333,6 +317,44 @@ function toAnchor(
 }
 
 /*
+ * The string's world point at a travel from its rest, the string's place among
+ * the articulated affordances taken once.
+ * Parameter articulate: The prop's articulation.
+ * Parameter state: The prop's slider state at the draw's start.
+ * Parameter point: The string's affordance.
+ * Parameter rest: The string's travel at the start.
+ * Parameter frame: The prop's frame at the start.
+ * Returns: The point of a travel, or undefined where the prop has no string.
+ */
+function prepareStringAt(
+  articulate: NonNullable<IAutoMovieMotionHumanProp["articulate"]>,
+  state: Readonly<Record<string, number>>,
+  point: string,
+  rest: number,
+  frame: IAutoMovieRigidTransform,
+): (travel: number) => IAutoMovieVector3 | undefined {
+  const place: number = articulate({
+    ...state,
+    [point]: rest,
+  }).affordances.findIndex((a: IAutoMovieAffordance): boolean => a.id === point);
+  return (travel: number): IAutoMovieVector3 | undefined => {
+    const posed: IAutoMovieAffordance | undefined = articulate({
+      ...state,
+      [point]: rest + travel,
+    }).affordances[place];
+    return posed === undefined
+      ? undefined
+      : AutoMovieEngineVector3.add(
+          frame.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            posed.frame.translation,
+          ),
+        );
+  };
+}
+
+/*
  * The finger curl over the relaxed shape the drawing hand holds the string in,
  * degrees: the slider grip `operate` takes a slider with (`operateHand`).
  */
@@ -366,7 +388,7 @@ function byNock(
  * Parameter context: The draw's context.
  * Returns: The context whose bow reader and aim read the bow arm's grip.
  */
-function onBowArm(
+function prepareOnBowArm(
   context: IAutoMovieMotionHumanActionContext<
     IAutoMovieMotionHumanLexiconParams["archery"]["drawBow"]
   >,
@@ -396,10 +418,10 @@ function onBowArm(
   const limb: AutoMovieHumanLimb = `${side}Arm`;
   const carrier: IAutoMovieMotionHumanActionContext.ICarrier | undefined =
     context.carrier;
-  function frame(seconds: number): IAutoMovieRigidTransform {
+  function frame(t: number): IAutoMovieRigidTransform {
     if (carrier === undefined) return entered;
     const goal: IAutoMovieHumanLimbGoal | undefined = carrier.posture(
-      seconds - context.start,
+      t - context.start,
     ).limbs[limb];
     // A goal in a bone's frame or without a turn names no world grip; the
     // bow is then kept where the entry held it.
@@ -432,19 +454,20 @@ function onBowArm(
       subject === bow ? { ...reader, frame } : context.prop(subject),
     aim: (
       target: IAutoMovieMotionTarget,
-      seconds: number,
+      t: number,
     ): ReturnType<IAutoMovieMotionHumanActionContext["aim"]> => {
       if (target.kind !== "prop" || target.subject !== bow)
-        return context.aim(target, seconds);
+        return context.aim(target, t);
       const posed: readonly IAutoMovieAffordance[] =
-        reader.prop.articulate?.(reader.state?.(seconds) ?? {}).affordances ??
+        reader.prop.articulate?.(reader.state?.(t) ?? {}).affordances ??
         reader.prop.affordances ??
         [];
+      // The target's point first enters here, so this scan resolves it.
       const contact: IAutoMovieAffordance | undefined = posed.find(
         (a: IAutoMovieAffordance): boolean => a.id === target.point,
       );
-      if (contact === undefined) return context.aim(target, seconds);
-      const shown: IAutoMovieRigidTransform = frame(seconds);
+      if (contact === undefined) return context.aim(target, t);
+      const shown: IAutoMovieRigidTransform = frame(t);
       return {
         point: AutoMovieEngineVector3.add(
           shown.position,

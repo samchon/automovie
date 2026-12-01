@@ -58,7 +58,8 @@ export function pickUpIntercept(
     prop.prop.mounted;
   if (
     mount === undefined ||
-    Object.values(context.entry.holds).includes(prop.prop.subject)
+    context.entry.holds.left === prop.prop.subject ||
+    context.entry.holds.right === prop.prop.subject
   )
     return refuse(
       "interception requires a prop on its initial mount with neither hand already holding it",
@@ -134,11 +135,11 @@ export function pickUpIntercept(
   // Its ends and its middle check that premise, as three points decide a
   // line; the velocity retains its signed world direction so either
   // direction along the belt is supported.
-  for (const share of [0, 0.5, 1]) {
-    const seconds: number = context.start + closeAt * share;
+  for (const ratio of [0, 0.5, 1]) {
+    const t: number = context.start + closeAt * ratio;
     const sample: IAutoMovieRigidTransform =
-      share === 0 ? from : share === 1 ? to : prop.frame(seconds);
-    const carrier: IAutoMovieRigidTransform = support.frame(seconds);
+      ratio === 0 ? from : ratio === 1 ? to : prop.frame(t);
+    const carrier: IAutoMovieRigidTransform = support.frame(t);
     frames.unitQuaternion(
       "support.rotation",
       carrier.rotation,
@@ -147,7 +148,7 @@ export function pickUpIntercept(
     frames.unitQuaternion("prop.rotation", sample.rotation, "prop rotation");
     if (frames.items.length !== 0)
       refuse(
-        `the conveyor frame at ${seconds} s is invalid: ${frames.items[0]!.expected}`,
+        `the conveyor frame at ${t} s is invalid: ${frames.items[0]!.expected}`,
       );
 
     if (
@@ -179,7 +180,7 @@ export function pickUpIntercept(
           sample.position,
           AutoMovieEngineVector3.add(
             from.position,
-            AutoMovieEngineVector3.scale(delta, share),
+            AutoMovieEngineVector3.scale(delta, ratio),
           ),
         ),
       ) > tolerance
@@ -191,7 +192,7 @@ export function pickUpIntercept(
   return {
     target: humanGraspAt(prop.prop, context.params.handle, to),
     frame: to,
-    seconds: closeAt,
+    time: closeAt,
     velocity: { ...velocity, y: 0 },
   };
 }
@@ -221,7 +222,7 @@ type IPickUpInterceptResult = {
   /*
    * Seconds from action time zero to closure.
    */
-  seconds: number;
+  time: number;
   /*
    * The support's horizontal velocity in world metres per second.
    */

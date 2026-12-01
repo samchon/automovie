@@ -7,24 +7,21 @@ import type {
 /*
  * The turn about a limb's hinge that a clinical flexion makes, radians.
  */
-export function preparedLimbHinge(
+export function preparePreparedLimbHinge(
   body: IAutoMovieMotionHumanBody,
   constants: IAutoMoviePrepareChainConstants.IConstants,
-  flexion: number,
-): number {
-  const q: IAutoMovieQuaternion = body.poseResolution.joint({
-    bone: constants.chain.lower,
-    flexion,
-    abduction: null,
-    twist: null,
-  });
-  return (
-    2 *
-    Math.atan2(
-      q.x * constants.hinge.x +
-        q.y * constants.hinge.y +
-        q.z * constants.hinge.z,
-      q.w,
-    )
-  );
+): (flexion: number) => number {
+  const { lower } = constants.chain;
+  const { hinge }: IAutoMoviePrepareChainConstants.IConstants = constants;
+  return (flexion: number): number => {
+    const q: IAutoMovieQuaternion = body.poseResolution.joint({
+      bone: lower,
+      flexion,
+      abduction: null,
+      twist: null,
+    });
+    return (
+      2 * Math.atan2(q.x * hinge.x + q.y * hinge.y + q.z * hinge.z, q.w)
+    );
+  };
 }

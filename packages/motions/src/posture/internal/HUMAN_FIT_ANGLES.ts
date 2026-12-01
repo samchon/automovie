@@ -1,4 +1,4 @@
-import type { AutoMovieHumanoidBone, AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 /*
  * The joint angles of the whole body a fit moves: the trunk, the neck, the
@@ -19,23 +19,30 @@ export const HUMAN_FIT_ANGLES: readonly (readonly [
   ["neck", 0],
   ["neck", 1],
   ["head", 0],
-  ...(["left", "right"] as const).flatMap(
-    (
-      side: AutoMovieHumanSide,
-    ): (readonly [AutoMovieHumanoidBone, 0 | 1 | 2])[] => [
-      [`${side}UpperLeg`, 0],
-      [`${side}UpperLeg`, 1],
-      [`${side}UpperLeg`, 2],
-      [`${side}LowerLeg`, 0],
-      [`${side}Foot`, 0],
-      [`${side}Foot`, 1],
-      [`${side}Toes`, 0],
-      [`${side}UpperArm`, 0],
-      [`${side}UpperArm`, 1],
-      [`${side}UpperArm`, 2],
-      [`${side}LowerArm`, 0],
-      [`${side}Hand`, 0],
-      [`${side}Hand`, 1],
-    ],
-  ),
+  ["leftUpperLeg", 0],
+  ["leftUpperLeg", 1],
+  ["leftUpperLeg", 2],
+  ["leftLowerLeg", 0],
+  ["leftFoot", 0],
+  ["leftFoot", 1],
+  ["leftToes", 0],
+  ["leftUpperArm", 0],
+  ["leftUpperArm", 1],
+  ["leftUpperArm", 2],
+  ["leftLowerArm", 0],
+  ["leftHand", 0],
+  ["leftHand", 1],
+  ["rightUpperLeg", 0],
+  ["rightUpperLeg", 1],
+  ["rightUpperLeg", 2],
+  ["rightLowerLeg", 0],
+  ["rightFoot", 0],
+  ["rightFoot", 1],
+  ["rightToes", 0],
+  ["rightUpperArm", 0],
+  ["rightUpperArm", 1],
+  ["rightUpperArm", 2],
+  ["rightLowerArm", 0],
+  ["rightHand", 0],
+  ["rightHand", 1],
 ];

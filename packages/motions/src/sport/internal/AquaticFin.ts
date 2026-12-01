@@ -104,9 +104,11 @@ export namespace AquaticFin {
       const depth: number = kind === "snorkel" ? 0 : (params.depth ?? 2);
       const hips: IAutoMovieVector3 =
         hipsAt(prone)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      const along: ReturnType<typeof AquaticPosture.prepareAlong> =
+        AquaticPosture.prepareAlong(entry.posture);
       const heading: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AquaticPosture.along(entry.posture, 1, 0),
-        AquaticPosture.along(entry.posture, 0, 0),
+        along(1, 0),
+        along(0, 0),
       );
       // Only the cruising strokes need the drag and thrust balance. One
       // reading at 1 m/s supplies the coefficient of quadratic resistance.
@@ -155,8 +157,8 @@ export namespace AquaticFin {
           { name: "trim", share: 0 },
           { name: "relax", share: 1 },
         ],
-        posture: (time: number): IAutoMovieMotionHumanPosture => {
-          const t: number = Math.max(0, Math.min(seconds, time));
+        posture: (t: number): IAutoMovieMotionHumanPosture => {
+          t = Math.max(0, Math.min(seconds, t));
           const settle: number = AutoMovieEngineMotionSampling.minimumJerkShare(
             Math.min(1, t),
           );
@@ -222,9 +224,9 @@ export namespace AquaticFin {
         { shoulder: 170, raise: 5, elbow: 5 },
       ),
     );
-    function grow(seconds: number): number {
+    function grow(t: number): number {
       return AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.max(0, Math.min(1, seconds / KICK_IN)),
+        Math.max(0, Math.min(1, t / KICK_IN)),
       );
     }
     const a: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
@@ -256,8 +258,8 @@ export namespace AquaticFin {
         { name: "ascend", share: tAscend / duration },
         { name: "surface", share: 1 },
       ],
-      posture: (time: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.max(0, Math.min(duration, time));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        t = Math.max(0, Math.min(duration, t));
         const hipsY: number =
           t < PIKE + LIFT
             ? water

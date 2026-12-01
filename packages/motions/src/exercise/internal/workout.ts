@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -243,62 +244,69 @@ export namespace workout {
 
     // How far the supported posture at the far end of each way down or up
     // sinks itself, by span, read once.
+    const pinKey: ReturnType<typeof ExerciseKey.preparePinned> =
+      ExerciseKey.preparePinned(body, yaw, kind.pin, pins);
     function pin(
       key: IAutoMovieMotionHumanExerciseKey.IKey,
       project: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
-      return ExerciseKey.pinned(body, key, yaw, kind.pin, at, pins, project);
+      return pinKey(key, at, project);
     }
-    const far: number[] = [];
     const emptyBar =
       p.load === undefined && (p.kind === "snatch" || p.kind === "cleanAndJerk")
         ? WorkoutGym.prepareEmptyBar(body, p.kind)
         : undefined;
     // A fixed key on this action's fixed anchor needs one pin observation.
     // Godot similarly reads one-key tracks directly (animation.cpp, _interpolate).
-    const heldRoots: (IAutoMovieVector3 | undefined)[] = [];
-    {
-      const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
-      spans.forEach((span: workoutSpans.ISpan, index: number): void => {
+    const settled: ISettled[] = spans.map(
+      (span: workoutSpans.ISpan, index: number): ISettled => {
+        const project: IAutoMovieMotionHumanPosture.Projection =
+          body.projection;
         const length: number = (starts[index + 1] ?? duration) - starts[index]!;
+        let heldRoot: IAutoMovieVector3 | undefined;
+        let far: number | undefined;
         if (span.a === span.b && length > 1e-9) {
           const key: IAutoMovieMotionHumanExerciseKey.IKey = blends[index]!(1);
-          heldRoots[index] = pin(emptyBar?.(key) ?? key, project).root;
+          heldRoot = pin(emptyBar?.(key) ?? key, project).root;
         }
-        if (floorClearance === null || (span.a !== stood && span.b !== stood))
-          return;
-        const endpoint: IAutoMovieMotionHumanExerciseKey.IKey =
-          span.a === stood ? span.b : span.a;
-        far[index] = floorClearance(pin(endpoint, project), project);
-      });
-    }
+        if (
+          floorClearance !== null &&
+          (span.a === stood || span.b === stood)
+        ) {
+          const endpoint: IAutoMovieMotionHumanExerciseKey.IKey =
+            span.a === stood ? span.b : span.a;
+          far = floorClearance(pin(endpoint, project), project);
+        }
+        return { heldRoot, far };
+      },
+    );
     function posture(
-      seconds: number,
+      t: number,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
       const project: IAutoMovieMotionHumanPosture.Projection =
         projection ?? body.projection;
-      let lo: number = 0;
-      let hi: number = starts.length;
-      while (lo < hi) {
-        const mid: number = Math.floor((lo + hi) / 2);
-        if (seconds >= starts[mid]!) lo = mid + 1;
-        else hi = mid;
-      }
-      const index: number = Math.max(0, lo - 1);
+      const index: number = Math.max(
+        0,
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          starts.length,
+          (i: number): number => starts[i]!,
+          t,
+        ) - 1,
+      );
       const s: workoutSpans.ISpan = spans[index]!;
       const opened: number = starts[index]!;
       const length: number = (starts[index + 1] ?? duration) - opened;
-      const x: number =
-        length > 1e-9
-          ? Math.min(1, Math.max(0, (seconds - opened) / length))
-          : 1;
-      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(x);
-      const blended: IAutoMovieMotionHumanExerciseKey.IKey = blends[index]!(u);
+      const ratio: number =
+        length > 1e-9 ? Math.min(1, Math.max(0, (t - opened) / length)) : 1;
+      const weight: number =
+        AutoMovieEngineMotionSampling.minimumJerkShare(ratio);
+      const blended: IAutoMovieMotionHumanExerciseKey.IKey =
+        blends[index]!(weight);
       const key: IAutoMovieMotionHumanExerciseKey.IKey =
         emptyBar?.(blended) ?? blended;
       const heldRoot: IAutoMovieVector3 | undefined =
-        s.a === s.b ? heldRoots[index] : undefined;
+        s.a === s.b ? settled[index]!.heldRoot : undefined;
       const placed: IAutoMovieMotionHumanPosture =
         heldRoot === undefined
           ? pin(key, project)
@@ -307,7 +315,13 @@ export namespace workout {
       if (kind.anchor === "stance") return footed(placed);
       // How far the body is on its support: carried there from standing.
       const down: number =
-        s.a === stood ? (s.b === stood ? 0 : u) : s.b === stood ? 1 - u : 1;
+        s.a === stood
+          ? s.b === stood
+            ? 0
+            : weight
+          : s.b === stood
+            ? 1 - weight
+            : 1;
       if (down >= 1) return placed;
       const carried: IAutoMovieMotionHumanPosture = {
         ...placed,
@@ -328,7 +342,7 @@ export namespace workout {
       // sinks itself, so the way meets that posture continuously. Hands laid
       // on the floor are placed by the arm's solve after this, so a kind
       // that lays them is read without its keyed arms.
-      const supported: number = far[index]!;
+      const supported: number = settled[index]!.far!;
       const rise: number = Math.max(
         0,
         floorClearance(carried, project) - down * supported,
@@ -345,19 +359,19 @@ export namespace workout {
     const workAt: number = clock.at(work);
     const from: number = heldFloorStance ? 0 : workAt / duration;
     const to: number = stay ? 1 : clock.at("release") / duration;
-    function present(seconds: number): number {
+    function present(t: number): number {
       if (heldFloorStance)
-        return stay ? 1 : 1 - clock.progress("release", "relax", seconds);
+        return stay ? 1 : 1 - clock.progress("release", "relax", t);
       return stay
-        ? clock.progress("enter", work, seconds)
-        : clock.envelope(["enter", work], ["release", "relax"], seconds);
+        ? clock.progress("enter", work, t)
+        : clock.envelope(["enter", work], ["release", "relax"], t);
     }
     const workoutPosture: IAutoMovieMotionHumanPrimitive["write"] = (
       _base,
-      seconds,
+      t,
       _before,
       projection,
-    ) => posture(seconds, projection);
+    ) => posture(t, projection);
     const enterPosture: IAutoMovieMotionHumanPrimitive["write"] =
       entered === null
         ? workoutPosture
@@ -365,9 +379,9 @@ export namespace workout {
             body,
             entered,
             workAt,
-            (seconds: number): number =>
+            (t: number): number =>
               AutoMovieEngineMotionSampling.minimumJerkShare(
-                clock.progress("enter", work, seconds),
+                clock.progress("enter", work, t),
               ),
             workoutPosture,
             entered,
@@ -397,7 +411,7 @@ export namespace workout {
      */
     const write: IAutoMovieMotionHumanPrimitive["write"] = (
       base: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
@@ -405,7 +419,7 @@ export namespace workout {
         projection ?? body.projection;
       const placed: IAutoMovieMotionHumanPosture = enterPosture(
         base,
-        seconds,
+        t,
         undefined,
         project,
       );
@@ -505,17 +519,14 @@ export namespace workout {
           sample: (
             ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
           ): IAutoMovieMotionHumanPlayback.ISample => {
-            const [seconds, demand] = args;
+            const [t, demand] = args;
             return {
               posture:
                 result !== finished ||
                 kind.hands === true ||
                 demand !== undefined
                   ? result.posture(...args)
-                  : merge(
-                      standing,
-                      hung(standing, seconds, undefined, undefined),
-                    ),
+                  : merge(standing, hung(standing, t, undefined, undefined)),
             };
           },
         },
@@ -527,4 +538,13 @@ export namespace workout {
    * The colliders of an arm, from the shoulder out.
    */
   const ARM: RegExp = /(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
+}
+
+/*
+ * What a span fixes once for all its seconds: the root a held key keeps, and
+ * how far the posture at the span's far end sinks itself.
+ */
+interface ISettled {
+  heldRoot: IAutoMovieVector3 | undefined;
+  far: number | undefined;
 }

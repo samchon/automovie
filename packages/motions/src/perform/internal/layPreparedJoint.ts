@@ -1,49 +1,64 @@
 import type {
   IAutoMovieJointPose,
-  IAutoMovieMotionHumanEvaluator,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { mixPreparedJoint } from "./mixPreparedJoint";
-import { readPreparedVector } from "./readPreparedVector";
-import { readPreparedWeight } from "./readPreparedWeight";
+import { prepareMixPreparedJoint } from "./mixPreparedJoint";
+import { prepareReadPreparedVector } from "./readPreparedVector";
+import { prepareReadPreparedWeight } from "./readPreparedWeight";
 import { writePreparedJoint } from "./writePreparedJoint";
 
 /*
  * Write a joint's angles over the posture read, or add them to it.
  */
-export function layPreparedJoint(
-  props: IAutoMovieMotionHumanEvaluator.ISample,
-  posture: IAutoMovieMotionHumanPosture,
+export function prepareLayPreparedJoint(
+  body: IAutoMovieMotionHumanBody,
   track: IAutoMovieMotionHumanPreparedJoint,
-): void {
-  const read: IAutoMovieVector3 = readPreparedVector(
+): (
+  t: number,
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanPosture {
+  const { bone }: IAutoMovieMotionHumanPreparedJoint = track;
+  const angles: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(
     track.angles,
-    props.seconds,
   );
-  const share: number = readPreparedWeight(track, props.seconds);
-  if (track.blend === "replace")
-    return mixPreparedJoint(
-      props,
-      posture,
-      track.bone,
-      [read.x, read.y, read.z],
-      share,
+  const weight: (t: number) => number = prepareReadPreparedWeight(track);
+  if (track.blend === "replace") {
+    const mix: ReturnType<typeof prepareMixPreparedJoint> =
+      prepareMixPreparedJoint(
+        body,
+        bone,
+        track.weight !== undefined || track.mask !== undefined,
+      );
+    return (
+      t: number,
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture => {
+      const read: IAutoMovieVector3 = angles(t);
+      return mix(posture, [read.x, read.y, read.z], weight(t));
+    };
+  }
+  return (
+    t: number,
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture => {
+    const read: IAutoMovieVector3 = angles(t);
+    const part: number = weight(t);
+    const kept: IAutoMovieJointPose = body.projection.values(
+      bone,
+      (posture.joints[bone]?.[0] ?? 0) + part * read.x,
+      (posture.joints[bone]?.[1] ?? 0) + part * read.y,
+      (posture.joints[bone]?.[2] ?? 0) + part * read.z,
     );
-  const kept: IAutoMovieJointPose = props.body.projection.values(
-    track.bone,
-    (posture.joints[track.bone]?.[0] ?? 0) + share * read.x,
-    (posture.joints[track.bone]?.[1] ?? 0) + share * read.y,
-    (posture.joints[track.bone]?.[2] ?? 0) + share * read.z,
-  );
-  writePreparedJoint(
-    props,
-    posture,
-    track.bone,
-    kept.flexion ?? 0,
-    kept.abduction ?? 0,
-    kept.twist ?? 0,
-  );
+    return writePreparedJoint(
+      posture,
+      bone,
+      kept.flexion ?? 0,
+      kept.abduction ?? 0,
+      kept.twist ?? 0,
+    );
+  };
 }

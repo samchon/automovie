@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
@@ -42,14 +43,15 @@ export function preparePickUpDigitTrajectory(
   const others = (["Middle", "Ring", "Little"] as const).map((d) =>
     humanGripBones(side, d),
   );
-  const bones = [hand, ...thumb, ...index, ...others.flat()].filter(
-    (
-      value: AutoMovieHumanoidBone,
-      at: number,
-      list: readonly AutoMovieHumanoidBone[],
-    ): boolean => list.indexOf(value) === at,
-  );
+  const bones = [hand, ...thumb, ...index, ...others.flat()];
   const bind = body.poseResolution.prepareTuples(bones);
+  // The closed-hand check measures every pose against the collider as it
+  // stands, so its distance is prepared once.
+  const touching = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+    collider.frame,
+    collider.shape,
+  );
+  const aperture = prepareHumanGripAperture(body, side);
   function shape(x: readonly number[]): IShape {
     return {
       [thumb[0]]: [x[0]!, x[1]!, x[2]!],
@@ -178,24 +180,36 @@ export function preparePickUpDigitTrajectory(
     );
     return (x: readonly number[], which: readonly number[] = all): number[] => {
       const f = resolve(shape(x));
-      // Each chain's capsules and gap are built when a requested row first
-      // needs them; a row is the same value whichever rows are requested.
-      let T: ICapsuleCore[] | undefined;
-      let I: ICapsuleCore[] | undefined;
-      let t: number | undefined;
-      let i: number | undefined;
-      function thumbCaps(): ICapsuleCore[] {
-        return (T ??= capsules(f, thumb));
-      }
-      function indexCaps(): ICapsuleCore[] {
-        return (I ??= capsules(f, index));
-      }
-      function thumbGap(): number {
-        return (t ??= gap(thumbCaps()));
-      }
-      function indexGap(): number {
-        return (i ??= gap(indexCaps()));
-      }
+      // Each chain's capsules and gap are built only for the rows requested
+      // that need them; a row is the same value whichever rows are requested.
+      let wantsThumb = false;
+      let wantsIndex = false;
+      let wantsThumbGap = false;
+      let wantsIndexGap = false;
+      for (const r of which)
+        switch (r) {
+          case 1:
+          case 6:
+            wantsThumb = wantsThumbGap = true;
+            break;
+          case 2:
+          case 7:
+            wantsIndex = wantsIndexGap = true;
+            break;
+          case 3:
+            wantsThumb = wantsIndex = true;
+            break;
+          case 4:
+            wantsThumb = true;
+            break;
+          case 5:
+            wantsIndex = true;
+            break;
+        }
+      const thumbCaps: ICapsuleCore[] = wantsThumb ? capsules(f, thumb) : [];
+      const indexCaps: ICapsuleCore[] = wantsIndex ? capsules(f, index) : [];
+      const thumbGap: number = wantsThumbGap ? gap(thumbCaps) : 0;
+      const indexGap: number = wantsIndexGap ? gap(indexCaps) : 0;
       function row(r: number): number {
         switch (r) {
           case 0:
@@ -204,19 +218,19 @@ export function preparePickUpDigitTrajectory(
               tip(f[AutoMovieEngineBoneIndex[index[2]]]!, indexTip),
             );
           case 1:
-            return thumbGap();
+            return thumbGap;
           case 2:
-            return indexGap();
+            return indexGap;
           case 3:
-            return separation(thumbCaps(), indexCaps());
+            return separation(thumbCaps, indexCaps);
           case 4:
-            return separation(thumbCaps(), near);
+            return separation(thumbCaps, near);
           case 5:
-            return separation(indexCaps(), near);
+            return separation(indexCaps, near);
           case 6:
-            return -thumbGap();
+            return -thumbGap;
           case 7:
-            return -indexGap();
+            return -indexGap;
           default:
             return otherGaps[r - 8]!;
         }
@@ -228,12 +242,8 @@ export function preparePickUpDigitTrajectory(
     const thumbCapsules = capsules(frames, thumb);
     const indexCapsules = capsules(frames, index);
     const rest = others.map((digits) => capsules(frames, digits));
-    const distance = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-      collider.frame,
-      collider.shape,
-    );
     function gap(chain: readonly ICapsuleCore[]): number {
-      return Math.min(...chain.map(([a, b, r]) => distance(a, b) - r));
+      return Math.min(...chain.map(([a, b, r]) => touching(a, b) - r));
     }
     const t = gap(thumbCapsules);
     const i = gap(indexCapsules);
@@ -295,7 +305,7 @@ export function preparePickUpDigitTrajectory(
   // the closure closes on it, and the peak is the widest opening within a
   // millimetre (`REOPENING`), as the camera reads an aperture.
   function assess(
-    display: (share: number) => Layer,
+    display: (ratio: number) => Layer,
     peak: number,
   ): IPreparePickUpDigitTrajectoryAssessResult {
     const openings: number[] = [];
@@ -326,17 +336,14 @@ export function preparePickUpDigitTrajectory(
   ): FingerReader | undefined {
     const entry = coordinates(input.reference(0)),
       end = coordinates(input.closed);
-    const aperture = prepareHumanGripAperture(body, side);
     const start = aperture(input.reference(0)),
       closed = aperture(input.closed);
     if (input.apex <= Math.max(start, closed)) return undefined;
-    function guideAt(
-      position: number,
+    // Seed the projection on the open side of the object before opposition.
+    // These are starts for the bounded fit. The displayed sweep admits the output.
+    function prepareGuide(
       peak: number,
-      reference: readonly number[],
-    ): number[] {
-      // Seed the projection on the open side of the object before opposition.
-      // These are starts for the bounded fit. The displayed sweep admits the output.
+    ): (position: number, reference: readonly number[]) => number[] {
       const keys: readonly [number, readonly number[]][] = [
         [0, entry.slice(0, 5)],
         [peak, [-25, 20, -8.5, 0, -5]],
@@ -344,13 +351,23 @@ export function preparePickUpDigitTrajectory(
         [0.83, [-27, 23, -3, 0, 55]],
         [1, end.slice(0, 5)],
       ];
-      const at = keys.findIndex((key, i) => i > 0 && position <= key[0]);
-      const [from, a] = keys[at - 1]!;
-      const [to, b] = keys[at]!;
-      const w = smooth((position - from) / (to - from));
-      return [...a.map((x, i) => x + (b[i]! - x) * w), ...reference.slice(5)];
+      return (position: number, reference: readonly number[]): number[] => {
+        const at: number =
+          position <= keys[1]![0]
+            ? 1
+            : position <= keys[2]![0]
+              ? 2
+              : position <= keys[3]![0]
+                ? 3
+                : 4;
+        const [from, a] = keys[at - 1]!;
+        const [to, b] = keys[at]!;
+        const w = smooth((position - from) / (to - from));
+        return [...a.map((x, i) => x + (b[i]! - x) * w), ...reference.slice(5)];
+      };
     }
     function build(peak: number, knots: number): Curve | undefined {
+      const guideAt = prepareGuide(peak);
       const times = Array.from(
         { length: knots + 1 },
         (_, i) => (peak * i) / knots,
@@ -370,7 +387,7 @@ export function preparePickUpDigitTrajectory(
             : input.apex +
               (closed - input.apex) * smooth((u - peak) / (1 - peak));
         const readAt = read(input.wrist(u), reference);
-        const ref = guideAt(u, peak, coordinates(reference));
+        const ref = guideAt(u, coordinates(reference));
         const predict = values
           .at(-1)!
           .map((x, i) => x + 0.55 * (ref[i]! - previousReference[i]!));
@@ -426,15 +443,15 @@ export namespace preparePickUpDigitTrajectory {
       apex: number,
     ): IShape | undefined;
     trajectory(input: ITrajectory): FingerReader | undefined;
-    verifies(display: (share: number) => Layer, peak: number): boolean;
+    verifies(display: (ratio: number) => Layer, peak: number): boolean;
   }
 
   /*
    * A trajectory sample's wrist, display, reference shape and authored timings.
    */
   export interface ITrajectory {
-    wrist(share: number): IAutoMovieMotionHumanHand.IWrist;
-    display(share: number, digits: FingerReader): Layer;
+    wrist(ratio: number): IAutoMovieMotionHumanHand.IWrist;
+    display(ratio: number, digits: FingerReader): Layer;
     reference: FingerReader;
     closed: IShape;
     apex: number;
@@ -457,8 +474,8 @@ const PEAK_MAX = 0.7;
  * below what the camera reads of a hand's opening.
  */
 const REOPENING = 0.001;
-function smooth(progress: number): number {
-  const u = Math.max(0, Math.min(1, progress));
+function smooth(ratio: number): number {
+  const u = Math.max(0, Math.min(1, ratio));
   return u * u * (3 - 2 * u);
 }
 function interpolate(
@@ -475,18 +492,18 @@ function interpolate(
       return a * b > 0 ? (2 * a * b) / (a + b) : 0;
     }),
   );
-  return (time: number): number[] => {
-    if (time <= 0) return samples[0]!;
-    if (time >= 1) return samples.at(-1)!;
-    let lo = 0;
-    let hi = times.length - 1;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (time >= times[mid]!) lo = mid;
-      else hi = mid;
-    }
+  return (t: number): number[] => {
+    if (t <= 0) return samples[0]!;
+    if (t >= 1) return samples.at(-1)!;
+    const lo = AutoMovieEngineKeyframeSearch.segment(
+      times.length,
+      (index: number): number => times[index]!,
+      t,
+      "next",
+    );
+    const hi = lo + 1;
     const span = times[hi]! - times[lo]!;
-    const u = (time - times[lo]!) / span;
+    const u = (t - times[lo]!) / span;
     const v = u * u;
     const w = v * u;
     return samples[lo]!.map(
@@ -514,11 +531,11 @@ function separation(
   return least;
 }
 type IShape = IAutoMovieMotionHumanPosture["joints"];
-type FingerReader = (share: number) => IShape;
+type FingerReader = (ratio: number) => IShape;
 
 type Capsule = IAutoMoviePhysicalShapeCapsule;
 
-type Curve = (share: number) => number[];
+type Curve = (ratio: number) => number[];
 
 type Layer = IAutoMovieResolvedBones;
 

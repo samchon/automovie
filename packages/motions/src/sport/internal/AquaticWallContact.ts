@@ -129,8 +129,12 @@ export namespace AquaticWallContact {
       centre,
       middle,
     );
-    const anchor: IAutoMovieVector3[] = pairs.map(
-      (effector: IEffector): IAutoMovieVector3 => {
+    const shift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      basis,
+      delta,
+    );
+    const planted: IPlanted[] = pairs.map(
+      (effector: IEffector): IPlanted => {
         const aimed: IAutoMovieVector3 = HumanSupportStepPlants.local(
           face,
           AutoMovieEngineVector3.add(effector.point, delta),
@@ -150,7 +154,7 @@ export namespace AquaticWallContact {
               AutoMovieEngineQuaternion.rotateVector(effector.rotation, point),
             ),
         );
-        const shift: IAutoMovieVector3 | null = HumanSupportStepPlants.fit(
+        const fitted: IAutoMovieVector3 | null = HumanSupportStepPlants.fit(
           {
             origin: AutoMovieEngineVector3.create(0, 0, 0),
             rotation: AutoMovieEngineQuaternion.identity(),
@@ -159,36 +163,34 @@ export namespace AquaticWallContact {
           },
           footprint,
         );
-        if (shift === null) throw refusal(params.support, effector.bone);
-        return AutoMovieEngineVector3.add(projected, shift);
+        if (fitted === null) throw refusal(params.support, effector.bone);
+        const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          projected,
+          fitted,
+        );
+        return {
+          side: effector.side,
+          bone: effector.bone,
+          offset: effector.offset,
+          outline: effector.outline,
+          rotation: effector.rotation,
+          shape: arm ? HumanHandShape(effector.side, "flat") : undefined,
+          anchor,
+          wrist: preparePlace(
+            AutoMovieEngineVector3.subtract(
+              anchor,
+              AutoMovieEngineQuaternion.rotateVector(
+                effector.rotation,
+                effector.offset,
+              ),
+            ),
+          ),
+          bend: preparePlace(AutoMovieEngineVector3.add(effector.bend, shift)),
+        };
       },
     );
-    function place(
-      wall: HumanSupportStepPlants.ISurface,
-      point: IAutoMovieVector3,
-    ): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
-        wall.origin,
-        AutoMovieEngineQuaternion.rotateVector(wall.rotation, point),
-      );
-    }
-    const wrists: IAutoMovieVector3[] = pairs.map(
-      (effector: IEffector, index: number): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.subtract(
-          anchor[index]!,
-          AutoMovieEngineQuaternion.rotateVector(
-            effector.rotation,
-            effector.offset,
-          ),
-        ),
-    );
-    const shift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      basis,
-      delta,
-    );
-    const bends: IAutoMovieVector3[] = pairs.map(
-      (effector: IEffector): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(effector.bend, shift),
+    const anchor: IAutoMovieVector3[] = planted.map(
+      (effector: IPlanted): IAutoMovieVector3 => effector.anchor,
     );
     function make(
       at: IAutoMovieMotionHumanPosture,
@@ -196,20 +198,21 @@ export namespace AquaticWallContact {
     ): IAutoMovieMotionHumanPosture {
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...at.limbs };
       const joints: IAutoMovieMotionHumanPosture["joints"] = { ...at.joints };
-      pairs.forEach((effector: IEffector, index: number): void => {
+      for (const effector of planted) {
         const rotation: IAutoMovieQuaternion =
           AutoMovieEngineQuaternion.multiply(wall.rotation, effector.rotation);
-        const point: IAutoMovieVector3 = place(wall, wrists[index]!);
+        const point: IAutoMovieVector3 = effector.wrist(wall);
         const limb: AutoMovieHumanLimb = `${effector.side}${arm ? "Arm" : "Leg"}`;
         const goal: IAutoMovieHumanLimbGoal = {
           point,
           rotation,
           contact: effector.offset,
-          bend: place(wall, bends[index]!),
+          bend: effector.bend(wall),
         };
         limbs[limb] = goal;
-        if (arm) Object.assign(joints, HumanHandShape(effector.side, "flat"));
-      });
+        if (effector.shape !== undefined)
+          Object.assign(joints, effector.shape);
+      }
       return { ...at, limbs, joints };
     }
     function verify(
@@ -217,7 +220,7 @@ export namespace AquaticWallContact {
       wall: HumanSupportStepPlants.ISurface,
     ): number[] {
       const shown: ReturnType<typeof read> = read(at);
-      return pairs.map((effector: IEffector, index: number): number => {
+      return planted.map((effector: IPlanted): number => {
         const bone: IAutoMovieResolvedBone =
           shown[AutoMovieEngineBoneIndex[effector.bone]]!;
         function local(point: IAutoMovieVector3): IAutoMovieVector3 {
@@ -232,7 +235,7 @@ export namespace AquaticWallContact {
         const point: IAutoMovieVector3 = local(effector.offset);
         const miss: number = AutoMovieEngineVector3.distance(
           point,
-          anchor[index]!,
+          effector.anchor,
         );
         if (
           miss > HUMAN_FOOT_BEARING ||
@@ -256,12 +259,12 @@ export namespace AquaticWallContact {
       // A new sole or palm rotation changes its lever from the joint to
       // the wall. Centre the body between the newly fitted joints, while
       // the two limbs independently take the difference to their anchors.
-      const shifts: IAutoMovieVector3[] = pairs.map(
-        (effector: IEffector, index: number): IAutoMovieVector3 => {
+      const shifts: IAutoMovieVector3[] = planted.map(
+        (effector: IPlanted): IAutoMovieVector3 => {
           const bone: IAutoMovieResolvedBone =
             posed[AutoMovieEngineBoneIndex[effector.bone]]!;
           return AutoMovieEngineVector3.subtract(
-            place(wall, wrists[index]!),
+            effector.wrist(wall),
             bone.worldPosition,
           );
         },
@@ -286,23 +289,22 @@ export namespace AquaticWallContact {
   /*
    * Use the displayed joints at an outgoing wall boundary to start the blend.
    */
-  export function key(
+  export function prepareKey(
     context: AquaticPosture.Context,
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture {
-    const shown: IAutoMoviePose = resolveHumanPosture(
-      context.body,
-      posture,
-    ).pose;
-    return {
-      ...posture,
-      joints: Object.fromEntries(
-        shown.joints.map((joint) => [
-          joint.bone,
-          [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
-        ]),
-      ),
-      limbs: {},
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+    const { body } = context;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture => {
+      const shown: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+      const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+      for (const joint of shown.joints)
+        joints[joint.bone] = [
+          joint.flexion ?? 0,
+          joint.abduction ?? 0,
+          joint.twist ?? 0,
+        ];
+      return { ...posture, joints, limbs: {} };
     };
   }
 
@@ -353,6 +355,40 @@ interface IEffector {
   outline: readonly IAutoMovieVector3[];
   rotation: IAutoMovieQuaternion;
   bend: IAutoMovieVector3;
+}
+
+/*
+ * One effector planted on the wall: its anchor, and where its wrist and elbow
+ * bend lie on the wall at a displayed face.
+ */
+interface IPlanted {
+  side: AutoMovieHumanSide;
+  bone: AutoMovieHumanoidBone;
+  offset: IAutoMovieVector3;
+  outline: readonly IAutoMovieVector3[];
+  rotation: IAutoMovieQuaternion;
+  /*
+   * The flat hand's finger joints; none for a foot.
+   */
+  shape:
+    | Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
+    | undefined;
+  anchor: IAutoMovieVector3;
+  wrist: (wall: HumanSupportStepPlants.ISurface) => IAutoMovieVector3;
+  bend: (wall: HumanSupportStepPlants.ISurface) => IAutoMovieVector3;
+}
+
+/*
+ * A point of the wall's frame, in the world at a displayed face.
+ */
+function preparePlace(
+  point: IAutoMovieVector3,
+): (wall: HumanSupportStepPlants.ISurface) => IAutoMovieVector3 {
+  return (wall: HumanSupportStepPlants.ISurface): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(
+      wall.origin,
+      AutoMovieEngineQuaternion.rotateVector(wall.rotation, point),
+    );
 }
 
 /*

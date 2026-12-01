@@ -97,15 +97,27 @@ function planHumanBikeTransfer(
       stopped,
       "saddle",
     );
-  const pedals: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
-  for (const side of HumanBikeTransferData.SIDES) {
-    const point: IAutoMovieVector3 | undefined = bicycle.prop.point?.(
-      `${side}Pedal`,
-      start,
-      bicycle.state?.(start) ?? {},
+  // The pedals' live points at a second, those the bicycle declares.
+  function pedalsAt(
+    t: number,
+  ): Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> {
+    const left: IAutoMovieVector3 | undefined = bicycle.prop.point?.(
+      "leftPedal",
+      t,
+      bicycle.state?.(t) ?? {},
     )?.point;
-    if (point !== undefined) pedals[side] = point;
+    const right: IAutoMovieVector3 | undefined = bicycle.prop.point?.(
+      "rightPedal",
+      t,
+      bicycle.state?.(t) ?? {},
+    )?.point;
+    return {
+      ...(left === undefined ? {} : { left }),
+      ...(right === undefined ? {} : { right }),
+    };
   }
+  const pedals: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> =
+    pedalsAt(start);
   if (pedals.left === undefined || pedals.right === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -132,18 +144,11 @@ function planHumanBikeTransfer(
     index <= HumanBikeTransferData.INTERVALS;
     ++index
   ) {
-    const film: number =
+    const t: number =
       start + (plan.duration * index) / HumanBikeTransferData.INTERVALS;
-    const frame: IAutoMovieRigidTransform = bicycle.frame(film);
-    const now: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
-    for (const side of HumanBikeTransferData.SIDES) {
-      const point: IAutoMovieVector3 | undefined = bicycle.prop.point?.(
-        `${side}Pedal`,
-        film,
-        bicycle.state?.(film) ?? {},
-      )?.point;
-      if (point !== undefined) now[side] = point;
-    }
+    const frame: IAutoMovieRigidTransform = bicycle.frame(t);
+    const now: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> =
+      pedalsAt(t);
     if (
       humanBikeTransferLine.still(
         stopped,
@@ -156,7 +161,7 @@ function planHumanBikeTransfer(
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "on",
-      value: film,
+      value: t,
       feasible: null,
       reason: "the bicycle or pedals move during the stopped transfer",
       fix: "hold the frame and crank at the boundary for the whole mount or dismount",
@@ -169,15 +174,19 @@ function planHumanBikeTransfer(
    * Whether an entire displayed sole is on the floor on the required side of
    * the line.
    */
+  const soles: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareHumanFootSole>
+  > = {
+    left: prepareHumanFootSole(body, "left"),
+    right: prepareHumanFootSole(body, "right"),
+  };
   function qualifies(
     side: AutoMovieHumanSide,
     bone: IAutoMovieResolvedBone,
   ): boolean {
     return beyond(
-      prepareHumanFootSole(
-        body,
-        side,
-      )({
+      soles[side]({
         ankle: bone.worldPosition,
         rotation: bone.worldRotation,
       }),

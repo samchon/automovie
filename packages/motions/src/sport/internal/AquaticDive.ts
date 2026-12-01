@@ -110,9 +110,9 @@ export namespace AquaticDive {
           to: flight.release / duration,
         }),
       ),
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        if (seconds <= flight.entry) return flight.posture(seconds);
-        const u: number = Math.min(1, (seconds - flight.entry) / immersion);
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        if (t <= flight.entry) return flight.posture(t);
+        const u: number = Math.min(1, (t - flight.entry) / immersion);
         const shape: IAutoMovieMotionHumanPosture = recover(u);
         const travel: number = immersion * (u - (u * u) / 2);
         // Shape changes about the hips as the water arrests the entry
@@ -245,21 +245,19 @@ export namespace AquaticDive {
     const airtime: number = (rise + impact) / gravity;
     const speed: number = tuck ? 1.25 : 2.7;
     const forward: IAutoMovieVector3 = humanFrameForward(original.yaw);
-    function point(seconds: number): IAutoMovieVector3 {
-      const along: IAutoMovieVector3 = AquaticPosture.along(
-        original,
-        speed * seconds,
-        original.root.y,
-      );
+    const along: ReturnType<typeof AquaticPosture.prepareAlong> =
+      AquaticPosture.prepareAlong(original);
+    function point(t: number): IAutoMovieVector3 {
+      const ahead: IAutoMovieVector3 = along(speed * t, original.root.y);
       return {
-        x: launchHips.x + along.x - original.root.x,
-        y: launchHips.y + rise * seconds - (gravity * seconds * seconds) / 2,
-        z: launchHips.z + along.z - original.root.z,
+        x: launchHips.x + ahead.x - original.root.x,
+        y: launchHips.y + rise * t - (gravity * t * t) / 2,
+        z: launchHips.z + ahead.z - original.root.z,
       };
     }
     function floating(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanPosture {
       const hips: IAutoMovieVector3 =
         hipsAt(posture)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
@@ -267,7 +265,7 @@ export namespace AquaticDive {
         posture,
         AutoMovieEngineVector3.add(
           posture.root,
-          AutoMovieEngineVector3.subtract(point(seconds), hips),
+          AutoMovieEngineVector3.subtract(point(t), hips),
         ),
       );
     }
@@ -306,8 +304,8 @@ export namespace AquaticDive {
       immersed: floating(final, airtime),
       velocity: { x: forward.x * speed, y: -impact, z: forward.z * speed },
       contacts,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.max(0, seconds);
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        t = Math.max(0, t);
         if (t < release) {
           const u: number = t / release;
           const dry: IAutoMovieMotionHumanPosture =
@@ -361,6 +359,6 @@ export namespace AquaticDive {
     /*
      * Dry and airborne trajectory up to the entry event.
      */
-    posture(seconds: number): IAutoMovieMotionHumanPosture;
+    posture(t: number): IAutoMovieMotionHumanPosture;
   }
 }

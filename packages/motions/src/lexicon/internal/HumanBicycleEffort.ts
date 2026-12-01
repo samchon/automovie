@@ -79,7 +79,7 @@ function planHumanBicycleEffort(
     seat,
     feet,
     hands,
-    duration: seconds,
+    duration,
     seatOff,
     up,
     lower,
@@ -114,18 +114,14 @@ function planHumanBicycleEffort(
     feet.right,
   );
   if (
-    points.filter(
-      (value: string, at: number, list: readonly string[]): boolean =>
-        list.indexOf(value) === at,
-    ).length !== points.length ||
+    !distinct(points) ||
     saddle === undefined ||
     leftPedal === undefined ||
     rightPedal === undefined ||
     point(hands.left) === undefined ||
     point(hands.right) === undefined ||
-    HumanBicycleEffortData.SIDES.some(
-      (side: AutoMovieHumanSide): boolean => !entry.feet[side].planted,
-    ) ||
+    !entry.feet.left.planted ||
+    !entry.feet.right.planted ||
     entry.supports.some(
       (support): boolean =>
         support.part === "seat" &&
@@ -216,26 +212,24 @@ function planHumanBicycleEffort(
   const { postureWithFrame, ...ride }: WorkingSeatRidePlan.IPlan =
     HumanRide.ride.plan({
       ...context,
-      params: { on, seat, feet, hands, duration: seconds },
+      params: { on, seat, feet, hands, duration },
     });
+  const rise: number = up - seatOff;
+  const settle: number = seatOn - lower;
 
   /*
    * Move the pelvis relative to the bicycle while retaining the ridden grip and
    * pedal targets.
    */
-  function posture(at: number): IAutoMovieMotionHumanPosture {
-    if (at <= seatOff || at >= seatOn) return ride.posture(at);
+  function posture(t: number): IAutoMovieMotionHumanPosture {
+    if (t <= seatOff || t >= seatOn) return ride.posture(t);
     const { posture: riding, frame }: WorkingSeatRidePlan.IWritten =
-      postureWithFrame(at);
+      postureWithFrame(t);
 
     const share: number =
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        (at - seatOff) / (up - seatOff),
-      ) *
+      AutoMovieEngineMotionSampling.minimumJerkShare((t - seatOff) / rise) *
       (1 -
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          (at - lower) / (seatOn - lower),
-        ));
+        AutoMovieEngineMotionSampling.minimumJerkShare((t - lower) / settle));
     const height: number = share * lift;
     const incline: ReturnType<typeof humanTrunkPoseIncline> =
       humanTrunkPoseIncline(
@@ -272,14 +266,18 @@ function planHumanBicycleEffort(
       },
     );
     for (const side of HumanBicycleEffortData.SIDES) {
-      const goal: IAutoMovieHumanLimbGoal = riding.limbs[`${side}Leg`]!;
-      out.limbs[`${side}Leg`] = HumanMountRider.ankled(
+      const goal: IAutoMovieHumanLimbGoal = (
+        side === "left" ? riding.limbs.leftLeg : riding.limbs.rightLeg
+      )!;
+      const ankled: IAutoMovieHumanLimbGoal = HumanMountRider.ankled(
         body,
         side,
         { ...goal, bend: AutoMovieEngineVector3.add(hips[side], forward) },
         hips[side],
         heading,
       );
+      if (side === "left") out.limbs.leftLeg = ankled;
+      else out.limbs.rightLeg = ankled;
     }
     return out;
   }
@@ -290,15 +288,15 @@ function planHumanBicycleEffort(
     [up, lower],
     [lower, seatOn],
   ];
-  for (const [from, to] of phases) {
+  for (const [start, end] of phases) {
     for (
       let index: number = 0;
       index <= HumanBicycleEffortData.INTERVALS;
       ++index
     ) {
-      const at: number =
-        from + ((to - from) * index) / HumanBicycleEffortData.INTERVALS;
-      const sample: IAutoMovieMotionHumanPosture = posture(at);
+      const t: number =
+        start + ((end - start) * index) / HumanBicycleEffortData.INTERVALS;
+      const sample: IAutoMovieMotionHumanPosture = posture(t);
       const bones: IAutoMovieResolvedBones = poseBones(
         body,
         resolveHumanPosture(body, sample).pose,
@@ -321,9 +319,9 @@ function planHumanBicycleEffort(
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",
             axis: limb,
-            value: at,
+            value: t,
             feasible: null,
-            reason: `the cyclist loses the ${bone} contact at ${at.toFixed(3)} s`,
+            reason: `the cyclist loses the ${bone} contact at ${t.toFixed(3)} s`,
             fix: "lower the effort clearance or fit the saddle, pedals and grips to the rider",
           });
         }
@@ -340,7 +338,7 @@ function planHumanBicycleEffort(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
         part: `${side}Hand`,
         kind: "grip",
-        from: HumanRide.TAKE / seconds,
+        from: HumanRide.TAKE / duration,
         to: 1,
         support: { kind: "prop", subject: on },
       }),
@@ -353,10 +351,20 @@ function planHumanBicycleEffort(
         (window: IAutoMovieMotionHumanContactWindow): boolean =>
           window.part !== "seat",
       ),
-      { ...seatContact, to: seatOff / seconds },
-      { ...seatContact, from: seatOn / seconds },
+      { ...seatContact, to: seatOff / duration },
+      { ...seatContact, from: seatOn / duration },
       ...barContacts,
     ],
     posture,
   };
+}
+
+/*
+ * Whether no two of the named points are the same.
+ */
+function distinct(points: readonly string[]): boolean {
+  for (let i: number = 0; i < points.length; ++i)
+    for (let j: number = i + 1; j < points.length; ++j)
+      if (points[i] === points[j]) return false;
+  return true;
 }

@@ -43,7 +43,6 @@ export namespace AquaticPolo {
       params.role !== "defend" && params.role !== "keeper";
     const keeper: boolean = params.role === "keeper";
     const performanceSeconds: number = 2.3;
-    let duration: number = performanceSeconds;
     const release: number = 1.28;
     const draw: number = 0.94;
     const relax: number = 1.57;
@@ -174,64 +173,70 @@ export namespace AquaticPolo {
       base,
     );
 
-    function posture(seconds: number): IAutoMovieMotionHumanPosture {
-      const t: number = Math.max(0, Math.min(duration, seconds));
-      const u: number = Math.PI * 2 * (t / 0.92 + (params.phase ?? 0));
-      const upper: IAutoMovieMotionHumanPosture =
-        t < draw
-          ? a(t / draw)
-          : t <= release
-            ? b((t - draw) / (release - draw))
-            : c((t - release) / (relax - release));
-      const legs: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
-        body,
-        {},
-        {},
-        kick(u),
-        kick(u + Math.PI),
-      ).joints;
-      const rise: number =
-        t < draw ? 0 : Math.sin(Math.PI * Math.min(1, (t - draw) / 0.7)) ** 2;
-      return {
-        ...upper,
-        root: AquaticPosture.along(
-          entry.posture,
-          attack
-            ? 0.24 *
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  Math.min(1, t / performanceSeconds),
-                )
-            : 0,
-          water +
-            0.055 -
-            mouth +
-            (keeper ? 0.26 : 0.19) * rise +
-            0.012 * Math.cos(2 * u),
-        ),
-        joints: {
-          ...upper.joints,
-          leftUpperLeg: legs.leftUpperLeg,
-          rightUpperLeg: legs.rightUpperLeg,
-          leftLowerLeg: legs.leftLowerLeg,
-          rightLowerLeg: legs.rightLowerLeg,
-          leftFoot: legs.leftFoot,
-          rightFoot: legs.rightFoot,
-        },
+    const along: ReturnType<typeof AquaticPosture.prepareAlong> =
+      AquaticPosture.prepareAlong(entry.posture);
+    // The posture by time, held to the end of the action (`limit`).
+    function preparePosture(
+      limit: number,
+    ): (t: number) => IAutoMovieMotionHumanPosture {
+      return (t: number): IAutoMovieMotionHumanPosture => {
+        t = Math.max(0, Math.min(limit, t));
+        const u: number = Math.PI * 2 * (t / 0.92 + (params.phase ?? 0));
+        const upper: IAutoMovieMotionHumanPosture =
+          t < draw
+            ? a(t / draw)
+            : t <= release
+              ? b((t - draw) / (release - draw))
+              : c((t - release) / (relax - release));
+        const legs: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+          body,
+          {},
+          {},
+          kick(u),
+          kick(u + Math.PI),
+        ).joints;
+        const rise: number =
+          t < draw ? 0 : Math.sin(Math.PI * Math.min(1, (t - draw) / 0.7)) ** 2;
+        return {
+          ...upper,
+          root: along(
+            attack
+              ? 0.24 *
+                  AutoMovieEngineMotionSampling.minimumJerkShare(
+                    Math.min(1, t / performanceSeconds),
+                  )
+              : 0,
+            water +
+              0.055 -
+              mouth +
+              (keeper ? 0.26 : 0.19) * rise +
+              0.012 * Math.cos(2 * u),
+          ),
+          joints: {
+            ...upper.joints,
+            leftUpperLeg: legs.leftUpperLeg,
+            rightUpperLeg: legs.rightUpperLeg,
+            leftLowerLeg: legs.leftLowerLeg,
+            rightLowerLeg: legs.rightLowerLeg,
+            leftFoot: legs.leftFoot,
+            rightFoot: legs.rightFoot,
+          },
+        };
       };
     }
 
-    let launches: IAutoMovieMotionPropLaunch[] = [];
-    if (attack && params.prop !== undefined) {
-      function grip(seconds: number): IAutoMovieRigidTransform {
+    // The ball's flight from the release, and the action's duration it sets.
+    function flight(prop: string): IFlight {
+      const preview: ReturnType<typeof preparePosture> =
+        preparePosture(performanceSeconds);
+      function grip(t: number): IAutoMovieRigidTransform {
         return HumanPropHold.frame(
           body,
-          poseBones(body, resolveHumanPosture(body, posture(seconds)).pose),
+          poseBones(body, resolveHumanPosture(body, preview(t)).pose),
           { side },
         );
       }
-      const ballProp: ReturnType<typeof context.prop> = context.prop(
-        params.prop,
-      );
+      const ballProp: ReturnType<typeof context.prop> = context.prop(prop);
       // A round grip whose aperture is the ball's diameter, centred on the
       // model origin, declares the collision sphere the flight owner and the
       // goal rule read. There the origin is the centre, so the aimed origin
@@ -271,31 +276,42 @@ export namespace AquaticPolo {
       const flightSeconds: number =
         Math.hypot(target.x - point.x, target.z - point.z) /
         Math.hypot(velocity.x, velocity.z);
-      duration = Math.max(duration, release + flightSeconds + 0.12);
 
       // The flight owner sees the carried prop's displayed release after
       // composition. Use the planned arc to choose flight time, then aim
       // from that authoritative origin instead of mixing two release frames.
-      launches = [
-        {
-          prop: params.prop,
-          seconds: release,
-          point,
-          velocity,
-          ...(socket?.aperture === undefined
-            ? {}
-            : {
-                sphere: {
-                  centre: socket.frame.translation,
-                  radius: socket.aperture / 2,
-                },
-              }),
-          ...(ballProp.prop.body?.drag === undefined
-            ? { aim: { point: target, seconds: flightSeconds } }
-            : {}),
-        },
-      ];
+      return {
+        duration: Math.max(
+          performanceSeconds,
+          release + flightSeconds + 0.12,
+        ),
+        launches: [
+          {
+            prop,
+            seconds: release,
+            point,
+            velocity,
+            ...(socket?.aperture === undefined
+              ? {}
+              : {
+                  sphere: {
+                    centre: socket.frame.translation,
+                    radius: socket.aperture / 2,
+                  },
+                }),
+            ...(ballProp.prop.body?.drag === undefined
+              ? { aim: { point: target, seconds: flightSeconds } }
+              : {}),
+          },
+        ],
+      };
     }
+    const { duration, launches }: IFlight =
+      attack && params.prop !== undefined
+        ? flight(params.prop)
+        : { duration: performanceSeconds, launches: [] };
+    const posture: ReturnType<typeof preparePosture> =
+      preparePosture(duration);
     const contacts: IAutoMovieMotionHumanContactWindow[] = attack
       ? throwObjectLaunch.held(params.prop, side, release / duration)
       : [];
@@ -315,5 +331,20 @@ export namespace AquaticPolo {
       launches,
       posture,
     };
+  }
+
+  /*
+   * The ball's flight and the duration it sets.
+   */
+  interface IFlight {
+    /*
+     * Seconds of the action: the release and the flight's own time at least.
+     */
+    duration: number;
+
+    /*
+     * The props set flying.
+     */
+    launches: IAutoMovieMotionPropLaunch[];
   }
 }

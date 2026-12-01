@@ -224,10 +224,10 @@ export function AquaticSailPosture(
                   window.to < 1 ? near((window.to - u) * duration) : 0,
                   window.from > 0 ? near((u - window.from) * duration) : 0,
                 );
-          const mtp: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
+          const mtp: IAutoMovieVector3 = { ...mtps[side] };
           const goal: IAutoMovieHumanLimbGoal = {
             ...posture.limbs[leg]!,
-            contact: humanFootOffset(body, side, "ball"),
+            contact: { ...balls[side] },
             planted: window !== undefined,
           };
           if (weight === 0 || goal.rotation === undefined) {
@@ -281,26 +281,18 @@ export function AquaticSailPosture(
       if (asked.length !== 0) {
         // Pose the rig at this instant's own drive travels, so the hands
         // meet the handles where the drives put them.
-        const rig: AquaticProp.IContacts = AquaticProp.at(
-          carrier,
-          context.start + t,
-          drives.length === 0
-            ? undefined
-            : Object.fromEntries(
-                drives.map(
-                  (drive: IAutoMovieMotionPropDrive): [string, number] => [
-                    drive.articulation,
-                    drive.travel(t),
-                  ],
-                ),
-              ),
-        );
+        let travels: Record<string, number> | undefined;
+        if (drives.length !== 0) {
+          travels = {};
+          for (const drive of drives)
+            travels[drive.articulation] = drive.travel(t);
+        }
         // Each hand's goal is the handle where the drives put it; the arm's
         // trajectory to it and along it is planned once (`trajectoryArmGoal`).
         for (const control of asked) {
-          const placed: AquaticProp.IContact = rig.require(
-            control.handle,
-            "handle",
+          const placed: AquaticProp.IContact = control.placed(
+            context.start + t,
+            travels,
           );
           posture.limbs[`${control.side}Arm`] = control.grip.hold(
             posture,
@@ -409,10 +401,16 @@ export namespace AquaticSailPosture {
     trail: AutoMovieHumanSide;
 
     /*
-     * An ankle's clearance pulse between release and replant, `AquaticSail`'s
-     * `swing`: at a second, from the release, to the replant.
+     * The leading ankle's clearance pulse between release and replant,
+     * `AquaticSail`'s `prepareSwing` over the leading step, at a ratio.
      */
-    swing: (at: number, from: number, to: number) => number;
+    leadPulse: (u: number) => number;
+
+    /*
+     * The trailing ankle's clearance pulse over the trailing step, at a
+     * ratio.
+     */
+    trailPulse: (u: number) => number;
 
     /*
      * The `cross` `AquaticSail.plan` prepared.

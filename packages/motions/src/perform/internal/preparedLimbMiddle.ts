@@ -10,21 +10,29 @@ import type {
  * The mid bone's world rotation below the limb's root, whose own rotation is
  * left out of `root`.
  */
-export function preparedLimbMiddle(
+export function preparePreparedLimbMiddle(
   body: IAutoMovieMotionHumanBody,
   constants: IAutoMoviePrepareChainConstants.IConstants,
+): (
   root: IAutoMovieQuaternion,
   upper: IAutoMovieJointPose,
   lower: IAutoMovieJointPose,
-): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.multiply(
+) => IAutoMovieQuaternion {
+  const { lowerRotation }: IAutoMoviePrepareChainConstants.IConstants =
+    constants;
+  return (
+    root: IAutoMovieQuaternion,
+    upper: IAutoMovieJointPose,
+    lower: IAutoMovieJointPose,
+  ): IAutoMovieQuaternion =>
     AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.multiply(
-        root,
-        body.poseResolution.joint(upper),
+        AutoMovieEngineQuaternion.multiply(
+          root,
+          body.poseResolution.joint(upper),
+        ),
+        lowerRotation,
       ),
-      constants.lowerRotation,
-    ),
-    body.poseResolution.joint(lower),
-  );
+      body.poseResolution.joint(lower),
+    );
 }

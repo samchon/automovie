@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
 
-import { ExerciseKey } from "./ExerciseKey";
+import { prepareExerciseKeyBlend } from "./prepareExerciseKeyBlend";
 
 /*
  * Prepare one key interpolation per distinct endpoint pair in a workout.
@@ -11,10 +11,10 @@ import { ExerciseKey } from "./ExerciseKey";
  */
 export function prepareWorkoutBlends(
   spans: readonly IPair[],
-): ReturnType<typeof ExerciseKey.prepareBlend>[] {
+): ReturnType<typeof prepareExerciseKeyBlend>[] {
   return spans.map(
-    (span: IPair): ReturnType<typeof ExerciseKey.prepareBlend> =>
-      ExerciseKey.prepareBlend(span.a, span.b),
+    (span: IPair): ReturnType<typeof prepareExerciseKeyBlend> =>
+      prepareExerciseKeyBlend(span.a, span.b),
   );
 }
 

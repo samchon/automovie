@@ -3,42 +3,51 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanEvaluator,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLevel,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { placePreparedBone } from "./placePreparedBone";
-import { readPreparedWeight } from "./readPreparedWeight";
-import { turnPreparedJoint } from "./turnPreparedJoint";
+import { preparePlacePreparedBone } from "./placePreparedBone";
+import { prepareReadPreparedWeight } from "./readPreparedWeight";
+import { prepareTurnPreparedJoint } from "./turnPreparedJoint";
 
 /*
  * Turn a bone of the posture read by the shortest arc that brings its axis onto
  * the world direction it keeps, by the track's weight of that arc.
  */
-export function layPreparedLevel(
-  props: IAutoMovieMotionHumanEvaluator.ISample,
-  posture: IAutoMovieMotionHumanPosture,
+export function prepareLayPreparedLevel(
+  body: IAutoMovieMotionHumanBody,
   track: IAutoMovieMotionHumanPreparedLevel,
-): void {
-  const world: IAutoMovieQuaternion = placePreparedBone(
-    props.body,
-    posture,
-    track.bone,
-  ).rotation;
-  turnPreparedJoint(
-    props,
-    posture,
-    track.bone,
-    world,
-    AutoMovieEngineQuaternion.slerp(
-      AutoMovieEngineQuaternion.identity(),
-      AutoMovieEngineKinematics.aimRotation(
-        AutoMovieEngineQuaternion.rotateVector(world, track.axis),
-        track.toward,
+): (
+  t: number,
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanPosture {
+  const { bone, axis, toward }: IAutoMovieMotionHumanPreparedLevel = track;
+  const place: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieRigidTransform = preparePlacePreparedBone(body, bone);
+  const turn: ReturnType<typeof prepareTurnPreparedJoint> =
+    prepareTurnPreparedJoint(body, bone);
+  const weight: (t: number) => number = prepareReadPreparedWeight(track);
+  return (
+    t: number,
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture => {
+    const world: IAutoMovieQuaternion = place(posture).rotation;
+    return turn(
+      posture,
+      world,
+      AutoMovieEngineQuaternion.slerp(
+        AutoMovieEngineQuaternion.identity(),
+        AutoMovieEngineKinematics.aimRotation(
+          AutoMovieEngineQuaternion.rotateVector(world, axis),
+          toward,
+        ),
+        weight(t),
       ),
-      readPreparedWeight(track, props.seconds),
-    ),
-  );
+    );
+  };
 }

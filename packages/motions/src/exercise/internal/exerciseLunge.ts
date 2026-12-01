@@ -59,9 +59,9 @@ export namespace exerciseLunge {
     lead: AutoMovieHumanSide;
 
     /*
-     * The share of the way into any repetition's low position at a second.
+     * The ratio of the way into any repetition's low position at a second.
      */
-    any: (seconds: number) => number;
+    any: (t: number) => number;
 
     /*
      * The manner's extent.
@@ -99,8 +99,8 @@ export namespace exerciseLunge {
         prepareHumanFootPoint(body, trail, "mtp")(stance[trail]),
         humanFootHeading(stance[trail].rotation),
       );
-    function tiptoe(share: number): IAutoMovieMotionHumanFoot.IPlacement {
-      return pivot(-heel * share);
+    function tiptoe(ratio: number): IAutoMovieMotionHumanFoot.IPlacement {
+      return pivot(-heel * ratio);
     }
     const toes: IAutoMovieVector3 = tiptoe(1).ankle;
     const travel: number =
@@ -135,21 +135,24 @@ export namespace exerciseLunge {
         to: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          s: number,
-        ): IAutoMovieMotionHumanPosture => ({
-          ...posture,
-          root: AutoMovieEngineVector3.add(
-            posture.root,
-            AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.scale(forward, travel * any(s)),
-              {
-                x: 0,
-                y: -sink * any(s) ** 2,
-                z: 0,
-              },
+          t: number,
+        ): IAutoMovieMotionHumanPosture => {
+          const ratio: number = any(t);
+          return {
+            ...posture,
+            root: AutoMovieEngineVector3.add(
+              posture.root,
+              AutoMovieEngineVector3.add(
+                AutoMovieEngineVector3.scale(forward, travel * ratio),
+                {
+                  x: 0,
+                  y: -sink * ratio ** 2,
+                  z: 0,
+                },
+              ),
             ),
-          ),
-        }),
+          };
+        },
       },
       placeHumanLeg({
         body,
@@ -158,15 +161,18 @@ export namespace exerciseLunge {
         to: duration,
         placement: (
           _: IAutoMovieMotionHumanPosture,
-          s: number,
+          t: number,
         ): IAutoMovieMotionHumanFoot.IPlacement =>
           humanLegArc(
             stance[lead],
             stepped,
             0.05 * m.stature,
-            Math.min(1, 2 * any(s)),
+            Math.min(1, 2 * any(t)),
           ),
-        planted: (s: number): boolean => any(s) <= 0 || any(s) >= 0.5,
+        planted: (t: number): boolean => {
+          const ratio: number = any(t);
+          return ratio <= 0 || ratio >= 0.5;
+        },
       }),
       // The trailing foot turns about its toes' joint, the toes flat.
       {
@@ -175,14 +181,14 @@ export namespace exerciseLunge {
         to: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          s: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => {
-          const share: number = any(s) * extent;
+          const ratio: number = any(t) * extent;
           return {
             ...posture,
             joints: {
               ...posture.joints,
-              [`${trail}Toes`]: [heel * share, 0, 0],
+              [`${trail}Toes`]: [heel * ratio, 0, 0],
             },
             limbs: {
               ...posture.limbs,
@@ -190,7 +196,7 @@ export namespace exerciseLunge {
                 body,
                 posture,
                 trail,
-                tiptoe(share),
+                tiptoe(ratio),
                 true,
               ),
             },

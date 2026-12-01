@@ -23,7 +23,7 @@ import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES"
  * same cue that returns the visible string to its rest pose. The carrier
  * supplies all post-cue prop movement. The performer keeps the carrier's pose.
  */
-export function HumanArcheryCue(
+export function prepareHumanArcheryCue(
   context: IAutoMovieMotionHumanActionContext,
   continuation: IAutoMovieMotionHumanLexiconArcheryParams.IContinuation,
   crossbow: boolean,
@@ -52,7 +52,7 @@ export function HumanArcheryCue(
     { name: cue, seconds: beat },
     { name: "relax", seconds: 2 * beat },
   ]);
-  const at: number = context.start + clock.at(cue);
+  const t: number = context.start + clock.at(cue);
   const fixture: IAutoMovieMotionHumanPropReader = context.prop(source);
   const moved: IAutoMovieMotionHumanPropReader = context.prop(prop);
   if (
@@ -64,11 +64,11 @@ export function HumanArcheryCue(
       prop,
       "the transferable prop must allow a rigid socket mount",
     );
-  if (moved.launchAt?.(at) !== undefined)
+  if (moved.launchAt?.(t) !== undefined)
     throw refusal(prop, "this prop already has an active continuation");
   const sites: readonly IAutoMovieAffordance[] =
     fixture.prop.affordances ?? [];
-  const state: Readonly<Record<string, number>> = fixture.state?.(at) ?? {};
+  const state: Readonly<Record<string, number>> = fixture.state?.(t) ?? {};
   const articulation: string | null = AutoMovieEngineAffordanceArticulation.leader(
     sites,
     "string",
@@ -99,8 +99,8 @@ export function HumanArcheryCue(
     nock === undefined ||
     tail === undefined ||
     AutoMovieEngineVector3.distance(
-      worldPoint(fixture.frame(at), nock.frame.translation),
-      worldPoint(moved.frame(at), tail),
+      worldPoint(fixture.frame(t), nock.frame.translation),
+      worldPoint(moved.frame(t), tail),
     ) > SEATING_TOLERANCE
   )
     throw refusal(
@@ -108,15 +108,15 @@ export function HumanArcheryCue(
       `the prop must be seated at ${source}.nock when the cue occurs`,
     );
 
-  const from: number = clock.at(cue) / clock.duration;
+  const ratio: number = clock.at(cue) / clock.duration;
   const drives: IAutoMovieMotionPropDrive[] = [
     {
       prop: source,
       articulation,
-      from,
+      from: ratio,
       to: clock.at("relax") / clock.duration,
-      travel: (seconds: number): number =>
-        start * (1 - clock.progress(cue, "relax", seconds)),
+      travel: (t: number): number =>
+        start * (1 - clock.progress(cue, "relax", t)),
     },
   ];
   if (crossbow) {
@@ -129,7 +129,7 @@ export function HumanArcheryCue(
         "the depicted crossbow must declare a trigger articulation",
       );
     const travel: number = trigger.travel;
-    const press: (seconds: number) => number =
+    const press: (t: number) => number =
       prepareMotionClockEnvelope(
         clock,
         ["start", cue],
@@ -140,7 +140,7 @@ export function HumanArcheryCue(
       articulation: trigger.id,
       from: 0,
       to: 1,
-      travel: (seconds: number): number => travel * press(seconds),
+      travel: (t: number): number => travel * press(t),
     });
   }
 
@@ -152,7 +152,7 @@ export function HumanArcheryCue(
       primitives: [],
     }),
     drives,
-    mounts: [{ prop, onto, point, from }],
+    mounts: [{ prop, onto, point, from: ratio }],
   };
 }
 

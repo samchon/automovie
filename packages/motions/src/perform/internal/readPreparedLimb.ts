@@ -15,64 +15,75 @@ import type {
 
 import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
 import type { IPreparedLimbJoints } from "./IPreparedLimbJoints";
-import { preparedLimbGeometry } from "./preparedLimbGeometry";
-import { preparedLimbHinge } from "./preparedLimbHinge";
-import { preparedLimbMiddle } from "./preparedLimbMiddle";
+import { preparePreparedLimbGeometry } from "./preparedLimbGeometry";
+import { preparePreparedLimbHinge } from "./preparedLimbHinge";
+import { preparePreparedLimbMiddle } from "./preparedLimbMiddle";
 
 /*
- * The goal a posed limb closes to: `closePreparedLimb`'s inverse for joints in
- * range, so a limb held where it stands needs no fit. `parent` is the world
- * frame of the bone the limb hangs from.
+ * The goal a posed limb closes to: `prepareClosePreparedLimb`'s inverse for
+ * joints in range, so a limb held where it stands needs no fit. `parent` is the
+ * world frame of the bone the limb hangs from.
  */
-export function readPreparedLimb(
+export function prepareReadPreparedLimb(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
+): (
   parent: IAutoMovieRigidTransform,
   joints: IPreparedLimbJoints,
-): IPreparedLimbGoal {
+) => IPreparedLimbGoal {
   const constants: IAutoMoviePrepareChainConstants.IConstants =
     body.chains[limb]!;
-  const twist: number = joints.lower.twist ?? 0;
-  const { upper: root }: IAutoMovieHingedChainGeometry = preparedLimbGeometry(
+  const left: boolean = limb === "leftArm" || limb === "leftLeg";
+  const geometry: ReturnType<typeof preparePreparedLimbGeometry> =
+    preparePreparedLimbGeometry(body, constants);
+  const hinge: (flexion: number) => number = preparePreparedLimbHinge(
     body,
     constants,
-    parent,
-    parent.position,
-    twist,
   );
-  const upper: IAutoMovieQuaternion = body.poseResolution.joint(joints.upper);
-  const mid: IAutoMovieQuaternion = preparedLimbMiddle(
-    body,
-    constants,
-    root.worldRotation,
-    joints.upper,
-    joints.lower,
-  );
-  const position: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(
-      root.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(root.worldRotation, upper),
-        constants.lowerOffset,
+  const middle: ReturnType<typeof preparePreparedLimbMiddle> =
+    preparePreparedLimbMiddle(body, constants);
+  return (
+    parent: IAutoMovieRigidTransform,
+    joints: IPreparedLimbJoints,
+  ): IPreparedLimbGoal => {
+    const twist: number = joints.lower.twist ?? 0;
+    const { upper: root }: IAutoMovieHingedChainGeometry = geometry(
+      parent,
+      parent.position,
+      twist,
+    );
+    const upper: IAutoMovieQuaternion = body.poseResolution.joint(joints.upper);
+    const mid: IAutoMovieQuaternion = middle(
+      root.worldRotation,
+      joints.upper,
+      joints.lower,
+    );
+    const position: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(
+        root.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.multiply(root.worldRotation, upper),
+          constants.lowerOffset,
+        ),
       ),
-    ),
-    AutoMovieEngineQuaternion.rotateVector(mid, constants.effectorOffset),
-  );
-  const swivel: number =
-    (AutoMovieEngineHingedArmSwivel.read(
-      preparedLimbGeometry(body, constants, parent, position, twist),
-      upper,
-      preparedLimbHinge(body, constants, joints.lower.flexion ?? 0),
-    ) *
-      Math.PI) /
-    180;
-  return {
-    position,
-    rotation: AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(mid, constants.effectorBaseRotation),
-      body.poseResolution.joint(joints.end),
-    ),
-    swivel: limb === "leftArm" || limb === "leftLeg" ? -swivel : swivel,
-    twist: (twist * Math.PI) / 180,
+      AutoMovieEngineQuaternion.rotateVector(mid, constants.effectorOffset),
+    );
+    const swivel: number =
+      (AutoMovieEngineHingedArmSwivel.read(
+        geometry(parent, position, twist),
+        upper,
+        hinge(joints.lower.flexion ?? 0),
+      ) *
+        Math.PI) /
+      180;
+    return {
+      position,
+      rotation: AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.multiply(mid, constants.effectorBaseRotation),
+        body.poseResolution.joint(joints.end),
+      ),
+      swivel: left ? -swivel : swivel,
+      twist: (twist * Math.PI) / 180,
+    };
   };
 }

@@ -6,15 +6,16 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMoviePrepareChainConstants,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
 import type { IPreparedLimbJoints } from "./IPreparedLimbJoints";
-import { clampPreparedJoint } from "./clampPreparedJoint";
+import { prepareClampPreparedJoint } from "./clampPreparedJoint";
 import { posePreparedLimb } from "./posePreparedLimb";
-import { preparedLimbGeometry } from "./preparedLimbGeometry";
-import { preparedLimbMiddle } from "./preparedLimbMiddle";
+import { preparePreparedLimbGeometry } from "./preparedLimbGeometry";
+import { preparePreparedLimbMiddle } from "./preparedLimbMiddle";
 
 /*
  * The joint records that put a limb's end on its goal, in closed form: the mid
@@ -26,61 +27,65 @@ import { preparedLimbMiddle } from "./preparedLimbMiddle";
  * frame of the bone the limb hangs from. A left limb's swivel turns as its
  * mirror image does.
  */
-export function closePreparedLimb(
+export function prepareClosePreparedLimb(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
+): (
   parent: IAutoMovieRigidTransform,
   goal: IPreparedLimbGoal,
-): IPreparedLimbJoints {
+) => IPreparedLimbJoints {
   const constants: IAutoMoviePrepareChainConstants.IConstants =
     body.chains[limb]!;
-  const twist: number = (goal.twist * 180) / Math.PI;
-  const swivel: number = (goal.swivel * 180) / Math.PI;
-  const chain: IAutoMovieHingedChainGeometry = preparedLimbGeometry(
-    body,
-    constants,
-    parent,
-    goal.position,
-    twist,
-  );
-  const posed: IAutoMovieHingedArmSwivel.IPoseResultShape = posePreparedLimb(
-    chain,
-    limb === "leftArm" || limb === "leftLeg" ? -swivel : swivel,
-    goal.branch,
-  );
-  const upper: IAutoMovieJointPose = clampPreparedJoint(
-    body,
-    constants.chain.upper,
-    posed.upper,
-  );
-  const lower: IAutoMovieJointPose = body.projection.values(
-    constants.chain.lower,
-    clampPreparedJoint(body, constants.chain.lower, posed.lower).flexion,
-    null,
-    twist,
-  );
-  // The end joint hangs from the mid bone as the clamped records pose it.
-  return {
-    upper,
-    lower,
-    end: clampPreparedJoint(
-      body,
-      constants.chain.effector,
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(
-          AutoMovieEngineQuaternion.multiply(
-            preparedLimbMiddle(
-              body,
-              constants,
-              chain.upper.worldRotation,
-              upper,
-              lower,
+  const { chain, effectorBaseRotation }: IAutoMoviePrepareChainConstants.IConstants =
+    constants;
+  const left: boolean = limb === "leftArm" || limb === "leftLeg";
+  const geometry: ReturnType<typeof preparePreparedLimbGeometry> =
+    preparePreparedLimbGeometry(body, constants);
+  const middle: ReturnType<typeof preparePreparedLimbMiddle> =
+    preparePreparedLimbMiddle(body, constants);
+  const clampUpper: (rotation: IAutoMovieQuaternion) => IAutoMovieJointPose =
+    prepareClampPreparedJoint(body, chain.upper);
+  const clampLower: (rotation: IAutoMovieQuaternion) => IAutoMovieJointPose =
+    prepareClampPreparedJoint(body, chain.lower);
+  const clampEnd: (rotation: IAutoMovieQuaternion) => IAutoMovieJointPose =
+    prepareClampPreparedJoint(body, chain.effector);
+  return (
+    parent: IAutoMovieRigidTransform,
+    goal: IPreparedLimbGoal,
+  ): IPreparedLimbJoints => {
+    const twist: number = (goal.twist * 180) / Math.PI;
+    const swivel: number = (goal.swivel * 180) / Math.PI;
+    const hinged: IAutoMovieHingedChainGeometry = geometry(
+      parent,
+      goal.position,
+      twist,
+    );
+    const posed: IAutoMovieHingedArmSwivel.IPoseResultShape = posePreparedLimb(
+      hinged,
+      left ? -swivel : swivel,
+    );
+    const upper: IAutoMovieJointPose = clampUpper(posed.upper);
+    const lower: IAutoMovieJointPose = body.projection.values(
+      chain.lower,
+      clampLower(posed.lower).flexion,
+      null,
+      twist,
+    );
+    // The end joint hangs from the mid bone as the clamped records pose it.
+    return {
+      upper,
+      lower,
+      end: clampEnd(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(
+            AutoMovieEngineQuaternion.multiply(
+              middle(hinged.upper.worldRotation, upper, lower),
+              effectorBaseRotation,
             ),
-            constants.effectorBaseRotation,
           ),
+          goal.rotation,
         ),
-        goal.rotation,
       ),
-    ),
+    };
   };
 }

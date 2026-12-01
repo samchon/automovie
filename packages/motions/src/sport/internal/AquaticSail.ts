@@ -6,7 +6,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
@@ -128,6 +127,12 @@ export namespace AquaticSail {
     // half as far as the foot, where the knee's fit left its hinted plane and
     // flipped 0.15 m in 16 ms.
     const clearance: number = 0.0129;
+    const gathering: ReturnType<typeof AquaticCrew.prepareSpan> =
+      AquaticCrew.prepareSpan(0, AquaticSailBounds.HELM_IN);
+    const leading: ReturnType<typeof AquaticCrew.prepareSpan> =
+      AquaticCrew.prepareSpan(leadStart, leadEnd);
+    const trailing: ReturnType<typeof AquaticCrew.prepareSpan> =
+      AquaticCrew.prepareSpan(trailStart, trailEnd);
 
     const plants: IAutoMovieMotionHumanContactWindow[] = [
       AquaticCrew.bear(hull.id, `${lead}Foot`, "plant", 0, leadStart),
@@ -215,6 +220,10 @@ export namespace AquaticSail {
       const entered: number = hull.travel(params.boom);
       const trim: number =
         entered !== 0 ? entered : initialSide * AquaticSailBounds.CLOSE_HAULED;
+      const luffing: ReturnType<typeof AquaticCrew.prepareSpan> =
+        AquaticCrew.prepareSpan(AquaticSailBounds.HELM_IN, leadEnd);
+      const hauling: ReturnType<typeof AquaticCrew.prepareSpan> =
+        AquaticCrew.prepareSpan(leadStart, trailEnd);
       drives.push({
         prop: hull.id,
         articulation: params.boom,
@@ -222,22 +231,19 @@ export namespace AquaticSail {
         to: 1,
         travel: (t: number): number => {
           const u: number = t / duration;
-          const sheeted: number =
-            entered +
-            (trim - entered) *
-              AquaticCrew.span(u, 0, AquaticSailBounds.HELM_IN);
+          const sheeted: number = entered + (trim - entered) * gathering(u);
           return aborted
-            ? sheeted *
-                (1 -
-                  0.65 *
-                    (AquaticCrew.span(u, AquaticSailBounds.HELM_IN, leadEnd) -
-                      AquaticCrew.span(u, trailStart, trailEnd)))
-            : sheeted * (1 - 2 * AquaticCrew.span(u, leadStart, trailEnd));
+            ? sheeted * (1 - 0.65 * (luffing(u) - trailing(u)))
+            : sheeted * (1 - 2 * hauling(u));
         },
       });
     }
     if (helm && params.rudder !== undefined) {
       const start: number = hull.travel(params.rudder);
+      const pushing: ReturnType<typeof AquaticCrew.prepareSpan> =
+        AquaticCrew.prepareSpan(AquaticSailBounds.HELM_IN, leadStart);
+      const easing: ReturnType<typeof AquaticCrew.prepareSpan> =
+        AquaticCrew.prepareSpan(leadEnd, trailEnd);
       drives.push({
         prop: hull.id,
         articulation: params.rudder,
@@ -247,17 +253,13 @@ export namespace AquaticSail {
           const u: number = t / duration;
           // Pushing the tiller away from the helm's side turns the bow
           // toward that side, through the wind.
-          return (
-            start -
-            initialSide *
-              18 *
-              (AquaticCrew.span(u, AquaticSailBounds.HELM_IN, leadStart) -
-                AquaticCrew.span(u, leadEnd, trailEnd))
-          );
+          return start - initialSide * 18 * (pushing(u) - easing(u));
         },
       });
     }
     const site = AutoMovieMotionHumanObject.articulateSite(carrier.prop);
+    const direct: ReturnType<typeof AquaticCrew.prepareDirection> =
+      AquaticCrew.prepareDirection(context, hull);
     // A handle carried on a universal joint (a hinged tiller extension, a
     // sheet's tail from its block): the hand carries it. The joint is the
     // handle's `rides` chain, a lift hinge on a swing wheel; their drives aim
@@ -287,7 +289,7 @@ export namespace AquaticSail {
           drive.articulation === swing.rides,
       );
       const size: number = body.measure.stature;
-      const offset: IAutoMovieVector3 = AquaticCrew.direction(context, hull, {
+      const offset: IAutoMovieVector3 = direct({
         x:
           (control.side === "left" ? 1 : -1) *
           AquaticSailBounds.HAND_SIDE *
@@ -336,19 +338,12 @@ export namespace AquaticSail {
       function aim(t: number): IAutoMovieVector3 {
         const u: number = t / duration;
         const stride: number = aborted
-          ? AquaticCrew.span(u, leadStart, leadEnd) -
-            AquaticCrew.span(u, trailStart, trailEnd)
-          : (AquaticCrew.span(u, leadStart, leadEnd) +
-              AquaticCrew.span(u, trailStart, trailEnd)) /
-            2;
+          ? leading(u) - trailing(u)
+          : (leading(u) + trailing(u)) / 2;
         const hand: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           {
             x: hips.x + cross * (aborted ? 0.48 : 1) * stride,
-            y:
-              hips.y -
-              size *
-                AquaticSailBounds.CROUCH *
-                AquaticCrew.span(u, 0, AquaticSailBounds.HELM_IN),
+            y: hips.y - size * AquaticSailBounds.CROUCH * gathering(u),
             z: hips.z,
           },
           offset,
@@ -406,7 +401,8 @@ export namespace AquaticSail {
       hull,
       lead,
       trail,
-      swing,
+      leadPulse: prepareSwing(leadStart, leadEnd),
+      trailPulse: prepareSwing(trailStart, trailEnd),
       cross,
       clearance,
       hips,
@@ -438,7 +434,7 @@ export namespace AquaticSail {
           .sort((a: number, b: number): number => a - b)
           .filter(
             (value: number, at: number, list: readonly number[]): boolean =>
-              list.indexOf(value) === at,
+              at === 0 || list[at - 1] !== value,
           ),
       ].map((share: number): number => share * duration),
     );
@@ -455,7 +451,7 @@ export namespace AquaticSail {
    * The reach: before the first instant the hand is on no handle, so nothing
    * asks its path to be straight. Each arm joint moves from the arm the law's
    * key holds to the arm the first seed places, on the law's helm-in easing
-   * (`AquaticCrew.span`), blended the way the joint moves
+   * (`AquaticCrew.prepareSpan`), blended the way the joint moves
    * (`blendHumanJointBetween`: the shoulder inside its swing-twist range, the
    * elbow and the wrist angle by angle), so the reach ends on the hold's arm
    * exactly and no goal is fitted on the way. The reach's start and middle are
@@ -470,8 +466,7 @@ export namespace AquaticSail {
     if (sides.length === 0 || instants.length === 0) return plan;
     const hold: AquaticHeld.IHeld = AquaticHeld.prepare({
       body,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-        plan.posture(seconds),
+      posture: (t: number): IAutoMovieMotionHumanPosture => plan.posture(t),
       sides,
       instants,
     });
@@ -484,15 +479,7 @@ export namespace AquaticSail {
       body,
       AquaticHeld.seeded(plan.posture(ready), hold.seeds(ready)),
     ).pose;
-    const reaches: Partial<
-      Record<
-        AutoMovieHumanSide,
-        readonly [
-          AutoMovieHumanoidBone,
-          (share: number) => readonly [number, number, number],
-        ][]
-      >
-    > = {};
+    const reaches: Partial<Record<AutoMovieHumanSide, IReach>> = {};
     for (const side of sides) {
       const from: IAutoMovieMotionHumanArmAngles.IAngles = AquaticPosture.rest(
         body,
@@ -503,42 +490,53 @@ export namespace AquaticSail {
         arrived,
         side,
       );
-      reaches[side] = (
-          [
-            [`${side}UpperArm`, from.upper, to.upper],
-            [`${side}LowerArm`, from.lower, to.lower],
-            [`${side}Hand`, from.hand, to.hand],
-          ] as const
-        ).map(
-          ([bone, a, b]): [
-            AutoMovieHumanoidBone,
-            (share: number) => readonly [number, number, number],
-          ] => [bone, blendHumanJointBetween(body, bone, a, b)],
-        );
+      reaches[side] = {
+        upper: blendHumanJointBetween(
+          body,
+          `${side}UpperArm`,
+          from.upper,
+          to.upper,
+        ),
+        lower: blendHumanJointBetween(
+          body,
+          `${side}LowerArm`,
+          from.lower,
+          to.lower,
+        ),
+        hand: blendHumanJointBetween(body, `${side}Hand`, from.hand, to.hand),
+      };
     }
+    const reaching: ReturnType<typeof AquaticCrew.prepareSpan> =
+      AquaticCrew.prepareSpan(0, ready);
     const out: IAutoMovieMotionHumanActionPlan = {
       ...plan,
       posture: (
         ...read: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
       ): IAutoMovieMotionHumanPosture => {
         const posture: IAutoMovieMotionHumanPosture = plan.posture(...read);
-        const seconds: number = Math.max(0, Math.min(plan.duration, read[0]));
-        if (seconds >= ready - 1e-9)
-          return AquaticHeld.seeded(posture, hold.seeds(seconds));
-        const share: number = AquaticCrew.span(seconds, 0, ready);
+        const t: number = Math.max(0, Math.min(plan.duration, read[0]));
+        if (t >= ready - 1e-9)
+          return AquaticHeld.seeded(posture, hold.seeds(t));
+        const share: number = reaching(t);
         const joints: IAutoMovieMotionHumanPosture["joints"] = {
           ...posture.joints,
         };
-        const goals: IAutoMovieMotionHumanPosture["limbs"] = {
-          ...posture.limbs,
-        };
+        const { leftArm, rightArm, ...goals }: IAutoMovieMotionHumanPosture["limbs"] =
+          posture.limbs;
+        let keepLeft: boolean = leftArm !== undefined;
+        let keepRight: boolean = rightArm !== undefined;
         for (const side of sides) {
           if (read[1] !== undefined && !read[1].includes(`${side}Arm`))
             continue;
-          for (const [bone, reach] of reaches[side]!)
-            joints[bone] = [...reach(share)];
-          delete goals[`${side}Arm`];
+          const reach: IReach = reaches[side]!;
+          joints[`${side}UpperArm`] = [...reach.upper(share)];
+          joints[`${side}LowerArm`] = [...reach.lower(share)];
+          joints[`${side}Hand`] = [...reach.hand(share)];
+          if (side === "left") keepLeft = false;
+          else keepRight = false;
         }
+        if (keepLeft) goals.leftArm = leftArm;
+        if (keepRight) goals.rightArm = rightArm;
         return { ...posture, joints, limbs: goals };
       },
     };
@@ -547,9 +545,9 @@ export namespace AquaticSail {
       sides,
       [
         ...[0, ready / 2].map(
-          (seconds: number): AquaticHeld.IReading => ({
-            seconds,
-            pose: resolveHumanPosture(body, out.posture(seconds)).pose,
+          (t: number): AquaticHeld.IReading => ({
+            time: t,
+            pose: resolveHumanPosture(body, out.posture(t)).pose,
           }),
         ),
         ...hold.readings,
@@ -560,9 +558,21 @@ export namespace AquaticSail {
   }
 
   /*
+   * One arm's reaching joints, each blended from the key's arm to the arm the
+   * first seed places.
+   */
+  interface IReach {
+    upper: (share: number) => readonly [number, number, number];
+    lower: (share: number) => readonly [number, number, number];
+    hand: (share: number) => readonly [number, number, number];
+  }
+
+  /*
    * An ankle's clearance pulse between release and replant.
    */
-  function swing(at: number, from: number, to: number): number {
-    return Math.sin(Math.PI * AquaticCrew.span(at, from, to)) ** 2;
+  function prepareSwing(start: number, end: number): (u: number) => number {
+    const span: ReturnType<typeof AquaticCrew.prepareSpan> =
+      AquaticCrew.prepareSpan(start, end);
+    return (u: number): number => Math.sin(Math.PI * span(u)) ** 2;
   }
 }

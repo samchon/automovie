@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDance,
@@ -92,30 +93,28 @@ export namespace prepareDanceBeats {
   /* Prepare the inverse beat reader, in beats since the first cue. */
   export function progress(
     beats: IAutoMovieMotionHumanDanceBeats,
-  ): (seconds: number) => number {
+  ): (t: number) => number {
     const times: number[] = Array.from(
       { length: beats.count },
       (_: unknown, i: number): number => beats.at(i + 1),
     );
     const first: number = times[0]!;
     const last: number = times[times.length - 1]!;
-    return (seconds: number): number => {
-      if (seconds <= first) return (seconds - first) / beats.period;
-      if (seconds >= last)
-        return times.length - 1 + (seconds - last) / beats.period;
-      let before: number = 0;
-      let after: number = times.length - 1;
-      while (after - before > 1) {
-        const middle: number = Math.floor((before + after) / 2);
-        if (seconds < times[middle]!) after = middle;
-        else before = middle;
-      }
+    return (t: number): number => {
+      if (t <= first) return (t - first) / beats.period;
+      if (t >= last) return times.length - 1 + (t - last) / beats.period;
+      const before: number = AutoMovieEngineKeyframeSearch.segment(
+        times.length,
+        (i: number): number => times[i]!,
+        t,
+        "next",
+      );
       return (
         before +
         AutoMovieMotionHumanPhases.progress({
-          value: seconds,
+          value: t,
           from: times[before]!,
-          to: times[after]!,
+          to: times[before + 1]!,
           shape: "linear",
         })
       );

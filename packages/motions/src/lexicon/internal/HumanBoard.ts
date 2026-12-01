@@ -4,7 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -56,13 +58,6 @@ export const HumanBoard: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBoa
  * Admit the boarding, solve the seated key in the seat's frame, then sample.
  */
 function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
-  return plan(context);
-}
-
-/*
- * Admit, solve the key and sample.
- */
-function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const params: IAutoMovieMotionHumanBoard = context.params;
   const flight: number = params.duration ?? 0.6;
   const height: number = params.height ?? 0.3;
@@ -93,25 +88,24 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
 
   const duration: number = flight + HumanBoardData.SETTLE;
   const hand: IAutoMovieMotionHumanBoard.IHand | undefined = params.hand;
-  function held(film: number): IAutoMovieVector3 | undefined {
+  // The partner a hand holds, read once.
+  const holding: IAutoMovieMotionHumanPerformerReader | undefined =
+    hand?.partner === undefined ? undefined : context.performer(hand.partner);
+  function held(t: number): IAutoMovieVector3 | undefined {
     if (hand === undefined) return undefined;
     if (hand.contact !== undefined)
-      return HumanMountedFrame.contact(support, hand.contact, film);
+      return HumanMountedFrame.contact(support, hand.contact, t);
     // A partner's bone is held on the body's surface, not at its joint inside the body.
-    if (hand.partner !== undefined && hand.bone !== undefined)
-      return HumanMountedFrame.partnerHold(
-        context.performer(hand.partner),
-        hand.bone,
-        film,
-      );
+    if (holding !== undefined && hand.bone !== undefined)
+      return HumanMountedFrame.partnerHold(holding, hand.bone, t);
     return undefined;
   }
   // The body without its holding hand: the boarding root and shape in the
   // world at a local second.
-  function boarding(time: number): IAutoMovieMotionHumanPosture {
-    const t: number = Math.max(0, Math.min(duration, time));
+  function boarding(t: number): IAutoMovieMotionHumanPosture {
+    const clamped: number = Math.max(0, Math.min(duration, t));
     const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, t / flight),
+      Math.min(1, clamped / flight),
     );
     const shown: IAutoMovieMotionHumanPosture = mixHumanPosture(from, key, s);
     shown.root = AutoMovieEngineVector3.add(
@@ -125,7 +119,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     return HumanMountedFrame.move(
       shown,
       HumanMountedFrame.LOCAL,
-      carrier(context.start + t),
+      carrier(context.start + clamped),
     );
   }
   // The hand lets go at the last sampled instant up to `LET_GO` of the
@@ -152,7 +146,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       ? undefined
       : HumanBoardHandover.plan(
           hand!,
-          context.performer(hand!.partner!),
+          holding!,
           flight,
           context.start,
           // The holds as the plan's posture writes a hand on the partner (the
@@ -201,6 +195,20 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
                 },
               ]),
         ];
+  // Every segment of the partner the audit reads (`humanAuditModelSegments`),
+  // and their colliders as placed.
+  const segments: readonly AutoMovieHumanoidBone[] =
+    holding === undefined ? [] : humanAuditModelSegments(holding.body);
+  const colliders:
+    | ReturnType<typeof prepareHumanCollidersPlaced>
+    | undefined =
+    holding === undefined
+      ? undefined
+      : prepareHumanCollidersPlaced(holding.body, segments);
+  const waist: ((t: number) => IAutoMovieVector3) | undefined =
+    handover === undefined || holding === undefined
+      ? undefined
+      : HumanBoardHandover.prepareWaist(holding, handover.region);
   const goals: IAutoMovieMotionHumanActionPlan = {
     duration,
     events: [
@@ -231,11 +239,11 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         ...(seat.depth === undefined ? {} : { depth: seat.depth }),
       },
     },
-    posture: (time: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, time));
-      const world: IAutoMovieMotionHumanPosture = boarding(t);
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.max(0, Math.min(duration, t));
+      const world: IAutoMovieMotionHumanPosture = boarding(clamped);
       const point: IAutoMovieVector3 | undefined = held(
-        context.start + Math.min(t, lets),
+        context.start + Math.min(clamped, lets),
       );
       if (point === undefined || hand === undefined) return world;
       // A hand handed over lets go: past it its goal lowers from the hold it
@@ -243,7 +251,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       // which its trajectory returns to, never the hold, now ahead through the
       // partner's back.
       const released: boolean =
-        handover !== undefined && takes !== undefined && t > lets;
+        handover !== undefined && takes !== undefined && clamped > lets;
       let reached: IAutoMovieMotionHumanPosture = HumanUnseatPose.reach(
         world,
         hand.side,
@@ -252,7 +260,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
               point,
               HumanUnseatPose.hang(world, hand.side),
               AutoMovieEngineMotionSampling.minimumJerkShare(
-                (t - lets) / (duration - lets),
+                (clamped - lets) / (duration - lets),
               ),
             )
           : point,
@@ -260,59 +268,36 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       );
       // A free hand hangs; it plants on nothing.
       if (released)
-        reached.limbs = {
-          ...reached.limbs,
-          [`${hand.side}Arm`]: {
-            ...reached.limbs[`${hand.side}Arm`]!,
-            planted: false,
-          },
-        };
+        reached.limbs = armGoal(reached.limbs, hand.side, { planted: false });
       // A hand on a partner rests on the partner's body: every segment the audit reads, placed as displayed, is a collider the arm keeps clear of up to the wrist.
-      if (hand.partner === undefined) return reached;
-      const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
-        hand.partner,
-      );
-      // Every segment of the partner the audit reads (`humanAuditModelSegments`).
-      const segments: readonly AutoMovieHumanoidBone[] =
-        humanAuditModelSegments(partner.body);
+      if (holding === undefined || colliders === undefined) return reached;
+      const partner: IAutoMovieMotionHumanPerformerReader = holding;
       function rests(
         until: number,
       ): ReturnType<ReturnType<typeof prepareHumanCollidersPlaced>> {
-        return prepareHumanCollidersPlaced(
-          partner.body,
-          segments,
-        )(partner.bones(context.start + Math.min(t, until), segments));
+        return colliders!(
+          partner.bones(context.start + Math.min(clamped, until), segments),
+        );
       }
       if (!released)
-        reached.limbs = {
-          ...reached.limbs,
-          [`${hand.side}Arm`]: {
-            ...reached.limbs[`${hand.side}Arm`]!,
-            rests: rests(lets),
-          },
-        };
+        reached.limbs = armGoal(reached.limbs, hand.side, {
+          rests: rests(lets),
+        });
       // The other hand holds the partner's waist on its side from the
       // hand-over to the landing: its goal is that hold, as it stands at the
       // hand-over before it, the trajectory reaching it from the rest by then.
-      if (handover === undefined || takes === undefined) return reached;
+      if (handover === undefined || takes === undefined || waist === undefined)
+        return reached;
       const landing: number = HumanBoardData.LET_GO * flight;
       reached = HumanUnseatPose.reach(
         reached,
         handover.side,
-        HumanBoardHandover.waist(
-          partner,
-          handover.region,
-          context.start + Math.min(Math.max(t, takes), landing),
-        ),
+        waist(context.start + Math.min(Math.max(clamped, takes), landing)),
         1,
       );
-      reached.limbs = {
-        ...reached.limbs,
-        [`${handover.side}Arm`]: {
-          ...reached.limbs[`${handover.side}Arm`]!,
-          rests: rests(landing),
-        },
-      };
+      reached.limbs = armGoal(reached.limbs, handover.side, {
+        rests: rests(landing),
+      });
       return reached;
     },
   };
@@ -384,6 +369,19 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
             }),
       }),
   );
+}
+
+/*
+ * The limbs with one arm's goal changed.
+ */
+function armGoal(
+  limbs: IAutoMovieMotionHumanPosture["limbs"],
+  side: AutoMovieHumanSide,
+  change: Partial<IAutoMovieHumanLimbGoal>,
+): IAutoMovieMotionHumanPosture["limbs"] {
+  return side === "left"
+    ? { ...limbs, leftArm: { ...limbs.leftArm!, ...change } }
+    : { ...limbs, rightArm: { ...limbs.rightArm!, ...change } };
 }
 
 /*

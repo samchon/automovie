@@ -79,42 +79,6 @@ export namespace AutoMovieEngineHingedArmSwivel {
   }
 
   /**
-   * Find the hinge angles that bring a two-bone chain to the target's distance.
-   *
-   * Within the span, the larger unwrapped bend angle comes first. Outside the
-   * span, use full extension or full flexion. When rest already gives full
-   * extension, keep the rest angle. Stop each angle at the nearest supplied
-   * hinge limit. With no limits, use the geometry alone.
-   *
-   * @param chain World target, root pose, bone-local offsets and optional hinge
-   *   limits in radians.
-   * @returns Bend stops in radians and their shortfalls in metres. Returns null
-   *   when the chain is degenerate or its target sits at the root.
-   */
-  export function branches(
-    chain: IAutoMovieHingedChainGeometry,
-  ): IAutoMovieHingedArmSwivel.IStop[] | null {
-    return branchStops(chain, prepareHingedArmSpan(chain));
-  }
-
-  /**
-   * The chain posed at a hinge angle, for any swivel: the mid joint turned by
-   * the hinge angle, the root aimed so the chain's root-to-effector line points
-   * at the target (`aimRotation`), then turned about that line by the swivel.
-   *
-   * @param chain The chain.
-   * @param theta The hinge angle, radians.
-   * @returns The bone-local root and mid rotations at a swivel about the
-   *   root-to-effector line, degrees.
-   */
-  export function pose(
-    chain: IAutoMovieHingedChainGeometry,
-    theta: number,
-  ): (swivel: number) => IPoseResult {
-    return poseBranch(chain, theta);
-  }
-
-  /**
    * The natural pole of a free reach: the direction from the elbow circle's
    * centre toward the elbow that people choose when nothing constrains the
    * arm, in closed form with no search.
@@ -166,47 +130,51 @@ export namespace AutoMovieEngineHingedArmSwivel {
   }
 
   /**
-   * The admissible swivel nearest a desired one: the desired swivel itself
+   * Prepare the admissible swivel nearest a desired one: the desired swivel itself
    * where an admissible arc holds it, else the nearest end of an arc, measured
    * the short way round. Tolani, Goswami and Badler 2000 (Graphical Models 62,
    * section 3.2.4) take the feasible swivel nearest the desired one; with the
    * pole of `natural` or an act's preset as the desired swivel, a key's swivel
    * comes in closed form with no search.
    *
-   * @param desired The desired swivel, degrees.
    * @param arcs The admissible arcs, degrees, each `from` up to `to` in any
    *   turn.
-   * @returns The nearest admissible swivel, degrees, in the turn of the arc
-   *   that holds it; null where no arc is admissible, which the caller refuses.
+   * @returns The reader of the desired swivel, degrees: the nearest admissible
+   *   swivel, degrees, in the turn of the arc that holds it; null where no arc
+   *   is admissible, which the caller refuses.
    */
-  export function nearestAdmissible(
-    desired: number,
+  export function prepareNearestAdmissible(
     arcs: readonly IAutoMovieSwivelArcs.IArc[],
-  ): number | null {
-    let best: number | null = null;
-    let least: number = Infinity;
-    for (const arc of arcs) {
-      // The desired swivel's alias nearest the arc's middle.
-      const middle: number = (arc.from + arc.to) / 2;
-      const alias: number =
-        desired - 360 * Math.round((desired - middle) / 360);
-      if (arc.to - arc.from >= 360 || (alias >= arc.from && alias <= arc.to))
-        return arc.to - arc.from >= 360 ? desired : alias;
-      for (const end of [arc.from, arc.to]) {
-        const away: number = Math.abs(
-          ((((end - desired) % 360) + 540) % 360) - 180,
-        );
-        if (away < least) {
-          least = away;
-          best = end;
+  ): (desired: number) => number | null {
+    const middles: readonly number[] = arcs.map(
+      (arc: IAutoMovieSwivelArcs.IArc): number => (arc.from + arc.to) / 2,
+    );
+    return (desired: number): number | null => {
+      let best: number | null = null;
+      let least: number = Infinity;
+      for (let i: number = 0; i < arcs.length; ++i) {
+        const arc: IAutoMovieSwivelArcs.IArc = arcs[i]!;
+        // The desired swivel's alias nearest the arc's middle.
+        const alias: number =
+          desired - 360 * Math.round((desired - middles[i]!) / 360);
+        if (arc.to - arc.from >= 360 || (alias >= arc.from && alias <= arc.to))
+          return arc.to - arc.from >= 360 ? desired : alias;
+        for (const end of [arc.from, arc.to]) {
+          const away: number = Math.abs(
+            ((((end - desired) % 360) + 540) % 360) - 180,
+          );
+          if (away < least) {
+            least = away;
+            best = end;
+          }
         }
       }
-    }
-    return best;
+      return best;
+    };
   }
 
   /**
-   * A two-bone chain's target softened near full extension, so the limb
+   * Prepare a two-bone chain's target softened near full extension, so the limb
    * slows into its full reach instead of snapping straight: a target farther
    * from the root than `ratio` of the chain's length is pulled in along the
    * same line to `da + ds (1 - 3^4 / (alpha + 3)^4)`, with `da` that share of
@@ -217,152 +185,187 @@ export namespace AutoMovieEngineHingedArmSwivel {
    * chain on the softened target where a reach may run to the limb's full
    * length.
    *
-   * @param root The chain root's centre, world metres.
-   * @param target The target, world metres.
    * @param upper The root-to-mid bone length, metres, positive.
    * @param lower The mid-to-end bone length, metres, positive.
-   * @param ratio The share of the chain's length from which the target is
+   * @param ratio The ratio of the chain's length from which the target is
    *   softened, 0 to 1; 1 softens nothing.
-   * @returns The softened target, world metres.
+   * @returns The reader of the chain root's centre and the target, world
+   *   metres: the softened target, world metres.
    */
-  export function soften(
-    root: IAutoMovieVector3,
-    target: IAutoMovieVector3,
+  export function prepareSoften(
     upper: number,
     lower: number,
     ratio: number,
-  ): IAutoMovieVector3 {
-    const dx: number = target.x - root.x;
-    const dy: number = target.y - root.y;
-    const dz: number = target.z - root.z;
-    const distance: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  ): (root: IAutoMovieVector3, target: IAutoMovieVector3) => IAutoMovieVector3 {
     const chain: number = upper + lower;
     const da: number = chain * Math.min(1, Math.max(0, ratio));
     const ds: number = chain - da;
-    if (!(distance > da && distance > 0 && ds > 0)) return { ...target };
-    const alpha: number = (distance - da) / ds;
-    const shifted: number = alpha + 3;
-    const share: number = 81 / (shifted * shifted * shifted * shifted);
-    const length: number = da + ds - ds * share;
-    const scale: number = length / distance;
-    return {
-      x: root.x + dx * scale,
-      y: root.y + dy * scale,
-      z: root.z + dz * scale,
+    return (
+      root: IAutoMovieVector3,
+      target: IAutoMovieVector3,
+    ): IAutoMovieVector3 => {
+      const dx: number = target.x - root.x;
+      const dy: number = target.y - root.y;
+      const dz: number = target.z - root.z;
+      const distance: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (!(distance > da && distance > 0 && ds > 0)) return { ...target };
+      const alpha: number = (distance - da) / ds;
+      const shifted: number = alpha + 3;
+      const left: number = 81 / (shifted * shifted * shifted * shifted);
+      const length: number = da + ds - ds * left;
+      const scale: number = length / distance;
+      return {
+        x: root.x + dx * scale,
+        y: root.y + dy * scale,
+        z: root.z + dz * scale,
+      };
     };
   }
 
   /**
-   * Prepare an unchanged root frame, hinge and segment geometry. The optional
-   * span supplies geometry already computed from the same offsets, mid rest and
-   * hinge. Each target computes its own distance and root-local goal, with
-   * branch angles and each swivel still evaluated at their actual inputs.
+   * Prepare a chain's unchanged hinge and segment geometry, then each root
+   * frame it stands on. Each target computes its own distance and root-local
+   * goal, with branch angles and each swivel still evaluated at their actual
+   * inputs.
+   *
+   * A target's `branches` are the hinge angles that bring the chain to the
+   * target's distance. Within the span, the larger unwrapped bend angle comes
+   * first. Outside the span, use full extension or full flexion. When rest
+   * already gives full extension, keep the rest angle. Stop each angle at the
+   * nearest supplied hinge limit. With no limits, use the geometry alone. They
+   * are bend stops in radians and their shortfalls in metres, null when the
+   * chain is degenerate or its target sits at the root.
+   *
+   * Its `pose` is the chain posed at a hinge angle, radians, for any swivel: the
+   * mid joint turned by the hinge angle, the root aimed so the chain's
+   * root-to-effector line points at the target, then turned about that line by
+   * the swivel, degrees.
+   *
+   * @param source Bone-local offsets, the mid rest and the hinge.
+   * @returns The reader of the root's frame, whose targets take the world point
+   *   and the optional hinge limits in radians.
    */
   export function prepare(
-    source: Omit<IAutoMovieHingedChainGeometry, "target" | "range">,
-    shared: IAutoMovieHingedArmSpan.ISpan | null = null,
-  ): IAutoMovieHingedArmSwivel.IPrepared {
-    const fixed: Omit<IAutoMovieHingedChainGeometry, "target" | "range"> = {
-      upper: {
-        worldPosition: { ...source.upper.worldPosition },
-        worldRotation: { ...source.upper.worldRotation },
-      },
+    source: IChain,
+  ): (
+    upper: IAutoMovieHingedChainGeometry["upper"],
+  ) => IAutoMovieHingedArmSwivel.IPrepared {
+    const chain: IChain = {
       midOffset: { ...source.midOffset },
       midRest: { ...source.midRest },
       endOffset: { ...source.endOffset },
       hinge: { ...source.hinge },
     };
-    const computed: IAutoMovieHingedArmSpan.ISpan =
-      shared ?? prepareHingedArmSpan(fixed);
-    const span: IAutoMovieHingedArmSpan.ISpan = {
-      valid: computed.valid,
-      geometry: computed.geometry === null ? null : { ...computed.geometry },
-    };
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      fixed.upper.worldRotation,
-    );
-    const hinge: IAutoMovieVector3 =
+    const span: IAutoMovieHingedArmSpan.ISpan = prepareHingedArmSpan(chain);
+    const branchStops: IBranchStops = prepareBranchStops(span);
+    const aimed: IAimed = prepareAimed(
+      chain,
       span.geometry === null
-        ? AutoMovieEngineVector3.normalize(fixed.hinge)
-        : { ...span.geometry.hinge };
-    return {
-      target: (
-        point: IAutoMovieVector3,
-        range?: IAutoMovieHingedChainGeometry["range"],
-      ): IAutoMovieHingedArmSwivel.IPreparedTarget => {
-        const chain: IAutoMovieHingedChainGeometry = {
-          ...fixed,
-          target: { ...point },
-          ...(range === undefined ? {} : { range: { ...range } }),
-        };
-        const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          chain.target,
-          fixed.upper.worldPosition,
-        );
-        const distance: number = AutoMovieEngineVector3.length(delta);
-        const target: ITargetFrame = {
-          hinge,
-          goal: AutoMovieEngineQuaternion.rotateVector(inverse, delta),
-        };
-        return {
-          branches: (): IAutoMovieHingedArmSwivel.IStop[] | null =>
-            branchStops(chain, span, distance),
-          pose: (
-            theta: number,
-          ): (swivel: number) => IPoseResult =>
-            poseBranch(chain, theta, target),
-          harmonic: (theta: number): IAutoMovieHingedArmSwivel.IHarmonic => {
-            const branch: IAimedResult = aimed(
-              chain,
-              theta,
-              target,
-            );
-            const { lower, line, aim }: IAimedResult = branch;
-            const axis: IAutoMovieQuaternion =
-              AutoMovieEngineQuaternion.fromAxisAngle(line, 180);
+        ? AutoMovieEngineVector3.normalize(chain.hinge)
+        : span.geometry.hinge,
+    );
+    return (
+      root: IAutoMovieHingedChainGeometry["upper"],
+    ): IAutoMovieHingedArmSwivel.IPrepared => {
+      const origin: IAutoMovieVector3 = { ...root.worldPosition };
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        root.worldRotation,
+      );
+      return {
+        target: (
+          point: IAutoMovieVector3,
+          range?: IAutoMovieHingedChainGeometry["range"],
+        ): IAutoMovieHingedArmSwivel.IPreparedTarget => {
+          const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            point,
+            origin,
+          );
+          const distance: number = AutoMovieEngineVector3.length(delta);
+          const goal: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(inverse, delta);
+          const limits: IAutoMovieHingedChainGeometry["range"] =
+            range === undefined ? undefined : { ...range };
+          return {
+            branches: (): IAutoMovieHingedArmSwivel.IStop[] | null =>
+              branchStops(distance, limits),
+            pose: (theta: number): ((swivel: number) => IPoseResult) =>
+              poseBranch(aimed(theta, goal)),
+            harmonic: (theta: number): IAutoMovieHingedArmSwivel.IHarmonic => {
+              const branch: IAimedResult = aimed(theta, goal);
+              const { lower, line, aim }: IAimedResult = branch;
+              const axis: IAutoMovieQuaternion =
+                AutoMovieEngineQuaternion.fromAxisAngle(line, 180);
 
-            // The pure generator has scalar zero algebraically; do not
-            // leak floating cos(pi/2) from an evaluated pose into it.
-            axis.w = 0;
-            return {
-              lower,
-              cosine: aim,
-              sine: AutoMovieEngineQuaternion.multiply(aim, axis),
-              pose: (): (swivel: number) => IPoseResult => poseBranch(chain, theta, target, branch),
-            };
-          },
-        };
-      },
+              // The pure generator has scalar zero algebraically; do not
+              // leak floating cos(pi/2) from an evaluated pose into it.
+              axis.w = 0;
+              return {
+                lower,
+                cosine: aim,
+                sine: AutoMovieEngineQuaternion.multiply(aim, axis),
+                pose: (): ((swivel: number) => IPoseResult) =>
+                  poseBranch(branch),
+              };
+            },
+          };
+        },
+      };
     };
   }
 
   /**
-   * The swivel of a posed chain: the root's turn about the chain's
-   * root-to-effector line past the aim `pose` gives for its hinge angle.
+   * Prepare the swivel of a posed chain: the root's turn about the chain's
+   * root-to-effector line past the aim `prepare` gives for its hinge angle.
    *
-   * @param chain The chain, its target where the posed effector lies.
-   * @param upper The posed bone-local root rotation.
-   * @param theta The posed hinge angle, radians.
-   * @returns Degrees, in (-180, 180].
+   * @param chain Bone-local offsets, the mid rest and the hinge.
+   * @returns The reader of the root's frame, the target where the posed effector
+   *   lies, the posed bone-local root rotation and the posed hinge angle,
+   *   radians: degrees, in (-180, 180].
    */
-  export function read(
-    chain: IAutoMovieHingedChainGeometry,
+  export function prepareRead(
+    chain: IChain,
+  ): (
+    root: IAutoMovieHingedChainGeometry["upper"],
+    target: IAutoMovieVector3,
     upper: IAutoMovieQuaternion,
     theta: number,
-  ): number {
-    const { line, aim }: IAimedResult = aimed(chain, theta);
-    const rest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(aim),
-      upper,
+  ) => number {
+    const aimed: IAimed = prepareAimed(
+      chain,
+      AutoMovieEngineVector3.normalize(chain.hinge),
     );
-    const along: number = rest.x * line.x + rest.y * line.y + rest.z * line.z;
-    const degrees: number = (2 * Math.atan2(along, rest.w) * 180) / Math.PI;
-    return degrees > 180
-      ? degrees - 360
-      : degrees <= -180
-        ? degrees + 360
-        : degrees;
+    return (
+      root: IAutoMovieHingedChainGeometry["upper"],
+      target: IAutoMovieVector3,
+      upper: IAutoMovieQuaternion,
+      theta: number,
+    ): number => {
+      const { line, aim }: IAimedResult = aimed(
+        theta,
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(root.worldRotation),
+          AutoMovieEngineVector3.subtract(target, root.worldPosition),
+        ),
+      );
+      const rest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(aim),
+        upper,
+      );
+      const along: number = rest.x * line.x + rest.y * line.y + rest.z * line.z;
+      const degrees: number = (2 * Math.atan2(along, rest.w) * 180) / Math.PI;
+      return degrees > 180
+        ? degrees - 360
+        : degrees <= -180
+          ? degrees + 360
+          : degrees;
+    };
   }
+
+  /** A chain's own geometry: bone-local offsets, the mid rest and the hinge. */
+  export type IChain = Pick<
+    IAutoMovieHingedChainGeometry,
+    "midOffset" | "midRest" | "endOffset" | "hinge"
+  >;
 
   /** The chain rotations the poser from `pose` returns for one swivel. */
   export interface IPoseResult {
@@ -374,95 +377,62 @@ export namespace AutoMovieEngineHingedArmSwivel {
   }
 
   /*
-   * A branch's fixed pose generator, shared by direct and prepared entries.
+   * A branch's fixed pose generator.
    */
-  function poseBranch(
-    chain: IAutoMovieHingedChainGeometry,
-    theta: number,
-    target?: ITargetFrame,
-    branch?: IAimedResult,
-  ): (swivel: number) => IPoseResult {
-    const { lower, line, aim }: IAimedResult =
-      branch ?? aimed(chain, theta, target);
-    const swivelRotation: (angleDeg: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(line);
-    return (
-      swivel: number,
-    ): IPoseResult => ({
+  function poseBranch({
+    lower,
+    line,
+    aim,
+  }: IAimedResult): (swivel: number) => IPoseResult {
+    const swivelRotation: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(line);
+    return (swivel: number): IPoseResult => ({
       upper: AutoMovieEngineQuaternion.multiply(aim, swivelRotation(swivel)),
       lower,
     });
   }
 
   /*
-   * The mid rotation, the root-to-effector line in the root's frame and the aim
-   * at a hinge angle.
+   * Prepare the mid rotation, the root-to-effector line in the root's frame and
+   * the aim of one chain, whose unit hinge is given, at a hinge angle and a goal
+   * in the root's frame.
    */
-  function aimed(
-    chain: IAutoMovieHingedChainGeometry,
-    theta: number,
-    target?: ITargetFrame,
-  ): IAimedResult {
-    const lower: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      target?.hinge ?? AutoMovieEngineVector3.normalize(chain.hinge),
-      theta * RAD2DEG,
-    );
-    const mid: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      chain.midOffset,
-      AutoMovieEngineQuaternion.rotateVector(
-        chain.midRest,
-        AutoMovieEngineQuaternion.rotateVector(lower, chain.endOffset),
-      ),
-    );
-    const goal: IAutoMovieVector3 =
-      target?.goal ??
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(chain.upper.worldRotation),
-        AutoMovieEngineVector3.subtract(
-          chain.target,
-          chain.upper.worldPosition,
+  function prepareAimed(chain: IChain, hinge: IAutoMovieVector3): IAimed {
+    const bent: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(hinge);
+    return (theta: number, goal: IAutoMovieVector3): IAimedResult => {
+      const lower: IAutoMovieQuaternion = bent(theta * RAD2DEG);
+      const mid: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        chain.midOffset,
+        AutoMovieEngineQuaternion.rotateVector(
+          chain.midRest,
+          AutoMovieEngineQuaternion.rotateVector(lower, chain.endOffset),
         ),
       );
-    return {
-      lower,
-      line: AutoMovieEngineVector3.normalize(mid),
-      aim: AutoMovieEngineMath.rotationBetween(mid, goal),
+      return {
+        lower,
+        line: AutoMovieEngineVector3.normalize(mid),
+        aim: AutoMovieEngineMath.rotationBetween(mid, goal),
+      };
     };
   }
 
   /*
-   * Root-local geometry shared by one target's branch poses.
+   * A branch's rotations and line at a hinge angle, radians, and a goal in the
+   * root's frame.
    */
-  interface ITargetFrame {
-    /*
-     * Unit hinge of the prepared source.
-     */
-    hinge: IAutoMovieVector3;
-    /*
-     * The target goal in the root frame.
-     */
-    goal: IAutoMovieVector3;
-  }
+  type IAimed = (theta: number, goal: IAutoMovieVector3) => IAimedResult;
 
   /*
    * Preserve root/length/target/hinge admission, root order and range stops.
    */
-  function branchStops(
-    chain: IAutoMovieHingedChainGeometry,
+  function prepareBranchStops(
     source: IAutoMovieHingedArmSpan.ISpan,
-    preparedDistance?: number,
-  ): IAutoMovieHingedArmSwivel.IStop[] | null {
-    const root: IAutoMovieVector3 = chain.upper.worldPosition;
-    if (!source.valid) return null;
-    const distance: number =
-      preparedDistance ??
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(chain.target, root),
-      );
-    if (distance < 1e-6) return null;
+  ): IBranchStops {
     const fixed: IAutoMovieHingedArmSpan.IGeometry | null = source.geometry;
-    if (fixed === null) return null;
-    const { k, alpha, beta, span, phase }: IAutoMovieHingedArmSpan.IGeometry = fixed;
-    const ratio: number = (distance * distance - k) / span;
+    if (!source.valid || fixed === null) return (): null => null;
+    const { k, alpha, beta, span, phase }: IAutoMovieHingedArmSpan.IGeometry =
+      fixed;
     function squared(theta: number): number {
       return k + alpha * Math.cos(theta) + beta * Math.sin(theta);
     }
@@ -471,30 +441,45 @@ export namespace AutoMovieEngineHingedArmSwivel {
     // maximum's: the hinge angles between them are equal maxima, and the
     // least articulation among them is the rest.
     const extended: number = squared(0) === squared(phase) ? 0 : phase;
-    const thetas: number[] =
-      ratio >= 1
-        ? [extended]
-        : ratio <= -1
-          ? [phase + Math.PI]
-          : [phase + Math.acos(ratio), phase - Math.acos(ratio)];
-    const outside: boolean = ratio >= 1 || ratio <= -1;
-    function short(theta: number): number {
-      return Math.abs(Math.sqrt(Math.max(0, squared(theta))) - distance);
-    }
-    const range: IAutoMovieHingedChainGeometry["range"] = chain.range;
-    return thetas.map((theta: number): IAutoMovieHingedArmSwivel.IStop => {
-      if (range === undefined)
-        return { theta, shortfall: outside ? short(theta) : 0 };
-      const centre: number = (range.min + range.max) / 2;
-      const wrapped: number =
-        theta - 2 * Math.PI * Math.round((theta - centre) / (2 * Math.PI));
-      const legal: number = Math.min(range.max, Math.max(range.min, wrapped));
-      return {
-        theta: legal,
-        shortfall: legal === wrapped && !outside ? 0 : short(legal),
-      };
-    });
+    return (
+      distance: number,
+      range: IAutoMovieHingedChainGeometry["range"],
+    ): IAutoMovieHingedArmSwivel.IStop[] | null => {
+      if (distance < 1e-6) return null;
+      const ratio: number = (distance * distance - k) / span;
+      const thetas: number[] =
+        ratio >= 1
+          ? [extended]
+          : ratio <= -1
+            ? [phase + Math.PI]
+            : [phase + Math.acos(ratio), phase - Math.acos(ratio)];
+      const outside: boolean = ratio >= 1 || ratio <= -1;
+      function short(theta: number): number {
+        return Math.abs(Math.sqrt(Math.max(0, squared(theta))) - distance);
+      }
+      return thetas.map((theta: number): IAutoMovieHingedArmSwivel.IStop => {
+        if (range === undefined)
+          return { theta, shortfall: outside ? short(theta) : 0 };
+        const centre: number = (range.min + range.max) / 2;
+        const wrapped: number =
+          theta - 2 * Math.PI * Math.round((theta - centre) / (2 * Math.PI));
+        const legal: number = Math.min(range.max, Math.max(range.min, wrapped));
+        return {
+          theta: legal,
+          shortfall: legal === wrapped && !outside ? 0 : short(legal),
+        };
+      });
+    };
   }
+
+  /*
+   * A target's bend stops from its distance, metres, and its hinge limits,
+   * radians.
+   */
+  type IBranchStops = (
+    distance: number,
+    range: IAutoMovieHingedChainGeometry["range"],
+  ) => IAutoMovieHingedArmSwivel.IStop[] | null;
 
   /*
    * Degrees per radian.

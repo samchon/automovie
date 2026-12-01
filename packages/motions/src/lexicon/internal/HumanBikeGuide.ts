@@ -42,7 +42,8 @@ import { AquaticProp } from "../../sport/internal/AquaticProp";
 import { HumanBikeGuideData } from "./HumanBikeGuideData";
 import { HumanBikeGuideHeading } from "./HumanBikeGuideHeading";
 import { HumanBikeGuidePath } from "./HumanBikeGuidePath";
-import { HumanBikeGuidePlace } from "./HumanBikeGuidePlace";
+import { prepareHumanBikeGuidePlace } from "./HumanBikeGuidePlace";
+import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 import { HumanBikeGuidePrint } from "./HumanBikeGuidePrint";
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
@@ -209,15 +210,7 @@ function planHumanBikeGuide(
     y: entered.y,
     z: (saddle.frame.translation.z + handle.z) / 2,
   };
-  function held(t: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.lerp(
-      entered,
-      station,
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, t / HumanBikeGuideData.ADJUST),
-      ),
-    );
-  }
+  const held: (t: number) => IAutoMovieVector3 = prepareHeld(entered, station);
   const heading0: number = HumanBikeGuideHeading(origin.rotation);
   const path: HumanBikeGuidePath.IPath = {
     times: [],
@@ -282,16 +275,17 @@ function planHumanBikeGuide(
     { name: "take", share: HumanBikeGuideData.REACH / duration },
   ];
   let previous: number = 0;
-  steps.forEach((step: HumanBikeGuidePath.IStep, k: number): void => {
+  const indexAt: (distance: number) => number =
+    HumanBikeGuidePath.prepareIndexAt(path);
+  for (const [k, step] of steps.entries()) {
     const foot: AutoMovieHumanSide = k % 2 === 0 ? other : side;
     const land: number = Math.max(previous, step.land);
     const before: IHumanBikeGuidePrint = prints[foot].at(-1)!;
-    before.lift = Math.max(
-      previous,
-      before.land,
-      land - HumanBikeGuidePath.SWING,
-    );
-    const index: number = HumanBikeGuidePath.indexAt(path, step.at);
+    prints[foot][prints[foot].length - 1] = {
+      ...before,
+      lift: Math.max(previous, before.land, land - HumanBikeGuidePath.SWING),
+    };
+    const index: number = indexAt(step.at);
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
       UP,
       path.turns[index]!,
@@ -314,7 +308,7 @@ function planHumanBikeGuide(
     );
     events.push({ name: `step${k + 1}`, share: land / duration });
     previous = land;
-  });
+  }
   events.push({ name: "release", share: 1 });
   events.sort(
     (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
@@ -346,6 +340,25 @@ function planHumanBikeGuide(
   const balls: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: humanFootOffset(body, "left", "ball"),
     right: humanFootOffset(body, "right", "ball"),
+  };
+  const places: Record<
+    AutoMovieHumanSide,
+    (t: number) => IHumanBikeGuidePrint
+  > = {
+    left: prepareHumanBikeGuidePlace(prints.left, balls.left),
+    right: prepareHumanBikeGuidePlace(prints.right, balls.right),
+  };
+  // Where each foot stood at the entry from the entered root, which the
+  // station's turn carries along.
+  const stood: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+    left: AutoMovieEngineVector3.subtract(
+      entry.feet.left.ankle,
+      entry.posture.root,
+    ),
+    right: AutoMovieEngineVector3.subtract(
+      entry.feet.right.ankle,
+      entry.posture.root,
+    ),
   };
 
   // The near hand's hold rides the athlete's own pelvis: its place on the
@@ -391,12 +404,20 @@ function planHumanBikeGuide(
     context.entry.pose,
     side,
   );
-  const kept: IAutoMovieMotionHumanPosture["joints"] = {
-    [`${side}UpperArm`]: free.upper,
-    [`${side}LowerArm`]: free.lower,
-    [`${side}Hand`]: free.hand,
-    ...free.fingers,
-  };
+  const kept: IAutoMovieMotionHumanPosture["joints"] =
+    side === "left"
+      ? {
+          leftUpperArm: free.upper,
+          leftLowerArm: free.lower,
+          leftHand: free.hand,
+          ...free.fingers,
+        }
+      : {
+          rightUpperArm: free.upper,
+          rightLowerArm: free.lower,
+          rightHand: free.hand,
+          ...free.fingers,
+        };
   // The hips sink as the athlete comes to the station, by the least upright
   // drop that brings the grip within the reach the elbow's least flexion
   // leaves (`reach.margin`), the reach's own lowering (`humanTrunkReachLower`),
@@ -432,22 +453,22 @@ function planHumanBikeGuide(
   });
   // The body at a second, without the near arm's goal: sunk as the athlete
   // comes to the station.
-  function bodyAt(seconds: number): IAutoMovieMotionHumanPosture {
+  function bodyAt(t: number): IAutoMovieMotionHumanPosture {
     return upright(
-      seconds,
+      t,
       sunk.read() *
         AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(1, Math.max(0, seconds) / HumanBikeGuideData.ADJUST),
+          Math.min(1, Math.max(0, t) / HumanBikeGuideData.ADJUST),
         ),
     );
   }
   // The body at a second with the hips sunk `sink` metres below where the
   // legs carry them, without the near arm's goal.
   function upright(
-    seconds: number,
+    second: number,
     sink: number,
   ): IAutoMovieMotionHumanPosture {
-    const t: number = Math.max(0, Math.min(duration, seconds));
+    const t: number = Math.max(0, Math.min(duration, second));
     const frame: IAutoMovieRigidTransform = bicycle.frame(start + t);
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       frame.position,
@@ -455,8 +476,8 @@ function planHumanBikeGuide(
     );
     const turn: number = HumanBikeGuideHeading(frame.rotation) - heading0;
     const feet: Record<AutoMovieHumanSide, IHumanBikeGuidePrint> = {
-      left: HumanBikeGuidePlace(prints.left, t, balls.left),
-      right: HumanBikeGuidePlace(prints.right, t, balls.right),
+      left: places.left(t),
+      right: places.right(t),
     };
 
     // Lower the pelvis only as far as a leg must to reach a foot that
@@ -470,13 +491,7 @@ function planHumanBikeGuide(
       const ankle: IAutoMovieVector3 = feet[foot].ankle;
       const under: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         along,
-        AutoMovieEngineQuaternion.rotateVector(
-          spin,
-          AutoMovieEngineVector3.subtract(
-            entry.feet[foot].ankle,
-            entry.posture.root,
-          ),
-        ),
+        AutoMovieEngineQuaternion.rotateVector(spin, stood[foot]),
       );
       const across: number = Math.hypot(ankle.x - under.x, ankle.z - under.z);
       const height: number = hips - ankle.y;
@@ -493,7 +508,7 @@ function planHumanBikeGuide(
     };
     for (const foot of ["left", "right"] as const) {
       const now: IHumanBikeGuidePrint = feet[foot];
-      posture.limbs[`${foot}Leg`] = {
+      const leg: IAutoMovieHumanLimbGoal = {
         ...AutoMovieMotionHumanLeg.goal(
           body,
           posture,
@@ -503,6 +518,8 @@ function planHumanBikeGuide(
         ),
         planted: now.lift >= t && now.land <= t,
       };
+      if (foot === "left") posture.limbs.leftLeg = leg;
+      else posture.limbs.rightLeg = leg;
     }
 
     return posture;
@@ -512,10 +529,13 @@ function planHumanBikeGuide(
     events,
     contacts,
     defaults: [margin.use],
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const posture: IAutoMovieMotionHumanPosture = bodyAt(seconds);
-      posture.limbs[`${other}Arm`] = taken.read();
-      delete posture.limbs[`${side}Arm`];
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const posture: IAutoMovieMotionHumanPosture = bodyAt(t);
+      posture.limbs = omitHumanLimbs(posture.limbs, [
+        side === "left" ? "leftArm" : "rightArm",
+      ]);
+      if (other === "left") posture.limbs.leftArm = taken.read();
+      else posture.limbs.rightArm = taken.read();
       posture.joints = { ...posture.joints, ...kept };
       return posture;
     },
@@ -548,6 +568,24 @@ function planHumanBikeGuide(
       end: duration,
     },
   });
+}
+
+/*
+ * Where the entered root stands in the bicycle's frame at a second, on its way
+ * to the guiding station.
+ */
+function prepareHeld(
+  entered: IAutoMovieVector3,
+  station: IAutoMovieVector3,
+): (t: number) => IAutoMovieVector3 {
+  return (t: number): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.lerp(
+      entered,
+      station,
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, t / HumanBikeGuideData.ADJUST),
+      ),
+    );
 }
 
 /*

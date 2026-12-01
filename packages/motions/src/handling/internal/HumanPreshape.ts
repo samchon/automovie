@@ -30,49 +30,26 @@ export namespace HumanPreshape {
    * width.
    * Parameter body: The body.
    * Parameter side: The hand.
-   * Parameter closed: The closed grasp's digit angles.
-   * Parameter width: The grasped width, metres.
-   * Parameter margin: The peak aperture's safety margin over the width's
-   * share, metres (`HumanPrehension.aperture`); its default when absent.
-   * Returns: The pre-shape's angles and the aperture it reaches, metres.
+   * Returns: From the closed grasp's digit angles, the grasped width (metres)
+   * and the peak aperture's safety margin over the width's share (metres;
+   * `HumanPrehension.aperture`, its default when absent), the pre-shape's
+   * angles and the aperture it reaches, metres.
    */
-  export function open(
+  export function prepareOpen(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+  ): (
     closed: IAutoMovieMotionHumanPosture["joints"],
     width: number,
     margin?: number,
-  ): IAutoMovieMotionHumanPreshape.IOpenResult {
-    const want: number = HumanPrehension.aperture(width, margin);
+  ) => IAutoMovieMotionHumanPreshape.IOpenResult {
     const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
       side,
       "flat",
     );
     const aperture: ReturnType<typeof prepareHumanGripAperture> =
       prepareHumanGripAperture(body, side);
-
-    // The opening that reaches the wanted aperture, by bisection on the
-    // opening share of a shape monotone in it; `ITERATIONS` halvings leave
-    // the share within 2^-30 of the crossing. A shape that stays narrower
-    // at its full opening is returned there.
-    function solve(
-      shape: (x: number) => IAutoMovieMotionHumanPosture["joints"],
-    ): IAutoMovieMotionHumanPreshape.IOpenResult {
-      const full: IAutoMovieMotionHumanPosture["joints"] = shape(1);
-      const widest: number = aperture(full);
-      if (widest <= want) return { joints: full, aperture: widest };
-      let lo: number = 0;
-      let top: number = 1;
-      for (let i: number = 0; i < ITERATIONS; i++) {
-        const mid: number = (lo + top) / 2;
-        if (aperture(shape(mid)) < want) lo = mid;
-        else top = mid;
-      }
-      const joints: IAutoMovieMotionHumanPosture["joints"] = shape(top);
-      return { joints, aperture: aperture(joints) };
-    }
-    if (aperture(flat) >= want)
-      return solve(prepareHumanShapeBlend(closed, flat));
+    const flatApertured: number = aperture(flat);
 
     // Wider than the flat hand: abduct the thumb's carpometacarpal joint, in
     // whichever sense widens the span, up to the end of the body's range in
@@ -87,7 +64,7 @@ export namespace HumanPreshape {
         ).abduction ?? 0
       );
     }
-    function abducted(
+    function prepareAbducted(
       sense: number,
     ): (x: number) => IAutoMovieMotionHumanPosture["joints"] {
       const end: number = limit(sense);
@@ -96,9 +73,41 @@ export namespace HumanPreshape {
         [thumb]: [0, end * x, 0] as const,
       });
     }
-    const sense: number =
-      aperture(abducted(1)(0.5)) >= aperture(abducted(-1)(0.5)) ? 1 : -1;
-    return solve(abducted(sense));
+    const forward: ReturnType<typeof prepareAbducted> = prepareAbducted(1);
+    const backward: ReturnType<typeof prepareAbducted> = prepareAbducted(-1);
+    const abducted: ReturnType<typeof prepareAbducted> =
+      aperture(forward(0.5)) >= aperture(backward(0.5)) ? forward : backward;
+    return (
+      closed: IAutoMovieMotionHumanPosture["joints"],
+      width: number,
+      margin?: number,
+    ): IAutoMovieMotionHumanPreshape.IOpenResult => {
+      const want: number = HumanPrehension.aperture(width, margin);
+
+      // The opening that reaches the wanted aperture, by bisection on the
+      // opening share of a shape monotone in it; `ITERATIONS` halvings leave
+      // the share within 2^-30 of the crossing. A shape that stays narrower
+      // at its full opening is returned there.
+      function solve(
+        shape: (x: number) => IAutoMovieMotionHumanPosture["joints"],
+      ): IAutoMovieMotionHumanPreshape.IOpenResult {
+        const full: IAutoMovieMotionHumanPosture["joints"] = shape(1);
+        const widest: number = aperture(full);
+        if (widest <= want) return { joints: full, aperture: widest };
+        let lo: number = 0;
+        let top: number = 1;
+        for (let i: number = 0; i < ITERATIONS; i++) {
+          const mid: number = (lo + top) / 2;
+          if (aperture(shape(mid)) < want) lo = mid;
+          else top = mid;
+        }
+        const joints: IAutoMovieMotionHumanPosture["joints"] = shape(top);
+        return { joints, aperture: aperture(joints) };
+      }
+      if (flatApertured >= want)
+        return solve(prepareHumanShapeBlend(closed, flat));
+      return solve(abducted);
+    };
   }
 }
 

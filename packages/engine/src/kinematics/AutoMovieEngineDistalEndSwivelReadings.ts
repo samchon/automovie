@@ -11,6 +11,15 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSwivelArcs } from "./AutoMovieEngineSwivelArcs";
 import { AutoMovieEngineSwivelJointReadings } from "./AutoMovieEngineSwivelJointReadings";
 
+/*
+ * The sinusoid of a direction's samples at 0, 90 and 180 degrees.
+ */
+type IAlong = (
+  zero: IAutoMovieVector3,
+  quarter: IAutoMovieVector3,
+  half: IAutoMovieVector3,
+) => IAutoMovieSwivelArcs.ISinusoid;
+
 /**
  * What the end joint of a chain whose mid segment twists distally (a wrist
  * beyond a forearm) reads of a requested rotation at every swivel: where the
@@ -69,10 +78,7 @@ export namespace AutoMovieEngineDistalEndSwivelReadings {
     sense: 1 | -1;
   }
 
-  /**
-   * What the reader is given: the end joint and the mid segment's direction by
-   * swivel.
-   */
+  /** What the preparation is given: the end joint. */
   export interface IProps {
     /**
      * The end joint's clinical basis, admitted and normalized
@@ -94,25 +100,27 @@ export namespace AutoMovieEngineDistalEndSwivelReadings {
      * unit.
      */
     axis: IAutoMovieVector3;
-
-    /**
-     * The mid segment's world long axis at a swivel, degrees, in the requested
-     * end rotation's frame (`R^-1 u_world`), unit.
-     */
-    direction: (swivel: number) => IAutoMovieVector3;
   }
 
   /**
-   * Read an end joint over a turn of the swivel.
+   * The reader of the mid segment's world long axis by swivel, degrees, in the
+   * requested end rotation's frame (`R^-1 u_world`), unit.
+   */
+  export type IReader = (
+    direction: (swivel: number) => IAutoMovieVector3,
+  ) => IReadings;
+
+  /**
+   * Prepare an end joint's reading over a turn of the swivel.
    *
-   * @param props The end joint and the mid segment's direction by swivel.
-   * @returns The readings, or null when the analysis does not apply (no range,
+   * @param props The end joint.
+   * @returns The reader, or null when the analysis does not apply (no range,
    *   a swing-twist gate, a mobile or explicitly reordered twist chart, a rest
    *   that carries the mid segment's axis neither onto the twist axis nor onto
    *   its opposite, an abduction interval past a quarter turn or a flexion
    *   interval wider than a half turn).
    */
-  export function of(props: IProps): IReadings | null {
+  export function prepare(props: IProps): IReader | null {
     const constraint: IAutoMovieJointConstraint | null = props.constraint;
     if (constraint === null) return null;
     if (constraint.swingTwist !== undefined && constraint.swingTwist !== null)
@@ -146,41 +154,60 @@ export namespace AutoMovieEngineDistalEndSwivelReadings {
     if (Math.abs(aligned) <= 1 - 1e-9) return null;
     const sense: 1 | -1 = aligned > 0 ? 1 : -1;
 
-    // The direction's three components on the basis, each a sinusoid of the swivel.
-    const sampled: IAutoMovieVector3[] = [0, 90, 180].map(props.direction);
-    function along(axis: IAutoMovieVector3): IAutoMovieSwivelArcs.ISinusoid {
-      const [zero, quarter, half] = sampled.map(
-        (d: IAutoMovieVector3): number =>
-          sense * AutoMovieEngineVector3.dot(d, axis),
-      ) as [number, number, number];
-      return AutoMovieEngineSwivelArcs.fitted(zero, quarter, half);
-    }
-    function interval(
-      range: IAutoMovieAngleRange | null,
-      axis: "flexion" | "abduction",
-    ): readonly [number, number] | null {
-      return range === null
+    const abductionRange: IAutoMovieAngleRange | null = constraint.abduction;
+    const abduction: readonly [number, number] | null =
+      abductionRange === null
         ? null
-        : AutoMovieEngineSwivelJointReadings.rig(range, props.frame?.[axis]);
-    }
-    const abduction: readonly [number, number] | null = interval(
-      constraint.abduction,
-      "abduction",
-    );
+        : AutoMovieEngineSwivelJointReadings.rig(
+            abductionRange,
+            props.frame?.abduction,
+          );
     if (abduction !== null && (abduction[0] < -90 || abduction[1] > 90))
       return null;
-    const flexion: readonly [number, number] | null = interval(
-      constraint.flexion,
-      "flexion",
-    );
+    const flexionRange: IAutoMovieAngleRange | null = constraint.flexion;
+    const flexion: readonly [number, number] | null =
+      flexionRange === null
+        ? null
+        : AutoMovieEngineSwivelJointReadings.rig(
+            flexionRange,
+            props.frame?.flexion,
+          );
     if (flexion !== null && flexion[1] - flexion[0] > 180) return null;
-    return {
-      onFlexion: along(basis.flexion),
-      onAbduction: along(basis.abduction),
-      onTwist: along(twist),
-      abduction,
-      flexion,
-      sense,
+    const onFlexion: IAlong = prepareAlong(sense, basis.flexion);
+    const onAbduction: IAlong = prepareAlong(sense, basis.abduction);
+    const onTwist: IAlong = prepareAlong(sense, twist);
+    return (
+      direction: (swivel: number) => IAutoMovieVector3,
+    ): IReadings => {
+      // The direction's three components on the basis, each a sinusoid of the swivel.
+      const zero: IAutoMovieVector3 = direction(0);
+      const quarter: IAutoMovieVector3 = direction(90);
+      const half: IAutoMovieVector3 = direction(180);
+      return {
+        onFlexion: onFlexion(zero, quarter, half),
+        onAbduction: onAbduction(zero, quarter, half),
+        onTwist: onTwist(zero, quarter, half),
+        abduction,
+        flexion,
+        sense,
+      };
     };
   }
+}
+
+/*
+ * Prepare the sinusoid a direction's component along one axis, taken in the
+ * rest's sense, follows from its samples at 0, 90 and 180 degrees.
+ */
+function prepareAlong(sense: 1 | -1, axis: IAutoMovieVector3): IAlong {
+  return (
+    zero: IAutoMovieVector3,
+    quarter: IAutoMovieVector3,
+    half: IAutoMovieVector3,
+  ): IAutoMovieSwivelArcs.ISinusoid =>
+    AutoMovieEngineSwivelArcs.fitted(
+      sense * AutoMovieEngineVector3.dot(zero, axis),
+      sense * AutoMovieEngineVector3.dot(quarter, axis),
+      sense * AutoMovieEngineVector3.dot(half, axis),
+    );
 }

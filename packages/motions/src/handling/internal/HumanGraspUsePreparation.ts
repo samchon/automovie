@@ -215,7 +215,7 @@ export function HumanGraspUsePreparation(
 }
 
 /*
- * The geometry a presented use key is built from (`HumanGraspUse.presented`):
+ * The geometry a presented use key is built from (`HumanGraspUse.prepare`):
  * the tool's contacts, the line it lies on and the line asked, the region or
  * the place ahead it goes to, and the turn onto the asked line.
  */

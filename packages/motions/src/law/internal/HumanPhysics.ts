@@ -300,74 +300,78 @@ export namespace HumanPhysics {
   }
 
   /*
-   * The needed shift's share at one action second. Only the active edge's
+   * The needed shift's weight at one action second. Only the active edge's
    * minimum-jerk polynomial is evaluated. Overlapping ramps are shortened
    * proportionally, so the two eased edges meet at full weight.
    */
-  export function weightAt(
+  export function prepareWeightAt(
     window: IAutoMovieMotionHumanBalance.Window,
-    seconds: number,
-  ): number {
-    if (window === null || window.from > seconds || seconds > window.to)
-      return 0;
-    if (
-      window.phase !== undefined &&
-      (seconds < window.phase.from || seconds > window.phase.to)
-    )
-      return 0;
-    const into: number = seconds - window.from;
-    const out: number = window.to - seconds;
+  ): (t: number) => number {
+    if (window === null) return (): number => 0;
+    const { from: start, to: end, phase, weight }: NonNullable<IAutoMovieMotionHumanBalance.Window> =
+      window;
     const rise: number = window.ramp.in;
     const fall: number = window.ramp.out;
-    if (into < rise)
-      return (
-        window.weight *
-        AutoMovieEngineMotionSampling.minimumJerkShare(into / rise)
-      );
-    if (out < fall)
-      return (
-        window.weight *
-        AutoMovieEngineMotionSampling.minimumJerkShare(out / fall)
-      );
-    return window.weight;
+    return (t: number): number => {
+      if (t < start || end <= t) return 0;
+      if (phase !== undefined && (t < phase.from || phase.to <= t)) return 0;
+      const into: number = t - start;
+      const out: number = end - t;
+      if (into < rise)
+        return (
+          weight * AutoMovieEngineMotionSampling.minimumJerkShare(into / rise)
+        );
+      if (out < fall)
+        return (
+          weight * AutoMovieEngineMotionSampling.minimumJerkShare(out / fall)
+        );
+      return weight;
+    };
   }
 
   /*
    * Does any instant of a closed action-local interval carry a positive
    * requested weight?
    */
-  export function intersects(
+  export function prepareIntersects(
     window: IAutoMovieMotionHumanBalance.Window,
-    from: number,
-    to: number,
-  ): boolean {
-    if (window === null) return false;
-    const a: number = Math.max(
-      from,
-      window.phase?.from ?? window.from,
-      window.from,
-    );
-    const b: number = Math.min(to, window.phase?.to ?? window.to, window.to);
-    return a < b || (a === b && weightAt(window, a) > 0);
+  ): (start: number, end: number) => boolean {
+    if (window === null) return (): boolean => false;
+    const first: number = window.phase?.from ?? window.from;
+    const last: number = window.phase?.to ?? window.to;
+    const weightAt: (t: number) => number = prepareWeightAt(window);
+    return (start: number, end: number): boolean => {
+      const a: number = Math.max(start, first, window.from);
+      const b: number = Math.min(end, last, window.to);
+      return a < b || (a === b && weightAt(a) > 0);
+    };
   }
 
   /*
    * Limit the requested correction to a support phase while preserving the
    * author's easing origins.
    */
-  export function during(
+  export function prepareDuring(
     window: IAutoMovieMotionHumanBalance.Window,
-    from: number,
-    to: number,
-  ): IAutoMovieMotionHumanBalance.Window {
-    if (window === null || !intersects(window, from, to)) return null;
-    const phase: IAutoMovieMotionHumanBalance.IInterval = {
-      from: Math.max(window.phase?.from ?? window.from, from),
-      to: Math.min(window.phase?.to ?? window.to, to),
+  ): (start: number, end: number) => IAutoMovieMotionHumanBalance.Window {
+    if (window === null) return (): null => null;
+    const first: number = window.phase?.from ?? window.from;
+    const last: number = window.phase?.to ?? window.to;
+    const intersects: (start: number, end: number) => boolean =
+      prepareIntersects(window);
+    return (
+      start: number,
+      end: number,
+    ): IAutoMovieMotionHumanBalance.Window => {
+      if (!intersects(start, end)) return null;
+      const phase: IAutoMovieMotionHumanBalance.IInterval = {
+        from: Math.max(first, start),
+        to: Math.min(last, end),
+      };
+      return phase.from === window.from && phase.to === window.to
+        ? window
+        : { ...window, phase };
     };
-    return phase.from === window.from && phase.to === window.to
-      ? window
-      : { ...window, phase };
   }
 
   /*
@@ -395,39 +399,59 @@ export namespace HumanPhysics {
    * action read as a span, its law stages a physical outcome or it applies a
    * shift.
    * Parameter span: The action as the audit reads it.
-   * Parameter seconds: The film second being judged. Omit to ask whether any of the
-   * action is judged.
-   * Returns: Whether its balance is judged.
+   * Returns: Whether its balance is judged over any of the action, and the
+   * reader of whether it is at a film second.
    * As `shift` does.
    */
-  export function judged(span: ISpan, seconds?: number): boolean {
-    if (
-      seconds !== undefined &&
-      (seconds < span.entryTime || span.end < seconds)
-    )
-      return false;
-    if (span.physical !== undefined) return span.physical;
+  export function prepareJudged(span: ISpan): IJudged {
     const physical: IAutoMovieMotionHumanActionPlan["physicalWindow"] =
       span.plan.physicalWindow;
-    const local: number | undefined =
-      seconds === undefined ? undefined : seconds - span.start;
-    if (
-      span.law?.physical === true &&
-      (physical === undefined ||
-        (physical !== null &&
-          (local === undefined
-            ? physical.from <= span.end - span.start &&
-              span.entryTime - span.start <= physical.to
-            : physical.from <= local && local <= physical.to)))
-    )
-      return true;
+    const staged: boolean = span.law?.physical === true;
     const window: IAutoMovieMotionHumanBalance.Window | undefined =
       span.plan.balanceWindow;
-    if (window !== undefined)
-      return local === undefined
-        ? intersects(window, span.entryTime - span.start, span.end - span.start)
-        : weightAt(window, local) > 0;
-    return false;
+    const start: number = span.entryTime - span.start;
+    const end: number = span.end - span.start;
+    const weightAt: (t: number) => number = prepareWeightAt(window ?? null);
+    return {
+      any:
+        span.physical !== undefined
+          ? span.physical
+          : (staged &&
+              (physical === undefined ||
+                (physical !== null &&
+                  physical.from <= end &&
+                  start <= physical.to))) ||
+            (window !== undefined && prepareIntersects(window)(start, end)),
+      at: (t: number): boolean => {
+        if (t < span.entryTime || span.end <= t) return false;
+        if (span.physical !== undefined) return span.physical;
+        const local: number = t - span.start;
+        if (
+          staged &&
+          (physical === undefined ||
+            (physical !== null &&
+              physical.from <= local &&
+              local < physical.to))
+        )
+          return true;
+        return weightAt(local) > 0;
+      },
+    };
+  }
+
+  /*
+   * Whether an action's balance is judged.
+   */
+  export interface IJudged {
+    /*
+     * Whether it is over any of the action.
+     */
+    any: boolean;
+
+    /*
+     * Whether it is at a film second.
+     */
+    at(t: number): boolean;
   }
 
   /*
@@ -448,9 +472,9 @@ export namespace HumanPhysics {
     const result: IJudgedInterval[] = [];
     for (const local of [physical, balance?.phase ?? balance]) {
       if (local === null || local === undefined) continue;
-      const from: number = Math.max(span.entryTime, span.start + local.from);
-      const to: number = Math.min(span.end, span.start + local.to);
-      if (from <= to) result.push({ from, to });
+      const start: number = Math.max(span.entryTime, span.start + local.from);
+      const end: number = Math.min(span.end, span.start + local.to);
+      if (start <= end) result.push({ from: start, to: end });
     }
     return result;
   }
@@ -476,7 +500,7 @@ function prepareWindow(
   );
   const events: readonly IAutoMovieMotionEvent[] | undefined =
     opening.kind === "events" ? clockEvents?.() : undefined;
-  const from: number =
+  const first: number =
     opening.kind === "second"
       ? opening.value
       : opening.read(events ?? timing.events);
@@ -487,12 +511,12 @@ function prepareWindow(
     timing,
     resolve,
   );
-  const to: number =
+  const last: number =
     closing.kind === "second"
       ? closing.value
       : closing.read(events ?? clockEvents?.() ?? timing.events);
-  if (to < from)
-    throw HumanPhysicsInvalid("to", to, "end at or after the opening bound");
-  if (to < 0 || timing.duration < from) return null;
-  return HumanPhysicsAdmitWindow(active, from, to);
+  if (last < first)
+    throw HumanPhysicsInvalid("to", last, "end at or after the opening bound");
+  if (last < 0 || timing.duration < first) return null;
+  return HumanPhysicsAdmitWindow(active, first, last);
 }

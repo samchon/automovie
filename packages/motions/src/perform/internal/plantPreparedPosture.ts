@@ -1,35 +1,155 @@
+import { AutoMovieEngineTransform } from "@automovie/engine";
 import type {
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanEvaluator,
+  AutoMovieHumanLimb,
+  IAutoMovieBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
-import { orderHumanLimbs } from "../../posture/internal/orderHumanLimbs";
+import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
-import { bearPreparedToes } from "./bearPreparedToes";
-import { layPreparedGoal } from "./layPreparedGoal";
+import { prepareMixPreparedJoint } from "./mixPreparedJoint";
+import { nearPrepared } from "./nearPrepared";
 
 /*
- * Place a closed posture's planted limbs again over a transition's offsets, in
- * closed form at their prepared fits, so the offsets move no plant.
+ * Clamp a posture into the body's range and place its planted limbs again at
+ * the fit just shown, the last stage of an animation system's foot placement
+ * (ozz-animation 744eb9d, samples/foot_ik/sample_foot_ik.cc), so neither the
+ * clamp nor what was laid since moves a plant.
+ *
+ * Where nothing was laid since the goals were solved (`plain`), every joint
+ * whose clamp gives its record back is kept, and limbs the clamp left as their
+ * fit wrote them keep it.
  */
-export function plantPreparedPosture(
-  props: IAutoMovieMotionHumanEvaluator.ISample,
+export function preparePlantPreparedPosture(
+  body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
-  closed: IPreparedPostureClosed,
-): void {
-  bearPreparedToes(props.body, posture, closed.plants, closed.toes);
-  for (const limb of orderHumanLimbs(closed.plants)) {
-    const goal: IAutoMovieHumanLimbGoal | undefined = closed.plants[limb];
-    if (goal !== undefined)
-      layPreparedGoal(
-        props,
-        posture,
-        [posture],
-        closed.fits,
-        limb,
-        goal,
-        closed.share,
+  closed: readonly IPreparedPostureClosed[],
+  plain: boolean,
+) => IAutoMovieMotionHumanPosture {
+  const { id, bones }: IAutoMovieMotionHumanBody["skeleton"] = body.skeleton;
+  const joints: readonly IJoint[] = bones.map(
+    ({ bone }: IAutoMovieBone): IJoint => {
+      const channel: string = motionHumanChannel(bone);
+      const limb: AutoMovieHumanLimb | undefined = HUMAN_POSTURE_LIMBS.find(
+        (each: AutoMovieHumanLimb): boolean => each === channel,
       );
+      return {
+        limb,
+        settled: body.settled.includes(bone),
+        write: prepareMixPreparedJoint(body, bone, limb !== undefined),
+      };
+    },
+  );
+  function pose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
+    return {
+      skeleton: id,
+      root: AutoMovieEngineTransform.of(
+        posture.root,
+        humanPostureHeading(posture),
+      ),
+      joints: bones.map(
+        ({ bone }: IAutoMovieBone): IAutoMovieJointPose => ({
+          bone,
+          flexion: posture.joints[bone]?.[0] ?? 0,
+          abduction: posture.joints[bone]?.[1] ?? 0,
+          twist: posture.joints[bone]?.[2] ?? 0,
+        }),
+      ),
+    };
   }
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    closed: readonly IPreparedPostureClosed[],
+    plain: boolean,
+  ): IAutoMovieMotionHumanPosture => {
+    const fitted: IAutoMoviePose = pose(posture);
+    const clamped: IAutoMoviePose = plain
+      ? {
+          ...fitted,
+          joints: fitted.joints.map(
+            (joint: IAutoMovieJointPose, i: number): IAutoMovieJointPose =>
+              joints[i]!.settled ? joint : body.projection.joints(joint),
+          ),
+        }
+      : body.projection(fitted);
+    let written: IAutoMovieMotionHumanPosture = {
+      ...posture,
+      joints: Object.assign(
+        {},
+        ...clamped.joints.map(
+          (
+            joint: IAutoMovieJointPose,
+          ): IAutoMovieMotionHumanPosture["joints"] => ({
+            [joint.bone]: [
+              joint.flexion ?? 0,
+              joint.abduction ?? 0,
+              joint.twist ?? 0,
+            ],
+          }),
+        ),
+      ),
+    };
+    for (const { plants, seeds, bare, weight } of closed) {
+      if (
+        HUMAN_POSTURE_LIMBS.every(
+          (limb: AutoMovieHumanLimb): boolean => plants[limb] === undefined,
+        ) ||
+        (plain &&
+          bare &&
+          HUMAN_POSTURE_LIMBS.every(
+            (limb: AutoMovieHumanLimb): boolean =>
+              plants[limb] === undefined || seeds[limb] !== undefined,
+          ) &&
+          fitted.joints.every((was: IAutoMovieJointPose, i: number): boolean => {
+            const now: IAutoMovieJointPose | undefined = clamped.joints[i];
+            const limb: AutoMovieHumanLimb | undefined = joints[i]!.limb;
+            return (
+              limb === undefined ||
+              plants[limb] === undefined ||
+              (now?.bone === was.bone &&
+                Object.is(now.flexion, was.flexion) &&
+                Object.is(now.abduction, was.abduction) &&
+                Object.is(now.twist, was.twist))
+            );
+          }))
+      )
+        continue;
+      refitHumanPosture(
+        body,
+        pose(written),
+        plants,
+        nearPrepared(seeds),
+      ).pose.joints.forEach((joint: IAutoMovieJointPose, i: number): void => {
+        const { limb, write }: IJoint = joints[i]!;
+        if (limb !== undefined && plants[limb] !== undefined)
+          written = write(
+            written,
+            [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
+            weight,
+          );
+      });
+    }
+    return written;
+  };
+}
+
+/*
+ * One joint, by its place in the skeleton.
+ */
+interface IJoint {
+  /* The limb it moves, if any. */
+  limb: AutoMovieHumanLimb | undefined;
+
+  /* Whether the clamp gives a record it issued back. */
+  settled: boolean;
+
+  /* Its writer. */
+  write: ReturnType<typeof prepareMixPreparedJoint>;
 }

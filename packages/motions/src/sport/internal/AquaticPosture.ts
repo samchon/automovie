@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanAquatic,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -259,14 +258,13 @@ export namespace AquaticPosture {
    */
   export function prepareAlong(
     entry: IAutoMovieMotionHumanPosture,
-    height: number,
-  ): (distance: number) => IAutoMovieVector3 {
-    const frame: IAutoMovieMotionHumanFrame = {
-      origin: { ...entry.root, y: height },
-      yaw: entry.yaw,
-    };
-    return (distance: number): IAutoMovieVector3 =>
-      humanFramePoint(frame, { x: 0, y: 0, z: distance });
+  ): (distance: number, height: number) => IAutoMovieVector3 {
+    const { root, yaw } = entry;
+    return (distance: number, height: number): IAutoMovieVector3 =>
+      humanFramePoint(
+        { origin: { ...root, y: height }, yaw },
+        { x: 0, y: 0, z: distance },
+      );
   }
 }
 

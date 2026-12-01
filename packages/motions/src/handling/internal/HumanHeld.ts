@@ -52,24 +52,23 @@ export namespace HumanHeld {
    * Parameter side: The holding hand.
    * Parameter subject: The prop's subject id.
    * Parameter point: The prop's point; the row's own when absent.
-   * Parameter turn: For an upright vessel, how far round its rim from the side the
-   * act's facing direction points to the region meets it, degrees about the
-   * vessel's axis; 0 when absent. A round rim meets a mouth on any side, so a
-   * caller may try several and keep the one its arm holds upright best.
-   * Returns: The effector.
+   * Returns: From the turn, for an upright vessel, how far round its rim from
+   * the side the act's facing direction points to the region meets it, degrees
+   * about the vessel's axis (0 when absent; a round rim meets a mouth on any
+   * side, so a caller may try several and keep the one its arm holds upright
+   * best), the effector.
    * When neither the parameters nor the row name a
    * point, the prop has no such contact, or that hand does not hold the prop
    * at the entry.
    */
-  export function effector(
+  export function prepareEffector(
     context: Pick<IAutoMovieMotionHumanActionContext, EffectorContext>,
     row: IAutoMovieMotionHumanHeld.IUse,
     side: AutoMovieHumanSide,
     subject: string,
     point?: string,
-    turn: number = 0,
-  ): IAutoMovieMotionHumanTouchEffector.IEffector {
-    return HumanHeldEffector(context, row, side, subject, point)(turn);
+  ): (turn?: number) => IAutoMovieMotionHumanTouchEffector.IEffector {
+    return HumanHeldEffector(context, row, side, subject, point);
   }
 
   /*

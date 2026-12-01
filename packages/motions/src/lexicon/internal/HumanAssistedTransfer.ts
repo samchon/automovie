@@ -169,7 +169,10 @@ function act(
     );
   const soles: readonly IAutoMovieVector3[] = SIDES.map(
     (foot: AutoMovieHumanSide): IAutoMovieVector3 =>
-      at(context, { type: "site", site: SOLES[foot] }),
+      at(context, {
+        type: "site",
+        site: foot === "left" ? "soleLeft" : "soleRight",
+      }),
   );
   const feet: readonly IAutoMovieMotionHumanBase.IHold[] = SIDES.map(
     (foot: AutoMovieHumanSide, i: number): IAutoMovieMotionHumanBase.IHold => ({
@@ -496,14 +499,6 @@ type TransferInstant =
  * The feet, left first.
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
-/*
- * Each foot's sole region.
- */
-const SOLES: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanoidRegion>> = {
-  left: "soleLeft",
-  right: "soleRight",
-};
 
 /*
  * The unturned rotation.

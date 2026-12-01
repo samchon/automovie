@@ -1,83 +1,106 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEvaluator,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLimb,
+  IAutoMoviePlantChain,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IPreparedLimbJoints } from "./IPreparedLimbJoints";
-import { carryPreparedFrame } from "./carryPreparedFrame";
-import { closePreparedLimb } from "./closePreparedLimb";
-import { mixPreparedJoint } from "./mixPreparedJoint";
-import { placePreparedBone } from "./placePreparedBone";
-import { readPreparedRotation } from "./readPreparedRotation";
-import { readPreparedScalar } from "./readPreparedScalar";
-import { readPreparedVector } from "./readPreparedVector";
-import { readPreparedWeight } from "./readPreparedWeight";
+import { prepareCarryPreparedFrame } from "./carryPreparedFrame";
+import { prepareClosePreparedLimb } from "./closePreparedLimb";
+import { prepareMixPreparedJoint } from "./mixPreparedJoint";
+import { preparePlacePreparedBone } from "./placePreparedBone";
+import { prepareReadPreparedRotation } from "./readPreparedRotation";
+import { prepareReadPreparedScalar } from "./readPreparedScalar";
+import { prepareReadPreparedVector } from "./readPreparedVector";
+import { prepareReadPreparedWeight } from "./readPreparedWeight";
 
 /*
  * Close a limb of the posture read on its goal's live frame.
  */
-export function layPreparedLimb(
-  props: IAutoMovieMotionHumanEvaluator.ISample,
-  posture: IAutoMovieMotionHumanPosture,
+export function prepareLayPreparedLimb(
+  body: IAutoMovieMotionHumanBody,
   track: IAutoMovieMotionHumanPreparedLimb,
-): void {
-  const local: IAutoMovieRigidTransform = {
-    position: readPreparedVector(track.position, props.seconds),
-    rotation: readPreparedRotation(track.rotation, props.seconds),
-  };
-  const goal: IAutoMovieRigidTransform =
+): (
+  t: number,
+  inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanPosture {
+  const position: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(
+    track.position,
+  );
+  const rotation: (t: number) => IAutoMovieQuaternion =
+    prepareReadPreparedRotation(track.rotation);
+  const swivel: (t: number) => number = prepareReadPreparedScalar(track.swivel);
+  const twist: (t: number) => number = prepareReadPreparedScalar(track.twist);
+  const weight: (t: number) => number = prepareReadPreparedWeight(track);
+  const carry: ReturnType<typeof prepareCarryPreparedFrame> =
+    prepareCarryPreparedFrame(track.source);
+  const on: ReturnType<typeof preparePlacePreparedBone> | undefined =
     track.on === undefined
-      ? carryPreparedFrame(props, track.source, local)
-      : AutoMovieEngineRigidTransform.compose(
-          placePreparedBone(props.body, posture, track.on),
-          local,
-        );
-  const closed: IPreparedLimbJoints = closePreparedLimb(
-    props.body,
-    track.limb,
-    placePreparedBone(
-      props.body,
-      posture,
-      props.body.chains[track.limb]!.parent!,
-    ),
-    {
+      ? undefined
+      : preparePlacePreparedBone(body, track.on);
+  const parent: ReturnType<typeof preparePlacePreparedBone> =
+    preparePlacePreparedBone(body, body.chains[track.limb]!.parent!);
+  const close: ReturnType<typeof prepareClosePreparedLimb> =
+    prepareClosePreparedLimb(body, track.limb);
+  const chain: IAutoMoviePlantChain = body.chains[track.limb]!.chain;
+  const mixes: boolean = track.weight !== undefined || track.mask !== undefined;
+  const upper: ReturnType<typeof prepareMixPreparedJoint> =
+    prepareMixPreparedJoint(body, chain.upper, mixes);
+  const lower: ReturnType<typeof prepareMixPreparedJoint> =
+    prepareMixPreparedJoint(body, chain.lower, mixes);
+  const end: ReturnType<typeof prepareMixPreparedJoint> =
+    prepareMixPreparedJoint(body, chain.effector, mixes);
+  return (
+    t: number,
+    inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture => {
+    const local: IAutoMovieRigidTransform = {
+      position: position(t),
+      rotation: rotation(t),
+    };
+    const goal: IAutoMovieRigidTransform =
+      on === undefined
+        ? carry(inputs, local)
+        : AutoMovieEngineRigidTransform.compose(on(posture), local);
+    const closed: IPreparedLimbJoints = close(parent(posture), {
       position: goal.position,
       rotation: goal.rotation,
-      swivel: readPreparedScalar(track.swivel, props.seconds),
-      twist: readPreparedScalar(track.twist, props.seconds),
-    },
-  );
-  const share: number = readPreparedWeight(track, props.seconds);
-  mixPreparedJoint(
-    props,
-    posture,
-    closed.upper.bone,
-    [
-      closed.upper.flexion ?? 0,
-      closed.upper.abduction ?? 0,
-      closed.upper.twist ?? 0,
-    ],
-    share,
-  );
-  mixPreparedJoint(
-    props,
-    posture,
-    closed.lower.bone,
-    [
-      closed.lower.flexion ?? 0,
-      closed.lower.abduction ?? 0,
-      closed.lower.twist ?? 0,
-    ],
-    share,
-  );
-  mixPreparedJoint(
-    props,
-    posture,
-    closed.end.bone,
-    [closed.end.flexion ?? 0, closed.end.abduction ?? 0, closed.end.twist ?? 0],
-    share,
-  );
+      swivel: swivel(t),
+      twist: twist(t),
+    });
+    const whole: number = weight(t);
+    return end(
+      lower(
+        upper(
+          posture,
+          [
+            closed.upper.flexion ?? 0,
+            closed.upper.abduction ?? 0,
+            closed.upper.twist ?? 0,
+          ],
+          whole,
+        ),
+        [
+          closed.lower.flexion ?? 0,
+          closed.lower.abduction ?? 0,
+          closed.lower.twist ?? 0,
+        ],
+        whole,
+      ),
+      [
+        closed.end.flexion ?? 0,
+        closed.end.abduction ?? 0,
+        closed.end.twist ?? 0,
+      ],
+      whole,
+    );
+  };
 }

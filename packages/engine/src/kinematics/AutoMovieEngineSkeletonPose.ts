@@ -17,6 +17,8 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
+import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
+import type { IPreparedPoseDemand } from "./internal/IPreparedPoseDemand";
 import type { IPreparedRigReaders } from "./internal/IPreparedRigReaders";
 import type { IPreparedSkeletonRig } from "./internal/IPreparedSkeletonRig";
 import { admitPreparedJoint } from "./internal/admitPreparedJoint";
@@ -52,25 +54,18 @@ export namespace AutoMovieEngineSkeletonPose {
       restFrames,
       topology,
     );
-    function resolve(
-      pose: IAutoMoviePose,
-      requested?: readonly AutoMovieHumanoidBone[],
-    ): IAutoMovieResolvedBone[] {
+    const complete: IPreparedPoseDemand = preparePoseDemand(rig);
+    function resolve(pose: IAutoMoviePose): IAutoMovieResolvedBone[] {
       const articulations: Float64Array = admitPreparedJoints(rig, pose.joints);
-      return readPreparedPoseBones(
-        rig,
-        preparePoseDemand(rig, requested),
-        articulations,
-        pose.root,
-      );
+      return readPreparedPoseBones(rig, complete, articulations, pose.root);
     }
-    function resolveMap(
-      pose: IAutoMoviePose,
-      requested?: readonly AutoMovieHumanoidBone[],
-    ): IAutoMovieResolvedBones {
-      return indexResolvedBones(resolve(pose, requested));
+    function resolveMap(pose: IAutoMoviePose): IAutoMovieResolvedBones {
+      return indexResolvedBones(resolve(pose));
     }
     const readers: IPreparedRigReaders = {
+      get owner(): IPreparedRigReaders {
+        return readers;
+      },
       jointAxes: rig.axes,
       joint: (joint: IAutoMovieJointPose): IAutoMovieQuaternion =>
         admitPreparedJoint(
@@ -107,32 +102,32 @@ export namespace AutoMovieEngineSkeletonPose {
       resolve,
       resolveMap,
       admits: resolveMap,
+      admit: (pose: IAutoMoviePose): void => {
+        admitPreparedJoints(rig, pose.joints);
+      },
       rests: resolve,
     };
-    readers.owner = readers;
     return readers;
   }
 
   /**
-   * Admit a complete source/root without computing unused output frames.
+   * Prepare the admission of a complete source/root without computing unused
+   * output frames.
    *
    * Only a rig this owner prepared, with its own map reader still installed,
-   * admits: an empty demand omits the frames and keeps every joint check. A
-   * copied or replaced reader declines without being invoked.
+   * admits: it omits the frames and keeps every joint check. A copied or
+   * replaced reader declines without being invoked.
    * @param rig A rig prepared here.
-   * @param pose Complete source, with ordinary clinical degrees and root
-   * placement.
-   * @returns Whether the admission ran; false requires the consumer's ordinary
-   * reader fallback.
+   * @returns The admission of a complete source, with ordinary clinical degrees
+   * and root placement; null requires the consumer's ordinary reader fallback.
    */
-  export function admitPreparedSkeletonPoseSource(
+  export function prepareAdmitPreparedSkeletonPoseSource(
     rig: IAutoMovieSkeletonPoseResolution.IRig,
-    pose: IAutoMoviePose,
-  ): boolean {
+  ): ((pose: IAutoMoviePose) => void) | null {
     const own: IPreparedRigReaders = rig as IPreparedRigReaders;
-    if (own.owner !== own || own.resolveMap !== own.admits) return false;
-    own.admits(pose, []);
-    return true;
+    return own.owner !== own || own.resolveMap !== own.admits
+      ? null
+      : own.admit;
   }
 
   /**
@@ -150,7 +145,7 @@ export namespace AutoMovieEngineSkeletonPose {
   }
 
   /**
-   * The transform of a child model's root rigidly coupled to one bone of a posed
+   * Prepare the transform of a child model's root rigidly coupled to one bone of a posed
    * parent skeleton, in the parent skeleton's model space: a rider on a horse, a
    * sword in a hand, a passenger in a cart.
    *
@@ -169,60 +164,58 @@ export namespace AutoMovieEngineSkeletonPose {
    * declared or not reachable from a root: a mis-wired attachment is a defect,
    * not a frame to skip. `jointAxes` and `restFrames` must match the renderer's
    * pose path, or the child rides a different pose than the visible parent.
-   * @param parentPose Pose of the parent skeleton.
    * @param parentSkeleton Rig the pose articulates.
    * @param attachment Bone to ride and the child's offset in that bone's frame.
    * @param jointAxes Per-bone clinical axes for forward kinematics.
    * @param restFrames Per-bone rest frames for reading the pose as clinical.
    * @param prepared Optional genuine fixed demand for this exact parent
-   * rig/mappings and attachment bone; omission retains raw full FK.
+   * rig/mappings and attachment bone; omission retains raw FK.
+   * @returns The reader of the parent skeleton's pose.
    */
-  export function resolveAttachment(
-    parentPose: IAutoMoviePose,
+  export function prepareResolveAttachment(
     parentSkeleton: IAutoMovieSkeleton,
     attachment: IAutoMovieAttachment,
     jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
     restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
     prepared?: IAutoMovieSkeletonPoseResolution.IBoneDemand,
-  ): IAutoMovieTransform {
-    const frames: IAutoMovieResolvedBone[] =
+  ): (parentPose: IAutoMoviePose) => IAutoMovieTransform {
+    const index: number = AutoMovieEngineBoneIndex[attachment.parentBone];
+    const raw:
+      | ((pose: IAutoMoviePose) => IAutoMovieResolvedBone[])
+      | undefined =
       prepared === undefined
-        ? AutoMovieEngineKinematics.resolvePose(
-            parentPose,
+        ? AutoMovieEngineKinematics.prepareResolvePose(
             parentSkeleton,
             jointAxes,
             restFrames,
             undefined,
+            [attachment.parentBone],
           )
-        : prepared.resolve(parentPose);
-    let seat: IAutoMovieResolvedBone | undefined;
-    const count: number = frames.length;
-    for (let index: number = 0; index < count; ++index) {
-      const bone: IAutoMovieResolvedBone = frames[index]!;
-      if (bone.bone === attachment.parentBone) {
-        seat = bone;
-        break;
-      }
-    }
-    if (seat === undefined)
-      throw new Error(
-        `resolveAttachment: parent bone "${attachment.parentBone}" is not in the skeleton`,
-      );
-
+        : undefined;
     const offset: IAutoMovieTransform = attachment.offset;
-    return {
-      translation: AutoMovieEngineVector3.add(
-        seat.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
-          seat.worldRotation,
-          offset.translation,
+    return (parentPose: IAutoMoviePose): IAutoMovieTransform => {
+      const seat: IAutoMovieResolvedBone | undefined =
+        raw === undefined
+          ? prepared!.map(parentPose)[index]
+          : raw(parentPose)[0];
+      if (seat === undefined)
+        throw new Error(
+          `resolveAttachment: parent bone "${attachment.parentBone}" is not in the skeleton`,
+        );
+      return {
+        translation: AutoMovieEngineVector3.add(
+          seat.worldPosition,
+          AutoMovieEngineQuaternion.rotateVector(
+            seat.worldRotation,
+            offset.translation,
+          ),
         ),
-      ),
-      rotation: AutoMovieEngineQuaternion.multiply(
-        seat.worldRotation,
-        offset.rotation,
-      ),
-      scale: { ...offset.scale },
+        rotation: AutoMovieEngineQuaternion.multiply(
+          seat.worldRotation,
+          offset.rotation,
+        ),
+        scale: { ...offset.scale },
+      };
     };
   }
 }

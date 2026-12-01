@@ -10,10 +10,10 @@ import type {
 } from "@automovie/interface";
 
 import { humanReachStance } from "./humanReachStance";
-import { pickUpAdjust } from "./pickUpAdjust";
+import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
 import { pickUpLift } from "./pickUpLift";
 import { pickUpPosture } from "./pickUpPosture";
-import { pickUpSearch } from "./pickUpSearch";
+import { pickUpSearch, preparePickUpSearch } from "./pickUpSearch";
 
 /*
  * The body a pick up acts from.
@@ -37,23 +37,18 @@ export function pickUpStance(
   carried?: IAutoMovieVector3,
   closure?: IAutoMovieRigidTransform,
 ): pickUpStance.IChosen {
-  function search(stance: pickUpPosture.IStance): pickUpSearch.ISearched {
-    return pickUpSearch(
-      context,
-      side,
-      lift,
-      authored,
-      stance,
-      carried,
-      closure,
-    );
-  }
+  const search: ReturnType<typeof preparePickUpSearch> = preparePickUpSearch(
+    context,
+    side,
+    lift,
+    authored,
+    carried,
+    closure,
+  );
+  const reachesFrom: ReturnType<typeof pickUpPosture.prepareReaches> =
+    pickUpPosture.prepareReaches(context, side);
   function missed(found: pickUpSearch.ISearched): boolean {
-    return !pickUpPosture.reaches(
-      context,
-      side,
-      found.stance.posture,
-    )(found.chosen.wrist);
+    return !reachesFrom(found.stance.posture)(found.chosen.wrist);
   }
 
   // The grasp chosen from the body the one chooser gives
@@ -90,7 +85,7 @@ export function pickUpStance(
   function step(
     lifted?: IAutoMovieVector3,
   ): Omit<pickUpStance.IChosen, "raise"> | null {
-    const stepped: pickUpPosture.IStance | null = pickUpAdjust.stepped(
+    const stepped: pickUpPosture.IStance | null = pickUpAdjustStepped(
       context,
       side,
       before.chosen.wrist.point,
@@ -130,11 +125,17 @@ export function pickUpStance(
   // the grip from another side, whose lifted place lies elsewhere. The
   // step is solved again for the grasp the stepped body takes, until it
   // takes one already stepped for.
-  const tried: string[] = [];
+  const tried: pickUpSearch.ISearched[] = [];
   let last: Omit<pickUpStance.IChosen, "raise"> | null = null;
   let source: pickUpSearch.ISearched = before;
-  while (!tried.includes(`${source.chosen.turn}/${source.chosen.tilt}`)) {
-    tried.push(`${source.chosen.turn}/${source.chosen.tilt}`);
+  while (
+    !tried.some(
+      (seen: pickUpSearch.ISearched): boolean =>
+        seen.chosen.turn === source.chosen.turn &&
+        seen.chosen.tilt === source.chosen.tilt,
+    )
+  ) {
+    tried.push(source);
     const whole: Omit<pickUpStance.IChosen, "raise"> | null = step(
       place(source),
     );

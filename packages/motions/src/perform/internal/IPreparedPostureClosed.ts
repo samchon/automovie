@@ -1,25 +1,22 @@
 import type {
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedFits,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 /*
- * A posture's goals closed beneath a transition's offsets, whose planted limbs
- * are placed again over them.
+ * A posture's goals as they were solved, whose planted limbs are placed again
+ * over what was laid since and the range clamp.
  */
 export interface IPreparedPostureClosed {
   /* The planted goals. */
   plants: IAutoMovieMotionHumanPosture["limbs"];
 
-  /* Their prepared fits. */
-  fits: IAutoMovieMotionHumanPreparedFits;
+  /* The fits just shown. */
+  seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
 
-  /* The toes as the goals were closed. */
-  toes: Record<
-    "leftToes" | "rightToes",
-    readonly [number, number, number] | undefined
-  >;
+  /* Whether it states neither a digit's goal nor a whole rotation. */
+  bare: boolean;
 
   /* The weight of its track. */
-  share: number;
+  weight: number;
 }

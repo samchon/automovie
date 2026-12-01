@@ -107,10 +107,14 @@ export namespace HumanBoardHandover {
         point: HumanMountedFrame.partnerHold(partner, bone, start + t),
       };
     }
+    const waist: (t: number) => IAutoMovieVector3 = prepareWaist(
+      partner,
+      taken,
+    );
     function other(t: number): IHold {
       return {
         side,
-        point: waist(partner, taken, start + t),
+        point: waist(start + t),
       };
     }
 
@@ -146,19 +150,19 @@ export namespace HumanBoardHandover {
    * The partner's waist a hand holds, on the partner's displayed body.
    * Parameter partner: The partner held.
    * Parameter region: The side of the pelvis held.
-   * Parameter film: The film second.
-   * Returns: The region's surface point, world metres.
+   * Returns: The region's surface point at a film second, world metres.
    */
-  export function waist(
+  export function prepareWaist(
     partner: IAutoMovieMotionHumanPerformerReader,
     region: AutoMovieHumanoidRegion,
-    film: number,
-  ): IAutoMovieVector3 {
+  ): (t: number) => IAutoMovieVector3 {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       partner.body.surfaces.regions[region];
-    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      frame,
-      partner.bones(film, [frame.bone])[AutoMovieEngineBoneIndex[frame.bone]]!,
-    ).point;
+    const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+    return (t: number): IAutoMovieVector3 =>
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        frame,
+        partner.bones(t, [frame.bone])[bone]!,
+      ).point;
   }
 }

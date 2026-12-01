@@ -105,11 +105,11 @@ export namespace pickUpLift {
     const arm: number = body.measure.upperArm + body.measure.forearm;
     const readShoulder: ReturnType<typeof prepareHumanTrunkResolve> =
       prepareHumanTrunkResolve(body, [`${side}UpperArm`]);
+    const upperArm: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
     function shoulder(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieVector3 {
-      return readShoulder(posture)[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!
-        .worldPosition;
+      return readShoulder(posture)[upperArm]!.worldPosition;
     }
     function far(posture: IAutoMovieMotionHumanPosture): number {
       return AutoMovieEngineVector3.length(
@@ -124,7 +124,7 @@ export namespace pickUpLift {
     function shareStep(
       from: number,
       to: number,
-      at: (share: number) => IAutoMovieMotionHumanPosture,
+      at: (ratio: number) => IAutoMovieMotionHumanPosture,
     ): number {
       const travel: number = AutoMovieEngineVector3.distance(
         shoulder(at(from)),
@@ -152,8 +152,8 @@ export namespace pickUpLift {
       const bottom: number = height(held);
       // Bound after narrowing: the hoisted `short` below reads it.
       const lowered: pickUpPosture.IStance = stance;
-      function short(share: number): boolean {
-        return height(lowered.at(share)) - bottom < lift;
+      function short(ratio: number): boolean {
+        return height(lowered.at(ratio)) - bottom < lift;
       }
       if (!short(floor))
         return {
@@ -162,7 +162,7 @@ export namespace pickUpLift {
             short,
             1,
             floor,
-            shareStep(1, floor, (s: number) => lowered.at(s)),
+            shareStep(1, floor, (ratio: number) => lowered.at(ratio)),
           ),
         };
     }
@@ -184,21 +184,21 @@ export namespace pickUpLift {
       let before: number = 1;
       let reached: number | null = null;
       for (let s: number = 1 - SCAN; s > floor - SCAN; s -= SCAN) {
-        const share: number = Math.max(floor, s);
-        if (far(stance.at(share)) <= reach) {
-          reached = share;
+        const ratio: number = Math.max(floor, s);
+        if (far(stance.at(ratio)) <= reach) {
+          reached = ratio;
           break;
         }
-        before = share;
+        before = ratio;
       }
       if (reached === null) continue;
       return {
         trunk: null,
         share: AutoMovieEngineMath.bracketedBisection(
-          (share: number): boolean => far(stance.at(share)) > reach,
+          (ratio: number): boolean => far(stance.at(ratio)) > reach,
           before,
           reached,
-          shareStep(before, reached, (s: number) => stance.at(s)),
+          shareStep(before, reached, (ratio: number) => stance.at(ratio)),
         ),
       };
     }
@@ -218,19 +218,19 @@ export namespace pickUpLift {
     raise: IRaise,
     at: pickUpPosture.IStance["at"],
   ): (
-    share: number,
+    ratio: number,
     inclined: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture {
     const trunk: IRaise["trunk"] = raise.trunk;
     if (trunk === null)
-      return (share, _inclined, projection) => at(share, projection);
+      return (ratio, _inclined, projection) => at(ratio, projection);
     const lower: ReturnType<typeof prepareBendLower> = prepareBendLower(
       body,
       trunk.strategy,
     );
-    return (share, inclined, projection): IAutoMovieMotionHumanPosture => {
-      const posture: IAutoMovieMotionHumanPosture = at(share, projection);
+    return (ratio, inclined, projection): IAutoMovieMotionHumanPosture => {
+      const posture: IAutoMovieMotionHumanPosture = at(ratio, projection);
       if (inclined <= 0) return posture;
       const pitch: number = trunk.pitch * inclined;
       return lower(
@@ -274,13 +274,11 @@ export namespace pickUpLift {
     const body: IAutoMovieMotionHumanBody = context.body;
     const requested: readonly AutoMovieHumanoidBone[] = [`${side}Hand`];
     const readHand: IHumanPoseBones = preparePoseBones(body, requested);
-    function wrist(seconds: number): number {
+    const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+    function wrist(t: number): number {
       return readHand(
-        resolveHumanPosture(
-          body,
-          plan.posture(seconds, undefined),
-        ).pose,
-      )[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition.y;
+        resolveHumanPosture(body, plan.posture(t, undefined)).pose,
+      )[hand]!.worldPosition.y;
     }
     const short: number = 1000 * (lift - (wrist(lifted) - wrist(closed)));
     const allowed: number = 1000 * AutoMovieEngineFilmTolerance.SELF;

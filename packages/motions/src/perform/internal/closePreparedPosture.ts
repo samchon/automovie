@@ -1,93 +1,140 @@
 import type {
   AutoMovieHumanLimb,
   AutoMovieMotionHumanChannel,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanEvaluator,
+  IAutoMovieBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedFits,
-  IAutoMovieVector3,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { orderHumanLimbs } from "../../posture/internal/orderHumanLimbs";
+import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
 import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
-import { layPreparedGoal } from "./layPreparedGoal";
-import { mixPreparedJoint } from "./mixPreparedJoint";
-import { readPreparedVector } from "./readPreparedVector";
+import { prepareMixPreparedJoint } from "./mixPreparedJoint";
+import { prepareSolveHumanGoals } from "./solveHumanGoals";
 
 /*
- * Close a laid motion's limb goals on the body as the trunk's tracks left it,
- * each in closed form at its prepared fit about the goal's live frame, a limb
- * that rides another after it, then lay the prepared toes and digits.
+ * Solve a laid motion's limb and digit goals on the body as the trunk's tracks
+ * left it and write their joints: an arm placed at its prepared seed in closed
+ * form, a leg continued from its own, both arms as one pair, the digits last.
+ * A motion without seeds solves each goal on its own, and a read that continues
+ * another second solves each from that second's fit.
  *
- * Under a transition the goals close on the body without its offsets, which
- * then move every limb; the planted ones are placed last, over them
- * (`plantPreparedPosture`).
+ * Legs that hold still keep their prepared fit (`legs`). The range clamp and
+ * the planted limbs come last, over everything laid since
+ * (`preparePlantPreparedPosture`).
  */
-export function closePreparedPosture(
-  props: IAutoMovieMotionHumanEvaluator.ISample,
+export function prepareClosePreparedPosture(
+  body: IAutoMovieMotionHumanBody,
+  track: IAutoMovieMotionHumanPreparedPosture,
+  seeds: IAutoMovieMotionHumanPreparedFits | undefined,
+  still: boolean,
+): (
+  t: number,
   posture: IAutoMovieMotionHumanPosture,
   laid: IPreparedPostureLaid,
-  fits: IAutoMovieMotionHumanPreparedFits,
-  bare: IAutoMovieMotionHumanPosture | undefined,
-): readonly IPreparedPostureClosed[] {
-  const on: IAutoMovieMotionHumanPosture = bare ?? posture;
-  const written: readonly IAutoMovieMotionHumanPosture[] =
-    bare === undefined ? [posture] : [bare, posture];
-  const plants: IAutoMovieMotionHumanPosture["limbs"] = {};
-  for (const limb of orderHumanLimbs(laid.assembled.limbs)) {
-    const goal: IAutoMovieHumanLimbGoal | undefined =
-      laid.assembled.limbs[limb];
-    if (goal === undefined || !laid.track.channels.includes(limb)) continue;
-    if (goal.planted === true) plants[limb] = goal;
-    layPreparedGoal(props, on, written, fits, limb, goal, laid.share);
-  }
-  for (const track of fits.joints) {
-    const channel: AutoMovieMotionHumanChannel = motionHumanChannel(track.bone);
+  near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
+) => IClosed {
+  const solve: ReturnType<typeof prepareSolveHumanGoals> =
+    prepareSolveHumanGoals(body);
+  const limbs: readonly AutoMovieHumanLimb[] = HUMAN_POSTURE_LIMBS.filter(
+    (limb: AutoMovieHumanLimb): boolean => track.channels.includes(limb),
+  );
+  const mixes: boolean = track.weight !== undefined || track.mask !== undefined;
+  // By the bone's place in the skeleton, the writer of a joint the goals place.
+  const writers: readonly (Mix | undefined)[] = body.skeleton.bones.map(
+    ({ bone }: IAutoMovieBone): Mix | undefined => {
+      const channel: AutoMovieMotionHumanChannel = motionHumanChannel(bone);
+      return channel === "trunk" ||
+        channel === "head" ||
+        !track.channels.includes(channel)
+        ? undefined
+        : prepareMixPreparedJoint(body, bone, mixes);
+    },
+  );
+  const kept: IAutoMovieMotionHumanPreparedFits.ILegs | undefined = still
+    ? seeds?.legs
+    : undefined;
+  return (
+    t: number,
+    posture: IAutoMovieMotionHumanPosture,
+    { read, assembled, weight }: IPreparedPostureLaid,
+    near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
+  ): IClosed => {
+    const goals: IAutoMovieMotionHumanPosture["limbs"] = {};
+    for (const limb of limbs)
+      if (assembled.limbs[limb] !== undefined)
+        goals[limb] = assembled.limbs[limb];
     if (
-      !laid.track.channels.includes(channel) ||
-      props.seconds < track.from ||
-      props.seconds > track.to
+      limbs.every(
+        (limb: AutoMovieHumanLimb): boolean => goals[limb] === undefined,
+      ) &&
+      read.digits === undefined
     )
-      continue;
-    const read: IAutoMovieVector3 = readPreparedVector(
-      track.angles,
-      props.seconds,
-    );
-    for (const target of written)
-      mixPreparedJoint(
-        props,
-        target,
-        track.bone,
-        [read.x, read.y, read.z],
-        laid.share,
+      return { posture, closed: undefined };
+    const solved: prepareSolveHumanGoals.ISolved = solve({
+      posture,
+      read,
+      limbs: goals,
+      near: near ?? seeds?.near(t) ?? {},
+      legs:
+        near === undefined &&
+        kept !== undefined &&
+        kept.from <= t &&
+        t < kept.to &&
+        weight === 1 &&
+        assembled.limbs.leftLeg !== undefined &&
+        assembled.limbs.rightLeg !== undefined
+          ? kept
+          : undefined,
+    });
+    let written: IAutoMovieMotionHumanPosture = posture;
+    solved.pose.joints.forEach((joint: IAutoMovieJointPose, i: number): void => {
+      const write: Mix | undefined = writers[i];
+      const was: readonly [number, number, number] | undefined =
+        posture.joints[joint.bone];
+      if (
+        write === undefined ||
+        (joint.flexion === was?.[0] &&
+          joint.abduction === was?.[1] &&
+          joint.twist === was?.[2])
+      )
+        return;
+      written = write(
+        written,
+        [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
+        weight,
       );
-  }
-  return bare === undefined ||
-    !LIMBS.some(
-      (limb: AutoMovieHumanLimb): boolean => plants[limb] !== undefined,
-    )
-    ? []
-    : [
-        {
-          plants,
-          fits,
-          toes: {
-            leftToes: bare.joints.leftToes,
-            rightToes: bare.joints.rightToes,
-          },
-          share: laid.share,
-        },
-      ];
+    });
+    return {
+      posture: written,
+      closed: {
+        plants: solved.plants,
+        seeds: solved.seeds,
+        bare: read.digits === undefined && read.rotation === undefined,
+        weight,
+      },
+    };
+  };
 }
 
 /*
- * The limbs.
+ * The goals closed on a posture; nothing closed where the track leaves none
+ * open.
  */
-const LIMBS: readonly AutoMovieHumanLimb[] = [
-  "leftArm",
-  "rightArm",
-  "leftLeg",
-  "rightLeg",
-];
+interface IClosed {
+  /* The posture with the goals' joints written. */
+  posture: IAutoMovieMotionHumanPosture;
+
+  /* What the planted limbs are placed again from. */
+  closed: IPreparedPostureClosed | undefined;
+}
+
+/*
+ * A joint's writer.
+ */
+type Mix = ReturnType<typeof prepareMixPreparedJoint>;

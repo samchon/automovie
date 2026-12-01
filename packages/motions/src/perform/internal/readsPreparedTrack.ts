@@ -1,6 +1,6 @@
 import type {
   AutoMovieMotionHumanChannel,
-  IAutoMovieMotionHumanEvaluator,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
@@ -11,20 +11,34 @@ import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
  * channel read, or a bone another channel read hangs from. The root carries
  * every channel and the trunk every channel but the root. A prop's track writes
  * no channel of the body.
+ *
+ * A window's last second is the next one's where a track of the same target
+ * starts there, and the window's own where none does.
  */
-export function readsPreparedTrack(
-  props: IAutoMovieMotionHumanEvaluator.ISample,
+export function prepareReadsPreparedTrack(
+  motion: Pick<IAutoMovieMotionHumanPrepared, "tracks">,
   track: IAutoMovieMotionHumanPreparedTrack,
-): boolean {
-  if (props.seconds < track.from || track.to < props.seconds) return false;
-  if (track.type === "prop") return false;
+): (
+  t: number,
+  channels: readonly AutoMovieMotionHumanChannel[] | undefined,
+) => boolean {
+  if (track.type === "prop") return (): boolean => false;
+  const start: number = track.from;
+  const end: number = track.to;
+  const met: boolean = motion.tracks.some(
+    (other: IAutoMovieMotionHumanPreparedTrack): boolean =>
+      other !== track &&
+      other.from === end &&
+      other.type === track.type &&
+      targeted(other) === targeted(track),
+  );
   if (
-    props.channels === undefined ||
     track.type === "root" ||
     track.type === "posture" ||
     track.type === "goals"
   )
-    return true;
+    return (t: number): boolean =>
+      start <= t && (t < end || (t === end && !met));
   const written: AutoMovieMotionHumanChannel =
     track.type === "limb"
       ? track.limb
@@ -35,7 +49,40 @@ export function readsPreparedTrack(
               ? track.bones[track.bones.length - 1]!
               : track.bone,
           );
-  if (written !== "trunk") return props.channels.includes(written);
-  for (const channel of props.channels) if (channel !== "root") return true;
-  return false;
+  return (
+    t: number,
+    channels: readonly AutoMovieMotionHumanChannel[] | undefined,
+  ): boolean =>
+    start <= t &&
+    (t < end || (t === end && !met)) &&
+    (channels === undefined ||
+      channels.some((channel: AutoMovieMotionHumanChannel): boolean =>
+        written === "trunk" ? channel !== "root" : channel === written,
+      ));
+}
+
+/*
+ * What a track writes: its bone, its limb, its posture or its prop.
+ */
+function targeted(
+  track: IAutoMovieMotionHumanPreparedTrack,
+): string | undefined {
+  switch (track.type) {
+    case "root":
+      return undefined;
+    case "posture":
+      return track.name;
+    case "goals":
+      return track.of;
+    case "limb":
+      return track.limb;
+    case "aim":
+      return track.bones[track.bones.length - 1];
+    case "joint":
+    case "level":
+    case "compression":
+      return track.bone;
+    case "prop":
+      return undefined;
+  }
 }

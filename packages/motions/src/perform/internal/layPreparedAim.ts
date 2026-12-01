@@ -6,6 +6,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEvaluator,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedAim,
@@ -14,61 +15,90 @@ import type {
 } from "@automovie/interface";
 
 import { aimPreparedPoint } from "./aimPreparedPoint";
-import { placePreparedBone } from "./placePreparedBone";
-import { readPreparedWeight } from "./readPreparedWeight";
-import { turnPreparedJoint } from "./turnPreparedJoint";
+import { preparePlacePreparedBone } from "./placePreparedBone";
+import { prepareReadPreparedWeight } from "./readPreparedWeight";
+import { prepareTurnPreparedJoint } from "./turnPreparedJoint";
 
 /*
  * Turn a chain of the posture read toward its live input, from its root to its
  * last bone, each bone by its weight of the turn that remains (ozz-animation
  * `744eb9d`, `samples/look_at/sample_look_at.cc`).
  */
-export function layPreparedAim(
-  props: IAutoMovieMotionHumanEvaluator.ISample,
-  posture: IAutoMovieMotionHumanPosture,
+export function prepareLayPreparedAim(
+  body: IAutoMovieMotionHumanBody,
   track: IAutoMovieMotionHumanPreparedAim,
-): void {
-  const target: IAutoMovieVector3 =
-    props.inputs[track.source!]!.transform.position;
-  const share: number = readPreparedWeight(track, props.seconds);
-  const last: AutoMovieHumanoidBone = track.bones[track.bones.length - 1]!;
-  for (let i: number = 0; i < track.bones.length; ++i) {
-    const end: IAutoMovieRigidTransform = placePreparedBone(
-      props.body,
-      posture,
-      last,
-    );
-    const joint: IAutoMovieRigidTransform = placePreparedBone(
-      props.body,
-      posture,
-      track.bones[i]!,
-    );
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      target,
-      joint.position,
-    );
-    turnPreparedJoint(
-      props,
-      posture,
-      track.bones[i]!,
-      joint.rotation,
-      AutoMovieEngineQuaternion.slerp(
-        AutoMovieEngineQuaternion.identity(),
-        AutoMovieEngineKinematics.aimRotation(
-          aimPreparedPoint(
-            AutoMovieEngineVector3.subtract(
-              track.point === undefined
-                ? end.position
-                : AutoMovieEngineRigidTransform.point(end, track.point),
-              joint.position,
+): (
+  t: number,
+  inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanPosture {
+  const { point, axis }: IAutoMovieMotionHumanPreparedAim = track;
+  const source: number = track.source!;
+  const weight: (t: number) => number = prepareReadPreparedWeight(track);
+  const last: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieRigidTransform = preparePlacePreparedBone(
+    body,
+    track.bones[track.bones.length - 1]!,
+  );
+  const bones: readonly IBone[] = track.bones.map(
+    (bone: AutoMovieHumanoidBone, i: number): IBone => ({
+      place: preparePlacePreparedBone(body, bone),
+      turn: prepareTurnPreparedJoint(body, bone),
+      weight: track.weights[i]!,
+    }),
+  );
+  return (
+    t: number,
+    inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture => {
+    const target: IAutoMovieVector3 = inputs[source]!.transform.position;
+    const whole: number = weight(t);
+    let laid: IAutoMovieMotionHumanPosture = posture;
+    for (const bone of bones) {
+      const end: IAutoMovieRigidTransform = last(laid);
+      const joint: IAutoMovieRigidTransform = bone.place(laid);
+      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        target,
+        joint.position,
+      );
+      laid = bone.turn(
+        laid,
+        joint.rotation,
+        AutoMovieEngineQuaternion.slerp(
+          AutoMovieEngineQuaternion.identity(),
+          AutoMovieEngineKinematics.aimRotation(
+            aimPreparedPoint(
+              AutoMovieEngineVector3.subtract(
+                point === undefined
+                  ? end.position
+                  : AutoMovieEngineRigidTransform.point(end, point),
+                joint.position,
+              ),
+              AutoMovieEngineQuaternion.rotateVector(end.rotation, axis),
+              AutoMovieEngineVector3.length(toward),
             ),
-            AutoMovieEngineQuaternion.rotateVector(end.rotation, track.axis),
-            AutoMovieEngineVector3.length(toward),
+            toward,
           ),
-          toward,
+          whole * bone.weight,
         ),
-        share * track.weights[i]!,
-      ),
-    );
-  }
+      );
+    }
+    return laid;
+  };
+}
+
+/*
+ * One bone of the chain aimed.
+ */
+interface IBone {
+  /* Its world frame in a posture. */
+  place: ReturnType<typeof preparePlacePreparedBone>;
+
+  /* Its turn in a posture. */
+  turn: ReturnType<typeof prepareTurnPreparedJoint>;
+
+  /* Its weight of the turn that remains. */
+  weight: number;
 }

@@ -70,19 +70,17 @@ export namespace AquaticPool {
     const tPush: number = tPlant + 0.2;
     const tResume: number = tPush + 0.56;
     const duration: number = tResume + outbound.duration;
-    const wall: IAutoMovieVector3 = AquaticPosture.along(
-      entry.posture,
-      distance,
-      water - 0.32,
-    );
+    const along: ReturnType<typeof AquaticPosture.prepareAlong> =
+      AquaticPosture.prepareAlong(entry.posture);
+    const wall: IAutoMovieVector3 = along(distance, water - 0.32);
     const virtual: HumanSupportStepPlants.ISurface = {
       origin: wall,
       rotation: wallRotation(forward),
       width: Infinity,
       depth: Infinity,
     };
-    function at(seconds: number): HumanSupportStepPlants.ISurface {
-      return edge?.face(seconds) ?? virtual;
+    function at(t: number): HumanSupportStepPlants.ISurface {
+      return edge?.face(t) ?? virtual;
     }
     const tuck: IAutoMovieMotionHumanPosture = AquaticPosture.key(
       entry.posture,
@@ -97,7 +95,7 @@ export namespace AquaticPool {
           elbow: 75,
         },
       ),
-      AquaticPosture.along(entry.posture, distance - 0.55, water - 0.57),
+      along(distance - 0.55, water - 0.57),
     );
     const handKey: IAutoMovieMotionHumanPosture = breast
       ? AquaticPosture.key(
@@ -185,19 +183,16 @@ export namespace AquaticPool {
     );
     const pushing: IAutoMovieMotionHumanPosture = feet.make(pushKey, pushFace);
 
-    const inboundStart: IAutoMovieVector3 = AquaticPosture.along(
-      entry.posture,
+    const inboundStart: IAutoMovieVector3 = along(
       1.55,
       inbound.posture(0).root.y,
     );
-    const inboundEnd: IAutoMovieVector3 = AquaticPosture.along(
-      entry.posture,
+    const inboundEnd: IAutoMovieVector3 = along(
       distance - 1.1,
       inbound.posture(inbound.duration).root.y,
     );
     const outboundOpening: IAutoMovieMotionHumanPosture = outbound.posture(0);
-    const outboundStart: IAutoMovieVector3 = AquaticPosture.along(
-      entry.posture,
+    const outboundStart: IAutoMovieVector3 = along(
       distance - 1.65,
       outboundOpening.root.y,
     );
@@ -205,18 +200,18 @@ export namespace AquaticPool {
       outboundStart,
       outboundOpening.root,
     );
-    function swimIn(seconds: number): IAutoMovieMotionHumanPosture {
-      const shaped: IAutoMovieMotionHumanPosture = inbound.posture(seconds);
+    function swimIn(t: number): IAutoMovieMotionHumanPosture {
+      const shaped: IAutoMovieMotionHumanPosture = inbound.posture(t);
       const root: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
         inboundStart,
         inboundEnd,
-        seconds / inbound.duration,
+        t / inbound.duration,
       );
       return AquaticPosture.translate(shaped, { ...root, y: shaped.root.y });
     }
-    function swimOut(seconds: number): IAutoMovieMotionHumanPosture {
+    function swimOut(t: number): IAutoMovieMotionHumanPosture {
       const shaped: IAutoMovieMotionHumanPosture =
-        seconds === 0 ? outboundOpening : outbound.posture(seconds);
+        t === 0 ? outboundOpening : outbound.posture(t);
       return AquaticPosture.translate(
         shaped,
         AutoMovieEngineVector3.add(shaped.root, outShift),
@@ -224,10 +219,10 @@ export namespace AquaticPool {
     }
     const entering: ReturnType<typeof AquaticPosture.blend> =
       AquaticPosture.blend(body, flight.immersed, swimIn(0));
+    const key: ReturnType<typeof AquaticWallContact.prepareKey> =
+      AquaticWallContact.prepareKey(context);
     const touched: IAutoMovieMotionHumanPosture =
-      hands === undefined
-        ? approaching
-        : AquaticWallContact.key(context, approaching);
+      hands === undefined ? approaching : key(approaching);
     const reach: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
       body,
       swimIn(inbound.duration),
@@ -236,7 +231,7 @@ export namespace AquaticPool {
     const turn: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
       body,
       touched,
-      AquaticWallContact.key(context, planted),
+      key(planted),
     );
     const push: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
       body,
@@ -245,20 +240,17 @@ export namespace AquaticPool {
     );
     const glide: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
       body,
-      AquaticWallContact.key(context, pushing),
+      key(pushing),
       swimOut(0),
     );
 
-    function pressed(seconds: number): IAutoMovieMotionHumanPosture {
-      return feet.make(
-        push((seconds - tPlant) / (tPush - tPlant)),
-        at(seconds),
-      );
+    function pressed(t: number): IAutoMovieMotionHumanPosture {
+      return feet.make(push((t - tPlant) / (tPush - tPlant)), at(t));
     }
     const footClearance: number[] = feet.verify(planted, plantFace);
     for (const share of [0.25, 0.5, 0.75, 1]) {
-      const seconds: number = tPlant + (tPush - tPlant) * share;
-      feet.verify(pressed(seconds), at(seconds));
+      const t: number = tPlant + (tPush - tPlant) * share;
+      feet.verify(pressed(t), at(t));
     }
     const wallSupport = {
       kind: "prop" as const,
@@ -338,8 +330,8 @@ export namespace AquaticPool {
         ),
         ...wallContacts,
       ],
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        t = Math.min(duration, Math.max(0, t));
         if (t <= flight.entry) return flight.posture(t);
         if (t < tBreakout)
           return entering((t - flight.entry) / (tBreakout - flight.entry));
@@ -368,7 +360,7 @@ export namespace AquaticPool {
     /*
      * The displayed face at an action second.
      */
-    face(seconds: number): HumanSupportStepPlants.ISurface;
+    face(t: number): HumanSupportStepPlants.ISurface;
   }
 
   /*
@@ -409,12 +401,12 @@ export namespace AquaticPool {
     const depth: number = named.depth ?? Infinity;
     const edgeToFace: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90);
-    function face(seconds: number): HumanSupportStepPlants.ISurface {
-      const time: number = context.start + seconds;
+    function face(t: number): HumanSupportStepPlants.ISurface {
+      const film: number = context.start + t;
       const frame: IAutoMovieRigidTransform =
-        reader.site?.(named.id, time) ??
+        reader.site?.(named.id, film) ??
         (() => {
-          const root: IAutoMovieRigidTransform = reader.frame(time);
+          const root: IAutoMovieRigidTransform = reader.frame(film);
           return {
             position: AutoMovieEngineVector3.add(
               root.position,

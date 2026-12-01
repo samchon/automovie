@@ -29,9 +29,9 @@ export namespace AutoMovieMotionHumanPosture {
    * range.
    *
    * Inputs: `body`, the performer's body (`AutoMovieMotionHumanBody.create`);
-   * `posture`, the posture, its limb goals with `planted: true` refitted last;
    * `base`, a pose whose joints stand for the bones the posture neither sets
-   * nor solves, clinical zero when absent (its root is ignored).
+   * nor solves, clinical zero when absent (its root is ignored); then
+   * `posture`, the posture, its limb goals with `planted: true` refitted last.
    *
    * Result: a fresh pose with every rig bone and the root. Each joint lies in
    * the body's range of motion. A limb goal beyond its limb's reach is fitted
@@ -45,7 +45,7 @@ export namespace AutoMovieMotionHumanPosture {
    * `samples/foot_ik/sample_foot_ik.cc`).
    *
    * @example
-   *   const landing = AutoMovieMotionHumanPosture.display(body, {
+   *   const landing = AutoMovieMotionHumanPosture.prepareDisplay(body)({
    *     ...stance,
    *     limbs: {
    *       leftLeg: { point: leftHeel, planted: true },
@@ -54,15 +54,14 @@ export namespace AutoMovieMotionHumanPosture {
    *   });
    *
    * @param body The performer's body.
-   * @param posture The posture.
    * @param base The pose for unset bones; clinical zero when absent.
-   * @returns The displayed pose.
+   * @returns The reader of the displayed pose at a posture.
    */
-  export function display(
+  export function prepareDisplay(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
     base?: IAutoMoviePose,
-  ): IAutoMoviePose {
-    return displayHumanPosture(body, posture, base);
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose {
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose =>
+      displayHumanPosture(body, posture, base);
   }
 }

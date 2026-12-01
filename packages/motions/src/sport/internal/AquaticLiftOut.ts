@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -119,8 +120,8 @@ export namespace AquaticLiftOut {
         { name: "over", share: OVER },
         { name: "lying", share: 1 },
       ],
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const u: number = Math.max(0, Math.min(1, seconds / DURATION));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const u: number = Math.max(0, Math.min(1, t / DURATION));
         const shaped: IAutoMovieMotionHumanPosture =
           u < FACE
             ? face(u / FACE)
@@ -130,10 +131,13 @@ export namespace AquaticLiftOut {
                 ? fold((u - LIFT) / (OVER - LIFT))
                 : lie((u - OVER) / (1 - OVER));
         // The path's leg under way: the last one once the lift-out is done.
-        const next: number = marks.findIndex(
-          (mark: number): boolean => u < mark,
+        const next: number = AutoMovieEngineKeyframeSearch.firstAfter(
+          marks.length,
+          (index: number): number => marks[index]!,
+          u,
         );
-        const leg: number = next < 1 ? marks.length - 2 : next - 1;
+        const leg: number =
+          next < 1 || next >= marks.length ? marks.length - 2 : next - 1;
         const target: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
           path[leg]!,
           path[leg + 1]!,
@@ -285,6 +289,12 @@ export namespace AquaticLiftOut {
         fix: "stand the rescuer at the edge beside the victim's line",
       });
 
+    const gripFrames: Readonly<
+      Record<AutoMovieHumanSide, ReturnType<typeof HumanHand.offset>>
+    > = {
+      left: HumanHand.offset(body, "left", "grip"),
+      right: HumanHand.offset(body, "right", "grip"),
+    };
     function grip(
       side: AutoMovieHumanSide,
       posture: IAutoMovieMotionHumanPosture,
@@ -315,11 +325,7 @@ export namespace AquaticLiftOut {
           ),
         ),
       );
-      const frame: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
-        body,
-        side,
-        "grip",
-      );
+      const frame: ReturnType<typeof HumanHand.offset> = gripFrames[side];
       const rotation: IAutoMovieQuaternion = alignHumanHandSurface(frame, {
         normal,
         forward: axis,
@@ -367,8 +373,8 @@ export namespace AquaticLiftOut {
         { name: "released", share: RELEASE },
         { name: "standing", share: 1 },
       ],
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const u: number = Math.max(0, Math.min(1, seconds / DURATION));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const u: number = Math.max(0, Math.min(1, t / DURATION));
         const shaped: IAutoMovieMotionHumanPosture =
           u < FACE
             ? down(u / FACE)
@@ -421,7 +427,7 @@ export namespace AquaticLiftOut {
           );
         if (u <= (RELEASE + 1) / 2) {
           const bones: IAutoMovieResolvedBones = victim.bones(
-            start + seconds,
+            start + t,
             hands,
           );
           for (const side of ["left", "right"] as const)

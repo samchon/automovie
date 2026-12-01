@@ -75,8 +75,8 @@ export namespace AquaticDistress {
         { name: "submerge", share: struggle / duration },
         { name: "under", share: 1 },
       ],
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.max(0, Math.min(duration, seconds));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        t = Math.max(0, Math.min(duration, t));
         const cycle: number = (t / PRESS) % 1;
         const down: number = Math.sin(Math.PI * cycle) ** 2;
         const shaped: IAutoMovieMotionHumanPosture = press(down);

@@ -7,15 +7,20 @@ import type {
 /*
  * A frame carried from its live input into the world; itself when it has none.
  */
-export function carryPreparedFrame(
-  props: IAutoMovieMotionHumanEvaluator.ISample,
+export function prepareCarryPreparedFrame(
   source: number | undefined,
+): (
+  inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
   frame: IAutoMovieRigidTransform,
-): IAutoMovieRigidTransform {
-  return source === undefined
-    ? frame
-    : AutoMovieEngineRigidTransform.compose(
-        props.inputs[source]!.transform,
-        frame,
-      );
+) => IAutoMovieRigidTransform {
+  return (
+    inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
+    frame: IAutoMovieRigidTransform,
+  ): IAutoMovieRigidTransform =>
+    source === undefined
+      ? frame
+      : AutoMovieEngineRigidTransform.compose(
+          inputs[source]!.transform,
+          frame,
+        );
 }

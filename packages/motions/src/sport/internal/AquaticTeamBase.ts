@@ -110,19 +110,37 @@ export namespace AquaticTeamBase {
       ),
     );
     const palms: readonly IPalmOffer[] = sides.map(
-      (side: AutoMovieHumanSide): IPalmOffer => ({
-        side,
-        contact: HumanHand.offset(body, side, "palm").point,
-        at: offer(side),
-        rotation: HumanHand.rotation(side, {
+      (side: AutoMovieHumanSide): IPalmOffer => {
+        const contact: IAutoMovieVector3 = HumanHand.offset(
+          body,
+          side,
+          "palm",
+        ).point;
+        const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
           fingers,
           palm: UP,
-        }),
-      }),
+        });
+        return {
+          side,
+          contact,
+          at: offer(side),
+          rotation,
+          transfer: prepareTransfer(contact, rotation),
+          // The elbow bends out, down and back of the offered palm.
+          elbow: humanFramePoint(
+            { origin: { x: 0, y: 0, z: 0 }, yaw: frame.yaw },
+            {
+              x: (side === "left" ? 1 : -1) * ELBOW_OUT * body.measure.stature,
+              y: -ELBOW_DOWN * body.measure.stature,
+              z: -ELBOW_BACK * body.measure.stature,
+            },
+          ),
+        };
+      },
     );
     return (
       shaped: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       weight: number,
       immersion: number,
     ): IAutoMovieMotionHumanPosture => {
@@ -138,11 +156,11 @@ export namespace AquaticTeamBase {
 
       // The base's palm rises slightly but stays submerged at the figure apex.
       const near: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.max(0, 1 - Math.abs(seconds - peak) / 0.36),
+        Math.max(0, 1 - Math.abs(t - peak) / 0.36),
       );
       const y: number =
         water - body.measure.stature * (DEPTH + RISE * (1 - near));
-      for (const { side, contact, at, rotation } of palms) {
+      for (const { side, at, transfer, elbow: offset } of palms) {
         // The elbow bends out, down and back of the offered palm, not toward
         // wherever the figure key holds the sculling arm.
         const palm: IAutoMovieVector3 = { x: at.x, y, z: at.z };
@@ -152,27 +170,12 @@ export namespace AquaticTeamBase {
           ...transfer(
             bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
             elbow,
-            contact,
             palm,
-            rotation,
             weight,
           ),
           bend: AutoMovieEngineVector3.lerp(
             elbow,
-            AutoMovieEngineVector3.add(
-              palm,
-              humanFramePoint(
-                { origin: { x: 0, y: 0, z: 0 }, yaw: frame.yaw },
-                {
-                  x:
-                    (side === "left" ? 1 : -1) *
-                    ELBOW_OUT *
-                    body.measure.stature,
-                  y: -ELBOW_DOWN * body.measure.stature,
-                  z: -ELBOW_BACK * body.measure.stature,
-                },
-              ),
-            ),
+            AutoMovieEngineVector3.add(palm, offset),
             weight,
           ),
         };
@@ -185,31 +188,39 @@ export namespace AquaticTeamBase {
    * Turn a limb around the actual palm or sole point as it takes or leaves
    * support.
    */
-  export function transfer(
+  export function prepareTransfer(
+    contact: IAutoMovieVector3,
+    facing: IAutoMovieQuaternion,
+  ): (
     end: IAutoMovieResolvedBone,
     bend: IAutoMovieVector3,
-    contact: IAutoMovieVector3,
     target: IAutoMovieVector3,
-    facing: IAutoMovieQuaternion,
     weight: number,
-  ): IAutoMovieHumanLimbGoal {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-      end.worldRotation,
-      facing,
-      weight,
-    );
-    const original: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      end.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(end.worldRotation, contact),
-    );
-    return {
-      point: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.lerp(original, target, weight),
-        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
-      ),
-      bend,
-      rotation,
-      contact,
+  ) => IAutoMovieHumanLimbGoal {
+    return (
+      end: IAutoMovieResolvedBone,
+      bend: IAutoMovieVector3,
+      target: IAutoMovieVector3,
+      weight: number,
+    ): IAutoMovieHumanLimbGoal => {
+      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+        end.worldRotation,
+        facing,
+        weight,
+      );
+      const original: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        end.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(end.worldRotation, contact),
+      );
+      return {
+        point: AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.lerp(original, target, weight),
+          AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+        ),
+        bend,
+        rotation,
+        contact,
+      };
     };
   }
 }
@@ -263,4 +274,14 @@ interface IPalmOffer {
    * Its bearing orientation, with the palm facing up.
    */
   rotation: IAutoMovieQuaternion;
+
+  /*
+   * Its turn onto the offered palm, by the palm's offset and facing.
+   */
+  transfer: ReturnType<typeof AquaticTeamBase.prepareTransfer>;
+
+  /*
+   * The offset of its elbow's bend from the offered palm, world metres.
+   */
+  elbow: IAutoMovieVector3;
 }

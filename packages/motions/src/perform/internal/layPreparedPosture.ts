@@ -3,7 +3,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanEvaluator,
+  IAutoMovieBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPosture,
 } from "@automovie/interface";
@@ -13,72 +15,100 @@ import { assembleHumanPosture } from "../../posture/internal/assembleHumanPostur
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
-import { mixPreparedJoint } from "./mixPreparedJoint";
-import { readPreparedWeight } from "./readPreparedWeight";
+import { prepareMixPreparedJoint } from "./mixPreparedJoint";
+import { prepareReadPreparedWeight } from "./readPreparedWeight";
 
 /*
  * Write a motion's root and joints on the posture read, each joint clamped and
  * a bone it leaves out at zero. Its limbs' goals close at its goals'
- * track (`closePreparedPosture`).
+ * track (`prepareClosePreparedPosture`).
  */
-export function layPreparedPosture(
-  props: IAutoMovieMotionHumanEvaluator.ISample,
-  posture: IAutoMovieMotionHumanPosture,
+export function prepareLayPreparedPosture(
+  body: IAutoMovieMotionHumanBody,
   track: IAutoMovieMotionHumanPreparedPosture,
-): IPreparedPostureLaid {
-  const read: IAutoMovieMotionHumanPosture = track.read(props.seconds);
-  const assembled: IAutoMovieMotionHumanPosture.IAssembled =
-    assembleHumanPosture(props.body, read);
-  const share: number = readPreparedWeight(track, props.seconds);
-  if (track.channels.includes("root")) {
-    const { translation, rotation } = assembled.pose.root!;
-    const heading: Pick<
-      IAutoMovieMotionHumanPosture,
-      "yaw" | "pitch" | "roll"
-    > =
-      share !== 1
-        ? humanPostureHeadingAngles(
-            AutoMovieEngineQuaternion.slerp(
-              humanPostureHeading(posture),
-              rotation,
-              share,
-            ),
-          )
-        : read.rotation !== undefined
-          ? humanPostureHeadingAngles(rotation)
-          : read;
-    posture.root =
-      share === 1
-        ? translation
-        : AutoMovieEngineVector3.lerp(posture.root, translation, share);
-    posture.yaw = heading.yaw;
-    posture.pitch = heading.pitch;
-    posture.roll = heading.roll;
-  }
-  for (const joint of assembled.pose.joints)
-    if (track.channels.includes(motionHumanChannel(joint.bone)))
-      mixPreparedJoint(
-        props,
-        posture,
-        joint.bone,
-        [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
-        share,
-      );
-  if (
-    track.channels.includes("trunk") &&
-    (read.compression !== undefined ||
-      posture.compression !== undefined)
-  ) {
-    const beneath: number = posture.compression ?? 0;
-    posture.compression =
-      beneath + ((read.compression ?? 0) - beneath) * share;
-  }
-  return {
-    track,
-    read,
-    assembled,
-    share,
-    root: posture.root,
-    hips: posture.joints.hips,
+): (t: number, posture: IAutoMovieMotionHumanPosture) => ILaid {
+  const weightAt: (t: number) => number = prepareReadPreparedWeight(track);
+  const root: boolean = track.channels.includes("root");
+  const trunk: boolean = track.channels.includes("trunk");
+  const mixes: boolean = track.weight !== undefined || track.mask !== undefined;
+  // By the bone's place in the skeleton, the writer of a joint it writes.
+  const writers: readonly (Mix | undefined)[] = body.skeleton.bones.map(
+    ({ bone }: IAutoMovieBone): Mix | undefined =>
+      track.channels.includes(motionHumanChannel(bone))
+        ? prepareMixPreparedJoint(body, bone, mixes)
+        : undefined,
+  );
+  return (t: number, posture: IAutoMovieMotionHumanPosture): ILaid => {
+    const read: IAutoMovieMotionHumanPosture = track.read(t);
+    const assembled: IAutoMovieMotionHumanPosture.IAssembled =
+      assembleHumanPosture(body, read);
+    const weight: number = weightAt(t);
+    let written: IAutoMovieMotionHumanPosture = posture;
+    if (root) {
+      const { translation, rotation } = assembled.pose.root!;
+      const heading: Pick<
+        IAutoMovieMotionHumanPosture,
+        "yaw" | "pitch" | "roll"
+      > =
+        weight !== 1
+          ? humanPostureHeadingAngles(
+              AutoMovieEngineQuaternion.slerp(
+                humanPostureHeading(posture),
+                rotation,
+                weight,
+              ),
+            )
+          : read.rotation !== undefined
+            ? humanPostureHeadingAngles(rotation)
+            : read;
+      written = {
+        ...written,
+        root:
+          weight === 1
+            ? translation
+            : AutoMovieEngineVector3.lerp(posture.root, translation, weight),
+        yaw: heading.yaw,
+        pitch: heading.pitch,
+        roll: heading.roll,
+      };
+    }
+    assembled.pose.joints.forEach(
+      (joint: IAutoMovieJointPose, i: number): void => {
+        const write: Mix | undefined = writers[i];
+        if (write !== undefined)
+          written = write(
+            written,
+            [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
+            weight,
+          );
+      },
+    );
+    if (
+      trunk &&
+      (read.compression !== undefined || posture.compression !== undefined)
+    ) {
+      const beneath: number = posture.compression ?? 0;
+      written = {
+        ...written,
+        compression: beneath + ((read.compression ?? 0) - beneath) * weight,
+      };
+    }
+    return { posture: written, laid: { read, assembled, weight } };
   };
 }
+
+/*
+ * A posture track laid.
+ */
+interface ILaid {
+  /* The posture with its root and joints written. */
+  posture: IAutoMovieMotionHumanPosture;
+
+  /* What its goals close from. */
+  laid: IPreparedPostureLaid;
+}
+
+/*
+ * A joint's writer.
+ */
+type Mix = ReturnType<typeof prepareMixPreparedJoint>;

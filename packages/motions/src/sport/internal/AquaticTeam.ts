@@ -167,34 +167,52 @@ export namespace AquaticTeam {
     const support: ReturnType<typeof AquaticTeamBase.prepare> | undefined = base
       ? AquaticTeamBase.prepare(context, water, tHigh, high)
       : undefined;
-    const contact: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {
-      left: humanFootOffset(body, "left", "ball"),
-      right: humanFootOffset(body, "right", "ball"),
-    };
     const flat: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
       AquaticTeamBase.UP,
       high.yaw,
     );
+    const transfers: Readonly<
+      Record<AutoMovieHumanSide, ReturnType<typeof AquaticTeamBase.prepareTransfer>>
+    > = {
+      left: AquaticTeamBase.prepareTransfer(
+        humanFootOffset(body, "left", "ball"),
+        flat,
+      ),
+      right: AquaticTeamBase.prepareTransfer(
+        humanFootOffset(body, "right", "ball"),
+        flat,
+      ),
+    };
+    // The palm each base offers: the first its right, the second its left.
+    const regions:
+      | readonly [
+          IAutoMovieHumanoidSurfaces.IFrame,
+          IAutoMovieHumanoidSurfaces.IFrame,
+        ]
+      | undefined =
+      partners === undefined
+        ? undefined
+        : [
+            partners[0].body.surfaces.regions.palmRight,
+            partners[1].body.surfaces.regions.palmLeft,
+          ];
     const hands:
       | readonly [
           readonly AutoMovieHumanoidBone[],
           readonly AutoMovieHumanoidBone[],
         ]
       | undefined =
-      partners === undefined
+      regions === undefined
         ? undefined
-        : [
-            [partners[0].body.surfaces.regions.palmRight.bone],
-            [partners[1].body.surfaces.regions.palmLeft.bone],
-          ];
+        : [[regions[0].bone], [regions[1].bone]];
     const contacts: IAutoMovieMotionHumanContactWindow[] = schedule.contacts;
 
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
       events: schedule.events,
       contacts,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        t = Math.min(duration, Math.max(0, t));
         const result: IAutoMovieMotionHumanPosture =
           t <= tVertical
             ? vertical((t - 0.65 - lag) / 0.7)
@@ -257,23 +275,22 @@ export namespace AquaticTeam {
         if (blendContact === 0) return shaped;
         if (
           partners === undefined ||
+          regions === undefined ||
           hands === undefined ||
           legsAt === undefined
         )
           return shaped;
         const legs: IAutoMovieResolvedBones = legsAt(shaped);
-        // Bound after narrowing: the hoisted `limb` below reads both.
+        // Bound after narrowing: the hoisted `limb` below reads all three.
         const readers: NonNullable<typeof partners> = partners;
+        const offered: NonNullable<typeof regions> = regions;
         const palms: NonNullable<typeof hands> = hands;
         function limb(
           side: AutoMovieHumanSide,
           index: PlanLimbIndex,
         ): IAutoMovieHumanLimbGoal {
           const base: IAutoMovieMotionHumanPerformerReader = readers[index];
-          const region: IAutoMovieHumanoidSurfaces.IFrame =
-            base.body.surfaces.regions[
-              side === "left" ? "palmRight" : "palmLeft"
-            ];
+          const region: IAutoMovieHumanoidSurfaces.IFrame = offered[index];
           const bone: IAutoMovieResolvedBone = base.bones(
             context.start + t,
             palms[index],
@@ -300,14 +317,7 @@ export namespace AquaticTeam {
             legs[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
           const knee: IAutoMovieVector3 =
             legs[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
-          return AquaticTeamBase.transfer(
-            foot,
-            knee,
-            contact[side],
-            palm.point,
-            flat,
-            blendContact,
-          );
+          return transfers[side](foot, knee, palm.point, blendContact);
         }
         return {
           ...shaped,

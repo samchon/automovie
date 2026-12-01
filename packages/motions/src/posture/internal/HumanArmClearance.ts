@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
@@ -12,7 +13,8 @@ import type {
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { solveHumanArmClearing } from "./solveHumanArmClearing";
 import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
-import { HumanArmOvershoot } from "./HumanArmOvershoot";
+import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
+import { humanColliderPlacementPlace } from "./humanColliderPlacementPlace";
 import { poseBones } from "./poseBones";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
@@ -45,18 +47,26 @@ export namespace HumanArmClearance {
   /*
    * The colliders a forearm may not enter, placed by a pose's bones.
    * Parameter body: The body.
-   * Parameter bones: Its posed bones, world frame; only the trunk's are read.
-   * Returns: The placed segments of the hips, the spine, the chest, the neck
-   * and the head.
+   * Returns: The reader of the placed segments of the hips, the spine, the
+   * chest, the neck and the head at the body's posed bones, world frame; only
+   * the trunk's are read.
    */
-  export function trunk(
+  export function prepareTrunk(
     body: IAutoMovieMotionHumanBody,
+  ): (
     bones: IAutoMovieResolvedBones,
-  ): IAutoMovieMotionHumanColliders.IPlaced[] {
-    return HumanColliderPlacement(body, bones).filter(
-      (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-        HUMAN_ARM_OBSTACLE_BONES_TRUNK.includes(segment.bone),
-    );
+  ) => IAutoMovieMotionHumanColliders.IPlaced[] {
+    const own: IAutoMovieMotionHumanColliders.ISegment[] =
+      body.colliders.segments.filter(
+        (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
+          HUMAN_ARM_OBSTACLE_BONES_TRUNK.some(
+            (bone: AutoMovieHumanoidBone): boolean => bone === segment.bone,
+          ),
+      );
+    return (
+      bones: IAutoMovieResolvedBones,
+    ): IAutoMovieMotionHumanColliders.IPlaced[] =>
+      humanColliderPlacementPlace(own, bones);
   }
 
   /*
@@ -64,54 +74,81 @@ export namespace HumanArmClearance {
    * trunk's, both whole legs' and those of any arm already placed, the segments
    * the tangle audit reads the arm against.
    * Parameter body: The body.
-   * Parameter bones: Its posed bones, world frame, the legs where the pose puts
-   * them.
    * Parameter arms: The arms already placed whose upper arm, forearm and hand
    * count; none when absent.
-   * Parameter placed: An existing placement of this exact body and bone reading in
-   * the same unchanged synchronous evaluation; computed here when absent.
-   * Returns: The placed segments of `trunk`, of the two legs and of the named
-   * arms.
+   * Returns: The reader of the placed segments of `prepareTrunk`, of the two
+   * legs and of the named arms, at the body's posed bones, world frame, the
+   * legs where the pose puts them, and the whole body's placement of every one
+   * of those bones; placed there when absent.
    */
-  export function obstacles(
+  export function prepareObstacles(
     body: IAutoMovieMotionHumanBody,
-    bones: IAutoMovieResolvedBones,
     arms: readonly AutoMovieHumanSide[] = [],
+  ): (
+    bones: IAutoMovieResolvedBones,
     placed?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  ): IAutoMovieMotionHumanColliders.IPlaced[] {
+  ) => IAutoMovieMotionHumanColliders.IPlaced[] {
     const limbs: readonly AutoMovieHumanoidBone[] =
       readHumanArmObstacleBones(arms);
-    return (placed ?? HumanColliderPlacement(body, bones)).filter(
-      (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-        limbs.includes(segment.bone),
-    );
+    // A whole placement holds the rig's own segments in their order, so each
+    // obstacle's place in it is known from the body.
+    const own: IAutoMovieMotionHumanColliders.ISegment[] = [];
+    const slots: number[] = [];
+    let slot: number = 0;
+    for (const segment of body.colliders.segments) {
+      const posed: boolean = body.skeleton.bones.some(
+        (bone: IAutoMovieBone): boolean => bone.bone === segment.bone,
+      );
+      if (
+        limbs.some(
+          (bone: AutoMovieHumanoidBone): boolean => bone === segment.bone,
+        )
+      ) {
+        own.push(segment);
+        if (posed) slots.push(slot);
+      }
+      if (posed) ++slot;
+    }
+    return (
+      bones: IAutoMovieResolvedBones,
+      placed?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+    ): IAutoMovieMotionHumanColliders.IPlaced[] =>
+      placed === undefined
+        ? humanColliderPlacementPlace(own, bones)
+        : slots.map(
+            (index: number): IAutoMovieMotionHumanColliders.IPlaced =>
+              placed[index]!,
+          );
   }
 
   /*
    * A pose with one arm's three joints replaced.
-   * Parameter pose: The pose.
    * Parameter side: The arm.
-   * Parameter arm: The arm's joint angles.
-   * Returns: The pose, every other joint as it was.
+   * Returns: The reader of the pose, every other joint as it was, at a pose and
+   * the arm's joint angles.
    */
-  export function posed(
-    pose: IAutoMoviePose,
+  export function preparePosed(
     side: AutoMovieHumanSide,
+  ): (
+    pose: IAutoMoviePose,
     arm: IAutoMovieMotionHumanArmClearance.IArm,
-  ): IAutoMoviePose {
-    const written: Partial<
-      Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-    > = {
-      [`${side}UpperArm`]: arm.upper,
-      [`${side}LowerArm`]: arm.lower,
-      [`${side}Hand`]: arm.hand,
-    };
-    return {
+  ) => IAutoMoviePose {
+    const { upper, lower, hand }: IArmBones = armBones(side);
+    return (
+      pose: IAutoMoviePose,
+      arm: IAutoMovieMotionHumanArmClearance.IArm,
+    ): IAutoMoviePose => ({
       ...pose,
       joints: pose.joints.map(
         (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
           const angles: readonly [number, number, number] | undefined =
-            written[joint.bone];
+            joint.bone === upper
+              ? arm.upper
+              : joint.bone === lower
+                ? arm.lower
+                : joint.bone === hand
+                  ? arm.hand
+                  : undefined;
           return angles === undefined
             ? joint
             : {
@@ -122,7 +159,7 @@ export namespace HumanArmClearance {
               };
         },
       ),
-    };
+    });
   }
 
   /*
@@ -134,37 +171,52 @@ export namespace HumanArmClearance {
    * A pose with one hand's fingers written at given angles, so an arm's room
    * reads the fingers it is shown with: the ones the hand holds at that
    * instant, or those it held where the arm was read.
-   * Parameter pose: The pose.
    * Parameter side: The hand.
-   * Parameter fingers: Clinical triples by bone; the other hand's and every other
-   * bone's are ignored.
-   * Returns: The pose, every other joint as it was.
+   * Returns: The reader of the pose, every other joint as it was, at a pose and
+   * clinical triples by bone; the other hand's and every other bone's are
+   * ignored.
    */
-  export function fingered(
-    pose: IAutoMoviePose,
+  export function prepareFingered(
     side: AutoMovieHumanSide,
+  ): (
+    pose: IAutoMoviePose,
     fingers: Readonly<
       Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
     >,
-  ): IAutoMoviePose {
-    return {
-      ...pose,
-      joints: pose.joints.map(
-        (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
-          const angles: readonly [number, number, number] | undefined =
-            joint.bone.startsWith(side) && DIGITS.test(joint.bone)
-              ? fingers[joint.bone]
-              : undefined;
-          return angles === undefined
-            ? joint
-            : {
-                ...joint,
-                flexion: angles[0],
-                abduction: angles[1],
-                twist: angles[2],
-              };
-        },
-      ),
+  ) => IAutoMoviePose {
+    return (
+      pose: IAutoMoviePose,
+      fingers: Readonly<
+        Partial<
+          Record<AutoMovieHumanoidBone, readonly [number, number, number]>
+        >
+      >,
+    ): IAutoMoviePose => {
+      // The written digits, each resolved to its joint by one scan.
+      const written: [string, readonly [number, number, number]][] =
+        Object.entries(fingers).filter(
+          ([bone]: [string, unknown]): boolean =>
+            bone.startsWith(side) && DIGITS.test(bone),
+        );
+      return {
+        ...pose,
+        joints: pose.joints.map(
+          (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
+            const angles: readonly [number, number, number] | undefined =
+              written.find(
+                ([bone]: [string, unknown]): boolean => bone === joint.bone,
+              )?.[1];
+            return angles === undefined
+              ? joint
+              : {
+                  ...joint,
+                  flexion: angles[0],
+                  abduction: angles[1],
+                  twist: angles[2],
+                };
+          },
+        ),
+      };
     };
   }
 
@@ -172,58 +224,65 @@ export namespace HumanArmClearance {
    * A forearm's overshoot (`overshoot`) with the arm at given joint angles in a
    * pose.
    * Parameter body: The body.
-   * Parameter pose: The pose; the trunk, the legs and the other arm are read where
-   * it puts them.
    * Parameter side: The arm.
-   * Parameter arm: The arm's joint angles, which replace the pose's.
    * Parameter others: Another body's placed colliders in the arm's way; none when
    * absent.
-   * Parameter baseline: What each of the two readings may keep, degrees
-   * (`IBaseline`); none when absent.
-   * Returns: Degrees; 0 when the forearm clears the trunk, the thighs, the
+   * Returns: The reader of the degrees at a pose, whose trunk, legs and other
+   * arm are read where it puts them, the arm's joint angles, which replace the
+   * pose's, and what each of the two readings may keep, degrees (`IBaseline`),
+   * none when absent; 0 when the forearm clears the trunk, the thighs, the
    * other arm and the others, and no segment of the arm lies deeper in the
    * body than at rest or in the quiet stance, each beyond its baseline.
    */
-  export function room(
+  export function prepareRoom(
     body: IAutoMovieMotionHumanBody,
-    pose: IAutoMoviePose,
     side: AutoMovieHumanSide,
-    arm: IAutoMovieMotionHumanArmClearance.IArm,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
-    baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
-  ): number {
-    const terms: IAutoMovieMotionHumanArmClearance.IBaseline = roomTerms(
-      body,
-      pose,
-      side,
-      arm,
-      others,
-      baseline,
-    );
-    return Math.max(0, terms.forearm, terms.segments);
+  ): (
+    pose: IAutoMoviePose,
+    arm: IAutoMovieMotionHumanArmClearance.IArm,
+    baseline?: IAutoMovieMotionHumanArmClearance.IBaseline,
+  ) => number {
+    const roomTerms: RoomTerms = prepareRoomTerms(body, side, others);
+    return (
+      pose: IAutoMoviePose,
+      arm: IAutoMovieMotionHumanArmClearance.IArm,
+      baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
+    ): number => {
+      const terms: IAutoMovieMotionHumanArmClearance.IBaseline = roomTerms(
+        pose,
+        arm,
+        baseline,
+      );
+      return Math.max(0, terms.forearm, terms.segments);
+    };
   }
 
   /*
    * Read both independent zero-allowance baselines on the same actual arm.
    */
-  export function baseline(
+  export function prepareBaseline(
     body: IAutoMovieMotionHumanBody,
-    pose: IAutoMoviePose,
     side: AutoMovieHumanSide,
-    arm: IAutoMovieMotionHumanArmClearance.IArm,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
-  ): IAutoMovieMotionHumanArmClearance.IBaseline {
-    const terms: IAutoMovieMotionHumanArmClearance.IBaseline = roomTerms(
-      body,
-      pose,
-      side,
-      arm,
-      others,
-      NONE,
-    );
-    return {
-      forearm: Math.max(0, terms.forearm, terms.segments - Infinity),
-      segments: Math.max(0, terms.forearm - Infinity, terms.segments),
+  ): (
+    pose: IAutoMoviePose,
+    arm: IAutoMovieMotionHumanArmClearance.IArm,
+  ) => IAutoMovieMotionHumanArmClearance.IBaseline {
+    const roomTerms: RoomTerms = prepareRoomTerms(body, side, others);
+    return (
+      pose: IAutoMoviePose,
+      arm: IAutoMovieMotionHumanArmClearance.IArm,
+    ): IAutoMovieMotionHumanArmClearance.IBaseline => {
+      const terms: IAutoMovieMotionHumanArmClearance.IBaseline = roomTerms(
+        pose,
+        arm,
+        NONE,
+      );
+      return {
+        forearm: Math.max(0, terms.forearm, terms.segments - Infinity),
+        segments: Math.max(0, terms.forearm - Infinity, terms.segments),
+      };
     };
   }
 
@@ -245,36 +304,46 @@ export namespace HumanArmClearance {
    * shape as it meets another), so no slope is followed. When no direction
    * clears the arm, the turn with the least room is taken.
    * Parameter body: The body.
-   * Parameter pose: The pose the arm is read in.
    * Parameter side: The arm.
-   * Parameter arm: The arm's joint angles.
    * Parameter allowed: The room the arm may lack, degrees.
    * Parameter others: Another body's placed colliders in the arm's way; none when
    * absent.
-   * Parameter baseline: What each of `room`'s readings may keep; none when absent.
-   * Returns: The arm's joint angles, the hand's unchanged.
+   * Returns: The reader of the arm's joint angles, the hand's unchanged, at the
+   * pose the arm is read in, the arm's joint angles and what each of the room's
+   * readings may keep; none when absent.
    */
-  export function cleared(
+  export function prepareCleared(
     body: IAutoMovieMotionHumanBody,
-    pose: IAutoMoviePose,
     side: AutoMovieHumanSide,
-    arm: IAutoMovieMotionHumanArmClearance.IArm,
     allowed: number,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
-    baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
-  ): IAutoMovieMotionHumanArmClearance.IArm {
-    function over(of: IAutoMovieMotionHumanArmClearance.IArm): number {
-      return room(body, pose, side, of, others, baseline) - allowed;
-    }
+  ): (
+    pose: IAutoMoviePose,
+    arm: IAutoMovieMotionHumanArmClearance.IArm,
+    baseline?: IAutoMovieMotionHumanArmClearance.IBaseline,
+  ) => IAutoMovieMotionHumanArmClearance.IArm {
+    const { upper, lower }: IArmBones = armBones(side);
+    const room: ReturnType<typeof prepareRoom> = prepareRoom(
+      body,
+      side,
+      others,
+    );
     const outside: ReturnType<typeof prepareHumanJointRom> =
       prepareHumanJointRom(body);
-    return solveHumanArmClearing({
-      arm,
-      over,
-      range: (of: IAutoMovieMotionHumanArmClearance.IArm): number =>
-        outside(`${side}UpperArm`, of.upper) +
-        outside(`${side}LowerArm`, of.lower),
-    });
+    function range(of: IAutoMovieMotionHumanArmClearance.IArm): number {
+      return outside(upper, of.upper) + outside(lower, of.lower);
+    }
+    return (
+      pose: IAutoMoviePose,
+      arm: IAutoMovieMotionHumanArmClearance.IArm,
+      baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
+    ): IAutoMovieMotionHumanArmClearance.IArm =>
+      solveHumanArmClearing({
+        arm,
+        over: (of: IAutoMovieMotionHumanArmClearance.IArm): number =>
+          room(pose, of, baseline) - allowed,
+        range,
+      });
   }
 }
 
@@ -282,40 +351,79 @@ export namespace HumanArmClearance {
  * Keep overshoot, its allowance read, tangle and its allowance read in original
  * order.
  */
-function roomTerms(
+function prepareRoomTerms(
   body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
   side: AutoMovieHumanSide,
-  arm: IAutoMovieMotionHumanArmClearance.IArm,
   others: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  baseline: IAutoMovieMotionHumanArmClearance.IBaseline,
-): IAutoMovieMotionHumanArmClearance.IBaseline {
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    HumanArmClearance.posed(pose, side, arm),
-  );
-  const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliderPlacement(body, bones);
-  return {
-    forearm:
-      HumanArmOvershoot(
-        body,
-        HumanArmClearance.obstacles(
-          body,
-          bones,
-          [side === "left" ? "right" : "left"],
-          placed,
-        ),
-        bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
-        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
-        side,
-        others,
-        false,
-      ) - baseline.forearm,
-    segments:
-      AutoMovieMotionHumanAuditTangle.arm(body, bones, side, placed) -
-      baseline.segments,
+): RoomTerms {
+  const { lower, hand }: IArmBones = armBones(side);
+  const lowerIndex: number = AutoMovieEngineBoneIndex[lower];
+  const handIndex: number = AutoMovieEngineBoneIndex[hand];
+  const posed: ReturnType<typeof HumanArmClearance.preparePosed> =
+    HumanArmClearance.preparePosed(side);
+  const obstacles: ReturnType<typeof HumanArmClearance.prepareObstacles> =
+    HumanArmClearance.prepareObstacles(body, [
+      side === "left" ? "right" : "left",
+    ]);
+  const overshoot: ReturnType<typeof prepareHumanArmOvershoot> =
+    prepareHumanArmOvershoot(body, side, others, false);
+  return (
+    pose: IAutoMoviePose,
+    arm: IAutoMovieMotionHumanArmClearance.IArm,
+    baseline: IAutoMovieMotionHumanArmClearance.IBaseline,
+  ): IAutoMovieMotionHumanArmClearance.IBaseline => {
+    const bones: IAutoMovieResolvedBones = poseBones(body, posed(pose, arm));
+    const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
+      HumanColliderPlacement(body, bones);
+    return {
+      forearm:
+        overshoot(obstacles(bones, placed))(
+          bones[lowerIndex]!.worldPosition,
+          bones[handIndex]!.worldPosition,
+        ) - baseline.forearm,
+      segments:
+        AutoMovieMotionHumanAuditTangle.arm(body, bones, side, placed) -
+        baseline.segments,
+    };
   };
+}
+
+/*
+ * The reader of both of an arm's room terms.
+ */
+type RoomTerms = (
+  pose: IAutoMoviePose,
+  arm: IAutoMovieMotionHumanArmClearance.IArm,
+  baseline: IAutoMovieMotionHumanArmClearance.IBaseline,
+) => IAutoMovieMotionHumanArmClearance.IBaseline;
+
+/*
+ * An arm's three bones.
+ */
+interface IArmBones {
+  /*
+   * The upper arm.
+   */
+  upper: AutoMovieHumanoidBone;
+
+  /*
+   * The forearm.
+   */
+  lower: AutoMovieHumanoidBone;
+
+  /*
+   * The hand.
+   */
+  hand: AutoMovieHumanoidBone;
+}
+
+/*
+ * A side's arm bones.
+ */
+function armBones(side: AutoMovieHumanSide): IArmBones {
+  return side === "left"
+    ? { upper: "leftUpperArm", lower: "leftLowerArm", hand: "leftHand" }
+    : { upper: "rightUpperArm", lower: "rightLowerArm", hand: "rightHand" };
 }
 
 /*
