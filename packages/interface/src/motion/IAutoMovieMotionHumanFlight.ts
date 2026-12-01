@@ -150,6 +150,8 @@ export namespace IAutoMovieMotionHumanFlight {
      * from its turns. With it, the part carries the plan's `flight`, and the
      * performance turns the body about its centre of mass; one arc of an act
      * at most states it. The body keeps its attitude when absent.
+     *
+     * @todo Delete: `AutoMovieMotionHumanFlight.rotate` flies a turning body.
      */
     momentum?:
       | IAutoMovieMotionHumanFlightMomentum

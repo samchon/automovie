@@ -114,19 +114,19 @@ export namespace AutoMovieMotionHumanBase {
    */
   export const CRAB: IAutoMovieMotionHumanBase.ICrab = {
     get SETTLE(): number {
-      return motionHumanCrabWalk.SETTLE;
+      return crabWalkClock.SETTLE;
     },
     get STRIDE(): number {
-      return motionHumanCrabWalk.STRIDE;
+      return crabWalkClock.STRIDE;
     },
     get CYCLE(): number {
-      return motionHumanCrabWalk.CYCLE;
+      return crabWalkClock.CYCLE;
     },
     get SKIN(): number {
       return motionHumanCrabWalk.SKIN;
     },
     get LIFT(): number {
-      return motionHumanCrabWalk.LIFT;
+      return crabWalkClock.LIFT;
     },
     get SHAPES(): IAutoMovieMotionHumanBase.ICrab["SHAPES"] {
       return motionHumanCrabWalk.SHAPES;
@@ -2327,8 +2327,8 @@ export namespace AutoMovieMotionHumanBase {
    * Swim a stroke along a path or in place, on the water or under it.
    *
    * Read the seconds from `measureSwim`. Enter the water with
-   * `AutoMovieMotionHumanFlight.arc`; to float without a stroke use `coast` without a push or a catch; to
-   * wade use `AutoMovieMotionHumanStep.locomote` with water.
+   * `AutoMovieMotionHumanFlight.arc`; to float without a stroke use `coast`
+   * without a push or a catch; to wade use `AutoMovieMotionHumanStep.locomote` with water.
    *
    * The hips follow the path at the stroke's speed, the body pitched to the
    * stroke, and each cycle's limbs sweep the water. A path point under the surface
