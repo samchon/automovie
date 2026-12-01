@@ -21,7 +21,11 @@ import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
 import { CartFit } from "./internal/CartFit";
 import { CartRecipe } from "./internal/CartRecipe";
 import { cartTowed } from "./internal/cartTowed";
+import type { ICartModels } from "./internal/ICartModels";
 import type { ICartRest } from "./internal/ICartRest";
+import { HORSE_BANDS } from "../animals/equine/HORSE_BANDS";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { spreadCartFigures } from "./internal/spreadCartFigures";
 import type { ICartCarriage } from "./internal/ICartCarriage";
 import type { ICartLimber } from "./internal/ICartLimber";
 import type { ICartWagon } from "./internal/ICartWagon";
@@ -257,6 +261,158 @@ export namespace AutoMovieArchetypeCart {
    * chariot's (rawhide or wood) and the limber's.
    */
   export const RESTS: Readonly<Record<Kind, IRestsEntry>> = CartRecipe.RESTS;
+
+  /**
+   * The read carriers by kind, each whole, with the options picked on their own
+   * axes and the range of horses a cart is made for.
+   *
+   * - A trolley's castors: Wanzl's EL series rolls on "castor wheels with 100 or
+   *   125 mm diameters", not tied to a model, so the castor is its own axis.
+   * - A horse's two-wheeled cart: the multi-use cart for 14.2 to 16.3 hh horses, 43
+   *   in wheels set 57 in apart hub to hub, its shafts 89.5 or 93.5 in, the
+   *   shafts its own axis (https://www.gypsyhorses.com/sales/cart.htm); and the
+   *   Dennett gig at York Castle Museum, wheels 4 ft 5 in, its horse not stated
+   *   (https://www.thecarriagefoundation.org.uk/item/dennett-gig). A cart made
+   *   for a stated range of horses draws its horse's withers height inside that
+   *   range where it meets the horse's own band (`ranges`), and with the withers
+   *   height fixed only the carts made for it are picked.
+   * - A rickshaw: the Edo-Tokyo Museum's 89210382 (102 x 213 x 197 cm, wheels 108
+   *   cm; https://www.edohakuarchives.jp/detail-103045.html) and 90360001 (183 x
+   *   107 x 198 cm; https://museumcollection.tokyo/en/works/6541188), and the
+   *   Powerhouse's 245268 (1350 x 900 x 2150 mm;
+   *   https://collection.powerhouse.com.au/object/245268), the longest unlabelled
+   *   size taken as the length and the width as the side-to-side one.
+   * - A chariot: Carter's six from the tomb of Tutankhamun, Griffith Institute TAA
+   *   i.3.8.17
+   *   (https://tutankhamun.griffith.ox.ac.uk/scientific-notes/taa-i38-chariots/taa-i3817):
+   *   the body's greatest width and height, the floor's depth, the pole and the
+   *   wheels. The notes' rows leave cells blank and the transcription collapses
+   *   them, so where a row has a gap the column of each later figure is inferred
+   *   from its position: the pole of 121, 161 and 332, and 333's wheel, are
+   *   inferred. A figure a row lacks is drawn from Crouwel's stated ranges over
+   *   the six (`BANDS`).
+   * - A carriage: the Brewster brougham of 1893 (H 78.5 in, W 68, L 145.5,
+   *   wheelbase 91.5, wheels 36.5 and 48.25 in) and the Miner, Stevens brougham
+   *   of 1840-1860 (H 79, W 69, L 153, wheelbase 105, wheels 42 and 50 in) at The
+   *   Henry Ford
+   *   (https://www.thehenryford.org/collections/explore/artifact/33937,
+   *   https://www.thehenryford.org/collections/explore/artifact/7881), and the
+   *   Peters bow-fronted double brougham of 1880 at York Castle Museum (H 6 ft 2
+   *   in, L 11 ft 7 in, W 5 ft 5 in, wheels 3 ft and 3 ft 8 in;
+   *   https://thecarriagefoundation.org.uk/item/bow-fronted-double-brougham); the
+   *   smaller wheel is taken as the front.
+   */
+  export const MODELS: Readonly<ICartModels> = {
+    figures: {
+      cart: {
+        multiUse: {
+          wheelDiameter: 43 * AutoMovieArchetypeUnits.INCH,
+          track: 57 * AutoMovieArchetypeUnits.INCH,
+        },
+        dennettGig: { wheelDiameter: 53 * AutoMovieArchetypeUnits.INCH },
+      },
+      rickshaw: {
+        edo89210382: {
+          length: 213 * AutoMovieArchetypeUnits.CENTIMETRE,
+          width: 102 * AutoMovieArchetypeUnits.CENTIMETRE,
+          wheelDiameter: 108 * AutoMovieArchetypeUnits.CENTIMETRE,
+        },
+        edo90360001: {
+          length: 198 * AutoMovieArchetypeUnits.CENTIMETRE,
+          width: 107 * AutoMovieArchetypeUnits.CENTIMETRE,
+        },
+        powerhouse245268: { length: 2.15, width: 0.9 },
+      },
+      chariot: {
+        carter120: {
+          floorWidth: 105 * AutoMovieArchetypeUnits.CENTIMETRE,
+          railHeight: 78 * AutoMovieArchetypeUnits.CENTIMETRE,
+          floorDepth: 46 * AutoMovieArchetypeUnits.CENTIMETRE,
+          wheelDiameter: 93 * AutoMovieArchetypeUnits.CENTIMETRE,
+        },
+        carter121: {
+          floorWidth: 100 * AutoMovieArchetypeUnits.CENTIMETRE,
+          poleLength: 243 * AutoMovieArchetypeUnits.CENTIMETRE,
+          wheelDiameter: 94 * AutoMovieArchetypeUnits.CENTIMETRE,
+        },
+        carter122: {
+          floorWidth: 102 * AutoMovieArchetypeUnits.CENTIMETRE,
+          railHeight: 75 * AutoMovieArchetypeUnits.CENTIMETRE,
+          floorDepth: 44 * AutoMovieArchetypeUnits.CENTIMETRE,
+          poleLength: 256 * AutoMovieArchetypeUnits.CENTIMETRE,
+          wheelDiameter: 92 * AutoMovieArchetypeUnits.CENTIMETRE,
+        },
+        carter161: {
+          floorWidth: 107 * AutoMovieArchetypeUnits.CENTIMETRE,
+          railHeight: 71 * AutoMovieArchetypeUnits.CENTIMETRE,
+          floorDepth: 50 * AutoMovieArchetypeUnits.CENTIMETRE,
+          poleLength: 250 * AutoMovieArchetypeUnits.CENTIMETRE,
+          wheelDiameter: 97 * AutoMovieArchetypeUnits.CENTIMETRE,
+        },
+        carter332: {
+          poleLength: 260 * AutoMovieArchetypeUnits.CENTIMETRE,
+          wheelDiameter: 84 * AutoMovieArchetypeUnits.CENTIMETRE,
+        },
+        carter333: {
+          floorWidth: 96 * AutoMovieArchetypeUnits.CENTIMETRE,
+          floorDepth: 38.5 * AutoMovieArchetypeUnits.CENTIMETRE,
+          wheelDiameter: 80 * AutoMovieArchetypeUnits.CENTIMETRE,
+        },
+      },
+      carriage: {
+        brewster: {
+          height: 78.5 * AutoMovieArchetypeUnits.INCH,
+          width: 68 * AutoMovieArchetypeUnits.INCH,
+          length: 145.5 * AutoMovieArchetypeUnits.INCH,
+          wheelbase: 91.5 * AutoMovieArchetypeUnits.INCH,
+          frontWheelDiameter: 36.5 * AutoMovieArchetypeUnits.INCH,
+          wheelDiameter: 48.25 * AutoMovieArchetypeUnits.INCH,
+        },
+        minerStevens: {
+          height: 79 * AutoMovieArchetypeUnits.INCH,
+          width: 69 * AutoMovieArchetypeUnits.INCH,
+          length: 153 * AutoMovieArchetypeUnits.INCH,
+          wheelbase: 105 * AutoMovieArchetypeUnits.INCH,
+          frontWheelDiameter: 42 * AutoMovieArchetypeUnits.INCH,
+          wheelDiameter: 50 * AutoMovieArchetypeUnits.INCH,
+        },
+        peters: {
+          height: 74 * AutoMovieArchetypeUnits.INCH,
+          width: 65 * AutoMovieArchetypeUnits.INCH,
+          length: 139 * AutoMovieArchetypeUnits.INCH,
+          frontWheelDiameter: 36 * AutoMovieArchetypeUnits.INCH,
+          wheelDiameter: 44 * AutoMovieArchetypeUnits.INCH,
+        },
+      },
+    },
+    castors: {
+      trolley: {
+        mm100: { wheelDiameter: 0.1 },
+        mm125: { wheelDiameter: 0.125 },
+      },
+    },
+    shafts: {
+      multiUse: {
+        in89: { shaftLength: 89.5 * AutoMovieArchetypeUnits.INCH },
+        in93: { shaftLength: 93.5 * AutoMovieArchetypeUnits.INCH },
+      },
+    },
+    ranges: {
+      multiUse: {
+        withersHeight: AutoMovieArchetypeBand.metres(
+          Math.max(
+            HORSE_BANDS.withersHeight.minimum,
+            58 * AutoMovieArchetypeUnits.INCH,
+          ),
+          Math.min(
+            HORSE_BANDS.withersHeight.maximum,
+            67 * AutoMovieArchetypeUnits.INCH,
+          ),
+          `the multi-use cart's 14.2 to 16.3 hh horses, 58 to 67 in at four inches to the hand (https://www.gypsyhorses.com/sales/cart.htm) inside the horse's own band (${HORSE_BANDS.withersHeight.source})`,
+        ),
+      },
+    },
+  };
 
   /**
    * A wheelbarrow handgrip's length, metres: the 130 mm of the Matador M-130-L4
@@ -554,10 +710,293 @@ export namespace AutoMovieArchetypeCart {
     id?: string;
   }
 
-  /** The band of each free dimension, by kind. */
+  /**
+   * The source each band's note cites, by the kind it is read for: a shared
+   * string, cited by the bands of several kinds.
+   */
+  export const SOURCES: Readonly<
+    Record<
+      | "trolley"
+      | "barrow"
+      | "intro"
+      | "multi"
+      | "rickshaw"
+      | "chariot"
+      | "limber"
+      | "wagon"
+      | "brougham"
+      | "wrist",
+      string
+    >
+  > = {
+    trolley:
+      "Wanzl EL series shopping trolleys (https://www.wanzl.com/en_DE/products/trolleys/shopping-trolleys/various-shopping-trolleys/el-series~p390); the EL 185's 610 x 1150 x 1030 mm from a reseller listing seen only in search results",
+    barrow:
+      "Matador M-130-L4 wheelbarrow data sheet (https://bati-avenue.com/media/akeneo_connector/media_files/1/0/10868_M_130_L4_EN_Data_sheet_final_1_f9d6.pdf)",
+    intro:
+      "Bennington Intro 2 Wheeler, the 14.2 to 15.2 hh size: wheels 94 cm, track 137 cm, 110 kg (https://www.benningtoncarriages.co.uk/carriages/starter-carriage/bennington-intro-2-wheeler)",
+    multi:
+      "a multi-use two-wheeled cart for 14.2 to 16.3 hh horses: wheels 43 in, 57 in hub to hub, shafts 89.5 and 93.5 in (https://www.gypsyhorses.com/sales/cart.htm)",
+    rickshaw:
+      "the Powerhouse jinrikisha 245268, 1350 x 900 x 2150 mm (https://collection.powerhouse.com.au/object/245268); the Edo-Tokyo Museum rickshaws 89210382 (102 x 213 x 197 cm, wheels 108 cm) and 90360001 (183 x 107 x 198 cm) (https://www.edohakuarchives.jp/detail-103045.html, https://museumcollection.tokyo/en/works/6541188); the Hong Kong public rickshaw rules of 1882, wheels 3 ft 6 in, quoted from The China Mail at https://industrialhistoryhk.org/hong-kong-rickshaw-design/",
+    chariot:
+      "the six chariots from the tomb of Tutankhamun: J. Crouwel, 'Studying the Six Chariots from the Tomb of Tutankhamun - An Update', Chasing Chariots (Sidestone 2013), pp. 81-82 (https://www.sidestone.com/openaccess/9789088902093.pdf), and Carter's measurements, Griffith Institute TAA i.3.8.17 (https://tutankhamun.griffith.ox.ac.uk/scientific-notes/taa-i38-chariots/taa-i3817)",
+    limber:
+      "The Ordnance Manual for the Use of the Officers of the United States Army (1861), p. 74, the field carriages' table (https://archive.org/details/cu31924031187887/page/74)",
+    wagon:
+      "Specifications for Six-Mule United States Army Wagon (Covered), Quartermaster's Department, Specifications for Means of Transportation (1882), pp. 1-7 (https://archive.org/details/specificationsf02deptgoog/page/n13)",
+    brougham:
+      "the Brewster brougham of 1893 (H 78.5 in, W 68 in, L 145.5 in, wheelbase 91.5 in, wheels 36.5 and 48.25 in) and the Miner, Stevens brougham of 1840-1860 (H 79 in, W 69 in, L 153 in, wheels 42 and 50 in, wheelbase 105 in) at The Henry Ford (https://www.thehenryford.org/collections/explore/artifact/33937, https://www.thehenryford.org/collections/explore/artifact/7881), and the Peters bow-fronted double brougham of 1880 at York Castle Museum (H 6 ft 2 in, L 11 ft 7 in, W 5 ft 5 in, wheels 3 ft and 3 ft 8 in) (https://thecarriagefoundation.org.uk/item/bow-fronted-double-brougham)",
+    wrist:
+      "the wrist centre's height above the floor, ANSUR II stylion height less 1.5 mm: women's mean 793 mm, men's 846 mm (packages/human/docs/anatomy/skeleton.md, after the ANSUR II working databases)",
+  };
+
+  /**
+   * The band of each free dimension of a cart, by kind, with the source it was
+   * read at, a read model's own figures being `MODELS`'s and not bands. A
+   * drawn vehicle sized for a horse draws the horse's withers height from the
+   * saddle horse's own band, and a cart takes the girth that height gives the
+   * horse, so the cart fits the horse `AutoMovieArchetypeHorse` builds.
+   */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = CartRecipe.BANDS;
+  > = {
+    trolley: {
+      length: AutoMovieArchetypeBand.metres(
+        1.15,
+        1.15,
+        SOURCES.trolley,
+        true,
+      ),
+      width: AutoMovieArchetypeBand.metres(
+        0.61,
+        0.61,
+        SOURCES.trolley,
+        true,
+      ),
+      handleHeight: AutoMovieArchetypeBand.metres(
+        35 * AutoMovieArchetypeUnits.INCH,
+        1.03,
+        `the 35 and 37 in middle push hand heights of the Liberty Mutual tables after Snook and Ciriello 1991 (https://www.gorbel.com/resources/blog/LibertyMutualTables manual materials handling guidelines.pdf) up to the trolley's 1030 mm height (${SOURCES.trolley})`,
+        true,
+      ),
+      handleSpacing: AutoMovieArchetypeBand.metres(
+        0.61,
+        0.61,
+        SOURCES.trolley,
+        true,
+      ),
+      gripDiameter: AutoMovieArchetypeBand.metres(
+        0.025,
+        0.032,
+        "the trolley's handle is a round tube whose diameter its maker does not state; an estimate",
+        true,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        18,
+        28,
+        AutoMovieArchetypeBand.TYPICAL_MASS,
+        true,
+      ),
+    },
+    wheelbarrow: {
+      length: AutoMovieArchetypeBand.metres(1.45, 1.45, SOURCES.barrow),
+      width: AutoMovieArchetypeBand.metres(0.59, 0.59, SOURCES.barrow),
+      handleHeight: AutoMovieArchetypeBand.metres(
+        0.62,
+        0.645,
+        `${SOURCES.barrow}: 620 mm overall height; 645 mm handle height of another model, seen only in search results`,
+        true,
+      ),
+      handleSpacing: AutoMovieArchetypeBand.metres(
+        0.59,
+        0.595,
+        `${SOURCES.barrow}: 590 mm overall width; 595 mm handle spacing of another model, seen only in search results`,
+        true,
+      ),
+      gripDiameter: AutoMovieArchetypeBand.metres(
+        0.038,
+        0.038,
+        `${SOURCES.barrow}: handgrip 38 mm, the column's label being ambiguous`,
+        true,
+      ),
+      wheelDiameter: AutoMovieArchetypeBand.metres(0.4, 0.4, SOURCES.barrow),
+      mass: AutoMovieArchetypeBand.of("kg", 18.6, 18.6, SOURCES.barrow),
+    },
+    cart: {
+      track: AutoMovieArchetypeBand.metres(
+        1.37,
+        spreadCartFigures("cart", "track")[1],
+        `${SOURCES.intro}; ${SOURCES.multi}: the read tracks, borrowed by the gig, whose page gives none and whose track no law gives from its wheels (searched: the Carriage Foundation's record)`,
+        true,
+      ),
+      clearance: AutoMovieArchetypeBand.metres(
+        8 * AutoMovieArchetypeUnits.INCH,
+        20 * AutoMovieArchetypeUnits.INCH,
+        'IVC Carriage, Types of Horse Carriage Shafts: "there should be 8-20" of clearance from the horse to the closest part of the vehicle" (https://www.ivccarriage.com/blogs/ivc-carriage/types-of-horse-carriage-shafts)',
+      ),
+      seatHeight: AutoMovieArchetypeBand.metres(
+        51 * AutoMovieArchetypeUnits.INCH,
+        51 * AutoMovieArchetypeUnits.INCH,
+        "a used Bennington two-wheeler's 51 in seat height, seen only in search results (the listing's page no longer answers)",
+        true,
+      ),
+      withersHeight: HORSE_BANDS.withersHeight,
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        90,
+        110,
+        "the Bennington Intro 2 Wheeler's three sizes, 90, 98 and 110 kg (https://www.benningtoncarriages.co.uk/carriages/starter-carriage/bennington-intro-2-wheeler), borrowed by the multi-use cart and the gig, whose pages give no mass; no law gives a cart's mass from its read figures, its coarse parts' volume overstating its timber and its planks' thicknesses unread",
+        true,
+      ),
+    },
+    rickshaw: {
+      wheelDiameter: AutoMovieArchetypeBand.metres(
+        42 * AutoMovieArchetypeUnits.INCH,
+        spreadCartFigures("rickshaw", "wheelDiameter")[1],
+        `${SOURCES.rickshaw}: the 1882 rule's and the Edo rickshaw's wheels, borrowed by the records that give none`,
+        true,
+      ),
+      gripHeight: AutoMovieArchetypeBand.metres(
+        0.793,
+        0.846,
+        SOURCES.wrist,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        40,
+        60,
+        AutoMovieArchetypeBand.TYPICAL_MASS,
+        true,
+      ),
+    },
+    chariot: {
+      wheelDiameter: AutoMovieArchetypeBand.metres(
+        0.9,
+        0.97,
+        SOURCES.chariot,
+      ),
+      track: AutoMovieArchetypeBand.metres(1.57, 1.8, SOURCES.chariot),
+      floorWidth: AutoMovieArchetypeBand.metres(
+        0.92,
+        1.11,
+        SOURCES.chariot,
+      ),
+      floorDepth: AutoMovieArchetypeBand.metres(
+        0.39,
+        0.54,
+        SOURCES.chariot,
+      ),
+      railHeight: AutoMovieArchetypeBand.metres(
+        ...spreadCartFigures("chariot", "railHeight"),
+        `${SOURCES.chariot}: Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none`,
+        true,
+      ),
+      poleLength: AutoMovieArchetypeBand.metres(
+        2.43,
+        2.6,
+        SOURCES.chariot,
+      ),
+      withersHeight: HORSE_BANDS.withersHeight,
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        24,
+        30,
+        "the Florence chariot's 24 kg (Decker 1986) and its Hildesheim replica's under 30 kg, H. Koepp-Junk in Chasing Chariots (Sidestone 2013) (https://www.sidestone.com/openaccess/9789088902093.pdf)",
+      ),
+    },
+    limber: {
+      wheelDiameter: AutoMovieArchetypeBand.metres(
+        57 * AutoMovieArchetypeUnits.INCH,
+        57 * AutoMovieArchetypeUnits.INCH,
+        `${SOURCES.limber}: height of wheel 57 in, every field carriage's`,
+      ),
+      track: AutoMovieArchetypeBand.metres(
+        60 * AutoMovieArchetypeUnits.INCH,
+        60 * AutoMovieArchetypeUnits.INCH,
+        `${SOURCES.limber}: track 60 in`,
+      ),
+      length: AutoMovieArchetypeBand.metres(
+        52.85 * AutoMovieArchetypeUnits.INCH,
+        52.85 * AutoMovieArchetypeUnits.INCH,
+        `${SOURCES.limber}: the limber's length without wheels or pole, 52.85 in`,
+      ),
+      poleLength: AutoMovieArchetypeBand.metres(
+        (161.2 - 52.85) * AutoMovieArchetypeUnits.INCH,
+        (161.2 - 52.85) * AutoMovieArchetypeUnits.INCH,
+        `${SOURCES.limber}: the pole beyond the frame, the limber's 161.2 in without wheels less its 52.85 in without wheels or pole`,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        860 * AutoMovieArchetypeUnits.POUND,
+        860 * AutoMovieArchetypeUnits.POUND,
+        `${SOURCES.limber}: the limber complete without implements, 860 lb`,
+      ),
+    },
+    wagon: {
+      frontWheelDiameter: AutoMovieArchetypeBand.metres(
+        46 * AutoMovieArchetypeUnits.INCH,
+        46 * AutoMovieArchetypeUnits.INCH,
+        `${SOURCES.wagon}: front wheels 3 ft 10 in high`,
+      ),
+      wheelDiameter: AutoMovieArchetypeBand.metres(
+        58 * AutoMovieArchetypeUnits.INCH,
+        58 * AutoMovieArchetypeUnits.INCH,
+        `${SOURCES.wagon}: hind wheels 4 ft 10 in high`,
+      ),
+      track: AutoMovieArchetypeBand.metres(
+        60 * AutoMovieArchetypeUnits.INCH,
+        60 * AutoMovieArchetypeUnits.INCH,
+        `${SOURCES.wagon}: to track 5 ft from centre to centre of the wheels`,
+      ),
+      wheelbase: AutoMovieArchetypeBand.metres(
+        73 * AutoMovieArchetypeUnits.INCH,
+        73 * AutoMovieArchetypeUnits.INCH,
+        `${SOURCES.wagon}: the centre of the king-bolt hole to the centre of the back axle-tree, 6 ft 1 in, the king-bolt standing over the front axle`,
+      ),
+      poleLength: AutoMovieArchetypeBand.metres(
+        128 * AutoMovieArchetypeUnits.INCH,
+        128 * AutoMovieArchetypeUnits.INCH,
+        `${SOURCES.wagon}: the tongue, 10 ft 8 in long`,
+      ),
+      length: AutoMovieArchetypeBand.metres(
+        120 * AutoMovieArchetypeUnits.INCH,
+        120 * AutoMovieArchetypeUnits.INCH,
+        `${SOURCES.wagon}: the body 10 ft long at the bottom, inside`,
+      ),
+      width: AutoMovieArchetypeBand.metres(
+        42 * AutoMovieArchetypeUnits.INCH,
+        42 * AutoMovieArchetypeUnits.INCH,
+        `${SOURCES.wagon}: the body 3 ft 6 in wide, inside`,
+      ),
+      bedDepth: AutoMovieArchetypeBand.metres(
+        24 * AutoMovieArchetypeUnits.INCH,
+        24 * AutoMovieArchetypeUnits.INCH,
+        `${SOURCES.wagon}: the body 2 ft deep, inside`,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        1950 * AutoMovieArchetypeUnits.POUND,
+        1950 * AutoMovieArchetypeUnits.POUND,
+        `${SOURCES.wagon}: weight of wagon about 1,950 pounds`,
+      ),
+    },
+    carriage: {
+      wheelbase: AutoMovieArchetypeBand.metres(
+        ...spreadCartFigures("carriage", "wheelbase"),
+        `${SOURCES.brougham}: the two read wheelbases, borrowed by the Peters brougham, whose record gives none`,
+        true,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        400,
+        600,
+        AutoMovieArchetypeBand.TYPICAL_MASS,
+        true,
+      ),
+    },
+  };
 
   /**
    * The cart's declared wheel and pivot support, for the support options of

@@ -10,7 +10,6 @@ import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
-import { CART_MODELS } from "../constants/CART_MODELS";
 
 /*
  * A horse's cart fitted to its horse: the read models made for the horse an
@@ -56,7 +55,7 @@ export namespace CartFit {
     return Object.fromEntries(
       Object.entries(models).filter(([name]: [string, unknown]): boolean => {
         const band: IAutoMovieArchetypeBand | undefined = Object.entries(
-          CART_MODELS.ranges,
+          AutoMovieArchetypeCart.MODELS.ranges,
         ).find(([known]: [string, unknown]): boolean => known === name)?.[1]
           ?.withersHeight;
         return (

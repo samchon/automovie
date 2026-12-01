@@ -1,8 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
-import { CART_MODELS } from "../constants/CART_MODELS";
+import { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
 import { CartFit } from "./CartFit";
 import { CartRecipe } from "./CartRecipe";
 
@@ -43,25 +42,25 @@ export function CartConstruction(
       "model",
       params.model,
       params.model === undefined
-        ? CartFit.models(CART_MODELS.figures[kind], { ...params, kind })
-        : CART_MODELS.figures[kind],
+        ? CartFit.models(AutoMovieArchetypeCart.MODELS.figures[kind], { ...params, kind })
+        : AutoMovieArchetypeCart.MODELS.figures[kind],
     );
   draw.model<AutoMovieArchetypeCart.Castor>(
     "castor",
     params.castor,
-    CART_MODELS.castors[kind],
+    AutoMovieArchetypeCart.MODELS.castors[kind],
   );
   draw.model<AutoMovieArchetypeCart.Shaft>(
     "shaft",
     params.shaft,
-    model.name === undefined ? undefined : CART_MODELS.shafts[model.name],
+    model.name === undefined ? undefined : AutoMovieArchetypeCart.MODELS.shafts[model.name],
   );
   draw.dimensions(
     {
-      ...CartRecipe.BANDS[kind],
-      ...(model.name === undefined ? {} : CART_MODELS.ranges[model.name]),
+      ...AutoMovieArchetypeCart.BANDS[kind],
+      ...(model.name === undefined ? {} : AutoMovieArchetypeCart.MODELS.ranges[model.name]),
     },
-    CartRecipe.BANDS,
+    AutoMovieArchetypeCart.BANDS,
   );
   fit?.(draw);
   const d: Partial<Record<AutoMovieArchetypeCart.Dimension, number>> = {
