@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -79,25 +80,22 @@ export function readHumanSimulatedPose(
   profile: IAutoMoviePhysicalProfile,
   kinematic: IAutoMoviePose,
   frame: IAutoMoviePhysicalFrame["bodies"][string],
-  owned: ReadonlySet<string>,
+  owned: readonly string[],
 ): IAutoMoviePose {
-  if (owned.size === 0) return kinematic;
-  const joints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
-    kinematic.joints.map(
-      (
-        joint: IAutoMovieJointPose,
-      ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [joint.bone, joint],
-    ),
-  );
-  const replaced: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map();
-  const world: Map<AutoMovieHumanoidBone, IAutoMovieQuaternion> = new Map();
+  if (owned.length === 0) return kinematic;
+  const joints: (IAutoMovieJointPose | undefined)[] = [];
+  for (const joint of kinematic.joints)
+    joints[AutoMovieEngineBoneIndex[joint.bone]] = joint;
+  const replaced: (IAutoMovieJointPose | undefined)[] = [];
+  const world: (IAutoMovieQuaternion | undefined)[] = [];
   let root: IAutoMovieTransform | null = kinematic.root;
 
   // The articulation a joint record stands for; a null angle reads at the
   // clinical rest, the rig angle zero, as forward kinematics reads it.
   function articulation(bone: AutoMovieHumanoidBone): IAutoMovieQuaternion {
     const joint: IAutoMovieJointPose | undefined =
-      replaced.get(bone) ?? joints.get(bone);
+      replaced[AutoMovieEngineBoneIndex[bone]] ??
+      joints[AutoMovieEngineBoneIndex[bone]];
     return joint === undefined
       ? AutoMovieEngineQuaternion.identity()
       : codec.rotation(bone, [
@@ -108,9 +106,10 @@ export function readHumanSimulatedPose(
   }
 
   function walk(bone: IAutoMovieBone, parent: IAutoMovieQuaternion): void {
+    const index: number = AutoMovieEngineBoneIndex[bone.bone];
     const solved:
       | IAutoMoviePhysicalFrame["bodies"][string][string]
-      | undefined = owned.has(bone.bone) ? frame[bone.bone] : undefined;
+      | undefined = owned.includes(bone.bone) ? frame[bone.bone] : undefined;
     const joint: IAutoMoviePhysicalJoint | undefined =
       solved === undefined
         ? undefined
@@ -140,7 +139,7 @@ export function readHumanSimulatedPose(
         rotation,
         scale: kinematic.root?.scale ?? { x: 1, y: 1, z: 1 },
       };
-      world.set(bone.bone, solved.rotation);
+      world[index] = solved.rotation;
     } else if (
       solved !== undefined &&
       joint !== undefined &&
@@ -148,30 +147,30 @@ export function readHumanSimulatedPose(
       joint.order === undefined &&
       frame[joint.parent] !== undefined
     ) {
-      replaced.set(bone.bone, mobile(bone.bone, joint, frame));
-      world.set(
-        bone.bone,
-        AutoMovieEngineQuaternion.multiply(
+      replaced[index] = mobile(bone.bone, joint, frame);
+      world[index] = AutoMovieEngineQuaternion.multiply(
           parent,
           AutoMovieEngineQuaternion.multiply(
             bone.rest.rotation,
             articulation(bone.bone),
           ),
-        ),
-      );
+        );
     } else if (
       solved !== undefined &&
       joint !== undefined &&
       joint.axes.length < 3 &&
       frame[joint.parent] !== undefined &&
-      world.has(joint.parent as AutoMovieHumanoidBone)
+      world[AutoMovieEngineBoneIndex[joint.parent as AutoMovieHumanoidBone]] !==
+        undefined
     ) {
       // A fewer-axis joint in its sequential chart, read in reduced
       // coordinates: the solved joint rotation admitted to the joint's own
       // set, its locked angles at rest, and laid on the displayed parent.
       const shown: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.multiply(
-          world.get(joint.parent as AutoMovieHumanoidBone)!,
+          world[
+            AutoMovieEngineBoneIndex[joint.parent as AutoMovieHumanoidBone]
+          ]!,
           joint.parentFrame.rotation,
         ),
         AutoMovieEngineQuaternion.multiply(
@@ -199,8 +198,8 @@ export function readHumanSimulatedPose(
             ),
           ),
         );
-      replaced.set(bone.bone, { bone: bone.bone, flexion, abduction, twist });
-      world.set(bone.bone, shown);
+      replaced[index] = { bone: bone.bone, flexion, abduction, twist };
+      world[index] = shown;
     } else if (solved !== undefined) {
       const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(bone.rest.rotation),
@@ -211,21 +210,18 @@ export function readHumanSimulatedPose(
       );
       const [flexion, abduction, twist]: [number, number, number] =
         codec.angles(bone.bone, relative);
-      replaced.set(bone.bone, { bone: bone.bone, flexion, abduction, twist });
-      world.set(bone.bone, solved.rotation);
+      replaced[index] = { bone: bone.bone, flexion, abduction, twist };
+      world[index] = solved.rotation;
     } else
-      world.set(
-        bone.bone,
-        AutoMovieEngineQuaternion.multiply(
+      world[index] = AutoMovieEngineQuaternion.multiply(
           parent,
           AutoMovieEngineQuaternion.multiply(
             bone.rest.rotation,
             articulation(bone.bone),
           ),
-        ),
-      );
-    for (const child of body.topology.childrenByParent.get(bone.bone) ?? [])
-      walk(child, world.get(bone.bone)!);
+        );
+    for (const child of body.topology.children[index] ?? [])
+      walk(child, world[index]!);
   }
   for (const bone of body.skeleton.bones)
     if (bone.parent === null)
@@ -242,10 +238,16 @@ export function readHumanSimulatedPose(
     joints: [
       ...kinematic.joints.map(
         (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
-          replaced.get(joint.bone) ?? joint,
+          replaced[AutoMovieEngineBoneIndex[joint.bone]] ?? joint,
       ),
-      ...[...replaced.values()].filter(
-        (joint: IAutoMovieJointPose): boolean => !joints.has(joint.bone),
+      ...body.skeleton.bones.flatMap(
+        ({ bone }: IAutoMovieBone): readonly IAutoMovieJointPose[] => {
+          const index: number = AutoMovieEngineBoneIndex[bone];
+          const joint: IAutoMovieJointPose | undefined = replaced[index];
+          return joint === undefined || joints[index] !== undefined
+            ? []
+            : [joint];
+        },
       ),
     ],
   };

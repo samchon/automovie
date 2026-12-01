@@ -7,6 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanSimulationMember } from "./IHumanSimulationMember";
+
 /*
  * The world box a simulated window's bodies can reach: every segment origin
  * their sampled poses cover, from the floor up, widened on every side but the
@@ -14,32 +16,26 @@ import type {
  * the farthest its centre can coast over the window. That coasting speed is the
  * change the impulses give the lightest body, `sum |J| / m`, plus the fastest
  * its root moves in the samples; friction and the floor only slow it.
- * Parameter targets: Each simulated performer's sampled segment poses, by step.
- * Parameter bodies: The simulated performers' bodies, by subject.
+ * Parameter members: The simulated performers.
  * Parameter impulses: The window's impulses.
  * Parameter rate: Steps per second.
  * Parameter floor: The floor's height, metres.
  * Returns: The box, metres.
  */
 export function reachHumanSimulation(
-  targets: ReadonlyMap<
-    string,
-    readonly Record<string, IAutoMovieRigidTransform>[]
-  >,
-  bodies: ReadonlyMap<string, IAutoMovieMotionHumanBody>,
+  members: readonly IHumanSimulationMember[],
   impulses: IAutoMoviePhysicalSimulationInput.IInput["impulses"],
   rate: number,
   floor: number,
 ): reachHumanSimulation.IBox {
-  const people: IAutoMovieMotionHumanBody[] = [...bodies.values()];
   const stature: number = Math.max(
-    ...people.map(
-      (body: IAutoMovieMotionHumanBody): number => body.measure.stature,
+    ...members.map(
+      ({ body }: IHumanSimulationMember): number => body.measure.stature,
     ),
   );
   const mass: number = Math.min(
-    ...people.map(
-      (body: IAutoMovieMotionHumanBody): number => body.profile.mass,
+    ...members.map(
+      ({ body }: IHumanSimulationMember): number => body.profile.mass,
     ),
   );
   const struck: number = impulses.reduce(
@@ -55,10 +51,9 @@ export function reachHumanSimulation(
     minimum: { x: Infinity, y: floor, z: Infinity },
     maximum: { x: -Infinity, y: -Infinity, z: -Infinity },
   };
-  for (const [subject, samples] of targets) {
-    const root: string = bodies
-      .get(subject)!
-      .skeleton.bones.find(
+  for (const { body, targets: samples } of members) {
+    const root: string = body.skeleton.bones
+      .find(
         (bone: IAutoMovieBone): boolean => bone.parent === null,
       )!.bone;
     steps = Math.max(steps, samples.length - 1);

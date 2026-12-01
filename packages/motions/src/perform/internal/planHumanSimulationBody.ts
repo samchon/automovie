@@ -12,7 +12,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import type { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
+import { coupleHumanSimulationGrips } from "./coupleHumanSimulationGrips";
 
 /*
  * One performer of a simulated window as a body of the engine's input: its
@@ -46,12 +48,7 @@ export function planHumanSimulationBody(
   props: planHumanSimulationBody.IProps,
 ): IAutoMoviePhysicalSimulationInput.IBody {
   const profile: IAutoMoviePhysicalProfile = props.profile;
-  const children: Map<string, string[]> = new Map();
-  for (const joint of profile.joints)
-    children.set(joint.parent, [
-      ...(children.get(joint.parent) ?? []),
-      joint.child,
-    ]);
+  const subject: string = props.members[props.place]!.subject;
   const root: string = profile.segments.find(
     (segment: IAutoMoviePhysicalSegment): boolean =>
       !profile.joints.some(
@@ -61,21 +58,22 @@ export function planHumanSimulationBody(
   )!.bone;
 
   // The subtrees below a set of bones, the root excepted, in code-unit order.
-  function closure(bones: ReadonlySet<string>): string[] {
-    const found: Set<string> = new Set();
+  function closure(bones: readonly string[]): string[] {
+    const found: string[] = [];
     function visit(bone: string): void {
-      if (found.has(bone)) return;
-      found.add(bone);
-      for (const child of children.get(bone) ?? []) visit(child);
+      if (found.includes(bone)) return;
+      found.push(bone);
+      for (const joint of profile.joints)
+        if (joint.parent === bone) visit(joint.child);
     }
     for (const bone of bones) if (bone !== root) visit(bone);
-    return [...found].sort(AutoMovieEngineText.compareCodeUnits);
+    return found.sort(AutoMovieEngineText.compareCodeUnits);
   }
   const own: readonly bindHumanSimulationGrips.IGrip[] = props.grips.filter(
     (grip: bindHumanSimulationGrips.IGrip): boolean =>
-      grip.subject === props.subject,
+      grip.gripper === props.place,
   );
-  const release: number = props.releases.get(props.subject)!;
+  const release: number = props.releases[props.place]!;
 
   // Whether a grip binds at a step: inside its span, its partner not yet
   // released.
@@ -83,19 +81,18 @@ export function planHumanSimulationBody(
     return (
       grip.from <= step &&
       step <= grip.to &&
-      step < props.releases.get(grip.partner)!
+      step < props.releases[grip.gripped]!
     );
   }
 
   // The steps where the struck set or the bindings can change, each the first
   // step of a span.
   const cuts: number[] = [
-    ...new Set<number>([
       1,
       ...props.impulses
         .filter(
           (impulse: planHumanSimulationBody.IImpulse): boolean =>
-            impulse.body === props.subject,
+            impulse.body === subject,
         )
         .map((impulse: planHumanSimulationBody.IImpulse): number =>
           Math.max(1, impulse.step),
@@ -103,32 +100,35 @@ export function planHumanSimulationBody(
       ...own.flatMap((grip: bindHumanSimulationGrips.IGrip): number[] => [
         Math.max(1, grip.from),
         grip.to + 1,
-        props.releases.get(grip.partner)!,
+        props.releases[grip.gripped]!,
       ]),
-    ]),
-  ].sort((a: number, b: number): number => a - b);
+  ]
+    .sort((a: number, b: number): number => a - b)
+    .filter(
+      (step: number, i: number, all: readonly number[]): boolean =>
+        i === 0 || step !== all[i - 1],
+    );
   const spans: planHumanSimulationBody.ISpan[] = cuts.map(
     (first: number): planHumanSimulationBody.ISpan => {
-      const struck: Set<string> = new Set(
-        props.impulses
-          .filter(
-            (impulse: planHumanSimulationBody.IImpulse): boolean =>
-              impulse.body === props.subject && impulse.step <= first,
-          )
-          .map(
-            (impulse: planHumanSimulationBody.IImpulse): string => impulse.bone,
-          ),
-      );
+      const struck: string[] = props.impulses
+        .filter(
+          (impulse: planHumanSimulationBody.IImpulse): boolean =>
+            impulse.body === subject && impulse.step <= first,
+        )
+        .map(
+          (impulse: planHumanSimulationBody.IImpulse): string => impulse.bone,
+        );
       const bindings: IAutoMoviePhysicalContactBinding[] = [];
       for (const grip of own)
         if (binds(grip, first)) {
-          for (const bone of grip.chain) struck.add(bone);
+          const partner: string = props.members[grip.gripped]!.subject;
+          struck.push(...grip.chain);
           bindings.push({
-            id: `grip-${grip.side}-${grip.partner}`,
+            id: `grip-${grip.side}-${partner}`,
             kind: "contact",
             chain: [...grip.chain],
             source: { ...grip.source },
-            target: { body: grip.partner, ...grip.target },
+            target: { body: partner, ...grip.target },
             weight: 1,
             compression: 0,
             iterations: planHumanSimulationBody.ITERATIONS,
@@ -138,7 +138,7 @@ export function planHumanSimulationBody(
       return { first, dynamicSegments: closure(struck), bindings };
     },
   );
-  const still: string[] = closure(new Set());
+  const still: string[] = closure([]);
 
   // The span a step lies in: the last whose first step is at or before it.
   let span: number = 0;
@@ -154,9 +154,13 @@ export function planHumanSimulationBody(
         while (span + 1 < spans.length && spans[span + 1]!.first <= step)
           span++;
         const at: planHumanSimulationBody.ISpan = spans[span]!;
-        const group: string | undefined = props.groups
-          .get(step)
-          ?.get(props.subject);
+        const group: string | undefined = coupleHumanSimulationGrips(
+          props.grips,
+          props.releases,
+          props.members,
+          props.place,
+          step,
+        );
         return {
           strength: 1,
           segments,
@@ -167,7 +171,7 @@ export function planHumanSimulationBody(
       },
     );
   return {
-    id: props.subject,
+    id: subject,
     profile,
     mode: props.mode,
     targets,
@@ -256,9 +260,14 @@ export namespace planHumanSimulationBody {
    */
   export interface IProps {
     /*
-     * The performer, the body's id.
+     * The simulated performers, in the window's order.
      */
-    subject: string;
+    members: readonly Pick<IHumanSimulationMember, "subject">[];
+
+    /*
+     * The performer's place among them.
+     */
+    place: number;
 
     /*
      * The profile the window solves for the performer, welded as
@@ -287,15 +296,10 @@ export namespace planHumanSimulationBody {
     grips: readonly bindHumanSimulationGrips.IGrip[];
 
     /*
-     * Each simulated performer's release step; past the interval count for one
-     * never released.
+     * Each simulated performer's release step, in the window's order; past the
+     * interval count for one never released.
      */
-    releases: ReadonlyMap<string, number>;
-
-    /*
-     * Coupled-group label by step, then by performer.
-     */
-    groups: ReadonlyMap<number, ReadonlyMap<string, string>>;
+    releases: readonly number[];
 
     /*
      * The last step the solver may own a segment; later steps hand back.

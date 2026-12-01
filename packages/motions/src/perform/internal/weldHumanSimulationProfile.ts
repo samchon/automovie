@@ -37,27 +37,35 @@ import type {
 export function weldHumanSimulationProfile(
   profile: IAutoMoviePhysicalProfile,
 ): IAutoMoviePhysicalProfile {
-  const children: Map<string, string[]> = new Map();
-  for (const joint of profile.joints)
-    children.set(joint.parent, [
-      ...(children.get(joint.parent) ?? []),
-      joint.child,
-    ]);
-
-  // Each welded bone by the segment that carries it: a weld's root and every
-  // bone below it ride the root's parent segment.
-  const welded: Map<string, string> = new Map();
-  function below(carrier: string, bone: string): void {
-    welded.set(bone, carrier);
-    for (const child of children.get(bone) ?? []) below(carrier, child);
+  // The segment a bone rides: a weld's root and every bone below it ride the
+  // root's parent segment, any other bone its own.
+  function carrier(bone: string): string {
+    for (let at: string = bone; ; ) {
+      const joint: IAutoMoviePhysicalJoint | undefined = profile.joints.find(
+        (candidate: IAutoMoviePhysicalJoint): boolean => candidate.child === at,
+      );
+      if (joint === undefined) return bone;
+      if (WELDS.some((root: string): boolean => root === at))
+        return joint.parent;
+      at = joint.parent;
+    }
   }
-  for (const root of WELDS) {
-    const joint: IAutoMoviePhysicalJoint | undefined = profile.joints.find(
-      (candidate: IAutoMoviePhysicalJoint): boolean => candidate.child === root,
-    );
-    if (joint !== undefined) below(joint.parent, root);
+  function welded(bone: string): boolean {
+    return carrier(bone) !== bone;
   }
-  if (welded.size === 0) return profile;
+  function below(bone: string): string[] {
+    return [
+      bone,
+      ...profile.joints
+        .filter(
+          (joint: IAutoMoviePhysicalJoint): boolean => joint.parent === bone,
+        )
+        .flatMap((joint: IAutoMoviePhysicalJoint): string[] =>
+          below(joint.child),
+        ),
+    ];
+  }
+  if (!WELDS.some(welded)) return profile;
 
   function segment(bone: string): IAutoMoviePhysicalSegment {
     return profile.segments.find(
@@ -65,18 +73,18 @@ export function weldHumanSimulationProfile(
     )!;
   }
   const segments: IAutoMoviePhysicalSegment[] = profile.segments
-    .filter((s: IAutoMoviePhysicalSegment): boolean => !welded.has(s.bone))
+    .filter((s: IAutoMoviePhysicalSegment): boolean => !welded(s.bone))
     .map((s: IAutoMoviePhysicalSegment): IAutoMoviePhysicalSegment => {
-      const riders: string[] = [...welded]
-        .filter(
-          ([bone, carrier]: [string, string]): boolean =>
-            carrier === s.bone &&
-            profile.segments.some(
-              (candidate: IAutoMoviePhysicalSegment): boolean =>
-                candidate.bone === bone,
-            ),
-        )
-        .map(([bone]: [string, string]): string => bone);
+      const riders: string[] = WELDS.filter(
+        (root: string): boolean => welded(root) && carrier(root) === s.bone,
+      )
+        .flatMap(below)
+        .filter((bone: string): boolean =>
+          profile.segments.some(
+            (candidate: IAutoMoviePhysicalSegment): boolean =>
+              candidate.bone === bone,
+          ),
+        );
       if (riders.length === 0) return s;
       const frame: IAutoMovieRigidTransform = s.neutral;
       const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
@@ -153,9 +161,6 @@ export function weldHumanSimulationProfile(
         shapes,
       };
     });
-  function carrier(bone: string): string {
-    return welded.get(bone) ?? bone;
-  }
   const exclusions: weldHumanSimulationProfile.Exclusion[] = [];
   for (const pair of profile.collisionExclusions ?? []) {
     const a: string = carrier(pair.a);
@@ -196,7 +201,7 @@ export function weldHumanSimulationProfile(
     ),
     segments,
     joints: profile.joints.filter(
-      (joint: IAutoMoviePhysicalJoint): boolean => !welded.has(joint.child),
+      (joint: IAutoMoviePhysicalJoint): boolean => !welded(joint.child),
     ),
     collisionExclusions: exclusions,
     provenance: `${profile.provenance} Hands with their fingers, toes, and neck with head welded at the neutral pose (MuJoCo humanoid.xml).`,
