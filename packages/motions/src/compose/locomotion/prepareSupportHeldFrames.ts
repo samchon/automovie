@@ -56,24 +56,23 @@ export function prepareSupportHeldFrames(
   if (limbs.length === 0) return [];
   const requested: AutoMovieHumanoidBone[] = [];
   const form: (
-  contact: IAutoMovieMotionHumanSupport.IContact,
-  aimed: IAutoMovieVector3 | null,
-) => ISupportContactForm =
-    prepareSupportContactForm(body, false);
+    contact: IAutoMovieMotionHumanSupport.IContact,
+    aimed: IAutoMovieVector3 | null,
+  ) => ISupportContactForm = prepareSupportContactForm(body, false);
   const targets: (IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined)[] =
     limbs.map(
       (
         limb: IPrepareSupportHeldFramesHeld,
         index: number,
       ): IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined => {
-        if (!requested.includes(limb.end)) requested.push(limb.end);
-        if (!requested.includes(limb.middle)) requested.push(limb.middle);
+        requested.push(limb.end, limb.middle);
         const contact: ReturnType<typeof form> = form(
           limb.contact,
           place(limb.contact, index),
         );
         if (contact.bearing !== undefined) return undefined;
-        if (!requested.includes(contact.target.bone)) requested.push(contact.target.bone);
+        if (!requested.includes(contact.target.bone))
+          requested.push(contact.target.bone);
         return contact.target;
       },
     );
@@ -90,23 +89,17 @@ export function prepareSupportHeldFrames(
       body.surfaces.sockets[`ball${side}`],
     ];
   }
-  const frames: IHumanPoseBones = preparePoseBones(
-    body,
-    requested,
-  );
+  const frames: IHumanPoseBones = preparePoseBones(body, requested);
   function resolved(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
-    return resolveHumanPosture(body, posture, undefined, undefined, requested).pose;
+    return resolveHumanPosture(body, posture, undefined, undefined, requested)
+      .pose;
   }
   const poses: readonly [IAutoMoviePose, IAutoMoviePose] = [
     resolved(a),
     resolved(b),
   ];
-  const before: IAutoMovieResolvedBones = frames(
-    poses[0],
-  );
-  const after: IAutoMovieResolvedBones = frames(
-    poses[1],
-  );
+  const before: IAutoMovieResolvedBones = frames(poses[0]);
+  const after: IAutoMovieResolvedBones = frames(poses[1]);
   /*
    * Resolve the same anatomical datum the key's support fit constrained.
    */
@@ -114,7 +107,8 @@ export function prepareSupportHeldFrames(
     target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
     bones: IAutoMovieResolvedBones,
   ): IAutoMovieVector3 {
-    const pose: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[target.bone]]!;
+    const pose: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[target.bone]]!;
     return target.point === undefined
       ? { ...pose.worldPosition }
       : AutoMovieEngineVector3.add(
@@ -130,8 +124,10 @@ export function prepareSupportHeldFrames(
       limb: IPrepareSupportHeldFramesHeld,
       index: number,
     ): IPrepareSupportHeldFramesHeldFrames => {
-      const a0: IAutoMovieResolvedBone = before[AutoMovieEngineBoneIndex[limb.end]]!;
-      const b0: IAutoMovieResolvedBone = after[AutoMovieEngineBoneIndex[limb.end]]!;
+      const a0: IAutoMovieResolvedBone =
+        before[AutoMovieEngineBoneIndex[limb.end]]!;
+      const b0: IAutoMovieResolvedBone =
+        after[AutoMovieEngineBoneIndex[limb.end]]!;
       const frames: IPrepareSupportHeldFramesHeldFrames = {
         limb: limb.limb,
         elevated: targets[index] !== undefined,

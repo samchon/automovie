@@ -78,22 +78,20 @@ export function closeHumanGrip(
   others: readonly IAutoMovieCurlChainUntilContact.ICollider[] = [],
 ): IAutoMovieMotionHumanGrip.ICloseResult {
   // Carry the object into the rest hand's frame: rest = R0 R^-1 (world - W) + P0.
-  const neutral: IAutoMovieResolvedBones =
-    poseBones(
-      body,
-      {
-        skeleton: body.skeleton.id,
-        root: null,
-        joints: [],
-      },
-      [
-        `${side}Hand`,
-        ...WRAPPING.flatMap((digit) => humanGripBones(side, digit).slice(0, 2)),
-      ].filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-),
-    );
-  const rest: IAutoMovieResolvedBone = neutral[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  const neutral: IAutoMovieResolvedBones = poseBones(
+    body,
+    {
+      skeleton: body.skeleton.id,
+      root: null,
+      joints: [],
+    },
+    [
+      `${side}Hand`,
+      ...WRAPPING.flatMap((digit) => humanGripBones(side, digit).slice(0, 2)),
+    ],
+  );
+  const rest: IAutoMovieResolvedBone =
+    neutral[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const carry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     rest.worldRotation,
     AutoMovieEngineQuaternion.inverse(hand.rotation),
@@ -118,8 +116,10 @@ export function closeHumanGrip(
     }),
   );
   // The closing digits first, then the tucked ones, whose gaps are no grip's.
-  const closing: readonly IAutoMovieMotionHumanGrip.Digit[] = HUMAN_GRIP_CLOSING[kind];
-  const tucked: readonly IAutoMovieMotionHumanGrip.Digit[] = HUMAN_GRIP_TUCKED[kind];
+  const closing: readonly IAutoMovieMotionHumanGrip.Digit[] =
+    HUMAN_GRIP_CLOSING[kind];
+  const tucked: readonly IAutoMovieMotionHumanGrip.Digit[] =
+    HUMAN_GRIP_TUCKED[kind];
   const digits: readonly IAutoMovieMotionHumanGrip.Digit[] = [
     ...closing,
     ...tucked,
@@ -154,7 +154,9 @@ export function closeHumanGrip(
   // pinch or a hook takes a plate between digits on both its faces, so its
   // far face is where a digit closes (a shoe's heel counter pinched across
   // its wall).
-  const stops: IAutoMovieCurlChainUntilContact.ICollider[] = PALMED.includes(kind)
+  const stops: IAutoMovieCurlChainUntilContact.ICollider[] = PALMED.includes(
+    kind,
+  )
     ? farFaces(
         moved,
         rest.worldPosition,
@@ -232,21 +234,19 @@ export function closeHumanGrip(
   // folds through a neighbour (a ring finger through the middle finger's
   // base, a tucked finger through a closed one).
   const gaps: Partial<Record<IAutoMovieMotionHumanGrip.Digit, number>> = {};
-  digits.forEach(
-    (digit: IAutoMovieMotionHumanGrip.Digit, i: number): void => {
-      const curled: IAutoMovieCurlChainUntilContact.IChain = chains[i]!;
-      const index: number = WRAPPING.indexOf(digit);
-      const previous: IAutoMovieCurlChainUntilContact.IChain | undefined =
-        index > 0 && digits[i - 1] === WRAPPING[index - 1]
-          ? chains[i - 1]
-          : undefined;
-      const overlap:
-        | IAutoMovieCurlChainUntilContact.IRestOverlap
-        | undefined =
-        previous === undefined
-          ? undefined
-          : humanGripRestOverlap(neutral, curled, previous);
-      const placed: IAutoMovieCurlChainUntilContact.ICollider[] = humanGripPhalanges(
+  digits.forEach((digit: IAutoMovieMotionHumanGrip.Digit, i: number): void => {
+    const curled: IAutoMovieCurlChainUntilContact.IChain = chains[i]!;
+    const index: number = WRAPPING.indexOf(digit);
+    const previous: IAutoMovieCurlChainUntilContact.IChain | undefined =
+      index > 0 && digits[i - 1] === WRAPPING[index - 1]
+        ? chains[i - 1]
+        : undefined;
+    const overlap: IAutoMovieCurlChainUntilContact.IRestOverlap | undefined =
+      previous === undefined
+        ? undefined
+        : humanGripRestOverlap(neutral, curled, previous);
+    const placed: IAutoMovieCurlChainUntilContact.ICollider[] =
+      humanGripPhalanges(
         body,
         joints,
         digits
@@ -258,25 +258,20 @@ export function closeHumanGrip(
         previous?.bones[0],
         overlap,
       );
-      let result: IAutoMovieCurlChainUntilContact.IResult = curl(
-        joints,
-        curled,
-        placed,
+    let result: IAutoMovieCurlChainUntilContact.IResult = curl(
+      joints,
+      curled,
+      placed,
+    );
+    if (digit === "Thumb" && result.chains[0]!.gap < 0)
+      result = curl(clearThumb(body, side, joints), curled, placed);
+    if (kind === "hook" && overlap !== undefined && result.chains[0]!.gap < 0)
+      result = spreadHook(body, joints, overlap.bone, result, (start) =>
+        curl(start, curled, placed),
       );
-      if (digit === "Thumb" && result.chains[0]!.gap < 0)
-        result = curl(clearThumb(body, side, joints), curled, placed);
-      if (
-        kind === "hook" &&
-        overlap !== undefined &&
-        result.chains[0]!.gap < 0
-      )
-        result = spreadHook(body, joints, overlap.bone, result, (start) =>
-          curl(start, curled, placed),
-        );
-      read(result.pose);
-      if (i < closing.length) gaps[digit] = result.chains[0]!.gap;
-    },
-  );
+    read(result.pose);
+    if (i < closing.length) gaps[digit] = result.chains[0]!.gap;
+  });
   return { joints, gaps };
 }
 
@@ -519,23 +514,22 @@ function wrapped(
     );
     const at: readonly [number, number, number] = out[proximal!] ?? [0, 0, 0];
     function direction(abduction: number): IAutoMovieVector3 {
-      const bones: IAutoMovieResolvedBones =
-        poseBones(
-          body,
-          {
-            skeleton: body.skeleton.id,
-            root: null,
-            joints: [
-              {
-                bone: proximal!,
-                flexion: at[0],
-                abduction,
-                twist: at[2],
-              },
-            ],
-          },
-          [proximal!, intermediate!],
-        );
+      const bones: IAutoMovieResolvedBones = poseBones(
+        body,
+        {
+          skeleton: body.skeleton.id,
+          root: null,
+          joints: [
+            {
+              bone: proximal!,
+              flexion: at[0],
+              abduction,
+              twist: at[2],
+            },
+          ],
+        },
+        [proximal!, intermediate!],
+      );
       return onPalm(
         AutoMovieEngineVector3.subtract(
           bones[AutoMovieEngineBoneIndex[intermediate!]]!.worldPosition,
@@ -600,10 +594,7 @@ function clearThumb(
  * two-hand hold grips as a power grip), whose digits stay behind a slab's
  * far face (`farFaces`).
  */
-const PALMED: readonly AutoMovieGripKind[] = [
-  "power",
-  "two-hand",
-];
+const PALMED: readonly AutoMovieGripKind[] = ["power", "two-hand"];
 
 /*
  * The fingers a power grip wraps a bar with, whose knuckles `wrapped` turns.

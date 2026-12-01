@@ -1,5 +1,9 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
@@ -38,38 +42,30 @@ export function humanBalanceShift(
   range: number = HUMAN_BALANCE_RANGE,
   target?: number,
 ): number {
-  // Each shift is read once within a call: the searches below revisit
-  // their brackets' ends.
-  const read0: Map<number, IHumanBalanceReadingReading> = new Map();
-  const projection: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
-  let frames: IHumanPoseBones | undefined;
+  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
+  const frames: IHumanPoseBones = preparePoseBones(body, [
+    ...humanColliderBones(body),
+    ...humanFootBones(body).filter(
+      (bone: AutoMovieHumanoidBone): boolean =>
+        !humanColliderBones(body).includes(bone),
+    ),
+  ]);
   const model: AutoMovieEngineKinematics.IPreparedMassModel =
     AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel);
   function mass(): AutoMovieEngineKinematics.IPreparedMassModel {
     return model;
   }
   function at(back: number): IHumanBalanceReadingReading {
-    let r: IHumanBalanceReadingReading | undefined = read0.get(back);
-    if (r === undefined) {
-      r = readHumanBalanceReading(
-        body,
-        build(back),
-        projection,
-        frames,
-        mass,
-        back === 0 && target === undefined,
-      );
-      if (frames === undefined)
-        frames = preparePoseBones(
-          body,
-          [...humanColliderBones(body), ...humanFootBones(body)].filter(
-(value, at, list): boolean => list.indexOf(value) === at,
-),
-        );
-      read0.set(back, r);
-    }
-    return r;
+    // The unshifted posture is read on every bone, a shifted one on the
+    // bones that bear.
+    return readHumanBalanceReading(
+      body,
+      build(back),
+      projection,
+      back === 0 ? undefined : frames,
+      mass,
+      back === 0 && target === undefined,
+    );
   }
   try {
     const start: IHumanBalanceReadingReading = at(0);
@@ -155,12 +151,8 @@ export function humanBalanceShift(
     if (ahead(start) > 0) return nearest(first(0, 1, ahead, true).back);
     if (start.margin > 0) return 0;
     return nearest(
-      first(
-        0,
-        -1,
-        (r: IHumanBalanceReadingReading): number => -ahead(r),
-        true,
-      ).back,
+      first(0, -1, (r: IHumanBalanceReadingReading): number => -ahead(r), true)
+        .back,
     );
   } finally {
     if (model !== undefined)

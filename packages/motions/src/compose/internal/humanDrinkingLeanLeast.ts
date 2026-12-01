@@ -37,11 +37,15 @@ export function humanDrinkingLeanLeast<T>(
 ): T | undefined {
   const tried: number[] = [];
   function once(lean: number): T | undefined {
-    if (!tried.includes(lean)) tried.push(lean);
+    tried.push(lean);
     return attempt(lean);
   }
   let before: number | undefined;
-  for (let coarse: number = 0; coarse <= HUMAN_DRINKING_LEAN_MOST + 1e-9; coarse += HUMAN_DRINKING_LEAN_COARSE) {
+  for (
+    let coarse: number = 0;
+    coarse <= HUMAN_DRINKING_LEAN_MOST + 1e-9;
+    coarse += HUMAN_DRINKING_LEAN_COARSE
+  ) {
     if (tried.includes(coarse)) continue;
     const found: T | undefined = once(coarse);
     if (found === undefined) {
@@ -57,7 +61,8 @@ export function humanDrinkingLeanLeast<T>(
       // costs no attempt beyond the coarse ones.
       const exact: number = coarse + miss;
       const agreed: boolean =
-        before !== undefined && Math.abs(exact - before) <= HUMAN_DRINKING_LEAN_STEP;
+        before !== undefined &&
+        Math.abs(exact - before) <= HUMAN_DRINKING_LEAN_STEP;
       before = exact;
       if (!agreed) continue;
 
@@ -69,8 +74,14 @@ export function humanDrinkingLeanLeast<T>(
       // distance from the wrist, which the arm's plan cannot close).
       const window: number[] = [];
       for (
-        let fine: number = Math.ceil((exact - HUMAN_DRINKING_LEAN_STEP) / HUMAN_DRINKING_LEAN_STEP - 1e-9) * HUMAN_DRINKING_LEAN_STEP;
-        fine <= Math.min(HUMAN_DRINKING_LEAN_MOST, exact + HUMAN_DRINKING_LEAN_STEP) + 1e-9;
+        let fine: number =
+          Math.ceil(
+            (exact - HUMAN_DRINKING_LEAN_STEP) / HUMAN_DRINKING_LEAN_STEP -
+              1e-9,
+          ) * HUMAN_DRINKING_LEAN_STEP;
+        fine <=
+        Math.min(HUMAN_DRINKING_LEAN_MOST, exact + HUMAN_DRINKING_LEAN_STEP) +
+          1e-9;
         fine += HUMAN_DRINKING_LEAN_STEP
       )
         if (fine > coarse && !tried.includes(fine)) window.push(fine);
@@ -85,7 +96,10 @@ export function humanDrinkingLeanLeast<T>(
       continue;
     }
     for (
-      let fine: number = Math.max(0, coarse - HUMAN_DRINKING_LEAN_COARSE + HUMAN_DRINKING_LEAN_STEP);
+      let fine: number = Math.max(
+        0,
+        coarse - HUMAN_DRINKING_LEAN_COARSE + HUMAN_DRINKING_LEAN_STEP,
+      );
       fine < coarse - 1e-9;
       fine += HUMAN_DRINKING_LEAN_STEP
     ) {

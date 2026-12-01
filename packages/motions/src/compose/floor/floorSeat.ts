@@ -85,7 +85,9 @@ export const FLOOR_SEAT_CROSSED: Readonly<
  * right hip and the right one out beside it, both knees ahead and to the
  * left, low (provisional).
  */
-export const FLOOR_SEAT_SIDE: Readonly<Record<AutoMovieHumanSide, IFloorSeatSIDEEntryItem>> = {
+export const FLOOR_SEAT_SIDE: Readonly<
+  Record<AutoMovieHumanSide, IFloorSeatSIDEEntryItem>
+> = {
   left: {
     ankle: { left: -0.3, up: 0, ahead: 0.4 },
     knee: { left: 1.2, up: 0.1, ahead: 0.8 },
@@ -109,10 +111,19 @@ export const FLOOR_SEAT_REACH: number = 0.95;
  */
 export const FLOOR_SEAT_ANKLE: number = 0.5;
 
-export interface IFloorSeatCROSSEDEntryItem { ankle: IFloorSeatPlace; knee: IFloorSeatPlace }
-export interface IFloorSeatSIDEEntryItem { ankle: IFloorSeatPlace; knee: IFloorSeatPlace }
+export interface IFloorSeatCROSSEDEntryItem {
+  ankle: IFloorSeatPlace;
+  knee: IFloorSeatPlace;
+}
+export interface IFloorSeatSIDEEntryItem {
+  ankle: IFloorSeatPlace;
+  knee: IFloorSeatPlace;
+}
 
-export interface IFloorSeatTableEntryItem { ankle: IFloorSeatPlace; knee: IFloorSeatPlace }
+export interface IFloorSeatTableEntryItem {
+  ankle: IFloorSeatPlace;
+  knee: IFloorSeatPlace;
+}
 
 /*
  * Joint-space origins needed by both folded-leg placements.
@@ -134,9 +145,7 @@ export const FLOOR_SEAT_SIDE_BONES: readonly AutoMovieHumanoidBone[] = [
   "leftUpperArm",
   "leftLowerArm",
   "leftHand",
-].filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
+];
 
 interface IPrepareTargetsEntry {
   ankle: IAutoMovieVector3;
@@ -198,11 +207,17 @@ export function prepareFloorSeat(
   }
   const targets: Record<AutoMovieHumanSide, IPrepareTargetsEntry> = {
     left: {
-      ankle: local(table.left.ankle, FLOOR_SEAT_ANKLE * body.measure.ankleHeight),
+      ankle: local(
+        table.left.ankle,
+        FLOOR_SEAT_ANKLE * body.measure.ankleHeight,
+      ),
       knee: local(table.left.knee, 0),
     },
     right: {
-      ankle: local(table.right.ankle, FLOOR_SEAT_ANKLE * body.measure.ankleHeight),
+      ankle: local(
+        table.right.ankle,
+        FLOOR_SEAT_ANKLE * body.measure.ankleHeight,
+      ),
       knee: local(table.right.knee, 0),
     },
   };
@@ -231,8 +246,7 @@ export function prepareFloorSeat(
       },
       yaw: posture.yaw,
     };
-    const floor: IHumanFramePrepared =
-      humanFramePrepare(frame);
+    const floor: IHumanFramePrepared = humanFramePrepare(frame);
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     for (const side of ["left", "right"] as const)
       limbs[`${side}Leg`] = {
@@ -248,7 +262,8 @@ export function prepareFloorSeat(
         ),
       };
     if (kind === "side") {
-      const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.leftHand]!;
+      const hand: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex.leftHand]!;
       // The hand goes down beside the body where the arm, `REACH` of its length out, meets the floor from the shoulder; straight under the shoulder when even that is short.
       const shoulder: IAutoMovieVector3 = at("leftUpperArm");
       const arm: number =

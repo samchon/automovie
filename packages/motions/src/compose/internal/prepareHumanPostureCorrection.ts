@@ -69,36 +69,38 @@ export function prepareHumanPostureCorrection(
 
   // The joints some knot changes, gathered as the knots are solved.
   const changed: AutoMovieHumanoidBone[] = [];
-  const trajectory: (seconds: number) => number[] = prepareHumanSampledTrajectory({
-    from: window.from,
-    to: window.to,
-    marks,
-    sample: (seconds: number): number[] => {
-      const { before, after }: IPair = forced.get(seconds) ?? solve(seconds);
-      const value: number[] = [
-        (after.root.x - before.root.x) / requirement.root,
-        (after.root.y - before.root.y) / requirement.root,
-        (after.root.z - before.root.z) / requirement.root,
-        (after.yaw - before.yaw) / requirement.angle,
-        (after.pitch - before.pitch) / requirement.angle,
-        (after.roll - before.roll) / requirement.angle,
-      ];
-      for (const bone of bones) {
-        const a: readonly [number, number, number] =
-          before.joints[bone] ?? ZERO;
-        const b: readonly [number, number, number] = after.joints[bone] ?? a;
-        if ((a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2]) && !changed.includes(bone)) changed.push(bone);
-        value.push(
-          (b[0] - a[0]) / requirement.angle,
-          (b[1] - a[1]) / requirement.angle,
-          (b[2] - a[2]) / requirement.angle,
-        );
-      }
-      return value;
-    },
-    tolerance: { kind: "absolute", absolute: 1 },
-    step: requirement.step,
-  });
+  const trajectory: (seconds: number) => number[] =
+    prepareHumanSampledTrajectory({
+      from: window.from,
+      to: window.to,
+      marks,
+      sample: (seconds: number): number[] => {
+        const { before, after }: IPair = forced.get(seconds) ?? solve(seconds);
+        const value: number[] = [
+          (after.root.x - before.root.x) / requirement.root,
+          (after.root.y - before.root.y) / requirement.root,
+          (after.root.z - before.root.z) / requirement.root,
+          (after.yaw - before.yaw) / requirement.angle,
+          (after.pitch - before.pitch) / requirement.angle,
+          (after.roll - before.roll) / requirement.angle,
+        ];
+        for (const bone of bones) {
+          const a: readonly [number, number, number] =
+            before.joints[bone] ?? ZERO;
+          const b: readonly [number, number, number] = after.joints[bone] ?? a;
+          if (a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2])
+            changed.push(bone);
+          value.push(
+            (b[0] - a[0]) / requirement.angle,
+            (b[1] - a[1]) / requirement.angle,
+            (b[2] - a[2]) / requirement.angle,
+          );
+        }
+        return value;
+      },
+      tolerance: { kind: "absolute", absolute: 1 },
+      step: requirement.step,
+    });
   const written: [AutoMovieHumanoidBone, number][] = bones
     .map(
       (
@@ -160,9 +162,7 @@ export function prepareHumanPostureCorrectionMarks(
   return [
     window.from + window.ramp.in,
     window.to - window.ramp.out,
-    ...(window.phase === undefined
-      ? []
-      : [window.phase.from, window.phase.to]),
+    ...(window.phase === undefined ? [] : [window.phase.from, window.phase.to]),
     ...events,
   ]
     .filter((t: number): boolean => t > window.from && t < window.to)

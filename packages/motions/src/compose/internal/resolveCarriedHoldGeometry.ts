@@ -61,13 +61,23 @@ export function resolveCarriedHoldGeometry(
     return { anchor, places: [null, null] };
 
   const keyed: IAutoMovieMotionHumanPosture = key(row, coupling.key.legs);
-  const wanted: AutoMovieHumanoidBone[] = humanColliderBones(borne).filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
-  if (left !== undefined && !wanted.includes(borne.surfaces.regions[left.region].bone)) wanted.push(borne.surfaces.regions[left.region].bone);
-  if (right !== undefined && !wanted.includes(borne.surfaces.regions[right.region].bone)) wanted.push(borne.surfaces.regions[right.region].bone);
-  const mine: IAutoMovieResolvedBones =
-    resolveHumanTrunk(borne, keyed, undefined, wanted);
+  const wanted: AutoMovieHumanoidBone[] = [...humanColliderBones(borne)];
+  if (
+    left !== undefined &&
+    !wanted.includes(borne.surfaces.regions[left.region].bone)
+  )
+    wanted.push(borne.surfaces.regions[left.region].bone);
+  if (
+    right !== undefined &&
+    !wanted.includes(borne.surfaces.regions[right.region].bone)
+  )
+    wanted.push(borne.surfaces.regions[right.region].bone);
+  const mine: IAutoMovieResolvedBones = resolveHumanTrunk(
+    borne,
+    keyed,
+    undefined,
+    wanted,
+  );
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading(keyed),
   );

@@ -11,7 +11,7 @@ import type {
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { supportWindowsBearing } from "./supportWindows";
-import { supportContactId } from "./supportContact";
+import { supportContactSame } from "./supportContact";
 import { supportContactOnFloors } from "./supportContact";
 import { supportContactPoints } from "./supportContact";
 
@@ -35,7 +35,14 @@ export function prepareSupportFloor(
   // place keeps where its first key laid it, or its entry place for a part
   // the body already rests on as it enters.
   const entry: IAutoMovieMotionHumanPosture = entryState.posture;
-  const laid: Map<string, IAutoMovieVector3> = new Map();
+  const laid: ILaid[] = [];
+  function place(
+    contact: IAutoMovieMotionHumanSupport.IContact,
+  ): IAutoMovieVector3 | undefined {
+    return laid.find((item: ILaid): boolean =>
+      supportContactSame(item.contact, contact),
+    )?.at;
+  }
   /*
    * Read each newly held floor datum once on this exact key, preserving first
    * contact identity.
@@ -44,25 +51,29 @@ export function prepareSupportFloor(
     posture: IAutoMovieMotionHumanPosture,
     contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
   ): void {
-    const pending: string[] = [];
-    const added: IFloorDatum[] = [];
+    const added: IAutoMovieMotionHumanSupport.IContact[] = [];
     for (const contact of contacts) {
       if (contact.target !== undefined) continue;
-      const id: string = supportContactId(contact);
-      if (laid.has(id) || pending.includes(id)) continue;
-      pending.push(id);
-      added.push({ id, part: contact.part });
+      if (
+        place(contact) !== undefined ||
+        added.some((other: IAutoMovieMotionHumanSupport.IContact): boolean =>
+          supportContactSame(other, contact),
+        )
+      )
+        continue;
+      added.push(contact);
     }
     const points: IAutoMovieVector3[] = supportContactOnFloors(
       body,
       posture,
       added.map(
-        (item: IFloorDatum): IAutoMovieMotionHumanSupport.Part =>
-          item.part,
+        (
+          contact: IAutoMovieMotionHumanSupport.IContact,
+        ): IAutoMovieMotionHumanSupport.Part => contact.part,
       ),
     );
     for (let i: number = 0; i < added.length; ++i)
-      laid.set(added[i]!.id, points[i]!);
+      laid.push({ contact: added[i]!, at: points[i]! });
   }
   // The film names the lying window "back" in every orientation. Its
   // world support identifies the ground, and the displayed trunk tells
@@ -84,8 +95,9 @@ export function prepareSupportFloor(
       (contact.part === "back" && frontUp <= 0)
     )
       continue;
-    const identity: Pick<IAutoMovieMotionHumanContactWindow, "part" | "kind" | "support"> | undefined =
-      supportWindowsBearing(context, contact);
+    const identity:
+      | Pick<IAutoMovieMotionHumanContactWindow, "part" | "kind" | "support">
+      | undefined = supportWindowsBearing(context, contact);
     if (
       identity === undefined ||
       !entryState.supports.some(
@@ -99,26 +111,31 @@ export function prepareSupportFloor(
     const target: Point = at(contact);
     const ground: boolean = identity.support.kind === "ground";
     if (target === null) {
-      if (ground && !matched.includes(contact)) matched.push(contact);
+      if (ground) matched.push(contact);
     } else if (!ground || supportContactOnFloor(target))
       named.push({ contact, at: target, ground });
   }
   const datum: IAutoMovieVector3[] = supportContactPoints(body, entry, named);
-  named.forEach((observation: IPrepareSupportFloorNamedItem, index: number): void => {
-    const achieved: IAutoMovieVector3 = datum[index]!;
-    const target: IAutoMovieVector3 = observation.at;
-    if ((Math.hypot(
-        target.x - achieved.x,
-        observation.ground ? 0 : target.y - achieved.y,
-        target.z - achieved.z,
-      ) <= SAME_PLACE) && !matched.includes(observation.contact)) matched.push(observation.contact);
-  });
+  named.forEach(
+    (observation: IPrepareSupportFloorNamedItem, index: number): void => {
+      const achieved: IAutoMovieVector3 = datum[index]!;
+      const target: IAutoMovieVector3 = observation.at;
+      if (
+        Math.hypot(
+          target.x - achieved.x,
+          observation.ground ? 0 : target.y - achieved.y,
+          target.z - achieved.z,
+        ) <= SAME_PLACE
+      )
+        matched.push(observation.contact);
+    },
+  );
   const inherited: IAutoMovieMotionHumanSupport.IContact[] = contacts.filter(
     (contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
       matched.includes(contact),
   );
   recordFloors(entry, inherited);
-  return { inherited, laid, recordFloors };
+  return { inherited, place, recordFloors };
 }
 
 /*
@@ -127,11 +144,11 @@ export function prepareSupportFloor(
 type Point = IAutoMovieVector3 | null;
 
 /*
- * A contact whose floor location is read in a solved key.
+ * A contact and where a solved key laid it on the floor.
  */
-interface IFloorDatum {
-  id: string;
-  part: IAutoMovieMotionHumanSupport.Part;
+interface ILaid {
+  contact: IAutoMovieMotionHumanSupport.IContact;
+  at: IAutoMovieVector3;
 }
 
 /*
@@ -169,7 +186,9 @@ function sameFrame(
  */
 interface IFloor {
   inherited: readonly IAutoMovieMotionHumanSupport.IContact[];
-  laid: ReadonlyMap<string, IAutoMovieVector3>;
+  place(
+    contact: IAutoMovieMotionHumanSupport.IContact,
+  ): IAutoMovieVector3 | undefined;
   recordFloors(
     posture: IAutoMovieMotionHumanPosture,
     contacts: readonly IAutoMovieMotionHumanSupport.IContact[],

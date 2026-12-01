@@ -21,7 +21,7 @@ export function putDownTargetTrack(
   const mounts: ITrackMountsItem[] = [];
   let reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
   while (!visited.includes(reader.prop.subject)) {
-    if (!visited.includes(reader.prop.subject)) visited.push(reader.prop.subject);
+    visited.push(reader.prop.subject);
     if (reader.prop.motion !== undefined) return { reader, mounts };
     const mount: IAutoMovieMotionHumanProp.IMounted | undefined =
       reader.prop.mounted;

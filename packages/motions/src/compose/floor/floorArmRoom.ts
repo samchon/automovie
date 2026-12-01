@@ -101,9 +101,7 @@ const READ: readonly string[] = [
   "rightUpperArm",
   "rightLowerArm",
   "rightHand",
-].filter(
-(value: string, at: number, list: readonly string[]): boolean => list.indexOf(value) === at,
-);
+];
 
 /*
  * Read a body's joint reaches from its profile at rest: for each joint that
@@ -151,10 +149,7 @@ function reaches(
   }
   // The reach of the joint into `bone`: its read collider's extent and,
   // through each child joint, the length to it plus that joint's reach.
-  const memo: Map<string, number> = new Map();
   function reach(bone: string): number {
-    const cached: number | undefined = memo.get(bone);
-    if (cached !== undefined) return cached;
     let out: number = READ.includes(bone) ? extent(bone) : 0;
     for (const joint of profile.joints) {
       if (joint.parent !== bone) continue;
@@ -166,7 +161,6 @@ function reaches(
             below,
         );
     }
-    memo.set(bone, out);
     return out;
   }
   function carried(bone: string): number {
@@ -266,12 +260,26 @@ function arm(
  */
 type Rooms = Record<AutoMovieHumanSide, number>;
 
-interface IPrepareEnds { from: Rooms; to: Rooms }
+interface IPrepareEnds {
+  from: Rooms;
+  to: Rooms;
+}
 
-interface IPrepareBlend { from: Rooms; to: Rooms; flagged: boolean }
-interface IPrepareAllowedEnds { from: Rooms; to: Rooms }
+interface IPrepareBlend {
+  from: Rooms;
+  to: Rooms;
+  flagged: boolean;
+}
+interface IPrepareAllowedEnds {
+  from: Rooms;
+  to: Rooms;
+}
 
-interface IPrepareBlendsItem { from: Rooms; to: Rooms; flagged: boolean }
+interface IPrepareBlendsItem {
+  from: Rooms;
+  to: Rooms;
+  flagged: boolean;
+}
 
 /*
  * A joint's three clinical angles, degrees.

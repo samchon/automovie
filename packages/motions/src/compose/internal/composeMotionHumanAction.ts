@@ -172,18 +172,27 @@ export function composeMotionHumanAction(
     seconds: number | undefined;
 
     /*
-     * That second's completed prefixes by prefix and demand.
+     * That second's completed prefixes.
      */
-    first: Map<number, IAutoMovieMotionHumanPosture> | undefined;
+    first: Prefixes | undefined;
+  }
+
+  /*
+   * One second's completed prefixes: how many primitives each holds, then the
+   * mask of the channels asked of it; and the leaned prefix beneath the arms.
+   */
+  interface Prefixes {
+    completed: IAutoMovieMotionHumanPosture[][];
+    leaned?: IAutoMovieMotionHumanPosture;
   }
 
   /*
    * Fixed-claim posture merge retained by each primitive's plan.
    */
   type Merger = (
-  base: IAutoMovieMotionHumanPosture,
-  written: IAutoMovieMotionHumanPosture,
-) => IAutoMovieMotionHumanPosture;
+    base: IAutoMovieMotionHumanPosture,
+    written: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanPosture;
 
   /*
    * Genuine direct ROM metadata borrowed with the same synchronous query.
@@ -214,11 +223,9 @@ export function composeMotionHumanAction(
       const source: IAutoMovieMotionHumanPrimitive.IReadInput | undefined =
         p.reads;
       if (source === undefined) return (): number => all;
-      const reads: IAutoMovieMotionHumanPrimitiveReads =
-        readDependency(source);
+      const reads: IAutoMovieMotionHumanPrimitiveReads = readDependency(source);
       if (reads.type === "sampled") {
-        const sample: IAutoMovieMotionHumanPrimitiveReadChannels =
-          reads.sample;
+        const sample: IAutoMovieMotionHumanPrimitiveReadChannels = reads.sample;
         return (seconds: number): number => mask(sample(seconds));
       }
       const fixed: number = mask(reads.channels);
@@ -264,8 +271,7 @@ export function composeMotionHumanAction(
     channels?: readonly AutoMovieMotionHumanChannel[],
     projector?: Projection,
   ): IAutoMovieMotionHumanPosture =>
-    scope === undefined ||
-    (projector !== undefined && projector !== projection)
+    scope === undefined || (projector !== undefined && projector !== projection)
       ? evaluate(
           (current: Evaluation): IAutoMovieMotionHumanPosture =>
             so(
@@ -443,21 +449,22 @@ export function composeMotionHumanAction(
     // One evaluation reads one second, whose prefixes stand in the scope
     // itself and are shared by its writers; a primitive that reads its prefix
     // at another second reads that second's prefixes afresh.
-    let postures: Map<number, IAutoMovieMotionHumanPosture>;
+    let prefixes: Prefixes;
     if (current.first === undefined) {
-      postures = new Map();
+      prefixes = { completed: [] };
       current.seconds = t;
-      current.first = postures;
-    } else if (current.seconds === t) postures = current.first;
-    else postures = new Map();
+      current.first = prefixes;
+    } else if (current.seconds === t) prefixes = current.first;
+    else prefixes = { completed: [] };
     // The prefix beneath the arms, leaned where the lean weighs this second:
-    // the lean reads and writes the whole posture, kept under its own key.
+    // the lean reads and writes the whole posture.
     if (lean !== undefined && index === boundary && !bare) {
-      const weight: number = AutoMovieEngineMotionStack.weight(lean.influence, t);
+      const weight: number = AutoMovieEngineMotionStack.weight(
+        lean.influence,
+        t,
+      );
       if (weight > 0) {
-        const known: IAutoMovieMotionHumanPosture | undefined =
-          postures.get(LEANED);
-        if (known !== undefined) return known;
+        if (prefixes.leaned !== undefined) return prefixes.leaned;
         const under: IAutoMovieMotionHumanPosture = so(
           index,
           t,
@@ -477,13 +484,15 @@ export function composeMotionHumanAction(
           under,
           mixHumanPosture(under, written, weight),
         );
-        postures.set(LEANED, leaned);
+        prefixes.leaned = leaned;
         return leaned;
       }
     }
-    const key: number = index * width + demand;
+    const completed: IAutoMovieMotionHumanPosture[] =
+      prefixes.completed[index] ?? [];
+    prefixes.completed[index] = completed;
     const known: IAutoMovieMotionHumanPosture | undefined =
-      postures.get(key) ?? postures.get(index * width + all);
+      completed[demand] ?? completed[all];
     if (known !== undefined) return known;
     if (index === 0) {
       const initial: IAutoMovieMotionHumanPosture = base.posture(
@@ -496,7 +505,7 @@ export function composeMotionHumanAction(
             ),
         projection,
       );
-      postures.set(key, initial);
+      completed[demand] = initial;
       return initial;
     }
 
@@ -528,7 +537,7 @@ export function composeMotionHumanAction(
           current.evaluation,
         ),
       );
-    postures.set(key, posture);
+    completed[demand] = posture;
     return posture;
   }
 }
@@ -556,12 +565,6 @@ type SoDependency = (seconds: number) => number;
 function readies(p: IAutoMovieMotionHumanPrimitive): boolean {
   return p.ready !== undefined;
 }
-
-/*
- * The key of the leaned prefix in an evaluation's prefixes, apart from every
- * primitive prefix's non-negative key.
- */
-const LEANED: number = -1;
 
 /*
  * The channels that move the root, the trunk or a leg, which a leg fit reads.

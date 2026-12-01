@@ -101,8 +101,11 @@ export function standRelaxedSolve(
       );
       if (status !== undefined) return status;
     }
-    const moved: IAutoMovieResolvedBones =
-      poseBones(body, turned, parts.carried);
+    const moved: IAutoMovieResolvedBones = poseBones(
+      body,
+      turned,
+      parts.carried,
+    );
     return testHumanDigitPenetration(body, moved, [
       ...parts.still,
       ...parts.placeCarried(moved),
@@ -195,10 +198,8 @@ function hangingParts(
     prepareHumanCollidersPlaced(
       body,
       [...humanColliderBones(body)].filter(
-          (bone: AutoMovieHumanoidBone): boolean => !carried.includes(bone),
-        ).filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-),
+        (bone: AutoMovieHumanoidBone): boolean => !carried.includes(bone),
+      ),
     )(bones);
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] = [
     ...still,
@@ -237,9 +238,7 @@ function below(
         out.push(bone.bone);
         break;
       }
-  return out.filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
+  return out;
 }
 
 /*
@@ -298,8 +297,6 @@ interface IHangingParts {
    */
   placed: IAutoMovieMotionHumanColliders.IPlaced[];
   clearance:
-    | ((
-        shoulders: IAutoMovieResolvedBones,
-      ) => boolean | undefined)
+    | ((shoulders: IAutoMovieResolvedBones) => boolean | undefined)
     | undefined;
 }

@@ -72,9 +72,7 @@ export interface IWalkLegCapsulesPrepared {
    */
   placements: (
     side: AutoMovieHumanSide,
-  ) => (
-  bones: IAutoMovieResolvedBones,
-) => IHumanColliderPlacementPlaced[];
+  ) => (bones: IAutoMovieResolvedBones) => IHumanColliderPlacementPlaced[];
 }
 
 /*
@@ -169,7 +167,8 @@ export const WALK_LEG_CAPSULES_NAMES: Readonly<
 /*
  * A leg's bones.
  */
-export const WALK_LEG_CAPSULES_LEG: RegExp = /^(left|right)(UpperLeg|LowerLeg|Foot|Toes)$/u;
+export const WALK_LEG_CAPSULES_LEG: RegExp =
+  /^(left|right)(UpperLeg|LowerLeg|Foot|Toes)$/u;
 
 /*
  * The child joint whose line a thigh's or a shank's capsule lies on.
@@ -184,7 +183,11 @@ export const WALK_LEG_CAPSULES_CHILD: Readonly<Record<string, string>> = {
  * plane, so no principal direction of a foot's probes is orthogonal to it by
  * the rig's own alignment (0.6² + 0.48² + 0.64² = 1).
  */
-export const WALK_LEG_CAPSULES_SEED: IAutoMovieVector3 = { x: 0.6, y: 0.48, z: 0.64 };
+export const WALK_LEG_CAPSULES_SEED: IAutoMovieVector3 = {
+  x: 0.6,
+  y: 0.48,
+  z: 0.64,
+};
 
 /*
  * Power-iteration steps for a foot's principal axis: a cap, not a tolerance,
@@ -209,9 +212,14 @@ export const WALK_LEG_CAPSULES_DEGENERATE: number = 1e-12;
  * Returns: The capsules, indices, readable-pair reader, toes offsets and
  * placement-reader source.
  */
-export function prepareWalkLegCapsules(body: IAutoMovieMotionHumanBody): IWalkLegCapsulesPrepared {
+export function prepareWalkLegCapsules(
+  body: IAutoMovieMotionHumanBody,
+): IWalkLegCapsulesPrepared {
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
-  const pairs: Map<number, IWalkLegCapsulesReadable> = new Map<number, IWalkLegCapsulesReadable>();
+  const pairs: Map<number, IWalkLegCapsulesReadable> = new Map<
+    number,
+    IWalkLegCapsulesReadable
+  >();
   function offset(side: AutoMovieHumanSide): IAutoMovieVector3 {
     return AutoMovieEngineVector3.subtract(
       body.rest[AutoMovieEngineBoneIndex[`${side}Toes`]]!,
@@ -220,21 +228,15 @@ export function prepareWalkLegCapsules(body: IAutoMovieMotionHumanBody): IWalkLe
   }
   const placed: Record<
     AutoMovieHumanSide,
-    (
-  bones: IAutoMovieResolvedBones,
-) => IHumanColliderPlacementPlaced[]
+    (bones: IAutoMovieResolvedBones) => IHumanColliderPlacementPlaced[]
   > = {
     left: prepareHumanCollidersPlaced(
       body,
-      Object.values(WALK_LEG_CAPSULES_NAMES.left).filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-),
+      Object.values(WALK_LEG_CAPSULES_NAMES.left),
     ),
     right: prepareHumanCollidersPlaced(
       body,
-      Object.values(WALK_LEG_CAPSULES_NAMES.right).filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-),
+      Object.values(WALK_LEG_CAPSULES_NAMES.right),
     ),
   };
   return {
@@ -261,9 +263,8 @@ export function prepareWalkLegCapsules(body: IAutoMovieMotionHumanBody): IWalkLe
     toes: { left: offset("left"), right: offset("right") },
     placements: (
       side: AutoMovieHumanSide,
-    ): (
-  bones: IAutoMovieResolvedBones,
-) => IHumanColliderPlacementPlaced[] => placed[side],
+    ): ((bones: IAutoMovieResolvedBones) => IHumanColliderPlacementPlaced[]) =>
+      placed[side],
   };
 }
 
@@ -283,7 +284,8 @@ export function walkLegCapsulesBones(
   leg: IAutoMovieMotionHumanWalkLegClearance.ILeg,
   requested?: readonly AutoMovieHumanoidBone[],
 ): IAutoMovieResolvedBones {
-  const names: Record<string, AutoMovieHumanoidBone> = WALK_LEG_CAPSULES_NAMES[leg.side];
+  const names: Record<string, AutoMovieHumanoidBone> =
+    WALK_LEG_CAPSULES_NAMES[leg.side];
   function resolved(
     bone: AutoMovieHumanoidBone,
     position: IAutoMovieVector3,
@@ -308,7 +310,13 @@ export function walkLegCapsulesBones(
     if (requested === undefined || requested.includes(bone))
       out.set(...resolved(bone, position, rotation));
   if (requested === undefined || requested.includes(names.Toes!))
-    out.set(...resolved(names.Toes!, walkLegCapsulesToes(prepared, leg), leg.rotation));
+    out.set(
+      ...resolved(
+        names.Toes!,
+        walkLegCapsulesToes(prepared, leg),
+        leg.rotation,
+      ),
+    );
   return out;
 }
 
@@ -370,9 +378,12 @@ function capsules(
   const out: (IWalkLegCapsulesCapsule | undefined)[] = [];
   m.parts.forEach(
     (part: IAutoMovieMotionHumanAuditTangleModel.IPart, i: number): void => {
-      const matched: RegExpExecArray | null = WALK_LEG_CAPSULES_LEG.exec(part.bone);
+      const matched: RegExpExecArray | null = WALK_LEG_CAPSULES_LEG.exec(
+        part.bone,
+      );
       if (matched === null) return;
-      const joint: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[part.bone]]!;
+      const joint: IAutoMovieVector3 =
+        body.rest[AutoMovieEngineBoneIndex[part.bone]]!;
       const pose: IAutoMovieRigidTransform = m.rest[i]!.pose;
       const points: IAutoMovieVector3[] = part.probes.map(
         (probe: IAutoMovieVector3): IAutoMovieVector3 =>
@@ -390,7 +401,11 @@ function capsules(
       if (child !== undefined)
         axis = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(
-            body.rest[AutoMovieEngineBoneIndex[`${matched[1]}${child}` as AutoMovieHumanoidBone]]!,
+            body.rest[
+              AutoMovieEngineBoneIndex[
+                `${matched[1]}${child}` as AutoMovieHumanoidBone
+              ]
+            ]!,
             joint,
           ),
         );
@@ -421,7 +436,10 @@ function capsules(
         axis = WALK_LEG_CAPSULES_SEED;
         for (let k: number = 0; k < WALK_LEG_CAPSULES_POWER_STEPS; k++) {
           const next: IAutoMovieVector3 = scatter(axis);
-          if (AutoMovieEngineVector3.length(next) < WALK_LEG_CAPSULES_DEGENERATE) break;
+          if (
+            AutoMovieEngineVector3.length(next) < WALK_LEG_CAPSULES_DEGENERATE
+          )
+            break;
           axis = AutoMovieEngineVector3.normalize(next);
         }
       }
@@ -429,10 +447,7 @@ function capsules(
       let hi: number = -Infinity;
       let radius: number = 0;
       for (const p of points) {
-        const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          p,
-          origin,
-        );
+        const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, origin);
         const s: number = AutoMovieEngineVector3.dot(d, axis);
         lo = Math.min(lo, s);
         hi = Math.max(hi, s);
@@ -476,7 +491,11 @@ function readable(
 ): IWalkLegCapsulesReadable {
   const reference: Float64Array =
     AutoMovieMotionHumanAuditTangleModel.reference(m, i, j);
-  const out: IWalkLegCapsulesReadable = { probes: [], references: [], surface: false };
+  const out: IWalkLegCapsulesReadable = {
+    probes: [],
+    references: [],
+    surface: false,
+  };
   m.parts[i]!.probes.forEach((probe: IAutoMovieVector3, k: number): void => {
     const depth: number = reference[k]!;
     if (depth === Infinity) return;
@@ -520,7 +539,10 @@ function apartFrom(
     } else {
       const b: number = AutoMovieEngineVector3.dot(d1, d2);
       const denom: number = a * e - b * b;
-      s = denom > WALK_LEG_CAPSULES_DEGENERATE ? clamp((b * f - c * e) / denom) : 0;
+      s =
+        denom > WALK_LEG_CAPSULES_DEGENERATE
+          ? clamp((b * f - c * e) / denom)
+          : 0;
       t = (b * s + f) / e;
       if (t < 0) {
         t = 0;

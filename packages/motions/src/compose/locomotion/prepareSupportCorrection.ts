@@ -62,8 +62,12 @@ export function prepareSupportCorrection(
       ...body.massModel.segments.map((s) => s.bone),
       ...relevant.map((c) => humanSupportPatchFrame(body, c).bone),
     ].filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-),
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    ),
   );
   return (posture, seconds, _before, projection) => {
     const weight: number = HumanPhysics.weightAt(window, seconds);
@@ -90,26 +94,31 @@ export function prepareSupportCorrection(
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);
     if (hull.length >= 3 && AutoMovieEngineMath.pointInHull(centre, hull))
       return posture;
-    const edge: IAutoMovieHullEdge =
-      AutoMovieEngineMath.nearestHullEdge(centre, hull);
+    const edge: IAutoMovieHullEdge = AutoMovieEngineMath.nearestHullEdge(
+      centre,
+      hull,
+    );
     const target: IAutoMovieVector3 =
       AutoMovieEngineMath.closestPointOnSegmentXZ(centre, edge.start, edge.end);
-    const allowed: AutoMovieHumanoidBone[] = [...window.by === "trunk" ? ["spine"] : []];
+    const allowed: AutoMovieHumanoidBone[] =
+      window.by === "trunk" ? ["spine"] : [];
     const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = active.map(
       (contact) => {
-        const frame: IAutoMovieHumanoidSurfaces.IFrame =
-          humanSupportPatchFrame(body, contact);
+        const frame: IAutoMovieHumanoidSurfaces.IFrame = humanSupportPatchFrame(
+          body,
+          contact,
+        );
         for (const side of ["left", "right"] as const) {
           if (!contact.part.startsWith(side)) continue;
           if (contact.part.endsWith("Hand") || contact.part.endsWith("Arm")) {
-            if (!allowed.includes(`${side}UpperArm`)) allowed.push(`${side}UpperArm`);
-            if (!allowed.includes(`${side}LowerArm`)) allowed.push(`${side}LowerArm`);
-            if (!allowed.includes(`${side}Hand`)) allowed.push(`${side}Hand`);
+            allowed.push(`${side}UpperArm`);
+            allowed.push(`${side}LowerArm`);
+            allowed.push(`${side}Hand`);
           } else if (window.by === "hips") {
-            if (!allowed.includes(`${side}UpperLeg`)) allowed.push(`${side}UpperLeg`);
-            if (!allowed.includes(`${side}LowerLeg`)) allowed.push(`${side}LowerLeg`);
-            if (!allowed.includes(`${side}Foot`)) allowed.push(`${side}Foot`);
-            if (!allowed.includes(`${side}Toes`)) allowed.push(`${side}Toes`);
+            allowed.push(`${side}UpperLeg`);
+            allowed.push(`${side}LowerLeg`);
+            allowed.push(`${side}Foot`);
+            allowed.push(`${side}Toes`);
           }
         }
         return {
@@ -117,7 +126,10 @@ export function prepareSupportCorrection(
           point: frame.point,
           goal: humanSupportPatchPoint(body, bones, contact),
           ...(contact.part.endsWith("Foot") || contact.part.endsWith("Hand")
-            ? { rotation: bones[AutoMovieEngineBoneIndex[frame.bone]]!.worldRotation }
+            ? {
+                rotation:
+                  bones[AutoMovieEngineBoneIndex[frame.bone]]!.worldRotation,
+              }
             : {}),
         };
       },
@@ -125,10 +137,13 @@ export function prepareSupportCorrection(
     for (const bone of pins) {
       for (const side of ["left", "right"] as const)
         if (bone === `${side}LowerLeg`) {
-          if (!allowed.includes(`${side}UpperLeg`)) allowed.push(`${side}UpperLeg`);
-          if (!allowed.includes(bone)) allowed.push(bone);
+          allowed.push(`${side}UpperLeg`);
+          allowed.push(bone);
         }
-      targets.push({ bone, goal: bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition });
+      targets.push({
+        bone,
+        goal: bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
+      });
     }
     const variables: IAutoMovieMotionHumanJacobian.IVariable[] =
       HUMAN_FIT_VARIABLES_BODY.filter((v) =>

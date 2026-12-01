@@ -74,8 +74,7 @@ export function walkStepsFootprints(
   const steps: IWalkStepFootStep[] = [];
   const knots: IHeading[] = [{ seconds: 0, yaw: yaw0 }];
   let faced: number = yaw0;
-  const lastOf: Partial<Record<AutoMovieHumanSide, IWalkHeadingSeparated>> =
-    {};
+  const lastOf: Partial<Record<AutoMovieHumanSide, IWalkHeadingSeparated>> = {};
   // The heel strikes of the footfalls taken in place at the arrival.
   const turnedAt: number[] = [];
   // The heel strikes of a flight gait's footfalls taken in place, the opening
@@ -136,14 +135,14 @@ export function walkStepsFootprints(
       (facing === undefined || j > n) && !arriving
         ? laid
         : walkHeadingSeparated(laid, other, toward, side, lateral);
-    if (arriving && !turnedAt.includes(heelStrike)) turnedAt.push(heelStrike);
+    if (arriving) turnedAt.push(heelStrike);
     const walking: boolean =
       swing > T &&
       !inPlace &&
       !doubleFlight &&
       !(j === 1 && side === airborne) &&
       (opens || arriving);
-    if (walking && !walked.includes(heelStrike)) walked.push(heelStrike);
+    if (walking) walked.push(heelStrike);
     // It swings as a walk does, with double support, once the stance it
     // leaves no longer runs: the opening's own, the braking footfall that
     // reached the arrival, or a step in place; a foot leaving a stance the
@@ -195,8 +194,7 @@ export function walkStepsFootprints(
     const point: IAutoMovieVector3 =
       contact === undefined
         ? authored
-        : prepareHumanFootAt(body, side, socket, footHeading, 0)(contact)
-            .ankle;
+        : prepareHumanFootAt(body, side, socket, footHeading, 0)(contact).ankle;
     lastOf[side] = { point, lateral };
     steps.push({
       side,

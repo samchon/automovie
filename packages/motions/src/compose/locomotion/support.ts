@@ -24,7 +24,6 @@ import { supportPlan } from "./supportPlan";
 import { supportStep } from "./supportStep";
 import { supportContactPlacements } from "./supportContact";
 import { supportContactOnSurface } from "./supportContact";
-import { supportContactId } from "./supportContact";
 import { supportTrajectoryLevels } from "./supportTrajectory";
 import { supportContactSame } from "./supportContact";
 import { supportContactLimb } from "./supportContact";
@@ -100,7 +99,12 @@ export function planSupport(
   // between postures at an unbounded speed.
   for (const stance of stances)
     if (stance.seconds !== undefined)
-      AutoMovieMotionHumanRefusal.Bound.above("seconds", stance.seconds, 0, "s");
+      AutoMovieMotionHumanRefusal.Bound.above(
+        "seconds",
+        stance.seconds,
+        0,
+        "s",
+      );
 
   // The posture the body enters with, by its joint angles: the preference
   // every key stays nearest to.
@@ -156,14 +160,13 @@ export function planSupport(
     return supportContactOnSurface(
       body,
       c,
-      context.aim(on, context.start + (on.kind === "prop" ? seconds : 0))
-        .point,
+      context.aim(on, context.start + (on.kind === "prop" ? seconds : 0)).point,
       entry.yaw,
     );
   }
 
   const paired: ReturnType<typeof supportAssist> = supportAssist(context);
-  const { inherited, laid, recordFloors } = prepareSupportFloor(
+  const { inherited, place, recordFloors } = prepareSupportFloor(
     body,
     context.entry,
     stances[0]!.contacts,
@@ -174,10 +177,7 @@ export function planSupport(
   const locate =
     (phase: number, seconds: number): Place =>
     (c: IAutoMovieMotionHumanSupport.IContact): Point =>
-      paired?.(c, phase) ??
-      at(c, seconds) ??
-      laid.get(supportContactId(c)) ??
-      null;
+      paired?.(c, phase) ?? at(c, seconds) ?? place(c) ?? null;
 
   // Root translation may differ at the bridge and its following stance.
   // Both place the same authored angular configuration and floor shape.
@@ -201,10 +201,9 @@ export function planSupport(
 
   // Every key and swing on this body shares the same anatomical datums.
   const form: (
-  contact: IAutoMovieMotionHumanSupport.IContact,
-  aimed: IAutoMovieVector3 | null,
-) => ISupportContactForm =
-    prepareSupportContactForm(body);
+    contact: IAutoMovieMotionHumanSupport.IContact,
+    aimed: IAutoMovieVector3 | null,
+  ) => ISupportContactForm = prepareSupportContactForm(body);
 
   // A key's solve starts from the nearest posture that already bears on
   // its contacts: an l1 penalty method started from a far parent can stop

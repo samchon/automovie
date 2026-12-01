@@ -25,29 +25,26 @@ export function humanClearanceSubjectsKeeper(
   context: IAutoMovieMotionHumanActionContext,
   keep: IAutoMovieMotionHumanReach.IKeep,
 ): (goal: IAutoMovieHumanLimbGoal, seconds: number) => IAutoMovieHumanLimbGoal {
-  const placed: Map<number, IHumanClearanceSubjectsLaid> = new Map();
   function at(seconds: number): IHumanClearanceSubjectsLaid {
-    let laid: IHumanClearanceSubjectsLaid | undefined = placed.get(seconds);
-    if (laid === undefined) {
-      const film: number = context.start + seconds;
-      const each: readonly IHumanClearanceSubjectsLaid[] = keep.subjects.map(
+    const film: number = context.start + seconds;
+    const each: readonly IHumanClearanceSubjectsLaid[] = keep.subjects.map(
+      (
+        subject: IAutoMovieMotionHumanReach.IKeep["subjects"][number],
+      ): IHumanClearanceSubjectsLaid =>
+        humanClearanceSubjectsLay(context, subject, film),
+    );
+    return {
+      clear: each.flatMap(
         (
-          subject: IAutoMovieMotionHumanReach.IKeep["subjects"][number],
-        ): IHumanClearanceSubjectsLaid => humanClearanceSubjectsLay(context, subject, film),
-      );
-      laid = {
-        clear: each.flatMap(
-          (one: IHumanClearanceSubjectsLaid): readonly IAutoMovieMotionHumanColliders.IPlaced[] =>
-            one.clear,
-        ),
-        external: each.flatMap(
-          (one: IHumanClearanceSubjectsLaid): readonly IAutoMovieMotionHumanColliders.IExternal[] =>
-            one.external,
-        ),
-      };
-      placed.set(seconds, laid);
-    }
-    return laid;
+          one: IHumanClearanceSubjectsLaid,
+        ): readonly IAutoMovieMotionHumanColliders.IPlaced[] => one.clear,
+      ),
+      external: each.flatMap(
+        (
+          one: IHumanClearanceSubjectsLaid,
+        ): readonly IAutoMovieMotionHumanColliders.IExternal[] => one.external,
+      ),
+    };
   }
   return (
     goal: IAutoMovieHumanLimbGoal,
