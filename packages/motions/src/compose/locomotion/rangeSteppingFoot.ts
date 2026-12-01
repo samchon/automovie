@@ -12,6 +12,7 @@ import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { walkLeg } from "./walkLeg";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Keep the forefoot on its authored path as the heel rises within the ankle's
@@ -42,12 +43,7 @@ export function rangeSteppingFoot(
   };
   const direction: ReturnType<typeof HumanFoot.headingPitch> =
     HumanFoot.headingPitch(placement.rotation);
-  const forefoot: IAutoMovieVector3 = HumanFoot.point(
-    body,
-    side,
-    "mtp",
-    placement,
-  );
+  const forefoot: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")(placement);
   const pitch: number =
     solved ??
     walkLeg.heelRise(
@@ -121,7 +117,7 @@ export namespace rangeSteppingFoot {
       body,
       side,
       hipOf(body, posture, side, read),
-      HumanFoot.point(body, side, "mtp", placement),
+      prepareHumanFootPoint(body, side, "mtp")(placement),
       direction.heading,
       direction.pitch,
       walkLeg.ROCKER,

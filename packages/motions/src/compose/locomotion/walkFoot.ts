@@ -61,10 +61,6 @@ export namespace walkFoot {
     toes: number;
   }
 
-  /*
-   * Prepare a foot in stance on a footprint (`walkFootStance`).
-   */
-  export const prepareStance: typeof walkFootStance = walkFootStance;
 
   /*
    * The fixed inputs of a swing between the stance it left and the stance it
@@ -283,10 +279,6 @@ export namespace walkFoot {
     };
   }
 
-  /*
-   * The pitch a foot strikes the floor with (`walkFootStance.STRIKE`).
-   */
-  export const STRIKE: number = walkFootStance.STRIKE;
 
   /*
    * The share of a gait's swing lift a leg kept straight is given: with no knee
@@ -310,11 +302,6 @@ export namespace walkFoot {
    */
   export const STIFF_PUSH: number = 15;
 
-  /*
-   * Seconds a raised heel takes to rise from a flat start
-   * (`walkFootStance.RISE`).
-   */
-  export const RISE: number = walkFootStance.RISE;
 
   /*
    * The least clearance of a swinging foot's toe and heel at mid-swing, metres:

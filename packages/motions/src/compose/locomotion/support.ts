@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { SupportData } from "./SupportData";
 import { prepareSupportFloor } from "./prepareSupportFloor";
 import { prepareSupportPreference } from "./prepareSupportPreference";
@@ -155,7 +155,7 @@ export namespace support {
     // between postures at an unbounded speed.
     for (const stance of stances)
       if (stance.seconds !== undefined)
-        HumanBound.above("seconds", stance.seconds, 0, "s");
+        AutoMovieMotionHumanRefusal.Bound.above("seconds", stance.seconds, 0, "s");
 
     // The posture the body enters with, by its joint angles: the preference
     // every key stays nearest to.
@@ -248,8 +248,8 @@ export namespace support {
     }
 
     // Every key and swing on this body shares the same anatomical datums.
-    const form: ReturnType<typeof supportContact.prepareForm> =
-      supportContact.prepareForm(body);
+    const form: ReturnType<typeof prepareSupportContactForm> =
+      prepareSupportContactForm(body);
 
     // A key's solve starts from the nearest posture that already bears on
     // its contacts: an l1 penalty method started from a far parent can stop

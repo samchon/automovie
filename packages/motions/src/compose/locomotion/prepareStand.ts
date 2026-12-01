@@ -19,7 +19,6 @@ import type {
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -77,7 +76,7 @@ export function prepareStand(
   };
   const sway: number =
     context.params.sway ?? StandData.SWAY * HumanSkill.sway(context.skill);
-  HumanBound.least("sway", sway, 0, "m");
+  AutoMovieMotionHumanRefusal.Bound.least("sway", sway, 0, "m");
 
   const left: IAutoMovieMotionHumanContactWindow.ISupport =
     HumanSupportFrame.contact(context, "leftFoot");
@@ -108,7 +107,7 @@ export function prepareStand(
   }
 
   return (duration: number): IAutoMovieMotionHumanActionPlan => {
-    HumanBound.above("hold", duration, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
     const settle: number = Math.min(StandData.SETTLE, duration);
     // With neither foot planted the stance lands its feet on the floor. A
     // quintic settle peaks at 10 / sqrt(3) times its drop over the squared

@@ -20,6 +20,13 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { walkFoot } from "./walkFoot";
 import { walkLeg } from "./walkLeg";
 import { walkLegRise } from "./walkLegRise";
+import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { prepareHumanFootAnkle } from "../../posture/internal/prepareHumanFootAnkle";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareWalkLegLean } from "./prepareWalkLegLean";
+import { walkFootStance } from "./walkFootStance";
 
 /*
  * A planted foot of a stepping gait as its leg can hold it under a hip
@@ -99,55 +106,44 @@ export namespace walkReachStance {
     // resolution of flat (`AutoMovieEngineRomTolerance`) the foot stands on its ball.
     const about: PrepareAbout =
       starting > AutoMovieEngineRomTolerance ? "heel" : "mtp";
-    const pivot: IAutoMovieVector3 = HumanFoot.point(
-      body,
-      side,
-      about,
-      initial,
-    );
+    const pivot: IAutoMovieVector3 = prepareHumanFootPoint(body, side, about)(initial);
     const at: (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement =
-      HumanFoot.preparePivot(body, side, about, pivot, heading);
-    const contact: IAutoMovieVector3 = HumanFoot.offset(body, side, about);
+      prepareHumanFootPivot(body, side, about, pivot, heading);
+    const contact: IAutoMovieVector3 = humanFootOffset(body, side, about);
 
     // The foot bears on the end it turns about where that end lies within
     // the sole's bearing height of the floor (`HumanFoot.BEARING`).
     const bears: boolean =
-      HumanFoot.point(
-        body,
-        side,
-        about === "heel" ? "heel" : "toe",
-        initial,
-        foot.toes,
-      ).y < HumanFoot.BEARING;
+      prepareHumanFootPoint(body, side, about === "heel" ? "heel" : "toe", foot.toes)(initial).y < HumanFoot.BEARING;
     const rockerRise: ReturnType<typeof walkLeg.prepareHeelRise> | undefined =
       bears && about === "mtp"
         ? walkLeg.prepareHeelRise(body, side, pivot, heading, rocker, dorsal)
         : undefined;
-    const sole: ReturnType<typeof HumanFoot.prepareSole> =
-      HumanFoot.prepareSole(body, side);
+    const sole: ReturnType<typeof prepareHumanFootSole> =
+      prepareHumanFootSole(body, side);
     const pivots: boolean = about === "mtp" && Math.abs(pivoted) > STILL;
     const turning: ReturnType<typeof HumanFootRotation.prepare> | undefined =
       pivots ? HumanFootRotation.prepare(heading + pivoted, 0) : undefined;
-    const toeOffset: ReturnType<typeof HumanFoot.prepareOffset> | undefined =
-      pivots ? HumanFoot.prepareOffset(body, side, "toe") : undefined;
-    const lean: ReturnType<typeof walkLeg.prepareLean> | undefined =
+    const toeOffset: ReturnType<typeof humanFootOffset.prepare> | undefined =
+      pivots ? humanFootOffset.prepare(body, side, "toe") : undefined;
+    const lean: ReturnType<typeof prepareWalkLegLean> | undefined =
       (about === "heel" && bears) || about === "mtp"
-        ? walkLeg.prepareLean(body, heading)
+        ? prepareWalkLegLean(body, heading)
         : undefined;
     const trailing: ReturnType<typeof walkLeg.prepareTrailing> | undefined =
       about === "mtp" ? walkLeg.prepareTrailing(body, yaw) : undefined;
-    const trailAnkle: ReturnType<typeof HumanFoot.prepareAnkle> | undefined =
+    const trailAnkle: ReturnType<typeof prepareHumanFootAnkle> | undefined =
       about === "mtp"
-        ? HumanFoot.prepareAnkle(body, side, about, pivot, heading)
+        ? prepareHumanFootAnkle(body, side, about, pivot, heading)
         : undefined;
 
     // The heel rocker's progress toward flat: its scheduled pitch falls from
-    // `walkFoot.STRIKE` to none on a minimum-jerk profile, so this share
+    // `walkFootStance.STRIKE` to none on a minimum-jerk profile, so this share
     // rises from 0 at the strike to 1 at the hand-over with zero slope at
     // both ends.
     const handing: number = Math.min(
       1,
-      Math.max(0, 1 - starting / walkFoot.STRIKE),
+      Math.max(0, 1 - starting / walkFootStance.STRIKE),
     );
     const ball: IHandover | undefined =
       bears && about === "heel"
@@ -408,16 +404,11 @@ export namespace walkReachStance {
     rocker: number,
     dorsal: number,
   ): IHandover {
-    const pivot: IAutoMovieVector3 = HumanFoot.point(
-      body,
-      side,
-      "mtp",
-      flatFoot,
-    );
+    const pivot: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")(flatFoot);
     return {
-      at: HumanFoot.preparePivot(body, side, "mtp", pivot, heading),
+      at: prepareHumanFootPivot(body, side, "mtp", pivot, heading),
       rise: walkLeg.prepareHeelRise(body, side, pivot, heading, rocker, dorsal),
-      contact: HumanFoot.offset(body, side, "mtp"),
+      contact: humanFootOffset(body, side, "mtp"),
       flat: flatFoot.ankle,
       span: body.measure.thigh + body.measure.shank,
     };

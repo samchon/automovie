@@ -22,9 +22,10 @@ import { admittedSupportPosture } from "./admittedSupportPosture";
 import { prepareBilateralSupport } from "./prepareBilateralSupport";
 import { preparePairedFloorSupport } from "./preparePairedFloorSupport";
 import { prepareRaisedKneeSupport } from "./prepareRaisedKneeSupport";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { prepareSupportSeed } from "./prepareSupportSeed";
-import { stand } from "./stand";
 import { supportContact } from "./supportContact";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 import { supportKeyHeels } from "./supportKeyHeels";
 
 /*
@@ -66,8 +67,8 @@ export namespace supportKey {
     miss: number,
     swings: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [],
     form: ReturnType<
-      typeof supportContact.prepareForm
-    > = supportContact.prepareForm(body),
+      typeof prepareSupportContactForm
+    > = prepareSupportContactForm(body),
     held: boolean = false,
     stancePrefer: boolean = false,
     braced: boolean = false,
@@ -321,7 +322,7 @@ export namespace supportKey {
     );
     const grounded: boolean = stance.contacts.some(
       (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
-        supportContact.onFloorTarget(place(c)),
+        supportContactOnFloor(place(c)),
     );
     return {
       ...keyed,

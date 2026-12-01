@@ -12,6 +12,8 @@ import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpPush } from "./jumpPush";
 import { walkLeg } from "../locomotion/walkLeg";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * The raw end of the planted push, shared with the airborne initial state. All
@@ -85,14 +87,14 @@ export function jumpPushEnd(
         rotation: foot.rotation,
         bend: props.knee(root, props.takeoff, props.supportHeading),
         planted: true,
-        contact: HumanFoot.offset(props.body, props.takeoff, "mtp"),
+        contact: humanFootOffset(props.body, props.takeoff, "mtp"),
       },
       [`${props.reaching}Leg`]: {
         point: HumanFrame.point(
           { origin: root, yaw: props.heading },
           props.tuck,
         ),
-        rotation: HumanFoot.rotation(props.heading, 0),
+        rotation: HumanFootRotation(props.heading, 0),
         bend: props.knee(root, props.reaching, props.heading),
       },
     },

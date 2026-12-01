@@ -5,7 +5,7 @@ import type {
 
 import { jumpJoints } from "./jumpJoints";
 import type { jumpPush } from "./jumpPush";
-import { stand } from "../locomotion/stand";
+import { StandData } from "../locomotion/StandData";
 
 /*
  * A jump push's arm tracks (`jumpPush`): each upper arm from its entered
@@ -23,7 +23,7 @@ export function jumpPushArms(scope: jumpPushArms.IScope): jumpPushArms.IArms {
     // The jump's elbow rule is the relaxed elbow plus a third of the
     // shoulder's flexion (`jumpJoints.SHOULDER_PER_ELBOW`); the entered
     // elbow's gap from it, and that gap's rate, are what the push fades.
-    const ruled: number = stand.ELBOW + from / jumpJoints.SHOULDER_PER_ELBOW;
+    const ruled: number = StandData.ELBOW + from / jumpJoints.SHOULDER_PER_ELBOW;
     const elbow: number | undefined =
       entry.posture.joints[`${side}LowerArm`]?.[0];
     return {

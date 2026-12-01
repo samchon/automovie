@@ -17,7 +17,7 @@ import type {
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { supportContact } from "./supportContact";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /*
  * Keep the horizontal heel datum of a foot already on an unnamed floor
@@ -51,7 +51,7 @@ import { supportContact } from "./supportContact";
     const target: IAutoMovieVector3 | null = points[k] ?? null;
     if (
       target === null ||
-      !supportContact.onFloorTarget(target) ||
+      !supportContactOnFloor(target) ||
       !contact.part.endsWith("Foot")
     )
       continue;

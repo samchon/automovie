@@ -23,7 +23,6 @@ import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionH
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -37,7 +36,7 @@ export function motionHumanLongTool(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLongTool.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params } = context;
-  const cycles: number = HumanBound.whole("count", params.count ?? 3);
+  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole("count", params.count ?? 3);
   const trail: AutoMovieHumanSide =
     params.hand ??
     (entry.holds.left === params.prop && entry.holds.right !== params.prop

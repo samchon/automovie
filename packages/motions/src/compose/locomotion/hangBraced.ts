@@ -25,6 +25,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { AutoMovieMotionHumanBase as HeldBase } from "../internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLeg } from "../internal/AutoMovieMotionHumanLeg";
 import { hangHands } from "./hangHands";
+import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 
 /*
  * A body braced on a rigid frame by both hands and both feet (a fixed ladder,
@@ -152,8 +153,8 @@ export namespace hangBraced {
         : ball[side](hold.point);
     }
     const ball: Record<AutoMovieHumanSide, (at: IAutoMovieVector3) => IAutoMovieMotionHumanFoot.IPlacement> = {
-      left: HumanFoot.prepareAt(body, "left", "ball", HumanFoot.heading(facing), 0),
-      right: HumanFoot.prepareAt(body, "right", "ball", HumanFoot.heading(facing), 0),
+      left: prepareHumanFootAt(body, "left", "ball", HumanFoot.heading(facing), 0),
+      right: prepareHumanFootAt(body, "right", "ball", HumanFoot.heading(facing), 0),
     };
     const goals: Record<AutoMovieHumanSide, ReturnType<typeof AutoMovieMotionHumanLeg.preparePlacement>> = {
       left: AutoMovieMotionHumanLeg.preparePlacement(body, "left", facing),

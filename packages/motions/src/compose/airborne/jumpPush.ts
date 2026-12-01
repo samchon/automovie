@@ -25,6 +25,8 @@ import { jumpPushArms } from "./jumpPushArms";
 import { jumpPushEnd } from "./jumpPushEnd";
 import { jumpPushPassing } from "./jumpPushPassing";
 import { jumpPushRocker } from "./jumpPushRocker";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Build a jump's push-off.
@@ -66,7 +68,7 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
           y: spin.y / spinRate,
           z: spin.z / spinRate,
         };
-  const reachingTurn: IAutoMovieQuaternion = HumanFoot.rotation(heading, 0);
+  const reachingTurn: IAutoMovieQuaternion = HumanFootRotation(heading, 0);
   const reachingRotation: ReturnType<
     typeof AutoMovieEngineQuaternion.prepareSlerp
   > = AutoMovieEngineQuaternion.prepareSlerp(
@@ -89,7 +91,7 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
   for (const point of ["heel", "ball"] as const) {
     const arm: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       entry.feet[reaching].rotation,
-      HumanFoot.offset(body, reaching, point),
+      humanFootOffset(body, reaching, point),
     );
     const falling: number = -(stride.y + spin.z * arm.x - spin.x * arm.z);
     if (falling > JumpPushData.PIVOTING)

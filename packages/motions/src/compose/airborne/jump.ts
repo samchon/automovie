@@ -30,6 +30,8 @@ import type { jumpPushEnd } from "./jumpPushEnd";
 import type { jumpState } from "./jumpState";
 import { jumpTakeoff } from "./jumpTakeoff";
 import { standUpright } from "../locomotion/standUpright";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * A jump to a floor point: a push-off from a planted foot, a ballistic flight
@@ -212,12 +214,7 @@ export namespace jump {
     const supportPitch: number = HumanFoot.pitch(support.rotation);
     // A foot still in its heel rocker comes down about its heel first; the
     // push then rises about the toes' joint of the flat foot.
-    const heel: IAutoMovieVector3 = HumanFoot.point(
-      body,
-      takeoff,
-      "heel",
-      support,
-    );
+    const heel: IAutoMovieVector3 = prepareHumanFootPoint(body, takeoff, "heel")(support);
     const flat: IAutoMovieMotionHumanFoot.IPlacement =
       supportPitch > 0
         ? HumanFoot.pivot(
@@ -229,7 +226,7 @@ export namespace jump {
             0,
           )
         : support;
-    const ball: IAutoMovieVector3 = HumanFoot.point(body, takeoff, "mtp", flat);
+    const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, takeoff, "mtp")(flat);
     const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
       standUpright.of(body);
     const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
@@ -267,8 +264,8 @@ export namespace jump {
       right: HumanFoot.heading(landing.right.rotation),
     };
     const landingContact: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: HumanFoot.offset(body, "left", "mtp"),
-      right: HumanFoot.offset(body, "right", "mtp"),
+      left: humanFootOffset(body, "left", "mtp"),
+      right: humanFootOffset(body, "right", "mtp"),
     };
     const rootL: IAutoMovieVector3 = landed.touched;
     const rootS: IAutoMovieVector3 = landed.stood;

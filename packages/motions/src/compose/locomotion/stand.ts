@@ -12,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StandData } from "./StandData";
@@ -23,6 +22,7 @@ import { standRelaxed } from "./standRelaxed";
 import { standRoot } from "./standRoot";
 import { standStance } from "./standStance";
 import { standingLegs } from "./standingLegs";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Quiet standing: both feet planted where they are (or under the hips when
@@ -89,7 +89,7 @@ export namespace stand {
     side: AutoMovieHumanSide = "right",
   ): IAutoMovieMotionHumanActionPlan {
     const duration: number = context.params.hold ?? SECONDS;
-    HumanBound.above("hold", duration, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
     return prepare(context, side)(duration);
   }
 
@@ -109,35 +109,10 @@ export namespace stand {
    */
   export const SECONDS: number = 1.5;
 
-  /*
-   * Seconds the root takes to settle from its entry over the feet
-   * (provisional).
-   */
-  export const SETTLE: number = StandData.SETTLE;
 
-  /*
-   * An elite's quiet-stance sway, RMS metres: a few millimetres of
-   * centre-of-pressure sway in healthy adults (Prieto et al. 1996), scaled up
-   * for lesser skill by `HumanSkill.sway`.
-   */
-  export const SWAY: number = StandData.SWAY;
 
-  /*
-   * The highest frequency of the sway's smooth signals, hertz: quiet-stance
-   * sway lies below 1 Hz (Prieto et al. 1996).
-   */
-  export const SWAY_FREQUENCY: number = StandData.SWAY_FREQUENCY;
 
-  /*
-   * The relaxed hanging elbow's flexion, degrees (provisional).
-   */
-  export const ELBOW: number = StandData.ELBOW;
 
-  /*
-   * Foot progression angle, degrees outward from the heading (Perry and
-   * Burnfield).
-   */
-  export const TOE_OUT: number = StandData.TOE_OUT;
 
   /*
    * A body's relaxed hanging arms, clinical degrees: 12 degrees of elbow
@@ -230,11 +205,6 @@ export namespace stand {
     return standRoot(body, feet, yaw, DROP);
   }
 
-  /*
-   * How far a quiet stance's root sits below its rest height, metres, keeping
-   * the planted knees off full extension.
-   */
-  export const DROP: number = StandData.DROP;
 
   /*
    * Planted leg goals on given ankle points, knees bending forward.

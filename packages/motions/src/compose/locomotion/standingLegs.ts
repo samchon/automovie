@@ -8,6 +8,7 @@ import type {
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Write the standing law's planted leg goals, either directly for one query or
@@ -56,7 +57,7 @@ export function standingLegs(
       planted: true,
       contact:
         prepared === undefined
-          ? HumanFoot.offset(body, side, "mtp")
+          ? humanFootOffset(body, side, "mtp")
           : { ...prepared.contact },
     };
   }

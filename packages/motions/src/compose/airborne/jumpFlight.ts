@@ -1,7 +1,6 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -67,7 +66,7 @@ export namespace jumpFlight {
     const climb: number = Math.max(0, comL.y - comT.y);
     const apex: number =
       asked ?? APEX_BASE * l + APEX_PER_LENGTH * length + climb;
-    HumanBound.above("apex", apex, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("apex", apex, 0, "m");
     if (apex <= climb)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",

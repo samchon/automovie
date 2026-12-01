@@ -25,6 +25,7 @@ import { HumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanFootBones } from "../../posture/internal/humanFootBones";
 
 /*
  * Fit the requested mass displacement while preserving a support key's active
@@ -50,7 +51,7 @@ export function prepareSupportCorrection(
   const frames: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
     body,
     new Set([
-      ...HumanFoot.bones(body),
+      ...humanFootBones(body),
       ...pins,
       ...body.massModel.segments.map((s) => s.bone),
       ...relevant.map((c) => HumanSupportPatch.frame(body, c).bone),

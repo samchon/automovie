@@ -8,6 +8,9 @@ import type {
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Prepare a foot in stance on a footprint: heel rocker after its strike, flat,
@@ -86,21 +89,21 @@ export function walkFootStance(
   const heelEnd: number = strike + heelSpan;
   const heelStart: number = Math.max(begun, toeOff - heelSpan);
   const pushSpan: number = toeOff - rise;
-  const level: IAutoMovieQuaternion = HumanFoot.rotation(heading, 0);
+  const level: IAutoMovieQuaternion = HumanFootRotation(heading, 0);
   function pivotAbout(
     about: WalkFootPivot,
-  ): ReturnType<typeof HumanFoot.preparePivot> {
-    return HumanFoot.preparePivot(
+  ): ReturnType<typeof prepareHumanFootPivot> {
+    return prepareHumanFootPivot(
       body,
       side,
       about,
-      HumanFoot.point(body, side, about, flat),
+      prepareHumanFootPoint(body, side, about)(flat),
       heading,
     );
   }
   const pivots: Record<
     WalkFootPivot,
-    ReturnType<typeof HumanFoot.preparePivot>
+    ReturnType<typeof prepareHumanFootPivot>
   > = { heel: pivotAbout("heel"), mtp: pivotAbout("mtp") };
   function flatFoot(): IAutoMovieMotionHumanWalkFoot.IFoot {
     return {

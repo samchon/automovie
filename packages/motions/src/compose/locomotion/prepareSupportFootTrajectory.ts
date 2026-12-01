@@ -16,6 +16,9 @@ import type {
 import { AutoMovieMotionHumanLeg } from "../internal/AutoMovieMotionHumanLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { supportTrajectory } from "./supportTrajectory";
+import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Prepare a writer that puts one foot, flat and facing the route's heading, on
@@ -64,17 +67,17 @@ export function prepareSupportFootTrajectory(
   const toOffset: IAutoMovieVector3 = carried
     ? AutoMovieEngineVector3.subtract(to, rootTo!)
     : to;
-  const at: ReturnType<typeof HumanFoot.prepareAt> = HumanFoot.prepareAt(
+  const at: ReturnType<typeof prepareHumanFootAt> = prepareHumanFootAt(
     body,
     side,
     "mtp",
     yaw,
     0,
   );
-  const rotation: IAutoMovieQuaternion = HumanFoot.rotation(yaw, 0);
+  const rotation: IAutoMovieQuaternion = HumanFootRotation(yaw, 0);
   const goal: ReturnType<typeof AutoMovieMotionHumanLeg.preparePlacement> =
     AutoMovieMotionHumanLeg.preparePlacement(body, side, rotation);
-  const contact: IAutoMovieVector3 = HumanFoot.offset(body, side, "mtp");
+  const contact: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
   const leg: AutoMovieHumanLimb = side === "left" ? "leftLeg" : "rightLeg";
   const toes: AutoMovieHumanoidBone =
     side === "left" ? "leftToes" : "rightToes";

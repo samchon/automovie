@@ -147,17 +147,7 @@ export namespace walkReach {
       : AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, (u - (1 - FADE)) / FADE));
   }
 
-  /*
-   * The lowering a leg asks of the root at the knee floor
-   * (`walkReachShort.short`).
-   */
-  export const short: typeof walkReachShort.short = walkReachShort.short;
 
-  /*
-   * Prepare the fixed body's lowering claims (`walkReachShort.prepare`).
-   */
-  export const prepareShort: typeof walkReachShort.prepare =
-    walkReachShort.prepare;
 
   /*
    * Turn the pelvis toward its stances: no further than `TWIST` from each

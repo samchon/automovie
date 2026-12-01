@@ -39,21 +39,8 @@ import { crabWalkClock } from "./crabWalkClock";
  * the trunk and stance values are authored.
  */
 export namespace motionHumanCrabWalk {
-  /*
-   * How long the body takes to settle onto its four supports, seconds:
-   * authored.
-   */
-  export const SETTLE: number = crabWalkClock.SETTLE;
 
-  /*
-   * A stride's length, in statures (`crabWalkClock.STRIDE`).
-   */
-  export const STRIDE: number = crabWalkClock.STRIDE;
 
-  /*
-   * How long one stride cycle takes, seconds (`crabWalkClock.CYCLE`).
-   */
-  export const CYCLE: number = crabWalkClock.CYCLE;
 
   /*
    * How far above the floor a planted palm's surface lies, metres: the floor
@@ -61,10 +48,6 @@ export namespace motionHumanCrabWalk {
    */
   export const SKIN: number = 0.005;
 
-  /*
-   * How high a swinging end lifts, metres (`crabWalkClock.LIFT`).
-   */
-  export const LIFT: number = crabWalkClock.LIFT;
 
   /*
    * The trunk and the head over the supports, plain and in a full backbend.

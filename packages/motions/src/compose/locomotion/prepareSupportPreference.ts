@@ -12,8 +12,8 @@ import type {
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { stand } from "./stand";
-import { supportContact } from "./supportContact";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /*
  * Prepare the shape shared by a support stance's distinct transfer keys.
@@ -84,8 +84,8 @@ function prepareStance(
   const frames: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     poseBones(body, resolveHumanPosture(body, shape));
   const lowest: number = HumanColliders.lowest(body, frames);
-  const form: ReturnType<typeof supportContact.prepareForm> =
-    supportContact.prepareForm(body, false);
+  const form: ReturnType<typeof prepareSupportContactForm> =
+    prepareSupportContactForm(body, false);
   return (
     from: IAutoMovieMotionHumanPosture,
     place: AutoMovieSupportPreferencePlace,
@@ -114,7 +114,7 @@ function prepareStance(
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(from.root, shift);
     const grounded: boolean = stance.contacts.some(
       (contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
-        supportContact.onFloorTarget(place(contact)),
+        supportContactOnFloor(place(contact)),
     );
     const low: number = lowest + root.y;
     return {

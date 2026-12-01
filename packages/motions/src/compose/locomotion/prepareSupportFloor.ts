@@ -10,6 +10,7 @@ import type {
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { supportContact } from "./supportContact";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 import { supportWindows } from "./supportWindows";
 
 /*
@@ -97,7 +98,7 @@ export function prepareSupportFloor(
     const ground: boolean = identity.support.kind === "ground";
     if (target === null) {
       if (ground) matched.add(contact);
-    } else if (!ground || supportContact.onFloorTarget(target))
+    } else if (!ground || supportContactOnFloor(target))
       named.push({ contact, at: target, ground });
   }
   const datum: IAutoMovieVector3[] = supportContact.points(body, entry, named);

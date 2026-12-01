@@ -30,7 +30,6 @@ import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
@@ -65,7 +64,7 @@ export function motionHumanToolCycles(
       : "right");
   // Four cycles when the author names none, the contract's default
   // (`IAutoMovieMotionHumanUseTool.IParams.cycles`).
-  const cycles: number = HumanBound.whole("count", context.params.count ?? 4);
+  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole("count", context.params.count ?? 4);
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     context.params.manner,

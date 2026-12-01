@@ -23,6 +23,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { StandData } from "./StandData";
 import { prepareStandingLegs } from "./prepareStandingLegs";
 import { standingLegs } from "./standingLegs";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Build the foot trajectory from the displayed entry.
@@ -79,7 +81,7 @@ export function standFeet(
         { origin: { ...entry.posture.root, y: floor }, yaw },
         rest,
       ),
-      rotation: HumanFoot.rotation(heading, 0),
+      rotation: HumanFootRotation(heading, 0),
     };
     if (!entry.feet[side].planted)
       return {
@@ -87,7 +89,7 @@ export function standFeet(
         at: (_: number): IAutoMovieMotionHumanFoot.IPlacement => fallback,
         toes: (_: number): number => 0,
         contact: (_: number): IAutoMovieVector3 =>
-          HumanFoot.offset(body, side, "mtp"),
+          humanFootOffset(body, side, "mtp"),
       };
     const sockets: IAutoMovieMotionHumanFoot.ISocket[] = socketsBySide[side]!;
     const pivot: IAutoMovieMotionHumanFoot.ISocket = sockets.reduce(
@@ -127,7 +129,7 @@ export function standFeet(
       },
       toes,
       contact: (share: number): IAutoMovieVector3 =>
-        HumanFoot.offset(body, side, pivot.socket, toes(share)),
+        humanFootOffset(body, side, pivot.socket, toes(share)),
     };
   });
   const settled: ISettled[] = plans.map(

@@ -15,6 +15,7 @@ import { walkSteps } from "./walkSteps";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { WALK_TICK } from "./WALK_TICK";
 import { walkFoot } from "./walkFoot";
+import { walkFootStance } from "./walkFootStance";
 import { walkLocomoteSwings } from "./walkLocomoteSwings";
 
 /*
@@ -182,7 +183,7 @@ function prepare(
     stiff: gait.stiff === side,
     // A walking foot sets down at rest; a running one strikes moving,
     // except into a closing stance, which lands flat to bear a body coming
-    // to stand (`walkFoot.prepareStance`), at rest from its high lift.
+    // to stand (`walkFootStance`), at rest from its high lift.
     settles: gait.swing <= 1 || walking || closing(side, swing.on),
     impact: gait.swing <= 1,
   });

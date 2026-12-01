@@ -8,6 +8,8 @@ import type {
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { stand } from "../locomotion/stand";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { StandData } from "../locomotion/StandData";
 
 /*
  * The landing's places at a destination.
@@ -49,8 +51,8 @@ export function jumpLanding(
         y: m.ankleHeight + rise,
         z: 0,
       }),
-      rotation: HumanFoot.rotation(
-        heading + (s === "left" ? stand.TOE_OUT : -stand.TOE_OUT),
+      rotation: HumanFootRotation(
+        heading + (s === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT),
         0,
       ),
     };

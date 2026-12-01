@@ -46,6 +46,7 @@ import { climbStairsRocker } from "./climbStairsRocker";
 import { climbStairsSwing } from "./climbStairsSwing";
 import { climbStairsToes } from "./climbStairsToes";
 import { climbStairsWeight } from "./climbStairsWeight";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * The solver behind `AutoMovieMotionHumanStep.climbing` and `climb`: a flight
@@ -362,8 +363,8 @@ export namespace climbStairsStep {
         p.direction === "down" ? walk.LEAN : values.lean,
       );
     const contact: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: HumanFoot.offset(body, "left", "mtp"),
-      right: HumanFoot.offset(body, "right", "mtp"),
+      left: humanFootOffset(body, "left", "mtp"),
+      right: humanFootOffset(body, "right", "mtp"),
     };
     // The pelvis and both feet at a second, the root as high as both legs
     // reach (`lowerHumanPosture`, closed form) and the hips under it.

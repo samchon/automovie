@@ -17,6 +17,8 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { jumpPush } from "./jumpPush";
 import { walkLeg } from "../locomotion/walkLeg";
+import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * A jump push's take-off foot rocker (`jumpPush`): a foot entered on its heel
@@ -60,16 +62,16 @@ export function jumpPushRocker(
       : 0;
   const span: number = P - lowered;
   const start: number = Math.min(supportPitch, 0);
-  const heelAt: ReturnType<typeof HumanFoot.preparePivot> | undefined =
+  const heelAt: ReturnType<typeof prepareHumanFootPivot> | undefined =
     lowered > 0
-      ? HumanFoot.preparePivot(body, takeoff, "heel", heel, supportHeading)
+      ? prepareHumanFootPivot(body, takeoff, "heel", heel, supportHeading)
       : undefined;
-  const ballAt: ReturnType<typeof HumanFoot.preparePivot> =
-    HumanFoot.preparePivot(body, takeoff, "mtp", ball, supportHeading);
-  const heelContact: ReturnType<typeof HumanFoot.prepareOffset> | undefined =
-    lowered > 0 ? HumanFoot.prepareOffset(body, takeoff, "heel") : undefined;
-  const ballContact: ReturnType<typeof HumanFoot.prepareOffset> =
-    HumanFoot.prepareOffset(body, takeoff, "mtp");
+  const ballAt: ReturnType<typeof prepareHumanFootPivot> =
+    prepareHumanFootPivot(body, takeoff, "mtp", ball, supportHeading);
+  const heelContact: ReturnType<typeof humanFootOffset.prepare> | undefined =
+    lowered > 0 ? humanFootOffset.prepare(body, takeoff, "heel") : undefined;
+  const ballContact: ReturnType<typeof humanFootOffset.prepare> =
+    humanFootOffset.prepare(body, takeoff, "mtp");
   const heelRise: ReturnType<typeof walkLeg.prepareHeelRise> =
     walkLeg.prepareHeelRise(
       body,
@@ -249,22 +251,22 @@ export namespace jumpPushRocker {
     /*
      * The foot about its heel at a pitch, while it comes flat.
      */
-    heelAt: ReturnType<typeof HumanFoot.preparePivot> | undefined;
+    heelAt: ReturnType<typeof prepareHumanFootPivot> | undefined;
 
     /*
      * The foot about its toes' joint at a pitch.
      */
-    ballAt: ReturnType<typeof HumanFoot.preparePivot>;
+    ballAt: ReturnType<typeof prepareHumanFootPivot>;
 
     /*
      * The heel's contact offset, while the foot comes flat.
      */
-    heelContact: ReturnType<typeof HumanFoot.prepareOffset> | undefined;
+    heelContact: ReturnType<typeof humanFootOffset.prepare> | undefined;
 
     /*
      * The toes' joint's contact offset.
      */
-    ballContact: ReturnType<typeof HumanFoot.prepareOffset>;
+    ballContact: ReturnType<typeof humanFootOffset.prepare>;
 
     /*
      * The take-off foot's pitch at a push sample.

@@ -9,6 +9,7 @@ import type {
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { standingLegs } from "./standingLegs";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Prepare a standing body's two toe-out headings and metatarsophalangeal
@@ -39,7 +40,7 @@ export function prepareStandingLegs(
     return {
       yaw: heading,
       rotation: HumanFrame.turn(heading),
-      contact: HumanFoot.offset(body, side, "mtp"),
+      contact: humanFootOffset(body, side, "mtp"),
       knee: (root: IAutoMovieVector3): IAutoMovieVector3 => ahead(rest(root)),
     };
   }

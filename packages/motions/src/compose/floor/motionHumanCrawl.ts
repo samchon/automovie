@@ -46,11 +46,13 @@ import { crawlUnder } from "../../floor/internal/crawlUnder";
 import { crawlWayDown } from "../../floor/internal/crawlWayDown";
 import { crawlWhole } from "../../floor/internal/crawlWhole";
 import { prepareDryKneeSupport } from "../../floor/internal/prepareDryKneeSupport";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { floorEntry } from "./floorEntry";
+import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Prepare a prone crawl from standing or an existing floor base. Knees and
@@ -65,7 +67,7 @@ export function motionHumanCrawl(
   const bear: boolean = context.params.kind === "bear";
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const cycles: number = HumanBound.whole("count", context.params.count ?? 3);
+  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole("count", context.params.count ?? 3);
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     context.params.manner,
@@ -174,7 +176,7 @@ export function motionHumanCrawl(
   // Only the contact point changes as each tucked foot follows its knee.
   const placing: (
     side: AutoMovieHumanSide,
-  ) => ReturnType<typeof HumanFoot.prepareAt> = crawlFootPlacing({
+  ) => ReturnType<typeof prepareHumanFootAt> = crawlFootPlacing({
     body,
     tucks,
   });
@@ -183,8 +185,8 @@ export function motionHumanCrawl(
     right: placing("right"),
   };
   const footContacts: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: HumanFoot.offset(body, "left", "mtp"),
-    right: HumanFoot.offset(body, "right", "mtp"),
+    left: humanFootOffset(body, "left", "mtp"),
+    right: humanFootOffset(body, "right", "mtp"),
   };
   const print: (
     limb: IAutoMovieMotionHumanCrawl.Limb,

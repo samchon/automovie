@@ -41,19 +41,7 @@ export namespace supportContact {
     bearing?: RegExp;
   }
 
-  /*
-   * Body-fixed contact geometry shared within one operation;
-   * prepareSupportContactForm owns its lifetime and mapping.
-   */
-  export const prepareForm: typeof prepareSupportContactForm =
-    prepareSupportContactForm;
 
-  /*
-   * The form's existing floor-height predicate, without constructing unused
-   * target geometry.
-   */
-  export const onFloorTarget: typeof supportContactOnFloor =
-    supportContactOnFloor;
 
   /*
    * The target of a part stepping from one contact to another, at the top of

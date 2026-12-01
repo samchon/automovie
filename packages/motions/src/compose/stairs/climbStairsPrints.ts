@@ -11,6 +11,7 @@ import type {
 import { AutoMovieMotionHumanLeg } from "../internal/AutoMovieMotionHumanLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { HumanFrame } from "../../posture/internal/HumanFrame";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The footprints of a stair climb: each foot's settled flat sole on its tread
@@ -175,12 +176,7 @@ export namespace climbStairsPrints {
     ): IAutoMovieMotionHumanClearance.IPoint[] {
       return (["heel", "ball", "toe"] as const).map(
         (point: SoleOfPoint): IAutoMovieMotionHumanClearance.IPoint => {
-          const at: IAutoMovieVector3 = HumanFoot.point(
-            body,
-            side,
-            point,
-            flats[side],
-          );
+          const at: IAutoMovieVector3 = prepareHumanFootPoint(body, side, point)(flats[side]);
           return {
             z: framed.local(at).z - framed.local(flats[side].ankle).z,
             y: at.y - flats[side].ankle.y,

@@ -14,6 +14,7 @@ import type { walkFoot } from "./walkFoot";
 import { walkLeg } from "./walkLeg";
 import { walkReach } from "./walkReach";
 import { walkReachFeet } from "./walkReachFeet";
+import { walkReachShort } from "./walkReachShort";
 import { walkReachStance } from "./walkReachStance";
 
 /*
@@ -90,7 +91,7 @@ export function walkReachGround(
     left: walkReach.weight(feet.left),
     right: walkReach.weight(feet.right),
   };
-  let short: ReturnType<typeof walkReach.prepareShort> | undefined;
+  let short: ReturnType<typeof walkReachShort.prepare> | undefined;
   const bearing: Record<AutoMovieHumanSide, boolean> = {
     left: claims.left === undefined && weights.left > 0,
     right: claims.right === undefined && weights.right > 0,
@@ -161,7 +162,7 @@ export function walkReachGround(
     const named: number | undefined = claims[side];
     if (named !== undefined) return named;
     if (share[side] <= 0) return -walkReach.CLAIM;
-    if (short === undefined) short = walkReach.prepareShort(body, step);
+    if (short === undefined) short = walkReachShort.prepare(body, step);
     return short(joints[side], placed[side].ankle);
   }
   // The claims round over a width that comes in with the gait, as the

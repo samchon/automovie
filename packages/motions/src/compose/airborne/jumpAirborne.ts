@@ -19,6 +19,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import type { jumpState } from "./jumpState";
 import { walkLeg } from "../locomotion/walkLeg";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * A jump's time in the air: the shape it holds between take-off and touchdown,
@@ -310,7 +311,7 @@ export namespace jumpAirborne {
           rotation:
             ranged === asked
               ? asked
-              : HumanFoot.rotation(
+              : HumanFootRotation(
                   HumanFoot.heading(asked),
                   HumanFoot.pitch(ranged),
                   HumanFoot.roll(asked),

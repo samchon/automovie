@@ -15,6 +15,8 @@ import type {
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Plan a walk at the level its entry stands on, as the floor gait at that
@@ -80,9 +82,9 @@ export function walkLevelSupport(
   const flat: number = Math.min(
     ...HumanFoot.SOCKETS.map(
       (socket: IAutoMovieMotionHumanFoot.Socket): number =>
-        HumanFoot.point(context.body, "left", socket, {
+        prepareHumanFootPoint(context.body, "left", socket)({
           ankle: { x: 0, y: context.body.measure.ankleHeight, z: 0 },
-          rotation: HumanFoot.rotation(0, 0),
+          rotation: HumanFootRotation(0, 0),
         }).y,
     ),
   );

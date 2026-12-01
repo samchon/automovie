@@ -22,6 +22,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ballCourt } from "../../sport/internal/ballCourt";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 export const jumpTwoFootVertical: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanJump.IVerticalContest> =
   {
@@ -206,12 +207,12 @@ function makeGround(context: Context) {
     2;
   const heel = Math.min(
     ...SIDES.map((side) =>
-      project(HumanFoot.point(body, side, "heel", ankles[side])),
+      project(prepareHumanFootPoint(body, side, "heel")(ankles[side])),
     ),
   );
   const toe = Math.max(
     ...SIDES.map((side) =>
-      project(HumanFoot.point(body, side, "mtp", ankles[side])),
+      project(prepareHumanFootPoint(body, side, "mtp")(ankles[side])),
     ),
   );
 

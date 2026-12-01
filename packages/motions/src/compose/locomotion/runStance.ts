@@ -8,9 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { walkFoot } from "./walkFoot";
 import { walkLeg } from "./walkLeg";
 import { walkStepFoot } from "./walkStepFoot";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
+import { walkFootStance } from "./walkFootStance";
 
 /*
  * The stance of a gait with a flight, as the spring-mass model of running has
@@ -89,8 +91,8 @@ export namespace runStance {
           twiceProduct * Math.cos((flexion * Math.PI) / 180),
       );
     }
-    const heel: IAutoMovieVector3 = HumanFoot.offset(body, "left", "heel");
-    const mtp: IAutoMovieVector3 = HumanFoot.offset(body, "left", "mtp");
+    const heel: IAutoMovieVector3 = humanFootOffset(body, "left", "heel");
+    const mtp: IAutoMovieVector3 = humanFootOffset(body, "left", "mtp");
 
     // The ankle about a point fixed on the floor, the foot pitched toes-up by
     // `degrees`: its height over the floor and how far ahead of the point.
@@ -110,7 +112,7 @@ export namespace runStance {
     // Contact: the ankle `front` steps ahead of the pelvis when flat, struck
     // on the heel, or on the ball with the heel held up `heels` degrees.
     const struck: IPlanStruck =
-      props.heels > 0 ? about(mtp, -props.heels) : about(heel, walkFoot.STRIKE);
+      props.heels > 0 ? about(mtp, -props.heels) : about(heel, walkFootStance.STRIKE);
     const ahead: number =
       props.front * props.stride +
       (props.heels > 0 ? mtp.z : heel.z) +
@@ -129,8 +131,8 @@ export namespace runStance {
     const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(flat, mtp);
     const rocker: ReturnType<typeof walkLeg.prepareHeelRise> =
       walkLeg.prepareHeelRise(body, "left", ball, 0, walkLeg.ROCKER);
-    const pivot: ReturnType<typeof HumanFoot.preparePivot> =
-      HumanFoot.preparePivot(body, "left", "mtp", ball, 0);
+    const pivot: ReturnType<typeof prepareHumanFootPivot> =
+      prepareHumanFootPivot(body, "left", "mtp", ball, 0);
     function bent(height: number): number {
       const at: IAutoMovieVector3 = { x: hip.x, y: height, z: ankle.z };
       const pitch: number = rocker(at, -props.heels);

@@ -7,6 +7,7 @@ import type {
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { walkFoot } from "./walkFoot";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The stationary sole point a swing departs from (`walkFoot.prepareSwing`): the
@@ -24,16 +25,10 @@ export function walkFootTakeoff(
 ): walkFootTakeoff.IDeparture {
   const anchor: walkFootTakeoff.IDeparture = {
     socket: "heel",
-    point: HumanFoot.point(body, side, "heel", from),
+    point: prepareHumanFootPoint(body, side, "heel")(from),
   };
   for (const socket of ["ball", "toe"] as const) {
-    const point: IAutoMovieVector3 = HumanFoot.point(
-      body,
-      side,
-      socket,
-      from,
-      from.toes,
-    );
+    const point: IAutoMovieVector3 = prepareHumanFootPoint(body, side, socket, from.toes)(from);
     if (point.y < anchor.point.y) {
       anchor.socket = socket;
       anchor.point = point;

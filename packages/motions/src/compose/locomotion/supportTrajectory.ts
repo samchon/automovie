@@ -17,6 +17,9 @@ import { prepareSupportFootTrajectory } from "./prepareSupportFootTrajectory";
 import type { prepareSupportInterval } from "./prepareSupportInterval";
 import { supportContact } from "./supportContact";
 import { supportWindows } from "./supportWindows";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /*
  * The fixed-geometry requirements a staged route hands the support law: world
@@ -272,12 +275,12 @@ export namespace supportTrajectory {
     // A place on the floor plane is the sole's, the foot bearing flat on it;
     // the trajectory is the toes' joint's, which then stands its flat height
     // above the floor.
-    const joint: number = HumanFoot.point(body, leg.side, "mtp", {
+    const joint: number = prepareHumanFootPoint(body, leg.side, "mtp")({
       ankle: { x: 0, y: body.measure.ankleHeight, z: 0 },
-      rotation: HumanFoot.rotation(0, 0),
+      rotation: HumanFootRotation(0, 0),
     }).y;
     function toes(point: IAutoMovieVector3): IAutoMovieVector3 {
-      return supportContact.onFloorTarget(point)
+      return supportContactOnFloor(point)
         ? { ...point, y: point.y + joint }
         : point;
     }

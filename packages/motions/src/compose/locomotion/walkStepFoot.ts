@@ -8,10 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { stand } from "./stand";
 import { walkFoot } from "./walkFoot";
 import { walkFootStance } from "./walkFootStance";
 import { walkReach } from "./walkReach";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { StandData } from "./StandData";
 
 /*
  * Each foot's schedule in a walk's footstep plan (`walkSteps`): from its
@@ -77,7 +78,7 @@ export namespace walkStepFoot {
 
     /*
      * Whether the foot travels backward to this footfall: its stances' rockers
-     * run in reverse (`walkFoot.prepareStance`). False when absent.
+     * run in reverse (`walkFootStance`). False when absent.
      */
     backward?: boolean;
 
@@ -187,7 +188,7 @@ export namespace walkStepFoot {
         const turned: number = AutoMovieEngineMath.wrapDegrees(
           leaving -
             (yaw(step.toeOff) +
-              (side === "left" ? stand.TOE_OUT : -stand.TOE_OUT)),
+              (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT)),
         );
         // The gap along the floor from the footprint the foot leaves to the
         // other foot's footprint at its toe-off.
@@ -286,7 +287,7 @@ export namespace walkStepFoot {
    * Parameter own: The foot's footfalls, in order.
    * Parameter typical: The gait's cruising stance, seconds, which an opening or
    * closing stance's rockers take their shares of
-   * (`walkFoot.prepareStance`).
+   * (`walkFootStance`).
    * Parameter raised: How far the gait holds the heels off the floor, degrees.
    * Parameter inPlace: A stepping turn without a heel strike or forefoot push.
    * Parameter airborne: A foot entered in the air, its first footfall's toe-off at
@@ -294,7 +295,7 @@ export namespace walkStepFoot {
    * entered with, instead of from an opening stance. Absent for a foot
    * standing at the start.
    * Parameter landing: The stance a raised gait's closing stance takes its
-   * rockers' shares of (`walkFoot.prepareStance`); `typical` when absent.
+   * rockers' shares of (`walkFootStance`); `typical` when absent.
    * Returns: The foot's scheduled stance at a second, with its swing while it
    * swings.
    */
@@ -331,7 +332,7 @@ export namespace walkStepFoot {
               },
               toes: 0,
             })
-          : walkFoot.prepareStance(
+          : walkFootStance(
               body,
               side,
               flat,
@@ -537,7 +538,7 @@ function inheritedStance(
 ): (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot {
   const settle: number = Math.min(typical, leaving - strike) / 3;
   const placed: IAutoMovieMotionHumanWalkFoot.IFoot = staged(strike + settle);
-  const output: IAutoMovieVector3 = HumanFoot.offset(body, side, foot.socket);
+  const output: IAutoMovieVector3 = humanFootOffset(body, side, foot.socket);
   const input: IAutoMovieVector3 = foot.contact ?? output;
   const contact: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> = AutoMovieEngineVector3.prepareLerp(
     input,

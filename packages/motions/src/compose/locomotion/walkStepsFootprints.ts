@@ -13,11 +13,14 @@ import type {
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { WalkPath } from "./WalkPath";
-import { stand } from "./stand";
 import { walkFootStance } from "./walkFootStance";
 import { walkHeading } from "./walkHeading";
 import { walkStepFoot } from "./walkStepFoot";
 import type { walkStride } from "./walkStride";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { StandData } from "./StandData";
 
 /*
  * A walk's footprints (`walkSteps.plan`): each footfall's side, heel strike,
@@ -77,7 +80,7 @@ export function walkStepsFootprints(
     const side: AutoMovieHumanSide =
       j % 2 === 1 ? lead : lead === "left" ? "right" : "left";
     const heelStrike: number = first + swing + (j - 1) * T;
-    const toeOut: number = side === "left" ? stand.TOE_OUT : -stand.TOE_OUT;
+    const toeOut: number = side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT;
     const distance: number = place(j);
     const along: number = facing === undefined ? 0 : along$(distance);
     // Going aside, the feet keep their rest separation and never cross.
@@ -180,13 +183,13 @@ export function walkStepsFootprints(
             inherited.placement.ankle,
             AutoMovieEngineQuaternion.rotateVector(
               inherited.placement.rotation,
-              inherited.contact ?? HumanFoot.offset(body, side, socket),
+              inherited.contact ?? humanFootOffset(body, side, socket),
             ),
           );
     const point: IAutoMovieVector3 =
       contact === undefined
         ? authored
-        : HumanFoot.prepareAt(body, side, socket, footHeading, 0)(contact)
+        : prepareHumanFootAt(body, side, socket, footHeading, 0)(contact)
             .ankle;
     lastOf[side] = { point, lateral };
     steps.push({
@@ -199,7 +202,7 @@ export function walkStepsFootprints(
             (walkingSwing
               ? Math.min(swing, walkFootStance.WALKING_SWING * T)
               : swing),
-      flat: { ankle: point, rotation: HumanFoot.rotation(footHeading, 0) },
+      flat: { ankle: point, rotation: HumanFootRotation(footHeading, 0) },
       heading: footHeading,
       push: -walkStepFoot.PUSH,
       ...(inherited === undefined || contact === undefined

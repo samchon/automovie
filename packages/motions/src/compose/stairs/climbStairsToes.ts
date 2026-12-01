@@ -14,6 +14,7 @@ import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import type { climbStairsRocker } from "./climbStairsRocker";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * A stair climb's toe extension at each second: as the other foot takes the
@@ -166,7 +167,7 @@ export namespace climbStairsToes {
       body,
       side,
       { type: "socket", socket: "mtp" },
-      HumanFoot.point(body, side, "mtp", scheduled),
+      prepareHumanFootPoint(body, side, "mtp")(scheduled),
       turned.heading,
       turned.pitch - flexion,
     );

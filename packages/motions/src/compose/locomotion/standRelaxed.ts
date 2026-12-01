@@ -44,7 +44,7 @@ export function standRelaxed(
 export namespace standRelaxed {
   /*
    * Solve the relaxed hanging arms. The elbow stays at the standing law's
-   * `stand.ELBOW` and the digits in the relaxed shape; wider bodies need wider
+   * `StandData.ELBOW` and the digits in the relaxed shape; wider bodies need wider
    * hanging arms. The depth is measured before any digit clearing changes that
    * shape. Bisection ends at the engine's joint-angle resolution. The body's
    * record reads it once, on its first use

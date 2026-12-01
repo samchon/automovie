@@ -14,8 +14,6 @@ import type {
 import { motionManner } from "../internal/motionManner";
 import { walk } from "./walk";
 import { walkStation } from "./walkStation";
-import { walkSteps } from "./walkSteps";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
@@ -32,9 +30,12 @@ import { walkPlayback } from "./walkPlayback";
 import { walkPoleCarriage } from "./walkPoleCarriage";
 import { walkPosture } from "./walkPosture";
 import { walkReach } from "./walkReach";
+import { walkReachShort } from "./walkReachShort";
+import { walkStepsTempo } from "./walkStepsTempo";
 import { walkSupportHeight } from "./walkSupportHeight";
 import { walkSwing } from "./walkSwing";
 import { walkWindows } from "./walkWindows";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
@@ -73,19 +74,19 @@ export function walkLocomote(
     arms: p.armSwing ?? 1,
   };
   const elbows: number = p.elbows ?? 0;
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.within(
     "stride",
     authored.stride,
     walk.STRIDE_RANGE.minimum,
     walk.STRIDE_RANGE.maximum,
   );
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.within(
     "armSwing",
     authored.arms,
     walk.ARM_SWING_RANGE.minimum,
     walk.ARM_SWING_RANGE.maximum,
   );
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.within(
     "elbows",
     elbows,
     walk.ELBOWS_RANGE.minimum,
@@ -120,14 +121,14 @@ export function walkLocomote(
       period: (seconds: number): number =>
         gait.called === true
           ? seconds
-          : HumanSkill.jitter(context.skill, walkSteps.tempo(context), seconds),
+          : HumanSkill.jitter(context.skill, walkStepsTempo(context), seconds),
       swing: gait.swing,
       gait,
       ...walkStation.cadenced(context, gait, speed * share * weary),
     });
   const duration: number = steps.duration;
-  const claim: ReturnType<typeof walkReach.prepareShort> =
-    walkReach.prepareShort(body);
+  const claim: ReturnType<typeof walkReachShort.prepare> =
+    walkReachShort.prepare(body);
 
   function pelvis(
     t: number,

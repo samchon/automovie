@@ -16,6 +16,8 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareWalkLegLean } from "./prepareWalkLegLean";
 import { walkLegRise } from "./walkLegRise";
 import { walkRockerReachBoundary } from "./walkRockerReachBoundary";
+import { prepareHumanFootAnkle } from "../../posture/internal/prepareHumanFootAnkle";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * The two-bone geometry of a stepping leg, read without solving it: where the
@@ -44,11 +46,6 @@ export namespace walkLeg {
     }),
   );
 
-  /*
-   * Fixed body/heading preparation of the shank's forward lean from vertical
-   * along a heading (`prepareWalkLegLean`).
-   */
-  export const prepareLean: typeof prepareWalkLegLean = prepareWalkLegLean;
 
   /*
    * What the leg's angles read of a body: its thigh's and shank's lengths.
@@ -254,7 +251,7 @@ export namespace walkLeg {
     width: number,
     dorsal: number = AutoMovieEngineAnkleDorsiflexion.unloaded,
   ): (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number {
-    const at: (degrees: number) => IAutoMovieVector3 = HumanFoot.prepareAnkle(
+    const at: (degrees: number) => IAutoMovieVector3 = prepareHumanFootAnkle(
       body,
       side,
       "mtp",
@@ -317,7 +314,7 @@ export namespace walkLeg {
     );
     return clamped === pitch
       ? rotation
-      : HumanFoot.rotation(direction.heading, clamped);
+      : HumanFootRotation(direction.heading, clamped);
   }
 
   /*

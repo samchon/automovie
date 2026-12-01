@@ -19,6 +19,7 @@ import { walkLocomoteLowering } from "./walkLocomoteLowering";
 import { walkLocomoteSwings } from "./walkLocomoteSwings";
 import { walkReach } from "./walkReach";
 import { walkReachGround } from "./walkReachGround";
+import { walkReachShort } from "./walkReachShort";
 import { walkSupportHeight } from "./walkSupportHeight";
 import { walkSwing } from "./walkSwing";
 
@@ -61,7 +62,7 @@ export namespace walkLocomoteGround {
     /*
      * The body's two-link knee-floor bound.
      */
-    claim: ReturnType<typeof walkReach.prepareShort>;
+    claim: ReturnType<typeof walkReachShort.prepare>;
 
     /*
      * A walk's bounded support height and landing claims; none otherwise.

@@ -29,7 +29,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanArmAngles } from "../internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../internal/AutoMovieMotionHumanArmCarry";
+import { motionHumanArmJointCarry } from "../internal/motionHumanArmJointCarry";
 import { climbStairsRailLine } from "./climbStairsRailLine";
 
 /*
@@ -96,7 +96,7 @@ export function climbStairsRail(
         side === "left" ? AutoMovieEngineVector3.scale(along, -1) : along,
     });
   const offset: IAutoMovieVector3 = HumanHand.offset(body, side, "grip").point;
-  const entry: Parameters<typeof AutoMovieMotionHumanArmCarry.carry>[2] = {
+  const entry: Parameters<typeof motionHumanArmJointCarry>[2] = {
     [side]: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
   };
 

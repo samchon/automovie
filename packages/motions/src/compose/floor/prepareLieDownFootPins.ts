@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Keep both soles fixed while a standing body lowers before it lies down. Each
@@ -71,7 +72,7 @@ export function prepareLieDownFootPins(
           extension,
           Math.max(0, -HumanFoot.pitch(ankle.worldRotation)),
         );
-        const local: IAutoMovieVector3 = HumanFoot.offset(
+        const local: IAutoMovieVector3 = humanFootOffset(
           body,
           side,
           socket,

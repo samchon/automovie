@@ -18,7 +18,6 @@ import { WalkPace } from "./WalkPace";
 import { WalkPath } from "./WalkPath";
 import { WalkTurn } from "./WalkTurn";
 import { runStance } from "./runStance";
-import { stand } from "./stand";
 import { walkFootStance } from "./walkFootStance";
 import { walkHeading } from "./walkHeading";
 import { walkReach } from "./walkReach";
@@ -28,6 +27,9 @@ import { walkStepsFootprints } from "./walkStepsFootprints";
 import { walkStepsPelvis } from "./walkStepsPelvis";
 import { walkStepsTempo } from "./walkStepsTempo";
 import { walkStride } from "./walkStride";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { StandData } from "./StandData";
 
 /*
  * The footstep plan of a walk: footprints, their heel-strike and toe-off times,
@@ -92,10 +94,6 @@ export namespace walkSteps {
     seconds: number;
   }
 
-  /*
-   * The stream a take's tempo is drawn from (walkStepsTempo).
-   */
-  export const tempo: typeof walkStepsTempo = walkStepsTempo;
 
   /*
    * The step width of a gait that names none, hip heights: 0.1, about 9 cm,
@@ -126,7 +124,7 @@ export namespace walkSteps {
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return {
         ankle: { ...input.entry.feet[side].ankle, y: m.ankleHeight },
-        rotation: HumanFoot.rotation(
+        rotation: HumanFootRotation(
           HumanFoot.heading(input.entry.feet[side].rotation),
           0,
         ),
@@ -190,9 +188,9 @@ export namespace walkSteps {
     const raised: number = input.gait?.heels ?? 0;
     const rolled: number =
       raised > 0
-        ? HumanFoot.offset(body, "left", "mtp").z
-        : (HumanFoot.offset(body, "left", "heel").z +
-            HumanFoot.offset(body, "left", "mtp").z) /
+        ? humanFootOffset(body, "left", "mtp").z
+        : (humanFootOffset(body, "left", "heel").z +
+            humanFootOffset(body, "left", "mtp").z) /
           2;
     // A gait entered moving (a run out of a hurdle clearance) keeps the
     // pelvis's horizontal speed along the way's opening direction.
@@ -287,8 +285,8 @@ export namespace walkSteps {
     // swing first turns about in place, and the pelvis sets off after those
     // footfalls at the same cadence (`walkHeading.opening`).
     const facings: Record<AutoMovieHumanSide, number> = {
-      left: HumanFoot.heading(start.left.rotation) - stand.TOE_OUT,
-      right: HumanFoot.heading(start.right.rotation) + stand.TOE_OUT,
+      left: HumanFoot.heading(start.left.rotation) - StandData.TOE_OUT,
+      right: HumanFoot.heading(start.right.rotation) + StandData.TOE_OUT,
     };
     // The foot behind sets off, unless its first footprint would cross the
     // standing foot (`walkHeading.uncrossed`): then the inside foot steps
@@ -329,7 +327,7 @@ export namespace walkSteps {
     // so a support need not spin to make the next step; a gait that turns by
     // shorter steps takes its share of that.
     const turnStep: number =
-      (walkReach.TWIST - stand.TOE_OUT) * (input.gait?.turn ?? 1);
+      (walkReach.TWIST - StandData.TOE_OUT) * (input.gait?.turn ?? 1);
     const arrival: number =
       inPlace || facing !== undefined ? 0 : ending - along$(D);
     // A flight gait lands each footprint `front` strides ahead of its

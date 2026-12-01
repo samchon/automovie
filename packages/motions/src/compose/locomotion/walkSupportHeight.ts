@@ -8,6 +8,7 @@ import type {
 import { walkLeg } from "./walkLeg";
 import { walkReach } from "./walkReach";
 import { walkReachGround } from "./walkReachGround";
+import { walkReachShort } from "./walkReachShort";
 import { walkRoot } from "./walkRoot";
 
 /*
@@ -26,7 +27,7 @@ export function walkSupportHeight(
   body: IAutoMovieMotionHumanBody,
   lift: number,
   pelvis: (seconds: number) => Parameters<typeof walkReach.pelvis>[3],
-  claim: ReturnType<typeof walkReach.prepareShort>,
+  claim: ReturnType<typeof walkReachShort.prepare>,
 ): ISupport {
   const times: number[] = plan.stances
     .map(

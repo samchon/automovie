@@ -13,7 +13,7 @@ import { HumanColliders } from "../../posture/internal/HumanColliders";
 import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import type { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { supportContact } from "./supportContact";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
 /*
  * Read the pin and floor of a support interval's direct joint blend together.
@@ -34,7 +34,7 @@ export function prepareSupportPinFloor(
   projection: ReturnType<typeof prepareHumanPostureProjection>,
 ) => IPinFloor {
   const target: IAutoMovieMotionHumanBodyFitTypes.ITarget =
-    supportContact.prepareForm(body, false)(contact, at).target;
+    prepareSupportContactForm(body, false)(contact, at).target;
   const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([
     ...HumanColliders.bones(body),
     target.bone,

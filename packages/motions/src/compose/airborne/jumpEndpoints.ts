@@ -13,6 +13,7 @@ import { jumpGroundPosture } from "./jumpGroundPosture";
 import { jumpJoints } from "./jumpJoints";
 import { jumpPushEnd } from "./jumpPushEnd";
 import { jumpState } from "./jumpState";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Resolve phase values before solving flight time and launch velocity.
@@ -79,7 +80,7 @@ export function jumpEndpoints(
       rotation: landing[side].rotation,
       bend: landingKnee(rootL, side, HumanFoot.heading(landing[side].rotation)),
       planted: true,
-      contact: HumanFoot.offset(props.body, side, "mtp"),
+      contact: humanFootOffset(props.body, side, "mtp"),
     };
   const landed: IAutoMovieMotionHumanPosture = lower(
     {

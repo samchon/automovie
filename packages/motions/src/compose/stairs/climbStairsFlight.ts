@@ -8,10 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * The flight of stairs a climb is planned on: its shape as the author gives it,
@@ -79,16 +80,16 @@ export namespace climbStairsFlight {
     const m: FlightBody["measure"] = body.measure;
     const riser: number = params.riser ?? 0.17;
     const tread: number = params.tread ?? 0.28;
-    const count: number = HumanBound.whole("count", params.count);
-    HumanBound.within("riser", riser, 0, 0.35 * m.hipHeight, "m", "minimum");
-    HumanBound.least("tread", tread, 0.6 * m.footLength, "m");
+    const count: number = AutoMovieMotionHumanRefusal.Bound.whole("count", params.count);
+    AutoMovieMotionHumanRefusal.Bound.within("riser", riser, 0, 0.35 * m.hipHeight, "m", "minimum");
+    AutoMovieMotionHumanRefusal.Bound.least("tread", tread, 0.6 * m.footLength, "m");
     const yaw: number = posture.yaw;
     const feet: IFlightFeetItem[] = (["left", "right"] as const).map(
       (side: AutoMovieHumanSide): IFlightFeetResult => {
         const goal: IAutoMovieHumanLimbGoal = posture.limbs[`${side}Leg`]!;
         return {
           ankle: goal.point,
-          toe: HumanFoot.point(body, side, "toe", {
+          toe: prepareHumanFootPoint(body, side, "toe")({
             ankle: goal.point,
             rotation: goal.rotation ?? HumanFrame.turn(yaw),
           }),

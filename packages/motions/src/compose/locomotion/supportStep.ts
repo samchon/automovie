@@ -21,7 +21,9 @@ import { shankTilt } from "../../carrier/internal/shankTilt";
 import { CrawlData } from "../../floor/internal/CrawlData";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { supportContact } from "./supportContact";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 import { supportTrajectory } from "./supportTrajectory";
 import { supportKey } from "./supportKey";
 import type { supportPlan } from "./supportPlan";
@@ -74,8 +76,8 @@ export function supportStep(props: supportStep.IProps): number {
         crossing.waypoints.length === 0 &&
         crossing.contact.part.endsWith("Foot") &&
         old !== null &&
-        supportContact.onFloorTarget(old) &&
-        (onto === null || supportContact.onFloorTarget(onto))
+        supportContactOnFloor(old) &&
+        (onto === null || supportContactOnFloor(onto))
       );
     },
   );
@@ -92,13 +94,13 @@ export function supportStep(props: supportStep.IProps): number {
   const raisedFromTripod: boolean =
     crossing?.contact.part.endsWith("Foot") === true &&
     floor !== null &&
-    supportContact.onFloorTarget(floor) &&
+    supportContactOnFloor(floor) &&
     ledge !== null &&
-    !supportContact.onFloorTarget(ledge) &&
+    !supportContactOnFloor(ledge) &&
     kept.length === 3 &&
     kept.every(
       (contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
-        !supportContact.onFloorTarget(oldPlace(contact)),
+        !supportContactOnFloor(oldPlace(contact)),
     ) &&
     kept.filter(({ part }): boolean => part.endsWith("Hand")).length === 2 &&
     kept.some(({ part }): boolean => part.endsWith("Knee"));
@@ -499,7 +501,7 @@ export namespace supportStep {
     /*
      * The plan's contact forms.
      */
-    form: ReturnType<typeof supportContact.prepareForm>;
+    form: ReturnType<typeof prepareSupportContactForm>;
 
     /*
      * How far a contact may miss its target, millimetres.
