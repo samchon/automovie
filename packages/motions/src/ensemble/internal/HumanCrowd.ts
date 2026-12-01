@@ -189,20 +189,19 @@ export namespace HumanCrowd {
   ): IAutoMovieMotionHumanCrowd.IResult {
     const members: readonly IAutoMovieMotionHumanEnsemble.IMember[] =
       ensemble.members;
-    const grouped: Map<number, IAutoMovieMotionHumanEnsemble.IGroup> =
-      new Map();
+    const grouped: (IAutoMovieMotionHumanEnsemble.IGroup | undefined)[] = [];
     for (const group of request.groups ?? [])
-      for (const index of group.members) grouped.set(index, group);
+      for (const index of group.members) grouped[index] = group;
 
     // One agent per lone member and per group, led by its first member.
     const leaders: IAutoMovieMotionHumanEnsemble.IMember[] = members.filter(
       (m: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
-        (grouped.get(m.index)?.members[0] ?? m.index) === m.index,
+        (grouped[m.index]?.members[0] ?? m.index) === m.index,
     );
     const agents: IAutoMovieCrowdAgent[] = leaders.map(
       (m: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieCrowdAgent => {
         const group: IAutoMovieMotionHumanEnsemble.IGroup | undefined =
-          grouped.get(m.index);
+          grouped[m.index];
         const breadth: number = (group?.members ?? [m.index]).reduce(
           (sum: number, i: number): number => sum + 2 * half(members[i]!),
           0,
@@ -286,16 +285,14 @@ export namespace HumanCrowd {
         samples: values,
       }),
     );
-    const byLeader: Map<number, number> = new Map(
-      leaders.map(
-        (
-          m: IAutoMovieMotionHumanEnsemble.IMember,
-          a: number,
-        ): [number, number] => [m.index, a],
-      ),
+    const byLeader: (number | undefined)[] = [];
+    leaders.forEach(
+      (m: IAutoMovieMotionHumanEnsemble.IMember, a: number): void => {
+        byLeader[m.index] = a;
+      },
     );
     function agentOf(m: IAutoMovieMotionHumanEnsemble.IMember): number {
-      return byLeader.get(grouped.get(m.index)?.members[0] ?? m.index)!;
+      return byLeader[grouped[m.index]?.members[0] ?? m.index]!;
     }
     return {
       frames: members.map(

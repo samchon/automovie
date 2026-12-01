@@ -160,9 +160,9 @@ export namespace HumanManoeuvre {
           0,
         );
     }
-    const reach: Map<number, number> = new Map();
+    const reach: number[] = [];
     blocks.forEach((b: number, i: number): void => {
-      reach.set(b, Math.max(reach.get(b) ?? 0, length(ways[i]!)));
+      reach[b] = Math.max(reach[b] ?? 0, length(ways[i]!));
     });
     const turns: number[] = [...reach.entries()]
       .sort((a: [number, number], b: [number, number]): number =>
