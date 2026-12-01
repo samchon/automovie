@@ -64,21 +64,18 @@ import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWal
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
- * What carries a body: the base axis of the grammar. A person stands, sits on a
- * seat, kneels, crouches, lies, leans on something or hangs from it, and every
- * act that leaves the root and the legs alone is performed on the base it is
- * entered on.
+ * What carries a body: the base axis of the grammar. A person stands, sits,
+ * kneels, crouches, lies, leans or hangs. Every act that leaves the root and
+ * the legs alone is performed on the base it is entered on.
  *
- * An action that changes the base (sitting down, rising, kneeling, lying down,
- * mounting) declares the base it ends on in its plan
- * (`IAutoMovieMotionHumanActionPlan.base`). The performance passes it on as the
- * next action's entry (`IAutoMovieMotionHumanEntryState.base`) and keeps
- * passing it through every action that declares none, so a drink taken seated,
- * and the rise after it, still read the seat that was sat on.
+ * An action that changes the base, such as sitting down or lying down,
+ * declares the base it ends on (`IAutoMovieMotionHumanPrepared.ends`). The
+ * performance passes it on as the next action's entry, through every action
+ * that declares none. So a drink taken seated, and the rise after it, read the
+ * seat that was sat on.
  *
- * A seat that moves (a saddle, a vehicle's seat) is a seated base whose support
- * is the moving prop; the seat record is then where the seat was when it was
- * sat on.
+ * A seat that moves, such as a saddle, is a seated base whose support is the
+ * moving prop. The seat record is where the seat was when it was sat on.
  */
 export type IAutoMovieMotionHumanBase =
   | IAutoMovieMotionHumanBaseSeated
@@ -146,10 +143,11 @@ export namespace IAutoMovieMotionHumanBase {
 
     /**
      * How the body rests on the site, the supports its contact windows record:
-     * the seat bones (`seat`); the seat bones with both thighs on the carrier's
-     * flanks (`astride`, a saddle or a motorcycle); both feet planted (`stand`,
-     * on `site`, or each on its own site with `feet`); or none of its own
-     * (`hang`, held by the law's grips).
+     *
+     * - `seat`: the seat bones;
+     * - `astride`: the seat bones, both thighs on the carrier's flanks;
+     * - `stand`: both feet on `site`, or each on its own site with `feet`;
+     * - `hang`: none of its own, held by the act's grips.
      */
     posture: "seat" | "astride" | "stand" | "hang";
 
@@ -162,18 +160,18 @@ export namespace IAutoMovieMotionHumanBase {
 
     /**
      * The share of the carrier's own pitch and roll since the action's start
-     * the body leans against, in [0, 1]: the seat response that keeps a rider
-     * upright while the horse rears or the deck rolls. None when absent.
+     * that the body leans against, in [0, 1]. It keeps a rider upright while
+     * the horse rears or the deck rolls. None when absent.
      */
     attitude?: number;
 
     /**
-     * Whether the site is read averaged over one period of the carrier's
-     * `stride` cycle, centred on each second, so the body rides the carrier's
-     * mean path while the back rises and falls under it, as a jockey's crouch
-     * decouples (Pfau et al. 2009, Science 325:289). The site as it moves when
-     * absent or false; a carrier publishing no `stride` cycle is refused as a
-     * participant.
+     * Whether the site is averaged over one period of the carrier's `stride`
+     * cycle, centred on each second. The body then rides the carrier's mean
+     * path while the back rises and falls under it, as a jockey's crouch does
+     * (Pfau et al. 2009, Science 325:289). The site as it moves when absent. A
+     * carrier with no `stride` cycle is refused as a `participant`: leave this
+     * out.
      */
     average?: boolean;
 
@@ -205,11 +203,10 @@ export namespace IAutoMovieMotionHumanBase {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends IProps<Instant> {
     /**
-     * The posture to reach, expressed in `frame`: its root in the frame's
-     * metres (+Y the frame's outward normal), its yaw, pitch and roll in
-     * degrees composed after the frame's rotation, and its joints in clinical
-     * degrees as they are. A posture with zero root and angles lands the root
-     * on the frame's origin, facing its +Z.
+     * The posture to reach, expressed in `frame`. Its root is in the frame's
+     * metres, +Y the frame's outward normal. Its yaw, pitch and roll are
+     * degrees after the frame's rotation; its joints are clinical degrees. Zero
+     * root and angles land the root on the frame's origin, facing its +Z.
      */
     posture: IAutoMovieMotionHumanPosture;
 
@@ -261,10 +258,10 @@ export namespace IAutoMovieMotionHumanBase {
     stances: readonly IAutoMovieMotionHumanBase.IHangStance<Instant>[];
 
     /**
-     * Whether the holds belong to one rigid frame the hands brace on (a ladder,
-     * monkey bars, a climbing wall), so every stance keeps the body's roll
-     * square to it and the pelvis centred over the holds. A rope or a branch
-     * that gives leaves the roll to the solve. `false` when absent.
+     * Whether the holds belong to one rigid frame the hands brace on, such as a
+     * ladder, monkey bars or a climbing wall. Each stance then keeps the body's
+     * roll square to it and the pelvis centred over the holds. A rope or a
+     * branch leaves the roll free. `false` when absent.
      */
     braced?: boolean;
   }
@@ -293,18 +290,17 @@ export namespace IAutoMovieMotionHumanBase {
     free?: readonly IAutoMovieMotionHumanBase.IHoldEffector[];
 
     /**
-     * The posture the stance's solve stays nearest, by the whole body's tilt in
-     * degrees and the joints it names in clinical degrees: a hanging tuck with
-     * the hips and knees drawn up clear of the floor below a rope. The entry's
-     * posture when absent.
+     * The posture the stance stays nearest: the whole body's tilt in degrees
+     * and the joints it names in clinical degrees. A hanging tuck draws the
+     * hips and knees up clear of the floor below a rope. The entry's posture
+     * when absent.
      */
     prefer?: IAutoMovieMotionHumanLieDown.IPose;
 
     /**
-     * The heading the stance faces, degrees about +Y from the heading the act
-     * was entered with, positive toward the performer's left: a quarter turn to
-     * lie along a rope that ran across the body. The entry's heading when
-     * absent.
+     * The heading the stance faces, degrees about +Y from the entry heading,
+     * positive toward the performer's left. A quarter turn lies the body along
+     * a rope that ran across it. The entry's heading when absent.
      */
     turn?: number;
   }
@@ -315,11 +311,10 @@ export namespace IAutoMovieMotionHumanBase {
     effector: IAutoMovieMotionHumanBase.IHoldEffector;
 
     /**
-     * Where it bears: a site of the entity that owns it (a rung, a rail, a
-     * hold, a branch, a rope's grip point), a frame offset from such a site, so
-     * two hands can take one rung a shoulder's width apart, or the floor under
-     * a point. The frame's origin is the contact point and its +Y the outward
-     * normal.
+     * Where it bears: a site such as a rung, a rail, a branch or a rope's grip
+     * point; a frame offset from a site, so two hands take one rung a
+     * shoulder's width apart; or the floor under a point. The frame's origin is
+     * the contact point and its +Y the outward normal.
      */
     target: IAutoMovieMotionHumanBase.IHoldTarget;
 
@@ -338,24 +333,24 @@ export namespace IAutoMovieMotionHumanBase {
 
     /**
      * The static friction coefficient between the effector and the surface,
-     * dimensionless and positive, for a hold that bears without gripping (a
-     * sole on a wall's face). While the hold carries the body alone, the line
-     * from the effector to the hips must lean off the hold's outward normal by
-     * no more than `atan(friction)`, a static stand-in for the contact force's
-     * direction; the hang refuses a stance that leaves it. Unchecked when
-     * absent.
+     * positive, for a hold that bears without gripping (a sole on a wall).
+     * While the hold carries the body alone, the line from the effector to the
+     * hips may lean off the hold's normal by at most `atan(friction)`. The hang
+     * refuses a stance beyond it: add a grip or bring the hips over the hold.
+     * Unchecked when absent.
      */
     friction?: number;
   }
 
   /**
-   * Where a hang's hold bears: a site on an entity, a frame offset from one,
-   * the support surface under a point (the floor a foot still stands on before
-   * it takes the first rung), or a frame offset from that surface point (a
-   * starting block's plate inclined on the floor behind a line, when no block
-   * is staged). A surface hold and its offset are read once, at the act's
-   * start: the offset frame's origin is the contact point and its +Y the normal
-   * the effector presses against.
+   * Where a hang's hold bears, as a frame whose origin is the contact point and
+   * whose +Y is the normal the effector presses against:
+   *
+   * - a site on an entity, or a frame offset from one;
+   * - the support surface under a point, such as the floor before a first rung;
+   * - a frame offset from that surface point, such as a starting block's plate.
+   *
+   * A surface hold and its offset are read once, at the act's start.
    */
   export type IHoldTarget =
     | IAutoMovieMotionFrameTargetSite
@@ -375,11 +370,10 @@ export namespace IAutoMovieMotionHumanBase {
     | IAutoMovieMotionHumanEffectorPelvis;
 
   /**
-   * A seat in the world, as the sitting actions take one: enough for the action
-   * that leaves it to know its height, its heading, which way off it is free
-   * and where the sitter's feet and hands rest and hold. It is the sitting
-   * actions' own seat record (`IAutoMovieMotionHumanSeated.ISeat`) narrowed to
-   * those fields, so the two read the same.
+   * A seat in the world, as the sitting actions take one: its height, heading
+   * and free side, and where the sitter's feet and hands rest and hold.
+   *
+   * @todo Delete: read `IAutoMovieMotionHumanSeated.ISeat` instead.
    */
   export type ISeat = Pick<
     IAutoMovieMotionHumanSeated.ISeat,
@@ -464,11 +458,11 @@ export namespace IAutoMovieMotionHumanBase {
       | IAutoMovieMotionHumanGait.RunPace;
 
     /**
-     * Where the chest faces while walking: along the path, toward a frame's
-     * world position read at the route's opening, or at a fixed heading given
-     * by `type: "yaw"` in degrees about world +Y (0 toward +Z). `path` when
-     * absent. A run faces along its path. Use `arrivalFacing` separately to
-     * choose how the gait ends.
+     * Where the chest faces while walking: along the `path`, toward a frame's
+     * world position read at the route's opening, or at a fixed heading. A
+     * heading is `type: "yaw"` in degrees about world +Y, 0 toward +Z. `path`
+     * when absent; a run faces along its path. `arrivalFacing` sets how the
+     * gait ends.
      */
     facing?:
       | "path"
@@ -483,10 +477,9 @@ export namespace IAutoMovieMotionHumanBase {
     manner?: IAutoMovieMotionManner;
 
     /**
-     * A styled gait of the route's own, field by field over the pace's gait: a
-     * march's drill step, a sneak's lowered pelvis or a limp over a walking
-     * pace, a drill's double time over a running one. The pace's gait alone
-     * when absent.
+     * A styled gait of the route's own, field by field over the pace's gait.
+     * Over a walk: a march's drill step, a sneak's lowered pelvis, a limp. Over
+     * a run: a drill's double time. The pace's gait alone when absent.
      */
     gait?: Partial<IAutoMovieMotionHumanWalkGait>;
 
@@ -504,9 +497,9 @@ export namespace IAutoMovieMotionHumanBase {
     cadence?: IAutoMovieMotionHumanWalkCadence.ICadence;
 
     /**
-     * The moving prop the route is walked on (a wagon's bed, a deck), planned
-     * on the prop as it stood at the route's start and carried by it, each foot
-     * planted on the prop. The fixed floor when absent.
+     * The moving prop the route is walked on, such as a wagon's bed or a deck.
+     * The route is planned on the prop as it stood at the start and carried by
+     * it, each foot planted on the prop. The fixed floor when absent.
      */
     on?: IAutoMovieMotionHumanWalkParams.IOn;
 
@@ -536,21 +529,19 @@ export namespace IAutoMovieMotionHumanBase {
    */
   export interface IRouteMeasure extends IRoute {
     /**
-     * The standing posture the route sets out from instead of the act's entry:
-     * a stance the act reaches before its first step, such as a helped person
-     * risen from a chair before stepping to another seat. The body stands in it
-     * at rest, both feet planted on the ground where the posture puts them, and
-     * the gait law steps from there as from an entry. The act's entry when
-     * absent.
+     * The standing posture the route sets out from instead of the act's entry,
+     * such as a helped person risen from a chair. The body stands in it at
+     * rest, both feet planted where the posture puts them. The gait steps from
+     * there as from an entry. The act's entry when absent.
      */
     stance?: IAutoMovieMotionHumanPosture;
 
     /**
      * A floor frame the body walks to and stops on before it walks on to
-     * `target`, as a travel passes it at an instant (`ITravel.pass`): the route
-     * in two legs, the second stepped from the stance the first arrived in. The
-     * `via` frames are passed on the first leg. `seconds` measures both legs'
-     * walking and `legs` each. One leg when absent.
+     * `target`, as `ITravel.pass` does. The route then has two legs, the second
+     * stepped from the stance the first arrived in. The `via` frames are passed
+     * on the first leg. `seconds` measures both legs and `legs` each. One leg
+     * when absent.
      */
     pass?: IAutoMovieMotionFrameTarget;
   }
@@ -596,9 +587,9 @@ export namespace IAutoMovieMotionHumanBase {
 
     /**
      * A frame the body stands on at an instant, as a helper keeps beside a
-     * person at their step: the walk reaches it by `pass.at`, holds still on it
-     * until then, and walks on to `target` from it, each leg as `route` with
-     * `pass` measures it. One leg when absent.
+     * person. The walk reaches it by `pass.at` and holds still on it until
+     * then. It then walks on to `target`; `route` with `pass` measures each
+     * leg. One leg when absent.
      */
     pass?: IPass<Instant>;
   }
@@ -674,9 +665,9 @@ export namespace IAutoMovieMotionHumanBase {
 
   /**
    * A stance a rise from the floor passes through
-   * (`IAutoMovieMotionHumanGetUp.Stage`), or `palmsDown`: lying face down with
-   * both palms pressed beside the chest, taking the upper body's weight before
-   * the trunk leaves the floor.
+   * (`IAutoMovieMotionHumanGetUp.Stage`), or `palmsDown`. In `palmsDown` the
+   * body lies face down, both palms beside the chest, taking the upper body's
+   * weight before the trunk leaves the floor.
    */
   export type RiseStage = IAutoMovieMotionHumanGetUp.Stage | "palmsDown";
 
@@ -754,11 +745,15 @@ export namespace IAutoMovieMotionHumanBase {
     from: Instant;
 
     /**
-     * The instants the body arrives in each posture after its entry, in order:
-     * lying down on the back, on the side then on the back; lying down on the
-     * side, on the side; rising from the back, on the side then seated; rising
-     * from the side, seated. Each instant must follow the previous one. The
-     * last posture holds to the act's end.
+     * The instants the body arrives in each posture after its entry, each
+     * after the previous one:
+     *
+     * - lying down on the back: on the side, then on the back;
+     * - lying down on the side: on the side;
+     * - rising from the back: on the side, then seated;
+     * - rising from the side: seated.
+     *
+     * The last posture holds to the act's end.
      */
     at: readonly Instant[];
   }
@@ -1214,11 +1209,10 @@ export namespace IAutoMovieMotionHumanBase {
   /**
    * A body borne on any of its parts (`AutoMovieMotionHumanBase.support`).
    *
-   * Use it for keyed exercise postures: each key's posture over the contacts
-   * that bear it, a plank on forearms and toes, a wall sit on the back. Hold a
-   * load with `AutoMovieMotionHumanCustody.carry` over the same window. Use it
-   * for an inchworm: hand and foot contacts that open and close in turn, with
-   * the keys between them.
+   * Use it for keyed exercise postures over the contacts that bear them: a
+   * plank on forearms and toes, a wall sit on the back. Hold a load with
+   * `AutoMovieMotionHumanCustody.carry` over the same window. Use it for an
+   * inchworm: hand and foot contacts that open and close in turn.
    *
    * @template Instant The instants the phases name.
    */
