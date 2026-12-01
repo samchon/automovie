@@ -60,7 +60,7 @@ export interface IAutoMovieTerrainRecipe {
   /**
    * Named woods planted over an outline, keyed by stable identifiers. Unlike a
    * tree disk, a wood removes only the trees whose trunks would reach a pad,
-   * path, hole or water, so a trail may cross it.
+   * path, hole or water. A trail may cross it.
    */
   woods?: Readonly<Record<string, IAutoMovieTerrainRecipe.IWoods>>;
 
@@ -206,12 +206,12 @@ export namespace IAutoMovieTerrainRecipe {
   /**
    * A terrain-following wood planted over an outline by jittered grid sampling.
    *
-   * The terrain module lays cells of side `1.5 * spacing` over the outline and
+   * The terrain module lays cells of side `1.5 * spacing` over the outline. It
    * jitters one site in each inside a centred square of side `0.5 * spacing`,
-   * so no two trunks stand closer than `spacing`. It keeps a site only when the
-   * site lies inside `outline`, its trunk disk lies on parcel land, and the
-   * disk reaches no pad, path, hole or water. Jitter, species and order are
-   * drawn from the environment seed and the wood's name.
+   * so no two trunks stand closer than `spacing`. It keeps a site inside
+   * `outline` whose trunk disk lies on parcel land. The disk must reach no pad,
+   * path, hole or water. Jitter, species and order are drawn from the
+   * environment seed and the wood's name.
    */
   export interface IWoods {
     /**

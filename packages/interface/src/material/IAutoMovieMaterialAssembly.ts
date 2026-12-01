@@ -7,10 +7,10 @@ import type { IAutoMovieMaterialLayer } from "./IAutoMovieMaterialLayer";
  * build-up supplies thickness, reveal depth and layer continuity at junctions;
  * a color alone supplies none of those construction dimensions.
  *
- * The stack is measured, not drawn: {@link axis} names the host-local direction
- * the layers advance along, {@link sense} whether they advance with or against
- * that axis, and {@link offset} where the first layer's outer face sits relative
- * to the host's reference plane. That triple is what lets a build-up be stated
+ * The stack is measured, not drawn. {@link axis} names the host-local direction
+ * the layers advance along, and {@link sense} whether they advance with or
+ * against it. {@link offset} places the first layer's outer face relative to
+ * the host's reference plane. That triple is what lets a build-up be stated
  * once and applied to a wall, a floor, and a soffit without rewriting it for
  * each.
  *

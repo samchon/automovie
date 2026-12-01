@@ -7,9 +7,9 @@ import type { AutoMovieTextureBinding } from "./AutoMovieTextureBinding";
  * Colour alpha times `strength` controls colour, optional roughness and
  * replacement-normal coverage. Multiply normals instead add strength-scaled XY
  * to the existing tangent normal and multiply their Z components before
- * normalization; this branch ignores colour alpha and can change an existing
- * normal even at zero strength. glTF has no counterpart. These shader formulas
- * do not prove a physical response or observed appearance.
+ * normalization. This branch ignores colour alpha and can change a normal even
+ * at zero strength. glTF has no counterpart. These shader formulas do not prove
+ * a physical response or observed appearance.
  */
 export interface IAutoMovieMaterialOverlay {
   /**

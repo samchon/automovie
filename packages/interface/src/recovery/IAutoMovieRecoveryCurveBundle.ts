@@ -6,11 +6,11 @@ import type {
 import type { IAutoMovieCubicBezierCurve64 } from "../geometry/IAutoMovieCubicBezierCurve64";
 
 /**
- * A saved recovery record whose cubic curves a basis conversion rewrites: the
- * declared places a recovery artifact carries curves, every one optional so a
- * polyline fit, a section set, a mesh observation, a tensor-family bundle or an
- * analytic publication each conforms. Every other field of the record passes
- * through a conversion unchanged.
+ * A saved recovery record whose cubic curves a basis conversion rewrites. It
+ * declares the places a recovery artifact carries curves. Every one is
+ * optional, so a polyline fit, a section set, a mesh observation, a
+ * tensor-family bundle or an analytic publication each conforms. Every other
+ * field of the record passes through a conversion unchanged.
  *
  * The runtime admission owner is `convertRecoveryCurves` in
  * `@automovie/recovery`, which refuses a cubic without one positive phase width

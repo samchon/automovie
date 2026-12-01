@@ -33,14 +33,14 @@ export interface IAutoMovieLoftRelief {
 
   /**
    * The height's direction as a field of the window instead of the window
-   * middle's rule: two angle nets over the same control grid as `heights`, the
-   * turn `phi` from `axis` toward `turn` and the tilt `psi` toward `axis x
-   * turn`, so the direction is `cos(psi) (cos(phi) axis + sin(phi) turn) +
-   * sin(psi) (axis x turn)`. Unlike the height, the nets need no zero rings.
-   * With `phi` read off the base's own normal at the control points the height
-   * stands along the wall over a window too long against the wall's radius for
-   * one axis or one turn. Requires `turn`. Absent, the direction is `axis`, or
-   * with `turn` its rotation by the phase from the window's middle.
+   * middle's rule. Two angle nets share the control grid of `heights`: the turn
+   * `phi` from `axis` toward `turn`, and the tilt `psi` toward `axis x turn`.
+   * The direction is `cos(psi) (cos(phi) axis + sin(phi) turn) + sin(psi) (axis
+   * x turn)`. Unlike the height, the nets need no zero rings. Read `phi` off
+   * the base's own normal at the control points to keep the height along the
+   * wall. Do so where the window is too long against the wall's radius for one
+   * axis or one turn. Requires `turn`. Absent, the direction is `axis`, or with
+   * `turn` its rotation by the phase from the window's middle.
    */
   bearing?: IAutoMovieLoftRelief.IBearing;
 
@@ -75,8 +75,8 @@ export interface IAutoMovieLoftRelief {
 export namespace IAutoMovieLoftRelief {
   /**
    * A relief's direction field: angle control values in radians, `rows *
-   * columns` each, row by row from the window's lowest station, read by the
-   * same uniform cubic B-spline as `heights`.
+   * columns` each, row by row from the window's lowest station. The same
+   * uniform cubic B-spline as `heights` reads them.
    */
   export interface IBearing {
     /** The turn `phi` from `axis` toward `turn`. */

@@ -6,9 +6,9 @@ import type { IAutoMovieProductionWaveSourceFormatLegacy } from "./IAutoMoviePro
  * Exact supported WAVE declaration before processing.
  *
  * These are the file's own facts, read from its format envelope and never
- * inferred from its channel count: an extensible header names its speakers
- * through `dwChannelMask` and its encoding through the full SubFormat GUID,
- * while a legacy header carries the default mono front-center or stereo
+ * inferred from its channel count. An extensible header names its speakers
+ * through `dwChannelMask` and its encoding through the full SubFormat GUID. A
+ * legacy header carries the default mono front-center or stereo
  * front-left/front-right semantics and says so in `layout.source`. The literal
  * unions are the decoder's whole supported subset, so a value outside them was
  * refused rather than recorded.

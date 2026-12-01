@@ -3,8 +3,8 @@ import type { IAutoMovieProductionAudioProcessingStereo } from "./IAutoMovieProd
 
 /**
  * The deterministic conversion `AutoMovieIngestAudio.decodeAsset` applied to
- * turn a WAVE source into mono mixer input, recorded so a render plan can check
- * it against the source format it claims.
+ * turn a WAVE source into mono mixer input. A render plan checks it against the
+ * source format it claims.
  */
 export type IAutoMovieProductionAudioProcessing =
   | IAutoMovieProductionAudioProcessingMono

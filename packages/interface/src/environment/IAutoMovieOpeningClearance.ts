@@ -5,7 +5,7 @@ import type { IAutoMovieOpeningClearanceExact } from "./IAutoMovieOpeningClearan
  * Where one opening panel's travel meets one staged set piece.
  *
  * `environmentOpeningClearance` in `engine` reports one finding per panel and
- * staged piece that meet, and refuses nothing, because a production may never
+ * staged piece that meet. It refuses nothing, because a production may never
  * open the leaf that far. Compare {@link IExact.blockedAt} with the travel the
  * beats play, then move the piece, limit the swing or record that the leaf
  * never opens that far.

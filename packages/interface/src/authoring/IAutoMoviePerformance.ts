@@ -7,8 +7,8 @@ import type { IAutoMovieActionCall } from "../harness/IAutoMovieActionCall";
  *
  * Draft is the first complete program and revise records the author's
  * correction decision. The engine's semantic action gates and compiler read
- * exactly revise.final ?? draft; a non-null final replaces the draft entirely,
- * while a separate whole-record schema boundary may still inspect draft shape.
+ * exactly `revise.final ?? draft`. A non-null final replaces the draft
+ * entirely. A whole-record schema check may still inspect the draft's shape.
  * Handwritten keyframes enter through enact. plan and revise.review are review
  * prose that no engine gate reads.
  */

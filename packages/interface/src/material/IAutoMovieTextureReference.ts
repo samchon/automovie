@@ -24,14 +24,14 @@ export interface IAutoMovieTextureReference {
    * UV sampling without making a new claim about the set's unit or extent.
    *
    * Declare `"surface-metres"` for an atlas-bearing procedural surface, which
-   * is what the geometry kernel emits and what most generated members carry;
-   * omitting the field there leaves the unit unstated rather than defaulted.
-   * Declare `"normalized"` for a lattice surface, a module prototype, or an
-   * imported set whose selected UV layout is known to span `[0, 1]`. Declare
-   * `"source-uv"` when an imported set keeps its arbitrary authored layout;
-   * importing a mesh does not normalize that layout by itself.
-   * `transform.scale` is read against whichever source this names, and the
-   * three cannot be told apart from the material record without it.
+   * the geometry kernel emits and most generated members carry. Omitting the
+   * field there leaves the unit unstated, not defaulted. Declare `"normalized"`
+   * for a lattice surface, a module prototype, or an imported set whose
+   * selected UV layout is known to span `[0, 1]`. Declare `"source-uv"` when an
+   * imported set keeps its arbitrary authored layout; importing a mesh does not
+   * normalize that layout by itself. `transform.scale` is read against
+   * whichever source this names, and the three cannot be told apart from the
+   * material record without it.
    */
   coordinateSource?: AutoMovieTextureCoordinateSource;
 

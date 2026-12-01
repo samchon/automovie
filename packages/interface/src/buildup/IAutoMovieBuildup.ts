@@ -2,11 +2,11 @@
  * The stages a film assembles something in, and the stage each part enters and
  * leaves.
  *
- * Nothing here is a building. A house rising from its foundation to its
- * finishes, a set dressed floor first and props last, a device put together and
- * garment layers put on all answer the same question: what exists once a stage
- * has completed. `AutoMovieEngineBuildup.resolve` answers it, and the capture
- * instrument draws one cell per stage from that answer.
+ * Nothing here is a building. A house rising from its foundation, a set dressed
+ * floor first and props last, and garment layers put on all answer one
+ * question. It is what exists once a stage has completed.
+ * `AutoMovieEngineBuildup.resolve` answers it, and the capture instrument draws
+ * one cell per stage from that answer.
  *
  * The stages are a line, not a graph, because a film shows them in time order.
  * A part is present once stage `i` completes when it enters at or before `i`
@@ -39,9 +39,9 @@ export namespace IAutoMovieBuildup {
      * Identity path pattern of the part's drawn objects, read as an inspection
      * request's `parts` reads it.
      *
-     * It matches an object's inspection path, or its stable identity path: the
-     * same path read with the model and part ids that display names replace, so
-     * a model or part given a `name` still matches the id that names it. A
+     * It matches an object's inspection path, or its stable identity path. That
+     * is the same path read with the model and part ids that display names
+     * replace. A model or part given a `name` therefore still matches its id. A
      * pattern without `/` matches a name or id anywhere on such a path, so a
      * bare id finds its object wherever it sits. A pattern also takes
      * everything beneath what it matches, so hiding an absent part hides the

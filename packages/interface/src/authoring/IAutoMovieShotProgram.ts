@@ -11,10 +11,11 @@ import type { IAutoMovieStage } from "./IAutoMovieStage";
 /**
  * Context-free shot program returned by a registered source builder.
  *
- * CompileDefinedShot requires stage.scene.id to equal the registration's scene,
- * both blocking and performance to carry the contract beat and durationSeconds
- * with strict equality, and eventSamples to sample each contract event exactly
- * once inside its window before staging, blocking and performance.
+ * `compileDefinedShot` requires `stage.scene.id` to equal the registration's
+ * scene. Blocking and performance must carry the contract beat and
+ * `durationSeconds` with strict equality. `eventSamples` must sample each
+ * contract event exactly once inside its window, before staging, blocking and
+ * performance run.
  */
 export interface IAutoMovieShotProgram {
   /**
