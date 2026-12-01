@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineIllinois,
   AutoMovieEngineViewSection,
+  AutoMovieEngineViewSectionConic,
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadNeckCurves,
@@ -240,7 +241,7 @@ export namespace AutoMovieHumanHeadNeckCurves {
       ]);
     const prepared: number = performance.now();
     const fault: string | null =
-      AutoMovieEngineViewSection.geometryFault(value);
+      AutoMovieEngineViewSectionConic.geometryFault(value);
     if (work !== undefined) {
       work.normalSection += prepared - started;
       work.normalAdmission += performance.now() - prepared;

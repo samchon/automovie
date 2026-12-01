@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
-import { AutoMovieEngineSolidMesh } from "./AutoMovieEngineSolidMesh";
+import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
 
 /**
  * A host rail laid onto the faces of a body: its points with the crossings
@@ -94,8 +94,8 @@ export namespace AutoMovieEngineSolidClip {
       across?: [number, number],
     ): IAutoMovieSolidClip.IRailPoint {
       const surface: IAutoMovieSolidSurface = body.faces[face]!.surface;
-      const owner: number = AutoMovieEngineSolidMesh.owner(body.mesh, surface);
-      const vertex: number = AutoMovieEngineSolidMesh.vertex(
+      const owner: number = AutoMovieEngineSolidMeshWrite.owner(body.mesh, surface);
+      const vertex: number = AutoMovieEngineSolidMeshWrite.vertex(
         body.mesh,
         surface.jet(chart[0], chart[1]).p,
         owner,

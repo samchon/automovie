@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineConicFieldJet,
   AutoMovieEngineConicHermite,
+  AutoMovieEngineConicPreparation,
   AutoMovieEngineViewConic,
   AutoMovieEngineViewSectionField,
 } from "@automovie/engine";
@@ -40,7 +41,7 @@ type Scalar = IAutoMovieViewSectionField.IStationJet;
  * 3. Two preparations share no output record; a copy whose quarter extents are
  *    overwritten is refused by `read` (a failure record).
  * 4. A callback's original thrown value (an Error, or undefined) passes through
- *    `AutoMovieEngineViewConic.curvatures` unchanged; a nonpositive shared
+ *    `AutoMovieEngineConicPreparation.curvatures` unchanged; a nonpositive shared
  *    curvature is refused before any end arithmetic; equal own and shared
  *    curvature create no replacement end; the second end is evaluated (four
  *    divisions) before the first end's refusal "quarter 0: G2 conic end needs"
@@ -106,11 +107,11 @@ export async function test_engine_geometry_conic_preparation(): Promise<void> {
         AutoMovieEngineConicFieldJet.fromStation,
       );
       const expected: IAutoMovieViewConic.ICurve<IAutoMovieConicFieldJet.IJet> =
-        AutoMovieEngineViewConic.prepareGeometry(
+        AutoMovieEngineConicPreparation.geometry(
           AutoMovieEngineConicFieldJet.AD,
           ee,
           rr,
-          AutoMovieEngineViewConic.curvatures(
+          AutoMovieEngineConicPreparation.curvatures(
             AutoMovieEngineConicFieldJet.AD,
             ee,
             rr,
@@ -193,7 +194,7 @@ export async function test_engine_geometry_conic_preparation(): Promise<void> {
   originals.forEach((original: unknown, i: number): void => {
     let caught: unknown = "none";
     try {
-      AutoMovieEngineViewConic.curvatures(
+      AutoMovieEngineConicPreparation.curvatures(
         {
           ...ops,
           value: (_value: number): number => {
@@ -219,7 +220,7 @@ export async function test_engine_geometry_conic_preparation(): Promise<void> {
   };
   TestValidator.predicate(
     "nonpositive shared curvature refused",
-    AutoMovieEngineViewConic.prepareGeometry(
+    AutoMovieEngineConicPreparation.geometry(
       refuseArithmetic,
       [1, 2, 3, 4],
       [0.5, 0.5, 0.5, 0.5],
@@ -242,7 +243,7 @@ export async function test_engine_geometry_conic_preparation(): Promise<void> {
   );
   let divisions: number = 0;
   const refused: IAutoMovieViewConic.ICurve =
-    AutoMovieEngineViewConic.prepareGeometry(
+    AutoMovieEngineConicPreparation.geometry(
       {
         ...ops,
         divide: (a: number, b: number): number => {

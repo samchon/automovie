@@ -16,7 +16,7 @@ import { AutoMovieEngineSolidClip } from "./AutoMovieEngineSolidClip";
 import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidDiff } from "./AutoMovieEngineSolidDiff";
 import { AutoMovieEngineSolidMerge } from "./AutoMovieEngineSolidMerge";
-import { AutoMovieEngineSolidMesh } from "./AutoMovieEngineSolidMesh";
+import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
 
 /** Existing transactional body assembly and frozen host snapshots. */
 export namespace AutoMovieEngineSolidBodyMerge {
@@ -352,7 +352,7 @@ export namespace AutoMovieEngineSolidBodyMerge {
     /*
      * Existing unique-name mesh owner, registered on first use.
      */
-    const partOwner: number = AutoMovieEngineSolidMesh.owner(
+    const partOwner: number = AutoMovieEngineSolidMeshWrite.owner(
       body.mesh,
       partSurface,
     );
@@ -362,7 +362,7 @@ export namespace AutoMovieEngineSolidBodyMerge {
      */
     const partVertices: number[] = blend.part.chart.map(
       (c: [number, number]): number =>
-        AutoMovieEngineSolidMesh.vertex(
+        AutoMovieEngineSolidMeshWrite.vertex(
           body.mesh,
           partSurface.jet(c[0], c[1]).p,
           partOwner,

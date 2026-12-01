@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineLoftRelief,
   AutoMovieEngineViewChain,
 } from "@automovie/engine";
@@ -498,7 +498,7 @@ namespace FamilyConicLowerTrunk {
   /**
    * The relieved skin at a station's plane. A net moves its wall point along its own axis, which leaves the plane by the axis's tilt, so
    * for each phase the relieved point is followed along the stations (rings `GRID_MM` apart through the engine's own evaluator,
-   * `AutoMovieEngineLoftChain.sampler`, nets included) and its crossing of the plane is read on the cubic through the four rings round it.
+   * `AutoMovieEngineLoftPoint.sampler`, nets included) and its crossing of the plane is read on the cubic through the four rings round it.
    */
   function target(): ITarget {
     const family: Family = stored();
@@ -534,7 +534,7 @@ namespace FamilyConicLowerTrunk {
       );
     const rings: number[][][] = grid.map((s: number): number[][] => {
       const read: (t: number) => [number, number, number] =
-        AutoMovieEngineLoftChain.sampler(chain, s);
+        AutoMovieEngineLoftPoint.sampler(chain, s);
       return Array.from({ length: PHASES }, (_: unknown, j: number): number[] =>
         read((2 * Math.PI * j) / PHASES),
       );
@@ -879,7 +879,7 @@ namespace FamilyConicLowerTrunk {
         fold += section.folds;
         drop += section.dropped;
         const read: (t: number) => [number, number, number] =
-          AutoMovieEngineLoftChain.sampler(bare, s);
+          AutoMovieEngineLoftPoint.sampler(bare, s);
         const frame: IAutoMovieLoftSectionFrame = t.axis.at(s);
         const ring: P2[] = Array.from(
           { length: RING },
@@ -1283,7 +1283,7 @@ namespace FamilyConicLowerTrunk {
     const chain: Chain = loft.chain;
     function ringAt(s: number): { ring: P2[]; read: (t: number) => P2 } {
       const read: (t: number) => [number, number, number] =
-        AutoMovieEngineLoftChain.sampler(chain, s);
+        AutoMovieEngineLoftPoint.sampler(chain, s);
       const frame: IAutoMovieLoftSectionFrame = t.axis.at(s);
       function chart(p: readonly number[]): P2 {
         const d: number[] = [
@@ -1754,7 +1754,7 @@ namespace FamilyConicLowerTrunk {
     const rings: number[][][] = stations(GRID_MM, FROM).map(
       (s: number): number[][] => {
         const read: (t: number) => [number, number, number] =
-          AutoMovieEngineLoftChain.sampler(chain, s);
+          AutoMovieEngineLoftPoint.sampler(chain, s);
         return Array.from(
           { length: DISPLAY_PHASES },
           (_: unknown, j: number): number[] =>
@@ -1901,7 +1901,7 @@ namespace FamilyConicLowerTrunk {
       const residual: Map<number, number[]> = new Map();
       for (const s of stations(DENSE_MM)) {
         const read: (phase: number) => [number, number, number] =
-          AutoMovieEngineLoftChain.sampler(chain, s);
+          AutoMovieEngineLoftPoint.sampler(chain, s);
         const frame: IAutoMovieLoftSectionFrame = t.axis.at(s);
         const ring: P2[] = Array.from(
           { length: RING },

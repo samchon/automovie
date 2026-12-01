@@ -18,6 +18,7 @@ import { AutoMovieEngineViewChain } from "./AutoMovieEngineViewChain";
 import { AutoMovieEngineViewConic } from "./AutoMovieEngineViewConic";
 import { AutoMovieEngineViewSectionField } from "./AutoMovieEngineViewSectionField";
 import { AutoMovieEngineViewSectionReading } from "./AutoMovieEngineViewSectionReading";
+import { AutoMovieEngineConicPreparation } from "./AutoMovieEngineConicPreparation";
 
 /**
  * Cartesian readings of the original native scalar generating field. Explicit
@@ -527,9 +528,9 @@ function prepare(
   const shoulders: IAutoMovieLoftViewRead.IValues["shoulders"] =
     inputs.shoulders;
   const curvatures: [number, number, number, number] =
-    AutoMovieEngineViewConic.curvatures(AutoMovieEngineConicFieldJet.NUMBER, inputs.extents, inputs.shoulders);
+    AutoMovieEngineConicPreparation.curvatures(AutoMovieEngineConicFieldJet.NUMBER, inputs.extents, inputs.shoulders);
   const geometry: IAutoMovieViewConic.ICurve =
-    AutoMovieEngineViewConic.prepareGeometry(
+    AutoMovieEngineConicPreparation.geometry(
       AutoMovieEngineConicFieldJet.NUMBER,
       extents,
       shoulders,

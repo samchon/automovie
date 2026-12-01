@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineGeometry,
   AutoMovieEngineMath,
+  AutoMovieEnginePlanarArea,
   AutoMovieEngineSpace,
 } from "@automovie/engine";
 import type {
@@ -125,7 +126,7 @@ function stripFits(
     const intersection: [number, number][] =
       AutoMovieEngineGeometry.intersectConvexPolygons(local, strip);
     const area: number = Math.abs(
-      AutoMovieEngineGeometry.signedArea(
+      AutoMovieEnginePlanarArea.measure(
         intersection.map(
           ([x, y]: [number, number]): IAutoMoviePlanarPoint => ({ x, y }),
         ),

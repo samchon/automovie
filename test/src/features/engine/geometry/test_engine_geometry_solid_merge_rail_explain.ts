@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineSolidIntersection,
+  AutoMovieEngineSolidIntersectionTrace,
   AutoMovieEngineSolidMerge,
 } from "@automovie/engine";
 import type {
@@ -53,15 +53,15 @@ export function test_engine_geometry_solid_merge_rail_explain(): void {
   );
   const savedSurface = { ...host, faces: undefined };
   const savedAtlas: IAutoMovieSolidAtlas =
-    AutoMovieEngineSolidIntersection.atlas(savedSurface);
+    AutoMovieEngineSolidIntersectionTrace.atlas(savedSurface);
   TestValidator.predicate(
     "a surface's stray faces key does not select the atlas mode",
     savedAtlas.faces[0] === savedSurface,
   );
   TestValidator.predicate(
     "legacy and tagged atlases retain the same object",
-    AutoMovieEngineSolidIntersection.atlas(savedAtlas) === savedAtlas &&
-      AutoMovieEngineSolidIntersection.atlas({
+    AutoMovieEngineSolidIntersectionTrace.atlas(savedAtlas) === savedAtlas &&
+      AutoMovieEngineSolidIntersectionTrace.atlas({
         type: "atlas",
         atlas: savedAtlas,
       }) === savedAtlas,
@@ -74,7 +74,7 @@ export function test_engine_geometry_solid_merge_rail_explain(): void {
   // surface, so its atlas is that one face.
   TestValidator.predicate(
     "an untagged host with a jet reader reads as a surface",
-    AutoMovieEngineSolidIntersection.atlas(mixedHost).faces[0] === mixedHost,
+    AutoMovieEngineSolidIntersectionTrace.atlas(mixedHost).faces[0] === mixedHost,
   );
   function merge(
     width: IAutoMovieSolidJoin.IInput["width"],

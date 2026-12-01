@@ -13,7 +13,7 @@ import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
  * on the neighbour from the mapped point; the host rail
  * (`AutoMovieEngineSolidRail`) does the same where its offset leaves its face.
  * A single surface is the atlas of one face whose region is all of its chart
- * (`AutoMovieEngineSolidIntersection.atlas`). Face indices must be valid for
+ * (`AutoMovieEngineSolidIntersectionTrace.atlas`). Face indices must be valid for
  * the producing atlas. The interface adds no common index guard or exception
  * translation; callback failures propagate to the consuming operator's own
  * policy.

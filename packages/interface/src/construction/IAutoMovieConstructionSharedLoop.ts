@@ -13,7 +13,7 @@ import type { IAutoMovieSolidSharedCurve } from "./IAutoMovieSolidSharedCurve";
  * through the host and drops its foot on the part;
  * `AutoMovieEngineConstructionWidths` reads each width at the curve's points,
  * the fold's turn among them; the result is what
- * `AutoMovieEngineSolidBody.merge` takes as a join whose curve is supplied, so
+ * `AutoMovieEngineSolidBodyMerge.merge` takes as a join whose curve is supplied, so
  * the rails, the blend, the trims and the faces are the traced join's own.
  */
 export namespace IAutoMovieConstructionSharedLoop {

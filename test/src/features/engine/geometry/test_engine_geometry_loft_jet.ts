@@ -40,7 +40,7 @@ import { nclose } from "../../internal/predicates";
  *    the layers [1, 2].
  * 2. `AutoMovieEngineLoftJet.at` at stations 0, 0.125, 0.5, 0.9, 1 and phases
  *    -0.31, 0, 0.77, 3.7 equals the closed form in all six vectors.
- * 3. `AutoMovieEngineLoftChain.point` and `AutoMovieEngineLoftPoint.point` equal
+ * 3. `AutoMovieEngineLoftPoint.point` and `AutoMovieEngineLoftPoint.point` equal
  *    the closed point, and `AutoMovieEngineLoftPoint.sampler` of a station at
  *    several phases gives the same points as `point`.
  * 4. Original-source reads agree with the same closed form across repeated and
@@ -102,7 +102,7 @@ export function test_engine_geometry_loft_jet(): void {
         );
       TestValidator.predicate(
         `chain point at ${s}/${phi}`,
-        near(AutoMovieEngineLoftChain.point(chain, s, phi), expected.p),
+        near(AutoMovieEngineLoftPoint.point(chain, s, phi), expected.p),
       );
       TestValidator.predicate(
         `loft point at ${s}/${phi}`,

@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadBackProfile,
   IAutoMovieHumanHeadLandmarks,
@@ -138,7 +141,7 @@ export namespace AutoMovieHumanHeadVault {
       if (!sourceResult.success)
         throw new Error(`Neck posterior origin: ${sourceResult.detail}`);
       const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
-      const valueResult = AutoMovieEngineViewOutline.value(
+      const valueResult = AutoMovieEngineViewOutlineRead.value(
         source,
         neck.band[1],
       );

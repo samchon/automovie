@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionAxis,
@@ -164,7 +167,7 @@ export namespace AutoMovieHumanFootBreadth {
         if (!candidates.success)
           return fail(`${part.name}: ${candidates.reason}`);
         for (const station of candidates.value) {
-          const edgeResult = AutoMovieEngineViewOutline.value(
+          const edgeResult = AutoMovieEngineViewOutlineRead.value(
             outline,
             station,
           );

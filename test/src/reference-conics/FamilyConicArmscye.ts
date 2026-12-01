@@ -1,9 +1,9 @@
 import { AutoMovieHumanF1RootRails } from "@automovie/human";
 import {
-  AutoMovieEngineLoftChain,
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineMeshExtract,
   AutoMovieEngineNaturalSpline,
-  AutoMovieEngineConstruction,
 } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
@@ -103,10 +103,10 @@ namespace FamilyConicArmscye {
       const first: number = family.knots[0]!;
       const arm = chainOf(family, first, first + 160);
       function host(s: number, p: number): V3 {
-        return AutoMovieEngineLoftChain.point(trunk, s, p) as V3;
+        return AutoMovieEngineLoftPoint.point(trunk, s, p) as V3;
       }
       function part(s: number, p: number): V3 {
-        return AutoMovieEngineLoftChain.point(arm, s, p) as V3;
+        return AutoMovieEngineLoftPoint.point(arm, s, p) as V3;
       }
       for (const rail of rails) {
         // The declared loop, as the engine reads it: the ellipse's point at each clock scaled from the centre by the column's share.
@@ -435,7 +435,7 @@ namespace FamilyConicArmscye {
       const psi: number = (2 * Math.PI * j) / 24;
       function armSide(s: number): boolean {
         return (
-          loop.side(AutoMovieEngineLoftChain.point(chain, s, psi) as V3) > 0
+          loop.side(AutoMovieEngineLoftPoint.point(chain, s, psi) as V3) > 0
         );
       }
       let cross: number = NaN;
@@ -449,7 +449,7 @@ namespace FamilyConicArmscye {
           stays = armSide(t);
         if (stays) cross = s;
       }
-      const p: V3 = AutoMovieEngineLoftChain.point(chain, cross, psi) as V3;
+      const p: V3 = AutoMovieEngineLoftPoint.point(chain, cross, psi) as V3;
       process.stdout.write(
         `phase ${j}: crosses at ${cross.toFixed(2)} mm, [${p.map((x: number): string => x.toFixed(1)).join(", ")}]\n`,
       );
@@ -632,7 +632,7 @@ namespace FamilyConicArmscye {
     if (trunk === null)
       throw new Error("the trunk does not loft over the loop's heights");
     const skin: number[][] = stations.flatMap((s: number): number[][] => {
-      const at: (phase: number) => number[] = AutoMovieEngineLoftChain.sampler(
+      const at: (phase: number) => number[] = AutoMovieEngineLoftPoint.sampler(
         trunk,
         s,
       );

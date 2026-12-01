@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootPath,
@@ -35,7 +38,7 @@ export namespace AutoMovieHumanFootPath {
     address: IAutoMovieHumanFootPath.IAddress,
     score: IAutoMovieHumanFootPath.MinimumScore,
   ): IAutoMovieHumanFootPath.IMinimum {
-    const sample: (phase: number) => AutoMovieVector3Tuple = AutoMovieEngineLoftChain.sampler(
+    const sample: (phase: number) => AutoMovieVector3Tuple = AutoMovieEngineLoftPoint.sampler(
       address.chain,
       address.station,
     );

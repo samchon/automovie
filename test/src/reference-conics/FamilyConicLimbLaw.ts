@@ -3,7 +3,11 @@ import { FamilyConicLoft as K } from "./FamilyConicLoft";
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-import { AutoMovieEngineLoftChain, AutoMovieEngineViewChain, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
@@ -646,7 +650,7 @@ namespace FamilyConicLimbLaw {
     const positions: number[] = [];
     const indices: number[] = [];
     for (const s of stations) {
-      const sample: (t: number) => [number, number, number] = AutoMovieEngineLoftChain.sampler(chain, s);
+      const sample: (t: number) => [number, number, number] = AutoMovieEngineLoftPoint.sampler(chain, s);
       for (let j: number = 0; j < M; ++j) {
         const p: number[] = sample((2 * Math.PI * j) / M);
         positions.push(p[0]! / 1000, p[1]! / 1000, p[2]! / 1000);
@@ -1692,7 +1696,7 @@ namespace FamilyConicLimbLaw {
     if (loft.chain !== null) {
       const chain: Chain = loft.chain;
       for (const layer of chain.layers) {
-        const ring: V3[] = Array.from({ length: 256 }, (_: unknown, j: number): V3 => SF.toLocal(footFrame, AutoMovieEngineLoftChain.point(chain, layer.y, (2 * Math.PI * j) / 256) as V3));
+        const ring: V3[] = Array.from({ length: 256 }, (_: unknown, j: number): V3 => SF.toLocal(footFrame, AutoMovieEngineLoftPoint.point(chain, layer.y, (2 * Math.PI * j) / 256) as V3));
         for (const p of ring) if (p[1] < 0) heel = Math.min(heel, p[0]);
         if (Math.abs(layer.y - footBall) <= 15) breadth = Math.max(breadth, Math.max(...ring.map((p: V3): number => p[2])) - Math.min(...ring.map((p: V3): number => p[2])));
       }
@@ -1962,7 +1966,7 @@ namespace FamilyConicLimbLaw {
       const loft: IAutoMovieViewLoft.IResult = H.create({ ...family, tips: undefined, reliefs: [] }, [at - 2, at - 1, at - 0.5, at, at + 0.5, at + 1, at + 2]);
       if (loft.chain === null) throw new Error(`${family.name} does not loft at ${at}`);
       const chain: Chain = loft.chain;
-      return (s: number, psi: number): V3 => AutoMovieEngineLoftChain.point(chain, s, psi) as V3;
+      return (s: number, psi: number): V3 => AutoMovieEngineLoftPoint.point(chain, s, psi) as V3;
     }
     const host = sampler(arm, armTo);
     const part = sampler(hand, hand.knots[0]! + rail);
@@ -2086,7 +2090,7 @@ namespace FamilyConicLimbLaw {
       const frame = handAxis.at(s);
       const q: [number, number] = [0, 1].map((c: number): number => [0, 1, 2].reduce((t: number, i: number): number => t + (p[i]! - frame.origin[i]!) * (c === 0 ? frame.u : frame.v)[i]!, 0)) as [number, number];
       const ring: [number, number][] = Array.from({ length: 128 }, (_: unknown, j: number): [number, number] => {
-        const r: number[] = AutoMovieEngineLoftChain.point(handChain, s, (2 * Math.PI * j) / 128);
+        const r: number[] = AutoMovieEngineLoftPoint.point(handChain, s, (2 * Math.PI * j) / 128);
         return [0, 1].map((c: number): number => [0, 1, 2].reduce((t: number, i: number): number => t + (r[i]! - frame.origin[i]!) * (c === 0 ? frame.u : frame.v)[i]!, 0)) as [number, number];
       });
       let within: boolean = false;
@@ -2100,7 +2104,7 @@ namespace FamilyConicLimbLaw {
     for (const s of stations) {
       const share: number = (s - first) / (last - first);
       if (share < from || share > to) continue;
-      const now: boolean = inside(AutoMovieEngineLoftChain.point(chain, s, 0) as V3);
+      const now: boolean = inside(AutoMovieEngineLoftPoint.point(chain, s, 0) as V3);
       if (before === true && !now) return round3(share);
       before = now;
     }
@@ -2372,7 +2376,7 @@ namespace FamilyConicLimbLaw {
       const loft: IAutoMovieViewLoft.IResult = H.create({ ...fam, tips: undefined }, fam.knots);
       const chain: Chain = loft.chain!;
       const station: number = fam.knots.at(-1)!;
-      const at = (s: number, psi: number): V3 => AutoMovieEngineLoftChain.point(chain, s, psi) as V3;
+      const at = (s: number, psi: number): V3 => AutoMovieEngineLoftPoint.point(chain, s, psi) as V3;
       function minus(p: V3, q: V3): V3 {
         return [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
       }

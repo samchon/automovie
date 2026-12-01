@@ -1,7 +1,5 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-
 /**
  * The vector algebra the solid operators share: world vectors in millimetres as
  * fixed triples, and the 3 by 3 and 2 by 2 linear solves their Newton steps
@@ -215,22 +213,5 @@ export namespace AutoMovieEngineSolidVector {
     if (Math.abs(det) <= 1e-14 * (Math.abs(a * d) + Math.abs(b * c)))
       return null;
     return [(r[0] * d - b * r[1]) / det, (a * r[1] - c * r[0]) / det];
-  }
-
-  /**
-   * The solution of a square system `M x = b` by Gaussian elimination with
-   * partial pivoting, for the 4 by 4 systems of a curve traced by a declared
-   * parameter.
-   *
-   * @param rows The matrix by rows, square; not modified.
-   * @param b Right-hand side.
-   * @returns `x`, or null when a pivot falls under `1e-14` of the largest entry
-   *   of the matrix (the rows nearly dependent).
-   */
-  export function solve(
-    rows: readonly (readonly number[])[],
-    b: readonly number[],
-  ): number[] | null {
-    return AutoMovieEngineMath.solveLinearSystem(rows, b);
   }
 }

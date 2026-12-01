@@ -7,14 +7,13 @@ import type {
   IAutoMovieViewSection,
   IAutoMovieViewSectionRange,
 } from "@automovie/interface";
-
-import { AutoMovieEngineConicArc } from "./AutoMovieEngineConicArc";
 import { AutoMovieEngineConicFieldJet } from "./AutoMovieEngineConicFieldJet";
 import { AutoMovieEngineIllinois } from "./AutoMovieEngineIllinois";
 import { AutoMovieEngineViewConic } from "./AutoMovieEngineViewConic";
 import { AutoMovieEngineViewSectionConic } from "./AutoMovieEngineViewSectionConic";
 import { AutoMovieEngineViewSectionRange } from "./AutoMovieEngineViewSectionRange";
 import { viewSectionEllipse } from "./curve/internal/viewSectionEllipse";
+import { AutoMovieEngineConicPreparation } from "./AutoMovieEngineConicPreparation";
 
 /**
  * One source section from four exact support extents and conic shoulders.
@@ -43,7 +42,7 @@ export namespace AutoMovieEngineViewSection {
     box: IAutoMovieViewSection.IBox,
     shoulders: IAutoMovieQuarters<number>,
   ): IAutoMovieQuarters<number> {
-    return AutoMovieEngineViewConic.curvatures(
+    return AutoMovieEngineConicPreparation.curvatures(
       AutoMovieEngineConicFieldJet.NUMBER,
       box.extents,
       shoulders,
@@ -74,17 +73,6 @@ export namespace AutoMovieEngineViewSection {
     return observations(
       AutoMovieEngineViewSectionConic.prepare(box, shoulders),
     );
-  }
-
-  /** The original rational conic guide at native parameter t. */
-  export function conic(
-    a: number,
-    b: number,
-    r: number,
-    t: number,
-    start: number,
-  ): IAutoMoviePolarSector.IGuide {
-    return AutoMovieEngineConicArc.guide(a, b, r, t, start);
   }
 
   /**
@@ -140,20 +128,6 @@ export namespace AutoMovieEngineViewSection {
         `View section has no admitted native length in the metric [${axisScale.join(", ")}]`,
       );
     return { lengthMm: fine, differenceMm: Math.abs(fine - coarse) };
-  }
-
-  /** The original source's geometry and finite measured-girth diagnostic. */
-  export function fault(
-    section: IAutoMovieViewSection.ISection,
-  ): string | null {
-    return AutoMovieEngineViewSectionConic.fault(section);
-  }
-
-  /** The original source's geometry diagnostic without a girth observation. */
-  export function geometryFault(
-    section: Pick<IAutoMovieViewSection.ISection, "conics" | "box">,
-  ): string | null {
-    return AutoMovieEngineViewSectionConic.geometryFault(section);
   }
 
   /** Admitted common-shoulder reach with original quarter departures. */

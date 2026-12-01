@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineLoftChain,
   AutoMovieEngineLoftJet,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewLoft,
   AutoMovieEngineViewSection,
@@ -76,7 +76,7 @@ export function test_engine_geometry_relief_direction_field(): void {
   const bare: IAutoMovieLoftChain | null = AutoMovieEngineViewLoft.create(cone).chain;
   if (bare === null) throw new Error("the made cone did not loft");
   const at = (chain: IAutoMovieLoftChain, s: number, t: number): AutoMovieVector3Tuple =>
-    AutoMovieEngineLoftChain.point(chain, s, t) as AutoMovieVector3Tuple;
+    AutoMovieEngineLoftPoint.point(chain, s, t) as AutoMovieVector3Tuple;
   const centre = (s: number): AutoMovieVector3Tuple => scale(add(at(bare, s, 0), at(bare, s, Math.PI)), 0.5);
 
   // 1.
@@ -188,10 +188,10 @@ export function test_engine_geometry_relief_direction_field(): void {
 
   // 4.
   TestValidator.error("a field without its turn direction is refused", () =>
-    AutoMovieEngineLoftChain.point({ ...bare, reliefs: [{ ...fielded, turn: undefined }] }, 50, 0),
+    AutoMovieEngineLoftPoint.point({ ...bare, reliefs: [{ ...fielded, turn: undefined }] }, 50, 0),
   );
   TestValidator.error("a field net of another size than the heights is refused", () =>
-    AutoMovieEngineLoftChain.point({ ...bare, reliefs: [{ ...fielded, bearing: { turn: turns.slice(1) } }] }, 50, 0),
+    AutoMovieEngineLoftPoint.point({ ...bare, reliefs: [{ ...fielded, bearing: { turn: turns.slice(1) } }] }, 50, 0),
   );
 }
 

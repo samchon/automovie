@@ -7,6 +7,7 @@ import {
   AutoMovieEngineSolidVector,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -407,8 +408,8 @@ function apBounds(
       ...AutoMovieEngineViewOutline.criticalStations(outline),
     ].filter((s: number): boolean => s >= domain[0] && s <= domain[1]);
     for (const station of stations) {
-      const valueResult: ReturnType<typeof AutoMovieEngineViewOutline.value> =
-        AutoMovieEngineViewOutline.value(outline, station);
+      const valueResult: ReturnType<typeof AutoMovieEngineViewOutlineRead.value> =
+        AutoMovieEngineViewOutlineRead.value(outline, station);
       if (!valueResult.success) return valueResult;
       radius = Math.max(radius, Math.abs(valueResult.value));
     }

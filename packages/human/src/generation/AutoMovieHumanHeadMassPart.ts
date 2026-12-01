@@ -1,7 +1,9 @@
 import {
   AutoMovieEngineViewCurves,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewSection,
+  AutoMovieEngineViewSectionConic,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -383,7 +385,7 @@ export namespace AutoMovieHumanHeadMassPart {
         throw new Error(
           `Head attachment: ${source.diagnostics.map((d: IAutoMovieViewCurves.IResult["diagnostics"][number]): string => d.detail).join("; ")}`,
         );
-      const valueResult = AutoMovieEngineViewOutline.value(outline, y);
+      const valueResult = AutoMovieEngineViewOutlineRead.value(outline, y);
       if (!valueResult.success)
         throw new Error(`Head attachment: ${valueResult.reason}`);
       return valueResult.value;
@@ -408,7 +410,7 @@ export namespace AutoMovieHumanHeadMassPart {
       if (!preparedResult.success)
         throw new Error(`Head attachment fullness: ${preparedResult.detail}`);
       const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
-      const valueResult = AutoMovieEngineViewOutline.value(prepared, y);
+      const valueResult = AutoMovieEngineViewOutlineRead.value(prepared, y);
       if (!valueResult.success)
         throw new Error(`Head attachment fullness: ${valueResult.reason}`);
       return valueResult.value;
@@ -429,7 +431,7 @@ export namespace AutoMovieHumanHeadMassPart {
         common + departure(3),
       ],
     );
-    const fault: string | null = AutoMovieEngineViewSection.geometryFault(section);
+    const fault: string | null = AutoMovieEngineViewSectionConic.geometryFault(section);
     if (fault !== null)
       throw new Error(`Head attachment section at ${y}: ${fault}`);
     return { section, extents, frame: part.axis.at(y) };

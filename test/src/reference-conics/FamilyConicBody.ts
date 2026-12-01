@@ -14,7 +14,7 @@ import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 import {
-  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineLoftRelief,
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineViewAxis,
@@ -2130,7 +2130,7 @@ export namespace FamilyConicBody {
           continue;
         }
         const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
-        const rings: R.V[][] = stations.map((s: number): R.V[] => Array.from({ length: 128 }, (_: unknown, j: number): R.V => AutoMovieEngineLoftChain.point(chain, s, (2 * Math.PI * j) / 128) as R.V));
+        const rings: R.V[][] = stations.map((s: number): R.V[] => Array.from({ length: 128 }, (_: unknown, j: number): R.V => AutoMovieEngineLoftPoint.point(chain, s, (2 * Math.PI * j) / 128) as R.V));
         const positions: number[] = rings.flatMap((ring: R.V[]): number[] => ring.flatMap((p: R.V): number[] => [p[0] / 1000, p[1] / 1000, p[2] / 1000]));
         const [kept, closed]: number[][] = [[], []];
         let [free, all]: [number, number] = [0, 0];
@@ -3759,9 +3759,9 @@ export namespace FamilyConicBody {
           // girth (`AutoMovieHumanConicLoft.part`), so a point at the same phase on each is not the same point of the skin.
           for (const s of at) {
             let most: number = 0;
-            const ring: number[][] = Array.from({ length: 2048 }, (_: unknown, j: number): number[] => AutoMovieEngineLoftChain.point(theirs, s - shift, (2 * Math.PI * j) / 2048));
+            const ring: number[][] = Array.from({ length: 2048 }, (_: unknown, j: number): number[] => AutoMovieEngineLoftPoint.point(theirs, s - shift, (2 * Math.PI * j) / 2048));
             for (let j: number = 0; j < 128; ++j) {
-              const p: number[] = AutoMovieEngineLoftChain.point(mine, s, (2 * Math.PI * j) / 128);
+              const p: number[] = AutoMovieEngineLoftPoint.point(mine, s, (2 * Math.PI * j) / 128);
               most = Math.max(most, Math.min(...ring.map((q: number[]): number => Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!))));
             }
             const key: number = Math.floor(s / 20) * 20;
@@ -3805,7 +3805,7 @@ export namespace FamilyConicBody {
         // The regenerated section as a dense chart polyline; every observed skin vertex is measured to it.
         const frame: IAutoMovieLoftSectionFrame = stage.at(row.s);
         const ring: C.P[] = Array.from({ length: 512 }, (_: unknown, j: number): C.P => {
-          const p: R.V = AutoMovieEngineLoftChain.point(chain, row.s, (2 * Math.PI * j) / 512) as R.V;
+          const p: R.V = AutoMovieEngineLoftPoint.point(chain, row.s, (2 * Math.PI * j) / 512) as R.V;
           const d: R.V = [p[0] - frame.origin[0], p[1] - frame.origin[1], p[2] - frame.origin[2]];
           return [d[0] * frame.u[0] + d[1] * frame.u[1] + d[2] * frame.u[2], d[0] * frame.v[0] + d[1] * frame.v[1] + d[2] * frame.v[2]];
         });
@@ -3840,7 +3840,7 @@ export namespace FamilyConicBody {
       receipt.push({ part: part.name, domainMm: domain, sections: rows.length, skipped, trail, engine });
 
       // Display grid: every observed station by 128 phases, mirrored when the part has a twin.
-      const rings: R.V[][] = stations.map((s: number): R.V[] => Array.from({ length: 128 }, (_: unknown, j: number): R.V => AutoMovieEngineLoftChain.point(chain, s, (2 * Math.PI * j) / 128) as R.V));
+      const rings: R.V[][] = stations.map((s: number): R.V[] => Array.from({ length: 128 }, (_: unknown, j: number): R.V => AutoMovieEngineLoftPoint.point(chain, s, (2 * Math.PI * j) / 128) as R.V));
       for (const sign of part.mirrored ? [1, -1] : [1]) {
         const positions: number[] = [];
         const indices: number[] = [];
@@ -3893,7 +3893,7 @@ export namespace FamilyConicBody {
             const s: number = window.stations[0] + ((window.stations[1] - window.stations[0]) * i) / along;
             const phi: number = window.phases[0] + ((window.phases[1] - window.phases[0]) * j) / about;
             if (face.observe !== undefined && s < face.observe) continue;
-            bases.push({ s, phi, p: AutoMovieEngineLoftChain.point(capped.chain, s, phi) as R.V, heldout: i % 2 === 1 });
+            bases.push({ s, phi, p: AutoMovieEngineLoftPoint.point(capped.chain, s, phi) as R.V, heldout: i % 2 === 1 });
           }
 
         // The reference triangles a ray can meet: the part's own skin within the reach of the points' box.
@@ -3985,7 +3985,7 @@ export namespace FamilyConicBody {
             const phi: number = window.phases[0] + ((window.phases[1] - window.phases[0]) * j) / about;
             if (face.observe !== undefined && s < face.observe) return "".padStart(15);
             const hit: H.IObserved | undefined = observed.find((o: H.IObserved): boolean => Math.abs(o.s - s) < 1e-9 && Math.abs(o.phi - phi) < 1e-9);
-            const p: R.V = AutoMovieEngineLoftChain.point(capped.chain!, s, phi) as R.V;
+            const p: R.V = AutoMovieEngineLoftPoint.point(capped.chain!, s, phi) as R.V;
             return (hit === undefined ? "." : hit.target.toFixed(1)).padStart(6) + ("@" + p[0].toFixed(0) + "," + p[1].toFixed(0)).padStart(9);
           }
           for (let i: number = 2; i < along; i += 4) process.stdout.write((window.stations[0] + ((window.stations[1] - window.stations[0]) * i) / along).toFixed(1).padStart(7) + Array.from({ length: 11 }, (_: unknown, k: number): string => cell(i, Math.round((about * (k + 0.5)) / 11))).join("") + "\n");

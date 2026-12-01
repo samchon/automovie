@@ -4,8 +4,7 @@ import type {
   IAutoMovieSolidCycle,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
-
-import { AutoMovieEngineSolidMesh } from "./AutoMovieEngineSolidMesh";
+import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
 
 /**
  * A continuation's shared ring on the body: its vertices on the host face's end
@@ -26,14 +25,14 @@ export namespace AutoMovieEngineConstructionRing {
     r: IAutoMovieConstructionRing.IRing,
   ): void {
     const host: IAutoMovieSolidSurface = body.faces[r.host]!.surface;
-    const owner: number = AutoMovieEngineSolidMesh.owner(body.mesh, host);
+    const owner: number = AutoMovieEngineSolidMeshWrite.owner(body.mesh, host);
     function phase(k: number): number {
       return (2 * Math.PI * k) / r.count;
     }
     const vertices: number[] = Array.from(
       { length: r.count },
       (_: unknown, k: number): number =>
-        AutoMovieEngineSolidMesh.vertex(
+        AutoMovieEngineSolidMeshWrite.vertex(
           body.mesh,
           host.jet(r.hostStation, phase(k)).p,
           owner,

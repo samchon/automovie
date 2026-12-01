@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineLoftContract,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewParameter,
 } from "@automovie/engine";
 import type {
@@ -144,7 +145,7 @@ export namespace AutoMovieHumanNativeSourceLaw {
         ...source,
         knots: source.knots.map(
           (k: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-            const readResult = AutoMovieEngineViewOutline.at(prepared, k.station);
+            const readResult = AutoMovieEngineViewOutlineRead.at(prepared, k.station);
             if (!readResult.success) throw new Error(readResult.reason);
             const read = readResult.value;
             const theta: number = read.value;
@@ -363,7 +364,7 @@ function varying(
     const knots: IAutoMovieViewPart.IKnot[] = [...source.knots, ...breaks]
       .sort((x: IKnotPlace, y: IKnotPlace): number => x.station - y.station)
       .map((knot: IKnotPlace): IAutoMovieViewPart.IKnot => {
-        const result = AutoMovieEngineViewOutline.at(prepared, knot.station);
+        const result = AutoMovieEngineViewOutlineRead.at(prepared, knot.station);
         const inverse: [number, number] | null =
           AutoMovieEngineViewParameter.inverseJet(prepared.parameter, knot.station);
         if (!result.success || inverse === null)

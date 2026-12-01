@@ -1,4 +1,4 @@
-import { AutoMovieEngineDrawing } from "@automovie/engine";
+import { AutoMovieEngineMatrix4 } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { vclose } from "../../internal/vclose";
@@ -27,7 +27,7 @@ export function test_engine_drawing_transform_point(): void {
   TestValidator.predicate(
     "a translation",
     vclose(
-      AutoMovieEngineDrawing.transformAutoMovieDrawingPoint(translation, {
+      AutoMovieEngineMatrix4.transformPoint(translation, {
         x: 0,
         y: 0,
         z: 0,
@@ -40,7 +40,7 @@ export function test_engine_drawing_transform_point(): void {
   TestValidator.predicate(
     "a quarter turn and a lift",
     vclose(
-      AutoMovieEngineDrawing.transformAutoMovieDrawingPoint(turn, {
+      AutoMovieEngineMatrix4.transformPoint(turn, {
         x: 1,
         y: 0,
         z: 0,

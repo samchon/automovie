@@ -1,10 +1,4 @@
-import type {
-  IAutoMovieResult,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidHost,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieSolidIntersection } from "@automovie/interface";
 
 import { AutoMovieEngineSolidIntersectionTrace } from "./AutoMovieEngineSolidIntersectionTrace";
 
@@ -91,21 +85,6 @@ export namespace AutoMovieEngineSolidIntersection {
     );
   }
 
-  /**
-   * Where a surface's `u` lies past its declared domain, if it does.
-   *
-   * @param surface The surface.
-   * @param u Its first chart parameter.
-   * @returns A description with the numbers, or null inside the domain or
-   *   without one.
-   */
-  export function beyond(
-    surface: IAutoMovieSolidSurface,
-    u: number,
-  ): IAutoMovieResult<undefined> {
-    return AutoMovieEngineSolidIntersectionTrace.beyond(surface, u);
-  }
-
   /** Steps one walk may take per traced point before it is lost. */
   export const WALK_STEPS: number = 64;
 
@@ -114,17 +93,4 @@ export namespace AutoMovieEngineSolidIntersection {
 
   /** @deprecated Compatibility constant for the former closing secant walk. */
   export const CLOSING_STEPS: number = 6;
-
-  /**
-   * A host as an atlas: itself, or a single surface as the atlas of one face
-   * whose region is all of its chart.
-   *
-   * @param host The host.
-   * @returns The atlas.
-   */
-  export function atlas(
-    host: IAutoMovieSolidHost.IInput,
-  ): IAutoMovieSolidAtlas {
-    return AutoMovieEngineSolidIntersectionTrace.atlas(host);
-  }
 }

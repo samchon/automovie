@@ -7459,21 +7459,6 @@ export namespace AutoMovieEngineGeometry {
   }
 
   /**
-   * Signed area enclosed by a closed planar ring, positive when the ring runs
-   * counter-clockwise in its `x, y` plane.
-   *
-   * The last point joins back to the first. Coordinates are metres, so the
-   * result is square metres; a self-crossing ring returns the net of its
-   * oppositely wound lobes, and fewer than three points return zero.
-   *
-   * @param points Ring corners in order.
-   * @returns Signed area in square metres.
-   */
-  export function signedArea(points: readonly IAutoMovieProfilePoint[]): number {
-    return AutoMovieEnginePlanarArea.measure(points);
-  }
-
-  /**
    * Refine the centre of an admitted quad one-ring and its neighbours.
    *
    * Centre, ordered edge neighbours and diagonal points retain their ring

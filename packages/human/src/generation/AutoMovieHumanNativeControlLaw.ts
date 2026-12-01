@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineViewAxisJet,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewParameter,
 } from "@automovie/engine";
 import type {
@@ -273,8 +274,8 @@ export namespace AutoMovieHumanNativeControlLaw {
     // a singular parameter endpoint, where no station jet exists, the original's parameter jet is transferred into the changed parameter.
     if (request.type === "junction") {
       const station: number = request.station;
-      const boundResult = AutoMovieEngineViewOutline.at(old, station);
-      const freeResult = AutoMovieEngineViewOutline.at(next, station);
+      const boundResult = AutoMovieEngineViewOutlineRead.at(old, station);
+      const freeResult = AutoMovieEngineViewOutlineRead.at(next, station);
       const transfer: [number, number] | null =
         AutoMovieEngineViewParameter.transferJet(
           old.parameter,
@@ -340,7 +341,7 @@ export namespace AutoMovieHumanNativeControlLaw {
       (station: number): IAutoMovieViewPart.IKnot => {
         const keep: boolean = station >= held[0] && station <= held[1];
         const owner: IAutoMovieViewOutline.IOutline = keep ? old : next;
-        const result = AutoMovieEngineViewOutline.at(owner, station);
+        const result = AutoMovieEngineViewOutlineRead.at(owner, station);
         const transfer: [number, number] | null =
           AutoMovieEngineViewParameter.transferJet(
             owner.parameter,

@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineConstruction,
-  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineLoftViewFullSource,
   AutoMovieEngineNaturalSpline,
 } from "@automovie/engine";
@@ -1556,7 +1556,7 @@ export namespace AutoMovieHumanF1 {
       (_: unknown, j: number): [number, number] => {
         const psi: number = (2 * Math.PI * j) / (4 * SHOULDER_COLUMNS);
         const p: IChart = chart(
-          AutoMovieEngineLoftChain.point(chain, along(psi), psi),
+          AutoMovieEngineLoftPoint.point(chain, along(psi), psi),
         );
         // The floor under the crease, met by a smooth maximum: held by a plain one, the loop ran level along the floor and turned up at a
         // corner at each end, and the band stood a box-shaped notch at the back of the armpit. Behind the crease, where the rail comes up to
@@ -1620,7 +1620,7 @@ export namespace AutoMovieHumanF1 {
     ];
     const chest: (clock: number) => number =
       AutoMovieEngineNaturalSpline.periodic(BREAST_CHEST_MM);
-    const railAt: (t: number) => number[] = AutoMovieEngineLoftChain.sampler(
+    const railAt: (t: number) => number[] = AutoMovieEngineLoftPoint.sampler(
       chain,
       rail,
     );
@@ -1687,7 +1687,7 @@ export namespace AutoMovieHumanF1 {
       { length: 4 * NOSE_COLUMNS },
       (_: unknown, j: number): IChart => {
         const psi: number = (2 * Math.PI * j) / (4 * NOSE_COLUMNS);
-        return chart(AutoMovieEngineLoftChain.point(chain, along(psi), psi));
+        return chart(AutoMovieEngineLoftPoint.point(chain, along(psi), psi));
       },
     );
     const radius: number =
@@ -2009,7 +2009,7 @@ export namespace AutoMovieHumanF1 {
       d[2]! * up[0]! - d[0]! * up[2]!,
       d[0]! * up[1]! - d[1]! * up[0]!,
     ];
-    const stationAt: (t: number) => number[] = AutoMovieEngineLoftChain.sampler(
+    const stationAt: (t: number) => number[] = AutoMovieEngineLoftPoint.sampler(
       chain,
       station,
     );
@@ -2167,7 +2167,7 @@ export namespace AutoMovieHumanF1 {
       (_: unknown, k: number): [number, number] => {
         const phase: number = (2 * Math.PI * k) / phases;
         function line(s: number): number {
-          return off(AutoMovieEngineLoftChain.point(chain, s, phase));
+          return off(AutoMovieEngineLoftPoint.point(chain, s, phase));
         }
         if (line(from) * line(to) >= 0)
           throw new Error(
@@ -2179,7 +2179,7 @@ export namespace AutoMovieHumanF1 {
               parent.name,
           );
         return charted(
-          AutoMovieEngineLoftChain.point(chain, root(line, from, to), phase),
+          AutoMovieEngineLoftPoint.point(chain, root(line, from, to), phase),
         );
       },
     );
@@ -2342,7 +2342,7 @@ export namespace AutoMovieHumanF1 {
         throw new Error("fanSeams: " + name + " does not loft");
       const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
         loft.chain;
-      const knotAt: (t: number) => number[] = AutoMovieEngineLoftChain.sampler(
+      const knotAt: (t: number) => number[] = AutoMovieEngineLoftPoint.sampler(
         chain,
         digit.knots[0]!,
       );
@@ -2374,7 +2374,7 @@ export namespace AutoMovieHumanF1 {
         );
         const d: number[] = sub(
           [0, 1, 2].map((c: number): number => (near[c]! + far[c]!) / 2),
-          AutoMovieEngineLoftChain.point(end.chain!, station, phase),
+          AutoMovieEngineLoftPoint.point(end.chain!, station, phase),
         );
         const l: number = Math.hypot(d[0]!, d[1]!, d[2]!);
         return [
@@ -2561,7 +2561,7 @@ export namespace AutoMovieHumanF1 {
       function moved(s: number, t: number): number {
         const [atS, atT]: ((phase: number) => number[])[] = [s, t].map(
           (x: number): ((phase: number) => number[]) =>
-            AutoMovieEngineLoftChain.sampler(chain, x),
+            AutoMovieEngineLoftPoint.sampler(chain, x),
         );
         return Math.max(
           ...Array.from(
@@ -2618,7 +2618,7 @@ export namespace AutoMovieHumanF1 {
           path.at(t),
         ];
         const at: (phase: number) => number[] =
-          AutoMovieEngineLoftChain.sampler(chain, s);
+          AutoMovieEngineLoftPoint.sampler(chain, s);
         return Math.max(
           ...Array.from(
             { length: FOLD.phases },
@@ -2670,7 +2670,7 @@ export namespace AutoMovieHumanF1 {
         loft.chain;
       function ring(s: number): number[][] {
         const at: (phase: number) => number[] =
-          AutoMovieEngineLoftChain.sampler(chain, s);
+          AutoMovieEngineLoftPoint.sampler(chain, s);
         return Array.from(
           { length: FOLD.phases },
           (_: unknown, j: number): number[] =>
@@ -2720,7 +2720,7 @@ export namespace AutoMovieHumanF1 {
       if (windows.length === 0) return cut;
       function fine(s: number): number[][] {
         const at: (phase: number) => number[] =
-          AutoMovieEngineLoftChain.sampler(chain, s);
+          AutoMovieEngineLoftPoint.sampler(chain, s);
         return Array.from(
           { length: FOLD.fine },
           (_: unknown, j: number): number[] =>
@@ -3416,7 +3416,7 @@ export namespace AutoMovieHumanF1 {
       ];
       const rings: number[][][] = layers.map((s: number): number[][] => {
         const at: (phase: number) => number[] =
-          AutoMovieEngineLoftChain.sampler(chain, s);
+          AutoMovieEngineLoftPoint.sampler(chain, s);
         return Array.from(
           { length: phases },
           (_: unknown, j: number): number[] => at((2 * Math.PI * j) / phases),

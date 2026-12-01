@@ -4,7 +4,7 @@ import type {
   IAutoMovieRegionTriangulation,
 } from "@automovie/interface";
 import { AutoMovieEnginePlanarRegion } from "../../AutoMovieEnginePlanarRegion";
-import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
+import { AutoMovieEnginePlanarArea } from "../../AutoMovieEnginePlanarArea";
 
 /*
  * Validate one planar region and lay its rings out canonically, without cutting
@@ -51,7 +51,7 @@ export function canonicalRegion(
       // Reversal maps corner k to corner size - 1 - k. A loft refuses sections
       // whose rings disagree in winding, so every section is reversed or none
       // is, and corner k of one section still answers to corner k of the next.
-      if (AutoMovieEngineGeometry.signedArea(copy) > 0 !== (index === 0)) {
+      if (AutoMovieEnginePlanarArea.measure(copy) > 0 !== (index === 0)) {
         copy.reverse();
         local.reverse();
       }
@@ -61,7 +61,7 @@ export function canonicalRegion(
         points.push(point);
         sourceIndices.push(start + local[at]!);
       });
-      area += AutoMovieEngineGeometry.signedArea(copy);
+      area += AutoMovieEnginePlanarArea.measure(copy);
     },
   );
   return { points, sourceIndices, rings, area };

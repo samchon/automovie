@@ -2,7 +2,7 @@ import {
   AutoMovieEngineLoftSectionNative,
   AutoMovieEngineLoftViewRead,
   AutoMovieEngineLoftViewSource,
-  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewSection,
 } from "@automovie/engine";
 import type {
@@ -280,7 +280,7 @@ export namespace AutoMovieHumanHeadEarRidge {
       (
         outline: IAutoMovieViewOutline.IOutline,
       ): IAutoMovieViewOutline.IReading => {
-        const reading = AutoMovieEngineViewOutline.at(outline, knot.station);
+        const reading = AutoMovieEngineViewOutlineRead.at(outline, knot.station);
         if (!reading.success || reading.value.stationJet === null)
           throw new Error(
             `Ear port ${site} has no original coordinate2`,

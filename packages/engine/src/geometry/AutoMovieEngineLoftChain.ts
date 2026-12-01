@@ -198,46 +198,7 @@ export namespace AutoMovieEngineLoftChain {
     s: number,
     phases: readonly number[],
   ): [number, number, number][] {
-    const point: (t: number) => [number, number, number] = sampler(chain, s);
+    const point: (t: number) => [number, number, number] = AutoMovieEngineLoftPoint.sampler(chain, s);
     return phases.map((t: number): [number, number, number] => point(t));
-  }
-
-  /**
-   * Prepare the existing value-only station sampler, including actual source
-   * metadata.
-   *
-   * @param chain Immutable chain whose retained sources remain unchanged.
-   * @param s Owned station in the principal interval or an explicitly retained
-   *   original cap, mm.
-   */
-  export function sampler(
-    chain: IAutoMovieLoftChain,
-    s: number,
-  ): (t: number) => [number, number, number] {
-    return AutoMovieEngineLoftPoint.sampler(chain, s);
-  }
-
-  /** Prepare actual value and phase tangent without station-jet admission. */
-  export function phaseSampler(
-    chain: IAutoMovieLoftChain,
-    s: number,
-  ): IAutoMovieLoftChain.IPhaseSamplerResult {
-    return AutoMovieEngineLoftPoint.phaseSampler(chain, s);
-  }
-
-  /**
-   * One world point at station s and phase t, prepared and read at once: a
-   * reader of many phases at one station takes {@link sampler} instead.
-   *
-   * @param chain Chain to evaluate.
-   * @param s Regular station, mm.
-   * @param t Phase in radians.
-   */
-  export function point(
-    chain: IAutoMovieLoftChain,
-    s: number,
-    t: number,
-  ): [number, number, number] {
-    return AutoMovieEngineLoftPoint.point(chain, s, t);
   }
 }

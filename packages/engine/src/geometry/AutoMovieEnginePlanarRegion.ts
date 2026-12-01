@@ -12,6 +12,7 @@ import { triangulateRegion } from "./planar-region/internal/triangulateRegion";
 import { AutoMovieEnginePlanarEpsilon } from "./AutoMovieEnginePlanarEpsilon";
 import { positive } from "./internal/positive";
 import { AutoMovieEngineGeometry } from "./AutoMovieEngineGeometry";
+import { AutoMovieEnginePlanarArea } from "./AutoMovieEnginePlanarArea";
 
 /*
  * The top and bottom caps: outward normal sign and the Z side it sits on.
@@ -224,7 +225,7 @@ function ringFailure(
   // Preserve the established procedural diagnostic order: an area-free ring
   // is rejected before topology is classified. A nonzero-area self-crossing
   // ring still reaches the explicit crossing diagnosis below.
-  if (Math.abs(AutoMovieEngineGeometry.signedArea(ring)) <= AutoMovieEnginePlanarEpsilon)
+  if (Math.abs(AutoMovieEnginePlanarArea.measure(ring)) <= AutoMovieEnginePlanarEpsilon)
     return `${label} encloses no area`;
   for (let index: number = 0; index < size; ++index) {
     const previous: IAutoMoviePlanarPoint = ring[(index + size - 1) % size]!;

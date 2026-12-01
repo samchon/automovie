@@ -1,6 +1,8 @@
 import {
   AutoMovieEngineSolidChain,
   AutoMovieEngineSolidMesh,
+  AutoMovieEngineSolidMeshTessellate,
+  AutoMovieEngineSolidMeshWrite,
   AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
@@ -33,7 +35,7 @@ import { AutoMovieEngineLoftStations } from "@automovie/engine";
  * every rail that lies on it. A face's end that an event owns (a contact ring
  * of the ring loft, today's neck on a new trunk) keeps that ring: the face
  * stops a station short and its edge is bridged to the ring's shared vertices
- * (`AutoMovieEngineSolidMesh.bridge`), so the two tessellations meet watertight. A
+ * (`AutoMovieEngineSolidMeshTessellate.bridge`), so the two tessellations meet watertight. A
  * face's end left open by its trims closes on the chain's pole by a fan, the
  * apex's phase Infinity as for every pole of the body. Every other vertex carries
  * `[chain, station, phase]` on the chain that evaluated it, the blend's on its
@@ -119,7 +121,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
         continue;
       }
       groups.push({ name: `${m.blend}/solid`, start: mesh.indices.length });
-      const joined: IAutoMovieSolidMesh.IJoined = AutoMovieEngineSolidMesh.seam(
+      const joined: IAutoMovieSolidMesh.IJoined = AutoMovieEngineSolidMeshTessellate.seam(
         mesh,
         {
           host,
@@ -143,11 +145,11 @@ export namespace AutoMovieHumanBodySurfaceSolids {
         (p: { chain: string; chart: [number, number] }): number | null => {
           const s: IAutoMovieSolidSurface | null = surface(p.chain);
           if (s === null) return null;
-          return AutoMovieEngineSolidMesh.vertex(
+          return AutoMovieEngineSolidMeshWrite.vertex(
             mesh,
             s.point?.(p.chart[0], p.chart[1]) ??
               s.jet(p.chart[0], p.chart[1]).p,
-            AutoMovieEngineSolidMesh.owner(mesh, s),
+            AutoMovieEngineSolidMeshWrite.owner(mesh, s),
             p.chart[0],
             p.chart[1],
           );
@@ -329,7 +331,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
             apex,
           ],
         );
-        AutoMovieEngineSolidMesh.close(mesh, fan, s, inverted.has(name));
+        AutoMovieEngineSolidMeshTessellate.close(mesh, fan, s, inverted.has(name));
       }
     }
 
@@ -370,7 +372,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
     };
     for (const b of bridges) {
       AutoMovieHumanLoftMesh.group(context.mesh, `${b.chain}/solid`);
-      const band: [number, number, number][] = AutoMovieEngineSolidMesh.bridge(
+      const band: [number, number, number][] = AutoMovieEngineSolidMeshTessellate.bridge(
         view,
         b.ring,
         b.cycle.map((v: number): number => v + offset),

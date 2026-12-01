@@ -1,7 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieSolidMesh,
-  IAutoMovieSolidSurface,
   IAutoMovieSolidCycle,
   IAutoMovieResult,
   IAutoMovieGridSolidMeshGrid,
@@ -9,8 +8,6 @@ import type {
   IAutoMovieSolidMeshPlan,
   IAutoMovieOpenSolidMeshResult,
 } from "@automovie/interface";
-
-import { AutoMovieEngineSolidMeshTessellate } from "./AutoMovieEngineSolidMeshTessellate";
 import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
 import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidMeshPlan } from "./AutoMovieEngineSolidMeshPlan";
@@ -32,22 +29,6 @@ export namespace AutoMovieEngineSolidMesh {
         directed: new Map(),
       },
     };
-  }
-
-  /** Register an unchanged surface by its unique name. */
-  export function owner(
-    mesh: IAutoMovieSolidMesh.IMesh,
-    surface: IAutoMovieSolidSurface,
-  ): number {
-    return AutoMovieEngineSolidMeshWrite.owner(mesh, surface);
-  }
-
-  /** Insert one published seam and return its exact indexed rails. */
-  export function seam(
-    mesh: IAutoMovieSolidMesh.IMesh,
-    input: IAutoMovieSolidMesh.ISeam,
-  ): IAutoMovieSolidMesh.IJoined {
-    return AutoMovieEngineSolidMeshTessellate.seam(mesh, input);
   }
 
   /**
@@ -244,29 +225,6 @@ export namespace AutoMovieEngineSolidMesh {
     return open;
   }
 
-  /**
-   * Append a caller-authored [edge,next,apex] fan from a returned positive
-   * native boundary.
-   */
-  export function close(
-    mesh: IAutoMovieSolidMesh.IMesh,
-    triangles: readonly [number, number, number][],
-    surface: IAutoMovieSolidSurface,
-    inverted: boolean,
-  ): void {
-    AutoMovieEngineSolidMeshTessellate.close(mesh, triangles, surface, inverted);
-  }
-
-  /** Return the existing arclength zipper to an explicit event ring. */
-  export function bridge(
-    mesh: IAutoMovieSolidMesh.IMesh,
-    ring: readonly number[],
-    cycle: readonly number[],
-    out: Readonly<AutoMovieVector3Tuple>,
-  ): [number, number, number][] {
-    return AutoMovieEngineSolidMeshTessellate.bridge(mesh, ring, cycle, out);
-  }
-
   /** Replay a vertex using its own stored evaluating owner. */
   export function evaluate(
     mesh: IAutoMovieSolidMesh.IMesh,
@@ -274,17 +232,6 @@ export namespace AutoMovieEngineSolidMesh {
   ): AutoMovieVector3Tuple {
     const c: number[] = mesh.coordinates.slice(3 * index, 3 * index + 3);
     return mesh.owners[c[0]!]!.point(c[1]!, c[2]!);
-  }
-
-  /** Append one admitted world-mm point and owner-chart triple. */
-  export function vertex(
-    mesh: IAutoMovieSolidMesh.IMesh,
-    point: Readonly<AutoMovieVector3Tuple>,
-    id: number,
-    u: number,
-    v: number,
-  ): number {
-    return AutoMovieEngineSolidMeshWrite.vertex(mesh, point, id, u, v);
   }
 }
 

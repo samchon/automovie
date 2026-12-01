@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import { AutoMovieHumanConicLoft } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
@@ -87,7 +87,7 @@ export function test_human_conic_groove_tip(): void {
 
   // The section's point at a station and chart phase, measured from the path point there.
   function at(s: number, t: number): [number, number] {
-    const p: number[] = AutoMovieEngineLoftChain.point(chain, s, t) as number[];
+    const p: number[] = AutoMovieEngineLoftPoint.point(chain, s, t) as number[];
     return [p[0]!, p[1]!];
   }
   const phases: number[] = Array.from(

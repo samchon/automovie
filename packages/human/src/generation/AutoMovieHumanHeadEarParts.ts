@@ -1,4 +1,8 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewSection } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanEar,
   IAutoMovieHumanHeadDome,
@@ -340,7 +344,7 @@ export namespace AutoMovieHumanHeadEarParts {
       return Math.max(
         ...[...stations, ...AutoMovieEngineViewOutline.criticalStations(source)].map(
           (station: number): number => {
-            const valueResult = AutoMovieEngineViewOutline.value(
+            const valueResult = AutoMovieEngineViewOutlineRead.value(
               source,
               station,
             );

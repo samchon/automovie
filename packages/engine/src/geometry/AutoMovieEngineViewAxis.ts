@@ -275,7 +275,7 @@ export namespace AutoMovieEngineViewAxis {
       ) as AutoMovieVector3Tuple;
     }
     function tangent(s: number): AutoMovieVector3Tuple {
-      return unit(
+      return AutoMovieEngineAxisDirection.unit(
         splines.map(
           (p: IAutoMovieNaturalCubicSpline): number =>
             AutoMovieEngineNaturalSpline.derivative(p, s)[0],
@@ -344,18 +344,6 @@ export namespace AutoMovieEngineViewAxis {
   ): AutoMovieVector3Tuple {
     return AutoMovieEngineSolidVector.cross(frame.v, frame.u);
   }
-}
-
-/*
- * Shared scale-safe vector operations used by every axis builder.
- */
-
-/*
- * A vector scaled to length 1; a zero vector stays zero, which no regular axis
- * meets.
- */
-function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return AutoMovieEngineAxisDirection.unit(a);
 }
 
 /*

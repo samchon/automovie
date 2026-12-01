@@ -70,22 +70,6 @@ export namespace AutoMovieEngineSolidBody {
   }
 
   /**
-   * Merge or cut a part into the body.
-   *
-   * @param body The body; its faces, cycles and mesh grow in place.
-   * @param input The merge.
-   * @returns The blend or null with observed diagnostics. Returned rail/trim
-   *   failures restore face count, copied cycles and mesh populations; thrown
-   *   callbacks are not caught or rolled back.
-   */
-  export function merge(
-    body: IAutoMovieSolidBody.IBody,
-    input: IAutoMovieSolidBody.IMerge,
-  ): IAutoMovieSolidBody.IMerged {
-    return AutoMovieEngineSolidBodyMerge.merge(body, input);
-  }
-
-  /**
    * Tessellate every face.
    *
    * @param body The body; its mesh receives the triangles.
@@ -227,22 +211,5 @@ export namespace AutoMovieEngineSolidBody {
     return body.faces[index]!.cycles.some(
       (cycle: IAutoMovieSolidCycle.ICycle): boolean => cycle.kind === kind,
     );
-  }
-
-  /**
-   * Whether a chart point lies in a face's kept region: on the kept side of
-   * every cycle.
-   *
-   * @param face The face.
-   * @param u Its `u`.
-   * @param v Its `v`.
-   * @returns True when kept.
-   */
-  export function kept(
-    face: IAutoMovieSolidBody.IFace,
-    u: number,
-    v: number,
-  ): boolean {
-    return AutoMovieEngineSolidBodyMerge.kept(face, u, v);
   }
 }

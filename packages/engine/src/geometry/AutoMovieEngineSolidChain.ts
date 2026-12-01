@@ -13,6 +13,7 @@ import { AutoMovieEngineLoftJet } from "./AutoMovieEngineLoftJet";
 import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
 import { AutoMovieEngineSeamStation } from "./AutoMovieEngineSeamStation";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { AutoMovieEngineLoftPoint } from "./AutoMovieEngineLoftPoint";
 
 /**
  * A lofted chain read as a solid surface: `u` its station in mm, `v` its phase
@@ -145,7 +146,7 @@ export namespace AutoMovieEngineSolidChain {
           throw new AutoMovieEngineLoftAdmissionError(
             "The requested point is outside the loft's owned original domain.",
           );
-        return AutoMovieEngineLoftChain.point(chain, u, v);
+        return AutoMovieEngineLoftPoint.point(chain, u, v);
       },
       jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => {
         if (u < domain[0] || u > domain[1])

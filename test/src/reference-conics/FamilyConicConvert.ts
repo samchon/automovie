@@ -1,4 +1,8 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineViewChain as Q, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineViewChain as Q,
+} from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
@@ -2071,7 +2075,7 @@ export namespace FamilyConicConvert {
         const closures: readonly (readonly [number, number])[] = closureAt(s);
         const ring: N.Point[] = [];
         for (let j: number = 0; j < about; ++j) {
-          const p = AutoMovieEngineLoftChain.point(
+          const p = AutoMovieEngineLoftPoint.point(
             chain,
             s,
             (2 * Math.PI * j) / about,

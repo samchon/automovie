@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineLoftChain,
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineGeometry,
   AutoMovieEngineConstruction,
+  AutoMovieEngineGeometry,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import { AutoMovieHumanConicLoft } from "@automovie/human";
 import type {
@@ -206,7 +206,7 @@ async function capture(
       const last = chain.layers.at(-1)!.y;
       const phases = [0, Math.PI / 2];
       const rows = Array.from({ length: 32 }, (_, i) => {
-        const at = AutoMovieEngineLoftChain.sampler(
+        const at = AutoMovieEngineLoftPoint.sampler(
           chain,
           first + ((last - first) * i) / 31,
         );

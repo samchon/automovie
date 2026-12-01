@@ -8,7 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionViews } from "./AutoMovieEngineConstructionViews";
-import { AutoMovieEngineSolidMesh } from "./AutoMovieEngineSolidMesh";
+import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
+import { AutoMovieEngineSolidMeshTessellate } from "./AutoMovieEngineSolidMeshTessellate";
 
 /**
  * A realized construction's skin: every face's open end that its chain closes
@@ -63,8 +64,8 @@ export namespace AutoMovieEngineConstructionSkin {
           pole.source === undefined
             ? pole.point
             : ownedPoint(f.surface, station);
-        const owner: number = AutoMovieEngineSolidMesh.owner(body.mesh, f.surface);
-        const apex: number = AutoMovieEngineSolidMesh.vertex(
+        const owner: number = AutoMovieEngineSolidMeshWrite.owner(body.mesh, f.surface);
+        const apex: number = AutoMovieEngineSolidMeshWrite.vertex(
           body.mesh,
           point,
           owner,
@@ -78,7 +79,7 @@ export namespace AutoMovieEngineConstructionSkin {
             apex,
           ],
         );
-        AutoMovieEngineSolidMesh.close(
+        AutoMovieEngineSolidMeshTessellate.close(
           body.mesh,
           fan,
           f.surface,

@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
@@ -192,7 +195,7 @@ export namespace AutoMovieHumanFootHost {
       ];
       return Math.max(
         ...stations.map((station: number): number => {
-          const valueResult = AutoMovieEngineViewOutline.value(source, station);
+          const valueResult = AutoMovieEngineViewOutlineRead.value(source, station);
           if (!valueResult.success)
             throw new Error(
               `The foot's ${column} source support failed: ${valueResult.reason}`,

@@ -1,6 +1,11 @@
 import { FamilyConicSection as C } from "./FamilyConicSection";
 import { FamilyConicSource as R } from "./FamilyConicSource";
-import { AutoMovieEngineLoftChain, AutoMovieEngineMeshExtract as M, AutoMovieEngineViewAxis, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineMeshExtract as M,
+  AutoMovieEngineViewAxis,
+} from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanConicSection,
@@ -306,7 +311,7 @@ namespace FamilyConicScan {
         const family = { ...(which === "arm" ? AutoMovieHumanF1.BODY.hand : AutoMovieHumanF1.BODY.leg), tips: undefined };
         const loft = AutoMovieHumanConicLoft.create(family, family.knots);
         function ring(t: number): R.V {
-          return AutoMovieEngineLoftChain.point(loft.chain!, station, t) as R.V;
+          return AutoMovieEngineLoftPoint.point(loft.chain!, station, t) as R.V;
         }
         const mesh = source.body;
         function cast(o: R.V, d: R.V): number[] {
@@ -536,7 +541,7 @@ namespace FamilyConicScan {
       for (let j: number = 0; j < 32; ++j) {
         const psi: number = (2 * Math.PI * j) / 32;
         const off: number[] = stations.map((s: number): number => {
-          const p: R.V = AutoMovieEngineLoftChain.point(chain, s, psi) as R.V;
+          const p: R.V = AutoMovieEngineLoftPoint.point(chain, s, psi) as R.V;
           return Math.min(...triangles.map((t: R.V[]): number => toTriangle(p, t)));
         });
         const at: number = off.findIndex((_: number, i: number): boolean => i + 4 < off.length && off.slice(i, i + 5).every((d: number): boolean => d < 0.3));
@@ -709,7 +714,7 @@ namespace FamilyConicScan {
               }
               let best: C.P | null = null;
               for (let j: number = 0; j < 720; ++j) {
-                const q: number[] = AutoMovieEngineLoftChain.point(chain, s, (2 * Math.PI * j) / 720);
+                const q: number[] = AutoMovieEngineLoftPoint.point(chain, s, (2 * Math.PI * j) / 720);
                 const d: number[] = [q[0]! - frame.origin[0], q[1]! - frame.origin[1], q[2]! - frame.origin[2]];
                 const c: C.P = [d[0]! * frame.u[0] + d[1]! * frame.u[1] + d[2]! * frame.u[2], d[0]! * frame.v[0] + d[1]! * frame.v[1] + d[2]! * frame.v[2]];
                 if (best === null || gap(c) < gap(best)) best = c;
@@ -984,7 +989,7 @@ namespace FamilyConicScan {
         const roots = AutoMovieHumanF1.fanRoots(which);
         const plane = roots[0]!.root.plane;
         const ring: C.P[] = Array.from({ length: 720 }, (_: unknown, k: number): C.P => {
-          const p: number[] = AutoMovieEngineLoftChain.point(chain, station, (2 * Math.PI * k) / 720);
+          const p: number[] = AutoMovieEngineLoftPoint.point(chain, station, (2 * Math.PI * k) / 720);
           const d: number[] = [p[0]! - plane.origin[0], p[1]! - plane.origin[1], p[2]! - plane.origin[2]];
           return [d[0]! * plane.u[0] + d[1]! * plane.u[1] + d[2]! * plane.u[2], d[0]! * plane.v[0] + d[1]! * plane.v[1] + d[2]! * plane.v[2]];
         });
@@ -1054,7 +1059,7 @@ namespace FamilyConicScan {
               const origin = path.at(middle).origin;
               let far: number = 0;
               for (let j: number = 0; j < 360; ++j) {
-                const p: number[] = AutoMovieEngineLoftChain.point(chain, middle, (2 * Math.PI * j) / 360);
+                const p: number[] = AutoMovieEngineLoftPoint.point(chain, middle, (2 * Math.PI * j) / 360);
                 far = Math.max(far, ((p[0]! - origin[0]) * inward[0]! + (p[1]! - origin[1]) * inward[1]! + (p[2]! - origin[2]) * inward[2]!) / size);
               }
               reach = far.toFixed(1) + " mm";

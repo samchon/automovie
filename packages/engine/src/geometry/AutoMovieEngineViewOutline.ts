@@ -12,7 +12,6 @@ import { AutoMovieEngineConstructionRelativeTolerance } from "./AutoMovieEngineC
 import { AutoMovieEngineLoftContract } from "./AutoMovieEngineLoftContract";
 import { AutoMovieEngineNaturalSpline } from "./AutoMovieEngineNaturalSpline";
 import { AutoMovieEngineViewHermite } from "./AutoMovieEngineViewHermite";
-import { AutoMovieEngineViewOutlineRead } from "./AutoMovieEngineViewOutlineRead";
 import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
@@ -478,28 +477,6 @@ export namespace AutoMovieEngineViewOutline {
       success: true,
       value: [...new Set(result)].sort((a: number, b: number): number => a - b),
     };
-  }
-
-  /**
-   * Value-only source reading for production callers that need no derivative or
-   * reading record.
-   */
-  export function value(
-    outline: IAutoMovieViewOutline.IOutline,
-    station: number,
-  ): IAutoMovieResult<number> {
-    return AutoMovieEngineViewOutlineRead.value(outline, station);
-  }
-
-  /**
-   * Read the original curve and analytic scalar jets; outside a closing domain
-   * returns its premise failure.
-   */
-  export function at(
-    outline: IAutoMovieViewOutline.IOutline,
-    station: number,
-  ): IAutoMovieResult<IAutoMovieViewOutline.IReading> {
-    return AutoMovieEngineViewOutlineRead.at(outline, station);
   }
 
   /**

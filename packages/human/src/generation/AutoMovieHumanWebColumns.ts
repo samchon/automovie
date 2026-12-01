@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieArcLengthJet,
@@ -68,11 +71,11 @@ export namespace AutoMovieHumanWebColumns {
         const sc: number = down
           ? child.layers[child.layers.length - 1]!.y
           : child.layers[0]!.y;
-        const onChild: (t: number) => Vec3 = AutoMovieEngineLoftChain.sampler(
+        const onChild: (t: number) => Vec3 = AutoMovieEngineLoftPoint.sampler(
           child,
           sc,
         );
-        const inChild: (t: number) => Vec3 = AutoMovieEngineLoftChain.sampler(
+        const inChild: (t: number) => Vec3 = AutoMovieEngineLoftPoint.sampler(
           child,
           sc + (down ? -AutoMovieHumanWebCurve.H : AutoMovieHumanWebCurve.H),
         );
@@ -82,7 +85,7 @@ export namespace AutoMovieHumanWebColumns {
           );
         }
         // The child's station curve at a phase, entering it from its end ring.
-        const deepChild: (t: number) => Vec3 = AutoMovieEngineLoftChain.sampler(
+        const deepChild: (t: number) => Vec3 = AutoMovieEngineLoftPoint.sampler(
           child,
           sc +
             (down

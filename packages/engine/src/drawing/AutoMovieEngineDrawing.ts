@@ -87,6 +87,7 @@ import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePl
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEngineArchitecture } from "../architecture/AutoMovieEngineArchitecture";
 import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEnginePlanarArea } from "../geometry/AutoMovieEnginePlanarArea";
 
 /*
  * Distance in metres within which a corner counts as on or inside a plane.
@@ -273,7 +274,7 @@ export namespace AutoMovieEngineDrawing {
     face: IAutoMovieBoundaryFace,
   ): IAutoMovieDrawingTriangle[] {
     const outline: readonly IAutoMoviePlanarPoint[] =
-      AutoMovieEnginePlanarGeometry.polygonDoubleArea(face.outline) < 0
+      AutoMovieEnginePlanarArea.measureDoubled(face.outline) < 0
         ? [...face.outline].reverse()
         : face.outline;
     const near: IAutoMovieVector3[] = outline.map(
@@ -884,7 +885,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieDrawingPolygonArea(
     polygon: readonly IAutoMovieDrawingPoint[],
   ): number {
-    return Math.abs(AutoMovieEnginePlanarGeometry.polygonDoubleArea(polygon)) / 2;
+    return Math.abs(AutoMovieEnginePlanarArea.measureDoubled(polygon)) / 2;
   }
   /**
    * The lowest and highest of a run of numbers, folded in one pass.
@@ -1288,7 +1289,7 @@ export namespace AutoMovieEngineDrawing {
    * @returns The void's area in square metres, rounded to the drawing grid.
    */
   export function autoMovieOpeningArea(profile: IAutoMovieOpeningProfile): number {
-    let doubled: number = AutoMovieEnginePlanarGeometry.polygonDoubleArea(profile.outline);
+    let doubled: number = AutoMovieEnginePlanarArea.measureDoubled(profile.outline);
     for (let index: number = 0; index < profile.outline.length; ++index) {
       const arc: IAutoMovieOpeningArc | null = autoMovieOpeningArc(
         profile.outline[index]!,
@@ -2483,24 +2484,6 @@ export namespace AutoMovieEngineDrawing {
     };
   }
   /**
-   * Apply a column-major 4x4 affine matrix to a point.
-   *
-   * The matrix is the sixteen-number column-major array `Matrix4.compose` and
-   * `Matrix4.multiply` produce, with the translation in elements 12 to 14. The
-   * projective row is ignored, so the matrix must be affine, which every
-   * composed TRS matrix is.
-   *
-   * @param matrix Column-major affine matrix of sixteen numbers.
-   * @param point Point to transform.
-   * @returns The transformed point, in the matrix's target frame.
-   */
-  export function transformAutoMovieDrawingPoint(
-    matrix: readonly number[],
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineMatrix4.transformPoint(matrix, point);
-  }
-  /**
    * Move every triangle of a list by one column-major affine matrix, usually an
    * element's world matrix.
    *
@@ -2565,7 +2548,7 @@ export namespace AutoMovieEngineDrawing {
     const ring: number[] = polygon.map(
       (_: IAutoMoviePlanarPoint, index: number): number => index,
     );
-    if (AutoMovieEnginePlanarGeometry.polygonDoubleArea(polygon) < 0) ring.reverse();
+    if (AutoMovieEnginePlanarArea.measureDoubled(polygon) < 0) ring.reverse();
     const turns: number[] = ring.map((_: number, index: number): number =>
       turnAt(polygon, ring, index),
     );

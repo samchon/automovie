@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineIllinois,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanArmBreadth,
@@ -63,8 +64,8 @@ export namespace AutoMovieHumanArmBreadth {
     let radius: number = -Infinity;
     let station: number = domain[0];
     for (const s of stations) {
-      const sample: ReturnType<typeof AutoMovieEngineViewOutline.value> =
-        AutoMovieEngineViewOutline.value(curve, s);
+      const sample: ReturnType<typeof AutoMovieEngineViewOutlineRead.value> =
+        AutoMovieEngineViewOutlineRead.value(curve, s);
       if (!sample.success)
         return fail(`Deltoid source support at ${s}: ${sample.reason}`);
       const value: number = sample.value;

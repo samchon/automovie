@@ -1,4 +1,8 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineViewJointedPath, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineViewJointedPath,
+} from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanConicPose as Q,
@@ -665,7 +669,7 @@ namespace FamilyConicNeutral {
     const ring: [number, number][] = Array.from(
       { length: 360 },
       (_: unknown, j: number): [number, number] => {
-        const q: number[] = AutoMovieEngineLoftChain.point(
+        const q: number[] = AutoMovieEngineLoftPoint.point(
           against.chain,
           best!.station,
           (2 * Math.PI * j) / 360,
@@ -725,7 +729,7 @@ namespace FamilyConicNeutral {
     ): [number, number[] | string][] {
       return stations.map((s: number): [number, number[] | string] => {
         try {
-          return [s, AutoMovieEngineLoftChain.point(chain, s, phase)];
+          return [s, AutoMovieEngineLoftPoint.point(chain, s, phase)];
         } catch (error) {
           return [
             s,
@@ -812,7 +816,7 @@ namespace FamilyConicNeutral {
       const end: number[][] = Array.from(
         { length: 360 },
         (_: unknown, j: number): number[] =>
-          AutoMovieEngineLoftChain.point(
+          AutoMovieEngineLoftPoint.point(
             trunk.chain,
             trunk.family.knots[0]!,
             (2 * Math.PI * j) / 360,
@@ -821,7 +825,7 @@ namespace FamilyConicNeutral {
       const gaps: number[] = Array.from(
         { length: 72 },
         (_: unknown, j: number): number => {
-          const p: number[] = AutoMovieEngineLoftChain.point(
+          const p: number[] = AutoMovieEngineLoftPoint.point(
             leg.chain,
             at,
             (2 * Math.PI * j) / 72,
@@ -842,7 +846,7 @@ namespace FamilyConicNeutral {
       const heights: number[] = Array.from(
         { length: 72 },
         (_: unknown, j: number): number =>
-          AutoMovieEngineLoftChain.point(leg.chain, at, (2 * Math.PI * j) / 72)[1]!,
+          AutoMovieEngineLoftPoint.point(leg.chain, at, (2 * Math.PI * j) / 72)[1]!,
       );
       lines.push(
         "  " +
@@ -899,7 +903,7 @@ namespace FamilyConicNeutral {
           const ring: AutoMovieVector3Tuple[] = Array.from(
             { length: 72 },
             (_: unknown, j: number): AutoMovieVector3Tuple =>
-              AutoMovieEngineLoftChain.point(arm.chain, s, (2 * Math.PI * j) / 72),
+              AutoMovieEngineLoftPoint.point(arm.chain, s, (2 * Math.PI * j) / 72),
           );
           const sides: number[] = ring.map(([, , z]) => z);
           const heights: number[] = ring.map(([, y]) => y);
@@ -1006,14 +1010,14 @@ namespace FamilyConicNeutral {
       const digit: IAutoMovieHumanConicLoft.IFamily = placed.digits.find((d) => d.family.name === name)!.family;
       const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create({ ...digit, tips: [null, digit.tips?.[1] ?? null] }, digit.knots);
       if (loft.chain === null) throw new Error(name + " does not loft");
-      const at: (phase: number) => number[] = AutoMovieEngineLoftChain.sampler(loft.chain, digit.knots[0]! + 3);
+      const at: (phase: number) => number[] = AutoMovieEngineLoftPoint.sampler(loft.chain, digit.knots[0]! + 3);
       const points: number[][] = Array.from({ length: 180 }, (_: unknown, k: number): number[] => at((2 * Math.PI * k) / 180));
       return { centre: [0, 1, 2].map((c: number): number => points.reduce((s: number, p: number[]): number => s + p[c]!, 0) / points.length), points };
     });
     const lines: string[] = ["seam  digit  far share  deepest far mm  centre's distance mm"];
     fan.seams.forEach(([a, b]: [number, number], j: number): void => {
-      const pa: number[] = AutoMovieEngineLoftChain.point(end.chain!, fan.station, a);
-      const pb: number[] = AutoMovieEngineLoftChain.point(end.chain!, fan.station, b);
+      const pa: number[] = AutoMovieEngineLoftPoint.point(end.chain!, fan.station, a);
+      const pb: number[] = AutoMovieEngineLoftPoint.point(end.chain!, fan.station, b);
       const e1: N.Point = NodeCanvasCamera.unit([pb[0]! - pa[0]!, pb[1]! - pa[1]!, pb[2]! - pa[2]!]);
       const h: N.Point = fan.headings[j]!;
       let e2: N.Point = NodeCanvasCamera.unit([0, 1, 2].map((k: number): number => h[k]! - e1[k]! * NodeCanvasCamera.dot(h, e1)) as N.Point);

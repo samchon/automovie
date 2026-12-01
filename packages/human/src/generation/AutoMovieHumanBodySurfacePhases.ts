@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanBodySurfacePhases,
   IAutoMovieHumanBranchEvent,
@@ -77,7 +80,7 @@ export namespace AutoMovieHumanBodySurfacePhases {
           ? target.layers[0]!.y
           : target.layers[target.layers.length - 1]!.y;
       const at: (t: number) => [number, number, number] =
-        AutoMovieEngineLoftChain.sampler(target, s);
+        AutoMovieEngineLoftPoint.sampler(target, s);
       const pairs: Map<string, [number, number]> = new Map();
       for (const split of event.splits)
         split.arcs.forEach((arc: [number, number], k: number): void => {
@@ -138,7 +141,7 @@ export namespace AutoMovieHumanBodySurfacePhases {
     );
     // Dense samples of the chain's own section at this station.
     const at: (phase: number) => [number, number, number] =
-      AutoMovieEngineLoftChain.sampler(target, station);
+      AutoMovieEngineLoftPoint.sampler(target, station);
     const n: number = Math.max(1024, 8 * target.order);
     const curve: [number, number][] = AutoMovieEngineLoftChain.local(
       target,

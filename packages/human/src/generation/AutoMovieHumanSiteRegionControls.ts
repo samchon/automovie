@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewParameter,
 } from "@automovie/engine";
 import type {
@@ -230,7 +230,7 @@ export namespace AutoMovieHumanSiteRegionControls {
         station: number,
         normalization: number,
       ): NonNullable<IAutoMovieViewPart.IKnot["jet"]> {
-        const readingResult = AutoMovieEngineViewOutline.at(outline, station);
+        const readingResult = AutoMovieEngineViewOutlineRead.at(outline, station);
         if (!readingResult.success)
           throw new Error(`Shared distal parameter jet: ${readingResult.reason}`);
         const reading = readingResult.value;

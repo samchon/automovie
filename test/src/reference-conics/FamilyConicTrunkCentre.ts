@@ -1,4 +1,11 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineNaturalSpline, AutoMovieEnginePeriodicCubic, AutoMovieEngineViewChain, AutoMovieEngineViewLoft, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEnginePeriodicCubic,
+  AutoMovieEngineViewChain,
+  AutoMovieEngineViewLoft,
+} from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicRecentre as Recentre,
@@ -261,7 +268,7 @@ namespace FamilyConicTrunkCentre {
    */
   function premise(loop: readonly V3[], child: IAutoMovieLoftChain, rail: (psi: number) => number): { total: number; least: number } {
     const m: number = 8 * loop.length;
-    const ring: V3[] = Array.from({ length: m }, (_: unknown, j: number): V3 => AutoMovieEngineLoftChain.point(child, rail((2 * Math.PI * j) / m), (2 * Math.PI * j) / m) as V3);
+    const ring: V3[] = Array.from({ length: m }, (_: unknown, j: number): V3 => AutoMovieEngineLoftPoint.point(child, rail((2 * Math.PI * j) / m), (2 * Math.PI * j) / m) as V3);
     const centre: V3 = [0, 1, 2].map((c: number): number => ring.reduce((sum: number, p: V3): number => sum + p[c]!, 0) / m) as V3;
     const area: V3 = [0, 0, 0];
     ring.forEach((p: V3, j: number): void => {
@@ -314,7 +321,7 @@ namespace FamilyConicTrunkCentre {
     const laid: IAutoMovieHumanConicLoft.IFamily = { ...trunk, values, origin: line, turn: undefined, reliefs: undefined, tips: [null, { ...tip, centre }] };
     function surface(family: IAutoMovieHumanConicLoft.IFamily): ISurface {
       const chain: IAutoMovieLoftChain = loft(H.part(family, requested));
-      return { axis: H.axis(family), range: [knots[0]!, tip.tip], point: (s: number, t: number): V3 => AutoMovieEngineLoftChain.point(chain, s, t) as V3 };
+      return { axis: H.axis(family), range: [knots[0]!, tip.tip], point: (s: number, t: number): V3 => AutoMovieEngineLoftPoint.point(chain, s, t) as V3 };
     }
     const storedBare: ISurface = surface({ ...trunk, turn: undefined, reliefs: undefined });
     const storedFull: ISurface = surface({ ...trunk, turn: undefined });
@@ -889,7 +896,7 @@ namespace FamilyConicTrunkCentre {
       const requested: number[] = [];
       for (let s: number = knots[0]!; s <= knots.at(-1)!; s += 2) requested.push(s);
       function world(chain: IAutoMovieLoftChain, s: number, t: number): V3 {
-        return AutoMovieEngineLoftChain.point(chain, s, t) as V3;
+        return AutoMovieEngineLoftPoint.point(chain, s, t) as V3;
       }
       function compare(what: string, stored: IAutoMovieLoftChain, made: IAutoMovieLoftChain, from: number, to: number, pace: number): void {
         let [gap, gapAt, polar]: [number, number[], number] = [0, [NaN, NaN], 0];

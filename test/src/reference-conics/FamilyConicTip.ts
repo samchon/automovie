@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineViewLoft,
   AutoMovieEngineViewLoft as AutoMovieViewLoft,
 } from "@automovie/engine";
@@ -165,7 +165,7 @@ namespace FamilyConicTip {
     const positions: number[] = [];
     const indices: number[] = [];
     for (const s of layers) {
-      const at = AutoMovieEngineLoftChain.sampler(chain, s);
+      const at = AutoMovieEngineLoftPoint.sampler(chain, s);
       for (let j: number = 0; j < phases; ++j)
         positions.push(
           ...at((2 * Math.PI * j) / phases).map(

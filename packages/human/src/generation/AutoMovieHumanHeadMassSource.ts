@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewSection,
 } from "@automovie/engine";
 import type {
@@ -270,7 +271,7 @@ export namespace AutoMovieHumanHeadMassSource {
       // Null above the neck's band or without a neck: the back profile reads.
       const radialResult: IAutoMovieResult<IAutoMovieViewOutline.IReading> | null =
         radius !== null && station <= neck!.band[1]
-          ? AutoMovieEngineViewOutline.at(radius, station)
+          ? AutoMovieEngineViewOutlineRead.at(radius, station)
           : null;
       if (radialResult !== null && !radialResult.success)
         throw new Error(`Head neck radial source: ${radialResult.reason}`);

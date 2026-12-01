@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineLoftChain,
   AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
 } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
@@ -222,7 +222,7 @@ namespace FamilyConicEarRound {
     for (let i: number = 1; i + 1 < host.stations.length; ++i)
       for (let j: number = 0; j < PHASES; ++j) {
         function at(s: number, k: number): number[] {
-          return AutoMovieEngineLoftChain.point(
+          return AutoMovieEngineLoftPoint.point(
             host.chain,
             s,
             (2 * Math.PI * ((k + PHASES) % PHASES)) / PHASES,
@@ -413,7 +413,7 @@ namespace FamilyConicEarRound {
       for (let k: number = 0; k < seedLines; ++k) {
         const phase: number = (2 * Math.PI * k) / seedLines;
         const values: number[] = half.map((s: number): number =>
-          signed(AutoMovieEngineLoftChain.point(own.chain, s, phase)),
+          signed(AutoMovieEngineLoftPoint.point(own.chain, s, phase)),
         );
         const changes: number[] = half.filter(
           (_: number, i: number): boolean =>
@@ -435,7 +435,7 @@ namespace FamilyConicEarRound {
       const P: number = 72;
       const grid: number[][] = own.stations.map((s: number): number[] =>
         Array.from({ length: P }, (_: unknown, j: number): number =>
-          signed(AutoMovieEngineLoftChain.point(own.chain, s, (2 * Math.PI * j) / P)),
+          signed(AutoMovieEngineLoftPoint.point(own.chain, s, (2 * Math.PI * j) / P)),
         ),
       );
       const I: number = own.stations.length;
@@ -517,8 +517,8 @@ namespace FamilyConicEarRound {
       const own = sample(tube, 0.5);
       const axis = AutoMovieHumanConicLoft.axis(tube);
       for (const s of own.stations) {
-        const top: number[] = AutoMovieEngineLoftChain.point(own.chain, s, 0);
-        const bottom: number[] = AutoMovieEngineLoftChain.point(
+        const top: number[] = AutoMovieEngineLoftPoint.point(own.chain, s, 0);
+        const bottom: number[] = AutoMovieEngineLoftPoint.point(
           own.chain,
           s,
           Math.PI,
@@ -527,7 +527,7 @@ namespace FamilyConicEarRound {
         const ring: number[] = Array.from(
           { length: 36 },
           (_: unknown, k: number): number =>
-            signed(AutoMovieEngineLoftChain.point(own.chain, s, (k * Math.PI) / 18)),
+            signed(AutoMovieEngineLoftPoint.point(own.chain, s, (k * Math.PI) / 18)),
         );
         const least: number = ring.indexOf(Math.min(...ring));
         const most: number = ring.indexOf(Math.max(...ring));

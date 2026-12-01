@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstructionCurve,
   IAutoMovieHumanF1,
@@ -85,7 +88,7 @@ export namespace AutoMovieHumanCaptureCurves {
             { length: PHASES },
             (_: unknown, j: number): number[] | null => {
               try {
-                const p: number[] = AutoMovieEngineLoftChain.point(
+                const p: number[] = AutoMovieEngineLoftPoint.point(
                   chain,
                   station,
                   (2 * Math.PI * j) / PHASES,

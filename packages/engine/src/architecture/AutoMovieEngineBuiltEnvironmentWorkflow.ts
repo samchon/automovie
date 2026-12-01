@@ -55,6 +55,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePlanarGeometry } from "./AutoMovieEnginePlanarGeometry";
 import { AutoMovieEngineBuiltEnvironment } from "./AutoMovieEngineBuiltEnvironment";
 import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
+import { AutoMovieEnginePlanarArea } from "../geometry/AutoMovieEnginePlanarArea";
 
 /*
  * How far a world axis may lean from vertical, or from horizontal, and how far
@@ -84,7 +85,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
     label: string,
     collector: IAutoMovieViolationAppendSink,
   ): void {
-    const area: number = AutoMovieEnginePlanarGeometry.polygonDoubleArea(region);
+    const area: number = AutoMovieEnginePlanarArea.measureDoubled(region);
     if (Math.abs(area) <= AutoMovieEngineBuiltPlanarEpsilon)
       collector.push("range", path, `${label} needs non-negligible area`, region);
     else if (AutoMovieEnginePlanarGeometry.polygonIsSimple(region) === false)

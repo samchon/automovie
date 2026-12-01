@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineViewJointedPath,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewParameter,
   AutoMovieEngineViewSectionField,
 } from "@automovie/engine";
@@ -190,9 +191,9 @@ export function test_engine_geometry_view_source_numeric_admission(): void {
   if (source.success) {
     const line: IAutoMovieViewOutline.IOutline = source.value;
     const midpoint: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
-      AutoMovieEngineViewOutline.at(line, 1);
+      AutoMovieEngineViewOutlineRead.at(line, 1);
     const extension: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
-      AutoMovieEngineViewOutline.at(line, 3);
+      AutoMovieEngineViewOutlineRead.at(line, 3);
     check(
       "finite natural midpoint and first derivative",
       midpoint.success &&

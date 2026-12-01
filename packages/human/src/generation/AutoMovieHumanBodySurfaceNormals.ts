@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineLoftJet } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftJet,
+  AutoMovieEngineLoftPoint,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
@@ -259,11 +262,11 @@ export namespace AutoMovieHumanBodySurfaceNormals {
       y: number,
     ): IAutoMovieHumanBodySurfaceNormals.IStationSample {
       return {
-        at: AutoMovieEngineLoftChain.sampler(target, y),
+        at: AutoMovieEngineLoftPoint.sampler(target, y),
       };
     }
     return {
-      here: AutoMovieEngineLoftChain.phaseSampler(target, s),
+      here: AutoMovieEngineLoftPoint.phaseSampler(target, s),
       lo: sample(Math.max(bottom, s - STEP)),
       hi: sample(Math.min(top, s + STEP)),
     };

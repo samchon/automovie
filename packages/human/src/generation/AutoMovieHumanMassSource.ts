@@ -6,6 +6,7 @@ import {
   AutoMovieEngineLoftViewSource,
   AutoMovieEngineSolidVector,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewParameter,
 } from "@automovie/engine";
 import type {
@@ -54,8 +55,8 @@ export namespace AutoMovieHumanMassSource {
     if (!outlineResult.success) return fail(outlineResult.detail);
     const outline: IAutoMovieViewOutline.IOutline = outlineResult.value;
     function at(station: number): IAutoMovieResult<IGuideReading> {
-      const edgeResult: ReturnType<typeof AutoMovieEngineViewOutline.value> =
-        AutoMovieEngineViewOutline.value(outline, station);
+      const edgeResult: ReturnType<typeof AutoMovieEngineViewOutlineRead.value> =
+        AutoMovieEngineViewOutlineRead.value(outline, station);
       if (!edgeResult.success) return edgeResult;
       const edge: number = edgeResult.value;
       const frame: ReturnType<typeof part.axis.at> = part.axis.at(station);
@@ -312,7 +313,7 @@ export namespace AutoMovieHumanMassSource {
         AutoMovieEngineViewParameter.at(parameter, 0);
       const knots: IAutoMovieViewPart.IKnot[] = source.knots.map(
         (knot: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-          const readResult = AutoMovieEngineViewOutline.at(source, knot.station);
+          const readResult = AutoMovieEngineViewOutlineRead.at(source, knot.station);
           if (!readResult.success) throw new Error(readResult.reason);
           const read = readResult.value;
           return {
@@ -354,7 +355,7 @@ export namespace AutoMovieHumanMassSource {
             (s: number): boolean => s < delta,
           ),
         ]) {
-          const value = AutoMovieEngineViewOutline.value(check, s);
+          const value = AutoMovieEngineViewOutlineRead.value(check, s);
           if (
             !value.success ||
             (knots[0]!.value > 0 ? value.value <= 0 : value.value >= 0)

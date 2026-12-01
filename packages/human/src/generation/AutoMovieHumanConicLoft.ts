@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineNaturalSpline,
-  AutoMovieEngineViewAxisJet,
   AutoMovieEngineViewAxis,
+  AutoMovieEngineViewAxisJet,
   AutoMovieEngineViewLoft,
 } from "@automovie/engine";
 import type {
@@ -821,7 +821,7 @@ export namespace AutoMovieHumanConicLoft {
       return d.map((x: number): number => x / l);
     }
     for (const s of stations) {
-      const at: (t: number) => number[] = AutoMovieEngineLoftChain.sampler(
+      const at: (t: number) => number[] = AutoMovieEngineLoftPoint.sampler(
         chain,
         s,
       );

@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionProfileGrid } from "./AutoMovieEngineConstructionProfileGrid";
-import { AutoMovieEngineSolidMesh } from "./AutoMovieEngineSolidMesh";
+import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
 
 /**
  * Publish original profile charts and authoritative common boundaries to a
@@ -38,7 +38,7 @@ export namespace AutoMovieEngineConstructionProfileBody {
       const pieces: typeof grid.loop.pieces = grid.loop.pieces;
       const owners: number[] = pieces.map(
         (piece: (typeof pieces)[number]): number =>
-          AutoMovieEngineSolidMesh.owner(
+          AutoMovieEngineSolidMeshWrite.owner(
             body.mesh,
             prepared.originals.get(piece.id)!,
           ),
@@ -68,7 +68,7 @@ export namespace AutoMovieEngineConstructionProfileBody {
         )!;
         const station: number = grid.stations[row]!;
         const phase: number = phases[column]!;
-        const id: number = AutoMovieEngineSolidMesh.vertex(
+        const id: number = AutoMovieEngineSolidMeshWrite.vertex(
           body.mesh,
           surface.point!(station, phase),
           owners[i]!,

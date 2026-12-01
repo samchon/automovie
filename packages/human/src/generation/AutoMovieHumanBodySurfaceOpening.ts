@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
   IAutoMovieHumanApertureSpan,
   IAutoMovieHumanBodyApertures,
@@ -85,7 +85,7 @@ export namespace AutoMovieHumanBodySurfaceOpening {
     // The rim's vertices, each the surface at its own chain's chart point.
     const rim: [number, number, number][] = points.map(
       (p: IPoint): [number, number, number] =>
-        AutoMovieEngineLoftChain.point(
+        AutoMovieEngineLoftPoint.point(
           AutoMovieHumanBodySurfaceRead.chain(context, p.chain),
           p.s,
           p.t,
@@ -291,7 +291,7 @@ export namespace AutoMovieHumanBodySurfaceOpening {
     function place(v: number): [number, number] {
       const [s, t] = hole.charts.get(v)!;
       return flat(
-        AutoMovieEngineLoftChain.point(
+        AutoMovieEngineLoftPoint.point(
           AutoMovieHumanBodySurfaceRead.chain(context, hole.owners.get(v)!),
           s,
           t,

@@ -29,6 +29,7 @@ import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 import { AutoMovieEngineViewChain } from "./AutoMovieEngineViewChain";
 import { AutoMovieEngineViewSection } from "./AutoMovieEngineViewSection";
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
+import { AutoMovieEngineViewSectionConic } from "./AutoMovieEngineViewSectionConic";
 
 /**
  * Loft a view part through its four signed source outlines and fullness owner.
@@ -434,7 +435,7 @@ export namespace AutoMovieEngineViewLoft {
           continue;
         }
         section = AutoMovieEngineViewSection.of(box, r);
-        const fault: string | null = AutoMovieEngineViewSection.fault(section);
+        const fault: string | null = AutoMovieEngineViewSectionConic.fault(section);
         if (fault !== null) {
           report(
             "view section",

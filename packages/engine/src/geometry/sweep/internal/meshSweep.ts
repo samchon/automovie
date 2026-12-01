@@ -17,6 +17,7 @@ import { canonicalRegion } from "../../planar-region/internal/canonicalRegion";
 import { trianglesOf } from "../../planar-region/internal/trianglesOf";
 import { compileSweep } from "./compileSweep";
 import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
+import { AutoMovieEnginePlanarArea } from "../../AutoMovieEnginePlanarArea";
 
 /*
  * Triangulate a sweep directly into a closed mesh, for hard-edged members such
@@ -107,7 +108,7 @@ export function meshSweep(props: IAutoMovieMeshSweep.IProps): IAutoMovieMesh {
       frame,
       along: u * length,
       winding: loops.map((loop: IAutoMovieProfilePoint[]): number =>
-        Math.sign(AutoMovieEngineGeometry.signedArea(loop)),
+        Math.sign(AutoMovieEnginePlanarArea.measure(loop)),
       ),
       plan,
       points: plan.points.map(

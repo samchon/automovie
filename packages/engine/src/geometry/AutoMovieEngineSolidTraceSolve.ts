@@ -12,6 +12,7 @@ import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieSolidTraceObservation } from "./construction/AutoMovieSolidTraceObservation";
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 
 /**
  * The meeting points of an intersection trace
@@ -505,7 +506,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
       bj: IAutoMovieSolidSurface.IJet,
       xs: AutoMovieSolidChartVector4,
     ): number[] {
-      return [...sub(aj.p, bj.p), law.g(aj.p, xs[1], t)];
+      return [...AutoMovieEngineSolidVector.sub(aj.p, bj.p), law.g(aj.p, xs[1], t)];
     }
     function size(r: number[]): number {
       return Math.hypot(...r);
@@ -518,7 +519,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
       const J: number[][] = jacobian(a, b, law, t);
       if (observation?.meeting !== undefined && observation.meeting !== null)
         observation.meeting.jacobian = J;
-      const dx: number[] | null = AutoMovieEngineSolidVector.solve(
+      const dx: number[] | null = AutoMovieEngineMath.solveLinearSystem(
         J,
         r.map((v: number): number => -v),
       );
@@ -600,7 +601,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
     // widen the residual: near the root it takes the residual to rounding, so
     // the curve read at neighbouring parameters carries no solver noise for
     // the blend's derivatives to amplify.
-    const polish: number[] | null = AutoMovieEngineSolidVector.solve(
+    const polish: number[] | null = AutoMovieEngineMath.solveLinearSystem(
       jacobian(a, b, law, t),
       r.map((v: number): number => -v),
     );
@@ -683,7 +684,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
     const J: number[][] = jacobian(a, b, law, t);
     if (observation?.meeting !== undefined && observation.meeting !== null)
       observation.meeting.jacobian = J;
-    const rate: number[] | null = AutoMovieEngineSolidVector.solve(J, [
+    const rate: number[] | null = AutoMovieEngineMath.solveLinearSystem(J, [
       0,
       0,
       0,
@@ -708,7 +709,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
     ]);
     const qg: number = AutoMovieEngineSolidVector.dot(law.grad(t)[0], qa) + law.extra(a.p, tangent, t);
     const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(qa, qb);
-    const rate2: number[] | null = AutoMovieEngineSolidVector.solve(J, [
+    const rate2: number[] | null = AutoMovieEngineMath.solveLinearSystem(J, [
       -q[0],
       -q[1],
       -q[2],

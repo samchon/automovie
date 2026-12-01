@@ -75,6 +75,7 @@ import { AutoMovieEngineCurveLengthQuadrature64 } from "./AutoMovieEngineCurveLe
 import { AutoMovieEngineLocalHermiteField64 } from "./AutoMovieEngineLocalHermiteField64";
 import { decomposeFiniteBinary64 } from "../math/internal/decomposeFiniteBinary64";
 import { binary64SumProductsSign } from "../math/internal/binary64SumProductsSign";
+import { AutoMovieEngineContourSlit64 } from "./AutoMovieEngineContourSlit64";
 
 const add: typeof AutoMovieEngineCurveMath64.add = AutoMovieEngineCurveMath64.add,
   sub: typeof AutoMovieEngineCurveMath64.sub = AutoMovieEngineCurveMath64.sub,
@@ -696,7 +697,7 @@ export namespace AutoMovieEngineCurve {
     return {
       boundary,
       fanVertices,
-      norm,
+      norm: Math.hypot,
       cross: AutoMovieEngineSolidVector.cross,
       plans,
     };
@@ -2578,7 +2579,7 @@ export namespace AutoMovieEngineCurve {
               Math.min(
                 ...q.map(
                   (w: AutoMovieVector3Tuple, i: number): number =>
-                    AutoMovieEngineContourLoftCurves64.closest(v, w, q[(i + 1) % q.length]).distance,
+                    AutoMovieEngineContourSlit64.closest(v, w, q[(i + 1) % q.length]).distance,
                 ),
               ),
             0,
@@ -2799,7 +2800,7 @@ export namespace AutoMovieEngineCurve {
       if (walks.has(key)) return;
       let points: AutoMovieVector3Tuple[] = [...rings[selection[0]].points];
       for (let i: number = 1; i < selection.length; i++)
-        points = AutoMovieEngineContourLoftCurves64.join(
+        points = AutoMovieEngineContourSlit64.join(
           [...points],
           [...rings[selection[i]].points],
           inserted,
@@ -3592,8 +3593,8 @@ export namespace AutoMovieEngineCurve {
       if (source === undefined) return 0;
       const net: AutoMovieVector3Tuple[] = AutoMovieEngineContourLoftCurves64.controls(source);
       return Math.max(
-        AutoMovieEngineContourLoftCurves64.closest(net[1], net[0], net[3]).distance,
-        AutoMovieEngineContourLoftCurves64.closest(net[2], net[0], net[3]).distance,
+        AutoMovieEngineContourSlit64.closest(net[1], net[0], net[3]).distance,
+        AutoMovieEngineContourSlit64.closest(net[2], net[0], net[3]).distance,
       );
     }
     function refine(ring: R, point: AutoMovieVector3Tuple): boolean {
@@ -5399,10 +5400,6 @@ interface IAdmitContourIntervals64Group {
 function assertCurve64Count(row: readonly unknown[], expected?: number): void {
   if (row.length === 0 || (expected !== undefined && row.length !== expected))
     throw new Error("Complete dense coefficients required");
-}
-
-function norm(point: AutoMovieVector3Tuple): number {
-  return Math.hypot(...point);
 }
 
 interface IBicubicAtlasRegistry64Part {

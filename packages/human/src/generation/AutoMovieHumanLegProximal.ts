@@ -1,8 +1,9 @@
 import {
   AutoMovieEngineIllinois,
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewParameter,
   AutoMovieEngineSolidVector,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewParameter,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -234,7 +235,7 @@ export namespace AutoMovieHumanLegProximal {
     for (const knot of original.knots.filter(
       (value: IAutoMovieViewPart.IKnot): boolean => value.station >= thigh,
     )) {
-      const readingResult = AutoMovieEngineViewOutline.at(original, knot.station);
+      const readingResult = AutoMovieEngineViewOutlineRead.at(original, knot.station);
       if (!readingResult.success) throw new Error(readingResult.reason);
       const reading = readingResult.value;
       knots.push({

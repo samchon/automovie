@@ -72,7 +72,7 @@ export namespace AutoMovieEnginePlanarGeometry {
     const winding: number = profile.bulges?.some(
       (bulge: number): boolean => bulge !== 0,
     )
-      ? polygonDoubleArea(points)
+      ? AutoMovieEnginePlanarArea.measureDoubled(points)
       : 0;
     const hull: IAutoMoviePlanarPoint[] = [];
     for (let index: number = 0; index < points.length; ++index) {
@@ -208,24 +208,6 @@ export namespace AutoMovieEnginePlanarGeometry {
       if (point.y > max.y) max.y = point.y;
     }
     return { min, max };
-  }
-
-  /**
-   * Twice the signed area of a closed polygon, positive when counter-clockwise.
-   *
-   * The ring closes from last to first in its planar frame; units are squared
-   * polygon units and counter-clockwise uses x right, y up. Empty input returns
-   * zero. Self-crossings contribute their net wound area. The calculation
-   * subtracts the first corner from each point to reduce cancellation from
-   * large offsets.
-   *
-   * @param polygon Closed ring of corners, the last joined back to the first.
-   * @returns The shoelace sum, twice the signed enclosed area.
-   */
-  export function polygonDoubleArea(
-    polygon: readonly IAutoMoviePlanarPoint[],
-  ): number {
-    return AutoMovieEnginePlanarArea.measureDoubled(polygon);
   }
 
   /**

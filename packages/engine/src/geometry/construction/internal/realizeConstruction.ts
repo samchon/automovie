@@ -37,10 +37,11 @@ import { AutoMovieEngineLoftStations } from "../../AutoMovieEngineLoftStations";
 import { AutoMovieEngineSolidBody } from "../../AutoMovieEngineSolidBody";
 import { AutoMovieEngineSolidChain } from "../../AutoMovieEngineSolidChain";
 import { AutoMovieEngineSolidIntersection } from "../../AutoMovieEngineSolidIntersection";
-import { AutoMovieEngineSolidMesh } from "../../AutoMovieEngineSolidMesh";
 import { AutoMovieEngineSolidTrim } from "../../AutoMovieEngineSolidTrim";
 import { AutoMovieEngineViewLoft } from "../../AutoMovieEngineViewLoft";
 import { AutoMovieEngineConstruction } from "../../AutoMovieEngineConstruction";
+import { AutoMovieEngineSolidBodyMerge } from "../../AutoMovieEngineSolidBodyMerge";
+import { AutoMovieEngineSolidMeshWrite } from "../../AutoMovieEngineSolidMeshWrite";
 
 /*
  * Realize operator and boundary records with no final skin when explicitly
@@ -345,7 +346,7 @@ export function realizeConstruction(
       };
     }
     if (node.kind === "diff") body.faces[partIndex]!.inverted = true;
-    const merged: IAutoMovieSolidBody.IMerged = AutoMovieEngineSolidBody.merge(
+    const merged: IAutoMovieSolidBody.IMerged = AutoMovieEngineSolidBodyMerge.merge(
       body,
       {
         name: node.name,
@@ -419,7 +420,7 @@ export function realizeConstruction(
     const t: IAutoMovieSolidTrim.ITrim = result.trim;
     const count: number =
       AutoMovieEngineSolidTrim.DENSITY * node.landmarks.length;
-    const owner: number = AutoMovieEngineSolidMesh.owner(body.mesh, surface);
+    const owner: number = AutoMovieEngineSolidMeshWrite.owner(body.mesh, surface);
     const chart: [number, number][] = Array.from(
       { length: count },
       (_: unknown, m: number): [number, number] => {
@@ -430,7 +431,7 @@ export function realizeConstruction(
       },
     );
     const vertices: number[] = chart.map((c: [number, number]): number =>
-      AutoMovieEngineSolidMesh.vertex(
+      AutoMovieEngineSolidMeshWrite.vertex(
         body.mesh,
         surface.jet(c[0], c[1]).p,
         owner,
@@ -504,7 +505,7 @@ export function realizeConstruction(
         ): { vertices: number[]; radius: number } => {
           if (fair.surface === undefined)
             return { vertices: fair.vertices ?? [], radius: fair.radius };
-          const owner: number = AutoMovieEngineSolidMesh.owner(
+          const owner: number = AutoMovieEngineSolidMeshWrite.owner(
             body.mesh,
             fair.surface,
           );

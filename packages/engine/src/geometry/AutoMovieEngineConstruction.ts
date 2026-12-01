@@ -86,7 +86,6 @@ import { AutoMovieEngineSolidBody } from "./AutoMovieEngineSolidBody";
 import { AutoMovieEngineConstructionState } from "./AutoMovieEngineConstructionState";
 import { AutoMovieEngineConstructionViews } from "./AutoMovieEngineConstructionViews";
 import { AutoMovieEngineConstructionSplitBand } from "./AutoMovieEngineConstructionSplitBand";
-import { AutoMovieEngineSolidMesh } from "./AutoMovieEngineSolidMesh";
 import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineConstructionContinuation } from "./AutoMovieEngineConstructionContinuation";
 import { AutoMovieEngineConstructionRing } from "./AutoMovieEngineConstructionRing";
@@ -119,6 +118,10 @@ import { finiteBinary64Grid } from "../math/internal/finiteBinary64Grid";
 import { AutoMovieEngineSolidMeshIncidence } from "./AutoMovieEngineSolidMeshIncidence";
 import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
 import { isOnSolidChartSegment } from "./construction/internal/isOnSolidChartSegment";
+import { AutoMovieEngineSolidBodyMerge } from "./AutoMovieEngineSolidBodyMerge";
+import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
+import { AutoMovieEngineSolidMeshTessellate } from "./AutoMovieEngineSolidMeshTessellate";
+import { AutoMovieEngineViewOutlineRead } from "./AutoMovieEngineViewOutlineRead";
 
 /*
  * Existing vector lengths and analytic chart-cross arithmetic.
@@ -459,9 +462,9 @@ export namespace AutoMovieEngineConstruction {
 
       // The shared vertices: the host's end ring at the band's columns and the part's rail at their matched phases.
       const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
-      const hostOwner: number = AutoMovieEngineSolidMesh.owner(mesh, host);
+      const hostOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, host);
       const ring: number[] = phases.map((phi: number): number =>
-        AutoMovieEngineSolidMesh.vertex(
+        AutoMovieEngineSolidMeshWrite.vertex(
           mesh,
           host.jet(hostStation, phi).p,
           hostOwner,
@@ -469,9 +472,9 @@ export namespace AutoMovieEngineConstruction {
           phi,
         ),
       );
-      const partOwner: number = AutoMovieEngineSolidMesh.owner(mesh, part);
+      const partOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, part);
       const rails: number[] = band.childPhases.map((psi: number): number =>
-        AutoMovieEngineSolidMesh.vertex(
+        AutoMovieEngineSolidMeshWrite.vertex(
           mesh,
           part.jet(rail, psi).p,
           partOwner,
@@ -1396,13 +1399,13 @@ export namespace AutoMovieEngineConstruction {
 
       // Shared vertices: the port curve on the host, the rail on the part.
       const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
-      const hostOwner: number = AutoMovieEngineSolidMesh.owner(mesh, host);
+      const hostOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, host);
       const hole: number[] = chart.map((c: [number, number], k: number): number =>
-        AutoMovieEngineSolidMesh.vertex(mesh, loop[k]!, hostOwner, c[0], c[1]),
+        AutoMovieEngineSolidMeshWrite.vertex(mesh, loop[k]!, hostOwner, c[0], c[1]),
       );
-      const partOwner: number = AutoMovieEngineSolidMesh.owner(mesh, part);
+      const partOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, part);
       const ring: number[] = band.childPhases.map((psi: number): number =>
-        AutoMovieEngineSolidMesh.vertex(
+        AutoMovieEngineSolidMeshWrite.vertex(
           mesh,
           part.jet(railAt(psi), psi).p,
           partOwner,
@@ -1656,7 +1659,7 @@ export namespace AutoMovieEngineConstruction {
       }
       const kept: boolean[] = end.checks.map(
         (arc: (typeof end.checks)[number]): boolean =>
-          AutoMovieEngineSolidBody.kept(
+          AutoMovieEngineSolidBodyMerge.kept(
             body.faces[arc.face]!,
             end.station,
             arc.phase,
@@ -1679,11 +1682,11 @@ export namespace AutoMovieEngineConstruction {
         );
         continue;
       }
-      const owner: number = AutoMovieEngineSolidMesh.owner(
+      const owner: number = AutoMovieEngineSolidMeshWrite.owner(
         body.mesh,
         end.surface,
       );
-      const apex: number = AutoMovieEngineSolidMesh.vertex(
+      const apex: number = AutoMovieEngineSolidMeshWrite.vertex(
         body.mesh,
         end.surface.point!(end.station, 0),
         owner,
@@ -1697,7 +1700,7 @@ export namespace AutoMovieEngineConstruction {
           apex,
         ],
       );
-      AutoMovieEngineSolidMesh.close(body.mesh, triangles, end.surface, false);
+      AutoMovieEngineSolidMeshTessellate.close(body.mesh, triangles, end.surface, false);
     }
   }
 
@@ -2088,12 +2091,12 @@ export namespace AutoMovieEngineConstruction {
       // Shared vertices: each arc's ring points before its end corner, the
       // chord's inner points on band 0, each child's rail points.
       const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
-      const hostOwner: number = AutoMovieEngineSolidMesh.owner(mesh, nativeHost);
+      const hostOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, nativeHost);
       const ring: number[][] = children.map(
         (c: (typeof children)[number]): number[] =>
           c.band.hostPhases.slice(0, m).map((phi: number): number => {
             const station: number = hostAt(phi);
-            return AutoMovieEngineSolidMesh.vertex(
+            return AutoMovieEngineSolidMeshWrite.vertex(
               mesh,
               nativeHost.jet(station, phi).p,
               hostOwner,
@@ -2105,12 +2108,12 @@ export namespace AutoMovieEngineConstruction {
       const zero: (typeof children)[number] = children[0]!;
       const chordFace: IAutoMovieSolidSurface =
         cut === undefined ? zero.band.surface : zero.face;
-      const zeroOwner: number = AutoMovieEngineSolidMesh.owner(mesh, chordFace);
+      const zeroOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, chordFace);
       const chord: Map<number, number> = new Map();
       for (let k: number = m + 1; k < n; ++k)
         chord.set(
           k,
-          AutoMovieEngineSolidMesh.vertex(
+          AutoMovieEngineSolidMeshWrite.vertex(
             mesh,
             chordFace.jet(0, clock(k)).p,
             zeroOwner,
@@ -2133,9 +2136,9 @@ export namespace AutoMovieEngineConstruction {
       );
       const rails: number[][] = children.map(
         (c: (typeof children)[number]): number[] => {
-          const owner: number = AutoMovieEngineSolidMesh.owner(mesh, c.surface);
+          const owner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, c.surface);
           return c.band.childPhases.map((psi: number): number =>
-            AutoMovieEngineSolidMesh.vertex(
+            AutoMovieEngineSolidMeshWrite.vertex(
               mesh,
               c.surface.jet(c.rail.at(psi), psi).p,
               owner,
@@ -2586,7 +2589,7 @@ export namespace AutoMovieEngineConstruction {
       }
       const source: IAutoMovieViewOutline.IOutline = prepared;
       return (station: number): number | null => {
-        const value: IAutoMovieResult<number> = AutoMovieEngineViewOutline.value(
+        const value: IAutoMovieResult<number> = AutoMovieEngineViewOutlineRead.value(
           source,
           station,
         );
@@ -2675,36 +2678,6 @@ export namespace AutoMovieEngineConstruction {
   }
 
   /**
-   * Numerical squared-distance candidates on an original scalar graph in a
-   * fixed orthonormal chart.
-   *
-   * The caller supplies a fixed target (targetStation,targetValue), with both
-   * coordinates and the source ordinate in the station's length unit. This is
-   * the graph (s,r(s)); it does not interpret an affine/moving world origin or
-   * a three-dimensional curve. The explicit finite closed interval must lie
-   * within the original knots; a singleton returns its one endpoint. Angle
-   * parameters and open extensions fail. Source endpoints, included named knots
-   * and derivative-root candidates are returned, not an exact maximum,
-   * certified enclosure or guarantee of separating ill-conditioned roots.
-   *
-   * @returns Sorted unique endpoint/knot/numerical critical stations, or a
-   *   premise/arithmetic failure string.
-   */
-  export function distanceViewOutline(
-    outline: IAutoMovieViewOutline.IOutline,
-    targetStation: number,
-    targetValue: number,
-    domain: readonly [number, number],
-  ): IAutoMovieResult<number[]> {
-    return AutoMovieEngineViewOutline.distanceStations(
-      outline,
-      targetStation,
-      targetValue,
-      domain,
-    );
-  }
-
-  /**
    * Assemble finite domain sides without subdividing an authoritative trim
    * edge.
    *
@@ -2752,25 +2725,6 @@ export namespace AutoMovieEngineConstruction {
       result.push(...made.value);
     }
     return { success: true, value: result };
-  }
-
-  /**
-   * Prepare one complete source partition, then append its admitted face
-   * atomically.
-   *
-   * Named planning refusals call onFailure and return no face, or throw when no
-   * callback was supplied. Source/keeps/callback exceptions propagate
-   * unchanged. No mesh owner or buffer is appended until preparation and all
-   * diagnostics have completed. Ordinary mutable arrays and coherent
-   * synchronous sources are required; diagnostic callbacks must not mutate or
-   * reenter this mesh. Hostile array proxies and allocation failure are not
-   * transactional.
-   */
-  export function faceSolidMesh(
-    mesh: IAutoMovieSolidMesh.IMesh,
-    input: IAutoMovieSolidMesh.IFace,
-  ): IAutoMovieSolidMesh.IOpen[] {
-    return AutoMovieEngineSolidMesh.face(mesh, input);
   }
 
   /**
@@ -4547,7 +4501,7 @@ export namespace AutoMovieEngineConstruction {
       if (station <= from) return frame;
       let rotation: number = angle;
       if (station < to) {
-        const result: IAutoMovieResult<number> = AutoMovieEngineViewOutline.value(
+        const result: IAutoMovieResult<number> = AutoMovieEngineViewOutlineRead.value(
           source,
           station,
         );
@@ -4582,7 +4536,7 @@ export namespace AutoMovieEngineConstruction {
               );
               if (frame === null) return null;
               const result: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
-                AutoMovieEngineViewOutline.at(
+                AutoMovieEngineViewOutlineRead.at(
                   source,
                   Math.min(to, Math.max(from, station)),
                 );
@@ -4984,37 +4938,6 @@ export namespace AutoMovieEngineConstruction {
         curves.push(curve);
     }
     return curves;
-  }
-
-  /**
-   * Candidate support stations for the fixed-chart scalar function
-   * slope_s+valueScale_outline(s).
-   *
-   * The domain is a closed subset of the original knot span; open extensions
-   * and moving frames are excluded. Named knots and domain endpoints join the
-   * analytic derivative-root candidates. A constant offset has no effect on
-   * these stations. Identity/root source parameters give polynomial
-   * derivatives; the two-pole angle gives
-   * P(theta)+slope_stationSpan/2_sin(theta), preserving its actual
-   * trigonometric term. Critical roots are binary64 observations, not certified
-   * interval enclosures or an exact extrema promise.
-   *
-   * @param outline Admitted original scalar source in kernel station units.
-   * @param slope Affine-origin coefficient, output units per station unit.
-   * @param valueScale Multiplier converting the original ordinate to output
-   *   units.
-   * @param domain Finite increasing closed subinterval of the original knot
-   *   span.
-   * @returns Endpoints, included named knots and numerical interior critical
-   *   stations, or an explicit failure.
-   */
-  export function supportViewOutline(
-    outline: IAutoMovieViewOutline.IOutline,
-    slope: number,
-    valueScale: number,
-    domain: readonly [number, number],
-  ): IAutoMovieResult<number[]> {
-    return AutoMovieEngineViewOutline.supportStations(outline, slope, valueScale, domain);
   }
 
   /**
@@ -6240,7 +6163,7 @@ function fan(
 
     // Shared vertices: ring points by arc and column (a fork is its arc's first), seam points by seam and share, rails per child.
     const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
-    const hostOwner: number = AutoMovieEngineSolidMesh.owner(mesh, nativeHost);
+    const hostOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, nativeHost);
     const ring: Map<string, number> = new Map();
     function ringVertex(fork: string, j: number, phi: number): number {
       const key: string = fork + ":" + j;
@@ -6249,7 +6172,7 @@ function fan(
         const station: number = hostAt(phi);
         ring.set(
           key,
-          (v = AutoMovieEngineSolidMesh.vertex(
+          (v = AutoMovieEngineSolidMeshWrite.vertex(
             mesh,
             nativeHost.jet(station, phi).p,
             hostOwner,
@@ -6300,10 +6223,10 @@ function fan(
                 cut === undefined ? child.band.surface : child.face;
               seamPoints.set(
                 key,
-                (v = AutoMovieEngineSolidMesh.vertex(
+                (v = AutoMovieEngineSolidMeshWrite.vertex(
                   mesh,
                   face.jet(0, clock(k)).p,
-                  AutoMovieEngineSolidMesh.owner(mesh, face),
+                  AutoMovieEngineSolidMeshWrite.owner(mesh, face),
                   0,
                   clock(k),
                 )),
@@ -6315,12 +6238,12 @@ function fan(
     );
     const rails: number[][] = children.map(
       (child: (typeof children)[number]): number[] => {
-        const owner: number = AutoMovieEngineSolidMesh.owner(
+        const owner: number = AutoMovieEngineSolidMeshWrite.owner(
           mesh,
           child.surface,
         );
         return child.band.childPhases.map((psi: number): number =>
-          AutoMovieEngineSolidMesh.vertex(
+          AutoMovieEngineSolidMeshWrite.vertex(
             mesh,
             child.surface.jet(child.rail.at(psi), psi).p,
             owner,

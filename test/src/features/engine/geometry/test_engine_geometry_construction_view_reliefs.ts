@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineConstruction,
-  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewLoft,
   AutoMovieEngineViewSection,
@@ -92,8 +92,8 @@ export function test_engine_geometry_construction_view_reliefs(): void {
   TestValidator.predicate(
     "the relief lifts the centre",
     distance(
-      AutoMovieEngineLoftChain.point(composed, 50, 0),
-      AutoMovieEngineLoftChain.point(bare, 50, 0),
+      AutoMovieEngineLoftPoint.point(composed, 50, 0),
+      AutoMovieEngineLoftPoint.point(bare, 50, 0),
     ) > 1,
   );
 
@@ -117,8 +117,8 @@ export function test_engine_geometry_construction_view_reliefs(): void {
       TestValidator.predicate(
         `station ${s} phase ${phi}`,
         distance(
-          AutoMovieEngineLoftChain.point(chain, s, phi),
-          AutoMovieEngineLoftChain.point(composed, s, phi),
+          AutoMovieEngineLoftPoint.point(chain, s, phi),
+          AutoMovieEngineLoftPoint.point(composed, s, phi),
         ) <= 1e-9,
       );
 }

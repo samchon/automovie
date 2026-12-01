@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineLoftChain,
   AutoMovieEngineLoftJet,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineSplineCurve,
 } from "@automovie/engine";
 import type {
@@ -231,7 +231,7 @@ export namespace AutoMovieHumanBodyStrip {
     s: number,
     t: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineLoftChain.point(chain, clamp(chain, s), t);
+    return AutoMovieEngineLoftPoint.point(chain, clamp(chain, s), t);
   }
 
   /*

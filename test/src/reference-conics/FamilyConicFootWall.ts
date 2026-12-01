@@ -1,8 +1,8 @@
 import { AutoMovieHumanBodyPreparation } from "@automovie/human";
 import {
-  AutoMovieEngineLoftChain,
-  AutoMovieEngineSolidVector as V,
   AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineSolidVector as V,
 } from "@automovie/engine";
 import {
   AutoMovieHumanBodyLaw,
@@ -61,7 +61,7 @@ async function main(output: string): Promise<void> {
       { length: Math.ceil((terminal - begin) / pitch) + 1 },
       (_, i) => {
         const station = Math.min(terminal, begin + i * pitch);
-        const at = AutoMovieEngineLoftChain.sampler(loft.chain!, station);
+        const at = AutoMovieEngineLoftPoint.sampler(loft.chain!, station);
         return { station, points: phases.map(at) };
       },
     );
@@ -162,7 +162,7 @@ function plantar(points: Section[]) {
 /** Follow the carried phase-zero sagittal guide in its world x/y projection. */
 function sagittal(chain: IAutoMovieLoftChain, stations: Row[]) {
   const points = stations.map(({ station }) =>
-    AutoMovieEngineLoftChain.sampler(chain, station)(0),
+    AutoMovieEngineLoftPoint.sampler(chain, station)(0),
   );
   return points.slice(1, -1).map((p, i) => {
     const a = V.sub(p, points[i]!);

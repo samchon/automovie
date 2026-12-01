@@ -1,9 +1,12 @@
-import { AutoMovieEngineViewSection } from "@automovie/engine";
+import {
+  AutoMovieEngineViewSection,
+  AutoMovieEngineViewSectionConic,
+} from "@automovie/engine";
 import type { IAutoMovieViewSection } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineViewSection.geometryFault` judges a bare section's source,
+ * `AutoMovieEngineViewSectionConic.geometryFault` judges a bare section's source,
  * and `fault` judges a measured section's girth with it.
  *
  * Scenarios:
@@ -41,7 +44,7 @@ export function test_engine_geometry_view_section_bare_fault(): void {
   );
   TestValidator.equals(
     "a bare ellipse source is admitted",
-    AutoMovieEngineViewSection.geometryFault(bare),
+    AutoMovieEngineViewSectionConic.geometryFault(bare),
     null,
   );
 
@@ -56,31 +59,31 @@ export function test_engine_geometry_view_section_bare_fault(): void {
   );
   TestValidator.equals(
     "a full ellipse section is admitted",
-    AutoMovieEngineViewSection.fault(full),
+    AutoMovieEngineViewSectionConic.fault(full),
     null,
   );
 
   // 3.
   TestValidator.predicate(
     "an unadmitted measured girth is refused",
-    AutoMovieEngineViewSection.fault({ ...full, girth: Infinity })?.includes(
+    AutoMovieEngineViewSectionConic.fault({ ...full, girth: Infinity })?.includes(
       "no admitted finite quadrature",
     ) === true,
   );
   TestValidator.predicate(
     "a zero measured girth is refused",
-    AutoMovieEngineViewSection.fault({ ...full, girth: 0 }) !== null,
+    AutoMovieEngineViewSectionConic.fault({ ...full, girth: 0 }) !== null,
   );
   TestValidator.equals(
     "the same source's geometry is admitted",
-    AutoMovieEngineViewSection.geometryFault(full),
+    AutoMovieEngineViewSectionConic.geometryFault(full),
     null,
   );
 
   // 4.
   TestValidator.predicate(
     "a broken bare source keeps its fault",
-    AutoMovieEngineViewSection.geometryFault(
+    AutoMovieEngineViewSectionConic.geometryFault(
       AutoMovieEngineViewSection.bare(box, [1.5, e, e, e]),
     ) !== null,
   );

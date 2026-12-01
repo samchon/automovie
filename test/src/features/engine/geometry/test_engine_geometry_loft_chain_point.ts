@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
@@ -8,9 +8,9 @@ import { TestValidator } from "@nestia/e2e";
 type V3 = [number, number, number];
 
 /**
- * `AutoMovieEngineLoftChain.point(chain, s, t)` reads a spline chain's point
+ * `AutoMovieEngineLoftPoint.point(chain, s, t)` reads a spline chain's point
  * exactly as the station's whole sampler
- * (`AutoMovieEngineLoftChain.sampler(chain, s)`) does, bit for bit.
+ * (`AutoMovieEngineLoftPoint.sampler(chain, s)`) does, bit for bit.
  *
  * Fixture: made spline chains of order 16 over layers at 0, 40, 95, 150 and 200
  * mm, their numbers from a fixed linear congruential sequence: cubic (no
@@ -149,14 +149,14 @@ export function test_engine_geometry_loft_chain_point(): void {
   for (const chain of chains)
     for (const pass of ["fresh", "again"])
       for (const s of stations) {
-        const whole: (t: number) => V3 = AutoMovieEngineLoftChain.sampler(
+        const whole: (t: number) => V3 = AutoMovieEngineLoftPoint.sampler(
           chain,
           s,
         );
         TestValidator.predicate(
           `${chain.name} ${pass} ${s}`,
           phases.every((t: number): boolean =>
-            same(AutoMovieEngineLoftChain.point(chain, s, t), whole(t)),
+            same(AutoMovieEngineLoftPoint.point(chain, s, t), whole(t)),
           ),
         );
       }
@@ -170,8 +170,8 @@ export function test_engine_geometry_loft_chain_point(): void {
   TestValidator.predicate(
     "one control off",
     !same(
-      AutoMovieEngineLoftChain.point(moved, s, t),
-      AutoMovieEngineLoftChain.sampler(original, s)(t),
+      AutoMovieEngineLoftPoint.point(moved, s, t),
+      AutoMovieEngineLoftPoint.sampler(original, s)(t),
     ),
   );
 }

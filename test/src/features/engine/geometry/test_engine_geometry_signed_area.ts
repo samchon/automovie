@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlanarGeometry, AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieEnginePlanarArea } from "@automovie/engine";
 import type { IAutoMoviePlanarPoint } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -30,12 +30,12 @@ export function test_engine_geometry_signed_area(): void {
     const clockwise: IAutoMoviePlanarPoint[] = [...square].reverse();
     TestValidator.predicate(
       `signed area at ${offset}`,
-      nclose(AutoMovieEngineGeometry.signedArea(square), 1, 0) && nclose(AutoMovieEngineGeometry.signedArea(clockwise), -1, 0),
+      nclose(AutoMovieEnginePlanarArea.measure(square), 1, 0) && nclose(AutoMovieEnginePlanarArea.measure(clockwise), -1, 0),
     );
     TestValidator.predicate(
       `twice the signed area at ${offset}`,
-      nclose(AutoMovieEnginePlanarGeometry.polygonDoubleArea(square), 2, 0) &&
-        nclose(AutoMovieEnginePlanarGeometry.polygonDoubleArea(clockwise), -2, 0),
+      nclose(AutoMovieEnginePlanarArea.measureDoubled(square), 2, 0) &&
+        nclose(AutoMovieEnginePlanarArea.measureDoubled(clockwise), -2, 0),
     );
   }
 
@@ -47,7 +47,7 @@ export function test_engine_geometry_signed_area(): void {
   for (const ring of [[], line.slice(0, 1), line.slice(0, 2), line])
     TestValidator.predicate(
       `zero area with ${ring.length} corners`,
-      nclose(AutoMovieEngineGeometry.signedArea(ring), 0, 0) && nclose(AutoMovieEnginePlanarGeometry.polygonDoubleArea(ring), 0, 0),
+      nclose(AutoMovieEnginePlanarArea.measure(ring), 0, 0) && nclose(AutoMovieEnginePlanarArea.measureDoubled(ring), 0, 0),
     );
 
   const thin: IAutoMoviePlanarPoint[] = [
@@ -58,7 +58,7 @@ export function test_engine_geometry_signed_area(): void {
   ];
   TestValidator.predicate(
     "opposite extremes retain a finite signed and doubled area",
-    nclose(AutoMovieEngineGeometry.signedArea(thin), 4, 1e-12) &&
-      nclose(AutoMovieEnginePlanarGeometry.polygonDoubleArea(thin), 8, 1e-12),
+    nclose(AutoMovieEnginePlanarArea.measure(thin), 4, 1e-12) &&
+      nclose(AutoMovieEnginePlanarArea.measureDoubled(thin), 8, 1e-12),
   );
 }

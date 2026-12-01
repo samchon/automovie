@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewParameter,
   AutoMovieEngineViewSection,
 } from "@automovie/engine";
@@ -173,7 +174,7 @@ export namespace AutoMovieHumanHeadLipPart {
     ): IAutoMovieHumanHeadLipContact.ISection {
       if (s === cachedStation && cachedSection !== undefined)
         return cachedSection;
-      const ownResult = AutoMovieEngineViewOutline.at(prepared, s);
+      const ownResult = AutoMovieEngineViewOutlineRead.at(prepared, s);
       if (!ownResult.success) throw new Error(`Lip border: ${ownResult.reason}`);
       const own = ownResult.value;
       cachedSection = attachment.section(

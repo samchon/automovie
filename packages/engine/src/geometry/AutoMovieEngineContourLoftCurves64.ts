@@ -3,12 +3,10 @@ import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
   IAutoMovieContourLoftCurves64,
-  IAutoMovieContourSlit64,
   IAutoMovieCubicBezierCurve64,
 } from "@automovie/interface";
 
 import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineContourSlit64 } from "./AutoMovieEngineContourSlit64";
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 import { AutoMovieContourLoftCurves64Data } from "./internal/AutoMovieContourLoftCurves64Data";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
@@ -97,22 +95,6 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       [0, 0, 0],
     );
     return AutoMovieContourLoftCurves64Data.mul(sum, 1 / points.length);
-  }
-
-  /**
-   * Original join operation owned by the continuous contour slit helper.
-   */
-  export function join(
-    a: AutoMovieVector3Tuple[],
-    b: AutoMovieVector3Tuple[],
-    inserted: (
-      p: AutoMovieVector3Tuple,
-      a: AutoMovieVector3Tuple,
-      b: AutoMovieVector3Tuple,
-      t: number,
-    ) => void,
-  ): AutoMovieVector3Tuple[] {
-    return AutoMovieEngineContourSlit64.join(a, b, inserted);
   }
 
   /**
@@ -216,17 +198,6 @@ export namespace AutoMovieEngineContourLoftCurves64 {
     }
     visit(leaf);
     return result;
-  }
-
-  /**
-   * Original closest operation owned by the continuous contour slit helper.
-   */
-  export function closest(
-    p: AutoMovieVector3Tuple,
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): IAutoMovieContourSlit64.IClosestResult {
-    return AutoMovieEngineContourSlit64.closest(p, a, b);
   }
 
   /**

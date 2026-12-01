@@ -1,4 +1,10 @@
-import { AutoMovieEngineNativeCoordinate, AutoMovieEngineViewOutline, AutoMovieEngineViewSection, AutoMovieEngineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineCurve,
+  AutoMovieEngineNativeCoordinate,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadNeckBaseTrial,
   IAutoMovieHumanHeadNeckCurves,
@@ -277,7 +283,7 @@ function read(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieViewOutline.IReading {
-  const outcome = AutoMovieEngineViewOutline.at(outline, station);
+  const outcome = AutoMovieEngineViewOutlineRead.at(outline, station);
   if (!outcome.success) throw new Error(outcome.reason);
   const result = outcome.value;
   if (result.stationJet === null)

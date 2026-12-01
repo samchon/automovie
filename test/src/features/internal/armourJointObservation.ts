@@ -1,5 +1,12 @@
 import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysicalHullFaces, AutoMovieEngineMath, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysicalHullFaces,
+  AutoMovieEnginePlanarArea,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
@@ -144,7 +151,7 @@ export namespace armourJointObservation {
       two,
     );
     return Math.abs(
-      AutoMovieEngineGeometry.signedArea(
+      AutoMovieEnginePlanarArea.measure(
         intersection.map(
           (point: [number, number]): { x: number; y: number } => ({
             x: point[0],

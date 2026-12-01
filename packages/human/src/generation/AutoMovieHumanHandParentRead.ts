@@ -3,6 +3,7 @@ import {
   AutoMovieEngineLoftViewRead,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewSection,
+  AutoMovieEngineViewSectionConic,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -134,7 +135,7 @@ export namespace AutoMovieHumanHandParentRead {
         values.shoulders as Quarters,
       );
     const fault: string | null =
-      AutoMovieEngineViewSection.geometryFault(section);
+      AutoMovieEngineViewSectionConic.geometryFault(section);
     if (fault !== null) throw new Error(fault);
     return section;
   }
