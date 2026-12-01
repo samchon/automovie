@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanHeadTilt,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanRegistration,
@@ -18,7 +19,67 @@ export const AutoMovieMotionHumanEverydayTable: {
   look: IAutoMovieMotionHumanRegistration<IAutoMovieMotionHumanLook.IParams>;
   shiftStandingWeight: IAutoMovieMotionHumanRegistration<IAutoMovieMotionHumanShiftStandingWeight>;
   stand: IAutoMovieMotionHumanRegistration<IAutoMovieMotionHumanStand.IParams>;
+  crouch: IAutoMovieMotionHumanRegistration<IAutoMovieMotionHumanCrouch.IParams>;
 } = {
+  crouch: {
+    template: AutoMovieMotionHumanEveryday.crouch,
+    descriptor: {
+      name: "crouch",
+      // A crouch stands up at any time, and kneels or handles a low thing
+      // from its lowest pose.
+      interrupts: {
+        stand: [
+          {
+            window: { start: 0, end: 1 },
+            kind: "inertialize",
+            entry: 0,
+            blend: AutoMovieMotionHumanCut.blend("deliberate"),
+          },
+        ],
+        crouch: [
+          {
+            window: { start: "ascend", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+          },
+        ],
+        kneel: [
+          {
+            window: { start: "lowest", end: "ascend" },
+            kind: "inertialize",
+            entry: 0,
+            blend: AutoMovieMotionHumanCut.blend("deliberate"),
+          },
+        ],
+        pickUp: [
+          {
+            window: { start: "lowest", end: "ascend" },
+            kind: "inertialize",
+            entry: 0,
+            blend: AutoMovieMotionHumanCut.blend("deliberate"),
+          },
+        ],
+        putDown: [
+          {
+            window: { start: "lowest", end: "ascend" },
+            kind: "inertialize",
+            entry: 0,
+            blend: AutoMovieMotionHumanCut.blend("deliberate"),
+          },
+        ],
+      },
+      // The feet carry the body, leaving the resting arms and head to
+      // overlays.
+      yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
+      // The trunk's inclination peaks near the deepest posture (Kasahara et
+      // al. 2024), so a balance turns the trunk while the low pose holds.
+      balance: {
+        by: "trunk",
+        from: { event: "lowest" },
+        to: { event: "ascend" },
+      },
+    },
+  },
   stand: {
     template: AutoMovieMotionHumanEveryday.stand,
     descriptor: {

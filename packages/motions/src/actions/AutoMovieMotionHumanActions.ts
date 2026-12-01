@@ -12,7 +12,6 @@ import { dress } from "../dressing/internal/dress";
 import { approach } from "../everyday/internal/approach";
 import { bend } from "../everyday/internal/bend";
 import { brace } from "../everyday/internal/brace";
-import { crouch } from "../everyday/internal/crouch";
 import { gesture } from "../everyday/internal/gesture";
 import { kneel } from "../everyday/internal/kneel";
 import { rest } from "../everyday/internal/rest";
@@ -105,7 +104,6 @@ export const AutoMovieMotionHumanActions: Readonly<
   typeText,
   touch,
   handToFace,
-  crouch,
   kneel,
   throwObject: throwObject,
   catchObject,

@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanHeadTilt,
   IAutoMovieMotionHumanLook,
@@ -15,12 +16,13 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBearing } from "../authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRoot } from "../compose/internal/AutoMovieMotionHumanRoot";
+import { placeHumanRoot } from "../compose/internal/AutoMovieMotionHumanRoot";
 import { stand as standGeometry } from "../compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
@@ -328,7 +330,7 @@ export namespace AutoMovieMotionHumanEveryday {
     AutoMovieMotionHumanRefusal.Bound.least(
       "by",
       AutoMovieMotionHumanBalance.measure(context, {
-        posture: AutoMovieMotionHumanRoot.place(context.entry.posture, {
+        posture: placeHumanRoot(context.entry.posture, {
           point: { x: by, y: 0, z: 0 },
           yaw: 0,
         }),
@@ -376,7 +378,139 @@ export namespace AutoMovieMotionHumanEveryday {
       ],
     });
   }
+
+  /**
+   * Crouch or squat in place: the hips sink over the planted feet to the knee
+   * flexion the depth names, the trunk inclines over the feet, the palms bear
+   * on the thighs above the knees, the body holds, then stands again.
+   *
+   * The depth is a knee flexion, so one depth fits every body: `partial` is
+   * the parallel squat of about 100 degrees (Escamilla 2001, Med Sci Sports
+   * Exerc 33:127), `full` the deep squat at the knee's range end of 150
+   * degrees, inside the 141.6 degrees measured in kneeling (Acker et al. 2011,
+   * J Arthroplasty 26:319) and below the 157 +- 6 degrees of a heels-up squat
+   * (Hemmerich et al. 2006, J Orthop Res 24:770). The legs, the heel's rise
+   * and the joints' order are `AutoMovieMotionHumanTrunk.crouch`'s, which
+   * refuses a full squat with flat heels. The trunk inclines 34.7 degrees in a
+   * partial squat (Kasahara et al. 2024, doi:10.5114/jhk/183066) and 32.9 in a
+   * full one (Endo, Miura and Sakamoto 2020, doi:10.1589/jpts.32.391). The
+   * palms bear on the thighs' fronts above the knees (Kingma, Faber and van
+   * Dieen 2016, J Biomech 49:881) from the lowest pose until the rise.
+   *
+   * The descent takes 1.0 s for a partial squat (half a self-paced repetition,
+   * Hannan and King 2022, Int J Sports Phys Ther 17:1075) and 1.22 s for a
+   * full one, the square root of its greater knee travel (Flash and Hogan
+   * 1985), at a hip height of 0.53 of the 1.753 m reference stature (Winter;
+   * Fryar et al. 2021), scaled by dynamic similarity (Alexander 1984). The
+   * manner times the moving phases; the hold lasts `hold` seconds, 1 when
+   * absent, and the rise as long as the descent.
+   *
+   * Cases: a parallel squat (`depth: "partial"`, heels flat) and a deep squat
+   * (`depth: "full"`, heels up).
+   *
+   * Events: `descend` at the start, `lowest` and `ascend`.
+   *
+   * @param context The occurrence, with the depth, heels, hold and manner
+   *   bound.
+   * @returns The prepared crouch.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` when it is
+   *   negative; as `AutoMovieMotionHumanTrunk.crouch` refuses a depth the
+   *   hip's range leaves no room for.
+   */
+  export function crouch(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const depth: IAutoMovieMotionHumanCrouch.Depth =
+      context.params.depth ?? "partial";
+    const down: IAutoMovieMotionHumanPhases.Length = {
+      type: "scaled",
+      seconds: CROUCH_DESCENT[depth],
+      by: "hipHeight",
+      reference: 0.53 * 1.753,
+    };
+    const phases: IAutoMovieMotionHumanPhases<
+      "start" | "descend" | "lowest" | "ascend" | "end"
+    > = AutoMovieMotionHumanPhases.sequence(context, {
+      ...(context.params.manner === undefined
+        ? {}
+        : { manner: context.params.manner }),
+      phases: [
+        { name: "descend", length: down },
+        {
+          name: "lowest",
+          length: AutoMovieMotionHumanRefusal.Bound.least(
+            "hold",
+            context.params.hold ?? 1,
+            0,
+            "s",
+          ),
+          still: true,
+        },
+        { name: "ascend", length: down },
+      ],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.stand(context, { phases }),
+      decisive: "lowest",
+      parts: [
+        AutoMovieMotionHumanTrunk.crouch(context, {
+          phases,
+          from: "descend",
+          to: "end",
+          rise: phases.at("lowest") - phases.at("descend"),
+          fall: phases.at("end") - phases.at("ascend"),
+          depth: {
+            type: "knee",
+            degrees: CROUCH_KNEE[depth],
+            heels: context.params.heels ?? (depth === "full" ? "up" : "flat"),
+          },
+          pitch: CROUCH_INCLINE[depth],
+        }),
+        AutoMovieMotionHumanBearing.bear(context, {
+          phases,
+          effector: { type: "hand", side: "left", surface: "palm" },
+          target: { type: "place", name: "aboveKnee", side: "left" },
+          from: "lowest",
+          to: "ascend",
+        }),
+        AutoMovieMotionHumanBearing.bear(context, {
+          phases,
+          effector: { type: "hand", side: "right", surface: "palm" },
+          target: { type: "place", name: "aboveKnee", side: "right" },
+          from: "lowest",
+          to: "ascend",
+        }),
+      ],
+    });
+  }
 }
+
+/*
+ * A crouch's knee flexion at the lowest pose by depth, degrees (Escamilla
+ * 2001; the range table's end for `full`).
+ */
+const CROUCH_KNEE: Readonly<Record<IAutoMovieMotionHumanCrouch.Depth, number>> =
+  { partial: 100, full: 150 };
+
+/*
+ * A crouch's forward inclination at the lowest pose, degrees: the measured
+ * 34.7 degree mean at 107.2 degrees of knee flexion (Kasahara et al. 2024) and
+ * the mean of the 33.2 and 32.6 degree C7-L5 means of the deep squat (Endo,
+ * Miura and Sakamoto 2020, Table 1).
+ */
+const CROUCH_INCLINE: Readonly<
+  Record<IAutoMovieMotionHumanCrouch.Depth, number>
+> = { partial: 34.7, full: 32.9 };
+
+/*
+ * A crouch's descent seconds by depth at the reference hip height: half of a
+ * self-paced squat's 1.92 s repetition (Hannan and King 2022), and that times
+ * the square root of 150 / 100 for the full squat's greater knee travel.
+ */
+const CROUCH_DESCENT: Readonly<
+  Record<IAutoMovieMotionHumanCrouch.Depth, number>
+> = { partial: 1.0, full: 1.2247 };
 
 /*
  * How long a look holds after it settles when the author states no duration,
