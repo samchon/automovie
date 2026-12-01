@@ -9,7 +9,7 @@ import { encodeHumanArm } from "./encodeHumanArm";
 import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
-import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
+import { readHumanArmTravelStep } from "./readHumanArmTravelStep";
 
 /*
  * The timing readings of an arm trajectory's solve (`HumanArmTrajectory`): the
@@ -65,10 +65,10 @@ export namespace HumanArmTrajectoryPace {
         const dt: number = c.times[k + 1]! - c.times[k]!;
         const limit: number = c.speed((c.times[k]! + c.times[k + 1]!) / 2) * dt;
 
-        // The arm's own travel, against its base (`HumanArmTrajectoryTravel`):
+        // The arm's own travel, against its base (`readHumanArmTravelStep`):
         // slowing the action slows nothing a carrier does.
         for (const p of HUMAN_ARM_TRAJECTORY_SPEED) {
-          const d: IAutoMovieVector3 = HumanArmTrajectoryTravel.step(
+          const d: IAutoMovieVector3 = readHumanArmTravelStep(
             c.frames[a]![k]!,
             c.frames[a]![k + 1]!,
             now.probes[p]![0],

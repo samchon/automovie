@@ -18,7 +18,7 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
+import { readHumanArmTravelStep } from "./readHumanArmTravelStep";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import { pinnedHumanArmContact } from "./HumanArmTrajectoryContactCircle";
 import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
@@ -456,7 +456,7 @@ function fastest(
       a: number,
     ): void => {
       for (const probe of HUMAN_ARM_TRAJECTORY_SPEED) {
-        const delta: IAutoMovieVector3 = HumanArmTrajectoryTravel.step(
+        const delta: IAutoMovieVector3 = readHumanArmTravelStep(
           c.frames[a]![from]!,
           c.frames[a]![to]!,
           arm[0]!.probes[probe]![0],

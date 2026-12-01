@@ -25,7 +25,7 @@ import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "./HUMAN_ARM_TRAJECTORY_TOUCH";
-import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
+import { readHumanArmTravelStep } from "./readHumanArmTravelStep";
 import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
@@ -249,12 +249,12 @@ export function HumanArmTrajectoryEvaluate(
       here = k;
       interval = k + 1;
       // A probe's travel is read against the arm's own base, so a carried
-      // body's travel is never charged to the arm (`HumanArmTrajectoryTravel`).
+      // body's travel is never charged to the arm (`readHumanArmTravelStep`).
       function travel(p: number): number {
         return (
           1000 *
           AutoMovieEngineVector3.length(
-            HumanArmTrajectoryTravel.step(
+            readHumanArmTravelStep(
               c.frames[a]![k]!,
               c.frames[a]![k + 1]!,
               placed[a]![k]!.probes[p]![0],

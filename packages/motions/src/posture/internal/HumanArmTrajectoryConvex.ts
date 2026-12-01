@@ -25,7 +25,8 @@ import { HUMAN_ARM_TRAJECTORY_PATH } from "./HUMAN_ARM_TRAJECTORY_PATH";
 import { HUMAN_ARM_TRAJECTORY_ROTATION } from "./HUMAN_ARM_TRAJECTORY_ROTATION";
 import { HUMAN_ARM_TRAJECTORY_SITE } from "./HUMAN_ARM_TRAJECTORY_SITE";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
-import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
+import { readHumanArmTravelBack } from "./readHumanArmTravelBack";
+import { readHumanArmTravelStep } from "./readHumanArmTravelStep";
 import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
 import { humanArmSmoothGradient } from "./HumanArmTrajectorySmooth";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
@@ -144,14 +145,14 @@ export namespace HumanArmTrajectoryConvex {
     x.forEach((arm, a: number): void => {
       for (let k: number = 0; k + 1 < n; ++k) {
         // Cartesian steps and speed, read against the arm's own base
-        // (`HumanArmTrajectoryTravel`): the later point's share of a step's
+        // (`readHumanArmTravelStep`): the later point's share of a step's
         // gradient is its world Jacobian, the earlier point's that Jacobian
         // turned by the bases' relative turn.
         const before: IAutoMovieMotionHumanArmGeometry.IFrame =
           c.frames[a]![k]!;
         const after: IAutoMovieMotionHumanArmGeometry.IFrame =
           c.frames[a]![k + 1]!;
-        const turn: IAutoMovieQuaternion = HumanArmTrajectoryTravel.back(before, after);
+        const turn: IAutoMovieQuaternion = readHumanArmTravelBack(before, after);
         // The path's probes, then the speed's not among them, each once.
         for (const probe of c.still
           ? []
@@ -163,7 +164,7 @@ export namespace HumanArmTrajectoryConvex {
               ),
             ]) {
           const d: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-            HumanArmTrajectoryTravel.step(
+            readHumanArmTravelStep(
               before,
               after,
               at.placed[a]![k]!.probes[probe]![0],

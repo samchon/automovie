@@ -15,7 +15,7 @@ import { HumanArmTrajectoryDeepestStep } from "./HumanArmTrajectoryDeepestStep";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectorySweepBound } from "./HumanArmTrajectorySweepBound";
+import { prepareHumanArmSweepBound } from "./prepareHumanArmSweepBound";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
 import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
@@ -120,7 +120,7 @@ export namespace HumanArmTrajectorySweep {
    * does not keep the shape clear, as one cast per frame step, a step an
    * earlier step's certified clearance still covers by conservative advancement
    * (Mirtich 1996: the part's solids' points have moved less than it since,
-   * `HumanArmTrajectorySweepBound.solids`) left uncast; and only on a step
+   * `prepareHumanArmSweepBound`) left uncast; and only on a step
    * whose cast fails, probe by probe. A probe's step is its chord, carried into
    * the shape's frame at the interval's first waypoint, with no correction for
    * the trajectory between the two poses, as TrajOpt's cast has none. Each step a
@@ -251,7 +251,7 @@ export namespace HumanArmTrajectorySweep {
         const bound: AutoMovieEngineMotionBound.IPrepared | undefined =
           solid === undefined || frames.length <= 2
             ? undefined
-            : HumanArmTrajectorySweepBound.solids(
+            : prepareHumanArmSweepBound(
                 c,
                 a,
                 k,

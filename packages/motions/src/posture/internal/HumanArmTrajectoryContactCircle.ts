@@ -34,7 +34,7 @@ import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "./HUMAN_ARM_TRAJECTORY_TOUCH";
-import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
+import { readHumanArmTravelStep } from "./readHumanArmTravelStep";
 import { placeHumanArmGeometry } from "./placeHumanArmGeometry";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { humanContactFreedomHeld } from "./humanContactFreedomHeld";
@@ -213,13 +213,13 @@ export function HumanArmTrajectoryContactCircle(
   function stepped(elbow: IAutoMovieVector3): number {
     return AutoMovieEngineVector3.length(
       from! < k
-        ? HumanArmTrajectoryTravel.step(
+        ? readHumanArmTravelStep(
             c.frames[a]![interval]!,
             c.frames[a]![interval + 1]!,
             prior!.elbow,
             elbow,
           )
-        : HumanArmTrajectoryTravel.step(
+        : readHumanArmTravelStep(
             c.frames[a]![interval]!,
             c.frames[a]![interval + 1]!,
             elbow,
@@ -233,7 +233,7 @@ export function HumanArmTrajectoryContactCircle(
   // centre, up to the chart's draw-back near the antipode, which moves the
   // elbow at most the upper arm's length times `AutoMovieEngineRomTolerance` (`slack`).
   // The step is a rigid reading of the elbow's place in this frame
-  // (`HumanArmTrajectoryTravel.step`), so the candidate's step is at least
+  // (`readHumanArmTravelStep`), so the candidate's step is at least
   // that chord, less the centre's own step and the slack: past the offset
   // where that exceeds the step limit, a candidate whose shoulder its ranges
   // leave as the circle places it is refused by its elbow's step before its
@@ -336,7 +336,7 @@ export function HumanArmTrajectoryContactCircle(
       prior === undefined ? undefined : from! < k ? placed : prior;
     if (start !== undefined && end !== undefined) {
       for (const probe of HUMAN_ARM_TRAJECTORY_SPEED) {
-        const delta: IAutoMovieVector3 = HumanArmTrajectoryTravel.step(
+        const delta: IAutoMovieVector3 = readHumanArmTravelStep(
           c.frames[a]![interval]!,
           c.frames[a]![interval + 1]!,
           start.probes[probe]![0],

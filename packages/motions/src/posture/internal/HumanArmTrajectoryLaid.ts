@@ -17,7 +17,7 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
+import { readHumanArmTravelStep } from "./readHumanArmTravelStep";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import type { IHumanArmTrajectoryLayScope } from "./IHumanArmTrajectoryLayScope";
 import type { IHumanArmTrajectoryLayLaid } from "./IHumanArmTrajectoryLayLaid";
@@ -318,7 +318,7 @@ export namespace HumanArmTrajectoryLaid {
                   most = Math.max(
                     most,
                     AutoMovieEngineVector3.length(
-                      HumanArmTrajectoryTravel.step(
+                      readHumanArmTravelStep(
                         context.frames[a]![k - 1]!,
                         context.frames[a]![k]!,
                         before.probes[p]![0],
