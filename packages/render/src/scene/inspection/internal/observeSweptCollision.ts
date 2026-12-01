@@ -13,7 +13,8 @@ import { createCollisionFinding } from "./createCollisionFinding";
  * Each cell takes its allowed depth from the layer's whole-part named windows
  * active over the entire closed cell; a window that starts or ends inside the
  * cell defers it, and pairs inside one managed group or declared never
- * colliding by a jointed body are excluded. Without
+ * colliding by a jointed body are excluded. Two other parts of one jointed
+ * body are allowed at least its give. Without
  * certified cells, every deformable body and the layer as a whole disclose
  * their motion between frames as unverified, without holding a required layer
  * back.
@@ -28,6 +29,7 @@ export function observeSweptCollision(
     allowances,
     groups,
     exclusions,
+    give,
     budget,
     key,
     report,
@@ -84,12 +86,15 @@ export function observeSweptCollision(
       report(identity, "excluded", "jointed-body", undefined, location);
       continue;
     }
-    const allowance: number | "split" = cellAllowance(
+    const named: number | "split" = cellAllowance(
       allowances,
       paths,
       startSeconds,
       endSeconds,
     );
+    // Two parts of one jointed body rest in contact within its give.
+    const allowance: number | "split" =
+      named === "split" ? named : Math.max(named, give(paths[0], paths[1]));
     if (allowance === "split") {
       report(
         identity,
@@ -191,6 +196,12 @@ export namespace observeSweptCollision {
      * jointed bodies declared (`collectCollisionParts`' `exclusions`).
      */
     readonly exclusions: ReadonlyMap<string, ReadonlySet<string>>;
+    /*
+     * The give two collected parts share, metres
+     * (`collectCollisionParts.give`): their jointed body's when one owns
+     * both, zero otherwise.
+     */
+    readonly give: (first: string, second: string) => number;
     /*
      * Interval work the frame may still spend.
      */

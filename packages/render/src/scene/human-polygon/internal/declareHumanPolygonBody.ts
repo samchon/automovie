@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
@@ -8,9 +11,12 @@ import type * as THREE from "three";
 import { AutoMovieRenderCollisionSource } from "../../AutoMovieRenderCollisionSource";
 
 /*
- * Declare the pairs of the polygon man's own parts that never collide, from the
- * body's contact profile, so the placed-scene collision check skips them and
- * still compares every other pair (`AutoMovieRenderCollisionSource.bindExclusions`).
+ * Declare the polygon man as one jointed body for the placed-scene collision
+ * check (`AutoMovieRenderCollisionSource.bindJointedBody`): its parts, the pairs
+ * of them its contact profile never lets collide, and the human skin's give
+ * (`AutoMovieEngineKinematics.HUMANOID_SKIN_GIVE`, the motion tangle audit's
+ * limit), so the check skips the excluded pairs, grades every other pair of
+ * the body within the give as a resting contact and beyond it as an error.
  *
  * A drawn part belongs to the profile segment carrying the collider of its
  * name (`<bone>` or `<bone>.<run>`, as the profile names the hulls of the
@@ -29,7 +35,7 @@ import { AutoMovieRenderCollisionSource } from "../../AutoMovieRenderCollisionSo
  * Parameter parts: The drawn part mesh of each emitted bone.
  * Parameter profile: The body's contact profile.
  */
-export function declareHumanPolygonExclusions(
+export function declareHumanPolygonBody(
   root: THREE.Object3D,
   parts: ReadonlyMap<string, THREE.Mesh>,
   profile: IAutoMoviePhysicalProfile,
@@ -67,10 +73,14 @@ export function declareHumanPolygonExclusions(
     }
     return found;
   }
-  const pairs: [THREE.Object3D, THREE.Object3D][] = [];
+  const exclusions: [THREE.Object3D, THREE.Object3D][] = [];
   for (let i: number = 0; i < owned.length; ++i)
     for (let j: number = i + 1; j < owned.length; ++j)
       if (excluded(owned[i]![1], owned[j]![1]))
-        pairs.push([owned[i]![0], owned[j]![0]]);
-  AutoMovieRenderCollisionSource.bindExclusions(root, pairs);
+        exclusions.push([owned[i]![0], owned[j]![0]]);
+  AutoMovieRenderCollisionSource.bindJointedBody(root, {
+    parts: [...parts.values()],
+    exclusions,
+    give: AutoMovieEngineKinematics.HUMANOID_SKIN_GIVE,
+  });
 }

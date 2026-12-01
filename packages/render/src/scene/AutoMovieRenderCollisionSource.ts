@@ -115,12 +115,32 @@ export namespace AutoMovieRenderCollisionSource {
     return found;
   }
 
+  /** A jointed body's own drawn parts, as the placed-scene check reads them. */
+  export interface IJointedBody {
+    /** Every drawn part of the body. */
+    readonly parts: readonly THREE.Object3D[];
+
+    /**
+     * Pairs of its parts that never collide with each other: the parts of one
+     * link, the two links a joint connects and the pairs the body's contact
+     * profile declares.
+     */
+    readonly exclusions: readonly (readonly [THREE.Object3D, THREE.Object3D])[];
+
+    /**
+     * How far, metres, two other parts of the body may pass into each other and
+     * still rest in contact, as soft tissue presses; deeper is an error. Zero
+     * for a body with no give.
+     */
+    readonly give: number;
+  }
+
   /**
-   * Record the pairs of a jointed body's drawn parts that never collide with
-   * each other: the parts of one link, the two links a joint connects and the
-   * pairs the body's contact profile declares. Every other pair of its parts,
-   * and every pair with another object, is still checked. This is MuJoCo's
-   * contact filter (`filterBodyPair`, mujoco `da8449a`,
+   * Record a jointed body's own drawn parts. The placed-scene check never
+   * compares a pair of `exclusions`, and grades every other pair of the body's
+   * parts within `give` as a contact rather than an error. Every pair with
+   * another object is checked as before. The exclusion is MuJoCo's contact
+   * filter (`filterBodyPair`, mujoco `da8449a`,
    * `src/engine/engine_collision_driver.c:514-557`: one body's geoms, a body
    * and its parent, and the model's `<exclude>` pairs) and Bullet's multibody
    * link filter (`btMultiBodyLinkCollider::checkCollideWithOverride`, bullet3
@@ -128,46 +148,75 @@ export namespace AutoMovieRenderCollisionSource {
    *
    * The record keeps each part's uuid, plain data that survives Three's JSON
    * clone of userData; a clone's parts carry new uuids, so it reads as no
-   * exclusion and every pair of the clone is checked.
+   * jointed body and every pair of the clone is checked in full.
    *
    * @param root The body's drawing root.
-   * @param pairs Pairs of drawn part objects under the root.
+   * @param body Its parts, their never-colliding pairs and their give.
    */
-  export function bindExclusions(
+  export function bindJointedBody(
     root: THREE.Object3D,
-    pairs: Iterable<readonly [THREE.Object3D, THREE.Object3D]>,
+    body: IJointedBody,
   ): void {
-    const record: [string, string][] = [];
-    for (const [a, b] of pairs) record.push([a.uuid, b.uuid]);
-    root.userData[EXCLUSIONS] = record;
+    const index: Map<THREE.Object3D, number> = new Map(
+      body.parts.map(
+        (part: THREE.Object3D, i: number): [THREE.Object3D, number] => [
+          part,
+          i,
+        ],
+      ),
+    );
+    const record: IJointedRecord = {
+      parts: body.parts.map((part: THREE.Object3D): string => part.uuid),
+      exclusions: body.exclusions.map(
+        ([a, b]: readonly [THREE.Object3D, THREE.Object3D]): [
+          number,
+          number,
+        ] => {
+          const i: number | undefined = index.get(a);
+          const j: number | undefined = index.get(b);
+          if (i === undefined || j === undefined)
+            throw new Error(
+              "A jointed body's excluded pair names a part it does not list",
+            );
+          return [i, j];
+        },
+      ),
+      give: body.give,
+    };
+    root.userData[JOINTED] = record;
   }
 
   /**
-   * Read the never-colliding part pairs recorded on a jointed body's root
-   * (`bindExclusions`).
+   * Read the jointed body recorded on a root (`bindJointedBody`).
    *
    * @param root A visible object.
-   * @returns The recorded pairs whose parts are still under the root, or
-   *   undefined when none was recorded.
+   * @returns The body's parts still under the root, the excluded pairs of those
+   *   parts and the give, or undefined when none was recorded or none of its
+   *   parts is under the root.
    */
-  export function exclusions(
-    root: THREE.Object3D,
-  ): readonly (readonly [THREE.Object3D, THREE.Object3D])[] | undefined {
-    const record: readonly (readonly [string, string])[] | undefined =
-      root.userData[EXCLUSIONS];
+  export function jointedBody(root: THREE.Object3D): IJointedBody | undefined {
+    const record: IJointedRecord | undefined = root.userData[JOINTED];
     if (record === undefined) return undefined;
     const byUuid: Map<string, THREE.Object3D> = new Map();
     root.traverse((object: THREE.Object3D): void => {
       byUuid.set(object.uuid, object);
     });
-    const pairs: [THREE.Object3D, THREE.Object3D][] = [];
-    for (const [a, b] of record) {
-      const first: THREE.Object3D | undefined = byUuid.get(a);
-      const second: THREE.Object3D | undefined = byUuid.get(b);
+    const found: (THREE.Object3D | undefined)[] = record.parts.map(
+      (uuid: string): THREE.Object3D | undefined => byUuid.get(uuid),
+    );
+    const parts: THREE.Object3D[] = found.filter(
+      (part: THREE.Object3D | undefined): part is THREE.Object3D =>
+        part !== undefined,
+    );
+    if (parts.length === 0) return undefined;
+    const exclusions: [THREE.Object3D, THREE.Object3D][] = [];
+    for (const [i, j] of record.exclusions) {
+      const first: THREE.Object3D | undefined = found[i];
+      const second: THREE.Object3D | undefined = found[j];
       if (first !== undefined && second !== undefined)
-        pairs.push([first, second]);
+        exclusions.push([first, second]);
     }
-    return pairs;
+    return { parts, exclusions, give: record.give };
   }
 
   /**
@@ -207,10 +256,20 @@ const KEY: string = "automovieCollisionSource";
 const ASSEMBLY: string = "automovieCollisionAssembly";
 
 /*
- * The userData key of a jointed body's never-colliding part pairs on its root,
- * each pair as its parts' uuids (`bindExclusions`).
+ * The userData key of a jointed body's record on its root
+ * (`bindJointedBody`).
  */
-const EXCLUSIONS: string = "automovieCollisionExclusions";
+const JOINTED: string = "automovieCollisionJointedBody";
+
+/*
+ * A jointed body's record: its parts' uuids, its excluded pairs as indices into
+ * them and its give, metres.
+ */
+interface IJointedRecord {
+  readonly parts: readonly string[];
+  readonly exclusions: readonly (readonly [number, number])[];
+  readonly give: number;
+}
 
 /*
  * One part of a rigid assembly record: its uuid and built placement.

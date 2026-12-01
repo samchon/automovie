@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieRenderInspection } from "../../AutoMovieRenderInspection";
 import { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
+import { collectCollisionParts } from "./collectCollisionParts";
 import { createCollisionFinding } from "./createCollisionFinding";
 import { findCollisionWitness } from "./findCollisionWitness";
 import { observeSweptCollision } from "./observeSweptCollision";
@@ -18,17 +19,19 @@ import { resolveCollisionHit } from "./resolveCollisionHit";
  *
  * Every drawn object of a layer is collected once and the Engine layer search
  * proposes candidate pairs. A pair a jointed body declares never colliding
- * (`AutoMovieRenderCollisionSource.bindExclusions`: one link's parts, a
+ * (`AutoMovieRenderCollisionSource.bindJointedBody`: one link's parts, a
  * joint's two links, its profile's declared pairs) is dropped before its
  * witness search, as Bullet's near callback asks `needsCollision` between the
  * broad and narrow phases (bullet3 `d3afe76`,
  * `btCollisionDispatcher.cpp:158-182, 236`), and each declaring body reports
- * one excluded row; every other pair of its parts is searched. Displayed shapes that only touch within
- * the native query's precision are clear. Any other candidate is confirmed by
- * a drawn surface point inside the other part's solid beyond the allowance at
- * that point, or cleared when both directions are searched completely; a
- * budget or a missing solid leaves it unresolved with its reason. Every
- * unresolved row inherits the layer's delivery requirement.
+ * one excluded row. Every other pair of its parts is searched, and one within
+ * the body's give rests in contact rather than counting as an error
+ * (`resolveCollisionHit`). Displayed shapes that only touch within the native
+ * query's precision are clear. Any other candidate is confirmed by a drawn
+ * surface point inside the other part's solid beyond the allowance at that
+ * point, or cleared when both directions are searched completely; a budget or
+ * a missing solid leaves it unresolved with its reason. Every unresolved row
+ * inherits the layer's delivery requirement.
  * Parameter props: The clock, layers, contact query, refinement and work limits.
  * Returns: Findings and coverage rows for the frame.
  */
@@ -184,6 +187,7 @@ function observeLayer(
       solidOf,
       allowances: layer.allowances ?? [],
       seconds: layer.localSeconds,
+      give: collectCollisionParts.give(collected, hit.first, hit.second),
       budget,
     });
     if (outcome.success && outcome.type === "permitted") {
@@ -250,6 +254,8 @@ function observeLayer(
       ),
     ),
     exclusions: collected.exclusions,
+    give: (first: string, second: string): number =>
+      collectCollisionParts.give(collected, first, second),
     budget,
     key,
     report,

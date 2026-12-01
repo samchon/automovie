@@ -17,9 +17,9 @@ import { readCollisionMesh } from "./readCollisionMesh";
  * around its solver segments, with its drawn tube as the surface. Open surfaces
  * and custom vertex programs remain unsupported with a reason. Each mesh is
  * named by its unique entity path, so identities stay the same from frame to
- * frame. A jointed body's recorded never-colliding pairs
- * (`AutoMovieRenderCollisionSource.bindExclusions`) are returned by the
- * identities of their collected parts, read once per declaring root.
+ * frame. A jointed body's record (`AutoMovieRenderCollisionSource.bindJointedBody`)
+ * is returned by the identities of its collected parts, read once per
+ * declaring root: each part's body and give, and the never-colliding pairs.
  * Parameter layer: The placed layer and its source-owned identities.
  * Parameter budget: Posed-vertex allowance charged when a surface is read, and an
  * optional part allowance charged per collected part; collection stops when
@@ -50,10 +50,9 @@ export function collectCollisionParts(
       for (const part of opaque) parts.push(part);
       continue;
     }
-    const pairs:
-      | readonly (readonly [THREE.Object3D, THREE.Object3D])[]
-      | undefined = AutoMovieRenderCollisionSource.exclusions(object);
-    if (pairs !== undefined) declarations.push({ root: object, pairs });
+    const jointed: AutoMovieRenderCollisionSource.IJointedBody | undefined =
+      AutoMovieRenderCollisionSource.jointedBody(object);
+    if (jointed !== undefined) declarations.push({ root: object, jointed });
     // A built rigid model whose parts still hold their built placement owns
     // its internal pairs; nesting alone never does.
     const members: ReadonlySet<THREE.Object3D> | undefined =
@@ -137,37 +136,41 @@ export function collectCollisionParts(
   }
   if (budget.parts !== undefined && budget.parts < 0) truncated = true;
 
-  // Each declared pair by the identities of its two collected parts, both
-  // ways; a pair with a part not collected (hidden, past the part allowance
-  // or not found in a clone) has nothing to exclude, and a body with no such
-  // pair is not reported.
+  // Each jointed body by the identities of its collected parts: each part's
+  // body and give, and each excluded pair both ways. A part not collected
+  // (hidden, past the part allowance) has nothing to grade, and a body none of
+  // whose parts was collected is not reported.
   const exclusions: Map<string, Set<string>> = new Map();
+  const owners: Map<string, collectCollisionParts.IOwner> = new Map();
   const bodies: string[] = [];
   function exclude(first: string, second: string): void {
     const set: Set<string> | undefined = exclusions.get(first);
     if (set === undefined) exclusions.set(first, new Set([second]));
     else set.add(second);
   }
-  for (const { root, pairs } of declarations) {
+  for (const { root, jointed } of declarations) {
+    const body: string = AutoMovieRenderInspectionPath.entityPathOf({
+      root: layer.root,
+      object: root,
+      frontiers,
+    });
     let any: boolean = false;
-    for (const [a, b] of pairs) {
+    for (const part of jointed.parts) {
+      const id: string | undefined = identities.get(part);
+      if (id === undefined) continue;
+      owners.set(id, { body, give: jointed.give });
+      any = true;
+    }
+    for (const [a, b] of jointed.exclusions) {
       const first: string | undefined = identities.get(a);
       const second: string | undefined = identities.get(b);
       if (first === undefined || second === undefined) continue;
       exclude(first, second);
       exclude(second, first);
-      any = true;
     }
-    if (any)
-      bodies.push(
-        AutoMovieRenderInspectionPath.entityPathOf({
-          root: layer.root,
-          object: root,
-          frontiers,
-        }),
-      );
+    if (any) bodies.push(body);
   }
-  return { parts, surfaces, reasons, truncated, exclusions, bodies };
+  return { parts, surfaces, reasons, truncated, exclusions, owners, bodies };
 }
 
 /*
@@ -310,14 +313,48 @@ export namespace collectCollisionParts {
     /*
      * The parts each part never collides with, by part identity, both ways:
      * the pairs jointed bodies declared
-     * (`AutoMovieRenderCollisionSource.bindExclusions`).
+     * (`AutoMovieRenderCollisionSource.bindJointedBody`).
      */
     readonly exclusions: ReadonlyMap<string, ReadonlySet<string>>;
     /*
-     * Entity paths of the visible roots whose declared exclusions name at
-     * least one pair of collected parts, in traversal order.
+     * The jointed body each collected part belongs to and its give, by part
+     * identity.
+     */
+    readonly owners: ReadonlyMap<string, IOwner>;
+    /*
+     * Entity paths of the visible roots of jointed bodies with at least one
+     * collected part, in traversal order.
      */
     readonly bodies: readonly string[];
+  }
+
+  /*
+   * The jointed body a collected part belongs to.
+   */
+  export interface IOwner {
+    /*
+     * The body root's entity path.
+     */
+    readonly body: string;
+    /*
+     * How far, metres, two of the body's parts may pass into each other and
+     * still rest in contact.
+     */
+    readonly give: number;
+  }
+
+  /*
+   * The give two collected parts share: their body's, when one jointed body
+   * owns both, else zero.
+   * Parameter result: The collection.
+   * Parameter first: One part's identity.
+   * Parameter second: The other's.
+   * Returns: Metres.
+   */
+  export function give(result: IResult, first: string, second: string): number {
+    const a: IOwner | undefined = result.owners.get(first);
+    const b: IOwner | undefined = result.owners.get(second);
+    return a !== undefined && b !== undefined && a.body === b.body ? a.give : 0;
   }
 }
 
@@ -328,7 +365,7 @@ interface ICollectCollisionPartsBudget {
 
 interface ICollectCollisionPartsDeclaration {
   root: THREE.Object3D;
-  pairs: readonly (readonly [THREE.Object3D, THREE.Object3D])[];
+  jointed: AutoMovieRenderCollisionSource.IJointedBody;
 }
 
 interface ICollectCollisionPartsMesh {

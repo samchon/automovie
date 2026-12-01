@@ -12,6 +12,7 @@ import type {
 
 import type { AutoMovieRenderInspection } from "../../AutoMovieRenderInspection";
 import { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
+import { collectCollisionParts } from "./collectCollisionParts";
 import { createCollisionFinding } from "./createCollisionFinding";
 import { findCollisionWitness } from "./findCollisionWitness";
 import { readCollisionMotion } from "./readCollisionMotion";
@@ -490,6 +491,7 @@ function witnessAt(
       solidOf: state.solidOf,
       allowances: state.allowances ?? [],
       seconds: state.localSeconds,
+      give: collectCollisionParts.give(state.collected, a, b),
       budget,
     });
     if (outcome.success && outcome.type === "witness")

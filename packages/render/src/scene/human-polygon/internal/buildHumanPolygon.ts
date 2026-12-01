@@ -12,7 +12,7 @@ import { applyHumanPolygonPose } from "./applyHumanPolygonPose";
 import { buildHumanPolygonModule } from "./buildHumanPolygonModule";
 import { buildHumanPolygonParts } from "./buildHumanPolygonParts";
 import { createHumanPolygonPalette } from "./createHumanPolygonPalette";
-import { declareHumanPolygonExclusions } from "./declareHumanPolygonExclusions";
+import { declareHumanPolygonBody } from "./declareHumanPolygonBody";
 import { prepareHumanPolygonPresentation } from "./prepareHumanPolygonPresentation";
 import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors";
 
@@ -277,7 +277,7 @@ export function buildHumanPolygon(
       );
     setPartColors(options.partColors);
     if (options.profile !== undefined)
-      declareHumanPolygonExclusions(object, partMeshes, options.profile);
+      declareHumanPolygonBody(object, partMeshes, options.profile);
     applyHumanPolygonPose(object, bindings, required, output, chestDepth);
   } catch (error: unknown) {
     dispose({ error });
@@ -329,7 +329,7 @@ interface IBuildHumanPolygonOptions {
   /*
    * The body's contact profile, whose never-colliding segment pairs the
    * drawing declares for the placed-scene collision check
-   * (`declareHumanPolygonExclusions`).
+   * (`declareHumanPolygonBody`).
    */
   profile?: IAutoMoviePhysicalProfile;
 }

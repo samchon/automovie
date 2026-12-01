@@ -118,8 +118,11 @@ export namespace AutoMovieRenderHumanPolygon {
      * of the body the bones come from). The drawing declares the pairs of its
      * own parts the profile never lets collide: the parts of one segment, a
      * joint's two segments and the profile's declared pairs. The placed-scene
-     * collision check skips those pairs and still compares every other pair.
-     * Omitted, every pair of the drawing's parts is compared.
+     * collision check skips those pairs and still compares every other pair,
+     * grading one within the human skin's give
+     * (`AutoMovieEngineKinematics.HUMANOID_SKIN_GIVE`, the motion tangle
+     * audit's limit) as a resting contact and a deeper one as an error.
+     * Omitted, every pair of the drawing's parts is compared with no give.
      */
     profile?: IAutoMoviePhysicalProfile;
   }
