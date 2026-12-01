@@ -206,7 +206,7 @@ export namespace AutoMovieHumanBodyStrip {
           scale(j.st, 2 * ds * dt),
           scale(j.tt, dt * dt),
         ),
-      );
+      ) as IAutoMovieHumanBodyStrip.AcrossResult;
     }
     const probe: AutoMovieVector3Tuple = add(
       surface(chain, s + ds * 1e-4, t + dt * 1e-4),
@@ -222,7 +222,7 @@ export namespace AutoMovieHumanBodyStrip {
     return AutoMovieHumanSeam.arc(
       scale(add(p, scale(m, -1)), 1 / (2 * H)),
       scale(add(p, scale(c, -2), m), 1 / (H * H)),
-    );
+    ) as IAutoMovieHumanBodyStrip.AcrossResult;
   }
 
   /** Surface point of a chain at a chart point, the station clamped into the chain. */
@@ -385,7 +385,10 @@ export namespace AutoMovieHumanBodyStrip {
         end,
         u,
       );
-      return AutoMovieHumanSeam.arc(scale(j.s, outward), j.ss);
+      return AutoMovieHumanSeam.arc(
+        scale(j.s, outward),
+        j.ss,
+      ) as IAutoMovieHumanBodyStrip.AcrossResult;
     }
     const p0: AutoMovieVector3Tuple = surface(chain, end, u);
     const p1: AutoMovieVector3Tuple = surface(chain, end - outward * H, u);
@@ -393,7 +396,7 @@ export namespace AutoMovieHumanBodyStrip {
     return AutoMovieHumanSeam.arc(
       scale(add(scale(p0, 3), scale(p1, -4), p2), 1 / (2 * H)),
       scale(add(p0, scale(p1, -2), p2), 1 / (H * H)),
-    );
+    ) as IAutoMovieHumanBodyStrip.AcrossResult;
   }
 
   /*
