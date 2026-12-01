@@ -35,7 +35,11 @@ import { AutoMovieHumanF1NailsData } from "./internal/AutoMovieHumanF1NailsData"
  *   toe's, and over the length from its fold to the toe's tip: hallux 0.58 and 0.81, second 0.66 and 0.87, third 0.66 and 1.05,
  *   fourth 0.63 and 1.03, fifth 0.52 and 0.81. Palomo-Lopez P et al. Diagnostics 2020;10(3):147 gives a second toe's matrix 8.80 mm
  *   wide and its nail bed 5.68 mm long; the bed excludes the lunula and the free edge, so it is no measure of the plate in view.
- * - Ha GU, Kim JH, Ha D-L, Lee H, Lee S-J. J Dermatol 2024;51(8):1117-1119 (read as extracted text): on axial ultrasound the plate's each is one number for every digit it applies to:
+ * - Ha GU, Kim JH, Ha D-L, Lee H, Lee S-J. J Dermatol 2024;51(8):1117-1119 (read as extracted text): on axial ultrasound the
+ *   plate's lateral tip under its apex over the height to the bottom of the distal phalanx: thumb 40.1 %, middle finger 40.2 %, hallux
+ *   34.3 %, third toe 31.7 %.
+ *
+ * Estimates, where no source was found; each is one number for every digit it applies to:
  *
  * - `fold`: the proximal fold's lip stands one fingernail plate's thickness over the plate (0.46 mm, the mean of Bellinato's five).
  * - `lunula`: the proximal fold's arc has a radius of one plate width.

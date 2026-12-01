@@ -17,6 +17,7 @@ import { AutoMovieHumanNativeScaleProfile as Profile } from "./AutoMovieHumanNat
 import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
 import "./AutoMovieHumanF1NativeSites";
 
+import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
 import { AutoMovieHumanF1RootRails } from "./AutoMovieHumanF1RootRails";
 import { AutoMovieHumanF1SegmentLengths as Lengths } from "./AutoMovieHumanF1SegmentLengths";
 import { AutoMovieHumanF1NativeCalibrationData } from "./internal/AutoMovieHumanF1NativeCalibrationData";
@@ -92,9 +93,14 @@ export namespace AutoMovieHumanF1NativeCalibration {
   };
 
   /**
-   * The nose's size, mm, read on the reference: its depth from subnasale to pronasale's frontal plane and its breadth across the wings.
+   * The nose's size, mm, from its stored landmarks: pronasale's distance
+   * forward of the line from subnasale to nasion, and the breadth between the
+   * two alar bases.
    */
-  export const NOSE: ISize = { depth: 15.9, breadth: 36.4 };
+  export const NOSE: ISize = {
+    depth: AutoMovieHumanF1Placing.POINTS.pronasale!.local[0],
+    breadth: 2 * AutoMovieHumanF1Placing.POINTS.alarBase!.local[2],
+  };
 
   /**
    * The hand's and the foot's caliper sites, mm on the hand and leg courses,

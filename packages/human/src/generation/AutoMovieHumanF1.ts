@@ -906,7 +906,9 @@ export namespace AutoMovieHumanF1 {
   /**
    * The eye's blends, mm: the lid margin's edge either side of its curve and
    * the fornix's, where the lid's wall meets the globe; the columns round each
-   * and the spacing of the cutter's and the globe's layers.
+   * and the spacing of the cutter's and the globe's layers. ESTIMATE: the two
+   * widths are set on close views, the lid's a quarter of the 2 mm a margin is
+   * thick, so its two edges stay edges.
    */
   const EYE: { lid: number; fornix: number; count: number; layer: number } = {
     lid: 0.5,

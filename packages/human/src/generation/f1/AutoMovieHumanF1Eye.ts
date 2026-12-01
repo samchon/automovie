@@ -35,8 +35,9 @@ export namespace AutoMovieHumanF1Eye {
    * Its extremes are the reference's lid margin, read in the eye's frame: the
    * outer edge at the stations it stands at (the upper lid's 11.5 mm, the
    * lower's 8, the canthi's 1 to 2) and the inner edge, which the wall narrows
-   * to. Its shoulders are the margin's own quarters, flatter than an ellipse
-   * toward the inner canthus.
+   * to. The shoulders are an ESTIMATE, set on close views beside the
+   * reference. One person's reading: provisional until other people's are read
+   * (#3175).
    */
   export const FISSURE: IAutoMovieHumanConicLoft.IFamily = {
     name: "fissure",
