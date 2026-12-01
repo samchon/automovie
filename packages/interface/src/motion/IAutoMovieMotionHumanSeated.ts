@@ -22,8 +22,8 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  *
  * A seat is sat on with both feet on the floor when its height above the floor
  * under the feet (the ground, or the floor of a prop they stand on, as a
- * boat's) lies within 0.8 to 1.2 of the popliteal height, the ratio the
- * campaign sets: a lower seat needs more trunk flexion and a longer rise
+ * boat's) lies within 0.8 to 1.2 of the popliteal height (provisional): a
+ * lower seat needs more trunk flexion and a longer rise
  * (Janssen, Bussmann and Stam 2002, Phys Ther 82:866) and is refused for
  * ordinary furniture. A seat fixed by a task, such as a rowing thwart, uses the
  * actor's actual reach to its contacts. A higher seat instead is a high seat: a
