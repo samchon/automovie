@@ -44,15 +44,15 @@ export namespace IAutoMovieMotionConveyor {
     length: number;
 
     /**
-     * The frame of the band point that sits at a loop station at zero travel,
-     * at a film second, in the conveyor's frame; a pure function of time.
-     * Space `n` links at stations `i × length / n`.
+     * Prepare the frame of the band point that sits at a loop station at zero
+     * travel, in the conveyor's frame. Space `n` links at stations `i × length /
+     * n`.
      *
      * @param station Metres along the path from its first vertex.
-     * @param seconds Film seconds.
-     * @returns The band point's frame.
+     * @returns The reader of a film second: the band point's frame, a pure
+     *   function of time.
      */
-    frame: (station: number, seconds: number) => IAutoMovieTransform;
+    frame: (station: number) => (seconds: number) => IAutoMovieTransform;
   }
 
   /** A prepared conveyor. */

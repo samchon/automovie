@@ -157,14 +157,13 @@ function plan(
     heel,
   );
 
+  const tilted: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle(pedal.axis);
   /*
    * Intersect the ball's arc around the fixed heel with the rotated plate.
    */
   function placed(degrees: number): IAutoMovieMotionHumanFoot.IPlacement {
-    const angle: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      pedal.axis,
-      degrees,
-    );
+    const angle: IAutoMovieQuaternion = tilted(degrees);
     const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       angle,
       {
@@ -214,54 +213,56 @@ function plan(
   /*
    * Raise the shoe over the floor and plate during approach and recovery.
    */
-  function move(progress: number): IAutoMovieMotionHumanFoot.IPlacement {
-    const blend: number =
-      AutoMovieEngineMotionSampling.minimumJerkShare(progress);
-    const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      foot.worldPosition,
-      staged.ankle,
-      blend,
-    );
+  const swing: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(foot.worldPosition, staged.ankle);
+  const turned: (ratio: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareSlerp(foot.worldRotation, staged.rotation);
+  function move(ratio: number): IAutoMovieMotionHumanFoot.IPlacement {
+    const blend: number = AutoMovieEngineMotionSampling.minimumJerkShare(ratio);
+    const ankle: IAutoMovieVector3 = swing(blend);
     return {
       ankle: {
         ...ankle,
         y: ankle.y + PianoPedalData.SWING_CLEARANCE * 4 * blend * (1 - blend),
       },
-      rotation: AutoMovieEngineQuaternion.slerp(
-        foot.worldRotation,
-        staged.rotation,
-        blend,
-      ),
+      rotation: turned(blend),
     };
   }
 
   /*
    * Replace just the right leg on the existing seated posture.
    */
-  function withFoot(
+  function prepareWithFoot(
+    grounded: boolean,
+  ): (
     held: IAutoMovieMotionHumanPosture,
     placement: IAutoMovieMotionHumanFoot.IPlacement,
-    grounded: boolean,
-  ): IAutoMovieMotionHumanPosture {
-    const leg: IAutoMovieHumanLimbGoal = {
-      point: placement.ankle,
-      rotation: placement.rotation,
-      bend,
-      ...(grounded ? { planted: true, contact: heelOffset } : {}),
-    };
-    return {
-      ...held,
-      joints: { ...held.joints, rightToes: [0, 0, 0] },
-      limbs: { ...held.limbs, rightLeg: leg },
+  ) => IAutoMovieMotionHumanPosture {
+    return (
+      held: IAutoMovieMotionHumanPosture,
+      placement: IAutoMovieMotionHumanFoot.IPlacement,
+    ): IAutoMovieMotionHumanPosture => {
+      const leg: IAutoMovieHumanLimbGoal = {
+        point: placement.ankle,
+        rotation: placement.rotation,
+        bend,
+        ...(grounded ? { planted: true, contact: heelOffset } : {}),
+      };
+      return {
+        ...held,
+        joints: { ...held.joints, rightToes: [0, 0, 0] },
+        limbs: { ...held.limbs, rightLeg: leg },
+      };
     };
   }
+  const grounded: ReturnType<typeof prepareWithFoot> = prepareWithFoot(true);
+  const swinging: ReturnType<typeof prepareWithFoot> = prepareWithFoot(false);
 
   // Check the realised fit at three angles of the shared rocker.
   for (const degrees of [0, pedal.travel / 2, pedal.travel]) {
     const resolved: IAutoMovieResolvedBones = poseBones(
       body,
-      resolveHumanPosture(body, withFoot(entry.posture, placed(degrees), true))
-        .pose,
+      resolveHumanPosture(body, grounded(entry.posture, placed(degrees))).pose,
     );
     const actual: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
       body,
@@ -269,7 +270,7 @@ function plan(
       "right",
     );
     const untilted: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.fromAxisAngle(pedal.axis, -degrees),
+      tilted(-degrees),
       AutoMovieEngineVector3.subtract(actual[1]!.point, pedal.pivot),
     );
     const onPlate: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -295,11 +296,11 @@ function plan(
   }
 
   // The approach and recovery share the same raised path in reverse.
-  for (const progress of [0.25, 0.5, 0.75]) {
-    const target: IAutoMovieMotionHumanFoot.IPlacement = move(progress);
+  for (const ratio of [0.25, 0.5, 0.75]) {
+    const target: IAutoMovieMotionHumanFoot.IPlacement = move(ratio);
     const resolved: IAutoMovieResolvedBones = poseBones(
       body,
-      resolveHumanPosture(body, withFoot(entry.posture, target, false)).pose,
+      resolveHumanPosture(body, swinging(entry.posture, target)).pose,
     );
     const actual: IAutoMovieVector3 =
       resolved[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
@@ -319,6 +320,8 @@ function plan(
       );
   }
 
+  const stroke: ReturnType<typeof pianoPedalStroke.prepareTravel> =
+    pianoPedalStroke.prepareTravel(presses);
   return {
     duration,
     base: entry.base,
@@ -350,25 +353,15 @@ function plan(
         articulation: "damperPedalHinge",
         from: first / duration,
         to: last / duration,
-        travel: (seconds: number): number =>
-          pianoPedalStroke.travel(presses, seconds) * pedal.travel,
+        travel: (t: number): number => stroke(t) * pedal.travel,
       },
     ],
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const held: IAutoMovieMotionHumanPosture = base.posture(seconds);
-      if (seconds <= 0 || seconds >= duration) return held;
-      if (seconds < first) return withFoot(held, move(seconds / first), false);
-      if (seconds > last)
-        return withFoot(
-          held,
-          move((duration - seconds) / (duration - last)),
-          false,
-        );
-      return withFoot(
-        held,
-        placed(pianoPedalStroke.travel(presses, seconds) * pedal.travel),
-        true,
-      );
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const held: IAutoMovieMotionHumanPosture = base.posture(t);
+      if (t <= 0 || t >= duration) return held;
+      if (t < first) return swinging(held, move(t / first));
+      if (t > last) return swinging(held, move((duration - t) / (duration - last)));
+      return grounded(held, placed(stroke(t) * pedal.travel));
     },
   };
 }

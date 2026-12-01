@@ -176,18 +176,19 @@ export namespace manipulate {
     // Times from skill: typing's interval with its variability.
     const span: number = interval(context);
     let clock: number = REACH * span;
-    const times: number[] = given.map(
-      (c: IAutoMovieMotionHumanManipulate.IContactAt, i: number): number => {
-        if (c.at !== undefined) return c.at;
-        const now: number = clock;
-        clock += HumanSkill.jitter(
-          context.skill,
-          context.random(`press${i}`),
-          span,
-        );
-        return now;
-      },
-    );
+    const times: number[] = [];
+    for (const [i, c] of given.entries()) {
+      if (c.at !== undefined) {
+        times.push(c.at);
+        continue;
+      }
+      times.push(clock);
+      clock += HumanSkill.jitter(
+        context.skill,
+        context.random(`press${i}`),
+        span,
+      );
+    }
 
     // The fingering, hand by hand.
     const sides: AutoMovieHumanSide[] = given.map(
@@ -221,10 +222,15 @@ export namespace manipulate {
         (
           assigned: IAutoMovieMotionHumanHand.IAssignment,
         ): IAutoMovieMotionHumanManipulate.Finger =>
-          FINGERS.find(
-            (finger: IAutoMovieMotionHumanManipulate.Finger): boolean =>
-              assigned.digit === `${finger}Tip`,
-          )!,
+          assigned.digit === "thumbTip"
+            ? "thumb"
+            : assigned.digit === "indexTip"
+              ? "index"
+              : assigned.digit === "middleTip"
+                ? "middle"
+                : assigned.digit === "ringTip"
+                  ? "ring"
+                  : "little",
       );
     return given.map(
       (
@@ -262,48 +268,52 @@ const REACH: number = 0.4;
  * The touch-typing chart: each letter's finger on the standard home row (left
  * hand on ASDF, right on JKL;), the space under the right thumb.
  */
-const CHART: Readonly<
-  Record<
-    string,
-    readonly [AutoMovieHumanSide, IAutoMovieMotionHumanManipulate.Finger]
-  >
-> = {
-  ...Object.fromEntries(
-    (
-      [
-        ["qaz", "left", "little"],
-        ["wsx", "left", "ring"],
-        ["edc", "left", "middle"],
-        ["rfvtgb", "left", "index"],
-        ["yhnujm", "right", "index"],
-        ["ik", "right", "middle"],
-        ["ol", "right", "ring"],
-        ["p", "right", "little"],
-      ] as const
-    ).flatMap(
-      ([keys, side, finger]: readonly [
-        string,
-        AutoMovieHumanSide,
-        IAutoMovieMotionHumanManipulate.Finger,
-      ]): [
-        string,
-        readonly [AutoMovieHumanSide, IAutoMovieMotionHumanManipulate.Finger],
-      ][] =>
-        [...keys].map(
-          (
-            k: string,
-          ): [
-            string,
-            readonly [
-              AutoMovieHumanSide,
-              IAutoMovieMotionHumanManipulate.Finger,
-            ],
-          ] => [k, [side, finger]],
-        ),
-    ),
-  ),
-  " ": ["right", "thumb"],
-};
+function chart(
+  letter: string,
+):
+  | readonly [AutoMovieHumanSide, IAutoMovieMotionHumanManipulate.Finger]
+  | undefined {
+  switch (letter) {
+    case "q":
+    case "a":
+    case "z":
+      return ["left", "little"];
+    case "w":
+    case "s":
+    case "x":
+      return ["left", "ring"];
+    case "e":
+    case "d":
+    case "c":
+      return ["left", "middle"];
+    case "r":
+    case "f":
+    case "v":
+    case "t":
+    case "g":
+    case "b":
+      return ["left", "index"];
+    case "y":
+    case "h":
+    case "n":
+    case "u":
+    case "j":
+    case "m":
+      return ["right", "index"];
+    case "i":
+    case "k":
+      return ["right", "middle"];
+    case "o":
+    case "l":
+      return ["right", "ring"];
+    case "p":
+      return ["right", "little"];
+    case " ":
+      return ["right", "thumb"];
+    default:
+      return undefined;
+  }
+}
 
 /*
  * The interval between presses at the performer's skill: typing's, 0.5 s for a
@@ -372,7 +382,7 @@ function typed(
       const entry:
         | readonly [AutoMovieHumanSide, IAutoMovieMotionHumanManipulate.Finger]
         | undefined =
-        digit !== undefined ? [key.side, digit] : CHART[letter.toLowerCase()];
+        digit !== undefined ? [key.side, digit] : chart(letter.toLowerCase());
       return {
         site: letter,
         ...(entry === undefined ? {} : { hand: entry[0], digit: entry[1] }),

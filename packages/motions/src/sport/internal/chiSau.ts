@@ -201,9 +201,9 @@ export namespace chiSau {
         bend: shown[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
         rotation: shown[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
       };
-      function goal(seconds: number, r: IRoll): IAutoMovieHumanLimbGoal {
+      function goal(t: number, r: IRoll): IAutoMovieHumanLimbGoal {
         const theta: number =
-          (2 * Math.PI * cycles * seconds) / duration + r.phase[side];
+          (2 * Math.PI * cycles * t) / duration + r.phase[side];
         const radius: number = RADIUS * stature;
         const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           r.centre[side],
@@ -264,14 +264,14 @@ export namespace chiSau {
         to: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => {
           const r: IRoll | null = build();
           if (r === null) return posture;
-          const target: IAutoMovieHumanLimbGoal = goal(seconds, r);
+          const target: IAutoMovieHumanLimbGoal = goal(t, r);
           // The arms join the roll and end it on its own goals; the action
           // that follows takes them from there.
-          const w: number = clock.progress("start", "joined", seconds);
+          const w: number = clock.progress("start", "joined", t);
           const placed: IAutoMovieHumanLimbGoal =
             w >= 1
               ? target
@@ -295,7 +295,10 @@ export namespace chiSau {
           return {
             ...posture,
             joints: { ...posture.joints, ...open },
-            limbs: { ...posture.limbs, [limb]: placed },
+            limbs:
+              side === "left"
+                ? { ...posture.limbs, leftArm: placed }
+                : { ...posture.limbs, rightArm: placed },
           };
         },
       };
@@ -325,7 +328,7 @@ export namespace chiSau {
     return {
       ...composed,
       prepare: (): void => {
-        delete preparation.roll;
+        preparation.roll = undefined;
         const next: IRoll | null = build();
         if (next !== null) preparation.roll = next;
         composed.prepare?.();
@@ -334,7 +337,7 @@ export namespace chiSau {
   }
 
   interface IPlanPreparation {
-    roll?: IRoll;
+    roll?: IRoll | undefined;
   }
 }
 

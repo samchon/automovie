@@ -1,7 +1,11 @@
+import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
+import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanFollow } from "./IAutoMovieMotionHumanFollow";
+import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
+import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
 
 /**
  * A body's posture by the action second, for a motion that is a function of
@@ -53,4 +57,44 @@ export interface IAutoMovieMotionHumanPreparedPosture
    * reading order.
    */
   read: (seconds: number) => IAutoMovieMotionHumanPosture;
+
+  /**
+   * The action seconds over which its posture is one and the same; none when
+   * absent.
+   */
+  still?: readonly [number, number];
+
+  /**
+   * Write joints already in their displayed frame over the pose displayed, last
+   * of all; none when absent.
+   *
+   * @param seconds The action second.
+   * @param pose The pose displayed.
+   * @returns The pose, or none where it writes nothing.
+   */
+  placed?: (seconds: number, pose: IAutoMoviePose) => IAutoMoviePose | undefined;
+
+  /**
+   * The posture's reader under the contacts that stopped the action's weapons,
+   * for an action that shows its own dwell and recoil; a stopped limb holds its
+   * contact when absent.
+   *
+   * @param contacts The contacts so far, in time order.
+   * @returns The reader that takes `read`'s place.
+   */
+  stop?: (
+    contacts: readonly IAutoMovieMotionWeaponContact[],
+  ) => IAutoMovieMotionHumanPreparedPosture["read"];
+
+  /**
+   * Verify the action's contacts with other performers on what is displayed,
+   * once every action is prepared.
+   *
+   * @param bones The displayed bone reader on the film clock.
+   * @param interval The film seconds the placed action plays, both included.
+   */
+  verifyDisplayed?: (
+    bones: IAutoMovieMotionHumanPerformerReader["bones"],
+    interval: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
+  ) => void;
 }

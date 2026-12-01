@@ -65,6 +65,10 @@ export namespace WorkoutFloor {
   ): IAutoMovieMotionHumanExerciseKey.IKey {
     const read: ReturnType<typeof prepareWorkoutKeyFrames> =
       prepareWorkoutKeyFrames(body, WorkoutFloorData.PITCHED);
+    const arms: ReturnType<typeof ExerciseKey.prepareMean> =
+      ExerciseKey.prepareMean(body, ["leftUpperArm", "rightUpperArm"]);
+    const toes: ReturnType<typeof ExerciseKey.prepareMean> =
+      ExerciseKey.prepareMean(body, ["leftToes", "rightToes"]);
     function above(pitch: number): number {
       const {
         posture: posed,
@@ -72,10 +76,7 @@ export namespace WorkoutFloor {
       }: ReturnType<ReturnType<typeof prepareWorkoutKeyFrames>> = read(
         key(pitch),
       );
-      return (
-        ExerciseKey.mean(body, posed, ["leftUpperArm", "rightUpperArm"], bones)
-          .y - ExerciseKey.mean(body, posed, ["leftToes", "rightToes"], bones).y
-      );
+      return arms(posed, bones).y - toes(posed, bones).y;
     }
     let steep: number = 10;
     let level: number = 150;
@@ -107,29 +108,24 @@ export namespace WorkoutFloor {
       prepareWorkoutKeyFrames(body);
     // How far the bearing bones' lowest point lies above the feet's, read by
     // the collider floor minimum's one owner over the two groups.
-    const colliders: AutoMovieHumanoidBone[] = [...humanColliderBones(body)];
+    // The colliders once each, in the order they first stand.
+    const colliders: AutoMovieHumanoidBone[] = [
+      ...humanColliderBones(body),
+    ].filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
     const minima: ReturnType<typeof prepareHumanColliderMinima> =
       prepareHumanColliderMinima(body, [
-        colliders
-          .filter((bone: AutoMovieHumanoidBone): boolean => on.test(bone))
-          .filter(
-            (
-              value: AutoMovieHumanoidBone,
-              at: number,
-              list: readonly AutoMovieHumanoidBone[],
-            ): boolean => list.indexOf(value) === at,
-          ),
-        colliders
-          .filter((bone: AutoMovieHumanoidBone): boolean =>
-            /(Foot|Toes)$/.test(bone),
-          )
-          .filter(
-            (
-              value: AutoMovieHumanoidBone,
-              at: number,
-              list: readonly AutoMovieHumanoidBone[],
-            ): boolean => list.indexOf(value) === at,
-          ),
+        colliders.filter((bone: AutoMovieHumanoidBone): boolean =>
+          on.test(bone),
+        ),
+        colliders.filter((bone: AutoMovieHumanoidBone): boolean =>
+          /(Foot|Toes)$/.test(bone),
+        ),
       ]);
     function above(roll: number): number {
       const [bearing, feet]: number[] = minima(read(key(roll)).bones);
@@ -238,8 +234,7 @@ export namespace WorkoutFloor {
         return [
           WorkoutKind.step(up, 0.3, "back", "extended"),
           WorkoutKind.step(
-            ExerciseKey.from(
-              body,
+            ExerciseKey.prepareFrom(body)(
               { pitch: up.pitch, neck: -20 },
               { toes: 70, shoulder: up.pitch, elbow: 5, wrist: -90 },
               {},
@@ -278,8 +273,7 @@ export namespace WorkoutFloor {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 60, neck: -30 },
             {
               hip: 150,
@@ -315,8 +309,7 @@ export namespace WorkoutFloor {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 140, neck: 10 },
             { hip: 105, ankle: 35, shoulder: 175, elbow: 3, wrist: -50 },
           ),
@@ -345,8 +338,7 @@ export namespace WorkoutFloor {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 88, neck: -10 },
             { ankle: -45, shoulder: -10, raise: 20, elbow: 140, wrist: -80 },
           ),
@@ -355,8 +347,7 @@ export namespace WorkoutFloor {
           "prone",
         ),
         WorkoutKind.pose(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 78, spine: [-20, 0, 0], chest: [-20, 0, 0], neck: -25 },
             {
               hip: -10,
@@ -383,12 +374,13 @@ export namespace WorkoutFloor {
     body: IAutoMovieMotionHumanBody,
     raise: number = standAbduction(body),
   ): IAutoMovieMotionHumanExerciseKey.IKey {
+    const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
+      ExerciseKey.prepareFrom(body);
     return pitched(
       body,
       REACH * (body.measure.upperArm + body.measure.forearm),
       (pitch: number): IAutoMovieMotionHumanExerciseKey.IKey =>
-        ExerciseKey.from(
-          body,
+        keyed(
           { pitch, neck: -20 },
           { toes: 70, shoulder: pitch, raise, elbow: 5, wrist: -90 },
         ),
@@ -405,12 +397,13 @@ export namespace WorkoutFloor {
     body: IAutoMovieMotionHumanBody,
     raise: number = standAbduction(body),
   ): IAutoMovieMotionHumanExerciseKey.IKey {
+    const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
+      ExerciseKey.prepareFrom(body);
     return pitched(
       body,
       body.measure.forearm,
       (pitch: number): IAutoMovieMotionHumanExerciseKey.IKey =>
-        ExerciseKey.from(
-          body,
+        keyed(
           { pitch, neck: -25 },
           { toes: 70, shoulder: pitch - 60, raise, elbow: 100, wrist: -90 },
         ),

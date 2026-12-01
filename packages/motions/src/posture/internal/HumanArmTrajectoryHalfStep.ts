@@ -121,7 +121,8 @@ export namespace HumanArmTrajectoryHalfStep {
    * Parameter c: The context.
    * Parameter a: The arm.
    * Parameter k: The waypoint.
-   * Parameter n: The next read waypoint.
+   * Parameter path: The waypoints of the frames on the way to the next read
+   * waypoint, in order (`INear.path`).
    * Returns: The reader of the bounds at the arm placed at `k` and on the way to
    * the next read waypoint.
    */
@@ -129,7 +130,7 @@ export namespace HumanArmTrajectoryHalfStep {
     c: HumanArmTrajectoryModel.IContext,
     a: number,
     k: number,
-    n: number,
+    path: readonly number[],
   ): (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     near: INear,
@@ -140,12 +141,12 @@ export namespace HumanArmTrajectoryHalfStep {
 
     // The probes' places at each frame on the way, and how far each shape gets
     // on it, which no iterate moves.
-    const points: ReturnType<typeof preparePoint>[] = [];
+    const points: ReturnType<typeof preparePoint>[] = path.map(
+      (g: number): ReturnType<typeof preparePoint> => preparePoint(frames[g]!),
+    );
     const shapes: Float64Array = new Float64Array(frame.shapes.length);
-    const step: number = n > k ? 1 : -1;
-    for (let g: number = k + step; ; g += step) {
+    for (const g of path) {
       const on: IAutoMovieMotionHumanArmGeometry.IFrame = frames[g]!;
-      points.push(preparePoint(on));
       frame.shapes.forEach(
         (now: IAutoMovieMotionHumanArmGeometry.IShape, s: number): void => {
           const then: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
@@ -166,7 +167,6 @@ export namespace HumanArmTrajectoryHalfStep {
           shapes[s] = Math.max(shapes[s]!, moved);
         },
       );
-      if (g === n) break;
     }
     return (
       placed: IAutoMovieMotionHumanArmGeometry.IPlaced,

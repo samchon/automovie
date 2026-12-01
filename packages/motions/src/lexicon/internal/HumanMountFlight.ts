@@ -19,14 +19,14 @@ import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 import { WALK_LIFT } from "../../compose/locomotion/WALK_LIFT";
 
 /*
- * The flight's reader.
+ * The flight's reader of each leg.
  * Parameter props: What the flight reads from the climb.
- * Returns: A leg's goal at a second of the climb; each ankle's distance from
+ * Returns: Each leg's goal at a second of the climb; each ankle's distance from
  * its hip as it leaves is read once.
  */
-export function HumanMountFlight(
+export function prepareHumanMountFlight(
   props: HumanMountFlight.IProps,
-): (side: AutoMovieHumanSide, t: number) => HumanMountFlight.IFlown {
+): Record<AutoMovieHumanSide, (t: number) => HumanMountFlight.IFlown> {
   const { body, hipsAt, places, push }: HumanMountFlight.IProps = props;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   // Each ankle's distance from its hip as it leaves.
@@ -47,31 +47,55 @@ export function HumanMountFlight(
     left: departure("left"),
     right: departure("right"),
   };
-  return (side: AutoMovieHumanSide, t: number): HumanMountFlight.IFlown => {
+  function prepareSide(
+    side: AutoMovieHumanSide,
+  ): (t: number) => HumanMountFlight.IFlown {
     const [leaves, arrives]: readonly [number, number] = props.flight[side];
-    const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      (t - leaves) / (arrives - leaves),
-    );
-    const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      humanFrameTurn(props.frameAt(t).yaw),
-      { x: 0, y: 0, z: 1 },
-    );
-    const hip: IAutoMovieVector3 = hipsAt(t)[side];
-    const from: HumanMount.IFoot = props.onFloor[side]
-      ? {
-          ankle: side === push ? props.left().goal.point : props.floor[side],
-          bend: props.legged(props.frameAt(t).root, props.floor)[`${side}Leg`]!
-            .bend,
-          yaw: props.yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),
-        }
-      : props.starts[side];
-    const trajectory: HumanMount.IFoot = HumanMount.between(
-      from,
-      places[side].foot,
-      share,
-      WALK_LIFT * m.hipHeight,
-      props.astride && side === push ? props.over : undefined,
-    );
+    const lift: number = WALK_LIFT * m.hipHeight;
+    const over: IAutoMovieVector3 | undefined =
+      props.astride && side === push ? props.over : undefined;
+    const leg: ReturnType<typeof HumanMount.prepareLeg> =
+      HumanMount.prepareLeg(body, side);
+    // The hip the leg arrives from, which the knee's pole turns toward.
+    const arriving: IAutoMovieVector3 = hipsAt(arrives)[side];
+    // A foot that starts off the floor leaves from the same place at every
+    // second.
+    const departing: ReturnType<typeof HumanMount.prepareBetween> | undefined =
+      props.onFloor[side]
+        ? undefined
+        : HumanMount.prepareBetween(
+            props.starts[side],
+            places[side].foot,
+            lift,
+            over,
+          );
+    return (t: number): HumanMountFlight.IFlown => {
+      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        (t - leaves) / (arrives - leaves),
+      );
+      const pelvis: HumanMountOnFrame.Frame = props.frameAt(t);
+      const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        humanFrameTurn(pelvis.yaw),
+        { x: 0, y: 0, z: 1 },
+      );
+      const hip: IAutoMovieVector3 = hipsAt(t)[side];
+      const trajectory: HumanMount.IFoot =
+        departing === undefined
+          ? HumanMount.prepareBetween(
+              {
+                ankle:
+                  side === push ? props.left().goal.point : props.floor[side],
+                bend: (side === "left"
+                  ? props.legged(pelvis.root, props.floor).leftLeg
+                  : props.legged(pelvis.root, props.floor).rightLeg)!.bend,
+                yaw:
+                  props.yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),
+              },
+              places[side].foot,
+              lift,
+              over,
+            )(share)
+          : departing(share);
     // The swinging ankle keeps within the leg's reach of its hip, a
     // little short of straight: a trajectory past it leaves the limb fit to
     // snap between the poses on its reach. A leg that left the floor
@@ -105,9 +129,7 @@ export function HumanMountFlight(
           };
     // The knee bends toward its pole, turning from where an unturned hip
     // points it to the rest's own pole as the foot swings.
-    const leg: IAutoMovieHumanLimbGoal = HumanMount.leg(
-      body,
-      side,
+    const laid: IAutoMovieHumanLimbGoal = leg(
       {
         ...foot,
         bend: HumanMountPush.pole(
@@ -115,10 +137,7 @@ export function HumanMountFlight(
           hip,
           foot.ankle,
           facing,
-          AutoMovieEngineVector3.subtract(
-            places[side].foot.bend,
-            hipsAt(arrives)[side],
-          ),
+          AutoMovieEngineVector3.subtract(places[side].foot.bend, arriving),
           share,
         ),
       },
@@ -127,18 +146,20 @@ export function HumanMountFlight(
     // The pushing foot leaves as it was rolled and turns back to its
     // rest's own turn over the swing, its toes straightening.
     const goal: IAutoMovieHumanLimbGoal =
-      side === push && props.onFloor[side] && leg.rotation !== undefined
+      side === push && props.onFloor[side] && laid.rotation !== undefined
         ? {
-            ...leg,
+            ...laid,
             rotation: AutoMovieEngineQuaternion.slerp(
-              props.left().goal.rotation ?? leg.rotation,
-              leg.rotation,
+              props.left().goal.rotation ?? laid.rotation,
+              laid.rotation,
               share,
             ),
           }
-        : leg;
+        : laid;
     return { share, hip, goal };
-  };
+    };
+  }
+  return { left: prepareSide("left"), right: prepareSide("right") };
 }
 
 /*

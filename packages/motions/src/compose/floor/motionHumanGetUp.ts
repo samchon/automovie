@@ -96,21 +96,34 @@ export function motionHumanGetUp<Instant extends string>(
       humanPostureHeading(entered),
       FORWARD,
     ).y > 0;
-  const rolls: boolean = supine && route.some((s) => s.stage === "prone");
+  // The route's stages read once, where they enter.
+  let prone: boolean = false;
+  let squat: boolean = false;
+  for (const s of route) {
+    if (s.stage === "prone") prone = true;
+    if (s.stage === "squat") squat = true;
+  }
+  const rolls: boolean = supine && prone;
   const lead: AutoMovieHumanSide = props.lead ?? "right";
   const trail: AutoMovieHumanSide = lead === "right" ? "left" : "right";
   const stood: IAutoMovieMotionHumanLieDown.IPose = standQuietKey(context.body);
-  const floorFeet: FootTargets = route.some((s) => s.stage === "squat")
-    ? symmetricFeet(context.body, entered, stood)
+  const floorFeet: FootTargets = squat
+    ? prepareSymmetricFeet(context.body)(entered, stood)
     : {};
   const clock = props.phases;
+  const opening: number = clock.at(props.from);
+  // Each arrival's time, its name resolved once.
+  const arrivals: number[] = route.map(
+    (s: IAutoMovieMotionHumanBase.IRiseStage<Instant>): number =>
+      clock.at(s.at),
+  );
   const stances: IAutoMovieMotionHumanSupport.IStance[] = route.map(
     (
       s: IAutoMovieMotionHumanBase.IRiseStage<Instant>,
       i: number,
     ): IAutoMovieMotionHumanSupport.IStance => {
       const seconds: number =
-        clock.at(s.at) - clock.at(i === 0 ? props.from : route[i - 1]!.at);
+        arrivals[i]! - (i === 0 ? opening : arrivals[i - 1]!);
       if (s.stage === "palmsDown") {
         // The palms take the upper body's weight before the trunk leaves the
         // floor for the hand-and-knee stance (VanSant 1988).
@@ -237,48 +250,59 @@ interface IFootTarget {
  * Place the feet at the sitting key's centre with the quiet stance's
  * separation; the same two contacts persist through the squat and the stand.
  */
-function symmetricFeet(
+function prepareSymmetricFeet(
   body: IAutoMovieMotionHumanBody,
+): (
   entry: IAutoMovieMotionHumanPosture,
   stood: IAutoMovieMotionHumanLieDown.IPose,
-): FootTargets {
-  function feet(
-    key: IAutoMovieMotionHumanLieDown.IPose,
-  ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
-    const read = poseBones(
+) => FootTargets {
+  return (
+    entry: IAutoMovieMotionHumanPosture,
+    stood: IAutoMovieMotionHumanLieDown.IPose,
+  ): FootTargets => {
+    const sitting = poseBones(
       body,
-      resolveHumanPosture(body, { ...entry, ...key, limbs: {} }).pose,
+      resolveHumanPosture(body, {
+        ...entry,
+        ...GET_UP_POSES_POSES.sit,
+        limbs: {},
+      }).pose,
       HUMAN_BONES_TOES,
     );
+    const standing = poseBones(
+      body,
+      resolveHumanPosture(body, { ...entry, ...stood, limbs: {} }).pose,
+      HUMAN_BONES_TOES,
+    );
+    const centre = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.add(
+        sitting[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
+        sitting[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+      ),
+      0.5,
+    );
+    const across = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.subtract(
+        standing[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
+        standing[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+      ),
+      0.5,
+    );
     return {
-      left: read[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
-      right: read[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+      left: {
+        target: {
+          kind: "point",
+          at: { ...AutoMovieEngineVector3.add(centre, across), y: 0 },
+          frame: "world",
+        },
+      },
+      right: {
+        target: {
+          kind: "point",
+          at: { ...AutoMovieEngineVector3.subtract(centre, across), y: 0 },
+          frame: "world",
+        },
+      },
     };
-  }
-  const sitting = feet(GET_UP_POSES_POSES.sit);
-  const standing = feet(stood);
-  const centre = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(sitting.left, sitting.right),
-    0.5,
-  );
-  const across = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(standing.left, standing.right),
-    0.5,
-  );
-  return {
-    left: {
-      target: {
-        kind: "point",
-        at: { ...AutoMovieEngineVector3.add(centre, across), y: 0 },
-        frame: "world",
-      },
-    },
-    right: {
-      target: {
-        kind: "point",
-        at: { ...AutoMovieEngineVector3.subtract(centre, across), y: 0 },
-        frame: "world",
-      },
-    },
   };
 }

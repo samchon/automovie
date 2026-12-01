@@ -132,12 +132,12 @@ export function courtStroke(
   };
   const takeoff: number = halfFlight > 0 ? clock.at("takeoff") : 0;
   const landing: number = halfFlight > 0 ? clock.at("landing") : 0;
-  function airborne(s: number): boolean {
-    return s > takeoff && s < landing;
+  function airborne(t: number): boolean {
+    return t > takeoff && t < landing;
   }
-  function lift(s: number): number {
-    return airborne(s)
-      ? AutoMovieEngineGravity.STANDARD * 0.5 * (s - takeoff) * (landing - s)
+  function lift(t: number): number {
+    return airborne(t)
+      ? AutoMovieEngineGravity.STANDARD * 0.5 * (t - takeoff) * (landing - t)
       : 0;
   }
   const extent: (s: number) => number = prepareMotionClockEnvelope(
@@ -158,9 +158,19 @@ export function courtStroke(
       halfFlight > 0 ? "takeoff" : "strokeEnd",
     ],
   );
-  function turn(s: number): number {
-    return clock.progress("ready", "stroke", s);
-  }
+  const turn: (t: number) => number = prepareMotionClock(
+    clock,
+    "ready",
+    "stroke",
+  ).progress;
+  const absorbing: ((t: number) => number) | undefined =
+    halfFlight > 0
+      ? prepareMotionClockEnvelope(
+          clock,
+          ["landing", "relax"],
+          ["relax", "end"],
+        )
+      : undefined;
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
     ready: clock.at("ready"),
@@ -169,31 +179,29 @@ export function courtStroke(
   };
   function nominalPosture(
     posture: IAutoMovieMotionHumanPosture,
-    s: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture {
-    const weight: number = extent(s);
-    const t: number = turn(s);
+    const weight: number = extent(t);
+    const u: number = turn(t);
     function phaseAngle(axis: NominalPosturePhaseAngleAxis): number {
       return (
         weight *
         (profile.chamber[axis] +
-          (profile.hit[axis] - profile.chamber[axis]) * t)
+          (profile.hit[axis] - profile.chamber[axis]) * u)
       );
     }
     const horizontal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       step,
-      0.5 * transfer(s),
+      0.5 * transfer(t),
     );
     const absorb: number =
-      halfFlight > 0
-        ? clock.envelope(["landing", "relax"], ["relax", "end"], s) * 0.55
-        : 0;
+      absorbing === undefined ? 0 : absorbing(t) * 0.55;
     return StrikingBlade.turned(
       {
         ...posture,
         root: AutoMovieEngineVector3.add(posture.root, {
           ...horizontal,
-          y: lift(s) - size * profile.sink * (compression(s) + absorb),
+          y: lift(t) - size * profile.sink * (compression(t) + absorb),
         }),
         yaw: posture.yaw + handed * phaseAngle(0),
         pitch: posture.pitch + phaseAngle(2),
@@ -236,14 +244,17 @@ export function courtStroke(
       : undefined;
   function postureAt(
     posture: IAutoMovieMotionHumanPosture,
-    s: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture {
-    const at: IAutoMovieMotionHumanPosture = nominalPosture(posture, s);
-    if (settle === undefined) return at;
+    const nominal: IAutoMovieMotionHumanPosture = nominalPosture(posture, t);
+    if (settle === undefined) return nominal;
 
     // Bring the hips to a reachable height by touchdown. Both sole paths
     // retain their original anchors and meet them at the landing event.
-    return { ...at, root: { ...at.root, y: at.root.y - drop * settle(s) } };
+    return {
+      ...nominal,
+      root: { ...nominal.root, y: nominal.root.y - drop * settle(t) },
+    };
   }
   const { primitives: feet, contacts }: ReturnType<typeof courtStrokeFeet> =
     courtStrokeFeet({
@@ -275,10 +286,10 @@ export function courtStroke(
   );
   const drive: IAutoMovieVector3 = local(profile.drive, arm * manner.extent);
   const strike: number = clock.at("stroke");
-  function straight(s: number): IAutoMovieVector3 {
+  function straight(t: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.scale(
       drive,
-      motionClockThrough(clock, ["ready", "stroke", "strokeEnd"], s) - 1,
+      motionClockThrough(clock, ["ready", "stroke", "strokeEnd"], t) - 1,
     );
   }
   const dominant: IAutoMovieVector3 = local(profile.reach, arm);
@@ -289,9 +300,10 @@ export function courtStroke(
           local(profile.finish, arm),
           AutoMovieEngineVector3.add(dominant, straight(clock.at("strokeEnd"))),
         );
-  function recover(s: number): number {
-    return finish === undefined ? 0 : clock.progress("stroke", "strokeEnd", s);
-  }
+  const recover: (t: number) => number =
+    finish === undefined
+      ? (): number => 0
+      : prepareMotionClock(clock, "stroke", "strokeEnd").progress;
   const partner: IAutoMovieVector3 = local(profile.balance, arm);
   const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(dominant, partner),
@@ -342,11 +354,11 @@ export function courtStroke(
       : AutoMovieEngineVector3.subtract(options.contact, nominal);
   function handPoint(
     posture: IAutoMovieMotionHumanPosture,
-    s: number,
+    t: number,
     place: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    const through: IAutoMovieVector3 = straight(s);
-    const eased: number = recover(s);
+    const through: IAutoMovieVector3 = straight(t);
+    const eased: number = recover(t);
 
     // The strike keeps its carried speed at contact. The free follow-through
     // curves towards a shoulder-relative finish as the world mark fades.
@@ -361,13 +373,13 @@ export function courtStroke(
       AutoMovieEngineVector3.add(centre(posture), place),
       AutoMovieEngineVector3.add(
         path,
-        AutoMovieEngineVector3.scale(correction, extent(s) * (1 - eased)),
+        AutoMovieEngineVector3.scale(correction, extent(t) * (1 - eased)),
       ),
     );
   }
   function balanceHand(
     posture: IAutoMovieMotionHumanPosture,
-    s: number,
+    t: number,
   ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> {
     const shoulder: IAutoMovieVector3 = humanPlacedJoint(
       body,
@@ -379,7 +391,7 @@ export function courtStroke(
       yaw: posture.yaw,
     });
     const [out, up, forward]: CourtStrokeProfiles.Offset = profile.balance;
-    const opened: number = turn(s);
+    const opened: number = turn(t);
 
     // The free hand opens on its own side of the rotating shoulder. A
     // reversed copy of the striking path would pull it across the chest.
@@ -429,9 +441,9 @@ export function courtStroke(
           span: { ...span, ready: contactStart, relax: contactEnd },
           goal: (
             posture: IAutoMovieMotionHumanPosture,
-            s: number,
+            t: number,
           ): IAutoMovieHumanLimbGoal =>
-            racket.goal(posture, handPoint(posture, s, place), aim(s), stow(s)),
+            racket.goal(posture, handPoint(posture, t, place), aim(t), stow(t)),
         }),
       );
     } else
@@ -447,9 +459,9 @@ export function courtStroke(
           place: strikes
             ? (
                 posture: IAutoMovieMotionHumanPosture,
-                s: number,
+                t: number,
               ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
-                point: handPoint(posture, s, place),
+                point: handPoint(posture, t, place),
                 facing: face,
                 forward: axis,
               })

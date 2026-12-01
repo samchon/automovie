@@ -269,11 +269,11 @@ export namespace HumanPhysics {
   export function prepare(
     params: IBalanced,
     law: ILaw,
-    start: number,
+    offset: number,
     timing: ITiming,
     resolve?: IAutoMovieMotionHumanActionContext.Instant,
   ): IAutoMovieMotionHumanBalance.Window {
-    return prepareWindow(shift(params, law), start, timing, resolve);
+    return prepareWindow(shift(params, law), offset, timing, resolve);
   }
 
   /*
@@ -283,14 +283,14 @@ export namespace HumanPhysics {
   export function fromClock(
     params: IBalanced,
     law: ILaw,
-    start: number,
+    offset: number,
     clock: IClock,
     resolve?: IAutoMovieMotionHumanActionContext.Instant,
   ): IAutoMovieMotionHumanBalance.Window {
     const timing: ITiming = { duration: clock.duration, events: [] };
     return prepareWindow(
       shift(params, law),
-      start,
+      offset,
       timing,
       resolve,
       (): readonly IAutoMovieMotionEvent[] => clock.events(),
@@ -328,20 +328,25 @@ export namespace HumanPhysics {
   }
 
   /*
-   * Does any instant of a closed action-local interval carry a positive
-   * requested weight?
+   * Does any instant of an action-local interval, its start in and its end out,
+   * or the one instant of a touch carry a positive requested weight?
    */
   export function prepareIntersects(
     window: IAutoMovieMotionHumanBalance.Window,
   ): (start: number, end: number) => boolean {
     if (window === null) return (): boolean => false;
-    const first: number = window.phase?.from ?? window.from;
-    const last: number = window.phase?.to ?? window.to;
+    const requested: IAutoMovieMotionHumanBalance.IInterval =
+      window.phase ?? window;
     const weightAt: (t: number) => number = prepareWeightAt(window);
     return (start: number, end: number): boolean => {
-      const a: number = Math.max(start, first, window.from);
-      const b: number = Math.min(end, last, window.to);
-      return a < b || (a === b && weightAt(a) > 0);
+      const shared: { start: number; end: number } = {
+        start: Math.max(start, requested.from, window.from),
+        end: Math.min(end, requested.to, window.to),
+      };
+      return (
+        shared.start < shared.end ||
+        (shared.start === shared.end && weightAt(shared.start) > 0)
+      );
     };
   }
 
@@ -353,8 +358,8 @@ export namespace HumanPhysics {
     window: IAutoMovieMotionHumanBalance.Window,
   ): (start: number, end: number) => IAutoMovieMotionHumanBalance.Window {
     if (window === null) return (): null => null;
-    const first: number = window.phase?.from ?? window.from;
-    const last: number = window.phase?.to ?? window.to;
+    const requested: IAutoMovieMotionHumanBalance.IInterval =
+      window.phase ?? window;
     const intersects: (start: number, end: number) => boolean =
       prepareIntersects(window);
     return (
@@ -363,8 +368,8 @@ export namespace HumanPhysics {
     ): IAutoMovieMotionHumanBalance.Window => {
       if (!intersects(start, end)) return null;
       const phase: IAutoMovieMotionHumanBalance.IInterval = {
-        from: Math.max(first, start),
-        to: Math.min(last, end),
+        from: Math.max(requested.from, start),
+        to: Math.min(requested.to, end),
       };
       return phase.from === window.from && phase.to === window.to
         ? window
@@ -417,8 +422,8 @@ export namespace HumanPhysics {
           : (staged &&
               (physical === undefined ||
                 (physical !== null &&
-                  physical.from <= end &&
-                  start <= physical.to))) ||
+                  physical.from < end &&
+                  start < physical.to))) ||
             (window !== undefined && prepareIntersects(window)(start, end)),
       at: (t: number): boolean => {
         if (t < span.entryTime || span.end <= t) return false;
@@ -483,7 +488,7 @@ export namespace HumanPhysics {
  */
 function prepareWindow(
   active: HumanPhysics.Shift,
-  start: number,
+  offset: number,
   timing: HumanPhysics.ITiming,
   resolve: IAutoMovieMotionHumanActionContext.Instant | undefined,
   clockEvents?: () => readonly IAutoMovieMotionEvent[],
@@ -492,29 +497,29 @@ function prepareWindow(
   const opening: HumanPhysicsActionSecond.Bound = HumanPhysicsActionSecond(
     active.from,
     "from",
-    start,
+    offset,
     timing,
     resolve,
   );
   const events: readonly IAutoMovieMotionEvent[] | undefined =
     opening.kind === "events" ? clockEvents?.() : undefined;
-  const first: number =
+  const start: number =
     opening.kind === "second"
       ? opening.value
       : opening.read(events ?? timing.events);
   const closing: HumanPhysicsActionSecond.Bound = HumanPhysicsActionSecond(
     active.to,
     "to",
-    start,
+    offset,
     timing,
     resolve,
   );
-  const last: number =
+  const end: number =
     closing.kind === "second"
       ? closing.value
       : closing.read(events ?? clockEvents?.() ?? timing.events);
-  if (last < first)
-    throw HumanPhysicsInvalid("to", last, "end at or after the opening bound");
-  if (last < 0 || timing.duration < first) return null;
-  return HumanPhysicsAdmitWindow(active, first, last);
+  if (end < start)
+    throw HumanPhysicsInvalid("to", end, "end at or after the opening bound");
+  if (end < 0 || timing.duration < start) return null;
+  return HumanPhysicsAdmitWindow(active, start, end);
 }

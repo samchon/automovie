@@ -1,75 +1,99 @@
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 
-/** Stateless scalar envelopes in seconds, normalized progress and radians. */
+/** Stateless scalar envelopes in seconds, ratios and radians. */
 export namespace AutoMovieEngineEnvelope {
   /**
-   * Closed-unit progress, with NaN preserved.
-   */
-  export function unit(value: number): number {
-    return AutoMovieEngineMath.clampUnitInterval(value);
-  }
-  /**
-   * Linear interpolation of one scalar, `from · (1 − progress) + to · progress`.
+   * Prepare the linear interpolation of one scalar, `from · (1 − ratio) + to ·
+   * ratio`.
    *
    * The weighted form reaches finite endpoints without subtraction drift.
-   * Fractions outside `[0, 1]` extrapolate along the same line.
-   * @param from Value at `progress = 0`.
-   * @param to Value at `progress = 1`.
-   * @param progress Interpolation fraction, normally in `[0, 1]`.
+   * Ratios outside `[0, 1]` extrapolate along the same line.
+   *
+   * @param from Value at `ratio = 0`.
+   * @param to Value at `ratio = 1`.
+   * @returns The reader of an interpolation ratio, normally in `[0, 1]`.
    */
-  export function lerp(from: number, to: number, progress: number): number {
-    return from * (1 - progress) + to * progress;
+  export function prepareLerp(
+    from: number,
+    to: number,
+  ): (ratio: number) => number {
+    return (ratio: number): number => from * (1 - ratio) + to * ratio;
   }
-  /** Cubic smoothstep has zero endpoint slope. */
-  export function smooth(value: number): number {
-    const t: number = unit(value);
-    return t * t * (3 - 2 * t);
+  /** Prepare the cubic smoothstep, which has zero endpoint slope. */
+  export function prepareSmooth(): (ratio: number) => number {
+    return (ratio: number): number => {
+      const u: number = AutoMovieEngineMath.clampUnitInterval(ratio);
+      return u * u * (3 - 2 * u);
+    };
   }
-  /** Quintic smootherstep has zero endpoint slope and curvature. */
-  export function smoother(value: number): number {
-    const t: number = unit(value);
-    return t * t * t * (t * (6 * t - 15) + 10);
+  /**
+   * Prepare the quintic smootherstep, which has zero endpoint slope and
+   * curvature.
+   */
+  export function prepareSmoother(): (ratio: number) => number {
+    return (ratio: number): number => {
+      const u: number = AutoMovieEngineMath.clampUnitInterval(ratio);
+      return u * u * u * (u * (6 * u - 15) + 10);
+    };
   }
-  /** Cubic ease-out, distinct from the named quadratic motion easing. */
-  export function out(value: number): number {
-    const t: number = unit(value);
-    return 1 - (1 - t) ** 3;
+  /**
+   * Prepare the cubic ease-out, distinct from the named quadratic motion
+   * easing.
+   */
+  export function prepareOut(): (ratio: number) => number {
+    return (ratio: number): number => {
+      const u: number = AutoMovieEngineMath.clampUnitInterval(ratio);
+      return 1 - (1 - u) ** 3;
+    };
   }
-  /** Smooth interval progress; a collapsed interval is a closed-end step. */
-  export function ramp(seconds: number, start: number, end: number): number {
-    return end <= start
-      ? seconds >= end
-        ? 1
-        : 0
-      : smooth((seconds - start) / (end - start));
+  /**
+   * Prepare a smooth interval ratio; a collapsed interval is a closed-end step.
+   */
+  export function prepareRamp(
+    start: number,
+    end: number,
+  ): (t: number) => number {
+    if (end <= start) return (t: number): number => (t >= end ? 1 : 0);
+    const smooth: (ratio: number) => number = prepareSmooth();
+    const span: number = end - start;
+    return (t: number): number => smooth((t - start) / span);
   }
-  /** Rise, hold and release through ordered seconds a,b,c,d. */
-  export function plateau(
-    seconds: number,
+  /** Prepare a rise, hold and release through ordered seconds a,b,c,d. */
+  export function preparePlateau(
     a: number,
     b: number,
     c: number,
     d: number,
-  ): number {
-    if (seconds <= a || seconds >= d) return 0;
-    if (seconds < b) return ramp(seconds, a, b);
-    if (seconds <= c) return 1;
-    return 1 - ramp(seconds, c, d);
+  ): (t: number) => number {
+    const rise: (t: number) => number = prepareRamp(a, b);
+    const release: (t: number) => number = prepareRamp(c, d);
+    return (t: number): number => {
+      if (t < a || t >= d) return 0;
+      if (t < b) return rise(t);
+      if (t < c) return 1;
+      return 1 - release(t);
+    };
   }
-  /** One smooth rise and release with no hold. */
-  export function pulse(
-    seconds: number,
+  /** Prepare one smooth rise and release with no hold. */
+  export function preparePulse(
     start: number,
     peak: number,
     end: number,
-  ): number {
-    return plateau(seconds, start, peak, peak, end);
+  ): (t: number) => number {
+    return preparePlateau(start, peak, peak, end);
   }
-  /** Shortest-arc interpolation in radians, preserving both pi endpoints. */
-  export function angle(from: number, to: number, progress: number): number {
+  /**
+   * Prepare the shortest-arc interpolation in radians, preserving both pi
+   * endpoints.
+   */
+  export function prepareAngle(
+    from: number,
+    to: number,
+  ): (ratio: number) => number {
     let delta: number = (to - from) % (2 * Math.PI);
     if (delta > Math.PI) delta -= 2 * Math.PI;
     if (delta < -Math.PI) delta += 2 * Math.PI;
-    return from + delta * progress;
+    const turn: number = delta;
+    return (ratio: number): number => from + turn * ratio;
   }
 }

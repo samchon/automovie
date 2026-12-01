@@ -54,7 +54,7 @@ export namespace WorkoutGym {
   ) => IAutoMovieMotionHumanExerciseKey.IKey {
     const snatch: boolean = kind === "snatch";
     const arms = (["left", "right"] as const).map((side) => {
-      const bone = `${side}UpperArm` as const;
+      const bone = side === "left" ? "leftUpperArm" : "rightUpperArm";
       const axes = AutoMovieEngineHumanoidJointAxes[bone]!;
       const frame = AutoMovieEngineHumanoidRestFrame[bone];
       const direction = { x: side === "left" ? 1 : -1, y: 0, z: 0 };
@@ -63,8 +63,10 @@ export namespace WorkoutGym {
           axes,
           frame,
         );
-      const domain: IAutoMovieJointRotationDomain = body.chains[`${side}Arm`]
-        ?.upperDomain ?? {
+      const domain: IAutoMovieJointRotationDomain = (side === "left"
+        ? body.chains.leftArm
+        : body.chains.rightArm
+      )?.upperDomain ?? {
         bone,
         constraint: AutoMovieEngineDefaultHumanoidRom[bone] ?? null,
       };
@@ -77,10 +79,10 @@ export namespace WorkoutGym {
       for (const { bone, axes, frame, direction, compose, domain } of arms) {
         const [flexion, spread, twist] = key.joints[bone]!;
         // Keep the clean's rack. Bring its modest outboard grip in over the jerk drive.
-        const share: number = snatch
+        const weight: number = snatch
           ? 1
           : AutoMovieEngineMotionSampling.minimumJerkShare((flexion - 85) / 45);
-        if (share === 0) continue;
+        if (weight === 0) continue;
         const f: number = (flexion * Math.PI) / 180;
         const a: number = (spread * Math.PI) / 180;
         const width: number =
@@ -93,12 +95,12 @@ export namespace WorkoutGym {
           {
             x:
               direction.x *
-              ((1 - share) * Math.max(0, Math.sin(a) * Math.cos(f)) +
-                share * Math.sin(width)),
+              ((1 - weight) * Math.max(0, Math.sin(a) * Math.cos(f)) +
+                weight * Math.sin(width)),
             y:
               -Math.cos(f) *
-              ((1 - share) * Math.cos(a) + share * Math.cos(width)),
-            z: Math.sin(f) * (1 - share + share * Math.cos(width)),
+              ((1 - weight) * Math.cos(a) + weight * Math.cos(width)),
+            z: Math.sin(f) * (1 - weight + weight * Math.cos(width)),
           },
         );
         // Retain the keyed arm's axial rotation so the elbow does not flip at turnover.

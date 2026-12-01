@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
@@ -36,20 +37,17 @@ export namespace AutoMovieEngineMotionLead {
   ): IAutoMovieMotionLead.IStationed {
     const step: number =
       AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
-    const count: number = Math.max(
-      1,
-      Math.ceil((props.to - props.from) / step),
-    );
+    const start: number = props.from;
+    const end: number = props.to;
+    const count: number = Math.max(1, Math.ceil((end - start) / step));
     const times: number[] = [];
     const points: IAutoMovieVector3[] = [];
     const lengths: number[] = [];
     for (let i: number = 0; i <= count; i++) {
-      const seconds: number =
-        i === count
-          ? props.to
-          : props.from + (i * (props.to - props.from)) / count;
-      const point: IAutoMovieVector3 = props.path(seconds);
-      times.push(seconds);
+      const t: number =
+        i === count ? end : start + (i * (end - start)) / count;
+      const point: IAutoMovieVector3 = props.path(t);
+      times.push(t);
       lengths.push(
         i === 0
           ? 0
@@ -58,22 +56,25 @@ export namespace AutoMovieEngineMotionLead {
       );
       points.push(point);
     }
-    const first: IAutoMovieVector3 = firstDirection(points);
+    const waiting: IAutoMovieQuaternion = heading(firstDirection(points));
+    const walkedAt: (t: number) => number = prepareInterpolation(
+      times,
+      lengths,
+    );
+    const segmentAt: (length: number) => number = prepareSegment(lengths);
+    const distance: number = props.distance;
     return {
-      root: (seconds: number): IAutoMovieRigidTransform => {
-        const t: number = Math.min(props.to, Math.max(props.from, seconds));
-        const walked: number = interpolate(times, lengths, t);
-        const wanted: number = walked - props.distance;
-        if (wanted <= 0)
-          return { position: points[0]!, rotation: heading(first) };
-        const index: number = segment(lengths, wanted);
-        const span: number = lengths[index + 1]! - lengths[index]!;
-        const share: number =
-          span === 0 ? 0 : (wanted - lengths[index]!) / span;
-        const from: IAutoMovieVector3 = points[index]!;
-        const to: IAutoMovieVector3 = points[index + 1]!;
+      root: (t: number): IAutoMovieRigidTransform => {
+        const wanted: number =
+          walkedAt(Math.min(end, Math.max(start, t))) - distance;
+        if (wanted <= 0) return { position: points[0]!, rotation: waiting };
+        const k: number = segmentAt(wanted);
+        const span: number = lengths[k + 1]! - lengths[k]!;
+        const u: number = span === 0 ? 0 : (wanted - lengths[k]!) / span;
+        const from: IAutoMovieVector3 = points[k]!;
+        const to: IAutoMovieVector3 = points[k + 1]!;
         return {
-          position: AutoMovieEngineVector3.lerp(from, to, share),
+          position: AutoMovieEngineVector3.lerp(from, to, u),
           rotation: heading(AutoMovieEngineVector3.subtract(to, from)),
         };
       },
@@ -114,28 +115,32 @@ function heading(direction: IAutoMovieVector3): IAutoMovieQuaternion {
  * The index of the knot interval holding a value of a non-decreasing table,
  * by bisection; the last interval for the table's end.
  */
-function segment(table: readonly number[], value: number): number {
-  let low: number = 0;
-  let high: number = table.length - 1;
-  while (high - low > 1) {
-    const middle: number = (low + high) >> 1;
-    if (table[middle]! <= value) low = middle;
-    else high = middle;
+function prepareSegment(table: readonly number[]): (value: number) => number {
+  function valueAt(index: number): number {
+    return table[index]!;
   }
-  return low;
+  return (value: number): number =>
+    AutoMovieEngineKeyframeSearch.segment(
+      table.length,
+      valueAt,
+      value,
+      "next",
+    );
 }
 
 /*
  * Piecewise-linear interpolation of a table over strictly increasing knots.
  */
-function interpolate(
+function prepareInterpolation(
   xs: readonly number[],
   ys: readonly number[],
-  x: number,
-): number {
-  const i: number = segment(xs, x);
-  const span: number = xs[i + 1]! - xs[i]!;
-  return span === 0
-    ? ys[i]!
-    : ys[i]! + ((ys[i + 1]! - ys[i]!) * (x - xs[i]!)) / span;
+): (x: number) => number {
+  const segmentAt: (x: number) => number = prepareSegment(xs);
+  return (x: number): number => {
+    const k: number = segmentAt(x);
+    const span: number = xs[k + 1]! - xs[k]!;
+    return span === 0
+      ? ys[k]!
+      : ys[k]! + ((ys[k + 1]! - ys[k]!) * (x - xs[k]!)) / span;
+  };
 }

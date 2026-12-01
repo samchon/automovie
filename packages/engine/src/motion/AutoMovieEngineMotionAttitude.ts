@@ -32,12 +32,6 @@ export namespace AutoMovieEngineMotionAttitude {
 
     /** The world direction the nose points along, any nonzero length. */
     forward: IAutoMovieVector3;
-
-    /**
-     * Gravity, world metres per second squared;
-     * `AutoMovieEngineGravity.DOWN` when absent.
-     */
-    gravity?: IAutoMovieVector3;
   }
 
   /** A coordinated attitude. */

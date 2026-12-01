@@ -19,5 +19,5 @@ export function prepareFindPreparedJoint(
   return (pose: IAutoMoviePose): IAutoMovieJointPose =>
     pose.joints.find(
       (joint: IAutoMovieJointPose): boolean => joint.bone === bone,
-    ) ?? { ...rest };
+    ) ?? rest;
 }

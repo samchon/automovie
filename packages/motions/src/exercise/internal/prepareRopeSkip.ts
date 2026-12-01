@@ -32,9 +32,7 @@ import { humanFootSockets } from "../../posture/internal/humanFootSockets";
  */
 export function prepareRopeSkip(
   input: IAutoMovieMotionHumanRopeSkipPresentation,
-): (
-  seconds: number,
-) => IAutoMovieMotionHumanRopeSkipPresentation.IFrame | undefined {
+): (t: number) => IAutoMovieMotionHumanRopeSkipPresentation.IFrame | undefined {
   const {
     performance,
     performer,
@@ -66,14 +64,14 @@ export function prepareRopeSkip(
   );
   const anchored: IAutoMovieMotionHumanSegment | undefined =
     matches.length === 1 ? matches[0] : undefined;
-  function share(name: string): number | undefined {
+  function ratioOf(name: string): number | undefined {
     return anchored?.plan.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === name,
     )?.share;
   }
-  const lift: number | undefined = share("takeoff");
-  const pass: number | undefined = share("ropeUnder");
-  const land: number | undefined = share("landed");
+  const lift: number | undefined = ratioOf("takeoff");
+  const pass: number | undefined = ratioOf("ropeUnder");
+  const land: number | undefined = ratioOf("landed");
   if (
     anchored === undefined ||
     lift === undefined ||
@@ -99,16 +97,17 @@ export function prepareRopeSkip(
   const forward: IAutoMovieVector3 = humanFrameForward(yaw);
   const left: IAutoMovieVector3 = humanFrameForward(yaw + 90);
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
-  const outlines = sides.map((side) => ({
-    side,
-    frames: HumanFootOutline(body, side),
-  }));
+  const outlines = sides.map((side) => {
+    const frames: readonly IAutoMovieHumanoidSurfaces.IFrame[] =
+      HumanFootOutline(body, side);
+    return { side, frames, sole: prepareSolePoints(frames) };
+  });
   const opened: ReturnType<typeof performance.bones> = performance.bones(
     performer,
     segment.entryTime,
   );
-  const soles: IAutoMovieVector3[] = outlines.flatMap(({ frames }) =>
-    solePoints(frames, opened),
+  const soles: IAutoMovieVector3[] = outlines.flatMap(({ sole }) =>
+    sole(opened),
   );
   const floor: number = Math.min(
     ...sides.flatMap((side) =>
@@ -170,17 +169,17 @@ export function prepareRopeSkip(
   const rearWaits: boolean = rearHalf < finish - under;
 
   function sample(
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanRopeSkipPresentation.IFrame | undefined {
     if (
-      seconds + SEAM_SECONDS < segment.entryTime ||
-      seconds > segment.end ||
-      handoff <= seconds + SEAM_SECONDS
+      t + SEAM_SECONDS < segment.entryTime ||
+      t > segment.end ||
+      handoff <= t + SEAM_SECONDS
     )
       return undefined;
     const bones: ReturnType<typeof performance.bones> = performance.bones(
       performer,
-      seconds,
+      t,
     );
     const leftGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
       body,
@@ -217,16 +216,16 @@ export function prepareRopeSkip(
       length <= span ||
       AutoMovieEngineVector3.dot(chord, left) <= 0
     )
-      refuse(subject, seconds, "the cable cannot span the two handle tips");
+      refuse(subject, t, "the cable cannot span the two handle tips");
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       chord,
       1 / span,
     );
     const mid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(l, r, 0.5);
-    const before: boolean = seconds <= under;
+    const before: boolean = t < under;
     const u: number = Math.max(
       0,
-      1 - Math.abs(seconds - under) / (before ? frontHalf : rearHalf),
+      1 - Math.abs(t - under) / (before ? frontHalf : rearHalf),
     );
     // For a held overhead phase, match zero speed at u=0 and the linear
     // speed at u=1. The cubic u²(2-u) delays passage toward the soles.
@@ -257,7 +256,7 @@ export function prepareRopeSkip(
       (length + span) / 2 -
       (2 * AutoMovieEngineVector3.dot(offset, offset)) / (length - span);
     if (width <= 0)
-      refuse(subject, seconds, "the cable is too short for the visible orbit");
+      refuse(subject, t, "the cable is too short for the visible orbit");
     const half: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       axis,
       width / 2,
@@ -268,7 +267,7 @@ export function prepareRopeSkip(
       half,
     );
     if (Math.min(l.y, a.y, b.y, r.y) < floor + radius)
-      refuse(subject, seconds, "the cord would penetrate the floor");
+      refuse(subject, t, "the cord would penetrate the floor");
 
     // A projected sole box conservatively bounds every outline corner. Check
     // the height only on each cord segment's overlap with that footprint.
@@ -278,8 +277,8 @@ export function prepareRopeSkip(
       const bX: number = AutoMovieEngineVector3.dot(b, left);
       const aZ: number = AutoMovieEngineVector3.dot(a, forward);
       const bZ: number = AutoMovieEngineVector3.dot(b, forward);
-      for (const { side, frames } of outlines) {
-        const foot: IAutoMovieVector3[] = solePoints(frames, bones);
+      for (const { side, sole } of outlines) {
+        const foot: IAutoMovieVector3[] = sole(bones);
         const along: number[] = foot.map((point) =>
           AutoMovieEngineVector3.dot(point, forward),
         );
@@ -299,7 +298,7 @@ export function prepareRopeSkip(
         );
         const spanning: boolean = bX <= minX && aX >= maxX;
         if (
-          Math.abs(seconds - under) <= SEAM_SECONDS &&
+          Math.abs(t - under) <= SEAM_SECONDS &&
           (crossing === null ||
             !spanning ||
             bX + (aX - bX) * crossing[0] > maxX ||
@@ -307,13 +306,13 @@ export function prepareRopeSkip(
         )
           refuse(
             subject,
-            seconds,
+            t,
             `the central cord misses the ${side} underpass`,
           );
         if (clip(aZ, bZ, minZ, maxZ) !== null && !spanning)
           refuse(
             subject,
-            seconds,
+            t,
             `the central cord does not span the ${side} sole`,
           );
         for (let i: number = 1; i < path.length; i++) {
@@ -345,7 +344,7 @@ export function prepareRopeSkip(
           )
             refuse(
               subject,
-              seconds,
+              t,
               `the cord cannot pass below the ${side} sole`,
             );
         }
@@ -401,17 +400,21 @@ const DEFAULT_HANDLE_DIAMETER: number = (7 / 8) * 0.0254;
 /*
  * Project the sole's cited perimeter frames with the actual foot and toe bones.
  */
-function solePoints(
+function prepareSolePoints(
   outline: readonly IAutoMovieHumanoidSurfaces.IFrame[],
-  bones: IAutoMovieResolvedBones,
-): IAutoMovieVector3[] {
-  return outline.map(
-    (frame) =>
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        frame,
-        bones[AutoMovieEngineBoneIndex[frame.bone]]!,
-      ).point,
+): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3[] {
+  const indices: number[] = outline.map(
+    (frame: IAutoMovieHumanoidSurfaces.IFrame): number =>
+      AutoMovieEngineBoneIndex[frame.bone],
   );
+  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3[] =>
+    outline.map(
+      (frame, k: number) =>
+        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          frame,
+          bones[indices[k]!]!,
+        ).point,
+    );
 }
 
 /*
@@ -455,11 +458,11 @@ function handle(
 /*
  * Report an infeasible emitted cable or a missed underpass on the film clock.
  */
-function refuse(subject: string, seconds: number, reason: string): never {
+function refuse(subject: string, t: number, reason: string): never {
   throw new AutoMovieMotionHumanRefusal({
     kind: "reach",
     axis: "rope",
-    value: { subject, seconds },
+    value: { subject, seconds: t },
     reason,
     fix: "fit the cable to the performer and give both soles clearance",
   });

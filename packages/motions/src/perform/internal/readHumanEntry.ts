@@ -6,12 +6,15 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
@@ -23,14 +26,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanFrameReader } from "../../authoring/internal/IHumanFrameReader";
+import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
 import { prepareHumanBaseAfter } from "../../law/internal/readHumanBaseAfter";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { humanRig } from "../../posture/internal/humanRig";
 import { poseBones } from "../../posture/internal/poseBones";
+import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { HumanSegmentClock } from "./HumanSegmentClock";
-import { composeHumanSegment } from "./composeHumanSegment";
 import { continueHumanFrame } from "./prepareHumanInertialization";
-import { preparePosedHumanFrame, prepareReadHumanFrame } from "./readHumanFrame";
+import { preparePosedHumanFrame } from "./readHumanFrame";
 import { prepareReadHumanSupports } from "./readHumanSupports";
 
 /*
@@ -96,16 +103,8 @@ export function prepareReadHumanEntry(
       };
     };
   }
-  const frame: ReturnType<typeof prepareReadHumanFrame> = prepareReadHumanFrame(
-    {
-      performer: person.performer,
-      initial: person.initial,
-      standing: person.standing,
-      ready: person.ready,
-      // The action left is read past its own end, as it goes on there.
-      segments: [{ ...previous, end: Infinity }],
-    },
-  );
+  // The action left is read itself, before its entry and past its end alike.
+  const { read: action }: IAutoMovieMotionHumanComposed = previous.composed;
   const postureAt: ReturnType<typeof prepareEntryPosture> =
     prepareEntryPosture(person, previous);
   const base: ReturnType<typeof prepareHumanBaseAfter> = prepareHumanBaseAfter({
@@ -127,15 +126,13 @@ export function prepareReadHumanEntry(
   return (t: number, blend?: number): IAutoMovieMotionHumanEntryState => {
     const read: continueHumanFrame.IContinued =
       blend === undefined
-        ? shown(frame, t, step, rig)
+        ? shown(action, posed, t, step, rig)
         : continueHumanFrame(
             (
               time: number,
               near?: IAutoMovieMotionHumanComposed.INear,
-            ): IAutoMovieMotionHumanComposed.IShown => {
-              const { posture, fits } = frame(time, undefined, near);
-              return { posture, fits: fits! };
-            },
+            ): IAutoMovieMotionHumanComposed.IShown =>
+              action(time, undefined, near),
             posed,
             t,
             "before",
@@ -183,21 +180,22 @@ export function prepareReadHumanEntry(
  * channels on there.
  */
 function shown(
-  frame: ReturnType<typeof prepareReadHumanFrame>,
+  action: IAutoMovieMotionHumanComposed["read"],
+  posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose,
   time: number,
   step: number,
   rig: IAutoMoviePoseRig,
 ): continueHumanFrame.IContinued {
-  const instant: ReturnType<typeof frame> = frame(
+  const instant: IAutoMovieMotionHumanComposed.IShown = action(
     time,
     undefined,
     undefined,
     time,
   );
   const samples: continueHumanFrame.Samples = [
-    instant.pose,
-    frame(time - step, undefined, undefined, time).pose,
-    frame(time - 2 * step, undefined, undefined, time).pose,
+    posed(instant.posture),
+    posed(action(time - step, undefined, undefined, time).posture),
+    posed(action(time - 2 * step, undefined, undefined, time).posture),
   ];
   return {
     state: AutoMovieEngineMotionSampling.samplePoseVelocity(
@@ -239,26 +237,49 @@ function prepareEntryPosture(
   if (layers.length === 0)
     return (t: number): IAutoMovieMotionHumanPosture =>
       track.read(Math.min(duration, Math.max(0, t - start)));
-  const bare: composeHumanSegment.ISegment = { ...previous, stops: [] };
-  const layered: IAutoMovieMotionHumanComposed = composeHumanSegment(
-    {
-      performer: person.performer,
-      segments: [bare],
-      overlays: [],
-      holds: [],
-      layers: [...layers],
-    },
-    bare,
+  // The layers are laid over the posture itself, whose goals stay open.
+  const joined: IAutoMovieMotionHumanPreparedPart = joinHumanParts(
+    layers.map(
+      ({
+        part,
+      }: IAutoMovieMotionHumanSegment.ILayered): IAutoMovieMotionHumanPreparedPart =>
+        part,
+    ),
+  );
+  const lay: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareSample> =
+    AutoMovieMotionHumanEvaluator.prepareSample(
+      person.performer.body,
+      {
+        ...joined,
+        duration: Infinity,
+        interrupts: {},
+        tracks: orderHumanTracks(joined.tracks, joined.inputs),
+      },
+      false,
+    );
+  const { context }: IAutoMovieMotionHumanSegment = previous;
+  const inputs: readonly IHumanFrameReader["sample"][] = joined.inputs.map(
+    (input: IAutoMovieMotionHumanPreparedInput): IHumanFrameReader["sample"] =>
+      prepareHumanFrame(context, input.target, input.delay).sample,
   );
   return (t: number): IAutoMovieMotionHumanPosture => {
-    const { posture }: IAutoMovieMotionHumanComposed.IShown = layered.leaf(t);
     const read: IAutoMovieMotionHumanPosture = track.read(
       Math.min(duration, Math.max(0, t - start)),
     );
+    function before(): IAutoMovieMotionHumanPosture {
+      return read;
+    }
     return {
-      ...posture,
+      ...lay(
+        t,
+        inputs.map(
+          (sample: IHumanFrameReader["sample"]): IAutoMovieMotionFrameSample =>
+            sample(t - context.start, before),
+        ),
+        undefined,
+        read,
+      ).posture,
       limbs: read.limbs,
-      ...(read.digits === undefined ? {} : { digits: read.digits }),
     };
   };
 }

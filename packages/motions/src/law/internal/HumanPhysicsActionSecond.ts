@@ -13,12 +13,12 @@ import { HumanPhysicsInvalid } from "./HumanPhysicsInvalid";
 export function HumanPhysicsActionSecond(
   bound: IAutoMovieMotionHumanBalance.IBound,
   field: string,
-  start: number,
+  offset: number,
   timing: Timing,
   resolve: IAutoMovieMotionHumanActionContext.Instant | undefined,
 ): HumanPhysicsActionSecond.Bound {
   const index: number = bound.index ?? 0;
-  const offset: number = bound.offset ?? 0;
+  const delay: number = bound.offset ?? 0;
   if (index < 0)
     throw HumanPhysicsInvalid(
       field,
@@ -34,20 +34,20 @@ export function HumanPhysicsActionSecond(
       );
     return {
       kind: "second",
-      value: resolve(HumanPhysics.instant(bound, bound.of)) - start,
+      value: resolve(HumanPhysics.instant(bound, bound.of)) - offset,
     };
   }
   if (index === 0 && bound.event === "start")
-    return { kind: "second", value: offset };
+    return { kind: "second", value: delay };
   if (index === 0 && bound.event === "end")
-    return { kind: "second", value: timing.duration + offset };
+    return { kind: "second", value: timing.duration + delay };
   return {
     kind: "events",
     read: (events: readonly IAutoMovieMotionEvent[]): number => {
       let occurrence: number = 0;
       for (const event of events)
         if (event.name === bound.event && occurrence++ === index)
-          return event.share * timing.duration + offset;
+          return event.share * timing.duration + delay;
       throw HumanPhysicsInvalid(
         field,
         bound.event,

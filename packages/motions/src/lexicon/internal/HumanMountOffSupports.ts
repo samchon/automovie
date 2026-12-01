@@ -45,7 +45,7 @@ export namespace HumanMountOffSupports {
     /*
      * The world frame at an action second.
      */
-    at(seconds: number): IAutoMovieRigidTransform;
+    at(t: number): IAutoMovieRigidTransform;
   }
 
   /*
@@ -60,7 +60,7 @@ export namespace HumanMountOffSupports {
     /*
      * The goal at an action second.
      */
-    at(seconds: number): Foot;
+    at(t: number): Foot;
   }
 
   /*
@@ -73,7 +73,7 @@ export namespace HumanMountOffSupports {
    * goal supplies the material ball socket, and the displayed joints supply
    * the branch the solver actually chose.
    */
-  export function feet(
+  export function prepareFeet(
     context: Context,
     off: (side: AutoMovieHumanSide) => number,
   ): Partial<Record<AutoMovieHumanSide, IFoot>> {
@@ -102,8 +102,8 @@ export namespace HumanMountOffSupports {
         );
       if (bearing === undefined || !entry.feet[side].planted) continue;
       held.push(bearing);
-      if (!requested.includes(`${side}LowerLeg`))
-        requested.push(`${side}LowerLeg`);
+      // Each side is visited once, so its lower leg is requested once.
+      requested.push(side === "left" ? "leftLowerLeg" : "rightLowerLeg");
     }
     const out: Partial<Record<AutoMovieHumanSide, IFoot>> = {};
     if (requested.length === 0) return out;
@@ -132,20 +132,31 @@ export namespace HumanMountOffSupports {
         bearing.part === "leftFoot" ? "left" : "right";
       const displayed: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
       const knee: IAutoMovieResolvedBone | undefined =
-        bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]];
+        bones[
+          side === "left"
+            ? AutoMovieEngineBoneIndex.leftLowerLeg
+            : AutoMovieEngineBoneIndex.rightLowerLeg
+        ];
       if (knee === undefined) continue;
-      const frame: IFrame | undefined = material(prop, name, start, off(side), {
-        position: displayed.ankle,
-        rotation: displayed.rotation,
-      });
+      const frame: IFrame | undefined = prepareMaterial(
+        prop,
+        name,
+        start,
+        off(side),
+        {
+          position: displayed.ankle,
+          rotation: displayed.rotation,
+        },
+      );
       if (frame === undefined) continue;
-      const limb: "leftLeg" | "rightLeg" = `${side}Leg`;
+      const limb: "leftLeg" | "rightLeg" =
+        side === "left" ? "leftLeg" : "rightLeg";
       const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
         body,
         entry.pose,
         limb,
       );
-      out[side] = foot(
+      out[side] = prepareFoot(
         {
           point: displayed.ankle,
           rotation: displayed.rotation,
@@ -168,7 +179,7 @@ export namespace HumanMountOffSupports {
    * Read the named material when one is declared. A stationary interval is
    * borrowed only when the original rigid carrier proves the whole hold.
    */
-  export function material(
+  export function prepareMaterial(
     prop: IAutoMovieMotionHumanPropReader,
     name: string | undefined,
     start: number,
@@ -184,7 +195,7 @@ export namespace HumanMountOffSupports {
           hold.contains(start) && hold.contains(start + release),
       ) ??
         false);
-    return frame(
+    return prepareFrame(
       name === undefined
         ? (film: number): IAutoMovieRigidTransform => prop.frame(film)
         : (film: number): IAutoMovieRigidTransform =>
@@ -200,7 +211,7 @@ export namespace HumanMountOffSupports {
    * Keep a displayed pose in the material's coordinates until release. The
    * actual release is prepared once, so a free pose never reads the carrier.
    */
-  export function frame(
+  export function prepareFrame(
     read: Read,
     start: number,
     release: number,
@@ -211,10 +222,10 @@ export namespace HumanMountOffSupports {
       return { end: world, velocity: STILL, spin: STILL, at: () => world };
     const local: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.relative(read(start), world);
-    function at(seconds: number): IAutoMovieRigidTransform {
-      return seconds <= 0
+    function at(t: number): IAutoMovieRigidTransform {
+      return t <= 0
         ? world
-        : AutoMovieEngineRigidTransform.compose(read(start + seconds), local);
+        : AutoMovieEngineRigidTransform.compose(read(start + t), local);
     }
     const end: IAutoMovieRigidTransform = at(release);
     // The same left-sided derivative as motion entry, using only the named
@@ -253,8 +264,8 @@ export namespace HumanMountOffSupports {
       end,
       velocity,
       spin: rate(delta(near), delta(far)),
-      at: (seconds: number): IAutoMovieRigidTransform =>
-        seconds >= release ? end : at(seconds),
+      at: (t: number): IAutoMovieRigidTransform =>
+        t >= release ? end : at(t),
     };
   }
 
@@ -262,7 +273,7 @@ export namespace HumanMountOffSupports {
    * Follow the held ankle's full rotation with its knee and leave the ball
    * socket and the measured swivel branch in their owning ankle coordinates.
    */
-  export function foot(goal: Foot, held: IFrame): IFoot {
+  export function prepareFoot(goal: Foot, held: IFrame): IFoot {
     const bend: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(goal.rotation),
       AutoMovieEngineVector3.subtract(goal.bend, goal.point),
@@ -284,9 +295,9 @@ export namespace HumanMountOffSupports {
       end,
       velocity: held.velocity,
       spin: held.spin,
-      at: (seconds: number): Foot => {
-        if (seconds <= 0) return goal;
-        const ankle: IAutoMovieRigidTransform = held.at(seconds);
+      at: (t: number): Foot => {
+        if (t <= 0) return goal;
+        const ankle: IAutoMovieRigidTransform = held.at(t);
         return ankle === held.end ? end : place(ankle);
       },
     };
@@ -297,7 +308,10 @@ export namespace HumanMountOffSupports {
    * curve. The quintic's first derivative is one at release and its value
    * and derivatives are zero at the destination, so the floor is unaltered.
    */
-  export function departure(rate: IRate, span: number): Offset | undefined {
+  export function prepareDeparture(
+    rate: IRate,
+    span: number,
+  ): Offset | undefined {
     const speed: number =
       AutoMovieEngineVector3.length(rate.spin) /
       AutoMovieEngineQuaternion.DEG2RAD;

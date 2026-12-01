@@ -5,6 +5,7 @@ import type {
 
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { motionCycleDistance } from "./internal/motionCycleDistance";
 import { refuseKernel } from "./internal/refuseKernel";
@@ -13,8 +14,9 @@ import { refuseKernel } from "./internal/refuseKernel";
  * Periodic clocks an entity's plan publishes, for any entity: the engine's
  * owner of `IAutoMovieMotionCycle`.
  *
- * A cycle counts turns as a pure function of film seconds. `fromTime` turns at
- * a constant frequency over a window. `fromDistance` turns once per stride
+ * A cycle counts turns as a pure function of film seconds. `prepareFromTime`
+ * turns at a constant frequency over a window. `prepareFromDistance` turns once
+ * per stride
  * along a speed profile, its stride length a piecewise-linear function of speed
  * as a gait table states it, so its turns are `∫ ds / L(v)`, which every
  * constant-acceleration phase of the profile gives in closed form (a
@@ -35,32 +37,31 @@ export namespace AutoMovieEngineMotionCycle {
    * @throws {Error} When the frequency is not positive or the end does not
    *   follow the start.
    */
-  export function fromTime(
+  export function prepareFromTime(
     props: IAutoMovieMotionCycle.ITime,
   ): IAutoMovieMotionCycle.IPlanned {
-    if (props.frequency <= 0)
+    const { frequency, start }: IAutoMovieMotionCycle.ITime = props;
+    if (frequency <= 0)
       throw new Error(
-        `AutoMovieEngineMotionCycle: frequency ${props.frequency} is not positive`,
+        `AutoMovieEngineMotionCycle: frequency ${frequency} is not positive`,
       );
     const end: number = props.end ?? Infinity;
-    if (end <= props.start)
+    if (end <= start)
       throw new Error(
-        `AutoMovieEngineMotionCycle: the end ${end} s does not follow the start ${props.start} s`,
+        `AutoMovieEngineMotionCycle: the end ${end} s does not follow the start ${start} s`,
       );
     const offset: number = props.offset ?? 0;
-    const last: number = offset + props.frequency * (end - props.start);
-    function turns(seconds: number): number {
-      if (seconds <= props.start) return offset;
-      return offset + props.frequency * (Math.min(seconds, end) - props.start);
-    }
-    return assemble(props.name, offset, props.footfalls ?? [], {
-      turns,
-      period: (seconds: number): number =>
-        seconds < props.start || seconds > end ? Infinity : 1 / props.frequency,
-      when: (target: number): number => {
-        if (target <= offset) return props.start;
-        if (target > last) return Infinity;
-        return props.start + (target - offset) / props.frequency;
+    const last: number = offset + frequency * (end - start);
+    const period: number = 1 / frequency;
+    return prepareCycle(props.name, offset, props.footfalls ?? [], {
+      turns: (t: number): number =>
+        t < start ? offset : offset + frequency * (Math.min(t, end) - start),
+      period: (t: number): number =>
+        start <= t && t < end ? period : Infinity,
+      when: (turns: number): number => {
+        if (turns <= offset) return start;
+        if (turns > last) return Infinity;
+        return start + (turns - offset) / frequency;
       },
     });
   }
@@ -75,39 +76,45 @@ export namespace AutoMovieEngineMotionCycle {
    * @throws {Error} When the stride table is empty, a row's length is not
    *   positive or its speed negative, or the speeds do not strictly increase.
    */
-  export function fromDistance(
+  export function prepareFromDistance(
     props: IAutoMovieMotionCycle.IDistance,
   ): IAutoMovieMotionCycle.IPlanned {
+    const { profile, strides }: IAutoMovieMotionCycle.IDistance = props;
     const prepared: motionCycleDistance.IPrepared = motionCycleDistance.prepare(
-      props.profile,
-      props.strides,
+      profile,
+      strides,
     );
     const offset: number = props.offset ?? 0;
-    const phases: readonly IAutoMovieSpeedProfile.IPhase[] =
-      props.profile.phases;
-    function turns(seconds: number): number {
-      return offset + motionCycleDistance.turns(prepared, seconds);
+    const phases: readonly IAutoMovieSpeedProfile.IPhase[] = profile.phases;
+    const total: number = prepared.before[phases.length]!;
+    function turnsAfter(phase: number): number {
+      return prepared.before[phase + 1]!;
     }
-    return assemble(props.name, offset, props.footfalls ?? [], {
-      turns,
-      period: (seconds: number): number => {
-        if (seconds < props.profile.start) return Infinity;
-        const speed: number = props.profile.at(seconds).speed;
+    return prepareCycle(props.name, offset, props.footfalls ?? [], {
+      turns: (t: number): number =>
+        offset + motionCycleDistance.turns(prepared, t),
+      period: (t: number): number => {
+        if (t < profile.start) return Infinity;
+        const speed: number = profile.at(t).speed;
         return speed === 0
           ? Infinity
-          : motionCycleDistance.length(props.strides, speed) / speed;
+          : motionCycleDistance.length(strides, speed) / speed;
       },
-      when: (target: number): number => {
-        if (target <= offset || phases.length === 0) return props.profile.start;
-        const goal: number = target - offset;
-        if (goal > prepared.before[phases.length]!) return Infinity;
+      when: (turns: number): number => {
+        if (turns <= offset || phases.length === 0) return profile.start;
+        const goal: number = turns - offset;
+        if (goal > total) return Infinity;
         // The first phase whose accumulated turns reach the goal, then the second inside it by bisection on the monotone turns.
-        let index: number = 0;
-        while (prepared.before[index + 1]! < goal) index++;
-        const phase: IAutoMovieSpeedProfile.IPhase = phases[index]!;
+        const phase: IAutoMovieSpeedProfile.IPhase =
+          phases[
+            AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+              phases.length,
+              turnsAfter,
+              goal,
+            )
+          ]!;
         return AutoMovieEngineMath.bracketedBisection(
-          (seconds: number): boolean =>
-            motionCycleDistance.turns(prepared, seconds) < goal,
+          (t: number): boolean => motionCycleDistance.turns(prepared, t) < goal,
           phase.start,
           phase.end,
           Number.MIN_VALUE,
@@ -118,18 +125,18 @@ export namespace AutoMovieEngineMotionCycle {
 
   /**
    * A cycle whose turns a caller's closed form gives, published with the same
-   * phase and completed count as {@link fromTime} and {@link fromDistance}, so
-   * every periodic clock reads alike.
+   * phase and completed count as {@link prepareFromTime} and
+   * {@link prepareFromDistance}, so every periodic clock reads alike.
    *
    * @param props The name, offset, turns, period, inverse and footfall table;
    *   the turns must be continuous and non-decreasing and `when` their
    *   inverse.
    * @returns The cycle.
    */
-  export function fromTurns(
+  export function prepareFromTurns(
     props: IAutoMovieMotionCycle.ITurns,
   ): IAutoMovieMotionCycle.IPlanned {
-    return assemble(props.name, props.offset ?? 0, props.footfalls ?? [], {
+    return prepareCycle(props.name, props.offset ?? 0, props.footfalls ?? [], {
       turns: props.turns,
       period: props.period,
       when: props.when,
@@ -200,18 +207,17 @@ export namespace AutoMovieEngineMotionCycle {
         minimum: 1,
         unit: "pairs",
       });
-    const bare: number = props.pairs.findIndex(
-      (pair: IMetachronalPair): boolean =>
-        pair.left === undefined && pair.right === undefined,
-    );
-    if (bare >= 0)
-      return refuseKernel(
-        "pairs",
-        `pairs[${bare}]`,
-        0,
-        "give the pair a left or a right foot",
-        { minimum: 1, maximum: 2, unit: "feet" },
-      );
+    for (let index: number = 0; index < count; ++index) {
+      const pair: IMetachronalPair = props.pairs[index]!;
+      if (pair.left === undefined && pair.right === undefined)
+        return refuseKernel(
+          "pairs",
+          `pairs[${index}]`,
+          0,
+          "give the pair a left or a right foot",
+          { minimum: 1, maximum: 2, unit: "feet" },
+        );
+    }
     if (!(props.duty > 0 && props.duty < 1))
       return refuseKernel(
         "duty",
@@ -264,8 +270,8 @@ export namespace AutoMovieEngineMotionCycle {
 
 /* The parts that differ between the kinds of cycle. */
 interface IReader {
-  turns: (seconds: number) => number;
-  period: (seconds: number) => number;
+  turns: (t: number) => number;
+  period: (t: number) => number;
   when: (turns: number) => number;
 }
 
@@ -273,7 +279,7 @@ interface IReader {
  * The published cycle from its turns: the phase is their fractional part, and
  * the completed cycles count the wraps through 0 since the start.
  */
-function assemble(
+function prepareCycle(
   name: string,
   offset: number,
   footfalls: readonly IAutoMovieMotionCycle.IFootfall[],
@@ -285,12 +291,11 @@ function assemble(
     turns: reader.turns,
     when: reader.when,
     period: reader.period,
-    phase: (seconds: number): number => {
-      const turns: number = reader.turns(seconds);
+    phase: (t: number): number => {
+      const turns: number = reader.turns(t);
       return turns - Math.floor(turns);
     },
-    count: (seconds: number): number =>
-      Math.floor(reader.turns(seconds)) - base,
+    count: (t: number): number => Math.floor(reader.turns(t)) - base,
     footfalls: (): readonly IAutoMovieMotionCycle.IFootfall[] => footfalls,
   };
 }

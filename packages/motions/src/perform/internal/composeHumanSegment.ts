@@ -14,7 +14,6 @@ import type {
   AutoMovieMotionHumanChannelClaim,
   IAutoMovieBone,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieJointPose,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
@@ -25,6 +24,7 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanSegment,
@@ -120,6 +120,7 @@ export function composeHumanSegment(
       entering?: number,
     ): IAutoMovieMotionHumanComposed.IShown =>
       piece(t).read(t, channels, near, entering),
+    representative: prepareRepresentative(person, segment),
     leaf: (
       t: number,
       near?: IAutoMovieMotionHumanComposed.INear,
@@ -317,6 +318,11 @@ function prepareDisplay(
   const posed: ReturnType<typeof preparePosedHumanFrame> =
     preparePosedHumanFrame(body);
   const evaluate: Evaluate = prepareEvaluation(person, segment, body, [], end);
+  const unladen: boolean =
+    overlays.length === 0 &&
+    person.holds.length === 0 &&
+    segment.stops.length === 0;
+  const write: ReturnType<typeof preparePlaced> = preparePlaced(segment, body);
   const { transition }: composeHumanSegment.ISegment = segment;
   const offset: IAutoMovieMotionHumanSegment.ITransition["offset"] =
     transition?.kind === "redirect" ? undefined : transition?.offset;
@@ -330,7 +336,7 @@ function prepareDisplay(
   ): ILaid {
     const carried: readonly IAutoMovieMotionHumanSegment.IHeld[] = borne(t);
     const built: IBuilt = build(t, carried, near, entering);
-    if (Object.keys(built.contacts).length === 0)
+    if (none(built.contacts))
       return { ...built, carried, contact: undefined };
     const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       refitHumanPosture(
@@ -362,15 +368,15 @@ function prepareDisplay(
     ): IAutoMovieMotionHumanComposed.IShown => {
       const moved: boolean =
         offset !== undefined && t - transition!.cut < transition!.blend;
-      // A read of the body alone, with nothing laid on it, evaluates it alone.
+      // A read of the root alone, with nothing laid on the action, evaluates it
+      // alone: neither the clamp nor a plant moves a root.
       if (
         channels !== undefined &&
         channels.every(
-          (channel: AutoMovieMotionHumanChannel): boolean =>
-            channel === "root" || channel === "trunk" || channel === "head",
+          (channel: AutoMovieMotionHumanChannel): boolean => channel === "root",
         ) &&
         !moved &&
-        overlays.length === 0
+        unladen
       ) {
         const { posture } = evaluate(t, channels, undefined);
         return { posture, fits: { leaf: [], carried: {} } };
@@ -385,10 +391,10 @@ function prepareDisplay(
       const own: readonly IPreparedPostureClosed[] = built.closed.filter(
         ({ slot }: IPreparedPostureClosed): boolean => slot < slots,
       );
-      const shown: Seeds = Object.assign(
-        {},
-        ...built.closed.map(({ seeds }: IPreparedPostureClosed): Seeds => seeds),
-      );
+      const shown: Partial<
+        Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>
+      > = {};
+      for (const closed of built.closed) Object.assign(shown, closed.seeds);
 
       // A carried hand no overlay drives keeps its goal as a planted one, so
       // the transition's offset never moves what it holds.
@@ -402,7 +408,7 @@ function prepareDisplay(
           )
         )
           continue;
-        extra[`${held.side}Arm`] = carriedGoal(held.carry);
+        extra[ARM[held.side]] = carriedGoal(held.carry);
       }
 
       // A stopped weapon's limb holds its contact.
@@ -453,7 +459,7 @@ function prepareDisplay(
       const whole: boolean = own.every(
         ({ weight }: IPreparedPostureClosed): boolean => weight === 1,
       );
-      const added: boolean = Object.keys(extra).length !== 0;
+      const added: boolean = !none(extra);
       const bare: boolean = own.every(
         (closed: IPreparedPostureClosed): boolean => closed.bare,
       );
@@ -495,7 +501,7 @@ function prepareDisplay(
           !moved,
       );
       return {
-        posture: last.posture,
+        posture: write(t, last.posture),
         fits: {
           ...built.fits,
           contact: built.contact,
@@ -511,6 +517,10 @@ function prepareDisplay(
  * The pose with the overlays from one on written over it, each coming in or
  * going out blended joint by joint against the body without it, so neither end
  * steps.
+ *
+ * One leaf is prepared for each set of overlays that run together. Overlays
+ * that run together claim no channel in common, so a set holds at most one
+ * overlay a channel or single digit.
  */
 function prepareBuild(
   props: IDisplay,
@@ -623,14 +633,14 @@ function prepareBuild(
         contact || coming >= 1 ? undefined : bone.handed;
       const retained: boolean = bone.retained && release.retains;
       const leaving: number = retained ? 1 : release.weight;
-      const share: number = contact
+      const own: number = contact
         ? 1
         : bone.held
           ? coming
           : Math.min(coming, leaving);
       joints[bone.bone] =
         given === undefined
-          ? mix(bone.bone, from, to, share)
+          ? mix(bone.bone, from, to, own)
           : mix(
               bone.bone,
               from,
@@ -707,7 +717,7 @@ function prepareLeaf(props: IDisplay, used: readonly number[]): Build {
     > = {};
     for (const { side, carry } of own) {
       if (carry === undefined) continue;
-      const limb: AutoMovieHumanLimb = `${side}Arm`;
+      const limb: AutoMovieHumanLimb = ARM[side];
       const fitted: IAutoMovieSeededChainFit = applyHumanLimbFit(
         body,
         posed(posture),
@@ -895,6 +905,13 @@ function written(
   posture: IAutoMovieMotionHumanPosture,
   pose: IAutoMoviePose,
 ): IAutoMovieMotionHumanPosture {
+  const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
+  for (const joint of pose.joints)
+    joints[joint.bone] = [
+      joint.flexion ?? 0,
+      joint.abduction ?? 0,
+      joint.twist ?? 0,
+    ];
   return {
     ...posture,
     ...(pose.root === null
@@ -903,21 +920,118 @@ function written(
           root: pose.root.translation,
           ...humanPostureHeadingAngles(pose.root.rotation),
         }),
-    joints: Object.assign(
-      { ...posture.joints },
-      ...pose.joints.map(
-        (
-          joint: IAutoMovieJointPose,
-        ): IAutoMovieMotionHumanPosture["joints"] => ({
-          [joint.bone]: [
-            joint.flexion ?? 0,
-            joint.abduction ?? 0,
-            joint.twist ?? 0,
-          ],
-        }),
-      ),
-    ),
+    joints,
   };
+}
+
+/*
+ * Write the joints an action places in their displayed frame over the posture
+ * displayed, last of all (`IAutoMovieMotionHumanPreparedPosture.placed`); they
+ * stand for the body the action was prepared for, not for a narrowed one.
+ */
+function preparePlaced(
+  segment: composeHumanSegment.ISegment,
+  body: IAutoMovieMotionHumanBody,
+): (
+  t: number,
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanPosture {
+  const writers: readonly NonNullable<
+    IAutoMovieMotionHumanPreparedPosture["placed"]
+  >[] =
+    body !== segment.context.body
+      ? []
+      : segment.motion.tracks.flatMap(
+          (
+            track: IAutoMovieMotionHumanPreparedTrack,
+          ): readonly NonNullable<
+            IAutoMovieMotionHumanPreparedPosture["placed"]
+          >[] =>
+            track.type === "posture" && track.placed !== undefined
+              ? [track.placed]
+              : [],
+        );
+  const posed: ReturnType<typeof preparePosedHumanFrame> =
+    preparePosedHumanFrame(body);
+  const { start }: composeHumanSegment.ISegment = segment;
+  return (
+    t: number,
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture =>
+    writers.reduce(
+      (
+        shown: IAutoMovieMotionHumanPosture,
+        place: NonNullable<IAutoMovieMotionHumanPreparedPosture["placed"]>,
+      ): IAutoMovieMotionHumanPosture => {
+        const pose: IAutoMoviePose | undefined = place(t - start, posed(shown));
+        return pose === undefined ? shown : written(shown, pose);
+      },
+      posture,
+    );
+}
+
+/*
+ * The earliest film second before a given one whose shown pose is the given
+ * one's, where the pose holds still between them: the end of the action when the
+ * second lies past it, or the start of its still window when it lies inside
+ * one; the second itself elsewhere. Nothing but the action may move the pose
+ * there: no layer, overlay, hold or stop, and its transition has decayed.
+ */
+function prepareRepresentative(
+  person: composeHumanSegment.IPerson,
+  segment: composeHumanSegment.ISegment,
+): (t: number) => number {
+  const { start, transition }: composeHumanSegment.ISegment = segment;
+  const { duration } = segment.motion;
+  if (
+    person.layers.length !== 0 ||
+    person.overlays.length !== 0 ||
+    person.holds.length !== 0 ||
+    person.segments.some(
+      ({ stops }: composeHumanSegment.ISegment): boolean => stops.length !== 0,
+    )
+  )
+    return (t: number): number => t;
+  const window: readonly [number, number] | undefined =
+    segment.motion.tracks.find(
+      (
+        track: IAutoMovieMotionHumanPreparedTrack,
+      ): track is IAutoMovieMotionHumanPreparedPosture =>
+        track.type === "posture",
+    )?.still;
+  // The least second whose local second is the target itself.
+  function least(target: number): number {
+    let time: number = start + target;
+    while (time - start < target)
+      time += Number.EPSILON * Math.max(1, Math.abs(time));
+    return time;
+  }
+  const opened: number = window === undefined ? Infinity : least(window[0]);
+  const ended: number = least(duration);
+  const settled: number =
+    transition === undefined || transition.kind === "redirect"
+      ? -Infinity
+      : transition.cut + transition.blend;
+  const entered: number = segment.entryTime - 1e-12;
+  return (t: number): number => {
+    const local: number = t - start;
+    const time: number =
+      window !== undefined && local > window[0] && local <= window[1]
+        ? opened
+        : local > duration
+          ? ended
+          : t;
+    return time < t && entered <= time && settled <= time ? time : t;
+  };
+}
+
+/*
+ * Whether a set of goals holds none.
+ */
+function none(goals: IAutoMovieMotionHumanPosture["limbs"]): boolean {
+  return HUMAN_POSTURE_LIMBS.every(
+    (limb: AutoMovieHumanLimb): boolean => goals[limb] === undefined,
+  );
 }
 
 /*
@@ -982,13 +1096,13 @@ function admitCarry(
 ): void {
   const bones: IAutoMovieResolvedBones = poseBones(body, pose, [
     carry.frame,
-    `${side}Hand`,
+    HAND[side],
   ]);
   const anchor: IAutoMovieResolvedBone =
     bones[AutoMovieEngineBoneIndex[carry.frame]]!;
   const miss: number =
     AutoMovieEngineVector3.distance(
-      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex[HAND[side]]]!.worldPosition,
       AutoMovieEngineVector3.add(
         anchor.worldPosition,
         AutoMovieEngineQuaternion.rotateVector(
@@ -1020,9 +1134,7 @@ function prepareRunning({
   entryTime,
   end,
 }: IAutoMovieMotionHumanSegment.IOverlay): Running {
-  const first: number = entryTime - 1e-12;
-  const last: number = end + 1e-12;
-  return (t: number): boolean => first <= t && t <= last;
+  return (t: number): boolean => entryTime - 1e-12 <= t && t <= end + 1e-12;
 }
 
 /*
@@ -1270,6 +1382,22 @@ const BOTH: readonly AutoMovieHumanSide[] = ["left", "right"];
  * A joint at clinical zero.
  */
 const ZERO: readonly [number, number, number] = [0, 0, 0];
+
+/*
+ * Each hand's arm.
+ */
+const ARM: ISided<"leftArm" | "rightArm"> = {
+  left: "leftArm",
+  right: "rightArm",
+};
+
+/*
+ * Each hand's bone.
+ */
+const HAND: ISided<AutoMovieHumanoidBone> = {
+  left: "leftHand",
+  right: "rightHand",
+};
 
 /*
  * Each limb's fit.

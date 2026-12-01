@@ -89,7 +89,7 @@ export function HumanMountPlace(
     }
   }
   const thigh: readonly [number, number, number] =
-    HumanMount.HANG[astride ? "astride" : "ahead"];
+    astride ? HumanMount.HANG.astride : HumanMount.HANG.ahead;
   const knee: IAutoMovieVector3 = humanFramePoint(
     { origin: hip, yaw },
     {
@@ -158,8 +158,7 @@ function hipFlexion(
   yaw: number,
   pitch: number,
 ): number {
-  const knee: IAutoMovieVector3 | null = HumanMountPush.knee(
-    body,
+  const knee: IAutoMovieVector3 | null = HumanMountPush.prepareKnee(body)(
     hip,
     ankle,
     pole,
@@ -190,7 +189,8 @@ function hipRange(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): number {
-  const bone: AutoMovieHumanoidBone = `${side}UpperLeg`;
+  const bone: AutoMovieHumanoidBone =
+    side === "left" ? "leftUpperLeg" : "rightUpperLeg";
   const constraint: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
     bone,
     readHumanBone(body, bone)?.constraint ?? null,

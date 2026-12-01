@@ -70,12 +70,12 @@ function plan(
     events: events.sort((a, b) => a.share - b.share),
     contacts,
     drives,
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
       const hands: IAutoMovieMotionHumanPosture = keyboard.posture(
-        Math.min(seconds, keyboard.duration),
+        Math.min(t, keyboard.duration),
       );
       const leg: IAutoMovieMotionHumanPosture = foot.posture(
-        Math.min(seconds, foot.duration),
+        Math.min(t, foot.duration),
       );
       return {
         ...hands,

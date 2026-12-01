@@ -430,15 +430,35 @@ export namespace workout {
     const admit: IAutoMovieMotionHumanWorkoutLoad.ILoad["admit"] = load?.admit;
     if (admit !== undefined) {
       const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
-      const tested: IAutoMovieMotionHumanExerciseKey.IKey[] = [];
       const firstWork: number = clock.at(work);
-      spans.forEach((span: workoutSpans.ISpan, index: number): void => {
-        const at: number = starts[index]!;
-        if (at < firstWork || at > to * duration || tested.includes(span.a))
-          return;
-        tested.push(span.a);
-        admit(write(standing, at, undefined, project));
-      });
+      // The spans inside the work, each start key once, in order.
+      const inside: { key: IAutoMovieMotionHumanExerciseKey.IKey; at: number }[] =
+        spans
+          .map(
+            (
+              span: workoutSpans.ISpan,
+              index: number,
+            ): { key: IAutoMovieMotionHumanExerciseKey.IKey; at: number } => ({
+              key: span.a,
+              at: starts[index]!,
+            }),
+          )
+          .filter(
+            (one: { at: number }): boolean =>
+              !(one.at < firstWork || one.at > to * duration),
+          )
+          .filter(
+            (
+              one: { key: IAutoMovieMotionHumanExerciseKey.IKey },
+              i: number,
+              list: readonly { key: IAutoMovieMotionHumanExerciseKey.IKey }[],
+            ): boolean =>
+              list.findIndex(
+                (other: { key: IAutoMovieMotionHumanExerciseKey.IKey }): boolean =>
+                  other.key === one.key,
+              ) === i,
+          );
+      for (const { at } of inside) admit(write(standing, at, undefined, project));
     }
     const contacts: IAutoMovieMotionHumanContactWindow[] = workoutContacts({
       kind,

@@ -37,17 +37,23 @@ export function prepareLayPreparedLevel(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture => {
     const world: IAutoMovieQuaternion = place(posture).rotation;
-    return turn(
-      posture,
-      world,
-      AutoMovieEngineQuaternion.slerp(
-        AutoMovieEngineQuaternion.identity(),
-        AutoMovieEngineKinematics.aimRotation(
-          AutoMovieEngineQuaternion.rotateVector(world, axis),
-          toward,
+    return {
+      ...posture,
+      joints: {
+        ...posture.joints,
+        [bone]: turn(
+          posture.joints[bone],
+          world,
+          AutoMovieEngineQuaternion.slerp(
+            AutoMovieEngineQuaternion.identity(),
+            AutoMovieEngineKinematics.aimRotation(
+              AutoMovieEngineQuaternion.rotateVector(world, axis),
+              toward,
+            ),
+            weight(t),
+          ),
         ),
-        weight(t),
-      ),
-    );
+      },
+    };
   };
 }

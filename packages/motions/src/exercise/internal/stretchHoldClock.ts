@@ -26,17 +26,17 @@ export namespace stretchHoldClock {
     /*
      * The hold's first whole grid second, between arrival and release.
      */
-    first: number;
+    start: number;
 
     /*
      * Its last whole grid second.
      */
-    last: number;
+    end: number;
 
     /*
      * The compressed second of an original one.
      */
-    local: (seconds: number) => number;
+    collapse: (t: number) => number;
 
     /*
      * The clock with every instant at its compressed second.
@@ -58,31 +58,27 @@ export namespace stretchHoldClock {
     clock: IAutoMovieMotionClock,
     step: number,
   ): ICompressed | undefined {
-    const begin: number = Math.ceil(clock.at("reachEnd") / step);
-    const end: number = Math.floor(clock.at("release") / step);
-    if (begin >= end) return undefined;
-    const first: number = begin * step;
-    const last: number = end * step;
-    const removed: number = (end - begin) * step;
-    function local(seconds: number): number {
-      return seconds <= first
-        ? seconds
-        : seconds <= last
-          ? first
-          : seconds - removed;
+    const from: number = Math.ceil(clock.at("reachEnd") / step);
+    const to: number = Math.floor(clock.at("release") / step);
+    if (from >= to) return undefined;
+    const start: number = from * step;
+    const end: number = to * step;
+    const removed: number = (to - from) * step;
+    function collapse(t: number): number {
+      return t <= start ? t : t <= end ? start : t - removed;
     }
     return {
-      first,
-      last,
-      local,
+      start,
+      end,
+      collapse,
       clock: motionClock(
-        local(clock.duration),
+        collapse(clock.duration),
         clock.instants.map(
           (
             instant: IAutoMovieMotionClockInstant,
           ): IAutoMovieMotionClockInstant => ({
             name: instant.name,
-            seconds: local(instant.seconds),
+            seconds: collapse(instant.seconds),
           }),
         ),
       ),
@@ -106,20 +102,20 @@ export namespace stretchHoldClock {
     if (held === undefined) return original;
     if (!stretchHoldInputs(context) || context.params.kind === "neckSide")
       return original;
-    const { first, last, local }: ICompressed = held;
+    const { start, end, collapse }: ICompressed = held;
     const compact: IAutoMovieMotionHumanActionPlan = build(held.clock, true);
     const actual: Reader = original.posture;
-    const hold: Reader = (seconds, channels, projection) =>
+    const hold: Reader = (t, channels, projection) =>
       projection !== undefined && projection !== context.body.projection
-        ? actual(seconds, channels, projection)
-        : compact.posture(local(seconds), channels, projection);
+        ? actual(t, channels, projection)
+        : compact.posture(collapse(t), channels, projection);
 
     // A raw read without an outside solver sees this law's unlayered posture.
     // The display separately proves the absence of interacting motion layers.
-    const raw: Reader = (seconds, channels, projection) =>
+    const raw: Reader = (t, channels, projection) =>
       projection === undefined
-        ? hold(seconds, channels)
-        : actual(seconds, channels, projection);
+        ? hold(t, channels)
+        : actual(t, channels, projection);
     original.posture = raw;
     HumanPreparedPlayback.attach(original, context.body, {
       mode: "bare-posture",
@@ -135,7 +131,7 @@ export namespace stretchHoldClock {
         },
       ],
     });
-    const window: readonly [number, number] = [first, last];
+    const window: readonly [number, number] = [start, end];
     Object.defineProperty(original, "still", {
       configurable: true,
       get: (): readonly [number, number] | undefined =>

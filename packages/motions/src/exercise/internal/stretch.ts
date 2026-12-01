@@ -203,7 +203,7 @@ export namespace stretch {
   ): IAutoMovieMotionHumanActionPlan {
     const body = context.body;
     const m = body.measure;
-    const weight: (seconds: number) => number = prepareMotionClockEnvelope(
+    const weight: (t: number) => number = prepareMotionClockEnvelope(
       clock,
       ["start", "ready"],
       ["relax", "end"],
@@ -270,7 +270,7 @@ export namespace stretch {
       standing: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanPrimitive {
       const offset: IAutoMovieVector3 = over(standing);
-      const envelope: (seconds: number) => number = prepareMotionClockEnvelope(
+      const envelope: (t: number) => number = prepareMotionClockEnvelope(
         clock,
         ["start", "shifted"],
         ["lowered", "end"],
@@ -282,17 +282,17 @@ export namespace stretch {
         to: clock.duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => ({
           ...posture,
           root: AutoMovieEngineVector3.add(
             posture.root,
-            AutoMovieEngineVector3.scale(offset, envelope(seconds)),
+            AutoMovieEngineVector3.scale(offset, envelope(t)),
           ),
         }),
       };
     }
-    const raising: (seconds: number) => number = prepareMotionClockEnvelope(
+    const raising: (t: number) => number = prepareMotionClockEnvelope(
       clock,
       ["shifted", "reachEnd"],
       ["release", "lowered"],
@@ -307,10 +307,10 @@ export namespace stretch {
         to: clock.duration,
         placement: (
           _: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanFoot.IPlacement =>
-          humanLegPhraseBetween(stance[side], placement, raising(seconds)),
-        planted: (seconds: number): boolean => raising(seconds) <= 0,
+          humanLegPhraseBetween(stance[side], placement, raising(t)),
+        planted: (t: number): boolean => raising(t) <= 0,
       });
     }
 
@@ -321,21 +321,21 @@ export namespace stretch {
     ): IAutoMovieMotionHumanContactWindow[] {
       return [
         {
-          part: `${standing}Foot`,
+          part: standing === "left" ? "leftFoot" : "rightFoot",
           kind: "plant",
           from: 0,
           to: 1,
           support: { kind: "ground" },
         },
         {
-          part: `${side}Foot`,
+          part: side === "left" ? "leftFoot" : "rightFoot",
           kind: "plant",
           from: 0,
           to: clock.at("shifted") / clock.duration,
           support: { kind: "ground" },
         },
         {
-          part: `${side}Foot`,
+          part: side === "left" ? "leftFoot" : "rightFoot",
           kind: "plant",
           from: clock.at("lowered") / clock.duration,
           to: 1,
@@ -343,12 +343,17 @@ export namespace stretch {
         },
       ];
     }
+    const overOther: IAutoMovieVector3 = over(other);
     const hip: IAutoMovieVector3 = humanFramePoint(
       {
-        origin: AutoMovieEngineVector3.add(entry.root, over(other)),
+        origin: AutoMovieEngineVector3.add(entry.root, overOther),
         yaw: entry.yaw,
       },
-      body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!,
+      body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperLeg
+          : AutoMovieEngineBoneIndex.rightUpperLeg
+      ]!,
     );
 
     switch (p.kind) {
@@ -421,9 +426,9 @@ export namespace stretch {
             body,
             {
               ...entry,
-              root: AutoMovieEngineVector3.add(entry.root, over(other)),
+              root: AutoMovieEngineVector3.add(entry.root, overOther),
             },
-            `${side}UpperArm`,
+            side === "left" ? "leftUpperArm" : "rightUpperArm",
           ),
           forward,
           least: KNEE,

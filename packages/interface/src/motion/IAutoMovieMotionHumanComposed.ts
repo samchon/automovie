@@ -30,6 +30,15 @@ export interface IAutoMovieMotionHumanComposed {
   ) => IAutoMovieMotionHumanComposed.IShown;
 
   /**
+   * The earliest second before a given one that shows the given one's pose,
+   * where the pose holds still between them; the second itself elsewhere.
+   *
+   * @param seconds The film second.
+   * @returns The film second read in its place.
+   */
+  representative: (seconds: number) => number;
+
+  /**
    * Read the motion under the overlays and the carried holds alone, before the
    * stopped limbs, the transition and the clamp.
    *

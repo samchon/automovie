@@ -237,7 +237,7 @@ export namespace HumanContactWindow {
    * window keeps, so a foot the law holds in the air is never locked.
    */
   function timed(
-    length: number,
+    end: number,
     times: readonly number[],
     declared: readonly IAutoMovieMotionHumanContactWindow[],
     states: readonly boolean[],
@@ -246,16 +246,21 @@ export namespace HumanContactWindow {
     if (declared.length === 0) return { windows: [], labels };
     const windows: IAutoMovieMotionHumanContactWindow[] = [];
     for (const run of runsOf(states)) {
-      const start: number = times[run.first]!;
-      const end: number = times[run.last]!;
+      // A run's two ends are samples it holds. The window's end is out of it
+      // but where it is the plan's own last instant.
+      const held: { start: number; end: number } = {
+        start: times[run.first]!,
+        end: times[run.last]!,
+      };
       const intent: IAutoMovieMotionHumanContactWindow | undefined =
         declared.find(
           (w: IAutoMovieMotionHumanContactWindow): boolean =>
-            w.from * length <= end && start <= w.to * length,
+            w.from * end <= held.end &&
+            (held.start < w.to * end || w.to * end === end),
         );
       if (intent === undefined) continue;
       labels.fill(true, run.first, run.last + 1);
-      windows.push({ ...intent, from: start / length, to: end / length });
+      windows.push({ ...intent, from: held.start / end, to: held.end / end });
     }
     return { windows, labels };
   }

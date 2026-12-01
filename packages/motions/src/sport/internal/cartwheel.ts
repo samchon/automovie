@@ -136,9 +136,6 @@ export namespace cartwheel {
       ...context,
       params: { hold: 1 },
     }).posture(0);
-    function ease(x: number): number {
-      return AutoMovieEngineMotionSampling.minimumJerkShare(x);
-    }
     // The shape leaves the body as the entry shows it, its stance and its
     // feet, and closes on the relaxed stand.
     const entering: ReturnType<typeof ExerciseKey.prepareBlend> =
@@ -196,9 +193,8 @@ export namespace cartwheel {
       });
 
     // The seconds at which the turn reaches an angle.
-    function when(angle: number): number {
-      return GymnasticsWheel.when(angle, 360, duration);
-    }
+    const when: ReturnType<typeof GymnasticsWheel.prepareWhen> =
+      GymnasticsWheel.prepareWhen(360, duration);
     // The wheel bears on one spoke a row, but the cartwheel ends standing on
     // both feet: the foot that landed first stays down while the other comes
     // down beside it, so its last window runs to the end.
@@ -249,8 +245,9 @@ export namespace cartwheel {
     /*
      * Read the current wheel angle and its interpolated support root.
      */
-    function carried(seconds: number): IAutoMovieMotionHumanPosture {
-      const angle: number = 360 * ease(seconds / duration);
+    function carried(t: number): IAutoMovieMotionHumanPosture {
+      const angle: number =
+        360 * AutoMovieEngineMotionSampling.minimumJerkShare(t / duration);
       return { ...shaped(angle), root: rolling.root(angle) };
     }
     // The bearing hands and feet laid where they came down, not turned with
@@ -277,8 +274,8 @@ export namespace cartwheel {
         second: humanFramePoint(frame, { x: 0, y: 0, z: 1 }),
       },
     );
-    function turning(seconds: number): IAutoMovieMotionHumanPosture {
-      return lay(carried(seconds), seconds);
+    function turning(t: number): IAutoMovieMotionHumanPosture {
+      return lay(carried(t), t);
     }
     /*
      * The landing shape restarts at zero angle on the final support row.
@@ -294,8 +291,8 @@ export namespace cartwheel {
       events,
       contacts: borne,
       contact: "inverted",
-      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-        seconds >= duration ? landed() : turning(seconds),
+      posture: (t: number): IAutoMovieMotionHumanPosture =>
+        t >= duration ? landed() : turning(t),
     };
     // The laid hands are goals the displayed arms follow on one coherent
     // trajectory (the performance's arm trajectory), so the law sets no arm path.
@@ -313,8 +310,8 @@ export namespace cartwheel {
         {
           from: 0,
           to: duration,
-          sample: (seconds: number): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: result.posture(seconds),
+          sample: (t: number): IAutoMovieMotionHumanPlayback.ISample => ({
+            posture: result.posture(t),
           }),
         },
       ],

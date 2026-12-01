@@ -36,24 +36,15 @@ export function prepareReadHumanFrame(
     preparePosedHumanFrame(body);
   const entered: (t: number) => prepareReadHumanFrame.ISegment | undefined =
     prepareFindEnteredHumanSegment(person.segments);
+  const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+  for (const joint of person.standing.joints)
+    joints[joint.bone] = [
+      joint.flexion ?? 0,
+      joint.abduction ?? 0,
+      joint.twist ?? 0,
+    ];
   const standing: Pick<IHumanFrame, "posture" | "pose"> = {
-    posture: {
-      ...person.initial,
-      joints: Object.assign(
-        {},
-        ...person.standing.joints.map(
-          (
-            joint: IAutoMovieJointPose,
-          ): IAutoMovieMotionHumanPosture["joints"] => ({
-            [joint.bone]: [
-              joint.flexion ?? 0,
-              joint.abduction ?? 0,
-              joint.twist ?? 0,
-            ],
-          }),
-        ),
-      ),
-    },
+    posture: { ...person.initial, joints },
     pose: person.standing,
   };
   return (
@@ -62,10 +53,12 @@ export function prepareReadHumanFrame(
     near?: IAutoMovieMotionHumanComposed.INear,
     entering?: number,
   ): IHumanFrame => {
-    const shown: number = Math.min(
+    const clamped: number = Math.min(
       t,
       person.segments.at(-1)?.end ?? Infinity,
     );
+    const shown: number =
+      entered(clamped)?.composed.representative(clamped) ?? clamped;
     person.ready?.(shown);
     const segment: prepareReadHumanFrame.ISegment | undefined = entered(shown);
     if (segment === undefined)

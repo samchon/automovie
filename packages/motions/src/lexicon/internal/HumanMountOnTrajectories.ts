@@ -90,13 +90,13 @@ export function HumanMountOnTrajectories(
   const bearing: IAutoMovieMotionHumanActionPlan = {
     ...swung,
     posture: (
-      seconds: number,
+      t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
       seated.arms(
         body,
-        swung.posture(seconds, channels, projection),
+        swung.posture(t, channels, projection),
         1,
         projection,
         props.palms,

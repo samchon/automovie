@@ -37,10 +37,10 @@ export function courtStrokeFeet({
     const leave: number = stepping ? clock.at("stepStart") : 0;
     const plant: number = stepping ? clock.at("plant") : 0;
     const relax: number = clock.at("relax");
-    function planted(s: number): boolean {
+    function planted(t: number): boolean {
       return (
-        !flight.airborne(s) &&
-        (!stepping || s <= leave || (s >= plant && s <= relax) || s >= duration)
+        !flight.airborne(t) &&
+        (!stepping || t <= leave || (t >= plant && t <= relax) || t >= duration)
       );
     }
     primitives.push(
@@ -51,18 +51,18 @@ export function courtStrokeFeet({
         to: duration,
         placement: (
           _: IAutoMovieMotionHumanPosture,
-          s: number,
+          t: number,
         ): IAutoMovieMotionHumanFoot.IPlacement => {
-          const progress: number =
-            s <= relax
-              ? clock.progress("stepStart", "plant", s)
-              : 1 - clock.progress("relax", "end", s);
-          const at: IAutoMovieMotionHumanFoot.IPlacement = stepping
-            ? humanLegArc(from, to, clearance, progress)
+          const ratio: number =
+            t <= relax
+              ? clock.progress("stepStart", "plant", t)
+              : 1 - clock.progress("relax", "end", t);
+          const placed: IAutoMovieMotionHumanFoot.IPlacement = stepping
+            ? humanLegArc(from, to, clearance, ratio)
             : from;
           return {
-            ...at,
-            ankle: { ...at.ankle, y: at.ankle.y + flight.lift(s) },
+            ...placed,
+            ankle: { ...placed.ankle, y: placed.ankle.y + flight.lift(t) },
           };
         },
         planted,
@@ -109,12 +109,12 @@ type ISupportFlight = {
   /*
    * Whether the given action-local second is strictly inside flight.
    */
-  airborne: (seconds: number) => boolean;
+  airborne: (t: number) => boolean;
 
   /*
    * Current flight height in metres, zero outside flight.
    */
-  lift: (seconds: number) => number;
+  lift: (t: number) => number;
 };
 /*
  * The actual anchoring and flight phases available to the stroke's feet.

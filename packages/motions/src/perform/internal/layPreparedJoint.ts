@@ -9,7 +9,6 @@ import type {
 import { prepareMixPreparedJoint } from "./mixPreparedJoint";
 import { prepareReadPreparedVector } from "./readPreparedVector";
 import { prepareReadPreparedWeight } from "./readPreparedWeight";
-import { writePreparedJoint } from "./writePreparedJoint";
 
 /*
  * Write a joint's angles over the posture read, or add them to it.
@@ -38,7 +37,17 @@ export function prepareLayPreparedJoint(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture => {
       const read: IAutoMovieVector3 = angles(t);
-      return mix(posture, [read.x, read.y, read.z], weight(t));
+      return {
+        ...posture,
+        joints: {
+          ...posture.joints,
+          [bone]: mix(
+            posture.joints[bone],
+            [read.x, read.y, read.z],
+            weight(t),
+          ),
+        },
+      };
     };
   }
   return (
@@ -53,12 +62,12 @@ export function prepareLayPreparedJoint(
       (posture.joints[bone]?.[1] ?? 0) + part * read.y,
       (posture.joints[bone]?.[2] ?? 0) + part * read.z,
     );
-    return writePreparedJoint(
-      posture,
-      bone,
-      kept.flexion ?? 0,
-      kept.abduction ?? 0,
-      kept.twist ?? 0,
-    );
+    return {
+      ...posture,
+      joints: {
+        ...posture.joints,
+        [bone]: [kept.flexion ?? 0, kept.abduction ?? 0, kept.twist ?? 0],
+      },
+    };
   };
 }

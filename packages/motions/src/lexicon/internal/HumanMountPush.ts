@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanMountPushPitch } from "./HumanMountPushPitch";
+import { prepareHumanMountPushPitch } from "./HumanMountPushPitch";
 import { HumanMountPushPitched } from "./HumanMountPushPitched";
 import { HumanMountPushSquare } from "./HumanMountPushSquare";
 import { HumanMountPushTurned } from "./HumanMountPushTurned";
@@ -82,20 +82,25 @@ export namespace HumanMountPush {
    * α u + sin α w)`. The shank's lean off the foot's normal in that plane is
    * the ankle's sagittal flexion, the verdicts' reading.
    * Parameter body: The body, whose thigh and shank lengths are read.
-   * Parameter hip: The hip joint, world metres.
-   * Parameter ankle: The ankle, world metres.
-   * Parameter pole: The knee's pole, world metres.
-   * Parameter rotation: The foot's world rotation.
-   * Returns: The bend and its axis; null for a degenerate leg.
+   * Returns: The bend and its axis for a hip joint, an ankle, a knee's pole, all
+   * in world metres, and the foot's world rotation; null for a degenerate leg.
    */
-  export function bend(
+  export function prepareBend(
     body: IAutoMovieMotionHumanBody,
+  ): (
     hip: IAutoMovieVector3,
     ankle: IAutoMovieVector3,
     pole: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
-  ): IBend | null {
-    const knee: IAutoMovieVector3 | null = kneeOf(body, hip, ankle, pole);
+  ) => IBend | null {
+    const kneeAt: ReturnType<typeof prepareKnee> = prepareKnee(body);
+    return (
+      hip: IAutoMovieVector3,
+      ankle: IAutoMovieVector3,
+      pole: IAutoMovieVector3,
+      rotation: IAutoMovieQuaternion,
+    ): IBend | null => {
+    const knee: IAutoMovieVector3 | null = kneeAt(hip, ankle, pole);
     if (knee === null) return null;
     const down: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(ankle, hip),
@@ -150,6 +155,7 @@ export namespace HumanMountPush {
         AutoMovieEngineVector3.cross(normal, toes),
       ),
     };
+    };
   }
 
   /*
@@ -159,36 +165,40 @@ export namespace HumanMountPush {
    * exactly `DORSAL` (`pitch`), its knee straightening.
    * Parameter body: The body.
    * Parameter side: The pushing leg.
-   * Parameter planted: The leg's goal with the foot flat on the floor.
-   * Parameter hip: The hip joint, world metres.
-   * Parameter heading: The flat foot's heading, degrees.
-   * Returns: The rolled goal, the roll and the hip's reach to the ankle.
+   * Returns: The rolled goal, the roll and the hip's reach to the ankle, for
+   * the leg's goal with the foot flat on the floor, the hip joint in world
+   * metres and the flat foot's heading in degrees.
    */
-  export function roll(
+  export function prepareRoll(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+  ): (
     planted: IAutoMovieHumanLimbGoal,
     hip: IAutoMovieVector3,
     heading: number,
-  ): IRoll {
+  ) => IRoll {
+    const bend: ReturnType<typeof prepareBend> = prepareBend(body);
+    const pitch: ReturnType<typeof prepareHumanMountPushPitch> =
+      prepareHumanMountPushPitch(body);
+    const mtp: ReturnType<typeof prepareHumanFootPoint> =
+      prepareHumanFootPoint(body, side, "mtp");
+    const contact: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
+    return (
+      planted: IAutoMovieHumanLimbGoal,
+      hip: IAutoMovieVector3,
+      heading: number,
+    ): IRoll => {
     const flat: IAutoMovieQuaternion =
       planted.rotation ?? humanFrameTurn(heading);
-    const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")({
+    const ball: IAutoMovieVector3 = mtp({
       ankle: planted.point,
       rotation: flat,
     });
-    const bent: IBend | null = bend(
-      body,
-      hip,
-      planted.point,
-      planted.bend,
-      flat,
-    );
+    const bent: IBend | null = bend(hip, planted.point, planted.bend, flat);
     const turn: IPitch | null =
       bent === null || bent.dorsiflexion <= DORSAL
         ? null
-        : HumanMountPushPitch(
-            body,
+        : pitch(
             hip,
             planted.point,
             planted.bend,
@@ -204,12 +214,13 @@ export namespace HumanMountPush {
       goal: {
         ...rolled,
         rotation: rolled.rotation ?? flat,
-        contact: humanFootOffset(body, side, "mtp"),
+        contact,
       },
       roll: turn === null ? 0 : Math.max(0, turn.down),
       reach: AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(rolled.point, hip),
       ),
+    };
     };
   }
 
@@ -222,21 +233,27 @@ export namespace HumanMountPush {
    * foot swung back, up over a foot raised ahead), and turns on the shortest
    * arc to the rest's own pole as the foot swings.
    * Parameter body: The body, whose thigh length is read.
-   * Parameter hip: The hip joint, world metres.
-   * Parameter ankle: The swinging ankle, world metres.
-   * Parameter facing: The body's level facing, a unit vector.
-   * Parameter rest: The direction from the hip to the rest's own pole.
-   * Parameter share: 0 as the foot leaves to 1 as it arrives.
-   * Returns: The pole, world metres.
+   * Returns: The pole in world metres, for the hip joint, the swinging ankle,
+   * the body's level facing (a unit vector), the direction from the hip to the
+   * rest's own pole and the ratio, 0 as the foot leaves to 1 as it arrives.
    */
-  export function pole(
+  export function preparePole(
     body: IAutoMovieMotionHumanBody,
+  ): (
     hip: IAutoMovieVector3,
     ankle: IAutoMovieVector3,
     facing: IAutoMovieVector3,
     rest: IAutoMovieVector3,
-    share: number,
-  ): IAutoMovieVector3 {
+    ratio: number,
+  ) => IAutoMovieVector3 {
+    const thigh: number = body.measure.thigh;
+    return (
+      hip: IAutoMovieVector3,
+      ankle: IAutoMovieVector3,
+      facing: IAutoMovieVector3,
+      rest: IAutoMovieVector3,
+      ratio: number,
+    ): IAutoMovieVector3 => {
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(ankle, hip),
     );
@@ -247,15 +264,16 @@ export namespace HumanMountPush {
     const from: IAutoMovieVector3 =
       AutoMovieEngineVector3.length(natural) > 1e-6 ? natural : facing;
     const aimed: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      HumanMountPushTurned(from, rest, share),
+      HumanMountPushTurned(from, rest, ratio),
       from,
     );
     const off: IAutoMovieVector3 = HumanMountPushSquare(aimed, line) ??
       HumanMountPushSquare(from, line) ?? { x: 0, y: 0, z: 0 };
     return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.lerp(hip, ankle, 0.5),
-      AutoMovieEngineVector3.scale(off, body.measure.thigh),
+      AutoMovieEngineVector3.scale(off, thigh),
     );
+    };
   }
 
   /*
@@ -267,36 +285,38 @@ export namespace HumanMountPush {
    * lowers about that ball as the weight eases out.
    * Parameter body: The body.
    * Parameter side: The leg.
-   * Parameter hip: The hip joint, world metres.
-   * Parameter goal: The leg's goal, its foot as placed.
-   * Parameter weight: 1 for a foot that bears nothing, easing to 0 as it takes
-   * weight.
-   * Returns: The goal with the foot turned down, or as it was.
+   * Returns: The goal with the foot turned down, or as it was, for the hip
+   * joint in world metres, the leg's goal with its foot as placed, and the
+   * weight, 1 for a foot that bears nothing, easing to 0 as it takes weight.
    */
-  export function tip(
+  export function prepareTip(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+  ): (
     hip: IAutoMovieVector3,
     goal: IAutoMovieHumanLimbGoal,
     weight: number,
-  ): IAutoMovieHumanLimbGoal {
+  ) => IAutoMovieHumanLimbGoal {
+    const bend: ReturnType<typeof prepareBend> = prepareBend(body);
+    const ballOf: ReturnType<typeof prepareHumanFootPoint> =
+      prepareHumanFootPoint(body, side, "ball");
+    const pitch: ReturnType<typeof prepareHumanMountPushPitch> =
+      prepareHumanMountPushPitch(body);
+    return (
+      hip: IAutoMovieVector3,
+      goal: IAutoMovieHumanLimbGoal,
+      weight: number,
+    ): IAutoMovieHumanLimbGoal => {
     if (goal.rotation === undefined) return goal;
-    const bent: IBend | null = bend(
-      body,
-      hip,
-      goal.point,
-      goal.bend,
-      goal.rotation,
-    );
+    const bent: IBend | null = bend(hip, goal.point, goal.bend, goal.rotation);
     const excess: number =
       bent === null ? 0 : weight * (bent.dorsiflexion - DORSAL);
     if (bent === null || excess <= 0) return goal;
-    const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")({
+    const ball: IAutoMovieVector3 = ballOf({
       ankle: goal.point,
       rotation: goal.rotation,
     });
-    const turn: IPitch | null = HumanMountPushPitch(
-      body,
+    const turn: IPitch | null = pitch(
       hip,
       goal.point,
       goal.bend,
@@ -307,6 +327,7 @@ export namespace HumanMountPush {
     return turn === null
       ? goal
       : HumanMountPushPitched(goal, goal.rotation, ball, turn);
+    };
   }
 
   /*
@@ -345,18 +366,16 @@ export namespace HumanMountPush {
    * Returns: The turn, degrees, about the shank; null for a degenerate leg or a
    * foot's lateral axis along the shank.
    */
-  export function twist(
+  export function prepareTwist(
     body: IAutoMovieMotionHumanBody,
-    hip: IAutoMovieVector3,
-    goal: IAutoMovieHumanLimbGoal,
-  ): ITwist | null {
+  ): (hip: IAutoMovieVector3, goal: IAutoMovieHumanLimbGoal) => ITwist | null {
+    const kneeAt: ReturnType<typeof prepareKnee> = prepareKnee(body);
+    return (
+      hip: IAutoMovieVector3,
+      goal: IAutoMovieHumanLimbGoal,
+    ): ITwist | null => {
     if (goal.rotation === undefined) return null;
-    const knee: IAutoMovieVector3 | null = kneeOf(
-      body,
-      hip,
-      goal.point,
-      goal.bend,
-    );
+    const knee: IAutoMovieVector3 | null = kneeAt(hip, goal.point, goal.bend);
     if (knee === null) return null;
     const leg: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       knee,
@@ -397,6 +416,7 @@ export namespace HumanMountPush {
         ) / AutoMovieEngineQuaternion.DEG2RAD,
       shank,
     };
+    };
   }
 
   /*
@@ -410,25 +430,33 @@ export namespace HumanMountPush {
    * Parameter degrees: The turn the foot is to keep, degrees.
    * Returns: The goal, its foot turned; unchanged for a degenerate leg.
    */
-  export function squared(
+  export function prepareSquared(
     body: IAutoMovieMotionHumanBody,
+  ): (
     hip: IAutoMovieVector3,
     goal: IAutoMovieHumanLimbGoal,
     degrees: number,
-  ): IAutoMovieHumanLimbGoal {
-    const now: ITwist | null = twist(body, hip, goal);
-    if (now === null || goal.rotation === undefined) return goal;
-    return {
-      ...goal,
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.fromAxisAngle(
-            now.shank,
-            degrees - now.degrees,
+  ) => IAutoMovieHumanLimbGoal {
+    const twist: ReturnType<typeof prepareTwist> = prepareTwist(body);
+    return (
+      hip: IAutoMovieVector3,
+      goal: IAutoMovieHumanLimbGoal,
+      degrees: number,
+    ): IAutoMovieHumanLimbGoal => {
+      const now: ITwist | null = twist(hip, goal);
+      if (now === null || goal.rotation === undefined) return goal;
+      return {
+        ...goal,
+        rotation: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              now.shank,
+              degrees - now.degrees,
+            ),
+            goal.rotation,
           ),
-          goal.rotation,
         ),
-      ),
+      };
     };
   }
 
@@ -451,32 +479,23 @@ export namespace HumanMountPush {
    * The pole-vector knee of the two-link leg from a hip to an ankle, the knee
    * `bend` reads the ankle by and the limb fit places.
    * Parameter body: The body, whose thigh and shank lengths are read.
-   * Parameter hip: The hip joint, world metres.
-   * Parameter ankle: The ankle, world metres.
-   * Parameter pole: The knee's pole, world metres.
-   * Returns: The knee, world metres; null for a degenerate leg.
+   * Returns: The knee in world metres, for the hip joint, the ankle and the
+   * knee's pole in world metres; null for a degenerate leg.
    */
-  export function knee(
+  export function prepareKnee(
     body: IAutoMovieMotionHumanBody,
+  ): (
     hip: IAutoMovieVector3,
     ankle: IAutoMovieVector3,
     pole: IAutoMovieVector3,
-  ): IAutoMovieVector3 | null {
-    return kneeOf(body, hip, ankle, pole);
-  }
-
-  /*
-   * The pole-vector knee of the two-link leg (`bend`), or null for a degenerate
-   * leg.
-   */
-  function kneeOf(
-    body: IAutoMovieMotionHumanBody,
-    hip: IAutoMovieVector3,
-    ankle: IAutoMovieVector3,
-    pole: IAutoMovieVector3,
-  ): IAutoMovieVector3 | null {
+  ) => IAutoMovieVector3 | null {
     const thigh: number = body.measure.thigh;
     const shank: number = body.measure.shank;
+    return (
+      hip: IAutoMovieVector3,
+      ankle: IAutoMovieVector3,
+      pole: IAutoMovieVector3,
+    ): IAutoMovieVector3 | null => {
     const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       ankle,
       hip,
@@ -508,5 +527,6 @@ export namespace HumanMountPush {
         ),
       ),
     );
+    };
   }
 }

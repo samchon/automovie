@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type { IAutoMovieMotionHumanPianoPedal } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -42,31 +45,32 @@ export namespace pianoPedalStroke {
   }
 
   /*
-   * The pedal's travel fraction at `seconds`: 0 between strokes, 1 from a
+   * The pedal's travel fraction at a second: 0 between strokes, 1 from a
    * stroke's `at` to its `release`, and a minimum-jerk share of the press and
    * of the release in between.
    */
-  export function travel(
+  export function prepareTravel(
     presses: readonly IAutoMovieMotionHumanPianoPedal.IPress[],
-    seconds: number,
-  ): number {
-    let lo: number = 0;
-    let hi: number = presses.length;
-    while (lo < hi) {
-      const mid: number = Math.floor((lo + hi) / 2);
-      if (presses[mid]!.to <= seconds) lo = mid + 1;
-      else hi = mid;
-    }
-    const press: IAutoMovieMotionHumanPianoPedal.IPress | undefined =
-      presses[lo];
-    if (press === undefined || seconds <= press.from) return 0;
-    if (seconds >= press.at && seconds <= press.release) return 1;
-    // Read the release from its remaining fraction to keep travel nonnegative.
-    const share: number =
-      seconds < press.at
-        ? (seconds - press.from) / (press.at - press.from)
-        : (press.to - seconds) / (press.to - press.release);
-    return Math.min(1, AutoMovieEngineMotionSampling.minimumJerkShare(share));
+  ): (t: number) => number {
+    return (t: number): number => {
+      const press: IAutoMovieMotionHumanPianoPedal.IPress | undefined =
+        presses[
+          AutoMovieEngineKeyframeSearch.firstAfter(
+            presses.length,
+            (index: number): number => presses[index]!.to,
+            t,
+          )
+        ];
+      if (press === undefined || t <= press.from) return 0;
+      if (t >= press.at && t <= press.release) return 1;
+      // Read the release from its remaining fraction to keep travel
+      // nonnegative.
+      const ratio: number =
+        t < press.at
+          ? (t - press.from) / (press.at - press.from)
+          : (press.to - t) / (press.to - press.release);
+      return Math.min(1, AutoMovieEngineMotionSampling.minimumJerkShare(ratio));
+    };
   }
 }
 

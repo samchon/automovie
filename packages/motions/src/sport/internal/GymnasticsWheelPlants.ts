@@ -46,11 +46,11 @@ export function GymnasticsWheelPlants(
   body: IAutoMovieMotionHumanBody,
   contacts: readonly IAutoMovieMotionHumanContactWindow[],
   duration: number,
-  carried: (seconds: number) => IAutoMovieMotionHumanPosture,
+  carried: (t: number) => IAutoMovieMotionHumanPosture,
   fingers: GymnasticsWheelPlants.IFingers,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
+  t: number,
 ) => IAutoMovieMotionHumanPosture {
   function end(
     posture: IAutoMovieMotionHumanPosture,
@@ -148,20 +148,22 @@ export function GymnasticsWheelPlants(
 
   // A window's weight: 1 while it bears, eased in over the lead before it
   // and out over the lead after, 0 elsewhere.
-  function weight(l: ILaid, seconds: number): number {
+  function prepareWeight(l: ILaid): (t: number) => number {
     const before: number = l.opens ? -Infinity : l.from - lead;
     const after: number = l.closes ? Infinity : l.to + lead;
-    if (seconds <= before || seconds >= after) return 0;
-    if (seconds < l.from)
-      return AutoMovieEngineMotionSampling.minimumJerkShare(
-        (seconds - before) / lead,
-      );
-    if (seconds > l.to)
-      return (
-        1 -
-        AutoMovieEngineMotionSampling.minimumJerkShare((seconds - l.to) / lead)
-      );
-    return 1;
+    return (t: number): number => {
+      if (t <= before || t >= after) return 0;
+      if (t < l.from)
+        return AutoMovieEngineMotionSampling.minimumJerkShare(
+          (t - before) / lead,
+        );
+      if (t > l.to)
+        return (
+          1 -
+          AutoMovieEngineMotionSampling.minimumJerkShare((t - l.to) / lead)
+        );
+      return 1;
+    };
   }
   // Each window's laid limb is solved once per key over its write interval.
   const step: number = lead / GymnasticsWheelPlants.KEYS;
@@ -171,25 +173,23 @@ export function GymnasticsWheelPlants(
   function last(l: ILaid): number {
     return l.closes ? l.to : Math.min(duration, l.to + lead);
   }
-  function prepareLimb(l: ILaid): (at: number) => IKeyed {
+  function prepareLimb(l: ILaid): (t: number) => IKeyed {
     const key: AutoMovieHumanLimb = l.hand ? `${l.side}Arm` : `${l.side}Leg`;
     const middle: AutoMovieHumanoidBone = l.hand
       ? `${l.side}LowerArm`
       : `${l.side}LowerLeg`;
     const upper: AutoMovieHumanoidBone = `${l.side}UpperArm`;
     const knuckle: AutoMovieHumanoidBone = `${l.side}MiddleProximal`;
+    const middleIndex: number = AutoMovieEngineBoneIndex[middle];
+    const upperIndex: number = AutoMovieEngineBoneIndex[upper];
+    const knuckleIndex: number = AutoMovieEngineBoneIndex[knuckle];
+    const boneIndex: number = AutoMovieEngineBoneIndex[l.bone];
     const read = preparePoseBones(
       body,
-      [l.bone, middle, ...(l.hand ? [upper, knuckle] : [])].filter(
-        (
-          value: AutoMovieHumanoidBone,
-          at: number,
-          list: readonly AutoMovieHumanoidBone[],
-        ): boolean => list.indexOf(value) === at,
-      ),
+      [l.bone, middle, ...(l.hand ? [upper, knuckle] : [])],
     );
-    return (at: number): IKeyed => {
-      const posture: IAutoMovieMotionHumanPosture = carried(at);
+    return (t: number): IKeyed => {
+      const posture: IAutoMovieMotionHumanPosture = carried(t);
       // The elbow or the knee kept where the carried shape holds it, so the
       // laid limb takes the same branch as the carried one. A straight
       // arm's elbow lies on the line from the shoulder to the hand and
@@ -199,10 +199,8 @@ export function GymnasticsWheelPlants(
       const free: IAutoMovieMotionHumanPosture = { ...posture, limbs: {} };
       const shown: IAutoMoviePose = resolveHumanPosture(body, free).pose;
       const carriedBones: IAutoMovieResolvedBones = read(shown);
-      const carriedEnd: IAutoMovieResolvedBone =
-        carriedBones[AutoMovieEngineBoneIndex[l.bone]]!;
-      const elbow: IAutoMovieVector3 =
-        carriedBones[AutoMovieEngineBoneIndex[middle]]!.worldPosition;
+      const carriedEnd: IAutoMovieResolvedBone = carriedBones[boneIndex]!;
+      const elbow: IAutoMovieVector3 = carriedBones[middleIndex]!.worldPosition;
       const bend: IAutoMovieVector3 = l.hand
         ? motionHumanElbowPole(
             body,
@@ -219,11 +217,8 @@ export function GymnasticsWheelPlants(
         ? GymnasticsPalmRise(
             l.side,
             { ...l.goal(posture), bend },
-            carriedBones[AutoMovieEngineBoneIndex[upper]]!.worldPosition,
-            GymnasticsPalmRise.knuckle(
-              carriedEnd,
-              carriedBones[AutoMovieEngineBoneIndex[knuckle]]!,
-            ),
+            carriedBones[upperIndex]!.worldPosition,
+            GymnasticsPalmRise.knuckle(carriedEnd, carriedBones[knuckleIndex]!),
             l.fingers,
           )
         : { goal: { ...l.goal(posture), bend }, joints: {} };
@@ -254,6 +249,7 @@ export function GymnasticsWheelPlants(
   const windows: readonly IPrepared[] = laid.map(
     (window: ILaid): IPrepared => ({
       ...window,
+      eased: prepareWeight(window),
       at: GymnasticsWheelPlants.prepareWindow(
         start(window),
         last(window),
@@ -264,28 +260,28 @@ export function GymnasticsWheelPlants(
   );
   return (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture => {
     // Each limb follows its heaviest window: two windows of one limb meet
     // only where one eases out as the other eases in.
     const heaviest: (IWeighted | undefined)[] = [];
     for (const l of windows) {
-      const w: number = weight(l, seconds);
+      const w: number = l.eased(t);
       if (w <= 0) continue;
       const kept: IWeighted | undefined =
         heaviest[AutoMovieEngineBoneIndex[l.bone]];
       if (kept === undefined || w > kept.weight)
         heaviest[AutoMovieEngineBoneIndex[l.bone]] = { laid: l, weight: w };
     }
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+    let limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
     for (const heavy of heaviest) {
       if (heavy === undefined) continue;
       const { laid: l, weight: w }: IWeighted = heavy;
-      // The two keys around the second and the share between them.
-      const [a, b, u] = l.at(seconds);
+      // The two keys around the second and the ratio between them.
+      const [a, b, u] = l.at(t);
       if (!l.hand) {
         // A laid foot eased from the carried foot over the lead. Between
         // two keys a foot bearing on an edge turns about that edge, so the
@@ -346,7 +342,10 @@ export function GymnasticsWheelPlants(
                     }),
               };
         const toes: number = (a.toes + (b.toes - a.toes) * u) * w;
-        if (toes > 0) joints[`${l.side}Toes`] = [toes, 0, 0];
+        if (toes > 0) {
+          if (l.side === "left") joints.leftToes = [toes, 0, 0];
+          else joints.rightToes = [toes, 0, 0];
+        }
         continue;
       }
       // A laid arm is written as joints: the keyed solve's, each joint on
@@ -372,7 +371,13 @@ export function GymnasticsWheelPlants(
         joints[bone] =
           w >= 1 ? to : blendHumanJoint(body, bone, carriedAngle, to, w);
       }
-      delete limbs[l.side === "left" ? "leftArm" : "rightArm"];
+      if (l.side === "left") {
+        const { leftArm: _leftArm, ...kept } = limbs;
+        limbs = kept;
+      } else {
+        const { rightArm: _rightArm, ...kept } = limbs;
+        limbs = kept;
+      }
     }
     return { ...posture, joints, limbs };
   };
@@ -406,7 +411,7 @@ export namespace GymnasticsWheelPlants {
   /*
    * A prepared bracket of two solutions and the share toward its end.
    */
-  export type Window<Key> = (seconds: number) => readonly [Key, Key, number];
+  export type Window<Key> = (t: number) => readonly [Key, Key, number];
 
   /*
    * Solve only the finite interval: the opening, its interior knots at the
@@ -417,7 +422,7 @@ export namespace GymnasticsWheelPlants {
     first: number,
     last: number,
     step: number,
-    solve: (seconds: number) => Key,
+    solve: (t: number) => Key,
   ): Window<Key> {
     const keys: IPrepareWindowKey<Key>[] = [];
     const count: number = Math.ceil((last - first) / step);
@@ -430,24 +435,21 @@ export namespace GymnasticsWheelPlants {
     if (keys.length === 0) return () => [closed, closed, 0];
     keys.push({ at: last, value: closed });
     const opened: Key = keys[0]!.value;
-    return (seconds: number): readonly [Key, Key, number] => {
-      if (seconds <= first) return [opened, opened, 0];
-      if (seconds >= last) return [closed, closed, 0];
+    return (t: number): readonly [Key, Key, number] => {
+      if (t <= first) return [opened, opened, 0];
+      if (t >= last) return [closed, closed, 0];
       const previous: number = Math.min(
         keys.length - 2,
-        Math.floor((seconds - first) / step),
+        Math.floor((t - first) / step),
       );
       const a = keys[previous]!;
       const b = keys[previous + 1]!;
-      const share: number = Math.min(
-        1,
-        Math.max(0, (seconds - a.at) / (b.at - a.at)),
-      );
-      return share === 0
+      const u: number = Math.min(1, Math.max(0, (t - a.at) / (b.at - a.at)));
+      return u === 0
         ? [a.value, a.value, 0]
-        : share === 1
+        : u === 1
           ? [b.value, b.value, 0]
-          : [a.value, b.value, share];
+          : [a.value, b.value, u];
     };
   }
 
@@ -556,6 +558,11 @@ interface IPrepared extends ILaid {
    * Read the two surrounding solved states and their interpolation share.
    */
   at: GymnasticsWheelPlants.Window<IKeyed>;
+
+  /*
+   * The window's weight at a second of the action.
+   */
+  eased: (t: number) => number;
 }
 
 /*

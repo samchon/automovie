@@ -77,10 +77,12 @@ export function prepareLayPreparedLimb(
       twist: twist(t),
     });
     const whole: number = weight(t);
-    return end(
-      lower(
-        upper(
-          posture,
+    return {
+      ...posture,
+      joints: {
+        ...posture.joints,
+        [chain.upper]: upper(
+          posture.joints[chain.upper],
           [
             closed.upper.flexion ?? 0,
             closed.upper.abduction ?? 0,
@@ -88,19 +90,25 @@ export function prepareLayPreparedLimb(
           ],
           whole,
         ),
-        [
-          closed.lower.flexion ?? 0,
-          closed.lower.abduction ?? 0,
-          closed.lower.twist ?? 0,
-        ],
-        whole,
-      ),
-      [
-        closed.end.flexion ?? 0,
-        closed.end.abduction ?? 0,
-        closed.end.twist ?? 0,
-      ],
-      whole,
-    );
+        [chain.lower]: lower(
+          posture.joints[chain.lower],
+          [
+            closed.lower.flexion ?? 0,
+            closed.lower.abduction ?? 0,
+            closed.lower.twist ?? 0,
+          ],
+          whole,
+        ),
+        [chain.effector]: end(
+          posture.joints[chain.effector],
+          [
+            closed.end.flexion ?? 0,
+            closed.end.abduction ?? 0,
+            closed.end.twist ?? 0,
+          ],
+          whole,
+        ),
+      },
+    };
   };
 }

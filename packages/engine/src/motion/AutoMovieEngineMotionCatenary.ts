@@ -38,15 +38,15 @@ export namespace AutoMovieEngineMotionCatenary {
    * @param props The ends and the length.
    * @returns The hung line.
    */
-  export function solve(
+  export function prepare(
     props: IAutoMovieMotionCatenary.IProps,
   ): IAutoMovieMotionCatenary.ICurve {
-    const dx: number = props.to.x - props.from.x;
-    const dz: number = props.to.z - props.from.z;
-    const v: number = props.to.y - props.from.y;
+    const { from, to, length }: IAutoMovieMotionCatenary.IProps = props;
+    const dx: number = to.x - from.x;
+    const dz: number = to.z - from.z;
+    const v: number = to.y - from.y;
     const h: number = Math.hypot(dx, dz);
-    const length: number = props.length;
-    if (length <= Math.hypot(h, v)) return taut(props.from, props.to);
+    if (length <= Math.hypot(h, v)) return prepareTaut(from, to);
 
     // The horizontal unit from `from` toward `to`; any for a vertical line,
     // whose run stays zero.
@@ -64,33 +64,36 @@ export namespace AutoMovieEngineMotionCatenary {
         ? -(length - v) / 2
         : a * Math.sinh(Math.atanh(v / length) - h / (2 * a));
     const xm: number = a === 0 ? 0 : h / 2 - a * Math.atanh(v / length);
-    const rise0: number = Math.sqrt(a * a + s0 * s0);
+    const aa: number = a * a;
+    const s00: number = s0 * s0;
+    const rise0: number = Math.sqrt(aa + s00);
+    const xa: number = ux * a;
+    const za: number = uz * a;
 
-    function at(share: number): IAutoMovieVector3 {
+    function point(share: number): IAutoMovieVector3 {
       const s: number = s0 + share * length;
       const run: number = a === 0 ? 0 : xm + a * Math.asinh(s / a);
       // sqrt(a² + s²) − sqrt(a² + s0²), formed without cancellation.
-      const rise: number = (s * s - s0 * s0) / (Math.sqrt(a * a + s * s) + rise0);
+      const rise: number = (s * s - s00) / (Math.sqrt(aa + s * s) + rise0);
       return {
-        x: props.from.x + ux * run,
-        y: props.from.y + rise,
-        z: props.from.z + uz * run,
+        x: from.x + ux * run,
+        y: from.y + rise,
+        z: from.z + uz * run,
       };
     }
     const s1: number = s0 + length;
-    const lowestShare: number = s0 >= 0 ? 0 : s1 <= 0 ? 1 : -s0 / length;
     return {
       taut: false,
       parameter: a,
-      lowest: at(lowestShare),
-      point: at,
+      lowest: point(s0 >= 0 ? 0 : s1 <= 0 ? 1 : -s0 / length),
+      point,
       tangent: (share: number): IAutoMovieVector3 => {
         const s: number = s0 + share * length;
         const norm: number = Math.hypot(a, s);
         // At the doubled line's fold the direction turns back; it is taken as
         // rising, toward `to`.
         if (norm === 0) return { x: 0, y: 1, z: 0 };
-        return { x: (ux * a) / norm, y: s / norm, z: (uz * a) / norm };
+        return { x: xa / norm, y: s / norm, z: za / norm };
       },
     };
   }
@@ -99,7 +102,7 @@ export namespace AutoMovieEngineMotionCatenary {
 /*
  * A taut line: straight between its ends.
  */
-function taut(
+function prepareTaut(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
 ): IAutoMovieMotionCatenary.ICurve {
@@ -107,22 +110,20 @@ function taut(
   const dy: number = to.y - from.y;
   const dz: number = to.z - from.z;
   const chord: number = Math.hypot(dx, dy, dz);
-  function point(share: number): IAutoMovieVector3 {
-    return {
-      x: from.x + dx * share,
-      y: from.y + dy * share,
-      z: from.z + dz * share,
-    };
-  }
+  const direction: IAutoMovieVector3 =
+    chord === 0
+      ? { x: 0, y: 1, z: 0 }
+      : { x: dx / chord, y: dy / chord, z: dz / chord };
   return {
     taut: true,
     parameter: Infinity,
     lowest: from.y <= to.y ? { ...from } : { ...to },
-    point,
-    tangent: (): IAutoMovieVector3 =>
-      chord === 0
-        ? { x: 0, y: 1, z: 0 }
-        : { x: dx / chord, y: dy / chord, z: dz / chord },
+    point: (share: number): IAutoMovieVector3 => ({
+      x: from.x + dx * share,
+      y: from.y + dy * share,
+      z: from.z + dz * share,
+    }),
+    tangent: (): IAutoMovieVector3 => direction,
   };
 }
 

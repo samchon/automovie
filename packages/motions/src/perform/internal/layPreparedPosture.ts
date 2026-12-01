@@ -43,7 +43,10 @@ export function prepareLayPreparedPosture(
     const assembled: IAutoMovieMotionHumanPosture.IAssembled =
       assembleHumanPosture(body, read);
     const weight: number = weightAt(t);
-    let written: IAutoMovieMotionHumanPosture = posture;
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
+    let written: IAutoMovieMotionHumanPosture = { ...posture, joints };
     if (root) {
       const { translation, rotation } = assembled.pose.root!;
       const heading: Pick<
@@ -76,8 +79,8 @@ export function prepareLayPreparedPosture(
       (joint: IAutoMovieJointPose, i: number): void => {
         const write: Mix | undefined = writers[i];
         if (write !== undefined)
-          written = write(
-            written,
+          joints[joint.bone] = write(
+            joints[joint.bone],
             [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
             weight,
           );

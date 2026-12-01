@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmShapeBox } from "./HumanArmShapeBox";
+import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
@@ -71,8 +71,8 @@ export function prepareHumanArmTrajectoryDeepestStep(
   );
   const sphere: ReturnType<typeof HumanArmTrajectoryHalfStep.prepareSphere> =
     HumanArmTrajectoryHalfStep.prepareSphere(s);
-  const box: ReturnType<typeof prepareHumanArmShapeBox> | undefined =
-    s.shape.kind === "hull" ? prepareHumanArmShapeBox(s) : undefined;
+  const box: ReturnType<typeof prepareHumanArmShapeBoxDistance> | undefined =
+    s.shape.kind === "hull" ? prepareHumanArmShapeBoxDistance(s) : undefined;
   const planes: ReturnType<typeof preparePlanes> | undefined =
     s.shape.kind === "hull" && s.shape.hull !== undefined
       ? preparePlanes(s, s.shape.hull)

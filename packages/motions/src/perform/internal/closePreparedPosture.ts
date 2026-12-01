@@ -85,14 +85,16 @@ export function prepareClosePreparedPosture(
         near === undefined &&
         kept !== undefined &&
         kept.from <= t &&
-        t < kept.to &&
+        t <= kept.to &&
         weight === 1 &&
         assembled.limbs.leftLeg !== undefined &&
         assembled.limbs.rightLeg !== undefined
           ? kept
           : undefined,
     });
-    let written: IAutoMovieMotionHumanPosture = posture;
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
     solved.pose.joints.forEach((joint: IAutoMovieJointPose, i: number): void => {
       const write: Mix | undefined = writers[i];
       const was: readonly [number, number, number] | undefined =
@@ -104,14 +106,14 @@ export function prepareClosePreparedPosture(
           joint.twist === was?.[2])
       )
         return;
-      written = write(
-        written,
+      joints[joint.bone] = write(
+        joints[joint.bone],
         [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
         weight,
       );
     });
     return {
-      posture: written,
+      posture: { ...posture, joints },
       closed: {
         slot: track.slot,
         goals,

@@ -51,28 +51,19 @@ export function stretchOverheadPlace(
         ),
       );
     }
+    const point: IAutoMovieVector3 = overhead();
+    const across: IAutoMovieVector3 = acrossFrom(point);
     if (carry === undefined)
-      return (posture, _seconds) => {
-        const point: IAutoMovieVector3 = overhead();
+      return (posture, _t) => {
         function ride(x: IAutoMovieVector3): IAutoMovieVector3 {
-          return humanPlacedCarried(
-            body,
-            entry,
-            posture,
-            x,
-          );
+          return humanPlacedCarried(body, entry, posture, x);
         }
         return {
           point: ride(point),
-          facing: AutoMovieEngineVector3.subtract(
-            ride(acrossFrom(point)),
-            ride(point),
-          ),
+          facing: AutoMovieEngineVector3.subtract(ride(across), ride(point)),
         };
       };
-    const point: IAutoMovieVector3 = overhead();
-    const across: IAutoMovieVector3 = acrossFrom(point);
-    return (posture, _seconds) => {
+    return (posture, _t) => {
       const ride: ReturnType<typeof carry> = carry(posture);
       const placed: IAutoMovieVector3 = ride(point);
       return {

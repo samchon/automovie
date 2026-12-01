@@ -390,6 +390,7 @@ export namespace fieldThrow {
       ) +
       body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y +
       (hipsRest.y - body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.y);
+    const hips: IAutoMovieVector3 = { ...middle, y: hipsHeight };
     function postureAt(
       base: IAutoMovieMotionHumanPosture,
       t: number,
@@ -402,7 +403,6 @@ export namespace fieldThrow {
         roll: 0,
         joints: { ...base.joints, ...key.joints },
       };
-      const hips: IAutoMovieVector3 = { ...middle, y: hipsHeight };
       return {
         ...turned,
         root: AutoMovieEngineVector3.subtract(

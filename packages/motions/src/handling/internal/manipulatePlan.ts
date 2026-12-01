@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -108,7 +109,10 @@ export function manipulatePlan(
         };
         const posed: IAutoMovieMotionHumanPosture = {
           ...hold,
-          limbs: { ...hold.limbs, [`${side}Arm`]: goal },
+          limbs:
+            side === "left"
+              ? { ...hold.limbs, leftArm: goal }
+              : { ...hold.limbs, rightArm: goal },
         };
         const achieved: IAutoMovieResolvedBone = handFrame(
           resolveHumanPosture(body, posed, { requested: bones }).pose,
@@ -137,22 +141,31 @@ export function manipulatePlan(
         };
       },
     );
-    const windows: IWindow[] = mine.map(
-      (
-        press: IAutoMovieMotionHumanManipulate.IPress,
-        index: number,
-      ): IWindow => ({
-        from: press.time - reach * span,
-        index,
-      }),
-    );
-    windows.sort((a: IWindow, b: IWindow): number => a.from - b.from);
+    const ordered: IWindow[] = mine
+      .map(
+        (
+          press: IAutoMovieMotionHumanManipulate.IPress,
+          index: number,
+        ): IWindow => ({
+          from: press.time - reach * span,
+          index,
+        }),
+      )
+      .sort((a: IWindow, b: IWindow): number => a.from - b.from);
+    // The last authored contact begun, not the last in time.
+    const windows: IWindow[] = [];
     let latest: number = 0;
-    for (const window of windows) {
+    for (const window of ordered) {
       latest = Math.max(latest, window.index);
-      window.index = latest;
+      windows.push({ from: window.from, index: latest });
     }
-    hands.push({ side, rotation, prepared, windows, bend });
+    hands.push({
+      side,
+      rotation,
+      prepared,
+      active: prepareActive(windows),
+      bend,
+    });
   }
   const contacts: IAutoMovieMotionHumanContactWindow[] = (
     ["leftFoot", "rightFoot"] as const
@@ -177,13 +190,13 @@ export function manipulatePlan(
       }),
     ),
     contacts,
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const time: number = Math.min(duration, Math.max(0, seconds));
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.min(duration, Math.max(0, t));
       const joints: IAutoMovieMotionHumanPosture["joints"] = { ...hold.joints };
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...hold.limbs };
       const digits: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
       for (const hand of hands) {
-        const index: number = active(hand.windows, time);
+        const index: number = hand.active(clamped);
         const current: IPress = hand.prepared[index]!;
         const previous: IPress = hand.prepared[Math.max(0, index - 1)]!;
         const press: IAutoMovieMotionHumanManipulate.IPress = current.press;
@@ -192,10 +205,13 @@ export function manipulatePlan(
         const approach: number = AutoMovieEngineMotionSampling.minimumJerkShare(
           Math.min(
             1,
-            Math.max(0, (time - (press.time - reach * span)) / (reach * span)),
+            Math.max(
+              0,
+              (clamped - (press.time - reach * span)) / (reach * span),
+            ),
           ),
         );
-        limbs[`${hand.side}Arm`] = {
+        const goal: IAutoMovieHumanLimbGoal = {
           point: AutoMovieEngineVector3.lerp(
             previous.wrist,
             current.wrist,
@@ -206,12 +222,14 @@ export function manipulatePlan(
           elbow: "strain",
           contact: current.contact,
         };
+        if (hand.side === "left") limbs.leftArm = goal;
+        else limbs.rightArm = goal;
         const down: number =
-          time < press.time
+          clamped < press.time
             ? approach * approach
             : 1 -
               AutoMovieEngineMotionSampling.minimumJerkShare(
-                Math.min(1, (time - press.time) / ((1 - reach) * span)),
+                Math.min(1, (clamped - press.time) / ((1 - reach) * span)),
               );
         const lift: number =
           typeText.HOVER - (typeText.HOVER + press.depth) * down;
@@ -259,7 +277,7 @@ interface IHand {
   rotation: IAutoMovieQuaternion;
   bend: IAutoMovieVector3;
   prepared: readonly IPress[];
-  windows: readonly IWindow[];
+  active: (t: number) => number;
 }
 
 /*
@@ -273,13 +291,15 @@ interface IWindow {
 /*
  * Find the last begun approach; the first contact is the pre-approach default.
  */
-function active(windows: readonly IWindow[], time: number): number {
-  let low: number = 0;
-  let high: number = windows.length;
-  while (low < high) {
-    const middle: number = (low + high) >>> 1;
-    if (time >= windows[middle]!.from) low = middle + 1;
-    else high = middle;
-  }
-  return low === 0 ? 0 : windows[low - 1]!.index;
+function prepareActive(
+  windows: readonly IWindow[],
+): (t: number) => number {
+  return (t: number): number => {
+    const low: number = AutoMovieEngineKeyframeSearch.firstAfter(
+      windows.length,
+      (index: number): number => windows[index]!.from,
+      t,
+    );
+    return low === 0 ? 0 : windows[low - 1]!.index;
+  };
 }

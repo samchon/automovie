@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -124,14 +125,16 @@ function plan(
 ): IAutoMovieMotionHumanActionPlan {
   const { prop, from } = context.params;
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
-  if (!prop || context.entry.holds[side] !== prop)
+  const holding: string | undefined =
+    side === "left" ? context.entry.holds.left : context.entry.holds.right;
+  if (!prop || holding !== prop)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "prop",
       value: prop,
       feasible: {
         kind: "alternatives",
-        values: [context.entry.holds[side] ?? "none"],
+        values: [holding ?? "none"],
       },
       reason:
         "a draw starts with the seated object gripped by the drawing hand",
@@ -232,6 +235,7 @@ function plan(
   }
   const start: IAutoMovieRigidTransform = wrist(shown);
   const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(line);
+  const distance: number = AutoMovieEngineVector3.length(line);
   const pulled: drawFromCarrierPulling.IPulled | null = drawFromCarrierPulling(
     context,
     side,
@@ -255,18 +259,18 @@ function plan(
           pulled,
           turnedAway,
           wrist,
-          AutoMovieEngineVector3.length(line),
+          distance,
         );
-  function bladeAt(p: number): IAutoMovieRigidTransform {
+  function bladeAt(ratio: number): IAutoMovieRigidTransform {
     return pivot === null
       ? {
           position: AutoMovieEngineVector3.add(
             shown.position,
-            AutoMovieEngineVector3.scale(line, p),
+            AutoMovieEngineVector3.scale(line, ratio),
           ),
           rotation: shown.rotation,
         }
-      : pivot.blade(p, AutoMovieEngineVector3.length(line) * p);
+      : pivot.blade(ratio, distance * ratio);
   }
   const end: IAutoMovieRigidTransform =
     pivot === null ? wrist(opening) : wrist(bladeAt(1));
@@ -281,12 +285,10 @@ function plan(
     pulled === null && context.carrier === undefined
       ? humanReachStance(context, side, end.rotation, [end.position])
       : null;
-  pickUpPosture.reachable(
+  pickUpPosture.prepareReachable(
     context,
     side,
-    end.position,
-    stance?.posture ?? turnedAway,
-  );
+  )(stance?.posture ?? turnedAway)(end.position);
 
   // One loaded, aligned movement along the line: straight for a carrier
   // that holds still, along the pivoting line for a pulled one, on the
@@ -302,7 +304,7 @@ function plan(
   }
   const transport: IAutoMovieMotionHumanPrehension.ITransport =
     pivot === null
-      ? HumanPrehension.transport(
+      ? HumanPrehension.prepareTransport(
           start.position,
           end.position,
           direction,
@@ -328,12 +330,10 @@ function plan(
             pivot.carry(pulled.wrist, progress(t)).rotation,
         };
   if (pivot !== null && pulled !== null)
-    pickUpPosture.reachable(
+    pickUpPosture.prepareReachable(
       context,
       pulled.side,
-      pivot.carry(pulled.wrist, 1).position,
-      turnedAway,
-    );
+    )(turnedAway)(pivot.carry(pulled.wrist, 1).position);
   const duration: number = transport.duration;
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
     context.body,
@@ -348,7 +348,8 @@ function plan(
     side === "left" ? "leftHand" : "rightHand";
 
   // The hand keeps the object, its closed fingers and its use, through the draw.
-  const use: IAutoMovieMotionPropHold["use"] = context.entry.uses[side];
+  const use: IAutoMovieMotionPropHold["use"] =
+    side === "left" ? context.entry.uses.left : context.entry.uses.right;
   if (context.carrier !== undefined)
     return drawFromCarrierOver({
       context,
@@ -389,7 +390,7 @@ function plan(
               support: { kind: "ground" as const },
             },
           ]
-        : pickUpAdjust.plants(stance, duration, duration, 0, 1)),
+        : pickUpAdjust.preparePlants(stance)(duration, duration, 0, 1)),
       // The hand follows the object on its grip without carrying it: the
       // carrier's slide guides it until the hand takes it at the opening.
       {
@@ -430,10 +431,10 @@ function plan(
         articulation: from.slider,
         from: 0,
         to: 1,
-        travel: (seconds: number): number =>
-          AutoMovieEngineVector3.length(line) *
+        travel: (t: number): number =>
+          distance *
           AutoMovieEngineMotionSampling.minimumJerk(
-            Math.min(1, Math.max(0, seconds / duration)),
+            Math.min(1, Math.max(0, t / duration)),
           ).s,
       },
     ],
@@ -446,50 +447,52 @@ function plan(
         ...(use === undefined ? {} : { use }),
       },
     ],
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.min(duration, Math.max(0, t));
       const body: IAutoMovieMotionHumanPosture =
         pulled === null
           ? stance === null
             ? held
             : stance.at(
-                AutoMovieEngineMotionSampling.minimumJerkShare(t / duration),
+                AutoMovieEngineMotionSampling.minimumJerkShare(
+                  clamped / duration,
+                ),
               )
           : StrikingBlade.turned(
               held,
               pulled.turn *
-                AutoMovieEngineMotionSampling.minimumJerk(t / duration).s,
+                AutoMovieEngineMotionSampling.minimumJerk(clamped / duration)
+                  .s,
             );
-      return {
-        ...body,
-        limbs: {
-          ...body.limbs,
-          ...(pulled === null || retreat === null
-            ? {}
-            : {
-                [pulled.limb]: {
-                  point: retreat.wrist(t),
-                  rotation: retreat.turn(t),
-                  bend: pulled.bend,
-                  planted: true,
-                },
-              }),
-          [limb]: {
-            point: transport.wrist(t),
-            rotation: transport.turn(t),
-            bend,
-            // The arm leaves the grip's configuration as the draw moves the
-            // hand away from it, so its pull fades with the draw's progress
-            // instead of costing the hand its attitude at the top.
-            reference: {
-              ...reference,
-              weight:
-                1 - AutoMovieEngineMotionSampling.minimumJerk(t / duration).s,
-            },
-            planted: true,
-          },
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...body.limbs };
+      if (pulled !== null && retreat !== null) {
+        const pulling: IAutoMovieHumanLimbGoal = {
+          point: retreat.wrist(clamped),
+          rotation: retreat.turn(clamped),
+          bend: pulled.bend,
+          planted: true,
+        };
+        if (pulled.side === "left") limbs.leftArm = pulling;
+        else limbs.rightArm = pulling;
+      }
+      const drawing: IAutoMovieHumanLimbGoal = {
+        point: transport.wrist(clamped),
+        rotation: transport.turn(clamped),
+        bend,
+        // The arm leaves the grip's configuration as the draw moves the
+        // hand away from it, so its pull fades with the draw's progress
+        // instead of costing the hand its attitude at the top.
+        reference: {
+          ...reference,
+          weight:
+            1 -
+            AutoMovieEngineMotionSampling.minimumJerk(clamped / duration).s,
         },
+        planted: true,
       };
+      if (side === "left") limbs.leftArm = drawing;
+      else limbs.rightArm = drawing;
+      return { ...body, limbs };
     },
   };
 

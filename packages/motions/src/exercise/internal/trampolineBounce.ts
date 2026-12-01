@@ -7,7 +7,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieAffordance,
   IAutoMovieMotionClockInstant,
@@ -34,7 +33,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ExerciseKey } from "./ExerciseKey";
 
@@ -191,36 +190,36 @@ export namespace trampolineBounce {
     // after, the last one killed.
     const phases: IPhase[] = [];
     const instants: IAutoMovieMotionClockInstant[] = [];
-    let t: number = 0;
+    let cursor: number = 0;
     const up0: number = Math.sqrt(2 * g * heights[0]!);
     const pushed: number = 0.3 + (Math.PI / 2) * (SINK / up0);
     phases.push({
       kind: "push",
-      from: t,
-      to: t + pushed,
+      from: cursor,
+      to: cursor + pushed,
       depth: SINK,
       down: 0.3,
       inSpeed: 0,
       outSpeed: up0,
     });
-    t += pushed;
+    cursor += pushed;
     for (let k: number = 0; k < bounces; k++) {
       const height: number = heights[k]!;
       const speed: number = Math.sqrt(2 * g * height);
       const flight: number = (2 * speed) / g;
-      instants.push({ name: `takeoff${k + 1}`, seconds: t });
-      instants.push({ name: `apex${k + 1}`, seconds: t + flight / 2 });
+      instants.push({ name: `takeoff${k + 1}`, seconds: cursor });
+      instants.push({ name: `apex${k + 1}`, seconds: cursor + flight / 2 });
       phases.push({
         kind: "flight",
-        from: t,
-        to: t + flight,
+        from: cursor,
+        to: cursor + flight,
         depth: height,
         down: 0,
         inSpeed: speed,
         outSpeed: speed,
       });
-      t += flight;
-      instants.push({ name: `touchdown${k + 1}`, seconds: t });
+      cursor += flight;
+      instants.push({ name: `touchdown${k + 1}`, seconds: cursor });
       const x: number = deflection(mass, height);
       const last: boolean = k === bounces - 1;
       const out: number = last ? 0 : Math.sqrt(2 * g * heights[k + 1]!);
@@ -228,44 +227,42 @@ export namespace trampolineBounce {
       const rise: number = last ? 0.6 : (Math.PI / 2) * (x / out);
       phases.push({
         kind: last ? "kill" : "contact",
-        from: t,
-        to: t + down + rise,
+        from: cursor,
+        to: cursor + down + rise,
         depth: x,
         down,
         inSpeed: speed,
         outSpeed: out,
       });
-      t += down + rise;
+      cursor += down + rise;
     }
-    const duration: number = t + 0.2;
-    instants.push({ name: "relax", seconds: t });
+    const duration: number = cursor + 0.2;
+    instants.push({ name: "relax", seconds: cursor });
 
     const final: IPhase = phases[phases.length - 1]!;
-    const ends: number[] = [];
+    // Each phase with the furthest end reached so far: adjacent ends can differ
+    // by roundoff when a flight is very short.
+    const spans: ISpan[] = [];
     let furthest: number = 0;
     for (const phase of phases) {
-      // Adjacent ends can differ by roundoff when a flight is very short.
       furthest = Math.max(furthest, phase.to);
-      ends.push(furthest);
+      spans.push({ phase, end: furthest });
     }
-    function phaseEnd(index: number): number {
-      return ends[index]!;
-    }
-    function phaseAt(s: number): IPhase {
+    function phaseAt(t: number): IPhase {
       const index: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-        phases.length,
-        phaseEnd,
-        s,
+        spans.length,
+        (i: number): number => spans[i]!.end,
+        t,
       );
-      const phase: IPhase | undefined = phases[index];
+      const phase: IPhase | undefined = spans[index]?.phase;
       // The earlier phase owns a shared endpoint. A gap still uses the
       // final phase, as do samples outside the authored spans.
-      return phase !== undefined && s >= phase.from ? phase : final;
+      return phase !== undefined && t >= phase.from ? phase : final;
     }
     // The feet's height above the bed's rest at a second.
-    function feet(ph: IPhase, s: number): number {
-      const u: number = Math.max(0, Math.min(ph.to - ph.from, s - ph.from));
-      if (s > final.to) return 0;
+    function feet(ph: IPhase, t: number): number {
+      const u: number = Math.max(0, Math.min(ph.to - ph.from, t - ph.from));
+      if (t > final.to) return 0;
       if (ph.kind === "flight") return ph.inSpeed * u - 0.5 * g * u * u;
       if (ph.kind === "push")
         return u <= ph.down
@@ -298,6 +295,15 @@ export namespace trampolineBounce {
             to: (ph.kind === "kill" ? duration : ph.to) / duration,
             support: { kind: "prop", subject: p.on },
           });
+    const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
+      ExerciseKey.prepareFrom(body);
+    const footBones: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof preparePoseBones>
+    > = {
+      left: preparePoseBones(body, ["leftFoot"]),
+      right: preparePoseBones(body, ["rightFoot"]),
+    };
     const writer: IAutoMovieMotionHumanPrimitive = {
       channels: ["root", "trunk", "leftArm", "rightArm", "leftLeg", "rightLeg"],
       reads: ["root"],
@@ -305,22 +311,21 @@ export namespace trampolineBounce {
       to: duration,
       write: (
         posture: IAutoMovieMotionHumanPosture,
-        s: number,
+        t: number,
       ): IAutoMovieMotionHumanPosture => {
-        const phase: IPhase = phaseAt(s);
+        const phase: IPhase = phaseAt(t);
         const onBed: boolean = phase.kind !== "flight";
-        const lift: number = feet(phase, s);
+        const lift: number = feet(phase, t);
         // The flight shape peaks at the apex. On the bed the knees give by
         // the share of the contact's full deflection.
         const air: number = onBed
           ? 0
-          : Math.sin((Math.PI * (s - phase.from)) / (phase.to - phase.from));
+          : Math.sin((Math.PI * (t - phase.from)) / (phase.to - phase.from));
         const give: number =
-          !onBed || s > final.to
+          !onBed || t > final.to
             ? 0
             : Math.min(1, -lift / Math.max(1e-9, phase.depth));
-        const key: IAutoMovieMotionHumanExerciseKey.IKey = ExerciseKey.from(
-          body,
+        const key: IAutoMovieMotionHumanExerciseKey.IKey = keyed(
           {},
           {
             shoulder: 30 + 120 * air,
@@ -367,7 +372,7 @@ export namespace trampolineBounce {
             body,
             { ...turned, root },
             side,
-            onBed ? bed : toward(body, bed, free, side, air),
+            onBed ? bed : toward(body, footBones[side], bed, free, side, air),
             onBed,
           );
         }
@@ -387,18 +392,19 @@ export namespace trampolineBounce {
    */
   function toward(
     body: IAutoMovieMotionHumanBody,
+    bonesOf: ReturnType<typeof preparePoseBones>,
     bed: IAutoMovieMotionHumanFoot.IPlacement,
     shaped: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
     air: number,
   ): IAutoMovieMotionHumanFoot.IPlacement {
-    const bone: AutoMovieHumanoidBone =
-      side === "left" ? "leftFoot" : "rightFoot";
-    const free: IAutoMovieResolvedBone = poseBones(
-      body,
+    const free: IAutoMovieResolvedBone = bonesOf(
       resolveHumanPosture(body, shaped).pose,
-      [bone],
-    )[AutoMovieEngineBoneIndex[bone]]!;
+    )[
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftFoot
+        : AutoMovieEngineBoneIndex.rightFoot
+    ]!;
     return {
       ankle: AutoMovieEngineVector3.lerp(bed.ankle, free.worldPosition, air),
       rotation: AutoMovieEngineQuaternion.slerp(
@@ -408,6 +414,14 @@ export namespace trampolineBounce {
       ),
     };
   }
+  /*
+   * A phase and the furthest second the phases reach through it.
+   */
+  interface ISpan {
+    phase: IPhase;
+    end: number;
+  }
+
   /*
    * One phase of the routine.
    */

@@ -44,7 +44,11 @@ export namespace stretchCrossBody {
       z: 0.35 * (m.upperArm + m.forearm),
     };
     const shoulderRest: IAutoMovieVector3 =
-      body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!;
+      body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperArm
+          : AutoMovieEngineBoneIndex.rightUpperArm
+      ]!;
     const pressure: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       forward,
       m.forearmRadius + m.upperArmRadius,
@@ -157,7 +161,7 @@ type IArmsProps = {
   side: AutoMovieHumanSide;
   duration: number;
   rest: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanArmAngles.IAngles;
-  weight: (seconds: number) => number;
+  weight: (t: number) => number;
   forward: IAutoMovieVector3;
   yaw: number;
 };

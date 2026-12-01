@@ -2,6 +2,7 @@ import {
   AutoMovieEngineAffordanceArticulation,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineKinematics,
   AutoMovieEngineTransform,
   AutoMovieEngineVector3,
@@ -264,6 +265,7 @@ export function manipulateHeld(
   knots.push({ time: duration, angles: rest });
   const body: IAutoMovieMotionHumanBody = { ...context.body, skeleton };
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const surrounding: ReturnType<typeof prepareBracket> = prepareBracket(knots);
   return {
     duration,
     events: pressTimes.map(
@@ -274,13 +276,9 @@ export function manipulateHeld(
     ),
     contacts: [],
     channels: [`${side}Thumb`],
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const [before, after]: readonly [IKnot, IKnot] = bracket(knots, seconds);
-      const share: number = motionIntervalProgress(
-        before.time,
-        after.time,
-        seconds,
-      );
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const [before, after]: readonly [IKnot, IKnot] = surrounding(t);
+      const ratio: number = motionIntervalProgress(before.time, after.time, t);
       const joints: IAutoMovieMotionHumanPosture["joints"] = {};
       bones.forEach((bone: AutoMovieHumanoidBone, index: number): void => {
         joints[bone] = blendHumanJoint(
@@ -288,7 +286,7 @@ export function manipulateHeld(
           bone,
           before.angles[index]!,
           after.angles[index]!,
-          share,
+          ratio,
         );
       });
       return { ...posture, joints, digits: {} };
@@ -347,16 +345,16 @@ function anglesOf(
 /*
  * The adjacent knots surrounding a second, using the end pair beyond the path.
  */
-function bracket(
+function prepareBracket(
   knots: readonly IKnot[],
-  time: number,
-): readonly [IKnot, IKnot] {
-  let first: number = 0;
-  let last: number = knots.length - 1;
-  while (last - first > 1) {
-    const middle: number = Math.floor((first + last) / 2);
-    if (knots[middle]!.time <= time) first = middle;
-    else last = middle;
-  }
-  return [knots[first]!, knots[last]!];
+): (t: number) => readonly [IKnot, IKnot] {
+  return (t: number): readonly [IKnot, IKnot] => {
+    const first: number = AutoMovieEngineKeyframeSearch.segment(
+      knots.length,
+      (index: number): number => knots[index]!.time,
+      t,
+      "next",
+    );
+    return [knots[first]!, knots[first + 1]!];
+  };
 }

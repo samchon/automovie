@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieBone,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
@@ -90,34 +89,25 @@ export namespace HumanArmClearance {
   ) => IAutoMovieMotionHumanColliders.IPlaced[] {
     const limbs: readonly AutoMovieHumanoidBone[] =
       readHumanArmObstacleBones(arms);
-    // A whole placement holds the rig's own segments in their order, so each
-    // obstacle's place in it is known from the body.
-    const own: IAutoMovieMotionHumanColliders.ISegment[] = [];
-    const slots: number[] = [];
-    let slot: number = 0;
-    for (const segment of body.colliders.segments) {
-      const posed: boolean = body.skeleton.bones.some(
-        (bone: IAutoMovieBone): boolean => bone.bone === segment.bone,
+    // Whether each bone's segment is an obstacle, at the bone's own index.
+    const obstacle: boolean[] = [];
+    for (const bone of limbs) obstacle[AutoMovieEngineBoneIndex[bone]] = true;
+    const own: IAutoMovieMotionHumanColliders.ISegment[] =
+      body.colliders.segments.filter(
+        (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
+          obstacle[
+            AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]
+          ] === true,
       );
-      if (
-        limbs.some(
-          (bone: AutoMovieHumanoidBone): boolean => bone === segment.bone,
-        )
-      ) {
-        own.push(segment);
-        if (posed) slots.push(slot);
-      }
-      if (posed) ++slot;
-    }
     return (
       bones: IAutoMovieResolvedBones,
       placed?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     ): IAutoMovieMotionHumanColliders.IPlaced[] =>
       placed === undefined
         ? humanColliderPlacementPlace(own, bones)
-        : slots.map(
-            (index: number): IAutoMovieMotionHumanColliders.IPlaced =>
-              placed[index]!,
+        : placed.filter(
+            (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
+              obstacle[AutoMovieEngineBoneIndex[segment.bone]] === true,
           );
   }
 
@@ -184,6 +174,13 @@ export namespace HumanArmClearance {
       Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
     >,
   ) => IAutoMoviePose {
+    // Whether each bone is one of the hand's digits, at the bone's own index.
+    const digit: boolean[] = [];
+    for (const bone of Object.keys(
+      AutoMovieEngineBoneIndex,
+    ) as AutoMovieHumanoidBone[])
+      digit[AutoMovieEngineBoneIndex[bone]] =
+        bone.startsWith(side) && DIGITS.test(bone);
     return (
       pose: IAutoMoviePose,
       fingers: Readonly<
@@ -191,33 +188,25 @@ export namespace HumanArmClearance {
           Record<AutoMovieHumanoidBone, readonly [number, number, number]>
         >
       >,
-    ): IAutoMoviePose => {
-      // The written digits, each resolved to its joint by one scan.
-      const written: [string, readonly [number, number, number]][] =
-        Object.entries(fingers).filter(
-          ([bone]: [string, unknown]): boolean =>
-            bone.startsWith(side) && DIGITS.test(bone),
-        );
-      return {
-        ...pose,
-        joints: pose.joints.map(
-          (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
-            const angles: readonly [number, number, number] | undefined =
-              written.find(
-                ([bone]: [string, unknown]): boolean => bone === joint.bone,
-              )?.[1];
-            return angles === undefined
-              ? joint
-              : {
-                  ...joint,
-                  flexion: angles[0],
-                  abduction: angles[1],
-                  twist: angles[2],
-                };
-          },
-        ),
-      };
-    };
+    ): IAutoMoviePose => ({
+      ...pose,
+      joints: pose.joints.map(
+        (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
+          const angles: readonly [number, number, number] | undefined =
+            digit[AutoMovieEngineBoneIndex[joint.bone]] === true
+              ? fingers[joint.bone]
+              : undefined;
+          return angles === undefined
+            ? joint
+            : {
+                ...joint,
+                flexion: angles[0],
+                abduction: angles[1],
+                twist: angles[2],
+              };
+        },
+      ),
+    });
   }
 
   /*

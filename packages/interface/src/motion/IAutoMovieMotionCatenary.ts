@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * Data contracts of a flexible line hung between two points under gravity: a
  * rein, a lead rope, a trace, a leash or a cable.
  *
- * `AutoMovieEngineMotionCatenary.solve` reads them. A slack line takes the
+ * `AutoMovieEngineMotionCatenary.prepare` reads them. A slack line takes the
  * catenary `y = a cosh(x / a)` in the vertical plane through its ends; a line
  * no longer than the straight distance between its ends is taut and straight.
  */

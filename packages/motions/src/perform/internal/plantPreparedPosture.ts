@@ -80,23 +80,14 @@ export function preparePlantPreparedPosture(
           ),
         }
       : body.projection(before);
-    let written: IAutoMovieMotionHumanPosture = {
-      ...posture,
-      joints: Object.assign(
-        {},
-        ...clamped.joints.map(
-          (
-            joint: IAutoMovieJointPose,
-          ): IAutoMovieMotionHumanPosture["joints"] => ({
-            [joint.bone]: [
-              joint.flexion ?? 0,
-              joint.abduction ?? 0,
-              joint.twist ?? 0,
-            ],
-          }),
-        ),
-      ),
-    };
+    const placed: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const joint of clamped.joints)
+      placed[joint.bone] = [
+        joint.flexion ?? 0,
+        joint.abduction ?? 0,
+        joint.twist ?? 0,
+      ];
+    const written: IAutoMovieMotionHumanPosture = { ...posture, joints: placed };
     let planted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {};
     for (const { plants, seeds, near, bare, weight } of closed) {
       planted = { ...planted, ...seeds };
@@ -135,8 +126,8 @@ export function preparePlantPreparedPosture(
       fitted.pose.joints.forEach((joint: IAutoMovieJointPose, i: number): void => {
         const { limb, write }: IJoint = joints[i]!;
         if (limb !== undefined && plants[limb] !== undefined)
-          written = write(
-            written,
+          placed[joint.bone] = write(
+            placed[joint.bone],
             [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
             weight,
           );

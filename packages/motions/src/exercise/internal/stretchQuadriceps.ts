@@ -55,11 +55,16 @@ export function stretchQuadriceps(
   }
   const knee: number = Math.max(
     props.least,
-    humanRangeLimit(`${props.side}LowerLeg`, "flexion") ??
-      props.least,
+    humanRangeLimit(
+      props.side === "left" ? "leftLowerLeg" : "rightLowerLeg",
+      "flexion",
+    ) ?? props.least,
   );
   const hip: number = Math.abs(
-    humanRangeLimit(`${props.side}UpperLeg`, "extension") ?? 0,
+    humanRangeLimit(
+      props.side === "left" ? "leftUpperLeg" : "rightUpperLeg",
+      "extension",
+    ) ?? 0,
   );
   for (let flexion: number = props.least; flexion <= knee; flexion++) {
     const point: IAutoMovieVector3 = ankle(flexion, 0);

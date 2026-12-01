@@ -232,17 +232,13 @@ export namespace AutoMovieMotionHumanBody {
       Partial<Record<AutoMovieHumanoidBone, IAutoMovieMotionHumanLimits.IJoint>>
     >,
   ): IAutoMovieMotionHumanBody {
-    // The named ranges as authored, each resolved to its bone's record by one
-    // scan where the records are written.
-    const ranges: [string, IAutoMovieMotionHumanLimits.IJoint | undefined][] =
-      Object.entries(joints);
     const source: IAutoMovieMotionHumanBody = body.source ?? body;
-    if (ranges.length === 0) return source;
+    if (Object.keys(joints).length === 0) return source;
 
     const records: IAutoMovieBone[] = source.skeleton.bones.map(
       (bone: IAutoMovieBone): IAutoMovieBone => {
         const joint: IAutoMovieMotionHumanLimits.IJoint | undefined =
-          ranges.find(([name]): boolean => name === bone.bone)?.[1];
+          joints[bone.bone];
         const own: IAutoMovieJointConstraint | null =
           AutoMovieEngineKinematics.getConstraint(
             bone.bone,

@@ -43,6 +43,7 @@ export function prepareLayPreparedAim(
   );
   const bones: readonly IBone[] = track.bones.map(
     (bone: AutoMovieHumanoidBone, i: number): IBone => ({
+      bone,
       place: preparePlacePreparedBone(body, bone),
       turn: prepareTurnPreparedJoint(body, bone),
       weight: track.weights[i]!,
@@ -55,7 +56,10 @@ export function prepareLayPreparedAim(
   ): IAutoMovieMotionHumanPosture => {
     const target: IAutoMovieVector3 = inputs[source]!.transform.position;
     const whole: number = weight(t);
-    let laid: IAutoMovieMotionHumanPosture = posture;
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
+    const laid: IAutoMovieMotionHumanPosture = { ...posture, joints };
     for (const bone of bones) {
       const end: IAutoMovieRigidTransform = last(laid);
       const joint: IAutoMovieRigidTransform = bone.place(laid);
@@ -63,8 +67,8 @@ export function prepareLayPreparedAim(
         target,
         joint.position,
       );
-      laid = bone.turn(
-        laid,
+      joints[bone.bone] = bone.turn(
+        joints[bone.bone],
         joint.rotation,
         AutoMovieEngineQuaternion.slerp(
           AutoMovieEngineQuaternion.identity(),
@@ -93,10 +97,13 @@ export function prepareLayPreparedAim(
  * One bone of the chain aimed.
  */
 interface IBone {
+  /* The bone. */
+  bone: AutoMovieHumanoidBone;
+
   /* Its world frame in a posture. */
   place: ReturnType<typeof preparePlacePreparedBone>;
 
-  /* Its turn in a posture. */
+  /* Its turn from the angles beneath it. */
   turn: ReturnType<typeof prepareTurnPreparedJoint>;
 
   /* Its weight of the turn that remains. */

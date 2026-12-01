@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 
 import { motionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { type resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
@@ -6,40 +9,42 @@ import { type resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
 /*
  * Find the current voicing or the destination of the hand's transport.
  */
-export function pianoScoreHand(
+export function preparePianoScoreHand(
   timeline: readonly resolvePianoScoreVoicing.Voicing[],
   returnAt: number,
-  seconds: number,
-): pianoScoreHand.ISample {
+): (t: number) => pianoScoreHand.ISample {
   const final: resolvePianoScoreVoicing.Voicing = timeline.at(-1)!;
-  if (seconds > final.score.to && returnAt > final.score.to) {
-    const share: number =
-      (seconds - final.score.to) / (returnAt - final.score.to);
-    return {
-      note: final,
-      previous: undefined,
-      transport:
-        1 - AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, share)),
-    };
-  }
+  return (t: number): pianoScoreHand.ISample => {
+    if (t > final.score.to && returnAt > final.score.to) {
+      const ratio: number = (t - final.score.to) / (returnAt - final.score.to);
+      return {
+        note: final,
+        previous: undefined,
+        transport:
+          1 -
+          AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, ratio)),
+      };
+    }
 
-  let first: number = 0;
-  let last: number = timeline.length - 1;
-  while (first < last) {
-    const middle: number = Math.floor((first + last) / 2);
-    if (seconds <= timeline[middle]!.score.to) last = middle;
-    else first = middle + 1;
-  }
-  const note: resolvePianoScoreVoicing.Voicing = timeline[first]!;
-  const previous: resolvePianoScoreVoicing.Voicing | undefined =
-    timeline[first - 1];
-  const start: number = previous?.score.to ?? 0;
-  const transport: number = motionIntervalProgress(
-    start,
-    note.score.from,
-    seconds,
-  );
-  return { note, previous, transport };
+    const first: number = Math.min(
+      AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+        timeline.length,
+        (index: number): number => timeline[index]!.score.to,
+        t,
+      ),
+      timeline.length - 1,
+    );
+    const note: resolvePianoScoreVoicing.Voicing = timeline[first]!;
+    const previous: resolvePianoScoreVoicing.Voicing | undefined =
+      timeline[first - 1];
+    const start: number = previous?.score.to ?? 0;
+    const transport: number = motionIntervalProgress(
+      start,
+      note.score.from,
+      t,
+    );
+    return { note, previous, transport };
+  };
 }
 
 /*

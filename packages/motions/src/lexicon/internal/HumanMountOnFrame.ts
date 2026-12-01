@@ -16,7 +16,7 @@ import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncl
  * Parameter c: The climb.
  * Returns: The frame at a second of the climb.
  */
-export function HumanMountOnFrame(
+export function prepareHumanMountOnFrame(
   c: HumanMountOnFrame.IClimb,
 ): (t: number) => HumanMountOnFrame.Frame {
   const {
@@ -82,12 +82,14 @@ export function HumanMountOnFrame(
       HumanMount.OPEN *
       AutoMovieEngineMotionSampling.minimumJerkShare(t / (0.3 * climb)) *
       (1 - settle);
-    for (const side of ["left", "right"] as const) {
-      const arm: readonly [number, number, number] = joints[
-        `${side}UpperArm`
-      ] ?? [0, 0, 0];
-      joints[`${side}UpperArm`] = [arm[0], arm[1] + open, arm[2]];
-    }
+    const left: readonly [number, number, number] = joints.leftUpperArm ?? [
+      0, 0, 0,
+    ];
+    joints.leftUpperArm = [left[0], left[1] + open, left[2]];
+    const right: readonly [number, number, number] = joints.rightUpperArm ?? [
+      0, 0, 0,
+    ];
+    joints.rightUpperArm = [right[0], right[1] + open, right[2]];
     const tilt: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
       joints,
       lean,

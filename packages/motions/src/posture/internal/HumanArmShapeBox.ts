@@ -17,7 +17,7 @@ import type {
  * Returns: The reader of a lower bound on signed clearance, metres, at a point,
  * world metres.
  */
-export function prepareHumanArmShapeBox(
+export function prepareHumanArmShapeBoxDistance(
   shape: IAutoMovieMotionHumanArmGeometry.IShape,
 ): (p: IAutoMovieVector3) => number {
   const solid: IAutoMovieMotionHumanArmGeometry.IShape["shape"] = shape.shape;
@@ -54,11 +54,11 @@ export function prepareHumanArmShapeBox(
 }
 
 /*
- * A fixed obstacle's axis extrema, which its frame's preparation takes once.
+ * Take a fixed obstacle's axis extrema once when its frame is prepared.
  * Parameter shape: The obstacle's borrowed shape.
  * Returns: The hull's local least x, y, z and greatest x, y, z, in metres.
  */
-export function humanArmShapeBoxExtrema(
+export function prepareHumanArmShapeBox(
   shape: IAutoMovieMotionHumanArmGeometry.IShape["shape"],
 ): IAutoMovieMotionHumanArmGeometry.IShape["hullBox"] {
   return shape.kind === "hull" ? extrema(shape.points) : undefined;

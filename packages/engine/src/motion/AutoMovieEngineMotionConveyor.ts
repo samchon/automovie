@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSweepRotation } from "../geometry/AutoMovieEngineSweepRotation";
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 
 /**
  * Conveyors: links carried around a closed path by one band travel, such as
@@ -51,40 +52,42 @@ export namespace AutoMovieEngineMotionConveyor {
     const length: number = stations[path.length]!;
     if (length <= 0)
       return { success: false, reason: "the closed path has no length" };
-    const orientation: OrientationReader = orient(
-      props.orientation,
-      path,
-      stations,
-    );
+    const orientation: (segment: number) => IAutoMovieQuaternion =
+      prepareOrientation(props.orientation, path, stations);
+    const { travel }: IAutoMovieMotionConveyor.IProps = props;
+    function stationAt(index: number): number {
+      return stations[index]!;
+    }
     return {
       success: true,
       value: {
         length,
-        frame: (station: number, seconds: number): IAutoMovieTransform => {
-          const s: number =
-            ((((station + props.travel(seconds)) % length) + length) %
-            length);
-          // The last vertex whose station is not beyond `s`: a zero-length
-          // segment is always followed by one starting at the same station,
-          // which the search prefers, so the chosen segment has length.
-          let low: number = 0;
-          let high: number = path.length - 1;
-          while (low < high) {
-            const middle: number = (low + high + 1) >> 1;
-            if (stations[middle]! <= s) low = middle;
-            else high = middle - 1;
-          }
-          const a: IAutoMovieVector3 = path[low]!;
-          const b: IAutoMovieVector3 = path[(low + 1) % path.length]!;
-          const t: number = (s - stations[low]!) / (stations[low + 1]! - stations[low]!);
-          return {
-            translation: {
-              x: a.x + (b.x - a.x) * t,
-              y: a.y + (b.y - a.y) * t,
-              z: a.z + (b.z - a.z) * t,
-            },
-            rotation: { ...orientation(low) },
-            scale: { x: 1, y: 1, z: 1 },
+        frame: (station: number): ((t: number) => IAutoMovieTransform) => {
+          return (t: number): IAutoMovieTransform => {
+            const s: number =
+              (((station + travel(t)) % length) + length) % length;
+            // The last vertex whose station is not beyond `s`: a zero-length
+            // segment is always followed by one starting at the same station,
+            // which the search prefers, so the chosen segment has length.
+            const k: number = AutoMovieEngineKeyframeSearch.segment(
+              stations.length,
+              stationAt,
+              s,
+              "next",
+            );
+            const a: IAutoMovieVector3 = path[k]!;
+            const b: IAutoMovieVector3 = path[(k + 1) % path.length]!;
+            const u: number =
+              (s - stations[k]!) / (stations[k + 1]! - stations[k]!);
+            return {
+              translation: {
+                x: a.x + (b.x - a.x) * u,
+                y: a.y + (b.y - a.y) * u,
+                z: a.z + (b.z - a.z) * u,
+              },
+              rotation: { ...orientation(k) },
+              scale: { x: 1, y: 1, z: 1 },
+            };
           };
         },
       },
@@ -93,22 +96,15 @@ export namespace AutoMovieEngineMotionConveyor {
 }
 
 /*
- * The rotation of a link on a path segment.
- */
-type OrientationReader = (
-  segment: number,
-) => IAutoMovieQuaternion;
-
-/*
  * The links' rotation per segment, prepared once: identity for level links;
  * for tangent links the basis `X = axis`, `Z = the segment's direction`,
  * `Y = Z × X`.
  */
-function orient(
+function prepareOrientation(
   orientation: IAutoMovieMotionConveyor.IOrientation,
   path: readonly IAutoMovieVector3[],
   stations: readonly number[],
-): OrientationReader {
+): (segment: number) => IAutoMovieQuaternion {
   if (orientation.type === "level") {
     const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     return (): IAutoMovieQuaternion => identity;

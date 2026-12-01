@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
@@ -38,29 +39,37 @@ export namespace WorkoutFeet {
     kind: IAutoMovieMotionHumanWorkoutKind,
     yaw: number,
   ): (placed: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
-    function bearing(
+    function bears(
+      side: AutoMovieHumanSide,
       how: IAutoMovieMotionHumanWorkoutKind.ISupport["kind"],
-    ): readonly AutoMovieHumanSide[] {
-      return kind.anchor !== "stance"
-        ? []
-        : (["left", "right"] as const).filter(
-            (side: AutoMovieHumanSide): boolean =>
-              kind.supports.some(
-                (support: IAutoMovieMotionHumanWorkoutKind.ISupport): boolean =>
-                  support.part === `${side}Foot` && support.kind === how,
-              ),
-          );
+    ): boolean {
+      return (
+        kind.anchor === "stance" &&
+        kind.supports.some(
+          (support: IAutoMovieMotionHumanWorkoutKind.ISupport): boolean =>
+            support.part === (side === "left" ? "leftFoot" : "rightFoot") &&
+            support.kind === how,
+        )
+      );
     }
-    const planted: readonly AutoMovieHumanSide[] =
-      kind.strides === true ? [] : bearing("plant");
-    const pivots: readonly AutoMovieHumanSide[] = bearing("pivot");
+    // A side that bears both ways is planted.
+    const plants: Record<AutoMovieHumanSide, boolean> = {
+      left: kind.strides !== true && bears("left", "plant"),
+      right: kind.strides !== true && bears("right", "plant"),
+    };
+    const planted: readonly AutoMovieHumanSide[] = (
+      ["left", "right"] as const
+    ).filter((side: AutoMovieHumanSide): boolean => plants[side]);
+    const pivots: readonly AutoMovieHumanSide[] = (
+      ["left", "right"] as const
+    ).filter((side: AutoMovieHumanSide): boolean => bears(side, "pivot"));
     const plans: IPlan[] = [...planted, ...pivots].map(
       (side: AutoMovieHumanSide): IPlan => {
         const stance: IAutoMovieMotionHumanFoot.IPlacement = {
           ankle: context.entry.feet[side].ankle,
           rotation: context.entry.feet[side].rotation,
         };
-        return planted.includes(side)
+        return plants[side]
           ? {
               side,
               kind: "plant",
@@ -86,7 +95,7 @@ export namespace WorkoutFeet {
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...placed.limbs };
       for (const plan of plans) {
         const side: AutoMovieHumanSide = plan.side;
-        limbs[`${side}Leg`] =
+        const goal: IAutoMovieHumanLimbGoal =
           plan.kind === "plant"
             ? plan.goal(placed)
             : humanLegGoal(
@@ -103,6 +112,8 @@ export namespace WorkoutFeet {
                 ),
                 true,
               );
+        if (side === "left") limbs.leftLeg = goal;
+        else limbs.rightLeg = goal;
       }
       return { ...placed, limbs };
     };

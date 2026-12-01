@@ -38,7 +38,7 @@ export function edgeGymnasticsWheelFeet(
   body: IAutoMovieMotionHumanBody,
   contacts: readonly IAutoMovieMotionHumanContactWindow[],
   duration: number,
-  carried: (seconds: number) => IAutoMovieMotionHumanPosture,
+  carried: (t: number) => IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanContactWindow[] {
   const range: number =
     AutoMovieEngineDefaultHumanoidRom.leftFoot!.abduction!.max;
@@ -50,11 +50,11 @@ export function edgeGymnasticsWheelFeet(
       const bone: AutoMovieHumanoidBone = c.part;
       const side: AutoMovieHumanSide = c.part === "leftFoot" ? "left" : "right";
       const toes: AutoMovieHumanoidBone = `${side}Toes`;
-      function shown(share: number): IAutoMovieResolvedBones {
+      function shown(ratio: number): IAutoMovieResolvedBones {
         return poseBones(
           body,
           resolveHumanPosture(body, {
-            ...carried(share * duration),
+            ...carried(ratio * duration),
             limbs: {},
           }).pose,
           [bone, toes],

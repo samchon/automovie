@@ -27,23 +27,30 @@ import { HumanMountPushSquare } from "./HumanMountPushSquare";
  *   of the two to the foot as placed; circles that do not meet give their
  *   nearest points, the leg at its reach as`bend` reads it.
  * Parameter body: The body, whose thigh and shank lengths are read.
- * Parameter hip: The hip joint, world metres.
- * Parameter ankle: The ankle, world metres.
- * Parameter pole: The knee's pole, world metres.
- * Parameter rotation: The foot's world rotation.
- * Parameter pivot: The point the foot turns about, world metres.
- * Parameter target: The ankle's bend to leave, degrees.
- * Returns: The turn; null for a degenerate leg.
+ * Returns: The turn, for the hip joint, the ankle and the knee's pole in world
+ * metres, the foot's world rotation, the point the foot turns about in world
+ * metres and the ankle's bend to leave in degrees; null for a degenerate leg.
  */
-export function HumanMountPushPitch(
+export function prepareHumanMountPushPitch(
   body: IAutoMovieMotionHumanBody,
+): (
   hip: IAutoMovieVector3,
   ankle: IAutoMovieVector3,
   pole: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   pivot: IAutoMovieVector3,
   target: number,
-): HumanMountPush.IPitch | null {
+) => HumanMountPush.IPitch | null {
+  const a: number = body.measure.thigh;
+  const shank: number = body.measure.shank;
+  return (
+  hip: IAutoMovieVector3,
+  ankle: IAutoMovieVector3,
+  pole: IAutoMovieVector3,
+  rotation: IAutoMovieQuaternion,
+  pivot: IAutoMovieVector3,
+  target: number,
+): HumanMountPush.IPitch | null => {
   const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ankle, hip);
   if (AutoMovieEngineVector3.length(reach) < 1e-9) return null;
   const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(reach);
@@ -84,7 +91,6 @@ export function HumanMountPushPitch(
     };
   }
   const radians: number = target * AutoMovieEngineQuaternion.DEG2RAD;
-  const a: number = body.measure.thigh;
   const centre: IPoint = plane(AutoMovieEngineVector3.subtract(pivot, hip));
   const c: IPoint = plane(
     AutoMovieEngineVector3.add(
@@ -94,7 +100,7 @@ export function HumanMountPushPitch(
           AutoMovieEngineVector3.scale(normal, Math.cos(radians)),
           AutoMovieEngineVector3.scale(toes, Math.sin(radians)),
         ),
-        body.measure.shank,
+        shank,
       ),
     ),
   );
@@ -159,6 +165,7 @@ export function HumanMountPushPitch(
       ) >= 0
         ? degrees
         : -degrees,
+  };
   };
 }
 

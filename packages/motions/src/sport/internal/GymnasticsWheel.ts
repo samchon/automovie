@@ -120,11 +120,11 @@ export namespace GymnasticsWheel {
         const index: number = Math.min(count - 1, Math.floor(u));
         const a: IAutoMovieVector3 = rows[index]!.root;
         const b: IAutoMovieVector3 = rows[index + 1]!.root;
-        const f: number = u - index;
+        const ratio: number = u - index;
         return {
-          x: a.x + (b.x - a.x) * f,
-          y: a.y + (b.y - a.y) * f,
-          z: a.z + (b.z - a.z) * f,
+          x: a.x + (b.x - a.x) * ratio,
+          y: a.y + (b.y - a.y) * ratio,
+          z: a.z + (b.z - a.z) * ratio,
         };
       },
     };
@@ -136,42 +136,40 @@ export namespace GymnasticsWheel {
    * of spoke (a foot bearing alone, then with the other).
    * Parameter wheel: The table.
    * Parameter spokes: Its spokes.
-   * Parameter share: Pure, total angle-to-time conversion for this fixed turn,
-   * returning its action share; the law's analytic or inverse minimum-jerk
+   * Parameter ratioOf: Pure, total angle-to-time conversion for this fixed turn,
+   * returning its action ratio; the law's analytic or inverse minimum-jerk
    * clock.
    * Returns: The windows, in order of their start.
    */
   export function contacts(
     wheel: IAutoMovieMotionHumanGymnasticsWheel.IWheel,
     spokes: readonly IAutoMovieMotionHumanGymnasticsWheel.ISpoke[],
-    share: (angle: number) => number,
+    ratioOf: (angle: number) => number,
   ): IAutoMovieMotionHumanContactWindow[] {
     const runs: IContactRun[] = [];
-
-    // A joint's running window is its last run, and the last row it bore at.
-    function lastRun(bone: string): IContactRun | undefined {
-      let last: IContactRun | undefined;
-      for (const run of runs) if (run.part === bone) last = run;
-      return last;
-    }
+    // A joint's running window is its last run, and the last row it bore at,
+    // by the joint's bone index.
+    const latest: (IContactRun | undefined)[] = [];
     wheel.rows.forEach(
       (row: IAutoMovieMotionHumanGymnasticsWheel.IRow, index: number): void => {
         const spoke: IAutoMovieMotionHumanGymnasticsWheel.ISpoke =
           spokes[row.bears]!;
         for (const bone of spoke.bones) {
-          const running: IContactRun | undefined = lastRun(bone);
+          const running: IContactRun | undefined =
+            latest[AutoMovieEngineBoneIndex[bone]];
           if (running !== undefined && running.row === index - 1) {
-            running.to = row.angle;
+            running.end = row.angle;
             running.row = index;
           } else {
             const run: IContactRun = {
               part: bone,
-              from: row.angle,
-              to: row.angle,
+              start: row.angle,
+              end: row.angle,
               row: index,
               support: spoke.support,
             };
             runs.push(run);
+            latest[AutoMovieEngineBoneIndex[bone]] = run;
           }
         }
       },
@@ -180,8 +178,8 @@ export namespace GymnasticsWheel {
       (run: IContactRun): IAutoMovieMotionHumanContactWindow => ({
         part: run.part,
         kind: "plant",
-        from: share(run.from),
-        to: share(run.to),
+        from: ratioOf(run.start),
+        to: ratioOf(run.end),
         support: run.support,
       }),
     );
@@ -196,24 +194,29 @@ export namespace GymnasticsWheel {
    * Parameter duration: The turn's seconds.
    * Returns: Seconds since the turn's start.
    */
-  export function when(angle: number, until: number, duration: number): number {
-    // The ends are exact: minimum-jerk progress is flat at both, so a
-    // bisection lands short of them, and a window that ends with the roll
-    // must end at the action's own last instant for what follows to read it.
-    if (angle <= 0) return 0;
-    if (angle >= until) return duration;
-    let low: number = 0;
-    let high: number = 1;
-    for (let i: number = 0; i < 30; i++) {
-      const middle: number = (low + high) / 2;
-      if (
-        until * AutoMovieEngineMotionSampling.minimumJerkShare(middle) <
-        angle
-      )
-        low = middle;
-      else high = middle;
-    }
-    return ((low + high) / 2) * duration;
+  export function prepareWhen(
+    until: number,
+    duration: number,
+  ): (angle: number) => number {
+    return (angle: number): number => {
+      // The ends are exact: minimum-jerk progress is flat at both, so a
+      // bisection lands short of them, and a window that ends with the roll
+      // must end at the action's own last instant for what follows to read it.
+      if (angle <= 0) return 0;
+      if (angle >= until) return duration;
+      let low: number = 0;
+      let high: number = 1;
+      for (let i: number = 0; i < 30; i++) {
+        const middle: number = (low + high) / 2;
+        if (
+          until * AutoMovieEngineMotionSampling.minimumJerkShare(middle) <
+          angle
+        )
+          low = middle;
+        else high = middle;
+      }
+      return ((low + high) / 2) * duration;
+    };
   }
 
   /*
@@ -250,12 +253,12 @@ interface IContactRun {
   /*
    * The first bearing row's angle, degrees.
    */
-  from: number;
+  start: number;
 
   /*
    * The last bearing row's angle, degrees.
    */
-  to: number;
+  end: number;
 
   /*
    * The last bearing row's index, used only to join contiguous rows.
