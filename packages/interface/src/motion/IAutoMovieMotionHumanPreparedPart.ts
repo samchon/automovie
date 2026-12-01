@@ -62,6 +62,9 @@ export interface IAutoMovieMotionHumanPreparedPart {
   /** Capsules that strike. */
   weapons: readonly IAutoMovieMotionHumanPreparedWeapon[];
 
+  /** Joint ranges narrowed over windows; overlapping ones intersect. */
+  limits: readonly IAutoMovieMotionHumanAuthoring.ILimit[];
+
   /** Forces put on other performers. */
   forces: readonly IAutoMovieMotionHumanForceSustainedInput[];
 

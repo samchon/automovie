@@ -87,6 +87,7 @@ export function windowHumanPart(
       (cue: IAutoMovieMotionHumanAuthoring.ICue): boolean =>
         inside(cue.seconds),
     ),
+    limits: part.limits.filter(overlaps).map(clipped),
     weapons: part.weapons
       .filter(overlaps)
       .map(

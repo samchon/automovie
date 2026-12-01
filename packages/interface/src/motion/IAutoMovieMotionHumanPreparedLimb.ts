@@ -1,3 +1,4 @@
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
 import type { IAutoMovieMotionHumanPreparedTrack } from "./IAutoMovieMotionHumanPreparedTrack";
 import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHumanPreparedCurve";
@@ -16,6 +17,13 @@ export interface IAutoMovieMotionHumanPreparedLimb
 
   /** The live input whose frame it is expressed in; the world when absent. */
   input?: string;
+
+  /**
+   * The performer's own bone whose frame it is expressed in, read below the
+   * limb as the body stands; never a bone of the limb itself. It excludes
+   * `input`.
+   */
+  on?: AutoMovieHumanoidBone;
 
   /** The wrist's or ankle's place, metres, width 3. */
   position: IAutoMovieMotionHumanPreparedCurve;

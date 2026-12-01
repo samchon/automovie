@@ -184,6 +184,15 @@ export function retimeHumanPart(
         seconds: at(cue.seconds),
       }),
     ),
+    limits: part.limits.map(
+      (
+        limit: IAutoMovieMotionHumanAuthoring.ILimit,
+      ): IAutoMovieMotionHumanAuthoring.ILimit => ({
+        ...limit,
+        from: at(limit.from),
+        to: at(limit.to),
+      }),
+    ),
     weapons: part.weapons.map(
       (
         weapon: IAutoMovieMotionHumanPreparedWeapon,
