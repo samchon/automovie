@@ -24,10 +24,9 @@ export function stageTokenSphere(
   kind: StageTokenSphereKind,
   model: AutoMovieArchetypeProjectile.Model | undefined,
 ): ReturnType<StageTokenConstruction.Build> {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const r: number = d.diameter! / 2;
   const stone: boolean = kind === "stone";
-  builder.ball(kind, r, v(0, r, 0), {
+  builder.ball(kind, r, AutoMovieEngineVector3.create(0, r, 0), {
     color: stone ? "#8a8580" : "#6f6f72",
     ...(kind === "ball"
       ? {}
@@ -37,7 +36,11 @@ export function stageTokenSphere(
     id: "body",
     kind: "handle",
     symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(v(0, r, 0), v(-1, 0, 0), v(0, 1, 0)),
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, r, 0),
+      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
+    ),
     extent: null,
     grip:
       kind === "ball"

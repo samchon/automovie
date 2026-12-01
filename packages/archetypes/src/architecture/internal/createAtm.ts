@@ -182,13 +182,15 @@ function fascia(
   width: number,
   depth: number,
 ): void {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const mm: number = AutoMovieArchetypeUnits.MILLIMETRE;
   const front: number = depth / 2 + SHELF.out;
   builder.box(
     "shelf",
-    v(width, ESTIMATES.shelf, SHELF.out),
-    v(0, SHELF.height - ESTIMATES.shelf / 2, depth / 2 + SHELF.out / 2),
+    AutoMovieEngineVector3.create(width, ESTIMATES.shelf, SHELF.out),
+    AutoMovieEngineVector3.create(
+      0,
+      SHELF.height - ESTIMATES.shelf / 2,
+      depth / 2 + SHELF.out / 2,
+    ),
     { color: "#55595f" },
   );
   const itemIds: readonly AtmItem[] = ["key5", "cardReader", "cash", "receipt"];
@@ -202,23 +204,34 @@ function fascia(
         : item.clock >= 7 && item.clock <= 11
           ? -1
           : 0;
-    const at: ReturnType<typeof v> = v(
-      side * Math.sqrt(Math.max(0, item.distance ** 2 - rise ** 2)) * mm,
-      item.height * mm,
-      front - item.depth * mm,
-    );
+    const at: ReturnType<typeof AutoMovieEngineVector3.create> =
+      AutoMovieEngineVector3.create(
+        side *
+          Math.sqrt(Math.max(0, item.distance ** 2 - rise ** 2)) *
+          AutoMovieArchetypeUnits.MILLIMETRE,
+        item.height * AutoMovieArchetypeUnits.MILLIMETRE,
+        front - item.depth * AutoMovieArchetypeUnits.MILLIMETRE,
+      );
     builder.affordance(
       id === "key5"
         ? {
             id,
             kind: "button",
-            frame: AutoMovieArchetypeFrame.facing(at, v(0, 0, 1), v(1, 0, 0)),
+            frame: AutoMovieArchetypeFrame.facing(
+              at,
+              AutoMovieEngineVector3.create(0, 0, 1),
+              AutoMovieEngineVector3.create(1, 0, 0),
+            ),
             extent: null,
           }
         : {
             id,
             kind: "socket",
-            frame: AutoMovieArchetypeFrame.facing(at, v(0, 0, 1), v(1, 0, 0)),
+            frame: AutoMovieArchetypeFrame.facing(
+              at,
+              AutoMovieEngineVector3.create(0, 0, 1),
+              AutoMovieEngineVector3.create(1, 0, 0),
+            ),
             extent: null,
           },
     );
@@ -229,12 +242,18 @@ function fascia(
     id: "screen",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, SCREEN.height * mm, depth / 2),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(
+        0,
+        SCREEN.height * AutoMovieArchetypeUnits.MILLIMETRE,
+        depth / 2,
+      ),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
-    width: ((SCREEN.size * ESTIMATES.aspect) / diagonal) * mm,
-    depth: (SCREEN.size / diagonal) * mm,
+    width:
+      ((SCREEN.size * ESTIMATES.aspect) / diagonal) *
+      AutoMovieArchetypeUnits.MILLIMETRE,
+    depth: (SCREEN.size / diagonal) * AutoMovieArchetypeUnits.MILLIMETRE,
   });
 }

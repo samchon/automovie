@@ -39,10 +39,6 @@ export namespace CarCabin {
       door(builder, l, "rearRight", -1, l.pillar, l.back, false);
       return;
     }
-
-    // The van's sliding door, behind the bulkhead on the kerb side.
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const kerb: number = -l.side;
     const width: number = l.d.sideDoorWidth!;
     const height: number = l.d.sideDoorHeight!;
@@ -51,8 +47,8 @@ export namespace CarCabin {
     const x: number = kerb * l.half;
     builder.box(
       "door-sliding",
-      v(0.04, height, width),
-      v(x, l.floor + height / 2, middle),
+      AutoMovieEngineVector3.create(0.04, height, width),
+      AutoMovieEngineVector3.create(x, l.floor + height / 2, middle),
       {
         color: DOOR,
       },
@@ -61,9 +57,9 @@ export namespace CarCabin {
       id: "slidingDoor",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x, l.floor + height / 2, middle),
-        v(kerb, 0, 0),
-        v(0, 0, -1),
+        AutoMovieEngineVector3.create(x, l.floor + height / 2, middle),
+        AutoMovieEngineVector3.create(kerb, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
       ),
       extent: null,
       grip: "hook",
@@ -74,9 +70,9 @@ export namespace CarCabin {
       id: "slidingAperture",
       kind: "aperture",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x, l.floor, middle),
-        v(0, 1, 0),
-        v(0, 0, -kerb),
+        AutoMovieEngineVector3.create(x, l.floor, middle),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, -kerb),
       ),
       extent: null,
       width,
@@ -146,14 +142,16 @@ export namespace CarCabin {
     >,
     l: CarBody.ILayout,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const d: Readonly<
       Partial<Record<AutoMovieArchetypeCar.Dimension, number>>
     > = l.d;
     const sx: number = l.reference.x;
     const tilt: number = d.steeringAngle! * AutoMovieArchetypeUnits.DEGREE;
-    const axis: IAutoMovieVector3 = v(0, Math.sin(tilt), -Math.cos(tilt));
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      Math.sin(tilt),
+      -Math.cos(tilt),
+    );
     const hub: IAutoMovieVector3 = l.wheel;
     builder.rod(
       "steering-rim",
@@ -185,14 +183,14 @@ export namespace CarCabin {
         hub,
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.scale(axis, 0.02),
-          v(-d.steeringDiameter! / 2, 0, 0),
+          AutoMovieEngineVector3.create(-d.steeringDiameter! / 2, 0, 0),
         ),
       ),
       AutoMovieEngineVector3.add(
         hub,
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.scale(axis, 0.02),
-          v(d.steeringDiameter! / 2, 0, 0),
+          AutoMovieEngineVector3.create(d.steeringDiameter! / 2, 0, 0),
         ),
       ),
       { color: METAL },
@@ -200,7 +198,11 @@ export namespace CarCabin {
     builder.affordance({
       id: "wheel",
       kind: "wheel",
-      frame: AutoMovieArchetypeFrame.facing(hub, axis, v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        hub,
+        axis,
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
       grip: "power",
       aperture: 0.03,
@@ -213,7 +215,7 @@ export namespace CarCabin {
     // round section is wrapped alike from any side, like a rail.
     const rim: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       hub,
-      v(-d.steeringDiameter! / 2, 0, 0),
+      AutoMovieEngineVector3.create(-d.steeringDiameter! / 2, 0, 0),
     );
     builder.affordance({
       id: "rightSteeringGrip",
@@ -222,7 +224,10 @@ export namespace CarCabin {
       frame: AutoMovieArchetypeFrame.facing(
         rim,
         axis,
-        AutoMovieEngineVector3.cross(axis, v(-1, 0, 0)),
+        AutoMovieEngineVector3.cross(
+          axis,
+          AutoMovieEngineVector3.create(-1, 0, 0),
+        ),
       ),
       extent: null,
       grip: "power",
@@ -241,18 +246,37 @@ export namespace CarCabin {
       builder.affordance({
         id,
         kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(v(x, l.floor, l.heel.z)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(x, l.floor, l.heel.z),
+        ),
         extent: null,
       });
 
     // The accelerator on the pedal plane at the ball of foot under the right foot; its plate faces the sole, out of the plane toward the seat.
     const slope: number = l.pedal * AutoMovieArchetypeUnits.DEGREE;
-    const sole: IAutoMovieVector3 = v(0, Math.cos(slope), -Math.sin(slope));
-    const at: IAutoMovieVector3 = v(sx - CarRecipe.FOOT, l.ball.y, l.ball.z);
-    builder.box("pedal-accelerator", v(0.05, 0.01, 0.08), at, {
-      color: DARK,
-      rotation: AutoMovieArchetypeFrame.facing(at, sole, v(1, 0, 0)).rotation,
-    });
+    const sole: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      Math.cos(slope),
+      -Math.sin(slope),
+    );
+    const at: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      sx - CarRecipe.FOOT,
+      l.ball.y,
+      l.ball.z,
+    );
+    builder.box(
+      "pedal-accelerator",
+      AutoMovieEngineVector3.create(0.05, 0.01, 0.08),
+      at,
+      {
+        color: DARK,
+        rotation: AutoMovieArchetypeFrame.facing(
+          at,
+          sole,
+          AutoMovieEngineVector3.create(1, 0, 0),
+        ).rotation,
+      },
+    );
     builder.affordance({
       id: "accelerator",
       kind: "pedal",
@@ -262,7 +286,7 @@ export namespace CarCabin {
           AutoMovieEngineVector3.scale(sole, 0.005),
         ),
         sole,
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width: 0.05,
@@ -331,17 +355,16 @@ function door(
   end: number,
   pillar: boolean,
 ): void {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const x: number = sign * l.half;
   const part: string = `door-${PART[role]}`;
   const panel: number = 0.04;
   builder.box(
     part,
-    v(panel, l.belt - l.floor, hinge - end),
-    v(x, (l.belt + l.floor) / 2, (hinge + end) / 2),
+    AutoMovieEngineVector3.create(panel, l.belt - l.floor, hinge - end),
+    AutoMovieEngineVector3.create(x, (l.belt + l.floor) / 2, (hinge + end) / 2),
     { color: DOOR },
   );
-  const handle: IAutoMovieVector3 = v(
+  const handle: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     x + sign * 0.03,
     l.belt - CarRecipe.HANDLE.drop,
     end + CarRecipe.HANDLE.aft,
@@ -349,25 +372,33 @@ function door(
   builder.rod(
     `door-handle-${PART[role]}`,
     0.01,
-    v(handle.x, handle.y, handle.z + CarRecipe.HANDLE.length / 2),
-    v(handle.x, handle.y, handle.z - CarRecipe.HANDLE.length / 2),
+    AutoMovieEngineVector3.create(
+      handle.x,
+      handle.y,
+      handle.z + CarRecipe.HANDLE.length / 2,
+    ),
+    AutoMovieEngineVector3.create(
+      handle.x,
+      handle.y,
+      handle.z - CarRecipe.HANDLE.length / 2,
+    ),
     { color: METAL },
   );
   if (pillar)
     builder.rod(
       `pillar-mid-${PART[role]}`,
       0.03,
-      v(sign * (l.half - 0.03), l.belt, end),
-      v(sign * (l.half - 0.03), l.top - 0.04, end),
+      AutoMovieEngineVector3.create(sign * (l.half - 0.03), l.belt, end),
+      AutoMovieEngineVector3.create(sign * (l.half - 0.03), l.top - 0.04, end),
       { color: BODY },
     );
   builder.affordance({
     id: `${role}Door`,
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      v(x, (l.belt + l.floor) / 2, hinge),
-      v(0, -sign, 0),
-      v(0, 0, -1),
+      AutoMovieEngineVector3.create(x, (l.belt + l.floor) / 2, hinge),
+      AutoMovieEngineVector3.create(0, -sign, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
     ),
     extent: null,
     travel: l.d.doorSwing!,
@@ -377,7 +408,11 @@ function door(
     id: `${role}DoorHandle`,
     kind: "handle",
     symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(handle, v(sign, 0, 0), v(0, 0, 1)),
+    frame: AutoMovieArchetypeFrame.facing(
+      handle,
+      AutoMovieEngineVector3.create(sign, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
+    ),
     extent: null,
     grip: "hook",
     aperture: 0.02,
@@ -388,9 +423,9 @@ function door(
     id: `${role}Aperture`,
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      v(x, l.floor, (hinge + end) / 2),
-      v(0, 1, 0),
-      v(0, 0, sign),
+      AutoMovieEngineVector3.create(x, l.floor, (hinge + end) / 2),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, sign),
     ),
     extent: null,
     width: hinge - end,
@@ -402,9 +437,13 @@ function door(
       kind: "surface",
       materialPart: "floor",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x - (sign * panel) / 2, l.floor, (hinge + end) / 2),
-        v(0, 1, 0),
-        v(0, 0, sign),
+        AutoMovieEngineVector3.create(
+          x - (sign * panel) / 2,
+          l.floor,
+          (hinge + end) / 2,
+        ),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, sign),
       ),
       extent: null,
       width: hinge - end,
@@ -419,17 +458,17 @@ function door(
   const glass: string = `window-${PART[role]}`;
   builder.box(
     glass,
-    v(0.01, height, length),
-    v(x, l.belt + height / 2, middle),
+    AutoMovieEngineVector3.create(0.01, height, length),
+    AutoMovieEngineVector3.create(x, l.belt + height / 2, middle),
     { color: GLASS, density: 0.5 },
   );
   builder.affordance({
     id: `${role}Window`,
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      v(x, l.window, middle),
-      v(sign, 0, 0),
-      v(0, -1, 0),
+      AutoMovieEngineVector3.create(x, l.window, middle),
+      AutoMovieEngineVector3.create(sign, 0, 0),
+      AutoMovieEngineVector3.create(0, -1, 0),
     ),
     extent: null,
     travel: height,
@@ -440,9 +479,9 @@ function door(
     id: `${role}WindowOpening`,
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      v(x, l.window, middle),
-      v(0, 1, 0),
-      v(0, 0, sign),
+      AutoMovieEngineVector3.create(x, l.window, middle),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, sign),
     ),
     extent: null,
     width: length,

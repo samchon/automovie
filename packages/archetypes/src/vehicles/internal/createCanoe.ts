@@ -34,14 +34,13 @@ function outfit(
   builder: Parameters<BoatConstruction.Outfit>[0],
   { d, beam, bottom }: BoatConstruction.IHull,
 ): void {
-  const e: typeof AutoMovieArchetypeBoat.ESTIMATES = BoatRecipe.ESTIMATES;
   const seat: number = bottom + d.seatHeight!;
   BoatHull.thwart(
     builder,
     "thwart0",
     seat,
     BoatRecipe.CANOE.bow,
-    beam * e.seats.canoeBow,
+    beam * BoatRecipe.ESTIMATES.seats.canoeBow,
     1,
   );
   BoatHull.thwart(
@@ -49,7 +48,7 @@ function outfit(
     "thwart1",
     seat,
     -BoatRecipe.CANOE.stern,
-    beam * e.seats.canoeStern,
+    beam * BoatRecipe.ESTIMATES.seats.canoeStern,
     1,
   );
 }

@@ -29,14 +29,12 @@ export function createStageHammerProp(
     seed,
     0.8,
     (builder, height) => {
-      const v: typeof AutoMovieEngineVector3.create =
-        AutoMovieEngineVector3.create;
       const width: number = 0.24 * height;
       const centre: number = 0.06 * height;
       builder.box(
         "ornament",
-        v(width, 0.2 * height, 0.095 * height),
-        v(centre, 0.9 * height, 0),
+        AutoMovieEngineVector3.create(width, 0.2 * height, 0.095 * height),
+        AutoMovieEngineVector3.create(centre, 0.9 * height, 0),
         { color: "#968ccc" },
       );
       builder.affordance({
@@ -44,9 +42,9 @@ export function createStageHammerProp(
         kind: "surface",
         direction: "normal",
         frame: AutoMovieArchetypeFrame.facing(
-          v(centre + width / 2, 0.9 * height, 0),
-          v(1, 0, 0),
-          v(0, 0, 1),
+          AutoMovieEngineVector3.create(centre + width / 2, 0.9 * height, 0),
+          AutoMovieEngineVector3.create(1, 0, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
       });

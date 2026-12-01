@@ -50,21 +50,23 @@ export function createPoloMallet(
     name: "poloMallet",
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const r: number = d.headDiameter / 2;
-  const hold: number = PoloMalletRecipe.GRIP_LENGTH;
   builder.rod(
     "head",
     r,
-    v(-d.headLength / 2 + r, r, 0),
-    v(d.headLength / 2 - r, r, 0),
+    AutoMovieEngineVector3.create(-d.headLength / 2 + r, r, 0),
+    AutoMovieEngineVector3.create(d.headLength / 2 - r, r, 0),
     { color: "#d9c7a0", density: 1.2, round: true },
   );
   builder.rod(
     "shaft",
     PoloMalletRecipe.CANE / 2,
-    v(0, 2 * r, 0),
-    v(0, d.length - hold, 0),
+    AutoMovieEngineVector3.create(0, 2 * r, 0),
+    AutoMovieEngineVector3.create(
+      0,
+      d.length - PoloMalletRecipe.GRIP_LENGTH,
+      0,
+    ),
     {
       color: "#c8a86b",
     },
@@ -72,20 +74,30 @@ export function createPoloMallet(
   builder.rod(
     "grip",
     d.gripDiameter / 2,
-    v(0, d.length - hold, 0),
-    v(0, d.length, 0),
+    AutoMovieEngineVector3.create(
+      0,
+      d.length - PoloMalletRecipe.GRIP_LENGTH,
+      0,
+    ),
+    AutoMovieEngineVector3.create(0, d.length, 0),
     {
       color: "#2b2622",
     },
   );
-  // The sling: a flat loop hanging from the grip's end, drawn as four thin rods.
-  const s: number = PoloMalletRecipe.SLING;
   const top: number = d.length;
-  const corners: readonly ReturnType<typeof v>[] = [
-    v(0, top, 0),
-    v(s / 2, top - s / 2, 0),
-    v(0, top - s, 0),
-    v(-s / 2, top - s / 2, 0),
+  const corners: readonly ReturnType<typeof AutoMovieEngineVector3.create>[] = [
+    AutoMovieEngineVector3.create(0, top, 0),
+    AutoMovieEngineVector3.create(
+      PoloMalletRecipe.SLING / 2,
+      top - PoloMalletRecipe.SLING / 2,
+      0,
+    ),
+    AutoMovieEngineVector3.create(0, top - PoloMalletRecipe.SLING, 0),
+    AutoMovieEngineVector3.create(
+      -PoloMalletRecipe.SLING / 2,
+      top - PoloMalletRecipe.SLING / 2,
+      0,
+    ),
   ];
   corners.forEach((from, k: number): void => {
     builder.rod(`sling${k}`, 0.004, from, corners[(k + 1) % corners.length]!, {
@@ -97,41 +109,53 @@ export function createPoloMallet(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, d.length - hold / 2, 0),
-      v(0, 0, -1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(
+        0,
+        d.length - PoloMalletRecipe.GRIP_LENGTH / 2,
+        0,
+      ),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
     aperture: d.gripDiameter,
-    length: hold,
+    length: PoloMalletRecipe.GRIP_LENGTH,
   });
   builder.affordance({
     id: "sling",
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, top - s / 2, 0),
-      v(0, 0, -1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, top - PoloMalletRecipe.SLING / 2, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
-    aperture: s,
-    length: s,
+    aperture: PoloMalletRecipe.SLING,
+    length: PoloMalletRecipe.SLING,
   });
   builder.affordance({
     id: "head",
     kind: "surface",
     direction: "along",
-    frame: AutoMovieArchetypeFrame.facing(v(0, r, 0), v(0, -1, 0), v(1, 0, 0)),
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, r, 0),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
     extent: null,
   });
   builder.affordance({
     id: "face",
     kind: "surface",
     direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(v(0, r, r), v(0, 0, 1), v(1, 0, 0)),
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, r, r),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
     extent: null,
     width: d.headLength,
   });

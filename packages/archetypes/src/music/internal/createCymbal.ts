@@ -33,7 +33,6 @@ export function createCymbal(
   const mass: number = 3;
   const bronze: string = "#c89439";
   const steel: string = "#8c969c";
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const builder: AutoMovieArchetypeBuilder<"edge" | "bell", never> =
     new AutoMovieArchetypeBuilder({
       id: params.id,
@@ -46,22 +45,22 @@ export function createCymbal(
   builder.rod(
     "plate",
     radius,
-    v(0, edgeHeight - plateThickness, 0),
-    v(0, edgeHeight, 0),
+    AutoMovieEngineVector3.create(0, edgeHeight - plateThickness, 0),
+    AutoMovieEngineVector3.create(0, edgeHeight, 0),
     { color: bronze },
   );
   builder.rod(
     "bell",
     bellRadius,
-    v(0, edgeHeight, 0),
-    v(0, edgeHeight + bellRise, 0),
+    AutoMovieEngineVector3.create(0, edgeHeight, 0),
+    AutoMovieEngineVector3.create(0, edgeHeight + bellRise, 0),
     { color: bronze },
   );
   builder.rod(
     "mast",
     mastRadius,
-    v(0, legJointHeight, 0),
-    v(0, edgeHeight - plateThickness, 0),
+    AutoMovieEngineVector3.create(0, legJointHeight, 0),
+    AutoMovieEngineVector3.create(0, edgeHeight - plateThickness, 0),
     { color: steel },
   );
   for (let leg: number = 0; leg < 3; leg++) {
@@ -69,8 +68,12 @@ export function createCymbal(
     builder.rod(
       `leg-${leg + 1}`,
       legRadius,
-      v(0, legJointHeight, 0),
-      v(legSpread * Math.sin(angle), legRadius, legSpread * Math.cos(angle)),
+      AutoMovieEngineVector3.create(0, legJointHeight, 0),
+      AutoMovieEngineVector3.create(
+        legSpread * Math.sin(angle),
+        legRadius,
+        legSpread * Math.cos(angle),
+      ),
       { color: steel, round: true },
     );
   }
@@ -78,13 +81,17 @@ export function createCymbal(
   builder.affordance({
     id: "edge",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(0, edgeHeight, -radius)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, edgeHeight, -radius),
+    ),
     extent: null,
   });
   builder.affordance({
     id: "bell",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(0, edgeHeight + bellRise, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, edgeHeight + bellRise, 0),
+    ),
     extent: null,
   });
   return builder.build(mass);

@@ -59,18 +59,24 @@ export function createSurfboard(
     name: `surfboard ${model.name}`,
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const length: number = d.length!;
   const width: number = d.width!;
   const thickness: number = d.thickness!;
-  builder.box("board", v(width, thickness, length), v(0, thickness / 2, 0), {
-    color: "#f4f1e8",
-    density: 0.15,
-  });
+  builder.box(
+    "board",
+    AutoMovieEngineVector3.create(width, thickness, length),
+    AutoMovieEngineVector3.create(0, thickness / 2, 0),
+    {
+      color: "#f4f1e8",
+      density: 0.15,
+    },
+  );
   builder.affordance({
     id: "deck",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(0, thickness, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, thickness, 0),
+    ),
     extent: null,
     width,
     depth: length,
@@ -78,7 +84,9 @@ export function createSurfboard(
   builder.affordance({
     id: "prone",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(0, thickness, length / 12)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, thickness, length / 12),
+    ),
     extent: null,
     width,
     depth: length / 3,
@@ -92,7 +100,11 @@ export function createSurfboard(
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        v((sign * width) / 3, thickness, -length / 6),
+        AutoMovieEngineVector3.create(
+          (sign * width) / 3,
+          thickness,
+          -length / 6,
+        ),
       ),
       extent: null,
       width: width / 3,
@@ -103,9 +115,9 @@ export function createSurfboard(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      v(width / 2, thickness / 2, 0),
-      v(0, 1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(width / 2, thickness / 2, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -119,7 +131,7 @@ export function createSurfboard(
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        v(0, thickness, (sign * length) / 5),
+        AutoMovieEngineVector3.create(0, thickness, (sign * length) / 5),
       ),
       extent: null,
       width,
@@ -133,9 +145,9 @@ export function createSurfboard(
       id,
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        v((sign * width) / 2, 0, 0),
-        v(0, 1, 0),
-        v(0, 0, -sign),
+        AutoMovieEngineVector3.create((sign * width) / 2, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, -sign),
       ),
       extent: null,
       length,

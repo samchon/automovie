@@ -45,12 +45,11 @@ export function EquineStirrup(
   }: EquineStirrup.IProps = props;
   const prefix: string = `stirrup-${side}`;
   const sign: number = side === "left" ? 1 : -1;
-  const radius: number = STEEL_RADIUS;
-  const eye: number = FILLIS.eye / 2 + radius;
-  const above: number = FILLIS.height - TREAD.thickness - radius;
-  const lower: number = above - 2 * (radius + LEATHER_RADIUS);
-  const half: number = width / 2 + radius;
-  const branchRadius: number = radius / 2;
+  const eye: number = FILLIS.eye / 2 + STEEL_RADIUS;
+  const above: number = FILLIS.height - TREAD.thickness - STEEL_RADIUS;
+  const lower: number = above - 2 * (STEEL_RADIUS + LEATHER_RADIUS);
+  const half: number = width / 2 + STEEL_RADIUS;
+  const branchRadius: number = STEEL_RADIUS / 2;
   function point(x: number, y: number, z: number = 0): IAutoMovieVector3 {
     return AutoMovieEngineVector3.create(tread.x + x, tread.y + y, tread.z + z);
   }
@@ -86,11 +85,11 @@ export function EquineStirrup(
 
   // Fit each branch's half-stock in the single-radius rim. Moving its axis
   // inward by the radius reduction preserves the opening at the tread.
-  const from: number = radius;
+  const from: number = STEEL_RADIUS;
   const run: number = half - eye;
   const rise: number = lower - from;
   const segments: number = Math.ceil(
-    Math.PI / 2 / (2 * Math.acos(1 - radius / Math.max(run, rise))),
+    Math.PI / 2 / (2 * Math.acos(1 - STEEL_RADIUS / Math.max(run, rise))),
   );
   for (const end of [-1, 1]) {
     function branch(x: number, y: number): IAutoMovieVector3 {
@@ -100,7 +99,7 @@ export function EquineStirrup(
     builder.rod(
       iron(`${prefix}-foot-${end}`),
       branchRadius,
-      branch(half, -radius),
+      branch(half, -STEEL_RADIUS),
       previous,
       round,
     );
@@ -121,7 +120,7 @@ export function EquineStirrup(
     }
     builder.rod(
       iron(`${prefix}-eye-${end}`),
-      radius,
+      STEEL_RADIUS,
       point(end * eye, lower),
       point(end * eye, above),
       round,
@@ -129,20 +128,20 @@ export function EquineStirrup(
   }
   builder.rod(
     iron(`${prefix}-bearing`),
-    radius,
+    STEEL_RADIUS,
     point(-eye, lower),
     point(eye, lower),
     round,
   );
   builder.rod(
     iron(`${prefix}-crown`),
-    radius,
+    STEEL_RADIUS,
     point(-eye, above),
     point(eye, above),
     round,
   );
 
-  const wrap: number = radius + LEATHER_RADIUS;
+  const wrap: number = STEEL_RADIUS + LEATHER_RADIUS;
   const axis: number = barrel.from.y;
   const leather: AutoMovieArchetypeBuilder.IOptions & { round: true } = {
     color,
@@ -163,7 +162,7 @@ export function EquineStirrup(
   }
   builder.rod(
     `${prefix}-bar`,
-    radius,
+    STEEL_RADIUS,
     placed(route[0]!, -wrap),
     placed(route[0]!, wrap),
     round,

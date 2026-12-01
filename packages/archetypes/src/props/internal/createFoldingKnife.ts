@@ -26,7 +26,6 @@ export function createFoldingKnife(
   AutoMovieArchetypeFoldingKnife.Affordance,
   AutoMovieArchetypeFoldingKnife.Dimension
 > {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFoldingKnife.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "foldingKnife",
@@ -48,15 +47,15 @@ export function createFoldingKnife(
   const pivot: number = SIZE.handle - 0.008;
   builder.box(
     "handle",
-    v(SIZE.thickness, SIZE.width, SIZE.handle),
-    v(0, 0, SIZE.handle / 2),
+    AutoMovieEngineVector3.create(SIZE.thickness, SIZE.width, SIZE.handle),
+    AutoMovieEngineVector3.create(0, 0, SIZE.handle / 2),
     { color: "#3b3430" },
   );
   // Folded, the blade lies in the handle's slot, back from the pivot.
   builder.box(
     "blade",
-    v(0.002, SIZE.width * 0.7, SIZE.blade),
-    v(0, 0, pivot - SIZE.blade / 2),
+    AutoMovieEngineVector3.create(0.002, SIZE.width * 0.7, SIZE.blade),
+    AutoMovieEngineVector3.create(0, 0, pivot - SIZE.blade / 2),
     { color: "#c9ccd0" },
   );
   builder.affordance({
@@ -66,9 +65,9 @@ export function createFoldingKnife(
     travel: 180,
     parts: ["blade"],
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, 0, pivot),
-      v(1, 0, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 0, pivot),
+      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
   });
   builder.affordance({
@@ -76,9 +75,9 @@ export function createFoldingKnife(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, -SIZE.width / 2, SIZE.handle / 2),
-      v(0, -1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, -SIZE.width / 2, SIZE.handle / 2),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -90,7 +89,7 @@ export function createFoldingKnife(
     kind: "button",
     rides: "blade",
     frame: AutoMovieArchetypeFrame.upright(
-      v(0, SIZE.width * 0.35, pivot - 0.012),
+      AutoMovieEngineVector3.create(0, SIZE.width * 0.35, pivot - 0.012),
     ),
     extent: null,
   });
@@ -98,7 +97,9 @@ export function createFoldingKnife(
     id: "point",
     kind: "socket",
     rides: "blade",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, pivot - SIZE.blade)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, pivot - SIZE.blade),
+    ),
     extent: null,
   });
   return builder.build(SIZE.mass);

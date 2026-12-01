@@ -89,8 +89,6 @@ export namespace AutoMovieArchetypeMotorcycle {
       name: kind,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = d.wheelDiameter / 2;
     const nose: number = d.frontWheelDiameter / 2;
     const half: number = d.wheelbase / 2;
@@ -98,14 +96,28 @@ export namespace AutoMovieArchetypeMotorcycle {
       ["wheel-front", nose, half],
       ["wheel-rear", radius, -half],
     ] as const)
-      builder.rod(name, r, v(-0.05, r, z), v(0.05, r, z), {
-        color: "#22262b",
-        surface: "rubber",
-      });
+      builder.rod(
+        name,
+        r,
+        AutoMovieEngineVector3.create(-0.05, r, z),
+        AutoMovieEngineVector3.create(0.05, r, z),
+        {
+          color: "#22262b",
+          surface: "rubber",
+        },
+      );
 
     // The seat is behind the middle, and a scooter's floorboard ahead of it.
-    const seat: IAutoMovieVector3 = v(0, d.seatHeight, -half * 0.35);
-    const board: IAutoMovieVector3 = v(0, d.footrestHeight, seat.z + 0.45);
+    const seat: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      d.seatHeight,
+      -half * 0.35,
+    );
+    const board: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      d.footrestHeight,
+      seat.z + 0.45,
+    );
 
     // The body under the seat: a motorcycle's fills the frame between the wheels down to the rear axle, or lower to the foot pegs' underside where the pegs hang below the axle, so each peg's inner end stays on the frame; a scooter's stops at the floorboard's rear edge and comes down to its underside, so the space over the board is open.
     const rear: number = -0.05 - d.wheelbase * 0.35;
@@ -121,15 +133,15 @@ export namespace AutoMovieArchetypeMotorcycle {
     const top: number = d.seatHeight - 0.06;
     builder.box(
       "body",
-      v(0.3, top - under, front - rear),
-      v(0, (top + under) / 2, (front + rear) / 2),
+      AutoMovieEngineVector3.create(0.3, top - under, front - rear),
+      AutoMovieEngineVector3.create(0, (top + under) / 2, (front + rear) / 2),
       { color: "#a33a2c" },
     );
     builder.rod(
       "fork",
       0.025,
-      v(0, nose, half),
-      v(
+      AutoMovieEngineVector3.create(0, nose, half),
+      AutoMovieEngineVector3.create(
         0,
         d.seatHeight + AutoMovieArchetypeMotorcycle.FORK.rise,
         half - AutoMovieArchetypeMotorcycle.FORK.back,
@@ -140,19 +152,23 @@ export namespace AutoMovieArchetypeMotorcycle {
     // The seat on the body, and the handlebar above the fork.
     builder.box(
       "seat",
-      v(
+      AutoMovieEngineVector3.create(
         AutoMovieArchetypeMotorcycle.SEAT.width,
         0.06,
         AutoMovieArchetypeMotorcycle.SEAT.depth,
       ),
-      v(0, seat.y - 0.03, seat.z),
+      AutoMovieEngineVector3.create(0, seat.y - 0.03, seat.z),
       { color: "#22262b" },
     );
     builder.affordance({
       id: "seat",
       kind: "seat",
       frame: AutoMovieArchetypeFrame.upright(
-        v(0, seat.y, seat.z + AutoMovieArchetypeMotorcycle.SEAT.depth / 2),
+        AutoMovieEngineVector3.create(
+          0,
+          seat.y,
+          seat.z + AutoMovieArchetypeMotorcycle.SEAT.depth / 2,
+        ),
       ),
       extent: null,
       depth: AutoMovieArchetypeMotorcycle.SEAT.depth,
@@ -166,12 +182,16 @@ export namespace AutoMovieArchetypeMotorcycle {
           ? { left: "leftFloorboard", right: "rightFloorboard" }
           : { left: "leftFootrest", right: "rightFootrest" },
     });
-    const bar: IAutoMovieVector3 = v(0, d.seatHeight + 0.22, half - 0.32);
+    const bar: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      d.seatHeight + 0.22,
+      half - 0.32,
+    );
     builder.rod(
       "handlebar",
       d.gripDiameter / 2,
-      v(-d.width / 2, bar.y, bar.z),
-      v(d.width / 2, bar.y, bar.z),
+      AutoMovieEngineVector3.create(-d.width / 2, bar.y, bar.z),
+      AutoMovieEngineVector3.create(d.width / 2, bar.y, bar.z),
       { color: "#55595f" },
     );
     for (const [id, sign] of [
@@ -183,7 +203,11 @@ export namespace AutoMovieArchetypeMotorcycle {
         kind: "handle",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.upright(
-          v(sign * (d.width / 2 - 0.06), bar.y, bar.z),
+          AutoMovieEngineVector3.create(
+            sign * (d.width / 2 - 0.06),
+            bar.y,
+            bar.z,
+          ),
         ),
         extent: null,
         grip: "power",
@@ -195,8 +219,8 @@ export namespace AutoMovieArchetypeMotorcycle {
     if (kind === "scooter") {
       builder.box(
         "floorboard",
-        v(0.4, 0.03, 0.4),
-        v(0, board.y - 0.015, board.z),
+        AutoMovieEngineVector3.create(0.4, 0.03, 0.4),
+        AutoMovieEngineVector3.create(0, board.y - 0.015, board.z),
         { color: "#55595f" },
       );
 
@@ -204,8 +228,8 @@ export namespace AutoMovieArchetypeMotorcycle {
       const crown: number = d.seatHeight + 0.1;
       builder.box(
         "shield",
-        v(0.4, crown - under, 0.04),
-        v(0, (crown + under) / 2, board.z + 0.2),
+        AutoMovieEngineVector3.create(0.4, crown - under, 0.04),
+        AutoMovieEngineVector3.create(0, (crown + under) / 2, board.z + 0.2),
         { color: "#a33a2c" },
       );
       builder.affordance({
@@ -224,7 +248,7 @@ export namespace AutoMovieArchetypeMotorcycle {
           id,
           kind: "surface",
           frame: AutoMovieArchetypeFrame.upright(
-            v(sign * 0.1, board.y, board.z),
+            AutoMovieEngineVector3.create(sign * 0.1, board.y, board.z),
           ),
           extent: null,
         });
@@ -233,7 +257,7 @@ export namespace AutoMovieArchetypeMotorcycle {
         ["leftFootrest", 1],
         ["rightFootrest", -1],
       ] as const) {
-        const peg: IAutoMovieVector3 = v(
+        const peg: IAutoMovieVector3 = AutoMovieEngineVector3.create(
           sign * 0.25,
           d.footrestHeight,
           seat.z + 0.05,
@@ -241,8 +265,16 @@ export namespace AutoMovieArchetypeMotorcycle {
         builder.rod(
           `peg-${sign === 1 ? "left" : "right"}`,
           AutoMovieArchetypeMotorcycle.PEG,
-          v(sign * 0.15, peg.y - AutoMovieArchetypeMotorcycle.PEG, peg.z),
-          v(sign * 0.3, peg.y - AutoMovieArchetypeMotorcycle.PEG, peg.z),
+          AutoMovieEngineVector3.create(
+            sign * 0.15,
+            peg.y - AutoMovieArchetypeMotorcycle.PEG,
+            peg.z,
+          ),
+          AutoMovieEngineVector3.create(
+            sign * 0.3,
+            peg.y - AutoMovieArchetypeMotorcycle.PEG,
+            peg.z,
+          ),
           { color: "#55595f" },
         );
         builder.affordance({

@@ -68,28 +68,54 @@ export namespace AutoMovieArchetypeRowingMachine {
       name: `rowing machine on ${legs.name} legs`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const rail: number = AutoMovieArchetypeRowingMachine.RAIL;
-    const seat: Readonly<ICreateSeat> = AutoMovieArchetypeRowingMachine.SEAT;
     const front: number = d.length / 2;
-    const top: number = d.seatHeight - seat.thick;
+    const top: number =
+      d.seatHeight - AutoMovieArchetypeRowingMachine.SEAT.thick;
     // The rail at the seat's underside, on a foot at each end.
-    builder.box("rail", v(rail, rail, d.length), v(0, top - rail / 2, 0), {
-      color: "#2c2f33",
-    });
+    builder.box(
+      "rail",
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypeRowingMachine.RAIL,
+        AutoMovieArchetypeRowingMachine.RAIL,
+        d.length,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        top - AutoMovieArchetypeRowingMachine.RAIL / 2,
+        0,
+      ),
+      {
+        color: "#2c2f33",
+      },
+    );
     builder.box(
       "rearFoot",
-      v(d.width, top - rail, 0.06),
-      v(0, (top - rail) / 2, -front + 0.03),
+      AutoMovieEngineVector3.create(
+        d.width,
+        top - AutoMovieArchetypeRowingMachine.RAIL,
+        0.06,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        (top - AutoMovieArchetypeRowingMachine.RAIL) / 2,
+        -front + 0.03,
+      ),
       {
         color: "#2c2f33",
       },
     );
     builder.box(
       "frontFoot",
-      v(d.width, top - rail, 0.06),
-      v(0, (top - rail) / 2, front - 0.03),
+      AutoMovieEngineVector3.create(
+        d.width,
+        top - AutoMovieArchetypeRowingMachine.RAIL,
+        0.06,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        (top - AutoMovieArchetypeRowingMachine.RAIL) / 2,
+        front - 0.03,
+      ),
       {
         color: "#2c2f33",
       },
@@ -98,8 +124,16 @@ export namespace AutoMovieArchetypeRowingMachine {
     const sit: number = front - AutoMovieArchetypeRowingMachine.REACH;
     builder.box(
       "seat",
-      v(seat.width, seat.thick, seat.depth),
-      v(0, top + seat.thick / 2, sit - seat.depth / 2),
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypeRowingMachine.SEAT.width,
+        AutoMovieArchetypeRowingMachine.SEAT.thick,
+        AutoMovieArchetypeRowingMachine.SEAT.depth,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        top + AutoMovieArchetypeRowingMachine.SEAT.thick / 2,
+        sit - AutoMovieArchetypeRowingMachine.SEAT.depth / 2,
+      ),
       {
         color: "#1d1f22",
       },
@@ -107,41 +141,69 @@ export namespace AutoMovieArchetypeRowingMachine {
     builder.affordance({
       id: "seat",
       kind: "seat",
-      frame: AutoMovieArchetypeFrame.upright(v(0, d.seatHeight, sit)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.seatHeight, sit),
+      ),
       extent: null,
-      depth: seat.depth,
-      width: seat.width,
+      depth: AutoMovieArchetypeRowingMachine.SEAT.depth,
+      width: AutoMovieArchetypeRowingMachine.SEAT.width,
       // The rower's feet rest on the two stretcher plates.
       footrests: { left: "leftFoot", right: "rightFoot" },
     });
     // The flywheel's housing over the front foot.
-    builder.box("flywheel", v(0.5, 0.5, 0.3), v(0, top + 0.25, front - 0.15), {
-      color: "#3a3d42",
-    });
-    // Each stretcher's plate tilted back toward the rower, its foot on the rail.
-    const tilt: number = AutoMovieArchetypeRowingMachine.TILT;
-    const plate: Readonly<ICreatePlate> = AutoMovieArchetypeRowingMachine.PLATE;
+    builder.box(
+      "flywheel",
+      AutoMovieEngineVector3.create(0.5, 0.5, 0.3),
+      AutoMovieEngineVector3.create(0, top + 0.25, front - 0.15),
+      {
+        color: "#3a3d42",
+      },
+    );
     const stretch: number = front - 0.35;
-    const normal: IAutoMovieVector3 = v(
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       0,
-      Math.sin(tilt * AutoMovieArchetypeUnits.DEGREE),
-      -Math.cos(tilt * AutoMovieArchetypeUnits.DEGREE),
+      Math.sin(
+        AutoMovieArchetypeRowingMachine.TILT * AutoMovieArchetypeUnits.DEGREE,
+      ),
+      -Math.cos(
+        AutoMovieArchetypeRowingMachine.TILT * AutoMovieArchetypeUnits.DEGREE,
+      ),
     );
     for (const [id, sign] of [
       ["leftFoot", 1],
       ["rightFoot", -1],
     ] as const) {
-      const centre: IAutoMovieVector3 = v(
-        (sign * plate.width) / 2 + sign * 0.02,
+      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        (sign * AutoMovieArchetypeRowingMachine.PLATE.width) / 2 + sign * 0.02,
         top +
-          (plate.height / 2) * Math.cos(tilt * AutoMovieArchetypeUnits.DEGREE),
+          (AutoMovieArchetypeRowingMachine.PLATE.height / 2) *
+            Math.cos(
+              AutoMovieArchetypeRowingMachine.TILT *
+                AutoMovieArchetypeUnits.DEGREE,
+            ),
         stretch +
-          (plate.height / 2) * Math.sin(tilt * AutoMovieArchetypeUnits.DEGREE),
+          (AutoMovieArchetypeRowingMachine.PLATE.height / 2) *
+            Math.sin(
+              AutoMovieArchetypeRowingMachine.TILT *
+                AutoMovieArchetypeUnits.DEGREE,
+            ),
       );
-      builder.box(`${id}Plate`, v(plate.width, plate.height, 0.02), centre, {
-        color: "#55595f",
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(v(1, 0, 0), tilt),
-      });
+      builder.box(
+        `${id}Plate`,
+        AutoMovieEngineVector3.create(
+          AutoMovieArchetypeRowingMachine.PLATE.width,
+          AutoMovieArchetypeRowingMachine.PLATE.height,
+          0.02,
+        ),
+        centre,
+        {
+          color: "#55595f",
+          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+            AutoMovieEngineVector3.create(1, 0, 0),
+            AutoMovieArchetypeRowingMachine.TILT,
+          ),
+        },
+      );
       builder.affordance({
         id,
         kind: "pedal",
@@ -151,21 +213,19 @@ export namespace AutoMovieArchetypeRowingMachine {
             AutoMovieEngineVector3.scale(normal, 0.01),
           ),
           normal,
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
-        width: plate.width,
-        depth: plate.height,
+        width: AutoMovieArchetypeRowingMachine.PLATE.width,
+        depth: AutoMovieArchetypeRowingMachine.PLATE.height,
       });
     }
-    // The handle on its hook before the flywheel.
-    const grip: number = AutoMovieArchetypeRowingMachine.GRIP;
     const held: number = top + 0.35;
     builder.rod(
       "handle",
-      grip / 2,
-      v(-d.handleWidth / 2, held, front - 0.32),
-      v(d.handleWidth / 2, held, front - 0.32),
+      AutoMovieArchetypeRowingMachine.GRIP / 2,
+      AutoMovieEngineVector3.create(-d.handleWidth / 2, held, front - 0.32),
+      AutoMovieEngineVector3.create(d.handleWidth / 2, held, front - 0.32),
       {
         color: "#1d1f22",
       },
@@ -175,13 +235,13 @@ export namespace AutoMovieArchetypeRowingMachine {
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, held, front - 0.32),
-        v(0, 0, -1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, held, front - 0.32),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
-      aperture: grip,
+      aperture: AutoMovieArchetypeRowingMachine.GRIP,
       length: d.handleWidth,
     });
     return builder.build(d.mass);

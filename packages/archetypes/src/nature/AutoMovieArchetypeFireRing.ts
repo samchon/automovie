@@ -54,20 +54,23 @@ export namespace AutoMovieArchetypeFireRing {
       name: "fire ring",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
 
     // Each plate's outer face is tangent to the outside circle, so the ring measures the read diameter across opposite plates.
     const outside: number = d.diameter / 2;
-    const n: number = AutoMovieArchetypeFireRing.SEGMENTS;
-    const chord: number = 2 * outside * Math.tan(Math.PI / n);
+    const chord: number =
+      2 * outside * Math.tan(Math.PI / AutoMovieArchetypeFireRing.SEGMENTS);
     const middle: number = outside - d.wall / 2;
-    for (let k: number = 0; k < n; ++k) {
-      const angle: number = (2 * Math.PI * k) / n;
+    for (let k: number = 0; k < AutoMovieArchetypeFireRing.SEGMENTS; ++k) {
+      const angle: number =
+        (2 * Math.PI * k) / AutoMovieArchetypeFireRing.SEGMENTS;
       builder.box(
         `plate${k}`,
-        v(chord, d.height, d.wall),
-        v(middle * Math.sin(angle), d.height / 2, middle * Math.cos(angle)),
+        AutoMovieEngineVector3.create(chord, d.height, d.wall),
+        AutoMovieEngineVector3.create(
+          middle * Math.sin(angle),
+          d.height / 2,
+          middle * Math.cos(angle),
+        ),
         {
           color: "#3a3a3a",
           surface: "steel",
@@ -84,14 +87,18 @@ export namespace AutoMovieArchetypeFireRing {
       id: "rim",
       kind: "ledge",
       direction: "normal",
-      frame: AutoMovieArchetypeFrame.upright(v(0, d.height, middle)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.height, middle),
+      ),
       extent: null,
     });
     builder.affordance({
       id: "fire",
       kind: "socket",
       direction: "along",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
       extent: null,
     });
     return builder.build(d.mass);

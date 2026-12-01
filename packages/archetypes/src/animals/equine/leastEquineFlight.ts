@@ -62,7 +62,6 @@ export function leastEquineFlight(
     plan.at(at(candidate.recovery) + shift).speed !== u
   )
     return undefined;
-  const g: number = AutoMovieEngineGravity.STANDARD;
   const limits: ILimit[] = [];
   let launch: number = 0;
   for (const part of midair.parts) {
@@ -103,7 +102,8 @@ export function leastEquineFlight(
         if (need > 0 && tau > 0)
           launch = Math.max(
             launch,
-            (need + (g * tau * tau) / 2) / (push / 2 + tau),
+            (need + (AutoMovieEngineGravity.STANDARD * tau * tau) / 2) /
+              (push / 2 + tau),
           );
       limits.push({
         need,
@@ -114,14 +114,19 @@ export function leastEquineFlight(
       });
     }
   }
-  const b: number = g * absorb - 2 * launch;
+  const b: number = AutoMovieEngineGravity.STANDARD * absorb - 2 * launch;
   const level: number =
-    (-b + Math.sqrt(b * b + 4 * g * launch * (push + absorb))) / (2 * g);
+    (-b +
+      Math.sqrt(
+        b * b + 4 * AutoMovieEngineGravity.STANDARD * launch * (push + absorb),
+      )) /
+    (2 * AutoMovieEngineGravity.STANDARD);
 
   // The trunk's turn lifts the forehand early and the hindquarters late; the least flight that clears with it lies between the unheld one and the level bound.
   function clears(flight: number): boolean {
     const speed: number =
-      (g * flight * (flight + absorb)) / (2 * flight + push + absorb);
+      (AutoMovieEngineGravity.STANDARD * flight * (flight + absorb)) /
+      (2 * flight + push + absorb);
     return limits.every((limit: ILimit): boolean =>
       [limit.first, (limit.first + limit.last) / 2, limit.last].every(
         (tau: number): boolean => {
@@ -134,7 +139,8 @@ export function leastEquineFlight(
           return (
             (tau < 0
               ? (speed * push * pushed * pushed) / 2
-              : speed * (push / 2 + tau) - (g * tau * tau) / 2) +
+              : speed * (push / 2 + tau) -
+                (AutoMovieEngineGravity.STANDARD * tau * tau) / 2) +
               limit.up * (Math.cos(angle) - 1) +
               limit.ahead * Math.sin(angle) >=
             limit.need

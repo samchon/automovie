@@ -46,14 +46,14 @@ export namespace AutoMovieArchetypeSledgehammer {
       material: "steel",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const head: number = d.head;
     const reach: number = pick ? 0.28 : head / 2;
     builder.box(
       "head",
-      pick ? v(0.04, 0.05, 2 * reach) : v(0.08, 0.08, head),
-      v(0, 0.04, 0),
+      pick
+        ? AutoMovieEngineVector3.create(0.04, 0.05, 2 * reach)
+        : AutoMovieEngineVector3.create(0.08, 0.08, head),
+      AutoMovieEngineVector3.create(0, 0.04, 0),
       { color: "#5c6066", share: d.headMass / d.mass },
     );
     builder.affordance({
@@ -61,25 +61,31 @@ export namespace AutoMovieArchetypeSledgehammer {
       kind: "surface",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0.04, reach),
-        v(0, 0, 1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0.04, reach),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       width: pick ? 0.02 : 0.08,
     });
-    builder.rod("handle", 0.018, v(0, 0.08, 0), v(0, d.length, 0), {
-      color: "#b98d5b",
-      share: 1 - d.headMass / d.mass,
-    });
+    builder.rod(
+      "handle",
+      0.018,
+      AutoMovieEngineVector3.create(0, 0.08, 0),
+      AutoMovieEngineVector3.create(0, d.length, 0),
+      {
+        color: "#b98d5b",
+        share: 1 - d.headMass / d.mass,
+      },
+    );
     builder.affordance({
       id: "shaft",
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, (0.08 + d.length) / 2, 0),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, (0.08 + d.length) / 2, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "two-hand",

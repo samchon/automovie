@@ -75,43 +75,61 @@ export namespace SanitaryConstruction {
     const basin: number = d.basinDepth!;
     builder.box(
       "basin",
-      v(width, basin, depth),
-      v(0, rim - basin / 2, depth / 2),
+      AutoMovieEngineVector3.create(width, basin, depth),
+      AutoMovieEngineVector3.create(0, rim - basin / 2, depth / 2),
       { color: CHINA },
     );
     builder.rod(
       "pedestal",
       width / 6,
-      v(0, 0, depth / 2),
-      v(0, rim - basin, depth / 2),
+      AutoMovieEngineVector3.create(0, 0, depth / 2),
+      AutoMovieEngineVector3.create(0, rim - basin, depth / 2),
       { color: CHINA },
     );
 
     // The mixer stands in the middle of the deck strip between the wall and the opening's back edge, its spout reaching out over the opening.
     const deck: number = (depth - d.bowlDepth!) / 4;
-    const spout: number = AutoMovieArchetypeTap.SPOUT;
     const outlet: number = rim + d.tapOutlet!;
     const top: number = rim + d.tapHeight!;
-    builder.rod("tap-body", 0.02, v(0, rim, deck), v(0, top, deck), {
-      color: CHROME,
-    });
+    builder.rod(
+      "tap-body",
+      0.02,
+      AutoMovieEngineVector3.create(0, rim, deck),
+      AutoMovieEngineVector3.create(0, top, deck),
+      {
+        color: CHROME,
+      },
+    );
     builder.rod(
       "tap-spout",
-      spout / 2,
-      v(0, outlet + spout / 2, deck),
-      v(0, outlet + spout / 2, deck + d.tapReach!),
+      AutoMovieArchetypeTap.SPOUT / 2,
+      AutoMovieEngineVector3.create(
+        0,
+        outlet + AutoMovieArchetypeTap.SPOUT / 2,
+        deck,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        outlet + AutoMovieArchetypeTap.SPOUT / 2,
+        deck + d.tapReach!,
+      ),
       { color: CHROME },
     );
-    builder.box("tap-lever", v(0.015, 0.012, 0.09), v(0, top + 0.006, deck), {
-      color: "#b9bcc0",
-    });
+    builder.box(
+      "tap-lever",
+      AutoMovieEngineVector3.create(0.015, 0.012, 0.09),
+      AutoMovieEngineVector3.create(0, top + 0.006, deck),
+      {
+        color: "#b9bcc0",
+      },
+    );
     builder.affordance({
       id: "rim",
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, rim, depth),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, rim, depth),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       length: width,
@@ -119,7 +137,9 @@ export namespace SanitaryConstruction {
     builder.affordance({
       id: "bowl",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, rim, depth / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, rim, depth / 2),
+      ),
       extent: null,
       width: d.bowlWidth!,
       depth: d.bowlDepth!,
@@ -128,9 +148,9 @@ export namespace SanitaryConstruction {
       id: "tap",
       kind: "knob",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, top, deck),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, top, deck),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "precision",
@@ -141,9 +161,9 @@ export namespace SanitaryConstruction {
       id: "lift",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, top, deck),
-        v(-1, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, top, deck),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       travel: MIXER.lift,
@@ -154,9 +174,9 @@ export namespace SanitaryConstruction {
       id: "spout",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, outlet, deck + d.tapReach!),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, outlet, deck + d.tapReach!),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -174,44 +194,61 @@ export namespace SanitaryConstruction {
    * Parameter d: The drawn dimensions.
    */
   export function toilet(builder: Builder, d: Drawn): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const seat: number = d.seat!;
     const width: number = d.width!;
     const front: number = d.length!;
     const hinge: number = front - d.seatDepth!;
     const tankBack: number = 0.019;
     const tankFront: number = tankBack + d.tankDepth!;
-    const bowlTop: number = seat - E.ring;
+    const bowlTop: number = seat - ESTIMATES.ring;
     builder.box(
       "bowl",
-      v(width, bowlTop, front - tankBack),
-      v(0, bowlTop / 2, (front + tankBack) / 2),
+      AutoMovieEngineVector3.create(width, bowlTop, front - tankBack),
+      AutoMovieEngineVector3.create(0, bowlTop / 2, (front + tankBack) / 2),
       { color: CHINA },
     );
     builder.box(
       "ring",
-      v(width, E.ring, d.seatDepth!),
-      v(0, seat - E.ring / 2, (front + hinge) / 2),
+      AutoMovieEngineVector3.create(width, ESTIMATES.ring, d.seatDepth!),
+      AutoMovieEngineVector3.create(
+        0,
+        seat - ESTIMATES.ring / 2,
+        (front + hinge) / 2,
+      ),
       { color: CHINA },
     );
 
     // The lid stands open, upright on the hinge line just in front of the tank, and its travel lays it on the ring.
     builder.box(
       "lid",
-      v(width, d.seatDepth!, E.lid),
-      v(0, seat + d.seatDepth! / 2, hinge - E.lid / 2),
+      AutoMovieEngineVector3.create(width, d.seatDepth!, ESTIMATES.lid),
+      AutoMovieEngineVector3.create(
+        0,
+        seat + d.seatDepth! / 2,
+        hinge - ESTIMATES.lid / 2,
+      ),
       { color: CHINA },
     );
     builder.box(
       "tank",
-      v(d.tankWidth!, d.tankTop! - bowlTop, d.tankDepth!),
-      v(0, (d.tankTop! + bowlTop) / 2, (tankBack + tankFront) / 2),
+      AutoMovieEngineVector3.create(
+        d.tankWidth!,
+        d.tankTop! - bowlTop,
+        d.tankDepth!,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        (d.tankTop! + bowlTop) / 2,
+        (tankBack + tankFront) / 2,
+      ),
       { color: CHINA },
     );
     builder.affordance({
       id: "seat",
       kind: "seat",
-      frame: AutoMovieArchetypeFrame.upright(v(0, seat, front)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, seat, front),
+      ),
       extent: null,
       width,
       depth: d.seatDepth!,
@@ -220,9 +257,9 @@ export namespace SanitaryConstruction {
       id: "lid",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, seat, hinge),
-        v(1, 0, 0),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, seat, hinge),
+        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       travel: LIFT,
@@ -249,17 +286,22 @@ export namespace SanitaryConstruction {
     const wellZ: number = d.wellWidth!;
     const end: number = (length - wellX) / 2;
     const side: number = (width - wellZ) / 2;
-    builder.box("floor", v(length, floor, width), v(0, floor / 2, width / 2), {
-      color: CHINA,
-    });
+    builder.box(
+      "floor",
+      AutoMovieEngineVector3.create(length, floor, width),
+      AutoMovieEngineVector3.create(0, floor / 2, width / 2),
+      {
+        color: CHINA,
+      },
+    );
     for (const [id, z] of [
       ["back", side / 2],
       ["apron", width - side / 2],
     ] as const)
       builder.box(
         id,
-        v(length, rim - floor, side),
-        v(0, (rim + floor) / 2, z),
+        AutoMovieEngineVector3.create(length, rim - floor, side),
+        AutoMovieEngineVector3.create(0, (rim + floor) / 2, z),
         { color: CHINA },
       );
     for (const [id, sign] of [
@@ -268,17 +310,21 @@ export namespace SanitaryConstruction {
     ] as const)
       builder.box(
         id,
-        v(end, rim - floor, wellZ),
-        v((sign * (length - end)) / 2, (rim + floor) / 2, width / 2),
+        AutoMovieEngineVector3.create(end, rim - floor, wellZ),
+        AutoMovieEngineVector3.create(
+          (sign * (length - end)) / 2,
+          (rim + floor) / 2,
+          width / 2,
+        ),
         { color: CHINA },
       );
     builder.affordance({
       id: "rim",
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, rim, width),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, rim, width),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       length,
@@ -290,9 +336,9 @@ export namespace SanitaryConstruction {
       id: "edge",
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, rim, width),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, rim, width),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       length,
@@ -300,7 +346,9 @@ export namespace SanitaryConstruction {
     builder.affordance({
       id: "top",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, rim, width - side / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, rim, width - side / 2),
+      ),
       extent: null,
       width: length,
       depth: side,
@@ -308,7 +356,9 @@ export namespace SanitaryConstruction {
     builder.affordance({
       id: "bottom",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, floor, width / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, floor, width / 2),
+      ),
       extent: null,
       width: wellX,
       depth: wellZ,
@@ -321,9 +371,9 @@ export namespace SanitaryConstruction {
       id: "seat",
       kind: "seat",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, floor, width / 2),
-        v(1, 0, 0),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, floor, width / 2),
+        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       depth: wellX / 2,
@@ -334,9 +384,9 @@ export namespace SanitaryConstruction {
       id: "backrest",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(-wellX / 2, (rim + floor) / 2, width / 2),
-        v(1, 0, 0),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(-wellX / 2, (rim + floor) / 2, width / 2),
+        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       width: wellZ,
@@ -356,21 +406,25 @@ export namespace SanitaryConstruction {
    * Parameter d: The drawn dimensions.
    */
   export function shower(builder: Builder, d: Drawn): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const inside: number = d.interior!;
-    const wall: number = E.wall;
+    const wall: number = ESTIMATES.wall;
     const height: number = d.wallHeight!;
     const step: number = d.threshold!;
     const outer: number = inside + 2 * wall;
     const depth: number = inside + wall;
     const half: number = inside / 2;
-    builder.box("tray", v(outer, step, depth), v(0, step / 2, depth / 2), {
-      color: CHINA,
-    });
+    builder.box(
+      "tray",
+      AutoMovieEngineVector3.create(outer, step, depth),
+      AutoMovieEngineVector3.create(0, step / 2, depth / 2),
+      {
+        color: CHINA,
+      },
+    );
     builder.box(
       "wall-back",
-      v(outer, height - step, wall),
-      v(0, (height + step) / 2, wall / 2),
+      AutoMovieEngineVector3.create(outer, height - step, wall),
+      AutoMovieEngineVector3.create(0, (height + step) / 2, wall / 2),
       { color: CHINA },
     );
     for (const [id, sign] of [
@@ -379,8 +433,12 @@ export namespace SanitaryConstruction {
     ] as const)
       builder.box(
         id,
-        v(wall, height - step, inside),
-        v(sign * (half + wall / 2), (height + step) / 2, wall + half),
+        AutoMovieEngineVector3.create(wall, height - step, inside),
+        AutoMovieEngineVector3.create(
+          sign * (half + wall / 2),
+          (height + step) / 2,
+          wall + half,
+        ),
         { color: CHINA },
       );
 
@@ -390,21 +448,27 @@ export namespace SanitaryConstruction {
     const out: number = half - d.seatDepth!;
     builder.box(
       "seat",
-      v(d.seatDepth!, E.seatThickness, run),
-      v((half + out) / 2, seat - E.seatThickness / 2, wall + run / 2),
+      AutoMovieEngineVector3.create(d.seatDepth!, ESTIMATES.seatThickness, run),
+      AutoMovieEngineVector3.create(
+        (half + out) / 2,
+        seat - ESTIMATES.seatThickness / 2,
+        wall + run / 2,
+      ),
       { color: "#d8d4cc" },
     );
     builder.rod(
       "valve",
       0.03,
-      v(-half, d.control!, wall + run / 2),
-      v(-half + 0.03, d.control!, wall + run / 2),
+      AutoMovieEngineVector3.create(-half, d.control!, wall + run / 2),
+      AutoMovieEngineVector3.create(-half + 0.03, d.control!, wall + run / 2),
       { color: CHROME },
     );
     builder.affordance({
       id: "tray",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, step, wall + half)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, step, wall + half),
+      ),
       extent: null,
       width: inside,
       depth: inside,
@@ -413,9 +477,9 @@ export namespace SanitaryConstruction {
       id: "threshold",
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, step, depth),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, step, depth),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       length: inside,
@@ -424,9 +488,9 @@ export namespace SanitaryConstruction {
       id: "entry",
       kind: "aperture",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, step, depth),
-        v(0, 1, 0),
-        v(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, step, depth),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(-1, 0, 0),
       ),
       extent: null,
       width: inside,
@@ -436,9 +500,9 @@ export namespace SanitaryConstruction {
       id: "seat",
       kind: "seat",
       frame: AutoMovieArchetypeFrame.facing(
-        v(out, seat, wall + run / 2),
-        v(0, 1, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(out, seat, wall + run / 2),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       width: run,
@@ -448,9 +512,9 @@ export namespace SanitaryConstruction {
       id: "control",
       kind: "knob",
       frame: AutoMovieArchetypeFrame.facing(
-        v(-half, d.control!, wall + run / 2),
-        v(1, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(-half, d.control!, wall + run / 2),
+        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
@@ -492,11 +556,6 @@ const CHINA: string = "#eef0ee";
  * Chrome fittings.
  */
 const CHROME: string = "#c9ccd1";
-
-/*
- * The shorthand every construction below uses.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
 
 /*
  * The builder every kind's construction fills.

@@ -37,7 +37,6 @@ export function createLadle(
   );
   const length: number = d.length!;
   const radius: number = d.gripDiameter! / 2;
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
 
   const handle: number = length - d.bowl!;
   HandToolDraw.handle(builder, handle, radius, {
@@ -46,18 +45,23 @@ export function createLadle(
   });
 
   // A ladle's bowl beyond its handle, its opening toward +Z.
-  builder.ball("bowl", d.bowl! / 2, v(0, length - d.bowl! / 2, 0), {
-    color: "#b9bcc0",
-    surface: "steel",
-  });
+  builder.ball(
+    "bowl",
+    d.bowl! / 2,
+    AutoMovieEngineVector3.create(0, length - d.bowl! / 2, 0),
+    {
+      color: "#b9bcc0",
+      surface: "steel",
+    },
+  );
   builder.affordance({
     id: "face",
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, length - d.bowl! / 2, d.bowl! / 2),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, length - d.bowl! / 2, d.bowl! / 2),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
   });

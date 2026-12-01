@@ -79,27 +79,25 @@ export function createSword(
     name: SwordRecipe.NAMES[kind],
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const shape: AutoMovieArchetypeSword.IShape = SwordRecipe.SHAPES[kind];
-  const n: number = SwordRecipe.SEGMENTS;
 
   // The blade's centre line: straight, or a parabola swept back toward -Z whose chord is the blade length.
   const rise: number = Math.sqrt(
     d.bladeLength * d.bladeLength - shape.curve * shape.curve,
   );
   function along(s: number): IAutoMovieVector3 {
-    return v(0, rise * s, -shape.curve * s * s);
+    return AutoMovieEngineVector3.create(0, rise * s, -shape.curve * s * s);
   }
   function taper(s: number): number {
     return 1 - (1 - SwordRecipe.TAPER) * s;
   }
   const weights: number[] = [];
   const centres: IAutoMovieVector3[] = [];
-  for (let k: number = 0; k < n; k++) {
-    const from: IAutoMovieVector3 = along(k / n);
-    const to: IAutoMovieVector3 = along((k + 1) / n);
+  for (let k: number = 0; k < SwordRecipe.SEGMENTS; k++) {
+    const from: IAutoMovieVector3 = along(k / SwordRecipe.SEGMENTS);
+    const to: IAutoMovieVector3 = along((k + 1) / SwordRecipe.SEGMENTS);
     const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
-    const middle: number = taper((k + 0.5) / n);
+    const middle: number = taper((k + 0.5) / SwordRecipe.SEGMENTS);
     weights.push(AutoMovieEngineVector3.length(span) * middle * middle);
     centres.push(
       AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5),
@@ -109,9 +107,9 @@ export function createSword(
   // The hilt under the guard: guard, grip, pommel.
   const grip: number = d.hiltLength - SwordRecipe.GUARD - 2 * shape.pommel;
   const hilt: readonly IAutoMovieVector3[] = [
-    v(0, -SwordRecipe.GUARD / 2, 0),
-    v(0, -SwordRecipe.GUARD - grip / 2, 0),
-    v(0, -d.hiltLength + shape.pommel, 0),
+    AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD / 2, 0),
+    AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD - grip / 2, 0),
+    AutoMovieEngineVector3.create(0, -d.hiltLength + shape.pommel, 0),
   ];
 
   // The hilt's share of the mass is the one that balances the blade at the cited point above the guard.
@@ -128,15 +126,15 @@ export function createSword(
     hilt[2]!.y * shape.hilt[2];
   const heavy: number = (blade - d.balance) / (blade - low);
 
-  for (let k: number = 0; k < n; k++) {
+  for (let k: number = 0; k < SwordRecipe.SEGMENTS; k++) {
     const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      along((k + 1) / n),
-      along(k / n),
+      along((k + 1) / SwordRecipe.SEGMENTS),
+      along(k / SwordRecipe.SEGMENTS),
     );
-    const middle: number = taper((k + 0.5) / n);
+    const middle: number = taper((k + 0.5) / SwordRecipe.SEGMENTS);
     builder.box(
       `blade-${k + 1}`,
-      v(
+      AutoMovieEngineVector3.create(
         SwordRecipe.THICKNESS * middle,
         AutoMovieEngineVector3.length(span),
         d.bladeWidth * middle,
@@ -156,14 +154,14 @@ export function createSword(
     builder.rod(
       "guard",
       shape.guard / 2,
-      v(0, -SwordRecipe.GUARD, 0),
-      v(0, 0, 0),
+      AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD, 0),
+      AutoMovieEngineVector3.create(0, 0, 0),
       { color: "#3a3a3a", share: heavy * shape.hilt[0] },
     );
   else
     builder.box(
       "guard",
-      v(
+      AutoMovieEngineVector3.create(
         kind === "rapier" ? shape.guard / 2 : 0.012,
         SwordRecipe.GUARD,
         shape.guard,
@@ -174,8 +172,8 @@ export function createSword(
   builder.rod(
     "grip",
     SwordRecipe.GRIP / 2,
-    v(0, -SwordRecipe.GUARD - grip, 0),
-    v(0, -SwordRecipe.GUARD, 0),
+    AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD - grip, 0),
+    AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD, 0),
     { color: "#4a3324", share: heavy * shape.hilt[1] },
   );
   builder.ball("pommel", shape.pommel, hilt[2]!, {
@@ -195,8 +193,8 @@ export function createSword(
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
         hilt[1]!,
-        v(0, 0, -1),
-        v(0, sign, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, sign, 0),
       ),
       extent: null,
       grip: shape.hands === 2 ? "two-hand" : "power",
@@ -222,8 +220,8 @@ export function createSword(
       kind: "ledge",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, middle.y, middle.z + sign * half),
-        v(0, 0, sign),
+        AutoMovieEngineVector3.create(0, middle.y, middle.z + sign * half),
+        AutoMovieEngineVector3.create(0, 0, sign),
         chord,
       ),
       extent: null,
@@ -235,8 +233,12 @@ export function createSword(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      v((SwordRecipe.THICKNESS * taper(0.5)) / 2, middle.y, middle.z),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(
+        (SwordRecipe.THICKNESS * taper(0.5)) / 2,
+        middle.y,
+        middle.z,
+      ),
+      AutoMovieEngineVector3.create(1, 0, 0),
       chord,
     ),
     extent: null,
@@ -247,7 +249,11 @@ export function createSword(
     id: "point",
     kind: "surface",
     direction: "along",
-    frame: AutoMovieArchetypeFrame.facing(along(1), chord, v(1, 0, 0)),
+    frame: AutoMovieArchetypeFrame.facing(
+      along(1),
+      chord,
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
     extent: null,
   });
   return builder.build(d.mass);

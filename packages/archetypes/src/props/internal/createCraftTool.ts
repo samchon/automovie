@@ -29,7 +29,6 @@ export function createCraftTool(
 > {
   const kind: AutoMovieArchetypeCraftTool.Kind = params.kind;
   const size: AutoMovieArchetypeCraftTool.ISize = KINDS[kind];
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCraftTool.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "craftTool",
@@ -48,15 +47,20 @@ export function createCraftTool(
     material: kind === "needle" ? "steel" : "wood",
     draw,
   });
-  builder.rod("shaft", size.radius, v(0, 0, 0), v(0, 0, size.length));
+  builder.rod(
+    "shaft",
+    size.radius,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, 0, size.length),
+  );
   builder.affordance({
     id: "grip",
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, 0, size.grip / 2),
-      v(0, -1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 0, size.grip / 2),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: kind === "baton" ? "power" : "precision",
@@ -68,7 +72,9 @@ export function createCraftTool(
   builder.affordance({
     id: "tip",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, size.length)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, size.length),
+    ),
     extent: null,
     radius: size.radius,
   });
@@ -77,7 +83,7 @@ export function createCraftTool(
       id: "stitch",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        v(0, size.radius, size.length - 0.02),
+        AutoMovieEngineVector3.create(0, size.radius, size.length - 0.02),
       ),
       extent: null,
       width: 0.01,

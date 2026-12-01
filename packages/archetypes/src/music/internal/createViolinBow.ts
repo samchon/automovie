@@ -20,7 +20,6 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 export function createViolinBow(
   params: ICreateViolinBowParams = {},
 ): AutoMovieArchetype<"grip" | "hairFrog" | "hairTip", never> {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const overall: number = 0.745;
   const hair: number = 0.649;
   const head: number = 0.023;
@@ -42,20 +41,30 @@ export function createViolinBow(
   builder.rod(
     "stick",
     stickRadius,
-    v(0, head - stickRadius, 0),
-    v(overall, head - stickRadius, 0),
+    AutoMovieEngineVector3.create(0, head - stickRadius, 0),
+    AutoMovieEngineVector3.create(overall, head - stickRadius, 0),
     { color: wood },
   );
-  builder.box("frog", v(0.038, head, 0.013), v(frog - 0.019, head / 2, 0), {
-    color: "#29221e",
-  });
-  builder.box("head", v(0.01, head, 0.01), v(overall - 0.005, head / 2, 0), {
-    color: wood,
-  });
+  builder.box(
+    "frog",
+    AutoMovieEngineVector3.create(0.038, head, 0.013),
+    AutoMovieEngineVector3.create(frog - 0.019, head / 2, 0),
+    {
+      color: "#29221e",
+    },
+  );
+  builder.box(
+    "head",
+    AutoMovieEngineVector3.create(0.01, head, 0.01),
+    AutoMovieEngineVector3.create(overall - 0.005, head / 2, 0),
+    {
+      color: wood,
+    },
+  );
   builder.box(
     "ribbon",
-    v(hair, ribbonDepth, 0.008),
-    v(frog + hair / 2, ribbonDepth / 2, 0),
+    AutoMovieEngineVector3.create(hair, ribbonDepth, 0.008),
+    AutoMovieEngineVector3.create(frog + hair / 2, ribbonDepth / 2, 0),
     {
       color: "#efe2c6",
     },
@@ -65,7 +74,11 @@ export function createViolinBow(
     kind: "bar",
     symmetry: "half",
     frame: AutoMovieArchetypeFrame.upright(
-      v(frog + gripLength / 2, head - stickRadius, 0),
+      AutoMovieEngineVector3.create(
+        frog + gripLength / 2,
+        head - stickRadius,
+        0,
+      ),
     ),
     extent: null,
     grip: "precision",
@@ -81,9 +94,9 @@ export function createViolinBow(
       kind: "surface",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x, 0, 0),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(x, 0, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });

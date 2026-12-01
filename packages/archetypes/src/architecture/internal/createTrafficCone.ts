@@ -36,13 +36,17 @@ export function createTrafficCone(
       seed,
       "plastic",
     );
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const height: number = d.height!;
   const plate: number = PLATE_RATIO * height;
   const base: number = CONE.base * height;
-  builder.box("base", v(base, plate, base), v(0, plate / 2, 0), {
-    color: "#1d1d1d",
-  });
+  builder.box(
+    "base",
+    AutoMovieEngineVector3.create(base, plate, base),
+    AutoMovieEngineVector3.create(0, plate / 2, 0),
+    {
+      color: "#1d1d1d",
+    },
+  );
   const foot: number = (CONE.foot * height) / 2;
   const top: number = (CONE.top * height) / 2;
   const rise: number = (height - plate) / 3;
@@ -51,8 +55,8 @@ export function createTrafficCone(
     builder.rod(
       `cone-${k + 1}`,
       foot + (top - foot) * share,
-      v(0, plate + k * rise, 0),
-      v(0, plate + (k + 1) * rise, 0),
+      AutoMovieEngineVector3.create(0, plate + k * rise, 0),
+      AutoMovieEngineVector3.create(0, plate + (k + 1) * rise, 0),
       { color: k === 1 ? "#f2f2f2" : "#ff6a13" },
     );
   }
@@ -61,9 +65,9 @@ export function createTrafficCone(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, height, 0),
-      v(0, 0, 1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",

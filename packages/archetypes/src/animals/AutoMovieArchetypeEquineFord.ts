@@ -51,10 +51,6 @@ export namespace AutoMovieArchetypeEquineFord {
     return equineFord(animal, params);
   }
 }
-
-const { STEP, SWEEP } = EquineFordConstants;
-
-const { part, top, shape } = EquineFordBarReads;
 /*
  * An equid crossing water on one film clock: it wades down a ford on its own
  * legs, floats free and swims with its measured fore and hind strokes, then
@@ -170,7 +166,7 @@ function equineFord<Id extends string, D extends string>(
   const heading: number = (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
 
   // The floating carriage: the neutral back `immersion` below the water.
-  const level: number = water - swim.immersion - top(animal);
+  const level: number = water - swim.immersion - EquineFordBarReads.top(animal);
   const yaw: IAutoMovieTransform["rotation"] =
     AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, heading);
   function carriage(seconds: number): IAutoMovieTransform {
@@ -217,25 +213,31 @@ function equineFord<Id extends string, D extends string>(
   const sweep: number =
     level +
     Math.min(
-      ...Array.from({ length: SWEEP }, (_: unknown, k: number): number => {
-        const model: AutoMovieArchetype<Id, Dimension> = world.emit(
-          EquineSwimPose(
-            world.neutral,
+      ...Array.from(
+        { length: EquineFordConstants.SWEEP },
+        (_: unknown, k: number): number => {
+          const model: AutoMovieArchetype<Id, Dimension> = world.emit(
+            EquineSwimPose(
+              world.neutral,
+              AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
+              phases(k / EquineFordConstants.SWEEP),
+              swim.neck,
+            ),
             AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
-            phases(k / SWEEP),
-            swim.neck,
-          ),
-          AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
-        );
-        return Math.min(
-          ...AutoMovieArchetypeQuadrupedBody.LIMBS.map(
-            (limb: AutoMovieArchetypeQuadrupedBody.Limb): number =>
-              QuadrupedRestFloor(
-                part(model, AutoMovieArchetypeQuadrupedBody.BONES[limb][3]),
-              ),
-          ),
-        );
-      }),
+          );
+          return Math.min(
+            ...AutoMovieArchetypeQuadrupedBody.LIMBS.map(
+              (limb: AutoMovieArchetypeQuadrupedBody.Limb): number =>
+                QuadrupedRestFloor(
+                  EquineFordBarReads.part(
+                    model,
+                    AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
+                  ),
+                ),
+            ),
+          );
+        },
+      ),
     );
   // The lowest sole each limb reaches hanging straight down from its neutral attachment; the shortest-reaching limb bounds a foothold.
   const reach: number =
@@ -247,7 +249,9 @@ function equineFord<Id extends string, D extends string>(
             .translation.y -
           AutoMovieArchetypeQuadrupedBody.BONES[limb].reduce(
             (sum: number, bone: AutoMovieArchetypeQuadrupedBody.Bone): number =>
-              sum + shape(part(animal, bone)).height,
+              sum +
+              EquineFordBarReads.shape(EquineFordBarReads.part(animal, bone))
+                .height,
             0,
           ),
       ),
@@ -282,18 +286,18 @@ function equineFord<Id extends string, D extends string>(
   }
   const into: ReturnType<typeof world.capture> = world.capture(
     read(entry.at(float)),
-    read(entry.at(float - STEP)),
+    read(entry.at(float - EquineFordConstants.STEP)),
     swimming(float),
-    swimming(float + STEP),
-    STEP,
+    swimming(float + EquineFordConstants.STEP),
+    EquineFordConstants.STEP,
     transition,
   );
   const out: ReturnType<typeof world.capture> = world.capture(
     swimming(land),
-    swimming(land - STEP),
+    swimming(land - EquineFordConstants.STEP),
     read(recovery.at(0)),
-    read(recovery.at(STEP)),
-    STEP,
+    read(recovery.at(EquineFordConstants.STEP)),
+    EquineFordConstants.STEP,
     transition,
   );
 
@@ -500,7 +504,7 @@ function equineFord<Id extends string, D extends string>(
   ): number[] {
     return AutoMovieArchetypeQuadrupedBody.LIMBS.map(
       (limb: AutoMovieArchetypeQuadrupedBody.Limb): number => {
-        const hoof: IAutoMovieModelPart = part(
+        const hoof: IAutoMovieModelPart = EquineFordBarReads.part(
           grounded.archetype,
           AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
         );
@@ -520,7 +524,7 @@ function equineFord<Id extends string, D extends string>(
     model: AutoMovieArchetype<Id, Dimension>,
     placement: IAutoMovieTransform,
   ): void {
-    const solid: IAutoMovieModelPart = part(model, "head");
+    const solid: IAutoMovieModelPart = EquineFordBarReads.part(model, "head");
     const lowest: number = QuadrupedRestFloor({
       ...solid,
       transform: AutoMovieArchetypeFrame.compose(placement, solid.transform!),

@@ -78,8 +78,6 @@ export namespace EquineSurcingle {
     >,
     rig: AutoMovieArchetypeEquine.IRig,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const back: number = rig.back;
     const z: number = rig.hitch.z + AHEAD;
     const top: number = back + PAD.thick;
@@ -87,7 +85,12 @@ export namespace EquineSurcingle {
       color: "#2f3a4a",
       share: 0,
     };
-    builder.box("surcingle", v(0.3, 0.03, 0.1), v(0, back + 0.015, z), quiet);
+    builder.box(
+      "surcingle",
+      AutoMovieEngineVector3.create(0.3, 0.03, 0.1),
+      AutoMovieEngineVector3.create(0, back + 0.015, z),
+      quiet,
+    );
 
     // Each side strap wraps the barrel's oval a strap's radius out, from under the box's edge down to the flank at the axis.
     const axis: number = back - rig.barrel.halfDepth;
@@ -101,7 +104,11 @@ export namespace EquineSurcingle {
             from * (1 - k / STRAP.segments),
             STRAP.radius,
           );
-          return v(sign * at.across, axis + at.along, z);
+          return AutoMovieEngineVector3.create(
+            sign * at.across,
+            axis + at.along,
+            z,
+          );
         },
       );
       points.slice(1).forEach((to: IAutoMovieVector3, k: number): void => {
@@ -121,21 +128,33 @@ export namespace EquineSurcingle {
       ["right", -1],
     ] as const) {
       const x: number = (sign * SPREAD) / 2;
-      const grip: IAutoMovieVector3 = v(x, top + HANDLE.rise, z);
-      const fore: IAutoMovieVector3 = v(x, grip.y, z + HANDLE.length / 2);
-      const aft: IAutoMovieVector3 = v(x, grip.y, z - HANDLE.length / 2);
+      const grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        x,
+        top + HANDLE.rise,
+        z,
+      );
+      const fore: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        x,
+        grip.y,
+        z + HANDLE.length / 2,
+      );
+      const aft: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        x,
+        grip.y,
+        z - HANDLE.length / 2,
+      );
       builder.rod(`handle-${side}`, 0.015, aft, fore, quiet);
       builder.rod(
         `handle-${side}-fore`,
         0.012,
-        v(x, back + 0.03, fore.z),
+        AutoMovieEngineVector3.create(x, back + 0.03, fore.z),
         fore,
         quiet,
       );
       builder.rod(
         `handle-${side}-aft`,
         0.012,
-        v(x, back + 0.03, aft.z),
+        AutoMovieEngineVector3.create(x, back + 0.03, aft.z),
         aft,
         quiet,
       );
@@ -143,7 +162,11 @@ export namespace EquineSurcingle {
         id: `${side}Handle`,
         kind: "handle",
         symmetry: "none",
-        frame: AutoMovieArchetypeFrame.facing(grip, v(0, 1, 0), v(0, 0, 1)),
+        frame: AutoMovieArchetypeFrame.facing(
+          grip,
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
+        ),
         extent: null,
         grip: "power",
         aperture: 0.03,
@@ -155,14 +178,16 @@ export namespace EquineSurcingle {
     const middle: number = z - 0.05 - PAD.length / 2;
     builder.box(
       "pad",
-      v(PAD.width, PAD.thick, PAD.length),
-      v(0, back + PAD.thick / 2, middle),
+      AutoMovieEngineVector3.create(PAD.width, PAD.thick, PAD.length),
+      AutoMovieEngineVector3.create(0, back + PAD.thick / 2, middle),
       { color: "#d8d2c4", share: 0 },
     );
     builder.affordance({
       id: "pad",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, top, middle)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, top, middle),
+      ),
       extent: null,
       width: PAD.width,
       depth: PAD.length,
@@ -170,7 +195,9 @@ export namespace EquineSurcingle {
     builder.affordance({
       id: "seat",
       kind: "seat",
-      frame: AutoMovieArchetypeFrame.upright(v(0, top, z - 0.08)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, top, z - 0.08),
+      ),
       extent: null,
       depth: SEAT,
       width: PAD.width,

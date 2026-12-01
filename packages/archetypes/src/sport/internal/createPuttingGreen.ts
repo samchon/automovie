@@ -45,9 +45,8 @@ export function createPuttingGreen(
     draw,
   });
   const radius: number = PuttingGreenRecipe.CUP_DIAMETER / 2;
-  const depth: number = PuttingGreenRecipe.CUP_DEPTH;
   const base: number = 0.02;
-  const thick: number = depth + base;
+  const thick: number = PuttingGreenRecipe.CUP_DEPTH + base;
   const half: number = side / 2;
   function ring(angle: number, reach: number, y: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.create(
@@ -77,7 +76,11 @@ export function createPuttingGreen(
   builder.box(
     "cupBottom",
     AutoMovieEngineVector3.create(2 * radius, base, 2 * radius),
-    AutoMovieEngineVector3.create(0, -depth - base / 2, 0),
+    AutoMovieEngineVector3.create(
+      0,
+      -PuttingGreenRecipe.CUP_DEPTH - base / 2,
+      0,
+    ),
     { color: "#e9e9e4" },
   );
   builder.affordance({

@@ -33,17 +33,16 @@ export function createPayStation(
     height,
     depth,
   }: ServiceCabinet.ICabinet<AutoMovieArchetypePayStation.Affordance> = cabinet;
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   builder.box(
     "spacer",
-    v(width, HEAD.spacer, depth),
-    v(0, height + HEAD.spacer / 2, 0),
+    AutoMovieEngineVector3.create(width, HEAD.spacer, depth),
+    AutoMovieEngineVector3.create(0, height + HEAD.spacer / 2, 0),
     { color: "#2b5797" },
   );
   builder.box(
     "head",
-    v(HEAD.width, HEAD.height, HEAD.depth),
-    v(0, height + HEAD.spacer + HEAD.height / 2, 0),
+    AutoMovieEngineVector3.create(HEAD.width, HEAD.height, HEAD.depth),
+    AutoMovieEngineVector3.create(0, height + HEAD.spacer + HEAD.height / 2, 0),
     { color: "#2b5797" },
   );
   ServiceCabinet.faces(cabinet);

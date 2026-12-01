@@ -35,22 +35,33 @@ export function createSpectacles(
     params,
     seed,
   );
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const thin: number = WornPropDraw.THIN;
 
   // The front standing on its lenses' bottom edge, the temples back from its ends.
-  builder.box("front", v(d.width, d.height, thin), v(0, d.height / 2, 0), {
-    color: "#1d1f22",
-  });
+  builder.box(
+    "front",
+    AutoMovieEngineVector3.create(d.width, d.height, WornPropDraw.THIN),
+    AutoMovieEngineVector3.create(0, d.height / 2, 0),
+    {
+      color: "#1d1f22",
+    },
+  );
   for (const [id, sign] of [
     ["leftTemple", 1],
     ["rightTemple", -1],
   ] as const)
     builder.rod(
       id,
-      thin / 2,
-      v((sign * (d.width - thin)) / 2, d.height * 0.7, -thin / 2),
-      v((sign * (d.width - thin)) / 2, d.height * 0.7, -d.depth),
+      WornPropDraw.THIN / 2,
+      AutoMovieEngineVector3.create(
+        (sign * (d.width - WornPropDraw.THIN)) / 2,
+        d.height * 0.7,
+        -WornPropDraw.THIN / 2,
+      ),
+      AutoMovieEngineVector3.create(
+        (sign * (d.width - WornPropDraw.THIN)) / 2,
+        d.height * 0.7,
+        -d.depth,
+      ),
       { color: "#1d1f22" },
     );
   builder.affordance({
@@ -58,21 +69,21 @@ export function createSpectacles(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, d.height / 2, 0),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, d.height / 2, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "precision",
-    aperture: thin,
+    aperture: WornPropDraw.THIN,
   });
   builder.affordance({
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, d.height * 0.4, -thin / 2),
-      v(0, 0, -1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, d.height * 0.4, -WornPropDraw.THIN / 2),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
   });

@@ -25,20 +25,24 @@ export function createStageCartridgeProp(
   AutoMovieArchetypeStageCartridgeProp.Dimension
 > {
   return StageTokenConstruction("cartridge", params, seed, (builder, d) => {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const r: number = d.diameter! / 2;
-    builder.rod("paper", r, v(0, 0, 0), v(0, d.length!, 0), {
-      color: "#d8cfb8",
-    });
+    builder.rod(
+      "paper",
+      r,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, d.length!, 0),
+      {
+        color: "#d8cfb8",
+      },
+    );
     builder.affordance({
       id: "grip",
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, d.length! / 2, 0),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, d.length! / 2, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "precision",
@@ -48,7 +52,9 @@ export function createStageCartridgeProp(
       id: "end",
       kind: "surface",
       direction: "along",
-      frame: AutoMovieArchetypeFrame.upright(v(0, d.length!, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.length!, 0),
+      ),
       extent: null,
     });
     return builder.build(d.mass!);

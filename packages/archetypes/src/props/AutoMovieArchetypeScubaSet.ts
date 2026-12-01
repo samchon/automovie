@@ -45,22 +45,29 @@ export namespace AutoMovieArchetypeScubaSet {
       material: "steel",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     builder.rod(
       "cylinder",
       d.diameter / 2,
-      v(0, -d.length / 2, 0.02 + d.diameter / 2),
-      v(0, d.length / 2, 0.02 + d.diameter / 2),
+      AutoMovieEngineVector3.create(0, -d.length / 2, 0.02 + d.diameter / 2),
+      AutoMovieEngineVector3.create(0, d.length / 2, 0.02 + d.diameter / 2),
       { color: "#c8cdd1" },
     );
-    builder.box("jacket", v(0.36, 0.5, 0.06), v(0, 0, -0.03), {
-      color: "#1f2a36",
-    });
+    builder.box(
+      "jacket",
+      AutoMovieEngineVector3.create(0.36, 0.5, 0.06),
+      AutoMovieEngineVector3.create(0, 0, -0.03),
+      {
+        color: "#1f2a36",
+      },
+    );
     builder.ball(
       "first-stage",
       0.035,
-      v(0, d.length / 2 + 0.03, 0.02 + d.diameter / 2),
+      AutoMovieEngineVector3.create(
+        0,
+        d.length / 2 + 0.03,
+        0.02 + d.diameter / 2,
+      ),
       {
         color: "#6b7177",
       },
@@ -69,9 +76,9 @@ export namespace AutoMovieArchetypeScubaSet {
       id: "wear",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, -0.06),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, -0.06),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
     });
@@ -79,7 +86,7 @@ export namespace AutoMovieArchetypeScubaSet {
       id: "regulator",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        v(0.1, d.length / 2 + 0.05, -0.15),
+        AutoMovieEngineVector3.create(0.1, d.length / 2 + 0.05, -0.15),
       ),
       extent: null,
     });

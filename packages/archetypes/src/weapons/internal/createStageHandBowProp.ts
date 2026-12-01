@@ -29,9 +29,6 @@ export function createStageHandBowProp(
 > {
   const kind: AutoMovieArchetypeStageHandBowProp.Kind = params.kind;
   return StageBowConstruction(kind, params, seed, (builder, d) => {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-
     // The string a brace height clear of the belly; each limb a straight rod from the grip to its nock, lifted so the lower limb's tilted collider, a capsule as long as the rod, rests on the floor.
     const length: number = d.length!;
     const r: number = d.depth! / 2;
@@ -39,17 +36,25 @@ export function createStageHandBowProp(
     const limb: number = Math.hypot(length / 2, string);
     const floor: number = r * (1 - length / 2 / limb);
     const centre: number = floor + length / 2;
-    const low: ReturnType<typeof v> = v(0, floor, string);
-    const high: ReturnType<typeof v> = v(0, floor + length, string);
-    const grip: ReturnType<typeof v> = v(0, centre, 0);
+    const low: ReturnType<typeof AutoMovieEngineVector3.create> =
+      AutoMovieEngineVector3.create(0, floor, string);
+    const high: ReturnType<typeof AutoMovieEngineVector3.create> =
+      AutoMovieEngineVector3.create(0, floor + length, string);
+    const grip: ReturnType<typeof AutoMovieEngineVector3.create> =
+      AutoMovieEngineVector3.create(0, centre, 0);
     const wood: ICreateStageHandBowPropWood =
       kind === "longbow" ? { surface: "wood" } : {};
     builder.rod("lowerLimb", r, low, grip, { color: "#a8743f", ...wood });
     builder.rod("upperLimb", r, grip, high, { color: "#a8743f", ...wood });
     builder.ball("grip", r, grip, { color: "#8a5a2b", ...wood });
-    builder.ball("nockingPoint", BowRecipe.STRING, v(0, centre, string), {
-      color: "#c9a227",
-    });
+    builder.ball(
+      "nockingPoint",
+      BowRecipe.STRING,
+      AutoMovieEngineVector3.create(0, centre, string),
+      {
+        color: "#c9a227",
+      },
+    );
 
     // The string: its nocking point slides back along `+Z` from brace to the draw length from the grip.
     const travel: number = BowRecipe.DRAW_LENGTH[kind] - string;
@@ -57,9 +62,9 @@ export function createStageHandBowProp(
       id: "string",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, centre, string),
-        v(0, 1, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, centre, string),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       travel,
@@ -69,9 +74,9 @@ export function createStageHandBowProp(
       id: "nock",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, centre, string),
-        v(0, 0, 1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, centre, string),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       rides: "string",
@@ -98,7 +103,11 @@ export function createStageHandBowProp(
       builder.affordance({
         id,
         kind: "hinge",
-        frame: AutoMovieArchetypeFrame.facing(grip, v(sign, 0, 0), v(0, 0, 1)),
+        frame: AutoMovieArchetypeFrame.facing(
+          grip,
+          AutoMovieEngineVector3.create(sign, 0, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
+        ),
         extent: null,
         travel: table[table.length - 1]!.follower,
         parts: [id],
@@ -112,7 +121,7 @@ export function createStageHandBowProp(
     ] as const)
       builder.span(
         id,
-        { type: "part", part, at: v(0, at, 0) },
+        { type: "part", part, at: AutoMovieEngineVector3.create(0, at, 0) },
         { type: "affordance", affordance: "nock" },
         BowRecipe.STRING,
         { color: "#e8e1cf" },
@@ -121,7 +130,11 @@ export function createStageHandBowProp(
       id: "grip",
       kind: "handle",
       symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(grip, v(0, 0, 1), v(0, 1, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        grip,
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 1, 0),
+      ),
       extent: null,
       grip: "power",
       aperture: d.depth!,
@@ -131,9 +144,9 @@ export function createStageHandBowProp(
       id: "rest",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(-r, centre - d.nockHeight!, 0),
-        v(-1, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(-r, centre - d.nockHeight!, 0),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       width: d.depth!,

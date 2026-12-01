@@ -41,21 +41,25 @@ export namespace AutoMovieArchetypeIceHockeyStick {
 
     builder.box(
       "blade",
-      v(d.reach!, head, BLADE),
-      v(d.reach! / 2, head / 2, 0),
+      AutoMovieEngineVector3.create(d.reach!, head, BLADE),
+      AutoMovieEngineVector3.create(d.reach! / 2, head / 2, 0),
       {
         color: "#1d1d1d",
       },
     );
     builder.box(
       "shaft",
-      v(width, length - head, depth),
-      v(0, (length + head) / 2, 0),
+      AutoMovieEngineVector3.create(width, length - head, depth),
+      AutoMovieEngineVector3.create(0, (length + head) / 2, 0),
       {
         color: "#d8d8d8",
       },
     );
-    const face: IAutoMovieVector3 = v(d.reach! / 2, head / 2, BLADE / 2);
+    const face: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      d.reach! / 2,
+      head / 2,
+      BLADE / 2,
+    );
     const faceWidth: number = d.reach!;
     StickBuild.contacts(builder, length, head, face, faceWidth, "half", depth);
     return builder.build(d.mass!);
@@ -93,11 +97,6 @@ export namespace AutoMovieArchetypeIceHockeyStick {
     "id" | "length" | "head" | "width" | "depth" | "reach" | "mass"
   >;
 }
-
-/*
- * Points in the local model frame, in metres.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
 
 /*
  * The retained ice hockey blade thickness, metres. A shape estimate.

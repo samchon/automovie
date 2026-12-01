@@ -46,8 +46,6 @@ export namespace AutoMovieArchetypeCricketWicket {
       name: "cricket wicket",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const height: number = 0.7112;
     const offset: number = (0.2286 - diameter) / 2;
     for (const [id, x] of [
@@ -55,13 +53,21 @@ export namespace AutoMovieArchetypeCricketWicket {
       ["middleStump", 0],
       ["rightStump", offset],
     ] as const) {
-      builder.rod(id, diameter / 2, v(x, 0, 0), v(x, height, 0), {
-        color: "#ead5ad",
-      });
+      builder.rod(
+        id,
+        diameter / 2,
+        AutoMovieEngineVector3.create(x, 0, 0),
+        AutoMovieEngineVector3.create(x, height, 0),
+        {
+          color: "#ead5ad",
+        },
+      );
       builder.affordance({
         id,
         kind: "socket",
-        frame: AutoMovieArchetypeFrame.upright(v(x, height / 2, 0)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(x, height / 2, 0),
+        ),
         extent: null,
       });
     }
@@ -72,20 +78,28 @@ export namespace AutoMovieArchetypeCricketWicket {
       const x: number = (sign * offset) / 2;
       const y: number = height + 0.003;
       const barrel: number = 0.054 / 2;
-      builder.rod(id, 0.009, v(x - barrel, y, 0), v(x + barrel, y, 0), {
-        color: "#ead5ad",
-      });
+      builder.rod(
+        id,
+        0.009,
+        AutoMovieEngineVector3.create(x - barrel, y, 0),
+        AutoMovieEngineVector3.create(x + barrel, y, 0),
+        {
+          color: "#ead5ad",
+        },
+      );
       builder.rod(
         `${id}Spigot`,
         0.004,
-        v(x - sign * (barrel + 0.0206), y, 0),
-        v(x + sign * (barrel + 0.035), y, 0),
+        AutoMovieEngineVector3.create(x - sign * (barrel + 0.0206), y, 0),
+        AutoMovieEngineVector3.create(x + sign * (barrel + 0.035), y, 0),
         { color: "#ead5ad" },
       );
       builder.affordance({
         id,
         kind: "socket",
-        frame: AutoMovieArchetypeFrame.upright(v(x, y, 0)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(x, y, 0),
+        ),
         extent: null,
       });
     }

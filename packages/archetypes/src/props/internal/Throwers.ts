@@ -123,15 +123,18 @@ export namespace Throwers {
    * Parameter d: The tool's dimensions.
    */
   export function sling(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const pouch: number = d.pouchLength!;
     const cord: number = (d.length! - pouch) / 2;
     // The hand above the pouch's middle, each cord's read share running straight from a pouch end to it.
     const hand: number = Math.sqrt(cord * cord - (pouch / 2) ** 2);
     const r: number = d.shaftDiameter! / 2;
     const wool: ISlingWool = { color: "#a08a6a" };
-    builder.box("pouch", v(d.pouchWidth!, r * 2, pouch), v(0, 0, 0), wool);
+    builder.box(
+      "pouch",
+      AutoMovieEngineVector3.create(d.pouchWidth!, r * 2, pouch),
+      AutoMovieEngineVector3.create(0, 0, 0),
+      wool,
+    );
     for (const [side, sign] of [
       ["loop", 1],
       ["release", -1],
@@ -139,20 +142,32 @@ export namespace Throwers {
       builder.rod(
         `cord-${side}`,
         r,
-        v(0, 0, (sign * pouch) / 2),
-        v(0, hand, 0),
+        AutoMovieEngineVector3.create(0, 0, (sign * pouch) / 2),
+        AutoMovieEngineVector3.create(0, hand, 0),
         wool,
       );
     // The finger loop and the release knot where the cords meet the hand, side by side across it.
-    const loop: IAutoMovieVector3 = v(ESTIMATES.loop / 2, hand, 0);
-    const knot: IAutoMovieVector3 = v(-ESTIMATES.knot / 2, hand, 0);
+    const loop: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      ESTIMATES.loop / 2,
+      hand,
+      0,
+    );
+    const knot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      -ESTIMATES.knot / 2,
+      hand,
+      0,
+    );
     builder.ball("loop", ESTIMATES.loop / 2, loop, wool);
     builder.ball("knot", ESTIMATES.knot / 2, knot, wool);
     builder.affordance({
       id: "grip",
       kind: "handle",
       symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(loop, v(0, 0, -1), v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        loop,
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
       grip: "hook",
       aperture: ESTIMATES.loop,
@@ -162,7 +177,11 @@ export namespace Throwers {
       id: "release",
       kind: "handle",
       symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(knot, v(0, 0, 1), v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        knot,
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
       grip: "lateral",
       aperture: ESTIMATES.knot,
@@ -171,7 +190,9 @@ export namespace Throwers {
     builder.affordance({
       id: "pouch",
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(v(0, r, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, r, 0),
+      ),
       extent: null,
     });
   }
@@ -183,14 +204,12 @@ export namespace Throwers {
    * Parameter d: The tool's dimensions.
    */
   export function atlatl(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const length: number = d.length!;
     const grip: number = d.gripSetback!;
     builder.box(
       "shaft",
-      v(d.width!, length, ESTIMATES.thickness),
-      v(0, length / 2, 0),
+      AutoMovieEngineVector3.create(d.width!, length, ESTIMATES.thickness),
+      AutoMovieEngineVector3.create(0, length / 2, 0),
       { color: "#8a6a45" },
     );
     builder.affordance({
@@ -198,9 +217,9 @@ export namespace Throwers {
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, grip / 2, 0),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, grip / 2, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -212,9 +231,13 @@ export namespace Throwers {
       kind: "socket",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, length - d.spurSetback!, ESTIMATES.thickness / 2),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          length - d.spurSetback!,
+          ESTIMATES.thickness / 2,
+        ),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });

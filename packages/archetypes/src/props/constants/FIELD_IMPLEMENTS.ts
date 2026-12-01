@@ -217,8 +217,6 @@ export namespace FIELD_IMPLEMENTS {
     radius: number,
     mass: number,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const ash: string = "#c8a874";
     const iron: string = "#4a4d52";
     // The working end at the origin, facing down out of the tool.
@@ -228,9 +226,9 @@ export namespace FIELD_IMPLEMENTS {
         kind: "surface",
         direction,
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, 0, 0),
-          v(0, -1, 0),
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(0, 0, 0),
+          AutoMovieEngineVector3.create(0, -1, 0),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
       });
@@ -241,9 +239,9 @@ export namespace FIELD_IMPLEMENTS {
         kind: "bar",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, (from + to) / 2, 0),
-          v(0, 0, -1),
-          v(0, 1, 0),
+          AutoMovieEngineVector3.create(0, (from + to) / 2, 0),
+          AutoMovieEngineVector3.create(0, 0, -1),
+          AutoMovieEngineVector3.create(0, 1, 0),
         ),
         extent: null,
         grip: "two-hand",
@@ -253,36 +251,57 @@ export namespace FIELD_IMPLEMENTS {
     }
 
     if (kind === "spongeRammer") {
-      const s: typeof SPONGE_RAMMER = SPONGE_RAMMER;
-      const head: number = s.rammerDiameter / 2;
-      const core: number = s.spongeDiameter / 2;
-      const top: number = length - s.sponge;
+      const head: number = SPONGE_RAMMER.rammerDiameter / 2;
+      const core: number = SPONGE_RAMMER.spongeDiameter / 2;
+      const top: number = length - SPONGE_RAMMER.sponge;
       // The wood's weights by volume times density; the wool keeps its own read weight.
       const rammer: number =
-        HEAD_WOODS.rammer * Math.PI * head * head * s.rammer;
-      const staff: number = ASH * Math.PI * radius * radius * (top - s.rammer);
+        HEAD_WOODS.rammer * Math.PI * head * head * SPONGE_RAMMER.rammer;
+      const staff: number =
+        ASH * Math.PI * radius * radius * (top - SPONGE_RAMMER.rammer);
       const sponge: number =
-        HEAD_WOODS.sponge * Math.PI * core * core * s.sponge;
-      const wood: number = (mass - s.wool) / (rammer + staff + sponge);
-      builder.rod("rammer", head, v(0, 0, 0), v(0, s.rammer, 0), {
-        color: ash,
-        share: (wood * rammer) / mass,
-      });
-      builder.rod("staff", radius, v(0, s.rammer, 0), v(0, top, 0), {
-        color: ash,
-        share: (wood * staff) / mass,
-      });
-      builder.rod("sponge", core + s.loops, v(0, top, 0), v(0, length, 0), {
-        color: "#3b3631",
-        share: (wood * sponge + s.wool) / mass,
-      });
+        HEAD_WOODS.sponge * Math.PI * core * core * SPONGE_RAMMER.sponge;
+      const wood: number =
+        (mass - SPONGE_RAMMER.wool) / (rammer + staff + sponge);
+      builder.rod(
+        "rammer",
+        head,
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, SPONGE_RAMMER.rammer, 0),
+        {
+          color: ash,
+          share: (wood * rammer) / mass,
+        },
+      );
+      builder.rod(
+        "staff",
+        radius,
+        AutoMovieEngineVector3.create(0, SPONGE_RAMMER.rammer, 0),
+        AutoMovieEngineVector3.create(0, top, 0),
+        {
+          color: ash,
+          share: (wood * staff) / mass,
+        },
+      );
+      builder.rod(
+        "sponge",
+        core + SPONGE_RAMMER.loops,
+        AutoMovieEngineVector3.create(0, top, 0),
+        AutoMovieEngineVector3.create(0, length, 0),
+        {
+          color: "#3b3631",
+          share: (wood * sponge + SPONGE_RAMMER.wool) / mass,
+        },
+      );
       end("normal");
-      shaft(s.rammer, top, radius);
+      shaft(SPONGE_RAMMER.rammer, top, radius);
       builder.affordance({
         id: "tip",
         kind: "surface",
         direction: "along",
-        frame: AutoMovieArchetypeFrame.upright(v(0, length, 0)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(0, length, 0),
+        ),
         extent: null,
       });
       // The two heads by name, each facing out of its end: the rammer head
@@ -292,9 +311,9 @@ export namespace FIELD_IMPLEMENTS {
         kind: "surface",
         direction: "normal",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, 0, 0),
-          v(0, -1, 0),
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(0, 0, 0),
+          AutoMovieEngineVector3.create(0, -1, 0),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
       });
@@ -302,50 +321,79 @@ export namespace FIELD_IMPLEMENTS {
         id: "sponge",
         kind: "surface",
         direction: "normal",
-        frame: AutoMovieArchetypeFrame.upright(v(0, length, 0)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(0, length, 0),
+        ),
         extent: null,
       });
       return;
     }
 
     if (kind === "worm") {
-      const w: typeof WORM = WORM;
-      const coil: number = w.iron - w.socket;
-      const circle: number = w.circle / 2;
-      const socket: number = w.socketDiameter / 2;
+      const coil: number = WORM.iron - WORM.socket;
+      const circle: number = WORM.circle / 2;
+      const socket: number = WORM.socketDiameter / 2;
       // The iron's read weight shared by the coil's and the socket's drawn volumes.
       const coilVolume: number = Math.PI * circle * circle * coil;
-      const socketVolume: number = Math.PI * socket * socket * w.socket;
-      const ironShare: number = w.wormMass / mass / (coilVolume + socketVolume);
-      builder.rod("coil", circle, v(0, 0, 0), v(0, coil, 0), {
-        color: iron,
-        share: ironShare * coilVolume,
-      });
-      builder.rod("socket", socket, v(0, coil, 0), v(0, w.iron, 0), {
-        color: iron,
-        share: ironShare * socketVolume,
-      });
-      builder.rod("staff", radius, v(0, w.iron, 0), v(0, length, 0), {
-        color: ash,
-        share: 1 - w.wormMass / mass,
-      });
+      const socketVolume: number = Math.PI * socket * socket * WORM.socket;
+      const ironShare: number =
+        WORM.wormMass / mass / (coilVolume + socketVolume);
+      builder.rod(
+        "coil",
+        circle,
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, coil, 0),
+        {
+          color: iron,
+          share: ironShare * coilVolume,
+        },
+      );
+      builder.rod(
+        "socket",
+        socket,
+        AutoMovieEngineVector3.create(0, coil, 0),
+        AutoMovieEngineVector3.create(0, WORM.iron, 0),
+        {
+          color: iron,
+          share: ironShare * socketVolume,
+        },
+      );
+      builder.rod(
+        "staff",
+        radius,
+        AutoMovieEngineVector3.create(0, WORM.iron, 0),
+        AutoMovieEngineVector3.create(0, length, 0),
+        {
+          color: ash,
+          share: 1 - WORM.wormMass / mass,
+        },
+      );
       end("along");
-      shaft(w.iron, length, radius);
+      shaft(WORM.iron, length, radius);
       return;
     }
-
-    // A trail handspike: the conical lower end, then the long taper to the small end.
-    const h: typeof HANDSPIKE = HANDSPIKE;
-    const foot: number = (h.lower + h.largest) / 4;
-    const lever: number = (h.largest + h.upper) / 4;
-    builder.rod("foot", foot, v(0, 0, 0), v(0, h.conical, 0), {
-      color: "#b98d5b",
-    });
-    builder.rod("lever", lever, v(0, h.conical, 0), v(0, length, 0), {
-      color: "#b98d5b",
-    });
+    const foot: number = (HANDSPIKE.lower + HANDSPIKE.largest) / 4;
+    const lever: number = (HANDSPIKE.largest + HANDSPIKE.upper) / 4;
+    builder.rod(
+      "foot",
+      foot,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, HANDSPIKE.conical, 0),
+      {
+        color: "#b98d5b",
+      },
+    );
+    builder.rod(
+      "lever",
+      lever,
+      AutoMovieEngineVector3.create(0, HANDSPIKE.conical, 0),
+      AutoMovieEngineVector3.create(0, length, 0),
+      {
+        color: "#b98d5b",
+      },
+    );
     end("normal");
-    shaft(h.conical, length, lever);
+    shaft(HANDSPIKE.conical, length, lever);
   }
 
   /*

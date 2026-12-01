@@ -55,14 +55,17 @@ export namespace AutoMovieArchetypeRing {
       name: "ring",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const half: number = d.size / 2;
     const outer: number = d.size + 2 * AutoMovieArchetypeRing.APRON;
     const floor: number = d.platform;
-    builder.box("platform", v(outer, floor, outer), v(0, floor / 2, 0), {
-      color: "#3a3d42",
-    });
+    builder.box(
+      "platform",
+      AutoMovieEngineVector3.create(outer, floor, outer),
+      AutoMovieEngineVector3.create(0, floor / 2, 0),
+      {
+        color: "#3a3d42",
+      },
+    );
     const top: number = floor + d.topRope;
     for (const [id, x, z] of [
       ["corner1", half, half],
@@ -73,8 +76,8 @@ export namespace AutoMovieArchetypeRing {
       builder.rod(
         `${id}Post`,
         AutoMovieArchetypeRing.POST / 2,
-        v(x, floor, z),
-        v(x, top, z),
+        AutoMovieEngineVector3.create(x, floor, z),
+        AutoMovieEngineVector3.create(x, top, z),
         {
           color: "#c9ccd1",
         },
@@ -82,29 +85,39 @@ export namespace AutoMovieArchetypeRing {
       builder.affordance({
         id,
         kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(v(x, top, z)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(x, top, z),
+        ),
         extent: null,
       });
     }
-    const rope: number = AutoMovieArchetypeRing.ROPE;
-    const levels: number = AutoMovieArchetypeRing.ROPES;
-    for (let level: number = 1; level <= levels; level++) {
+    for (
+      let level: number = 1;
+      level <= AutoMovieArchetypeRing.ROPES;
+      level++
+    ) {
       const y: number =
         floor +
         (d.topRope * AutoMovieArchetypeRing.LEVELS[level - 1]!) /
-          AutoMovieArchetypeRing.LEVELS[levels - 1]!;
+          AutoMovieArchetypeRing.LEVELS[AutoMovieArchetypeRing.ROPES - 1]!;
       for (const side of SIDES) {
         const along: boolean = side === "north" || side === "south";
         const sign: number = side === "north" || side === "east" ? 1 : -1;
         const from: IAutoMovieVector3 = along
-          ? v(-half, y, sign * half)
-          : v(sign * half, y, -half);
+          ? AutoMovieEngineVector3.create(-half, y, sign * half)
+          : AutoMovieEngineVector3.create(sign * half, y, -half);
         const to: IAutoMovieVector3 = along
-          ? v(half, y, sign * half)
-          : v(sign * half, y, half);
-        builder.rod(`${side}Rope${level}`, rope / 2, from, to, {
-          color: "#b22222",
-        });
+          ? AutoMovieEngineVector3.create(half, y, sign * half)
+          : AutoMovieEngineVector3.create(sign * half, y, half);
+        builder.rod(
+          `${side}Rope${level}`,
+          AutoMovieArchetypeRing.ROPE / 2,
+          from,
+          to,
+          {
+            color: "#b22222",
+          },
+        );
       }
     }
     for (const [side, id] of [
@@ -116,27 +129,33 @@ export namespace AutoMovieArchetypeRing {
       const along: boolean = side === "north" || side === "south";
       const sign: number = side === "north" || side === "east" ? 1 : -1;
       const at: IAutoMovieVector3 = along
-        ? v(0, top, sign * half)
-        : v(sign * half, top, 0);
+        ? AutoMovieEngineVector3.create(0, top, sign * half)
+        : AutoMovieEngineVector3.create(sign * half, top, 0);
       builder.affordance({
         id,
         kind: "bar",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
           at,
-          along ? v(0, 0, -sign) : v(-sign, 0, 0),
-          along ? v(1, 0, 0) : v(0, 0, 1),
+          along
+            ? AutoMovieEngineVector3.create(0, 0, -sign)
+            : AutoMovieEngineVector3.create(-sign, 0, 0),
+          along
+            ? AutoMovieEngineVector3.create(1, 0, 0)
+            : AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
         grip: "power",
-        aperture: rope,
+        aperture: AutoMovieArchetypeRing.ROPE,
         length: d.size,
       });
     }
     builder.affordance({
       id: "canvas",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, floor, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, floor, 0),
+      ),
       extent: null,
       width: d.size,
       depth: d.size,

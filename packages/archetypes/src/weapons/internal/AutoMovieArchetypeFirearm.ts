@@ -130,58 +130,99 @@ export namespace AutoMovieArchetypeFirearm {
     hole: IAutoMovieVector3,
     ids: Readonly<ILayFlintlockIds<Affordance>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const e: typeof FLINTLOCK = FLINTLOCK;
     const steel: ILayFlintlockSteel = { color: "#2c2f33" };
-    const x: number = hole.x - e.side;
-    const pan: IAutoMovieVector3 = v(x, hole.y + e.rise, hole.z + e.pan);
-    const frizzen: IAutoMovieVector3 = v(
+    const x: number = hole.x - FLINTLOCK.side;
+    const pan: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       x,
-      hole.y + e.rise,
-      hole.z + e.frizzen,
+      hole.y + FLINTLOCK.rise,
+      hole.z + FLINTLOCK.pan,
     );
-    const cock: IAutoMovieVector3 = v(x, hole.y, hole.z - e.cock);
+    const frizzen: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      x,
+      hole.y + FLINTLOCK.rise,
+      hole.z + FLINTLOCK.frizzen,
+    );
+    const cock: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      x,
+      hole.y,
+      hole.z - FLINTLOCK.cock,
+    );
     builder.box(
       "lock-plate",
-      v(e.plate, e.height, e.cock + e.frizzen),
-      v(x - e.plate, hole.y, hole.z + (e.frizzen - e.cock) / 2),
+      AutoMovieEngineVector3.create(
+        FLINTLOCK.plate,
+        FLINTLOCK.height,
+        FLINTLOCK.cock + FLINTLOCK.frizzen,
+      ),
+      AutoMovieEngineVector3.create(
+        x - FLINTLOCK.plate,
+        hole.y,
+        hole.z + (FLINTLOCK.frizzen - FLINTLOCK.cock) / 2,
+      ),
       steel,
     );
-    builder.box("pan", v(e.pan, e.depth, e.pan), pan, steel);
+    builder.box(
+      "pan",
+      AutoMovieEngineVector3.create(
+        FLINTLOCK.pan,
+        FLINTLOCK.depth,
+        FLINTLOCK.pan,
+      ),
+      pan,
+      steel,
+    );
     builder.box(
       "frizzen",
-      v(e.pan, e.height, e.steel),
-      AutoMovieEngineVector3.add(frizzen, v(0, e.height / 2, 0)),
+      AutoMovieEngineVector3.create(
+        FLINTLOCK.pan,
+        FLINTLOCK.height,
+        FLINTLOCK.steel,
+      ),
+      AutoMovieEngineVector3.add(
+        frizzen,
+        AutoMovieEngineVector3.create(0, FLINTLOCK.height / 2, 0),
+      ),
       steel,
     );
     // The cock at rest lies forward and up from its pivot, its jaw down on the frizzen's face; the thumb piece tops the jaw.
     const jaw: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       frizzen,
-      v(0, e.height, 0),
+      AutoMovieEngineVector3.create(0, FLINTLOCK.height, 0),
     );
-    builder.rod("cock", e.jaw, cock, jaw, steel);
-    builder.ball("spur", e.jaw, jaw, steel);
+    builder.rod("cock", FLINTLOCK.jaw, cock, jaw, steel);
+    builder.ball("spur", FLINTLOCK.jaw, jaw, steel);
     builder.affordance({
       id: ids.pan,
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(pan, v(0, 1, 0), v(0, 0, 1)),
+      frame: AutoMovieArchetypeFrame.facing(
+        pan,
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+      ),
       extent: null,
     });
     builder.affordance({
       id: ids.frizzen,
       kind: "hinge",
-      frame: AutoMovieArchetypeFrame.facing(frizzen, v(1, 0, 0), v(0, 0, 1)),
+      frame: AutoMovieArchetypeFrame.facing(
+        frizzen,
+        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+      ),
       extent: null,
-      travel: e.open,
+      travel: FLINTLOCK.open,
       parts: ["frizzen"],
     });
     builder.affordance({
       id: ids.cock,
       kind: "hinge",
-      frame: AutoMovieArchetypeFrame.facing(cock, v(-1, 0, 0), v(0, 0, 1)),
+      frame: AutoMovieArchetypeFrame.facing(
+        cock,
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+      ),
       extent: null,
-      travel: e.full,
+      travel: FLINTLOCK.full,
       parts: ["cock", "spur"],
     });
     // The thumb takes the spur from behind the cock's end, drawing it back about the pivot.
@@ -194,12 +235,12 @@ export namespace AutoMovieArchetypeFirearm {
         AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(jaw, cock),
         ),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "precision",
-      aperture: 2 * e.jaw,
-      length: 2 * e.jaw,
+      aperture: 2 * FLINTLOCK.jaw,
+      length: 2 * FLINTLOCK.jaw,
       rides: ids.cock,
     });
   }

@@ -47,7 +47,7 @@ export namespace EquineLibertyRows {
   export function owns(
     cue: AutoMovieArchetypeEquineStanceCue.Cue,
   ): cue is AutoMovieArchetypeEquineLibertyCue.Row {
-    return KINDS.has(cue.kind);
+    return EquineLibertyConstants.KINDS.has(cue.kind);
   }
 
   /*
@@ -64,7 +64,7 @@ export namespace EquineLibertyRows {
   ): EquineStanceRows.IPlan {
     const standing: AutoMovieArchetype<Id, D> = body.solve(
       EquineStanceSupport.still(start),
-      AutoMovieArchetypeFrame.upright(ZERO),
+      AutoMovieArchetypeFrame.upright(EquineLibertyConstants.ZERO),
     );
     const heading: IAutoMovieQuaternion = EquineStanceSupport.heading(
       start.trunk,
@@ -101,7 +101,13 @@ export namespace EquineLibertyRows {
       pivot: IAutoMovieVector3,
     ): AutoMovieArchetypeFrame.IMotion {
       return AutoMovieArchetypeFrame.chain(
-        EquineBodyPose.turn(degrees, 0, pivot, ZERO, heading),
+        EquineBodyPose.turn(
+          degrees,
+          0,
+          pivot,
+          EquineLibertyConstants.ZERO,
+          heading,
+        ),
         start.trunk,
       );
     }
@@ -158,7 +164,11 @@ export namespace EquineLibertyRows {
       const pitch: number = solvePitch(
         AutoMovieEngineVector3.subtract(shoulders, hips),
         forward,
-        floor + lying + lengths[1]! + HUMERUS_DROP * lengths[0]! - hips.y,
+        floor +
+          lying +
+          lengths[1]! +
+          EquineLibertyConstants.HUMERUS_DROP * lengths[0]! -
+          hips.y,
         false,
       );
       trunk = (share: number): AutoMovieArchetypeFrame.IMotion =>
@@ -176,7 +186,7 @@ export namespace EquineLibertyRows {
           body.chains[limb][0]!,
         );
         const reach: number =
-          STRETCH *
+          EquineLibertyConstants.STRETCH *
           segments(body.chains[limb]).reduce(
             (sum: number, length: number): number => sum + length,
             0,
@@ -240,7 +250,7 @@ export namespace EquineLibertyRows {
         forward,
         along * (lengths[2]! + lengths[3]!),
       ),
-      fold: KNEEL_FOLD,
+      fold: EquineLibertyConstants.KNEEL_FOLD,
       direction: AutoMovieEngineVector3.scale(forward, along),
     };
   }
@@ -333,7 +343,7 @@ export namespace EquineLibertyRows {
     // The hock rests where the lowest of the bars meeting there touches the floor: the level cannon and pastern by their radii, the sloping tibia by its own drop; `SETTLE` closed-form corrections settle the tibia's slope, each moving the hock by the change of its drop.
     const level: number = floor + Math.max(radius(bars[2]!), radius(bars[3]!));
     let height: number = level;
-    for (let pass: number = 0; pass < SETTLE; pass++) {
+    for (let pass: number = 0; pass < EquineLibertyConstants.SETTLE; pass++) {
       const slope: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(
           { ...hip, y: height },
@@ -532,9 +542,6 @@ export namespace EquineLibertyRows {
     );
   }
 }
-
-const { HUMERUS_DROP, STRETCH, KNEEL_FOLD, KINDS, SETTLE, ZERO } =
-  EquineLibertyConstants;
 type End = EquineLibertyConstants.End;
 type Trunk = EquineLibertyConstants.Trunk;
 

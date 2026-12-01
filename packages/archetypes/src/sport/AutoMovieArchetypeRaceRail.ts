@@ -56,8 +56,6 @@ export namespace AutoMovieArchetypeRaceRail {
       name: "racecourse inner rail",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const points: IAutoMovieVector3[] = AutoMovieArchetypeOval.rail(
       oval,
       d.spacing,
@@ -67,8 +65,8 @@ export namespace AutoMovieArchetypeRaceRail {
       builder.rod(
         `post${k}`,
         d.post,
-        v(at.x, 0, at.z),
-        v(at.x, d.height, at.z),
+        AutoMovieEngineVector3.create(at.x, 0, at.z),
+        AutoMovieEngineVector3.create(at.x, d.height, at.z),
         {
           color: "#f4f4f4",
         },
@@ -76,8 +74,8 @@ export namespace AutoMovieArchetypeRaceRail {
       builder.rod(
         `rail${k}`,
         d.post,
-        v(at.x, d.height, at.z),
-        v(next.x, d.height, next.z),
+        AutoMovieEngineVector3.create(at.x, d.height, at.z),
+        AutoMovieEngineVector3.create(next.x, d.height, next.z),
         { color: "#f4f4f4" },
       );
     });
@@ -85,9 +83,9 @@ export namespace AutoMovieArchetypeRaceRail {
       id: "start",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(points[0]!.x, 0, points[0]!.z),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(points[0]!.x, 0, points[0]!.z),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });

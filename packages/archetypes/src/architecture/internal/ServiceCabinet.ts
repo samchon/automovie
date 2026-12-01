@@ -212,15 +212,13 @@ export namespace ServiceCabinet {
     },
   ): void {
     const { builder, width, height, depth }: typeof cabinet = cabinet;
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     builder.affordance({
       id: "front",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, height / 2, depth / 2),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, height / 2, depth / 2),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width,
@@ -230,9 +228,9 @@ export namespace ServiceCabinet {
       id: "side",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(width / 2, height / 2, 0),
-        v(1, 0, 0),
-        v(0, 0, -1),
+        AutoMovieEngineVector3.create(width / 2, height / 2, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
       ),
       extent: null,
       width: depth,

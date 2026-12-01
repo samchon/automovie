@@ -25,7 +25,6 @@ export function createScissors(
   AutoMovieArchetypeScissors.Affordance,
   AutoMovieArchetypeScissors.Dimension
 > {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const handle: number = SIZE.length - SIZE.blade;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeScissors.Dimension> =
     new AutoMovieArchetypeDrawSession(
@@ -47,24 +46,24 @@ export function createScissors(
   });
   builder.box(
     "blade-lower",
-    v(0.012, 0.002, SIZE.blade),
-    v(0.004, -0.001, SIZE.blade / 2),
+    AutoMovieEngineVector3.create(0.012, 0.002, SIZE.blade),
+    AutoMovieEngineVector3.create(0.004, -0.001, SIZE.blade / 2),
   );
   builder.box(
     "ring-finger",
-    v(SIZE.ring, 0.004, SIZE.ring),
-    v(0.012, -0.002, -handle + SIZE.ring / 2),
+    AutoMovieEngineVector3.create(SIZE.ring, 0.004, SIZE.ring),
+    AutoMovieEngineVector3.create(0.012, -0.002, -handle + SIZE.ring / 2),
     { color: "#20262e" },
   );
   builder.box(
     "blade-upper",
-    v(0.012, 0.002, SIZE.blade),
-    v(-0.004, 0.001, SIZE.blade / 2),
+    AutoMovieEngineVector3.create(0.012, 0.002, SIZE.blade),
+    AutoMovieEngineVector3.create(-0.004, 0.001, SIZE.blade / 2),
   );
   builder.box(
     "ring-thumb",
-    v(SIZE.ring, 0.004, SIZE.ring),
-    v(-0.012, 0.002, -handle + SIZE.ring / 2),
+    AutoMovieEngineVector3.create(SIZE.ring, 0.004, SIZE.ring),
+    AutoMovieEngineVector3.create(-0.012, 0.002, -handle + SIZE.ring / 2),
     { color: "#20262e" },
   );
   builder.affordance({
@@ -73,16 +72,18 @@ export function createScissors(
     extent: null,
     travel: SIZE.opening,
     parts: ["blade-upper", "ring-thumb"],
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, 0),
+    ),
   });
   builder.affordance({
     id: "fingerRing",
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0.012, -0.002, -handle + SIZE.ring / 2),
-      v(0, 1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0.012, -0.002, -handle + SIZE.ring / 2),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",
@@ -95,9 +96,9 @@ export function createScissors(
     symmetry: "round",
     rides: "pivot",
     frame: AutoMovieArchetypeFrame.facing(
-      v(-0.012, 0.002, -handle + SIZE.ring / 2),
-      v(0, 1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(-0.012, 0.002, -handle + SIZE.ring / 2),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",
@@ -107,13 +108,17 @@ export function createScissors(
   builder.affordance({
     id: "cut",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, SIZE.blade / 2)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, SIZE.blade / 2),
+    ),
     extent: null,
   });
   builder.affordance({
     id: "tip",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, SIZE.blade)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, SIZE.blade),
+    ),
     extent: null,
   });
   return builder.build(SIZE.mass);

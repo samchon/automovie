@@ -101,7 +101,6 @@ export namespace StorageConstruction {
    * Parameter d: The drawn dimensions.
    */
   export function wardrobe(builder: Builder, d: Drawn): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const width: number = d.width!;
     const height: number = d.height!;
     const depth: number = d.depth!;
@@ -109,8 +108,8 @@ export namespace StorageConstruction {
     const pull: number = d.pullHeight!;
     builder.box(
       "carcass",
-      StorageConstructionData.v(width, height, depth - E.panel),
-      StorageConstructionData.v(0, height / 2, -E.panel / 2),
+      StorageConstructionData.v(width, height, depth - ESTIMATES.panel),
+      StorageConstructionData.v(0, height / 2, -ESTIMATES.panel / 2),
       { color: StorageConstructionData.WOOD, density: 0.3 },
     );
     faces(builder, width, height, depth);
@@ -120,26 +119,26 @@ export namespace StorageConstruction {
     ] as const) {
       builder.box(
         `door-${side}`,
-        StorageConstructionData.v(width / 2, height, E.panel),
+        StorageConstructionData.v(width / 2, height, ESTIMATES.panel),
         StorageConstructionData.v(
           (sign * width) / 4,
           height / 2,
-          face - E.panel / 2,
+          face - ESTIMATES.panel / 2,
         ),
         { color: FRONT },
       );
       builder.rod(
         `pull-${side}`,
-        E.pull / 2,
+        ESTIMATES.pull / 2,
         StorageConstructionData.v(
           sign * 0.04,
-          pull - E.grip / 2,
-          face + E.pull,
+          pull - ESTIMATES.grip / 2,
+          face + ESTIMATES.pull,
         ),
         StorageConstructionData.v(
           sign * 0.04,
-          pull + E.grip / 2,
-          face + E.pull,
+          pull + ESTIMATES.grip / 2,
+          face + ESTIMATES.pull,
         ),
         { color: HARDWARE },
       );
@@ -160,14 +159,14 @@ export namespace StorageConstruction {
         kind: "handle",
         symmetry: "none",
         frame: AutoMovieArchetypeFrame.facing(
-          StorageConstructionData.v(sign * 0.04, pull, face + E.pull),
+          StorageConstructionData.v(sign * 0.04, pull, face + ESTIMATES.pull),
           StorageConstructionData.v(0, 0, 1),
           StorageConstructionData.v(0, 1, 0),
         ),
         extent: null,
         grip: "power",
-        aperture: E.pull,
-        length: E.grip,
+        aperture: ESTIMATES.pull,
+        length: ESTIMATES.grip,
         rides: `${side}Door`,
       });
     }
@@ -186,7 +185,6 @@ export namespace StorageConstruction {
     d: Drawn,
     make: (typeof DRAWERS)["chest"],
   ): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const width: number = d.width!;
     const height: number = d.height!;
     const depth: number = d.depth!;
@@ -194,25 +192,29 @@ export namespace StorageConstruction {
     const count: number = make.count;
     builder.box(
       "carcass",
-      StorageConstructionData.v(width, height, depth - E.panel),
-      StorageConstructionData.v(0, height / 2, -E.panel / 2),
+      StorageConstructionData.v(width, height, depth - ESTIMATES.panel),
+      StorageConstructionData.v(0, height / 2, -ESTIMATES.panel / 2),
       { color: make.color, density: 0.3 },
     );
     faces(builder, width, height, depth);
-    const run: number = depth - E.panel - 0.03;
+    const run: number = depth - ESTIMATES.panel - 0.03;
     for (let index: number = 1; index <= count; index++) {
       const y: number = (height * (index - 0.5)) / count;
-      const front: number = make.pulls ? face + E.pull : face;
+      const front: number = make.pulls ? face + ESTIMATES.pull : face;
       builder.box(
         `box-${index}`,
         StorageConstructionData.v(width - 0.06, height / count - 0.06, run),
-        StorageConstructionData.v(0, y, face - E.panel - run / 2),
+        StorageConstructionData.v(0, y, face - ESTIMATES.panel - run / 2),
         { color: "#c9a77c", density: 0.1 },
       );
       builder.box(
         `front-${index}`,
-        StorageConstructionData.v(width - 0.02, height / count - 0.02, E.panel),
-        StorageConstructionData.v(0, y, face - E.panel / 2),
+        StorageConstructionData.v(
+          width - 0.02,
+          height / count - 0.02,
+          ESTIMATES.panel,
+        ),
+        StorageConstructionData.v(0, y, face - ESTIMATES.panel / 2),
         {
           color:
             make.color === StorageConstructionData.WOOD ? FRONT : make.color,
@@ -221,9 +223,17 @@ export namespace StorageConstruction {
       if (make.pulls)
         builder.rod(
           `pull-${index}`,
-          E.pull / 2,
-          StorageConstructionData.v(-E.grip / 2, y, face + E.pull),
-          StorageConstructionData.v(E.grip / 2, y, face + E.pull),
+          ESTIMATES.pull / 2,
+          StorageConstructionData.v(
+            -ESTIMATES.grip / 2,
+            y,
+            face + ESTIMATES.pull,
+          ),
+          StorageConstructionData.v(
+            ESTIMATES.grip / 2,
+            y,
+            face + ESTIMATES.pull,
+          ),
           { color: HARDWARE },
         );
       builder.affordance({
@@ -252,8 +262,8 @@ export namespace StorageConstruction {
           ),
           extent: null,
           grip: "power",
-          aperture: E.pull,
-          length: E.grip,
+          aperture: ESTIMATES.pull,
+          length: ESTIMATES.grip,
           rides: `drawer${index}`,
         });
     }

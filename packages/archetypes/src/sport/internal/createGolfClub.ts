@@ -49,27 +49,25 @@ export function createGolfClub(
     name: kind,
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const high: number = GolfClubRecipe.HEAD_HEIGHT[kind];
-  const hold: number = GolfClubRecipe.GRIP_LENGTH;
   builder.box(
     "head",
-    v(d.headWidth, high, d.headDepth),
-    v(d.headWidth / 2, high / 2, 0),
+    AutoMovieEngineVector3.create(d.headWidth, high, d.headDepth),
+    AutoMovieEngineVector3.create(d.headWidth / 2, high / 2, 0),
     { color: kind === "driver" ? "#2c2f33" : "#b8bcc2", density: 2 },
   );
   builder.rod(
     "shaft",
     GolfClubRecipe.SHAFT / 2,
-    v(0, high, 0),
-    v(0, d.length - hold, 0),
+    AutoMovieEngineVector3.create(0, high, 0),
+    AutoMovieEngineVector3.create(0, d.length - GolfClubRecipe.GRIP_LENGTH, 0),
     { color: "#8a8d91" },
   );
   builder.rod(
     "grip",
     d.gripDiameter / 2,
-    v(0, d.length - hold, 0),
-    v(0, d.length, 0),
+    AutoMovieEngineVector3.create(0, d.length - GolfClubRecipe.GRIP_LENGTH, 0),
+    AutoMovieEngineVector3.create(0, d.length, 0),
     { color: "#1d1f22" },
   );
   builder.affordance({
@@ -77,23 +75,27 @@ export function createGolfClub(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, d.length - hold / 2, 0),
-      v(0, 0, -1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(
+        0,
+        d.length - GolfClubRecipe.GRIP_LENGTH / 2,
+        0,
+      ),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "two-hand",
     aperture: d.gripDiameter,
-    length: hold,
+    length: GolfClubRecipe.GRIP_LENGTH,
   });
   builder.affordance({
     id: "face",
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      v(d.headWidth / 2, high / 2, d.headDepth / 2),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(d.headWidth / 2, high / 2, d.headDepth / 2),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.headWidth,
@@ -103,9 +105,9 @@ export function createGolfClub(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      v(d.headWidth / 2, high / 2, 0),
-      v(0, -1, 0),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(d.headWidth / 2, high / 2, 0),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
   });

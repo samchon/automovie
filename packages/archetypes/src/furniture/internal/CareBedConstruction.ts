@@ -88,19 +88,23 @@ export namespace CareBedConstruction {
       builder.ball(
         id,
         CASTER,
-        v(sx * width * CASTER_SPREAD, CASTER, sz * (long / 2 - CASTER)),
+        AutoMovieEngineVector3.create(
+          sx * width * CASTER_SPREAD,
+          CASTER,
+          sz * (long / 2 - CASTER),
+        ),
         { color: "#3a3d42" },
       );
     builder.box(
       "base",
-      v(width, litter - 2 * CASTER, long),
-      v(0, (litter + 2 * CASTER) / 2, 0),
+      AutoMovieEngineVector3.create(width, litter - 2 * CASTER, long),
+      AutoMovieEngineVector3.create(0, (litter + 2 * CASTER) / 2, 0),
       { color: FRAME },
     );
     builder.box(
       "mattress",
-      v(width, d.thickness!, length),
-      v(0, (litter + top) / 2, 0),
+      AutoMovieEngineVector3.create(width, d.thickness!, length),
+      AutoMovieEngineVector3.create(0, (litter + top) / 2, 0),
       { color: LINEN, density: 0.3 },
     );
     const railTop: number = top + d.rail!;
@@ -112,8 +116,8 @@ export namespace CareBedConstruction {
       const x: number = (sign * (outer + width)) / 4;
       builder.box(
         part,
-        v(panel, railTop - litter, length),
-        v(x, (railTop + litter) / 2, 0),
+        AutoMovieEngineVector3.create(panel, railTop - litter, length),
+        AutoMovieEngineVector3.create(x, (railTop + litter) / 2, 0),
         { color: FRAME },
       );
       builder.affordance({
@@ -121,9 +125,9 @@ export namespace CareBedConstruction {
         kind: "bar",
         symmetry: "half",
         frame: AutoMovieArchetypeFrame.facing(
-          v(x, railTop, 0),
-          v(sign, 0, 0),
-          v(0, 0, 1),
+          AutoMovieEngineVector3.create(x, railTop, 0),
+          AutoMovieEngineVector3.create(sign, 0, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
         grip: "power",
@@ -133,7 +137,9 @@ export namespace CareBedConstruction {
     builder.affordance({
       id: "surface",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, top, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, top, 0),
+      ),
       extent: null,
       width,
       depth: length,
@@ -165,7 +171,7 @@ export namespace CareBedConstruction {
       builder.ball(
         id,
         PRIME_CASTER,
-        v(
+        AutoMovieEngineVector3.create(
           sx * (d.overallWidth! / 2 - PRIME_CASTER),
           PRIME_CASTER,
           sz * (long / 2 - PRIME_CASTER),
@@ -174,20 +180,22 @@ export namespace CareBedConstruction {
       );
     builder.box(
       "base",
-      v(width, litter - 2 * PRIME_CASTER, long),
-      v(0, (litter + 2 * PRIME_CASTER) / 2, 0),
+      AutoMovieEngineVector3.create(width, litter - 2 * PRIME_CASTER, long),
+      AutoMovieEngineVector3.create(0, (litter + 2 * PRIME_CASTER) / 2, 0),
       { color: FRAME },
     );
     builder.box(
       "mattress",
-      v(width, d.thickness!, length),
-      v(0, (litter + top) / 2, 0),
+      AutoMovieEngineVector3.create(width, d.thickness!, length),
+      AutoMovieEngineVector3.create(0, (litter + top) / 2, 0),
       { color: LINEN, density: 0.3 },
     );
     builder.affordance({
       id: "surface",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, top, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, top, 0),
+      ),
       extent: null,
       width,
       depth: length,
@@ -207,22 +215,26 @@ export namespace CareBedConstruction {
    * Parameter d: The drawn dimensions.
    */
   export function crib(builder: Builder, d: Drawn): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const width: number = d.width!;
     const length: number = d.length!;
     const thick: number = d.thickness!;
     const rail: number = d.height!;
     const support: number = rail - d.rail!;
-    const r: number = E.bar / 2;
+    const r: number = ESTIMATES.bar / 2;
     const x: number = width / 2 + r;
     const z: number = length / 2 + r;
-    builder.box("support", v(width, 0.02, length), v(0, support - 0.01, 0), {
-      color: FRAME,
-    });
+    builder.box(
+      "support",
+      AutoMovieEngineVector3.create(width, 0.02, length),
+      AutoMovieEngineVector3.create(0, support - 0.01, 0),
+      {
+        color: FRAME,
+      },
+    );
     builder.box(
       "mattress",
-      v(width, thick, length),
-      v(0, support + thick / 2, 0),
+      AutoMovieEngineVector3.create(width, thick, length),
+      AutoMovieEngineVector3.create(0, support + thick / 2, 0),
       { color: LINEN, density: 0.3 },
     );
     for (const [id, sx, sz] of [
@@ -231,9 +243,14 @@ export namespace CareBedConstruction {
       ["post-3", 1, -1],
       ["post-4", -1, -1],
     ] as const)
-      builder.box(id, v(E.post, rail, E.post), v(sx * x, rail / 2, sz * z), {
-        color: FRAME,
-      });
+      builder.box(
+        id,
+        AutoMovieEngineVector3.create(ESTIMATES.post, rail, ESTIMATES.post),
+        AutoMovieEngineVector3.create(sx * x, rail / 2, sz * z),
+        {
+          color: FRAME,
+        },
+      );
     for (const [id, part, sign] of [
       ["leftRail", "rail-left", 1],
       ["rightRail", "rail-right", -1],
@@ -241,8 +258,8 @@ export namespace CareBedConstruction {
       builder.rod(
         part,
         r,
-        v(sign * x, rail - r, -z),
-        v(sign * x, rail - r, z),
+        AutoMovieEngineVector3.create(sign * x, rail - r, -z),
+        AutoMovieEngineVector3.create(sign * x, rail - r, z),
         { color: FRAME },
       );
       builder.affordance({
@@ -250,9 +267,9 @@ export namespace CareBedConstruction {
         kind: "bar",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(sign * x, rail - r, 0),
-          v(sign, 0, 0),
-          v(0, 0, 1),
+          AutoMovieEngineVector3.create(sign * x, rail - r, 0),
+          AutoMovieEngineVector3.create(sign, 0, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
         grip: "power",
@@ -261,7 +278,7 @@ export namespace CareBedConstruction {
     }
 
     // Slats: the centre spacing never exceeds a slat plus the regulation's clear gap, so no gap between neighbours does.
-    const pitch: number = SLAT_GAP + E.slat;
+    const pitch: number = SLAT_GAP + ESTIMATES.slat;
     const alongSide: number = Math.ceil(length / pitch);
     const acrossEnd: number = Math.ceil(width / pitch);
     for (const sign of [1, -1] as const) {
@@ -270,9 +287,9 @@ export namespace CareBedConstruction {
         const at: number = -length / 2 + (length * (k + 0.5)) / alongSide;
         builder.rod(
           `slat-side-${tag}-${k + 1}`,
-          E.slat / 2,
-          v(sign * x, support, at),
-          v(sign * x, rail - E.bar, at),
+          ESTIMATES.slat / 2,
+          AutoMovieEngineVector3.create(sign * x, support, at),
+          AutoMovieEngineVector3.create(sign * x, rail - ESTIMATES.bar, at),
           { color: FRAME },
         );
       }
@@ -280,9 +297,9 @@ export namespace CareBedConstruction {
         const at: number = -width / 2 + (width * (k + 0.5)) / acrossEnd;
         builder.rod(
           `slat-end-${tag}-${k + 1}`,
-          E.slat / 2,
-          v(at, support, sign * z),
-          v(at, rail - E.bar, sign * z),
+          ESTIMATES.slat / 2,
+          AutoMovieEngineVector3.create(at, support, sign * z),
+          AutoMovieEngineVector3.create(at, rail - ESTIMATES.bar, sign * z),
           { color: FRAME },
         );
       }
@@ -290,7 +307,9 @@ export namespace CareBedConstruction {
     builder.affordance({
       id: "surface",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, support + thick, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, support + thick, 0),
+      ),
       extent: null,
       width,
       depth: length,
@@ -310,12 +329,11 @@ export namespace CareBedConstruction {
    * Parameter d: The drawn dimensions.
    */
   export function bunk(builder: Builder, d: Drawn): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const width: number = d.width!;
     const length: number = d.length!;
     const thick: number = d.thickness!;
-    const x: number = d.overallWidth! / 2 - E.post / 2;
-    const z: number = d.overallLength! / 2 - E.post / 2;
+    const x: number = d.overallWidth! / 2 - ESTIMATES.post / 2;
+    const z: number = d.overallLength! / 2 - ESTIMATES.post / 2;
     const lower: number = d.clearance!;
     const upper: number = lower + d.gap!;
     const guard: number = upper + BED_BANDS.bunk.thickness!.maximum + GUARD;
@@ -327,8 +345,12 @@ export namespace CareBedConstruction {
     ] as const)
       builder.box(
         id,
-        v(E.post, d.height!, E.post),
-        v(sx * x, d.height! / 2, sz * z),
+        AutoMovieEngineVector3.create(
+          ESTIMATES.post,
+          d.height!,
+          ESTIMATES.post,
+        ),
+        AutoMovieEngineVector3.create(sx * x, d.height! / 2, sz * z),
         { color: PINE, surface: "wood" },
       );
     for (const [level, y] of [
@@ -337,27 +359,33 @@ export namespace CareBedConstruction {
     ] as const) {
       builder.box(
         `base-${level}`,
-        v(width, E.base, length),
-        v(0, y - E.base / 2, 0),
+        AutoMovieEngineVector3.create(width, ESTIMATES.base, length),
+        AutoMovieEngineVector3.create(0, y - ESTIMATES.base / 2, 0),
         { color: PINE, surface: "wood" },
       );
       builder.box(
         `mattress-${level}`,
-        v(width, thick, length),
-        v(0, y + thick / 2, 0),
+        AutoMovieEngineVector3.create(width, thick, length),
+        AutoMovieEngineVector3.create(0, y + thick / 2, 0),
         { color: LINEN, density: 0.3 },
       );
     }
-    const r: number = E.bar / 2;
-    builder.rod("guard-left", r, v(-x, guard - r, -z), v(-x, guard - r, z), {
-      color: PINE,
-      surface: "wood",
-    });
+    const r: number = ESTIMATES.bar / 2;
+    builder.rod(
+      "guard-left",
+      r,
+      AutoMovieEngineVector3.create(-x, guard - r, -z),
+      AutoMovieEngineVector3.create(-x, guard - r, z),
+      {
+        color: PINE,
+        surface: "wood",
+      },
+    );
     builder.rod(
       "guard-right",
       r,
-      v(x, guard - r, -z),
-      v(x, guard - r, z - GUARD_GAP),
+      AutoMovieEngineVector3.create(x, guard - r, -z),
+      AutoMovieEngineVector3.create(x, guard - r, z - GUARD_GAP),
       { color: PINE, surface: "wood" },
     );
     builder.affordance({
@@ -365,9 +393,9 @@ export namespace CareBedConstruction {
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(-x, guard - r, 0),
-        v(-1, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(-x, guard - r, 0),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
@@ -376,7 +404,9 @@ export namespace CareBedConstruction {
     builder.affordance({
       id: "upper",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, upper + thick, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, upper + thick, 0),
+      ),
       extent: null,
       width,
       depth: length,
@@ -384,7 +414,9 @@ export namespace CareBedConstruction {
     builder.affordance({
       id: "surface",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, lower + thick, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, lower + thick, 0),
+      ),
       extent: null,
       width,
       depth: length,
@@ -400,11 +432,6 @@ export namespace CareBedConstruction {
     base: number;
   }
 }
-
-/*
- * The shorthand every construction uses.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
 
 /*
  * Bed linen.
@@ -443,9 +470,9 @@ function sides(
       id,
       kind: "seat",
       frame: AutoMovieArchetypeFrame.facing(
-        v((sign * width) / 2, height, 0),
-        v(0, 1, 0),
-        v(0, 0, -sign),
+        AutoMovieEngineVector3.create((sign * width) / 2, height, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, -sign),
       ),
       extent: null,
       width: length,

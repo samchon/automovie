@@ -84,7 +84,6 @@ export function createHandgun(
     else HandgunActions.flintlock(builder, d);
     return builder.build(d.mass! + loaded);
   }
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const slide: number = 0.028;
   const top: number = d.height!;
   const under: number = top - slide;
@@ -93,20 +92,20 @@ export function createHandgun(
   const steel: string = "#2c2f33";
   builder.box(
     "grip",
-    v(0.03, under, d.gripDepth!),
-    v(0, under / 2, d.gripDepth! / 2),
+    AutoMovieEngineVector3.create(0.03, under, d.gripDepth!),
+    AutoMovieEngineVector3.create(0, under / 2, d.gripDepth! / 2),
     { color: steel, density: 0.5 },
   );
   builder.box(
     "slide",
-    v(d.width!, slide, d.length!),
-    v(0, top - slide / 2, (rear + muzzle) / 2),
+    AutoMovieEngineVector3.create(d.width!, slide, d.length!),
+    AutoMovieEngineVector3.create(0, top - slide / 2, (rear + muzzle) / 2),
     { color: steel },
   );
   builder.box(
     "trigger",
-    v(0.008, 0.02, 0.006),
-    v(0, under - 0.02, d.triggerReach! - 0.003),
+    AutoMovieEngineVector3.create(0.008, 0.02, 0.006),
+    AutoMovieEngineVector3.create(0, under - 0.02, d.triggerReach! - 0.003),
     { color: "#55595f" },
   );
 
@@ -115,9 +114,9 @@ export function createHandgun(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, under / 2, d.gripDepth! / 2),
-      v(0, 0, -1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, under / 2, d.gripDepth! / 2),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -128,9 +127,9 @@ export function createHandgun(
     id: "trigger",
     kind: "trigger",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, under - 0.02, d.triggerReach!),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, under - 0.02, d.triggerReach!),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     travel: d.triggerTravel!,
@@ -140,9 +139,9 @@ export function createHandgun(
     id: "slide",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, top - slide / 2, 0.01),
-      v(0, 1, 0),
-      v(0, 0, -1),
+      AutoMovieEngineVector3.create(0, top - slide / 2, 0.01),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
     ),
     extent: null,
     grip: "power",
@@ -157,7 +156,9 @@ export function createHandgun(
     builder.affordance({
       id,
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, top, z)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, top, z),
+      ),
       extent: null,
       rides: "slide",
     });
@@ -166,9 +167,9 @@ export function createHandgun(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, top - slide / 2, muzzle),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, top - slide / 2, muzzle),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -176,9 +177,9 @@ export function createHandgun(
     id: "magazine",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, 0, d.gripDepth! / 2),
-      v(0, -1, 0),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, d.gripDepth! / 2),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
   });

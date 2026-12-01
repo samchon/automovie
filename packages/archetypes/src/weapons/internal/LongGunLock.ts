@@ -110,48 +110,57 @@ export namespace LongGunLock {
    * Parameter d: The gun's dimensions.
    */
   export function musket(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const e: typeof ESTIMATES = ESTIMATES;
     const steel: IMusketSteel = { color: "#2c2f33" };
     const length: number = d.length!;
     const breech: number = length - d.barrel!;
-    AutoMovieArchetypeFirearm.layFlintlock(builder, v(0, 0, breech), {
-      cock: "cock",
-      spur: "spur",
-      frizzen: "frizzen",
-      pan: "pan",
-    });
+    AutoMovieArchetypeFirearm.layFlintlock(
+      builder,
+      AutoMovieEngineVector3.create(0, 0, breech),
+      {
+        cock: "cock",
+        spur: "spur",
+        frizzen: "frizzen",
+        pan: "pan",
+      },
+    );
 
     // The ramrod under the barrel, the barrel's length, its head at the muzzle; its pipes along the fore-end.
     const rod: number = d.barrel!;
-    const below: number = -e.rod.below;
+    const below: number = -ESTIMATES.rod.below;
     builder.rod(
       "ramrod",
-      e.rod.radius,
-      v(0, below, length - rod),
-      v(0, below, length),
+      ESTIMATES.rod.radius,
+      AutoMovieEngineVector3.create(0, below, length - rod),
+      AutoMovieEngineVector3.create(0, below, length),
       steel,
     );
     const front: number = pipeFront(d);
     for (let k: number = 0; k < PIPES; k++)
       builder.rod(
         `pipe-${k + 1}`,
-        e.rod.band,
-        v(0, below, front - (k * (front - breech)) / PIPES - e.rod.ring),
-        v(0, below, front - (k * (front - breech)) / PIPES + e.rod.ring),
+        ESTIMATES.rod.band,
+        AutoMovieEngineVector3.create(
+          0,
+          below,
+          front - (k * (front - breech)) / PIPES - ESTIMATES.rod.ring,
+        ),
+        AutoMovieEngineVector3.create(
+          0,
+          below,
+          front - (k * (front - breech)) / PIPES + ESTIMATES.rod.ring,
+        ),
         { color: "#b08d57" },
       );
     // The front pipe's mouth, which the rod's tail clears when fully drawn and where it is returned.
-    const mouth: number = front + e.rod.ring;
+    const mouth: number = front + ESTIMATES.rod.ring;
 
     builder.affordance({
       id: "ramrod",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, below, length),
-        v(0, -1, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, below, length),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       travel: mouth - (length - rod),
@@ -161,9 +170,9 @@ export namespace LongGunLock {
       id: "pipe",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, below, mouth),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, below, mouth),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -171,9 +180,9 @@ export namespace LongGunLock {
       id: "bayonet",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, length),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, length),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -184,9 +193,9 @@ export namespace LongGunLock {
       id: "bayonetEntry",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, length + BAYONET_APPROACH),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, length + BAYONET_APPROACH),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -201,42 +210,45 @@ export namespace LongGunLock {
    * Parameter d: The gun's dimensions.
    */
   export function bolt(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const e: typeof ESTIMATES = ESTIMATES;
     const steel: IBoltSteel = { color: "#2c2f33" };
     const breech: number = d.length! - d.barrel!;
-    const tail: number = breech - e.bolt.stroke - e.bolt.body;
-    const knob: number = tail + e.bolt.knob;
-    builder.rod("bolt", e.bolt.radius, v(0, 0, tail), v(0, 0, breech), steel);
+    const tail: number = breech - ESTIMATES.bolt.stroke - ESTIMATES.bolt.body;
+    const knob: number = tail + ESTIMATES.bolt.knob;
+    builder.rod(
+      "bolt",
+      ESTIMATES.bolt.radius,
+      AutoMovieEngineVector3.create(0, 0, tail),
+      AutoMovieEngineVector3.create(0, 0, breech),
+      steel,
+    );
     builder.rod(
       "bolt-handle",
-      e.bolt.handle,
-      v(0, 0, knob),
-      v(-e.bolt.reach, 0, knob),
+      ESTIMATES.bolt.handle,
+      AutoMovieEngineVector3.create(0, 0, knob),
+      AutoMovieEngineVector3.create(-ESTIMATES.bolt.reach, 0, knob),
       steel,
     );
     builder.affordance({
       id: "bolt",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, knob),
-        v(0, 0, -1),
-        v(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, knob),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(-1, 0, 0),
       ),
       extent: null,
-      travel: e.bolt.lift,
+      travel: ESTIMATES.bolt.lift,
     });
     builder.affordance({
       id: "boltSlide",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        v(-e.bolt.reach, 0, knob),
-        v(0, 1, 0),
-        v(0, 0, -1),
+        AutoMovieEngineVector3.create(-ESTIMATES.bolt.reach, 0, knob),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
       ),
       extent: null,
-      travel: e.bolt.stroke,
+      travel: ESTIMATES.bolt.stroke,
       parts: ["bolt", "bolt-handle"],
       rides: "bolt",
     });
@@ -244,9 +256,13 @@ export namespace LongGunLock {
       id: "magazine",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, e.bolt.well, breech - e.bolt.stroke / 2),
-        v(0, 1, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(
+          0,
+          ESTIMATES.bolt.well,
+          breech - ESTIMATES.bolt.stroke / 2,
+        ),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
     });
@@ -260,47 +276,68 @@ export namespace LongGunLock {
    * Parameter d: The gun's dimensions.
    */
   export function lever(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const e: typeof ESTIMATES = ESTIMATES;
     const steel: ILeverSteel = { color: "#2c2f33" };
     const pull: number = d.lengthOfPull!;
     const breech: number = d.length! - d.barrel!;
-    const pivot: IAutoMovieVector3 = v(0, -e.lever.drop, pull + e.lever.ahead);
+    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      -ESTIMATES.lever.drop,
+      pull + ESTIMATES.lever.ahead,
+    );
     builder.rod(
       "lever",
-      e.lever.radius,
+      ESTIMATES.lever.radius,
       pivot,
-      v(0, -e.lever.depth, pivot.z - e.lever.loop),
+      AutoMovieEngineVector3.create(
+        0,
+        -ESTIMATES.lever.depth,
+        pivot.z - ESTIMATES.lever.loop,
+      ),
       steel,
     );
-    const hammer: IAutoMovieVector3 = v(0, e.lever.rise, breech - e.lever.back);
+    const hammer: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      ESTIMATES.lever.rise,
+      breech - ESTIMATES.lever.back,
+    );
     builder.rod(
       "hammer",
-      e.lever.radius,
+      ESTIMATES.lever.radius,
       hammer,
-      v(0, e.lever.spur, hammer.z + e.lever.lean),
+      AutoMovieEngineVector3.create(
+        0,
+        ESTIMATES.lever.spur,
+        hammer.z + ESTIMATES.lever.lean,
+      ),
       steel,
     );
     builder.affordance({
       id: "lever",
       kind: "hinge",
-      frame: AutoMovieArchetypeFrame.facing(pivot, v(-1, 0, 0), v(0, 0, -1)),
+      frame: AutoMovieArchetypeFrame.facing(
+        pivot,
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+      ),
       extent: null,
-      travel: e.lever.swing,
+      travel: ESTIMATES.lever.swing,
       parts: ["lever"],
     });
     builder.affordance({
       id: "hammer",
       kind: "hinge",
-      frame: AutoMovieArchetypeFrame.facing(hammer, v(-1, 0, 0), v(0, 1, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        hammer,
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+      ),
       extent: null,
-      travel: e.lever.hammer,
+      travel: ESTIMATES.lever.hammer,
       parts: ["hammer"],
       follows: {
         type: "ratio",
         id: "lever",
-        ratio: e.lever.hammer / e.lever.swing,
+        ratio: ESTIMATES.lever.hammer / ESTIMATES.lever.swing,
       },
     });
   }

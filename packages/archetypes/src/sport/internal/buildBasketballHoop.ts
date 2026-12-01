@@ -27,19 +27,29 @@ export function buildBasketballHoop(
   const centre: number = d.offset! + insideRadius;
   builder.box(
     "backboard",
-    v(d.width!, d.board!, d.thickness!),
-    v(0, bottom + d.board! / 2, -d.thickness! / 2),
+    AutoMovieEngineVector3.create(d.width!, d.board!, d.thickness!),
+    AutoMovieEngineVector3.create(0, bottom + d.board! / 2, -d.thickness! / 2),
     { color: "#e8f1f5" },
   );
-  builder.rod("bracket", metal / 2, v(0, y, 0), v(0, y, d.offset!), {
-    color: "#d9531e",
-  });
+  builder.rod(
+    "bracket",
+    metal / 2,
+    AutoMovieEngineVector3.create(0, y, 0),
+    AutoMovieEngineVector3.create(0, y, d.offset!),
+    {
+      color: "#d9531e",
+    },
+  );
 
   // Each rod a tangent to the ring's circle at its middle, so the rods' middles lie on the circle.
   const step: number = (2 * Math.PI) / RING_RODS;
   const corner: number = radius / Math.cos(step / 2);
   function at(angle: number): ReturnType<typeof AutoMovieEngineVector3.create> {
-    return v(corner * Math.sin(angle), y, centre + corner * Math.cos(angle));
+    return AutoMovieEngineVector3.create(
+      corner * Math.sin(angle),
+      y,
+      centre + corner * Math.cos(angle),
+    );
   }
   for (let k: number = 0; k < RING_RODS; k++)
     builder.rod(
@@ -65,9 +75,13 @@ export function buildBasketballHoop(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(radius * Math.sin(angle), y, centre + radius * Math.cos(angle)),
-        v(Math.sin(angle), 0, Math.cos(angle)),
-        v(Math.cos(angle), 0, -Math.sin(angle)),
+        AutoMovieEngineVector3.create(
+          radius * Math.sin(angle),
+          y,
+          centre + radius * Math.cos(angle),
+        ),
+        AutoMovieEngineVector3.create(Math.sin(angle), 0, Math.cos(angle)),
+        AutoMovieEngineVector3.create(Math.cos(angle), 0, -Math.sin(angle)),
       ),
       extent: null,
       grip: "hook",
@@ -79,9 +93,9 @@ export function buildBasketballHoop(
     id: "board",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, bottom + d.board! / 2, 0),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, bottom + d.board! / 2, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.width!,
@@ -90,16 +104,14 @@ export function buildBasketballHoop(
   builder.affordance({
     id: "rimOpening",
     kind: "circular-aperture",
-    frame: AutoMovieArchetypeFrame.facing(v(0, y, centre), v(0, 1, 0)),
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, y, centre),
+      AutoMovieEngineVector3.create(0, 1, 0),
+    ),
     extent: null,
     radius: insideRadius,
   });
 }
-
-/*
- * Point shorthand in the goal's model frame.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
 
 /*
  * How far the backboard's bottom edge lies below the ring's top, metres: FIBA

@@ -64,9 +64,6 @@ export namespace AutoMovieArchetypeBin {
       name: `${kind === "wheelieBin" ? "wheelie bin" : "dumpster"} ${model.name}`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const E: typeof ESTIMATES = ESTIMATES;
     const width: number = read.width!;
     const depth: number = read.depth!;
     const height: number = read.height!;
@@ -77,13 +74,18 @@ export namespace AutoMovieArchetypeBin {
     if (kind === "wheelieBin") {
       const wheel: number = read.wheel! / 2;
       hinge = top;
-      builder.box("body", v(width, height, depth), v(0, height / 2, 0), {
-        color: "#2f6b3a",
-      });
+      builder.box(
+        "body",
+        AutoMovieEngineVector3.create(width, height, depth),
+        AutoMovieEngineVector3.create(0, height / 2, 0),
+        {
+          color: "#2f6b3a",
+        },
+      );
       builder.box(
         "lid",
-        v(width, top - height, depth),
-        v(0, (top + height) / 2, 0),
+        AutoMovieEngineVector3.create(width, top - height, depth),
+        AutoMovieEngineVector3.create(0, (top + height) / 2, 0),
         { color: "#2f6b3a" },
       );
       for (const [id, sign] of [
@@ -93,17 +95,21 @@ export namespace AutoMovieArchetypeBin {
         builder.rod(
           id,
           wheel,
-          v((sign * width) / 2, wheel, back),
-          v(sign * (width / 2 - E.bar), wheel, back),
+          AutoMovieEngineVector3.create((sign * width) / 2, wheel, back),
+          AutoMovieEngineVector3.create(
+            sign * (width / 2 - ESTIMATES.bar),
+            wheel,
+            back,
+          ),
           { color: "#1d1d1d" },
         );
       const behind: number = front - read.reach!;
       const span: number = read.handle!;
       builder.rod(
         "handle",
-        E.bar / 2,
-        v(-span / 2, height, behind),
-        v(span / 2, height, behind),
+        ESTIMATES.bar / 2,
+        AutoMovieEngineVector3.create(-span / 2, height, behind),
+        AutoMovieEngineVector3.create(span / 2, height, behind),
         { color: "#2f6b3a" },
       );
       builder.affordance({
@@ -111,9 +117,9 @@ export namespace AutoMovieArchetypeBin {
         kind: "bar",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, height, behind),
-          v(0, 0, -1),
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(0, height, behind),
+          AutoMovieEngineVector3.create(0, 0, -1),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
         grip: "power",
@@ -122,12 +128,12 @@ export namespace AutoMovieArchetypeBin {
     } else {
       const base: number = read.reach!;
       const mean: number = (height + top) / 2;
-      const body: number = mean - E.lid;
+      const body: number = mean - ESTIMATES.lid;
       hinge = mean;
       builder.box(
         "body",
-        v(width, body, base),
-        v(0, body / 2, back + base / 2),
+        AutoMovieEngineVector3.create(width, body, base),
+        AutoMovieEngineVector3.create(0, body / 2, back + base / 2),
         {
           color: "#2c4f7c",
           surface: "steel",
@@ -135,21 +141,30 @@ export namespace AutoMovieArchetypeBin {
       );
       builder.box(
         "hopper",
-        v(width, body / 2, depth - base),
-        v(0, (3 * body) / 4, back + base + (depth - base) / 2),
+        AutoMovieEngineVector3.create(width, body / 2, depth - base),
+        AutoMovieEngineVector3.create(
+          0,
+          (3 * body) / 4,
+          back + base + (depth - base) / 2,
+        ),
         { color: "#2c4f7c", surface: "steel" },
       );
-      builder.box("lid", v(width, E.lid, depth), v(0, mean - E.lid / 2, 0), {
-        color: "#1d1d1d",
-      });
+      builder.box(
+        "lid",
+        AutoMovieEngineVector3.create(width, ESTIMATES.lid, depth),
+        AutoMovieEngineVector3.create(0, mean - ESTIMATES.lid / 2, 0),
+        {
+          color: "#1d1d1d",
+        },
+      );
     }
     builder.affordance({
       id: "lid",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, hinge, back),
-        v(0, 1, 0),
-        v(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, hinge, back),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(-1, 0, 0),
       ),
       extent: null,
       parts: ["lid"],
@@ -158,9 +173,9 @@ export namespace AutoMovieArchetypeBin {
       id: "front",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, height / 2, front),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, height / 2, front),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width,

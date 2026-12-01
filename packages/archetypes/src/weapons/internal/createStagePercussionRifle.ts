@@ -23,7 +23,6 @@ export function createStagePercussionRifle(
   AutoMovieArchetypeStagePercussionRifle.Affordance,
   AutoMovieArchetypeStagePercussionRifle.Dimension
 > {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStagePercussionRifle.Affordance,
     AutoMovieArchetypeStagePercussionRifle.Dimension
@@ -39,19 +38,26 @@ export function createStagePercussionRifle(
   builder.rod(
     "nipple",
     0.003,
-    v(0.012, 0.004, breech + 0.01),
-    v(0.012, 0.016, breech + 0.01),
+    AutoMovieEngineVector3.create(0.012, 0.004, breech + 0.01),
+    AutoMovieEngineVector3.create(0.012, 0.016, breech + 0.01),
     {
       color: "#55595f",
     },
   );
-  builder.box("hammer", v(0.008, 0.045, 0.01), v(0.014, 0.01, breech - 0.025), {
-    color: "#55595f",
-  });
+  builder.box(
+    "hammer",
+    AutoMovieEngineVector3.create(0.008, 0.045, 0.01),
+    AutoMovieEngineVector3.create(0.014, 0.01, breech - 0.025),
+    {
+      color: "#55595f",
+    },
+  );
   builder.affordance({
     id: "nipple",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0.012, 0.016, breech + 0.01)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0.012, 0.016, breech + 0.01),
+    ),
     extent: null,
   });
   builder.affordance({
@@ -59,9 +65,9 @@ export function createStagePercussionRifle(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0.014, 0.034, breech - 0.025),
-      v(0, 1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0.014, 0.034, breech - 0.025),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
   });

@@ -212,16 +212,18 @@ export namespace BoatOars {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeBoat.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const g: IGeometry = geometry(d);
     const rest: number = g.rest * AutoMovieArchetypeUnits.DEGREE;
     for (const [side, sign] of [
       ["left", 1],
       ["right", -1],
     ] as const) {
-      const pivot: IAutoMovieVector3 = v((sign * g.span) / 2, g.pivot, 0);
-      const out: IAutoMovieVector3 = v(
+      const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        (sign * g.span) / 2,
+        g.pivot,
+        0,
+      );
+      const out: IAutoMovieVector3 = AutoMovieEngineVector3.create(
         sign * Math.cos(rest),
         -Math.sin(rest),
         0,
@@ -248,7 +250,7 @@ export namespace BoatOars {
       });
       builder.box(
         blade,
-        v(d.bladeLength!, d.bladeWidth!, THICKNESS),
+        AutoMovieEngineVector3.create(d.bladeLength!, d.bladeWidth!, THICKNESS),
         at(g.outboard - d.bladeLength! / 2),
         {
           color: BLADE,
@@ -263,8 +265,8 @@ export namespace BoatOars {
         kind: "wheel",
         frame: AutoMovieArchetypeFrame.facing(
           pivot,
-          v(0, -sign, 0),
-          v(0, 0, 1),
+          AutoMovieEngineVector3.create(0, -sign, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
         travel: ARC.catch,
@@ -274,8 +276,8 @@ export namespace BoatOars {
         kind: "hinge",
         frame: AutoMovieArchetypeFrame.facing(
           pivot,
-          v(0, 0, sign),
-          v(sign, 0, 0),
+          AutoMovieEngineVector3.create(0, 0, sign),
+          AutoMovieEngineVector3.create(sign, 0, 0),
         ),
         extent: null,
         travel: g.clear,
@@ -288,7 +290,11 @@ export namespace BoatOars {
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
           at(-g.inboard + GRIP / 2),
-          v(sign * Math.sin(rest), Math.cos(rest), 0),
+          AutoMovieEngineVector3.create(
+            sign * Math.sin(rest),
+            Math.cos(rest),
+            0,
+          ),
           out,
         ),
         extent: null,

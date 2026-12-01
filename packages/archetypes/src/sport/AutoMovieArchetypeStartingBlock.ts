@@ -74,8 +74,6 @@ export namespace AutoMovieArchetypeStartingBlock {
       name: `starting block ${model.name}`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const rail: number = d.rail;
     const plate: Readonly<ICreatePlate> = {
       width: d.plateWidth,
@@ -85,8 +83,8 @@ export namespace AutoMovieArchetypeStartingBlock {
     const length: number = d.setback + d.spacing + plate.height;
     builder.box(
       "rail",
-      v(rail, rail / 2, length),
-      v(0, rail / 4, -length / 2),
+      AutoMovieEngineVector3.create(rail, rail / 2, length),
+      AutoMovieEngineVector3.create(0, rail / 4, -length / 2),
       {
         color: "#8a8d91",
       },
@@ -95,15 +93,22 @@ export namespace AutoMovieArchetypeStartingBlock {
     // Turned about -X, the plate's top leans back toward -Z and its face
     // (+Z) looks forward and up.
     const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle(v(1, 0, 0), -d.angle);
-    const normal: IAutoMovieVector3 = v(0, Math.sin(tilt), Math.cos(tilt));
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        AutoMovieEngineVector3.create(1, 0, 0),
+        -d.angle,
+      );
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      Math.sin(tilt),
+      Math.cos(tilt),
+    );
     for (const [id, back, side] of [
       ["front", d.setback, -1],
       ["rear", d.setback + d.spacing, 1],
     ] as const) {
       // The plate's centre: its lowest (back) edge on the rail's top, its
       // face's bottom edge `back` behind the rail's front end.
-      const centre: IAutoMovieVector3 = v(
+      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
         (side * (rail + plate.width)) / 2,
         rail / 2 +
           (plate.height / 2) * Math.cos(tilt) +
@@ -114,7 +119,7 @@ export namespace AutoMovieArchetypeStartingBlock {
       );
       builder.box(
         `${id}Plate`,
-        v(plate.width, plate.height, plate.thick),
+        AutoMovieEngineVector3.create(plate.width, plate.height, plate.thick),
         centre,
         {
           color: "#2c2f33",
@@ -130,7 +135,7 @@ export namespace AutoMovieArchetypeStartingBlock {
             AutoMovieEngineVector3.scale(normal, plate.thick / 2),
           ),
           normal,
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
         width: plate.width,

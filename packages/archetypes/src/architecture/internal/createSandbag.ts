@@ -30,14 +30,13 @@ export function createSandbag(
     d,
   }: ObstacleDraw.IObstacle<AutoMovieArchetypeSandbag.Affordance> =
     ObstacleDraw.begin("sandbag", "sandbag", "composite", params, seed, "soft");
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const length: number = d.length!;
   const height: number = d.height!;
   const width: number = d.width!;
   builder.box(
     "sandbag",
-    v(length, height, width),
-    v(0, height / 2, width / 2),
+    AutoMovieEngineVector3.create(length, height, width),
+    AutoMovieEngineVector3.create(0, height / 2, width / 2),
     {
       color: "#b8a47a",
     },
@@ -54,9 +53,9 @@ export function createSandbag(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        v((sign * length) / 2, height, width / 2),
-        v(0, 1, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create((sign * length) / 2, height, width / 2),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",

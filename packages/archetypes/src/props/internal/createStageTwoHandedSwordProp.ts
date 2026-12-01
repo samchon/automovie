@@ -28,13 +28,11 @@ export function createStageTwoHandedSwordProp(
     seed,
     true,
     (builder, { gripLength, guardRadius, guardDepth }) => {
-      const v: typeof AutoMovieEngineVector3.create =
-        AutoMovieEngineVector3.create;
       builder.rod(
         "guard",
         guardDepth,
-        v(-guardRadius, gripLength, 0),
-        v(guardRadius, gripLength, 0),
+        AutoMovieEngineVector3.create(-guardRadius, gripLength, 0),
+        AutoMovieEngineVector3.create(guardRadius, gripLength, 0),
         { color: "#6f6687", round: true },
       );
     },

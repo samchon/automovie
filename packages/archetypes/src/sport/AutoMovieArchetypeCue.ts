@@ -68,21 +68,25 @@ export namespace AutoMovieArchetypeCue {
       name: `pool cue, ${buttModel.name} butt, ${shaft.name} shaft`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const butt: number = d.butt / 2;
     const half: number = d.length / 2;
     const back: number = -half;
     const tip: number = d.tip / 2;
     const middle: number = (butt + tip) / 2;
-    builder.rod("butt", butt, v(back, butt, 0), v(0, butt, 0), {
-      color: "#3b2414",
-    });
+    builder.rod(
+      "butt",
+      butt,
+      AutoMovieEngineVector3.create(back, butt, 0),
+      AutoMovieEngineVector3.create(0, butt, 0),
+      {
+        color: "#3b2414",
+      },
+    );
     builder.rod(
       "shaft-back",
       (butt + middle) / 2,
-      v(0, butt, 0),
-      v(half / 2, butt, 0),
+      AutoMovieEngineVector3.create(0, butt, 0),
+      AutoMovieEngineVector3.create(half / 2, butt, 0),
       {
         color: "#e8d8b8",
       },
@@ -90,8 +94,8 @@ export namespace AutoMovieArchetypeCue {
     builder.rod(
       "shaft-front",
       (middle + tip) / 2,
-      v(half / 2, butt, 0),
-      v(half, butt, 0),
+      AutoMovieEngineVector3.create(half / 2, butt, 0),
+      AutoMovieEngineVector3.create(half, butt, 0),
       {
         color: "#e8d8b8",
       },
@@ -101,9 +105,9 @@ export namespace AutoMovieArchetypeCue {
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(back / 2, butt, 0),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(back / 2, butt, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -115,9 +119,9 @@ export namespace AutoMovieArchetypeCue {
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(half / 2, butt, 0),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(half / 2, butt, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "precision",
@@ -128,9 +132,9 @@ export namespace AutoMovieArchetypeCue {
       kind: "socket",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        v(half, butt, 0),
-        v(1, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(half, butt, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
     });

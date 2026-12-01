@@ -63,35 +63,37 @@ export namespace AutoMovieArchetypeSki {
       name: `ski ${length.name}`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const half: number = d.length! / 2;
     const thick: number = d.thickness!;
     const contactWidth: number = (WIDTH.waist + WIDTH.tail) / 2;
     const contactLength: number = 2 * Math.min(STANCE, half - STANCE);
     builder.box(
       "forebody",
-      v((WIDTH.tip + WIDTH.waist) / 2, thick, half),
-      v(0, thick / 2, -half / 2),
+      AutoMovieEngineVector3.create((WIDTH.tip + WIDTH.waist) / 2, thick, half),
+      AutoMovieEngineVector3.create(0, thick / 2, -half / 2),
       { color: "#d6202b" },
     );
     builder.box(
       "afterbody",
-      v(contactWidth, thick, half),
-      v(0, thick / 2, half / 2),
+      AutoMovieEngineVector3.create(contactWidth, thick, half),
+      AutoMovieEngineVector3.create(0, thick / 2, half / 2),
       { color: "#d6202b" },
     );
     builder.affordance({
       id: "stance",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, thick, STANCE)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, thick, STANCE),
+      ),
       extent: null,
       width: WIDTH.waist,
     });
     builder.affordance({
       id: "base",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0, STANCE)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, STANCE),
+      ),
       extent: null,
       width: contactWidth,
       depth: contactLength,
@@ -104,9 +106,9 @@ export namespace AutoMovieArchetypeSki {
         id,
         kind: "ledge",
         frame: AutoMovieArchetypeFrame.facing(
-          v((sign * contactWidth) / 2, 0, STANCE),
-          v(0, 1, 0),
-          v(0, 0, -sign),
+          AutoMovieEngineVector3.create((sign * contactWidth) / 2, 0, STANCE),
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(0, 0, -sign),
         ),
         extent: null,
         length: contactLength,

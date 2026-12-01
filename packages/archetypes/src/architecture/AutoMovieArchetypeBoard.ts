@@ -71,16 +71,14 @@ export namespace AutoMovieArchetypeBoard {
       name: `${NAMES[kind]} ${size.name}`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const height: number = d.height!;
     const width: number = d.width!;
     const depth: number = d.depth!;
     const bottom: number = d.mount ?? 0;
     builder.box(
       "board",
-      v(width, height, depth),
-      v(0, bottom + height / 2, depth / 2),
+      AutoMovieEngineVector3.create(width, height, depth),
+      AutoMovieEngineVector3.create(0, bottom + height / 2, depth / 2),
       {
         color:
           kind === "whiteboard"
@@ -94,9 +92,9 @@ export namespace AutoMovieArchetypeBoard {
       id: "face",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, bottom + height / 2, depth),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, bottom + height / 2, depth),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width,
@@ -106,8 +104,8 @@ export namespace AutoMovieArchetypeBoard {
       const tray: number = d.tray!;
       builder.box(
         "tray",
-        v(width, ESTIMATES.lip, tray),
-        v(0, bottom, tray / 2),
+        AutoMovieEngineVector3.create(width, ESTIMATES.lip, tray),
+        AutoMovieEngineVector3.create(0, bottom, tray / 2),
         {
           color: "#b9bec4",
         },
@@ -116,9 +114,9 @@ export namespace AutoMovieArchetypeBoard {
         id: "tray",
         kind: "ledge",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, bottom + ESTIMATES.lip / 2, tray),
-          v(0, 1, 0),
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(0, bottom + ESTIMATES.lip / 2, tray),
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
         length: width,

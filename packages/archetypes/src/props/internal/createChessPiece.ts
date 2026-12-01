@@ -25,7 +25,6 @@ export function createChessPiece(
 > {
   const kind: AutoMovieArchetypeChessPiece.Kind = params.kind;
   const side: AutoMovieArchetypeChessPiece.Side = params.side ?? "white";
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const height: number = HEIGHTS[kind];
   const base: number = BASE * height;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeChessPiece.Dimension> =
@@ -47,19 +46,36 @@ export function createChessPiece(
     draw,
   });
   const color: string = side === "white" ? "#efe4cf" : "#2b2622";
-  builder.rod("base", base / 2, v(0, 0, 0), v(0, 0.15 * height, 0), { color });
-  builder.rod("body", base / 4, v(0, 0.15 * height, 0), v(0, 0.8 * height, 0), {
-    color,
-  });
-  builder.ball("head", 0.1 * height, v(0, 0.9 * height, 0), { color });
+  builder.rod(
+    "base",
+    base / 2,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, 0.15 * height, 0),
+    { color },
+  );
+  builder.rod(
+    "body",
+    base / 4,
+    AutoMovieEngineVector3.create(0, 0.15 * height, 0),
+    AutoMovieEngineVector3.create(0, 0.8 * height, 0),
+    {
+      color,
+    },
+  );
+  builder.ball(
+    "head",
+    0.1 * height,
+    AutoMovieEngineVector3.create(0, 0.9 * height, 0),
+    { color },
+  );
   builder.affordance({
     id: "grip",
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, 0.85 * height, 0),
-      v(0, 1, 0),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0.85 * height, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "precision",
@@ -69,7 +85,9 @@ export function createChessPiece(
   builder.affordance({
     id: "base",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, 0),
+    ),
     extent: null,
   });
   return builder.build(MASS_PER_HEIGHT * height);

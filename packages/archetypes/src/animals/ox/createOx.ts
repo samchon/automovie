@@ -32,14 +32,13 @@ export function createOx(
   createCohortQuadruped.Affordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
-  const m: typeof OX_BODY_MEASURES = OX_BODY_MEASURES;
   return createCohortQuadruped<"kathani-working-bullock">({
     kind: "ox",
     name: (): string => "Kathani working-ox prototype",
     names: ["kathani-working-bullock"],
     choices: ["kathani-working-bullock"],
     reference: "kathani-working-bullock",
-    references: { "kathani-working-bullock": m },
+    references: { "kathani-working-bullock": OX_BODY_MEASURES },
     body: (): AutoMovieArchetypeQuadrupedBody.IBody => buildOxBody(),
     params,
     seed,
@@ -69,7 +68,8 @@ export function createOx(
         ] as const) {
           const x: number = (sign * rig.headRadius) / 2;
           const y: number = rig.poll.y + rig.headRadius / 2;
-          const hornRadius: number = m.horn * OxRecipe.CONSTRUCTION.hornRadius;
+          const hornRadius: number =
+            OX_BODY_MEASURES.horn * OxRecipe.CONSTRUCTION.hornRadius;
           const horn: IAutoMovieVector3 =
             AutoMovieArchetypeQuadrupedHeadAttachment.attach(
               rig,
@@ -82,13 +82,14 @@ export function createOx(
             hornRadius,
             horn,
             {
-              x: horn.x + sign * m.horn * Math.SQRT1_2,
-              y: horn.y + m.horn * Math.SQRT1_2,
+              x: horn.x + sign * OX_BODY_MEASURES.horn * Math.SQRT1_2,
+              y: horn.y + OX_BODY_MEASURES.horn * Math.SQRT1_2,
               z: horn.z,
             },
             { color: "#c0ac7a" },
           );
-          const earRadius: number = m.ear * OxRecipe.CONSTRUCTION.earRadius;
+          const earRadius: number =
+            OX_BODY_MEASURES.ear * OxRecipe.CONSTRUCTION.earRadius;
           const ear: IAutoMovieVector3 =
             AutoMovieArchetypeQuadrupedHeadAttachment.attach(
               rig,
@@ -100,7 +101,7 @@ export function createOx(
             earRadius,
             ear,
             {
-              x: ear.x + sign * m.ear,
+              x: ear.x + sign * OX_BODY_MEASURES.ear,
               y: ear.y,
               z: ear.z,
             },

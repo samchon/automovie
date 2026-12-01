@@ -23,8 +23,6 @@ export namespace CartPushed {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const grip: number = d.gripDiameter! / 2;
     const wheel: number = d.wheelDiameter! / 2;
     const length: number = d.length!;
@@ -33,14 +31,22 @@ export namespace CartPushed {
     const floor: number = d.wheelDiameter! + 0.3;
     builder.box(
       "basket",
-      v(width, handleHeight - 0.08 - floor, length - 0.15),
-      v(0, (handleHeight - 0.08 + floor) / 2, 0.075),
+      AutoMovieEngineVector3.create(
+        width,
+        handleHeight - 0.08 - floor,
+        length - 0.15,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        (handleHeight - 0.08 + floor) / 2,
+        0.075,
+      ),
       { color: "#b9bcc0", density: 0.1 },
     );
     builder.box(
       "chassis",
-      v(width, 0.03, length - 0.15),
-      v(0, d.wheelDiameter! + 0.015, 0.075),
+      AutoMovieEngineVector3.create(width, 0.03, length - 0.15),
+      AutoMovieEngineVector3.create(0, d.wheelDiameter! + 0.015, 0.075),
       { color: "#8a8d91" },
     );
     for (const [name, x, z] of [
@@ -52,12 +58,12 @@ export namespace CartPushed {
       builder.rod(
         name,
         wheel,
-        v(
+        AutoMovieEngineVector3.create(
           x * (width / 2 - 0.05) - 0.015,
           wheel,
           z * (length / 2 - 0.2) + 0.075,
         ),
-        v(
+        AutoMovieEngineVector3.create(
           x * (width / 2 - 0.05) + 0.015,
           wheel,
           z * (length / 2 - 0.2) + 0.075,
@@ -76,30 +82,32 @@ export namespace CartPushed {
       builder.rod(
         `upright-${side}`,
         grip,
-        v(x, d.wheelDiameter! + 0.03, back + grip),
-        v(x, floor, back + grip),
+        AutoMovieEngineVector3.create(x, d.wheelDiameter! + 0.03, back + grip),
+        AutoMovieEngineVector3.create(x, floor, back + grip),
         { color: "#8a8d91" },
       );
       builder.rod(
         `arm-${side}`,
         grip,
-        v(x, handleHeight - 0.08, back),
-        v(x, handleHeight, bar),
+        AutoMovieEngineVector3.create(x, handleHeight - 0.08, back),
+        AutoMovieEngineVector3.create(x, handleHeight, bar),
         { color: "#8a8d91" },
       );
     }
     builder.rod(
       "handle",
       grip,
-      v(-width / 2, handleHeight, bar),
-      v(width / 2, handleHeight, bar),
+      AutoMovieEngineVector3.create(-width / 2, handleHeight, bar),
+      AutoMovieEngineVector3.create(width / 2, handleHeight, bar),
       { color: "#c0392b" },
     );
     builder.affordance({
       id: "handle",
       kind: "bar",
       symmetry: "round",
-      frame: AutoMovieArchetypeFrame.upright(v(0, handleHeight, bar)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, handleHeight, bar),
+      ),
       extent: null,
       grip: "power",
       aperture: d.gripDiameter!,
@@ -114,7 +122,7 @@ export namespace CartPushed {
         kind: "bar",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.upright(
-          v((sign * width) / 4, handleHeight, bar),
+          AutoMovieEngineVector3.create((sign * width) / 4, handleHeight, bar),
         ),
         extent: null,
         grip: "power",
@@ -124,7 +132,9 @@ export namespace CartPushed {
     builder.affordance({
       id: "load",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, floor, 0.075)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, floor, 0.075),
+      ),
       extent: null,
       width,
       depth: length - 0.15,
@@ -144,8 +154,6 @@ export namespace CartPushed {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const grip: number = d.gripDiameter! / 2;
     const wheel: number = d.wheelDiameter! / 2;
     const length: number = d.length!;
@@ -157,8 +165,8 @@ export namespace CartPushed {
     const middle: number = length / 2 - d.wheelDiameter! - tray / 2 + 0.2;
     builder.box(
       "tray",
-      v(d.width!, 0.3, tray),
-      v(0, handleHeight - 0.05, middle),
+      AutoMovieEngineVector3.create(d.width!, 0.3, tray),
+      AutoMovieEngineVector3.create(0, handleHeight - 0.05, middle),
       {
         color: "#4f7f5a",
         density: 0.2,
@@ -167,8 +175,8 @@ export namespace CartPushed {
     builder.rod(
       "wheel",
       wheel,
-      v(-0.04, wheel, length / 2 - wheel),
-      v(0.04, wheel, length / 2 - wheel),
+      AutoMovieEngineVector3.create(-0.04, wheel, length / 2 - wheel),
+      AutoMovieEngineVector3.create(0.04, wheel, length / 2 - wheel),
       { color: "#22262b", surface: "rubber" },
     );
     for (const [side, sign] of [
@@ -179,22 +187,22 @@ export namespace CartPushed {
       builder.rod(
         `shaft-${side}`,
         grip,
-        v(x, handleHeight, rear),
-        v(sign * 0.08, wheel, length / 2 - wheel),
+        AutoMovieEngineVector3.create(x, handleHeight, rear),
+        AutoMovieEngineVector3.create(sign * 0.08, wheel, length / 2 - wheel),
         { color: "#8a8d91" },
       );
       builder.rod(
         `grip-${side}`,
         grip,
-        v(x, handleHeight, -length / 2),
-        v(x, handleHeight, rear),
+        AutoMovieEngineVector3.create(x, handleHeight, -length / 2),
+        AutoMovieEngineVector3.create(x, handleHeight, rear),
         { color: "#22262b" },
       );
       builder.rod(
         `leg-${side}`,
         0.015,
-        v(x * 0.8, 0, -0.1),
-        v(x * 0.8, handleHeight - 0.2, -0.1),
+        AutoMovieEngineVector3.create(x * 0.8, 0, -0.1),
+        AutoMovieEngineVector3.create(x * 0.8, handleHeight - 0.2, -0.1),
         { color: "#8a8d91" },
       );
       builder.affordance({
@@ -202,9 +210,13 @@ export namespace CartPushed {
         kind: "handle",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(x, handleHeight, -length / 2 + CartRecipe.GRIP / 2),
-          v(0, 1, 0),
-          v(0, 0, 1),
+          AutoMovieEngineVector3.create(
+            x,
+            handleHeight,
+            -length / 2 + CartRecipe.GRIP / 2,
+          ),
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
         grip: "power",
@@ -215,7 +227,9 @@ export namespace CartPushed {
     builder.affordance({
       id: "load",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, handleHeight - 0.2, middle)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, handleHeight - 0.2, middle),
+      ),
       extent: null,
       width: d.width!,
       depth: tray,

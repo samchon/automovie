@@ -84,28 +84,56 @@ export namespace AutoMovieArchetypeVaultingTable {
       name: "vaulting table",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const top: number = AutoMovieArchetypeVaultingTable.TOP;
-    const base: number = AutoMovieArchetypeVaultingTable.BASE;
-    builder.box("base", v(d.width, base, d.length), v(0, base / 2, 0), {
-      color: "#55595f",
-      density: 4,
-    });
+    builder.box(
+      "base",
+      AutoMovieEngineVector3.create(
+        d.width,
+        AutoMovieArchetypeVaultingTable.BASE,
+        d.length,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        AutoMovieArchetypeVaultingTable.BASE / 2,
+        0,
+      ),
+      {
+        color: "#55595f",
+        density: 4,
+      },
+    );
     builder.rod(
       "column",
       AutoMovieArchetypeVaultingTable.COLUMN / 2,
-      v(0, base, 0),
-      v(0, d.height - top, 0),
+      AutoMovieEngineVector3.create(0, AutoMovieArchetypeVaultingTable.BASE, 0),
+      AutoMovieEngineVector3.create(
+        0,
+        d.height - AutoMovieArchetypeVaultingTable.TOP,
+        0,
+      ),
       { color: "#55595f", density: 4 },
     );
-    builder.box("top", v(d.width, top, d.length), v(0, d.height - top / 2, 0), {
-      color: "#2f5d9e",
-    });
+    builder.box(
+      "top",
+      AutoMovieEngineVector3.create(
+        d.width,
+        AutoMovieArchetypeVaultingTable.TOP,
+        d.length,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        d.height - AutoMovieArchetypeVaultingTable.TOP / 2,
+        0,
+      ),
+      {
+        color: "#2f5d9e",
+      },
+    );
     builder.affordance({
       id: "surface",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, d.height, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.height, 0),
+      ),
       extent: null,
       width: d.width,
       depth: d.length,

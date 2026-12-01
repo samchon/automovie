@@ -22,7 +22,6 @@ export function createChessBoard(
   AutoMovieArchetypeChessBoard.Affordance,
   AutoMovieArchetypeChessBoard.Dimension
 > {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const side: number = 8 * BOARD.square + 2 * BOARD.border;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeChessBoard.Dimension> =
     new AutoMovieArchetypeDrawSession(
@@ -44,15 +43,17 @@ export function createChessBoard(
   });
   builder.box(
     "board",
-    v(side, BOARD.thickness, side),
-    v(0, BOARD.thickness / 2, 0),
+    AutoMovieEngineVector3.create(side, BOARD.thickness, side),
+    AutoMovieEngineVector3.create(0, BOARD.thickness / 2, 0),
     { color: "#b58b5a" },
   );
   builder.affordance({
     id: "top",
     kind: "surface",
     direction: "normal",
-    frame: AutoMovieArchetypeFrame.upright(v(0, BOARD.thickness, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, BOARD.thickness, 0),
+    ),
     extent: null,
     materialPart: "board",
     width: side,
@@ -65,7 +66,7 @@ export function createChessBoard(
           id: `${file}${rank}`,
           kind: "socket",
           frame: AutoMovieArchetypeFrame.upright(
-            v(
+            AutoMovieEngineVector3.create(
               (i - 3.5) * BOARD.square,
               BOARD.thickness,
               (j - 3.5) * BOARD.square,

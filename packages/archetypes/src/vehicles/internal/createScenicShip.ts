@@ -57,7 +57,6 @@ export function createScenicShip(
     draw,
     material: kind === "wheelhouse" ? "steel" : "wood",
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const halfBeam: number = d.beam / 2;
   const deckY: number = d.freeboard;
   const sections: readonly (readonly [z: number, halfWidth: number])[] = [
@@ -85,10 +84,12 @@ export function createScenicShip(
       for (const [z, width] of [aft, fore])
         for (const side of [-1, 1])
           points.push(
-            v(side * width * lowerWidth, lowerY, z),
-            v(side * width * upperWidth, upperY, z),
+            AutoMovieEngineVector3.create(side * width * lowerWidth, lowerY, z),
+            AutoMovieEngineVector3.create(side * width * upperWidth, upperY, z),
           );
-      builder.convex(`hull-${trajectory}-${index}`, points, undefined, { color });
+      builder.convex(`hull-${trajectory}-${index}`, points, undefined, {
+        color,
+      });
     }
 
     // A rail on the entry side stops at the two edges of the gap.
@@ -98,13 +99,23 @@ export function createScenicShip(
       const runs: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[] =
         byGap
           ? [
-              [v(aft[1], railY, aft[0]), v(halfBeam, railY, -PASSAGE.gap / 2)],
-              [v(halfBeam, railY, PASSAGE.gap / 2), v(fore[1], railY, fore[0])],
+              [
+                AutoMovieEngineVector3.create(aft[1], railY, aft[0]),
+                AutoMovieEngineVector3.create(
+                  halfBeam,
+                  railY,
+                  -PASSAGE.gap / 2,
+                ),
+              ],
+              [
+                AutoMovieEngineVector3.create(halfBeam, railY, PASSAGE.gap / 2),
+                AutoMovieEngineVector3.create(fore[1], railY, fore[0]),
+              ],
             ]
           : [
               [
-                v(side * aft[1], railY, aft[0]),
-                v(side * fore[1], railY, fore[0]),
+                AutoMovieEngineVector3.create(side * aft[1], railY, aft[0]),
+                AutoMovieEngineVector3.create(side * fore[1], railY, fore[0]),
               ],
             ];
       for (const [run, [from, to]] of runs.entries()) {
@@ -115,7 +126,7 @@ export function createScenicShip(
         builder.rod(
           `post-${key}-aft`,
           PASSAGE.radius,
-          v(from.x, deckY, from.z),
+          AutoMovieEngineVector3.create(from.x, deckY, from.z),
           from,
           { color: "#beac8d" },
         );
@@ -123,7 +134,7 @@ export function createScenicShip(
           builder.rod(
             `post-${key}-fore`,
             PASSAGE.radius,
-            v(to.x, deckY, to.z),
+            AutoMovieEngineVector3.create(to.x, deckY, to.z),
             to,
             { color: "#beac8d" },
           );
@@ -135,7 +146,9 @@ export function createScenicShip(
   builder.affordance({
     id: "deck",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(walkwayX, deckY, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(walkwayX, deckY, 0),
+    ),
     extent: null,
     width: PASSAGE.width,
     depth: (2 * d.length) / 3,
@@ -144,9 +157,9 @@ export function createScenicShip(
     id: "boarding",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      v(walkwayX, deckY, 0),
-      v(0, 1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(walkwayX, deckY, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     width: PASSAGE.gap - 2 * PASSAGE.radius,
@@ -163,7 +176,9 @@ export function createScenicShip(
     builder.affordance({
       id,
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, deckY, z)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, deckY, z),
+      ),
       extent: null,
       width: id === "helm" ? 0.85 : d.beam * 0.38,
       depth,
@@ -187,27 +202,35 @@ export function createScenicShip(
         const z: number = fraction * d.length;
         builder.box(
           `bench-${id}`,
-          v(BENCH.width, BENCH.thickness, BENCH.depth),
-          v(x, seatY - BENCH.thickness / 2, z),
+          AutoMovieEngineVector3.create(
+            BENCH.width,
+            BENCH.thickness,
+            BENCH.depth,
+          ),
+          AutoMovieEngineVector3.create(x, seatY - BENCH.thickness / 2, z),
           { color: "#ad7d4e", surface: "wood" },
         );
         builder.box(
           `bench-support-${id}`,
-          v(
+          AutoMovieEngineVector3.create(
             BENCH.width * 0.55,
             BENCH.height - BENCH.thickness,
             BENCH.depth * 0.5,
           ),
-          v(x, deckY + (BENCH.height - BENCH.thickness) / 2, z),
+          AutoMovieEngineVector3.create(
+            x,
+            deckY + (BENCH.height - BENCH.thickness) / 2,
+            z,
+          ),
           { color: "#715338" },
         );
         builder.affordance({
           id,
           kind: "seat",
           frame: AutoMovieArchetypeFrame.facing(
-            v(x, seatY, z - BENCH.depth / 2),
-            v(0, 1, 0),
-            v(0, 0, -1),
+            AutoMovieEngineVector3.create(x, seatY, z - BENCH.depth / 2),
+            AutoMovieEngineVector3.create(0, 1, 0),
+            AutoMovieEngineVector3.create(0, 0, -1),
           ),
           extent: null,
           width: BENCH.width,
@@ -220,21 +243,29 @@ export function createScenicShip(
         builder.rod(
           `oar-${id}`,
           0.025,
-          v(side * halfBeam, deckY + PASSAGE.rail * 0.5, z),
-          v(bladeX, bladeY, z - 0.25),
+          AutoMovieEngineVector3.create(
+            side * halfBeam,
+            deckY + PASSAGE.rail * 0.5,
+            z,
+          ),
+          AutoMovieEngineVector3.create(bladeX, bladeY, z - 0.25),
           { color: "#ad7d4e" },
         );
         builder.box(
           `blade-${id}`,
-          v(0.38, 0.07, 0.17),
-          v(bladeX, bladeY, z - 0.25),
+          AutoMovieEngineVector3.create(0.38, 0.07, 0.17),
+          AutoMovieEngineVector3.create(bladeX, bladeY, z - 0.25),
           { color: "#ad7d4e" },
         );
         builder.rod(
           `oar-stanchion-${id}`,
           PASSAGE.radius,
-          v(side * halfBeam, deckY, z),
-          v(side * halfBeam, deckY + PASSAGE.rail, z),
+          AutoMovieEngineVector3.create(side * halfBeam, deckY, z),
+          AutoMovieEngineVector3.create(
+            side * halfBeam,
+            deckY + PASSAGE.rail,
+            z,
+          ),
           { color: "#beac8d" },
         );
       }
@@ -249,8 +280,8 @@ export function createScenicShip(
       builder.rod(
         `mast-${index}`,
         0.12,
-        v(0, deckY, z),
-        v(0, deckY + height, z),
+        AutoMovieEngineVector3.create(0, deckY, z),
+        AutoMovieEngineVector3.create(0, deckY + height, z),
         { color: "#604331" },
       );
       for (const tier of [0, 1]) {
@@ -259,16 +290,24 @@ export function createScenicShip(
         builder.rod(
           `yard-${index}-${tier}`,
           0.055,
-          v(-width / 2, y, z),
-          v(width / 2, y, z),
+          AutoMovieEngineVector3.create(-width / 2, y, z),
+          AutoMovieEngineVector3.create(width / 2, y, z),
           { color: "#604331" },
         );
         const sail: IAutoMovieVector3[] = [];
         for (const side of [-1, 1])
           for (const thickness of [-0.035, 0.035])
             sail.push(
-              v((side * width) / 2, y, z + thickness),
-              v(side * width * 0.43, y - height * 0.24, z + 0.38 + thickness),
+              AutoMovieEngineVector3.create(
+                (side * width) / 2,
+                y,
+                z + thickness,
+              ),
+              AutoMovieEngineVector3.create(
+                side * width * 0.43,
+                y - height * 0.24,
+                z + 0.38 + thickness,
+              ),
             );
         builder.convex(`sail-${index}-${tier}`, sail, undefined, {
           color: "#e5d5b7",
@@ -283,28 +322,32 @@ export function createScenicShip(
     const houseBack: number = helmZ - houseLength / 2;
     builder.box(
       "wheelhouse-roof",
-      v(houseWidth, 0.14, houseLength),
-      v(0, roofY, helmZ),
+      AutoMovieEngineVector3.create(houseWidth, 0.14, houseLength),
+      AutoMovieEngineVector3.create(0, roofY, helmZ),
       { color: "#d8dadd" },
     );
     builder.box(
       "wheelhouse-front",
-      v(houseWidth, 1.05, 0.12),
-      v(0, deckY + 0.525, houseFront - 0.06),
+      AutoMovieEngineVector3.create(houseWidth, 1.05, 0.12),
+      AutoMovieEngineVector3.create(0, deckY + 0.525, houseFront - 0.06),
       { color: "#d8dadd" },
     );
     builder.box(
       "wheelhouse-window",
-      v(houseWidth, roofY - deckY - 1.05, 0.065),
-      v(0, (roofY + deckY + 1.05) / 2, houseFront - 0.045),
+      AutoMovieEngineVector3.create(houseWidth, roofY - deckY - 1.05, 0.065),
+      AutoMovieEngineVector3.create(
+        0,
+        (roofY + deckY + 1.05) / 2,
+        houseFront - 0.045,
+      ),
       { color: "#557485" },
     );
     for (const side of [-1, 1]) {
       const x: number = side * (houseWidth / 2 - 0.06);
       builder.box(
         `wheelhouse-side-${side}`,
-        v(0.12, 1.05, houseLength),
-        v(x, deckY + 0.525, helmZ),
+        AutoMovieEngineVector3.create(0.12, 1.05, houseLength),
+        AutoMovieEngineVector3.create(x, deckY + 0.525, helmZ),
         { color: "#d8dadd" },
       );
       for (const [end, z] of [
@@ -313,8 +356,8 @@ export function createScenicShip(
       ] as const)
         builder.box(
           `wheelhouse-pillar-${side}-${end}`,
-          v(0.12, roofY - deckY - 1.05, 0.12),
-          v(x, (roofY + deckY + 1.05) / 2, z),
+          AutoMovieEngineVector3.create(0.12, roofY - deckY - 1.05, 0.12),
+          AutoMovieEngineVector3.create(x, (roofY + deckY + 1.05) / 2, z),
           { color: "#d8dadd" },
         );
     }
@@ -323,8 +366,8 @@ export function createScenicShip(
   // A plain pedestal gives the performer a screen-facing direction marker.
   builder.box(
     "helm-pedestal",
-    v(0.36, 0.9, 0.24),
-    v(0, deckY + 0.45, helmZ + 0.6),
+    AutoMovieEngineVector3.create(0.36, 0.9, 0.24),
+    AutoMovieEngineVector3.create(0, deckY + 0.45, helmZ + 0.6),
     { color: "#695442" },
   );
   return builder.build(d.mass);

@@ -19,15 +19,18 @@ export function createChopsticks(
   AutoMovieArchetypeChopsticks.Affordance,
   AutoMovieArchetypeChopsticks.Dimension
 > {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const r: number = SIZE.diameter / 2;
   const fulcrum: number = SIZE.length / 3;
   const angle: number = (SIZE.spread * Math.PI) / 360;
-  const openAxis: IAutoMovieVector3 = v(0, Math.sin(angle), Math.cos(angle));
+  const openAxis: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    0,
+    Math.sin(angle),
+    Math.cos(angle),
+  );
   // Put the closed contact at the end of both rounded collider stems.
   const tip: number = SIZE.length - r;
   const reach: number = tip - fulcrum;
-  const pivot: IAutoMovieVector3 = v(
+  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     SIZE.diameter,
     reach * openAxis.y,
     tip - reach * openAxis.z,
@@ -50,9 +53,15 @@ export function createChopsticks(
     material: "wood",
     draw,
   });
-  builder.rod("lower", r, v(0, 0, 0), v(0, 0, SIZE.length), {
-    color: "#a0743c",
-  });
+  builder.rod(
+    "lower",
+    r,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, 0, SIZE.length),
+    {
+      color: "#a0743c",
+    },
+  );
   builder.rod(
     "upper",
     r,
@@ -66,16 +75,20 @@ export function createChopsticks(
     extent: null,
     travel: SIZE.spread,
     parts: ["upper"],
-    frame: AutoMovieArchetypeFrame.facing(pivot, v(1, 0, 0), v(0, 0, 1)),
+    frame: AutoMovieArchetypeFrame.facing(
+      pivot,
+      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
+    ),
   });
   builder.affordance({
     id: "grip",
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, r, fulcrum),
-      v(0, -1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, r, fulcrum),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",
@@ -85,7 +98,9 @@ export function createChopsticks(
   builder.affordance({
     id: "tips",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(r, 0, tip)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(r, 0, tip),
+    ),
     extent: null,
   });
   return builder.build(SIZE.mass);

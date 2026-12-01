@@ -22,7 +22,6 @@ export function createEasel(
   AutoMovieArchetypeEasel.Affordance,
   AutoMovieArchetypeEasel.Dimension
 > {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEasel.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "easel",
@@ -46,22 +45,22 @@ export function createEasel(
   for (const side of [-1, 1])
     builder.box(
       `leg${side}`,
-      v(0.03, tall, 0.03),
-      v((side * SIZE.width) / 2, tall / 2, 0.05),
+      AutoMovieEngineVector3.create(0.03, tall, 0.03),
+      AutoMovieEngineVector3.create((side * SIZE.width) / 2, tall / 2, 0.05),
       {
         color: "#7a5a3a",
       },
     );
   builder.box(
     "ledge",
-    v(SIZE.width + 0.06, 0.03, 0.06),
-    v(0, SIZE.centre - SIZE.height / 2 - 0.015, 0),
+    AutoMovieEngineVector3.create(SIZE.width + 0.06, 0.03, 0.06),
+    AutoMovieEngineVector3.create(0, SIZE.centre - SIZE.height / 2 - 0.015, 0),
     { color: "#7a5a3a" },
   );
   builder.box(
     "canvas",
-    v(SIZE.width, SIZE.height, 0.02),
-    v(0, SIZE.centre, 0),
+    AutoMovieEngineVector3.create(SIZE.width, SIZE.height, 0.02),
+    AutoMovieEngineVector3.create(0, SIZE.centre, 0),
     {
       color: "#f3efe6",
     },
@@ -70,9 +69,9 @@ export function createEasel(
     id: "canvas",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, SIZE.centre, -0.01),
-      v(0, 0, -1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, SIZE.centre, -0.01),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     width: SIZE.width,

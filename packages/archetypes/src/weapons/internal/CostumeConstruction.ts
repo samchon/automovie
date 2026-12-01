@@ -62,7 +62,6 @@ export function CostumeConstruction(
     material: "steel",
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const steel: ICostumeConstructionSteel = {
     color: "#8f979e",
     surface: "steel",
@@ -91,16 +90,23 @@ export function CostumeConstruction(
     });
   }
   for (const cell of cells)
-    builder.convex(cell.id, cell.prepared ?? cell.points, v(0, 0, 0), {
-      ...(kind === "mail"
-        ? { color: "#6f757b", surface: "steel" as const }
-        : steel),
-      ...(cell.rotation === undefined ? {} : { rotation: cell.rotation }),
-    });
+    builder.convex(
+      cell.id,
+      cell.prepared ?? cell.points,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      {
+        ...(kind === "mail"
+          ? { color: "#6f757b", surface: "steel" as const }
+          : steel),
+        ...(cell.rotation === undefined ? {} : { rotation: cell.rotation }),
+      },
+    );
   builder.affordance({
     id: "wear",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, 0),
+    ),
     extent: null,
   });
 

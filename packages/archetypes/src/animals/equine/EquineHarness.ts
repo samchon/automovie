@@ -157,10 +157,7 @@ export namespace EquineHarness {
     d: EquineTack.Dimensions,
     rig: AutoMovieArchetypeEquine.IRig,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const e: typeof ESTIMATES = ESTIMATES;
-    const r: number = e.strap;
+    const r: number = ESTIMATES.strap;
     const barrel: QuadrupedBarrel.ISection = rig.barrel;
     const half: number = rig.trunk / 2;
     const axis: number = rig.back - barrel.halfDepth;
@@ -168,7 +165,7 @@ export namespace EquineHarness {
     const metal = { color: METAL, share: 0 };
     const pass: ReturnType<typeof passes> = passes(rig);
     function mirror(p: IAutoMovieVector3, sign: number): IAutoMovieVector3 {
-      return v(sign * p.x, p.y, p.z);
+      return AutoMovieEngineVector3.create(sign * p.x, p.y, p.z);
     }
     function rods(prefix: string, points: readonly IAutoMovieVector3[]): void {
       return points
@@ -183,9 +180,9 @@ export namespace EquineHarness {
       to: number,
     ): IAutoMovieVector3[] {
       return Array.from(
-        { length: e.arc + 1 },
+        { length: ESTIMATES.arc + 1 },
         (_: unknown, k: number): IAutoMovieVector3 =>
-          at(from + ((to - from) * k) / e.arc),
+          at(from + ((to - from) * k) / ESTIMATES.arc),
       );
     }
 
@@ -197,10 +194,15 @@ export namespace EquineHarness {
         `collar-${side}`,
         r,
         mirror(draft, sign),
-        v(sign * w, draft.y, half),
+        AutoMovieEngineVector3.create(sign * w, draft.y, half),
         strap,
       );
-      builder.ball(ENDS.draft[side], e.ring, mirror(draft, sign), metal);
+      builder.ball(
+        ENDS.draft[side],
+        ESTIMATES.ring,
+        mirror(draft, sign),
+        metal,
+      );
     }
     rods(
       "collar",
@@ -216,23 +218,45 @@ export namespace EquineHarness {
         pass.crest,
         strap,
       );
-      builder.ball(ENDS.ring[side], e.ring, mirror(pass.ring, sign), metal);
+      builder.ball(
+        ENDS.ring[side],
+        ESTIMATES.ring,
+        mirror(pass.ring, sign),
+        metal,
+      );
     }
 
     // The driving saddle at the hitch, its terrets on top, and the girth round the barrel through the tugs.
     const saddle: number = rig.hitch.z;
     builder.box(
       "pad",
-      v(e.pad.width, e.pad.thickness, e.pad.length),
-      v(0, rig.back + e.pad.thickness / 2, saddle),
+      AutoMovieEngineVector3.create(
+        ESTIMATES.pad.width,
+        ESTIMATES.pad.thickness,
+        ESTIMATES.pad.length,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        rig.back + ESTIMATES.pad.thickness / 2,
+        saddle,
+      ),
       { color: LEATHER, share: 0 },
     );
     for (const [side, sign] of SIDES) {
-      builder.ball(ENDS.terret[side], e.ring, mirror(pass.terret, sign), metal);
+      builder.ball(
+        ENDS.terret[side],
+        ESTIMATES.ring,
+        mirror(pass.terret, sign),
+        metal,
+      );
       builder.ball(
         `tug-${side}`,
-        2 * e.ring,
-        v(sign * (barrel.halfWidth + r), axis, saddle),
+        2 * ESTIMATES.ring,
+        AutoMovieEngineVector3.create(
+          sign * (barrel.halfWidth + r),
+          axis,
+          saddle,
+        ),
         {
           color: LEATHER,
           share: 0,
@@ -243,14 +267,14 @@ export namespace EquineHarness {
     // The girth's centre runs a strap's radius outside the barrel's oval.
     function girth(angle: number): IAutoMovieVector3 {
       const at: QuadrupedBarrel.IWrap = QuadrupedBarrel.wrap(barrel, angle, r);
-      return v(at.across, axis + at.along, saddle);
+      return AutoMovieEngineVector3.create(at.across, axis + at.along, saddle);
     }
     rods("girth", arc(girth, Math.PI / 3, -(4 * Math.PI) / 3));
 
     // The backstrap from behind the saddle along the back to the croup, the crupper down to the tail's root.
     // The rear end's median section is a circle of the half-depth, the dock in its plane.
     const quarters: IAutoMovieVector3 = rig.quarters;
-    const croup: IAutoMovieVector3 = v(
+    const croup: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       0,
       quarters.y + barrel.halfDepth + r,
       quarters.z,
@@ -258,7 +282,11 @@ export namespace EquineHarness {
     builder.rod(
       "backstrap",
       r,
-      v(0, rig.back + r, saddle - e.pad.length / 2),
+      AutoMovieEngineVector3.create(
+        0,
+        rig.back + r,
+        saddle - ESTIMATES.pad.length / 2,
+      ),
       croup,
       strap,
     );
@@ -290,7 +318,11 @@ export namespace EquineHarness {
     };
     function behind(angle: number): IAutoMovieVector3 {
       const at: QuadrupedBarrel.IWrap = QuadrupedBarrel.wrap(level, angle, r);
-      return v(at.across, seat, quarters.z - at.along);
+      return AutoMovieEngineVector3.create(
+        at.across,
+        seat,
+        quarters.z - at.along,
+      );
     }
     rods("breeching", arc(behind, 0, Math.PI));
     const reach: number = level.halfWidth + r;
@@ -299,8 +331,8 @@ export namespace EquineHarness {
       builder.rod(
         `breeching-${side}`,
         r,
-        v(sign * reach, seat, quarters.z),
-        v(sign * reach, seat, flank),
+        AutoMovieEngineVector3.create(sign * reach, seat, quarters.z),
+        AutoMovieEngineVector3.create(sign * reach, seat, flank),
         strap,
       );
       const hip: QuadrupedBarrel.IWrap = QuadrupedBarrel.wrap(
@@ -308,7 +340,7 @@ export namespace EquineHarness {
         Math.PI / 4,
         r,
       );
-      const shoulder: IAutoMovieVector3 = v(
+      const shoulder: IAutoMovieVector3 = AutoMovieEngineVector3.create(
         sign * hip.across,
         quarters.y + hip.along,
         quarters.z,
@@ -318,16 +350,20 @@ export namespace EquineHarness {
         `hip-${side}-drop`,
         r,
         shoulder,
-        v(sign * reach, seat, quarters.z),
+        AutoMovieEngineVector3.create(sign * reach, seat, quarters.z),
         strap,
       );
     }
 
     // The bridle: the crownpiece over the poll, a cheekpiece down each side to its bit ring with a blinker on it, and the bit across the mouth.
     const head: number = rig.headRadius;
-    const crown: IAutoMovieVector3 = v(0, rig.poll.y + head + r, rig.poll.z);
+    const crown: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      rig.poll.y + head + r,
+      rig.poll.z,
+    );
     for (const [side, sign] of SIDES) {
-      const top: IAutoMovieVector3 = v(
+      const top: IAutoMovieVector3 = AutoMovieEngineVector3.create(
         sign * (head + r),
         rig.poll.y,
         rig.poll.z,
@@ -335,26 +371,30 @@ export namespace EquineHarness {
       const ring: IAutoMovieVector3 = mirror(pass.bit, sign);
       builder.rod(`crown-${side}`, r, crown, top, strap);
       builder.rod(`cheek-${side}`, r, top, ring, strap);
-      builder.ball(ENDS.bit[side], e.ring, ring, metal);
+      builder.ball(ENDS.bit[side], ESTIMATES.ring, ring, metal);
       builder.box(
         `blinker-${side}`,
-        v(0.01, e.blinker.height, e.blinker.length),
+        AutoMovieEngineVector3.create(
+          0.01,
+          ESTIMATES.blinker.height,
+          ESTIMATES.blinker.length,
+        ),
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
             top,
             AutoMovieEngineVector3.scale(
               AutoMovieEngineVector3.subtract(ring, top),
-              e.blinker.along,
+              ESTIMATES.blinker.along,
             ),
           ),
-          v(sign * r, 0, 0),
+          AutoMovieEngineVector3.create(sign * r, 0, 0),
         ),
         { color: LEATHER, share: 0 },
       );
     }
     builder.rod(
       "bit",
-      e.ring / 2,
+      ESTIMATES.ring / 2,
       mirror(pass.bit, 1),
       mirror(pass.bit, -1),
       metal,

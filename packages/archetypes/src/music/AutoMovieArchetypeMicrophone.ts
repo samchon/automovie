@@ -64,30 +64,37 @@ export namespace AutoMovieArchetypeMicrophone {
       name: kind === "handheld" ? "microphone" : "microphone stand",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const E: typeof AutoMovieArchetypeMicrophone.ESTIMATES =
-      AutoMovieArchetypeMicrophone.ESTIMATES;
     if (kind === "handheld") {
       const length: number = d.length!;
       const head: number = d.head!;
       const tail: number = d.tail!;
       const axis: number = head / 2;
       const neck: number = length - head;
-      builder.rod("handle", tail / 2, v(0, axis, 0), v(neck, axis, 0), {
-        color: "#3a3d42",
-      });
-      builder.ball("grille", head / 2, v(neck + head / 2, axis, 0), {
-        color: "#b9bcc0",
-      });
+      builder.rod(
+        "handle",
+        tail / 2,
+        AutoMovieEngineVector3.create(0, axis, 0),
+        AutoMovieEngineVector3.create(neck, axis, 0),
+        {
+          color: "#3a3d42",
+        },
+      );
+      builder.ball(
+        "grille",
+        head / 2,
+        AutoMovieEngineVector3.create(neck + head / 2, axis, 0),
+        {
+          color: "#b9bcc0",
+        },
+      );
       builder.affordance({
         id: "grip",
         kind: "handle",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(neck / 2, axis, 0),
-          v(0, 1, 0),
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(neck / 2, axis, 0),
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
         grip: "power",
@@ -99,9 +106,9 @@ export namespace AutoMovieArchetypeMicrophone {
         kind: "socket",
         direction: "along",
         frame: AutoMovieArchetypeFrame.facing(
-          v(length, axis, 0),
-          v(1, 0, 0),
-          v(0, 0, 1),
+          AutoMovieEngineVector3.create(length, axis, 0),
+          AutoMovieEngineVector3.create(1, 0, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
       });
@@ -110,14 +117,18 @@ export namespace AutoMovieArchetypeMicrophone {
 
     // The tripod: three legs from the hub to feet on the cited spread's circle, one back along -Z, away from the boom.
     const low: number = d.minHeight!;
-    const legR: number = E.leg / 2;
+    const legR: number = AutoMovieArchetypeMicrophone.ESTIMATES.leg / 2;
     for (let k: number = 0; k < 3; k++) {
       const angle: number = Math.PI / 2 + (2 * Math.PI * k) / 3;
       builder.rod(
         `leg-${k + 1}`,
         legR,
-        v(0, E.hub, 0),
-        v(
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeMicrophone.ESTIMATES.hub,
+          0,
+        ),
+        AutoMovieEngineVector3.create(
           (Math.cos(angle) * d.spread!) / 2,
           legR,
           (-Math.sin(angle) * d.spread!) / 2,
@@ -125,26 +136,54 @@ export namespace AutoMovieArchetypeMicrophone {
         { color: "#2b2b2e", round: true },
       );
     }
-    const sleeve: number = low - E.overlap;
-    builder.rod("lower-tube", E.lower / 2, v(0, E.hub, 0), v(0, sleeve, 0), {
-      color: "#2b2b2e",
-    });
+    const sleeve: number = low - AutoMovieArchetypeMicrophone.ESTIMATES.overlap;
+    builder.rod(
+      "lower-tube",
+      AutoMovieArchetypeMicrophone.ESTIMATES.lower / 2,
+      AutoMovieEngineVector3.create(
+        0,
+        AutoMovieArchetypeMicrophone.ESTIMATES.hub,
+        0,
+      ),
+      AutoMovieEngineVector3.create(0, sleeve, 0),
+      {
+        color: "#2b2b2e",
+      },
+    );
     builder.rod(
       "upper-tube",
-      E.upper / 2,
-      v(0, sleeve - E.overlap, 0),
-      v(0, low, 0),
+      AutoMovieArchetypeMicrophone.ESTIMATES.upper / 2,
+      AutoMovieEngineVector3.create(
+        0,
+        sleeve - AutoMovieArchetypeMicrophone.ESTIMATES.overlap,
+        0,
+      ),
+      AutoMovieEngineVector3.create(0, low, 0),
       {
         color: "#55595f",
       },
     );
-    builder.rod("boom", E.upper / 2, v(0, low, 0), v(0, low, d.boom!), {
-      color: "#55595f",
-    });
+    builder.rod(
+      "boom",
+      AutoMovieArchetypeMicrophone.ESTIMATES.upper / 2,
+      AutoMovieEngineVector3.create(0, low, 0),
+      AutoMovieEngineVector3.create(0, low, d.boom!),
+      {
+        color: "#55595f",
+      },
+    );
     builder.box(
       "clip",
-      v(0.03, E.clip, 0.03),
-      v(0, low + E.clip / 2, d.boom!),
+      AutoMovieEngineVector3.create(
+        0.03,
+        AutoMovieArchetypeMicrophone.ESTIMATES.clip,
+        0.03,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        low + AutoMovieArchetypeMicrophone.ESTIMATES.clip / 2,
+        d.boom!,
+      ),
       {
         color: "#2b2b2e",
       },
@@ -153,9 +192,9 @@ export namespace AutoMovieArchetypeMicrophone {
       id: "height",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, low, 0),
-        v(0, 0, 1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, low, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       travel: d.maxHeight! - low,
@@ -164,7 +203,9 @@ export namespace AutoMovieArchetypeMicrophone {
     builder.affordance({
       id: "clip",
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(v(0, low, d.boom!)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, low, d.boom!),
+      ),
       extent: null,
       rides: "height",
     });

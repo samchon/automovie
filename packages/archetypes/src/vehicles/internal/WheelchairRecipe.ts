@@ -100,19 +100,18 @@ export namespace WheelchairRecipe {
       (row: WHEELCHAIR_SHEET.IRow): boolean =>
         model.startsWith(`${row.series}-`) && model.endsWith(`-${row.caster}`),
     )!;
-    const mm: number = AutoMovieArchetypeUnits.MILLIMETRE;
     return {
       footDrop: AutoMovieArchetypeBand.metres(
-        r.foot[0] * mm,
-        r.foot[1] * mm,
+        r.foot[0] * AutoMovieArchetypeUnits.MILLIMETRE,
+        r.foot[1] * AutoMovieArchetypeUnits.MILLIMETRE,
         `${WHEELCHAIR_SHEET.SOURCE}: footrest to seat distance, ${model}`,
       ),
       ...(r.length[0] === r.length[1]
         ? {}
         : {
             length: AutoMovieArchetypeBand.metres(
-              r.length[0] * mm,
-              r.length[1] * mm,
+              r.length[0] * AutoMovieArchetypeUnits.MILLIMETRE,
+              r.length[1] * AutoMovieArchetypeUnits.MILLIMETRE,
               `${WHEELCHAIR_SHEET.SOURCE}: overall length with legrest, ${model}`,
             ),
           }),
@@ -128,7 +127,6 @@ export namespace WheelchairRecipe {
       Readonly<Partial<Record<AutoMovieArchetypeWheelchair.Dimension, number>>>
     >
   > {
-    const mm: number = AutoMovieArchetypeUnits.MILLIMETRE;
     const out: Record<
       string,
       Partial<Record<AutoMovieArchetypeWheelchair.Dimension, number>>
@@ -136,18 +134,20 @@ export namespace WheelchairRecipe {
     for (const r of WHEELCHAIR_SHEET.ROWS[kind])
       for (const [seat, width, mass] of r.widths)
         out[`${r.series}-${seat}-${r.caster}`] = {
-          seatWidth: seat * mm,
-          seatDepth: r.depth * mm,
-          seatHeight: r.edge * mm,
-          backHeight: r.back * mm,
+          seatWidth: seat * AutoMovieArchetypeUnits.MILLIMETRE,
+          seatDepth: r.depth * AutoMovieArchetypeUnits.MILLIMETRE,
+          seatHeight: r.edge * AutoMovieArchetypeUnits.MILLIMETRE,
+          backHeight: r.back * AutoMovieArchetypeUnits.MILLIMETRE,
           backAngle: r.angle,
-          armHeight: r.arm * mm,
+          armHeight: r.arm * AutoMovieArchetypeUnits.MILLIMETRE,
           wheelDiameter: wheel * AutoMovieArchetypeUnits.INCH,
           casterDiameter: r.caster * AutoMovieArchetypeUnits.INCH,
-          width: width * mm,
-          height: r.height * mm,
+          width: width * AutoMovieArchetypeUnits.MILLIMETRE,
+          height: r.height * AutoMovieArchetypeUnits.MILLIMETRE,
           mass,
-          ...(r.length[0] === r.length[1] ? { length: r.length[0] * mm } : {}),
+          ...(r.length[0] === r.length[1]
+            ? { length: r.length[0] * AutoMovieArchetypeUnits.MILLIMETRE }
+            : {}),
         };
     return out;
   }

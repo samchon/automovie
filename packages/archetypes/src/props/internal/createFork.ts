@@ -43,13 +43,14 @@ export function createFork(
     steel: true,
     precision: true,
   });
-
-  // The tines are one flat plate on the handle's end, ending the fork's drawn length.
-  const tines: Readonly<HandToolDraw.ITines> = HandToolDraw.TINES;
   builder.box(
     "tines",
-    AutoMovieEngineVector3.create(tines.width, tines.length, 0.002),
-    AutoMovieEngineVector3.create(0, handle + tines.length / 2, 0),
+    AutoMovieEngineVector3.create(
+      HandToolDraw.TINES.width,
+      HandToolDraw.TINES.length,
+      0.002,
+    ),
+    AutoMovieEngineVector3.create(0, handle + HandToolDraw.TINES.length / 2, 0),
     { color: "#b9bcc0", surface: "steel" },
   );
   builder.affordance({

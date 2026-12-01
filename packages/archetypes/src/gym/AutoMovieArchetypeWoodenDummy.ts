@@ -55,8 +55,6 @@ export namespace AutoMovieArchetypeWoodenDummy {
       name: "wooden dummy",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = d.diameter / 2;
     const arm: number = 0.025;
     const upper: number = d.shoulder;
@@ -66,23 +64,41 @@ export namespace AutoMovieArchetypeWoodenDummy {
     const top: number = Math.max(upper + 0.15, knee + d.height);
     const bottom: number = top - d.height;
     const color: string = "#7a4a26";
-    builder.rod("trunk", radius, v(0, bottom, 0), v(0, top, 0), { color });
+    builder.rod(
+      "trunk",
+      radius,
+      AutoMovieEngineVector3.create(0, bottom, 0),
+      AutoMovieEngineVector3.create(0, top, 0),
+      { color },
+    );
     const reach: number = radius + d.arm;
     for (const [name, x] of [
       ["armLeft", 0.06],
       ["armRight", -0.06],
     ] as const)
-      builder.rod(name, arm, v(x, upper, 0), v(x * 2, upper, reach), { color });
-    builder.rod("armMiddle", arm, v(0, middle, 0), v(0, middle, reach), {
-      color,
-    });
+      builder.rod(
+        name,
+        arm,
+        AutoMovieEngineVector3.create(x, upper, 0),
+        AutoMovieEngineVector3.create(x * 2, upper, reach),
+        { color },
+      );
+    builder.rod(
+      "armMiddle",
+      arm,
+      AutoMovieEngineVector3.create(0, middle, 0),
+      AutoMovieEngineVector3.create(0, middle, reach),
+      {
+        color,
+      },
+    );
     // The leg leaves the trunk level, then bends down to the floor.
     const legEnd: number = radius + d.leg;
     builder.rod(
       "legUpper",
       arm * 1.4,
-      v(0, knee, 0),
-      v(0, knee, 0.55 * legEnd),
+      AutoMovieEngineVector3.create(0, knee, 0),
+      AutoMovieEngineVector3.create(0, knee, 0.55 * legEnd),
       {
         color,
       },
@@ -90,8 +106,8 @@ export namespace AutoMovieArchetypeWoodenDummy {
     builder.rod(
       "legLower",
       arm * 1.4,
-      v(0, knee, 0.55 * legEnd),
-      v(0, 0, legEnd),
+      AutoMovieEngineVector3.create(0, knee, 0.55 * legEnd),
+      AutoMovieEngineVector3.create(0, 0, legEnd),
       {
         color,
       },
@@ -99,27 +115,53 @@ export namespace AutoMovieArchetypeWoodenDummy {
 
     function face(
       id: AutoMovieArchetypeWoodenDummy.Affordance,
-      point: ReturnType<typeof v>,
-      normal: ReturnType<typeof v>,
+      point: ReturnType<typeof AutoMovieEngineVector3.create>,
+      normal: ReturnType<typeof AutoMovieEngineVector3.create>,
       width: number,
     ): void {
       builder.affordance({
         id,
         kind: "surface",
-        frame: AutoMovieArchetypeFrame.facing(point, normal, v(1, 0, 0)),
+        frame: AutoMovieArchetypeFrame.facing(
+          point,
+          normal,
+          AutoMovieEngineVector3.create(1, 0, 0),
+        ),
         extent: null,
         width,
         depth: width,
       });
     }
-    face("trunk", v(0, (upper + middle) / 2, radius), v(0, 0, 1), d.diameter);
-    face("armLeft", v(0.12, upper + arm, reach - 0.05), v(0, 1, 0), 2 * arm);
-    face("armRight", v(-0.12, upper + arm, reach - 0.05), v(0, 1, 0), 2 * arm);
-    face("armMiddle", v(0, middle + arm, reach - 0.05), v(0, 1, 0), 2 * arm);
+    face(
+      "trunk",
+      AutoMovieEngineVector3.create(0, (upper + middle) / 2, radius),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      d.diameter,
+    );
+    face(
+      "armLeft",
+      AutoMovieEngineVector3.create(0.12, upper + arm, reach - 0.05),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      2 * arm,
+    );
+    face(
+      "armRight",
+      AutoMovieEngineVector3.create(-0.12, upper + arm, reach - 0.05),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      2 * arm,
+    );
+    face(
+      "armMiddle",
+      AutoMovieEngineVector3.create(0, middle + arm, reach - 0.05),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      2 * arm,
+    );
     face(
       "leg",
-      v(0, knee, 0.55 * legEnd + 1.4 * arm),
-      AutoMovieEngineVector3.normalize(v(0, 0.4, 1)),
+      AutoMovieEngineVector3.create(0, knee, 0.55 * legEnd + 1.4 * arm),
+      AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.create(0, 0.4, 1),
+      ),
       2.8 * arm,
     );
     return builder.build(d.mass);

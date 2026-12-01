@@ -47,16 +47,19 @@ export namespace AutoMovieArchetypeInfant {
       material: "fabric",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const r: number = d.head / 2;
     const body: number = d.length - d.head;
     const half: number = 0.06;
-    builder.box("bundle", v(0.14, body, 2 * half), v(0, body / 2, 0), {
-      color: "#e9e1d3",
-      share: 0.75,
-    });
-    builder.ball("head", r, v(0, body + r, 0), {
+    builder.box(
+      "bundle",
+      AutoMovieEngineVector3.create(0.14, body, 2 * half),
+      AutoMovieEngineVector3.create(0, body / 2, 0),
+      {
+        color: "#e9e1d3",
+        share: 0.75,
+      },
+    );
+    builder.ball("head", r, AutoMovieEngineVector3.create(0, body + r, 0), {
       color: "#e7c1a3",
       share: 0.25,
     });
@@ -65,9 +68,9 @@ export namespace AutoMovieArchetypeInfant {
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, 0),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -79,9 +82,9 @@ export namespace AutoMovieArchetypeInfant {
       kind: "surface",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, body, -half),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, body, -half),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       width: 0.08,
@@ -91,9 +94,9 @@ export namespace AutoMovieArchetypeInfant {
       kind: "surface",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, body * 0.55, -half),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, body * 0.55, -half),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       width: 0.12,
@@ -102,16 +105,18 @@ export namespace AutoMovieArchetypeInfant {
       id: "mouth",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, body + r * 0.8, r * 0.9),
-        v(0, 0, 1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, body + r * 0.8, r * 0.9),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
     });
     builder.affordance({
       id: "head",
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(v(0, body + r, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, body + r, 0),
+      ),
       extent: null,
     });
     return builder.build(d.mass);

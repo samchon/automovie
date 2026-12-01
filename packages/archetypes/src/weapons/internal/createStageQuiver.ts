@@ -29,16 +29,22 @@ export function createStageQuiver(
     params,
     seed,
     (builder, d, slots) => {
-      const v: typeof AutoMovieEngineVector3.create =
-        AutoMovieEngineVector3.create;
       // A quiver: a tube standing on its bottom, open at the top.
       const length: number = d.length!;
       const r: number = d.diameter! / 2;
-      builder.rod("tube", r, v(0, 0, 0), v(0, length, 0), { color: "#6b4a2b" });
+      builder.rod(
+        "tube",
+        r,
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, length, 0),
+        { color: "#6b4a2b" },
+      );
       builder.affordance({
         id: "socket",
         kind: "socket",
-        frame: AutoMovieArchetypeFrame.upright(v(0, length, 0)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(0, length, 0),
+        ),
         extent: null,
       });
 
@@ -50,7 +56,7 @@ export function createStageQuiver(
           id: `slot${k + 1}`,
           kind: "socket",
           frame: AutoMovieArchetypeFrame.upright(
-            v(
+            AutoMovieEngineVector3.create(
               radius * Math.cos(golden * k),
               length,
               radius * Math.sin(golden * k),
@@ -62,13 +68,17 @@ export function createStageQuiver(
       builder.affordance({
         id: "belt",
         kind: "hook",
-        frame: StageCarrierConstruction.facingWearer(v(-r, length, 0)),
+        frame: StageCarrierConstruction.facingWearer(
+          AutoMovieEngineVector3.create(-r, length, 0),
+        ),
         extent: null,
       });
       builder.affordance({
         id: "strap",
         kind: "hook",
-        frame: StageCarrierConstruction.facingWearer(v(-r, length / 2, 0)),
+        frame: StageCarrierConstruction.facingWearer(
+          AutoMovieEngineVector3.create(-r, length / 2, 0),
+        ),
         extent: null,
       });
     },

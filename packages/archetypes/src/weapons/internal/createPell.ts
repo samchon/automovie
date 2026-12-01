@@ -46,17 +46,22 @@ export function createPell(
     name: "pell",
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  builder.rod("post", d.diameter / 2, v(0, 0, 0), v(0, d.height, 0), {
-    color: "#a9825a",
-  });
+  builder.rod(
+    "post",
+    d.diameter / 2,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, d.height, 0),
+    {
+      color: "#a9825a",
+    },
+  );
   builder.affordance({
     id: "target",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, d.height / 2, d.diameter / 2),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, d.height / 2, d.diameter / 2),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.diameter,
@@ -65,7 +70,9 @@ export function createPell(
   builder.affordance({
     id: "top",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(0, d.height, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, d.height, 0),
+    ),
     extent: null,
   });
   return builder.build(d.mass);

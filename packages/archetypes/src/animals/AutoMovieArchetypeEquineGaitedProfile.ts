@@ -154,14 +154,6 @@ export namespace AutoMovieArchetypeEquineGaitedProfile {
   ]);
 
   /*
-   * Paso corto (Paso Fino): classed with the fox trot as a diagonal-couplet
-   * stepping gait (Nicodemus and Clayton 2003 as the chapter reports), with no
-   * measured clock read; the fox trot's clock and placement stand for it,
-   * provisional.
-   */
-  const PASO_CORTO: AutoMovieArchetypeQuadrupedGait.IGait = FOX_TROT;
-
-  /*
    * Each breed's gait name and gait.
    */
   const GAITS: Readonly<
@@ -177,7 +169,7 @@ export namespace AutoMovieArchetypeEquineGaitedProfile {
     racking: ["rack", RACK],
     foxTrotter: ["foxTrot", FOX_TROT],
     peruvian: ["pasoLlano", PASO_LLANO],
-    pasoFino: ["pasoCorto", PASO_CORTO],
+    pasoFino: ["pasoCorto", FOX_TROT],
   };
 
   /*

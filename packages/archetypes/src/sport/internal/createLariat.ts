@@ -52,7 +52,6 @@ export function createLariat(
     name: "lariat",
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const r: number = d.diameter / 2;
   function ring(id: string, centre: IAutoMovieVector3, radius: number): void {
     for (let k: number = 0; k < LariatRecipe.SEGMENTS; ++k) {
@@ -61,12 +60,12 @@ export function createLariat(
       builder.rod(
         `${id}${k}`,
         r,
-        v(
+        AutoMovieEngineVector3.create(
           centre.x + radius * Math.sin(a),
           centre.y,
           centre.z + radius * Math.cos(a),
         ),
-        v(
+        AutoMovieEngineVector3.create(
           centre.x + radius * Math.sin(b),
           centre.y,
           centre.z + radius * Math.cos(b),
@@ -76,31 +75,45 @@ export function createLariat(
     }
   }
   const loop: number = d.loop / 2;
-  ring("loop", v(0, r, 0), loop);
+  ring("loop", AutoMovieEngineVector3.create(0, r, 0), loop);
   builder.rod(
     "hondo",
     r * 1.5,
-    v(0, r, loop),
-    v(0, r, loop + LariatRecipe.HONDO),
+    AutoMovieEngineVector3.create(0, r, loop),
+    AutoMovieEngineVector3.create(0, r, loop + LariatRecipe.HONDO),
     {
       color: "#b09a70",
     },
   );
   const hand: number = loop + LariatRecipe.HONDO + d.spoke;
-  builder.rod("spoke", r, v(0, r, loop + LariatRecipe.HONDO), v(0, r, hand), {
-    color: "#c9b48a",
-  });
+  builder.rod(
+    "spoke",
+    r,
+    AutoMovieEngineVector3.create(0, r, loop + LariatRecipe.HONDO),
+    AutoMovieEngineVector3.create(0, r, hand),
+    {
+      color: "#c9b48a",
+    },
+  );
   // The tail: what the loop and spoke leave of the length, in turns of the coil's radius beyond the hand.
   const used: number = Math.PI * d.loop + LariatRecipe.HONDO + d.spoke;
   const turns: number = Math.max(
     1,
     Math.round((d.length - used) / (2 * Math.PI * LariatRecipe.COIL)),
   );
-  const coilCentre: IAutoMovieVector3 = v(0, r, hand + 0.3 + LariatRecipe.COIL);
+  const coilCentre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    0,
+    r,
+    hand + 0.3 + LariatRecipe.COIL,
+  );
   for (let t: number = 0; t < turns; ++t)
     ring(
       `coil${t}-`,
-      v(coilCentre.x, r + t * d.diameter, coilCentre.z),
+      AutoMovieEngineVector3.create(
+        coilCentre.x,
+        r + t * d.diameter,
+        coilCentre.z,
+      ),
       LariatRecipe.COIL,
     );
   builder.affordance({
@@ -108,9 +121,9 @@ export function createLariat(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, r, hand),
-      v(0, 1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, r, hand),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -122,9 +135,9 @@ export function createLariat(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, r, coilCentre.z - LariatRecipe.COIL),
-      v(0, 1, 0),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, r, coilCentre.z - LariatRecipe.COIL),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
@@ -136,9 +149,9 @@ export function createLariat(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, r, loop),
-      v(0, 0, 1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, r, loop),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
   });
@@ -146,7 +159,9 @@ export function createLariat(
     id: "loop",
     kind: "surface",
     direction: "normal",
-    frame: AutoMovieArchetypeFrame.upright(v(0, r, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, r, 0),
+    ),
     extent: null,
     width: d.loop,
   });

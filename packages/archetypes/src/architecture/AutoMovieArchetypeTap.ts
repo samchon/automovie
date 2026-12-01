@@ -53,25 +53,39 @@ export namespace AutoMovieArchetypeTap {
       name: "mixer tap",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const r: number = d.diameter / 2;
-    const spout: number = AutoMovieArchetypeTap.SPOUT;
-    const at: number = d.outlet + spout / 2;
-    builder.rod("body", r, v(0, 0, 0), v(0, d.height, 0), { color: "#c9ccd1" });
-    builder.rod("spout", spout / 2, v(0, at, 0), v(0, at, d.reach), {
-      color: "#c9ccd1",
-    });
-    builder.box("lever", v(0.015, 0.012, 0.09), v(0, d.height + 0.006, -0.02), {
-      color: "#b9bcc0",
-    });
+    const at: number = d.outlet + AutoMovieArchetypeTap.SPOUT / 2;
+    builder.rod(
+      "body",
+      r,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, d.height, 0),
+      { color: "#c9ccd1" },
+    );
+    builder.rod(
+      "spout",
+      AutoMovieArchetypeTap.SPOUT / 2,
+      AutoMovieEngineVector3.create(0, at, 0),
+      AutoMovieEngineVector3.create(0, at, d.reach),
+      {
+        color: "#c9ccd1",
+      },
+    );
+    builder.box(
+      "lever",
+      AutoMovieEngineVector3.create(0.015, 0.012, 0.09),
+      AutoMovieEngineVector3.create(0, d.height + 0.006, -0.02),
+      {
+        color: "#b9bcc0",
+      },
+    );
     builder.affordance({
       id: "lever",
       kind: "knob",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, d.height + 0.012, 0),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, d.height + 0.012, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "precision",
@@ -83,9 +97,13 @@ export namespace AutoMovieArchetypeTap {
       id: "spout",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, at - spout / 2, d.reach - spout / 2),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          at - AutoMovieArchetypeTap.SPOUT / 2,
+          d.reach - AutoMovieArchetypeTap.SPOUT / 2,
+        ),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });

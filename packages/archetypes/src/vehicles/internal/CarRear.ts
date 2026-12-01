@@ -39,23 +39,26 @@ export namespace CarRear {
     >,
     l: CarBody.ILayout,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const width: number = l.d.width!;
     const length: number = l.back - l.rear;
     const middle: number = (l.back + l.rear) / 2;
     const rim: number = l.kind === "sedan" ? l.belt : l.top - 0.04;
-    builder.box("boot", v(width, 0.1, length), v(0, l.floor + 0.05, middle), {
-      color: BODY,
-    });
+    builder.box(
+      "boot",
+      AutoMovieEngineVector3.create(width, 0.1, length),
+      AutoMovieEngineVector3.create(0, l.floor + 0.05, middle),
+      {
+        color: BODY,
+      },
+    );
     for (const [name, x] of [
       ["boot-left", l.half - 0.02],
       ["boot-right", -l.half + 0.02],
     ] as const)
       builder.box(
         name,
-        v(0.04, rim - l.floor - 0.1, length),
-        v(x, (rim + l.floor + 0.1) / 2, middle),
+        AutoMovieEngineVector3.create(0.04, rim - l.floor - 0.1, length),
+        AutoMovieEngineVector3.create(x, (rim + l.floor + 0.1) / 2, middle),
         { color: BODY },
       );
 
@@ -63,29 +66,41 @@ export namespace CarRear {
     if (l.kind === "sedan") {
       builder.box(
         "boot-back",
-        v(width, l.belt - l.floor - 0.1, 0.04),
-        v(0, (l.belt + l.floor + 0.1) / 2, l.rear + 0.02),
+        AutoMovieEngineVector3.create(width, l.belt - l.floor - 0.1, 0.04),
+        AutoMovieEngineVector3.create(
+          0,
+          (l.belt + l.floor + 0.1) / 2,
+          l.rear + 0.02,
+        ),
         { color: BODY },
       );
       builder.box(
         "boot-lid",
-        v(width - 0.04, 0.03, length),
-        v(0, l.belt + 0.015, middle),
+        AutoMovieEngineVector3.create(width - 0.04, 0.03, length),
+        AutoMovieEngineVector3.create(0, l.belt + 0.015, middle),
         { color: BODY },
       );
     } else {
       builder.box(
         "boot-roof",
-        v(width, 0.04, length),
-        v(0, l.top - 0.02, middle),
+        AutoMovieEngineVector3.create(width, 0.04, length),
+        AutoMovieEngineVector3.create(0, l.top - 0.02, middle),
         {
           color: BODY,
         },
       );
       builder.box(
         "boot-lid",
-        v(width - 0.04, l.top - 0.04 - (l.floor + 0.1), 0.04),
-        v(0, (l.top - 0.04 + l.floor + 0.1) / 2, l.rear + 0.02),
+        AutoMovieEngineVector3.create(
+          width - 0.04,
+          l.top - 0.04 - (l.floor + 0.1),
+          0.04,
+        ),
+        AutoMovieEngineVector3.create(
+          0,
+          (l.top - 0.04 + l.floor + 0.1) / 2,
+          l.rear + 0.02,
+        ),
         { color: BODY },
       );
     }
@@ -94,10 +109,12 @@ export namespace CarRear {
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
         l.kind === "sedan"
-          ? v(0, l.belt + 0.03, l.back)
-          : v(0, l.top - 0.04, l.rear + 0.02),
-        v(1, 0, 0),
-        l.kind === "sedan" ? v(0, 0, -1) : v(0, -1, 0),
+          ? AutoMovieEngineVector3.create(0, l.belt + 0.03, l.back)
+          : AutoMovieEngineVector3.create(0, l.top - 0.04, l.rear + 0.02),
+        AutoMovieEngineVector3.create(1, 0, 0),
+        l.kind === "sedan"
+          ? AutoMovieEngineVector3.create(0, 0, -1)
+          : AutoMovieEngineVector3.create(0, -1, 0),
       ),
       extent: null,
       travel: l.d.bootSwing!,
@@ -106,7 +123,9 @@ export namespace CarRear {
     builder.affordance({
       id: "load",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, l.floor + 0.1, middle)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, l.floor + 0.1, middle),
+      ),
       extent: null,
       width: width - 0.08,
       depth: length - 0.04,
@@ -125,30 +144,32 @@ export namespace CarRear {
     >,
     l: CarBody.ILayout,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const width: number = l.d.width!;
     const bulkhead: number = CarBody.bulkhead(l);
     const opening: number = l.d.sideDoorWidth!;
     const cargo: number = l.d.cargoFloor!;
     builder.box(
       "bulkhead",
-      v(width, l.top - l.floor, 0.04),
-      v(0, (l.top + l.floor) / 2, bulkhead + 0.02),
+      AutoMovieEngineVector3.create(width, l.top - l.floor, 0.04),
+      AutoMovieEngineVector3.create(0, (l.top + l.floor) / 2, bulkhead + 0.02),
       {
         color: BODY,
       },
     );
     builder.box(
       "cargo-floor",
-      v(width, cargo - l.floor, bulkhead - l.rear),
-      v(0, (cargo + l.floor) / 2, (bulkhead + l.rear) / 2),
+      AutoMovieEngineVector3.create(width, cargo - l.floor, bulkhead - l.rear),
+      AutoMovieEngineVector3.create(
+        0,
+        (cargo + l.floor) / 2,
+        (bulkhead + l.rear) / 2,
+      ),
       { color: BODY },
     );
     builder.box(
       "rear-doors",
-      v(width, l.top - cargo, 0.04),
-      v(0, (l.top + cargo) / 2, l.rear + 0.02),
+      AutoMovieEngineVector3.create(width, l.top - cargo, 0.04),
+      AutoMovieEngineVector3.create(0, (l.top + cargo) / 2, l.rear + 0.02),
       { color: BODY },
     );
 
@@ -160,15 +181,19 @@ export namespace CarRear {
     ] as const)
       builder.box(
         name,
-        v(0.04, l.top - l.floor, from - to),
-        v(x, (l.top + l.floor) / 2, (from + to) / 2),
+        AutoMovieEngineVector3.create(0.04, l.top - l.floor, from - to),
+        AutoMovieEngineVector3.create(
+          x,
+          (l.top + l.floor) / 2,
+          (from + to) / 2,
+        ),
         { color: BODY },
       );
     builder.affordance({
       id: "cargo",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        v(0, cargo, (bulkhead + l.rear) / 2),
+        AutoMovieEngineVector3.create(0, cargo, (bulkhead + l.rear) / 2),
       ),
       extent: null,
       width: width - 0.08,
@@ -187,8 +212,6 @@ export namespace CarRear {
     >,
     l: CarBody.ILayout,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const inner: number = l.d.bedWidth!;
     const floor: number = l.d.bedFloor!;
     const length: number = l.d.bedLength!;
@@ -196,14 +219,14 @@ export namespace CarRear {
     const rail: number = l.belt;
     builder.box(
       "cab-back",
-      v(l.d.width!, l.top - l.floor, 0.04),
-      v(0, (l.top + l.floor) / 2, l.back + 0.02),
+      AutoMovieEngineVector3.create(l.d.width!, l.top - l.floor, 0.04),
+      AutoMovieEngineVector3.create(0, (l.top + l.floor) / 2, l.back + 0.02),
       { color: BODY },
     );
     builder.box(
       "bed-floor",
-      v(inner, 0.06, length),
-      v(0, floor - 0.03, middle),
+      AutoMovieEngineVector3.create(inner, 0.06, length),
+      AutoMovieEngineVector3.create(0, floor - 0.03, middle),
       {
         color: BODY,
       },
@@ -214,14 +237,18 @@ export namespace CarRear {
     ] as const)
       builder.box(
         name,
-        v((l.d.width! - inner) / 2, rail - floor + 0.06, length),
-        v(x, (rail + floor - 0.06) / 2, middle),
+        AutoMovieEngineVector3.create(
+          (l.d.width! - inner) / 2,
+          rail - floor + 0.06,
+          length,
+        ),
+        AutoMovieEngineVector3.create(x, (rail + floor - 0.06) / 2, middle),
         { color: BODY },
       );
     builder.box(
       "tailgate",
-      v(inner, rail - floor, 0.04),
-      v(0, (rail + floor) / 2, l.rear + 0.02),
+      AutoMovieEngineVector3.create(inner, rail - floor, 0.04),
+      AutoMovieEngineVector3.create(0, (rail + floor) / 2, l.rear + 0.02),
       { color: BODY },
     );
 
@@ -230,9 +257,9 @@ export namespace CarRear {
       id: "tailgate",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, floor, l.rear + 0.02),
-        v(-1, 0, 0),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, floor, l.rear + 0.02),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       travel: CarRecipe.TAILGATE,
@@ -241,7 +268,9 @@ export namespace CarRear {
     builder.affordance({
       id: "bed",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, floor, middle)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, floor, middle),
+      ),
       extent: null,
       width: inner,
       depth: length,

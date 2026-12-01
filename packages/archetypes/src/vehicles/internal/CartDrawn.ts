@@ -30,8 +30,6 @@ export namespace CartDrawn {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = d.wheelDiameter! / 2;
     const horse: AutoMovieArchetypeEquine.IRig = AutoMovieArchetypeEquine.rig({
       withersHeight: d.withersHeight!,
@@ -40,8 +38,7 @@ export namespace CartDrawn {
     // The shafts lie level at the tugs on the barrel's axis, where its half-width is the full lateral semi-axis.
     const tug: number = horse.back - horse.barrel.halfDepth;
     const barrel: number = horse.barrel.halfWidth;
-    const tree: number = CartRecipe.SINGLE_TREE;
-    const tip: number = tree + d.shaftLength!;
+    const tip: number = CartRecipe.SINGLE_TREE + d.shaftLength!;
     const coupling: number = tip - AutoMovieArchetypeEquine.SADDLE;
     const seat: number = d.seatHeight!;
     const half: number = d.track! / 2 - 0.08;
@@ -51,33 +48,48 @@ export namespace CartDrawn {
     // The body: a floor on the axle from behind it to the single tree, a dash at its front, and the seat over the axle.
     builder.box(
       "floor",
-      v(2 * half, 0.04, tree + 0.3),
-      v(0, radius + 0.02, (tree - 0.3) / 2),
+      AutoMovieEngineVector3.create(
+        2 * half,
+        0.04,
+        CartRecipe.SINGLE_TREE + 0.3,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        radius + 0.02,
+        (CartRecipe.SINGLE_TREE - 0.3) / 2,
+      ),
       {
         color: BODY,
       },
     );
-    builder.box("dash", v(2 * half, 0.4, 0.03), v(0, radius + 0.24, tree), {
-      color: BODY,
-    });
+    builder.box(
+      "dash",
+      AutoMovieEngineVector3.create(2 * half, 0.4, 0.03),
+      AutoMovieEngineVector3.create(0, radius + 0.24, CartRecipe.SINGLE_TREE),
+      {
+        color: BODY,
+      },
+    );
     builder.box(
       "seat-box",
-      v(2 * half, seat - 0.05 - radius, 0.4),
-      v(0, (seat - 0.05 + radius) / 2, middle),
+      AutoMovieEngineVector3.create(2 * half, seat - 0.05 - radius, 0.4),
+      AutoMovieEngineVector3.create(0, (seat - 0.05 + radius) / 2, middle),
       {
         color: BODY,
       },
     );
     builder.box(
       "cushion",
-      v(2 * half - 0.1, 0.05, 0.4),
-      v(0, seat - 0.025, middle),
+      AutoMovieEngineVector3.create(2 * half - 0.1, 0.05, 0.4),
+      AutoMovieEngineVector3.create(0, seat - 0.025, middle),
       { color: CLOTH, density: 0.2 },
     );
     builder.affordance({
       id: "seat",
       kind: "seat",
-      frame: AutoMovieArchetypeFrame.upright(v(0, seat, edge)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, seat, edge),
+      ),
       extent: null,
       depth: 0.4,
       width: 2 * half - 0.1,
@@ -86,31 +98,47 @@ export namespace CartDrawn {
       id: "footboard",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        v(0, radius + 0.04, (tree + 0.15) / 2),
+        AutoMovieEngineVector3.create(
+          0,
+          radius + 0.04,
+          (CartRecipe.SINGLE_TREE + 0.15) / 2,
+        ),
       ),
       extent: null,
       width: 2 * half,
-      depth: tree - 0.15,
+      depth: CartRecipe.SINGLE_TREE - 0.15,
     });
 
     // The shafts: level at the tugs either side of the barrel, from their tips back to the dash, each held up on a strut from the floor.
     for (const [side, sign] of EquineHarness.SIDES) {
       const x: number = sign * (barrel + SHAFT);
-      builder.rod(`shaft-${side}`, SHAFT, v(x, tug, tree), v(x, tug, tip), {
-        color: WOOD,
-      });
+      builder.rod(
+        `shaft-${side}`,
+        SHAFT,
+        AutoMovieEngineVector3.create(x, tug, CartRecipe.SINGLE_TREE),
+        AutoMovieEngineVector3.create(x, tug, tip),
+        {
+          color: WOOD,
+        },
+      );
       builder.rod(
         `strut-${side}`,
         SHAFT,
-        v(sign * half, radius + 0.04, tree),
-        v(x, tug, tree),
+        AutoMovieEngineVector3.create(
+          sign * half,
+          radius + 0.04,
+          CartRecipe.SINGLE_TREE,
+        ),
+        AutoMovieEngineVector3.create(x, tug, CartRecipe.SINGLE_TREE),
         { color: WOOD },
       );
     }
     builder.affordance({
       id: "coupling",
       kind: "hook",
-      frame: AutoMovieArchetypeFrame.upright(v(0, tug, coupling)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, tug, coupling),
+      ),
       extent: null,
     });
 
@@ -119,18 +147,32 @@ export namespace CartDrawn {
     builder.rod(
       "bar",
       SHAFT,
-      v(-(barrel + SHAFT), tug, tree),
-      v(barrel + SHAFT, tug, tree),
+      AutoMovieEngineVector3.create(
+        -(barrel + SHAFT),
+        tug,
+        CartRecipe.SINGLE_TREE,
+      ),
+      AutoMovieEngineVector3.create(
+        barrel + SHAFT,
+        tug,
+        CartRecipe.SINGLE_TREE,
+      ),
       { color: WOOD },
     );
-    builder.rod("stay", SHAFT / 2, v(0, tug, tree), v(0, draft.y, tree), {
-      color: METAL,
-    });
+    builder.rod(
+      "stay",
+      SHAFT / 2,
+      AutoMovieEngineVector3.create(0, tug, CartRecipe.SINGLE_TREE),
+      AutoMovieEngineVector3.create(0, draft.y, CartRecipe.SINGLE_TREE),
+      {
+        color: METAL,
+      },
+    );
     builder.rod(
       "single-tree",
       SHAFT,
-      v(-draft.x, draft.y, tree),
-      v(draft.x, draft.y, tree),
+      AutoMovieEngineVector3.create(-draft.x, draft.y, CartRecipe.SINGLE_TREE),
+      AutoMovieEngineVector3.create(draft.x, draft.y, CartRecipe.SINGLE_TREE),
       { color: WOOD },
     );
 
@@ -146,9 +188,13 @@ export namespace CartDrawn {
         AutoMovieEngineVector3.subtract(pass.terret, pass.ring),
       );
     const run: number = CartRecipe.LINES - used;
-    const rest: IAutoMovieVector3 = v(0, seat + CartRecipe.REST.elbow, edge);
+    const rest: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      seat + CartRecipe.REST.elbow,
+      edge,
+    );
     for (const [side, sign] of EquineHarness.SIDES) {
-      const terret: IAutoMovieVector3 = v(
+      const terret: IAutoMovieVector3 = AutoMovieEngineVector3.create(
         sign * pass.terret.x,
         pass.terret.y,
         pass.terret.z + ahead,
@@ -157,7 +203,7 @@ export namespace CartDrawn {
         AutoMovieEngineVector3.subtract(rest, terret),
       );
       const up: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
         AutoMovieEngineVector3.scale(along, along.y),
       );
       builder.affordance({
@@ -182,9 +228,9 @@ export namespace CartDrawn {
       // A driver holds the line ahead of the seat, with the two lines kept
       // apart by their terret spacing. The rest of the measured run continues
       // behind the hand. The hand station is provisional for this cart.
-      const station: number = edge + (tree - edge) / 3;
+      const station: number = edge + (CartRecipe.SINGLE_TREE - edge) / 3;
       const toHand: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        v(
+        AutoMovieEngineVector3.create(
           terret.x,
           terret.y + ((station - terret.z) / along.z) * along.y,
           station,
@@ -200,7 +246,7 @@ export namespace CartDrawn {
         Math.min(run, reach),
       );
       const handUp: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
         AutoMovieEngineVector3.scale(toward, toward.y),
       );
       builder.affordance({
@@ -251,48 +297,63 @@ export namespace CartDrawn {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = d.wheelDiameter! / 2;
-    const track: number = d.width! - TYRE;
+    const track: number = d.width! - AutoMovieArchetypeUnits.INCH;
     const half: number = CartRecipe.RICKSHAW_SEAT_WIDTH / 2;
-    const seat: number = CartRecipe.RICKSHAW_SEAT;
     const front: number = 0.2;
     const board: number = front + CartRecipe.RICKSHAW_FOOTBOARD;
     const tip: number = d.length! - radius;
     const grip: number = d.gripHeight!;
     builder.box(
       "floor",
-      v(2 * half, 0.04, board + 0.25),
-      v(0, radius + 0.02, (board - 0.25) / 2),
+      AutoMovieEngineVector3.create(2 * half, 0.04, board + 0.25),
+      AutoMovieEngineVector3.create(0, radius + 0.02, (board - 0.25) / 2),
       {
         color: BODY,
       },
     );
     builder.box(
       "seat-box",
-      v(2 * half, seat - 0.05 - radius, 0.45),
-      v(0, (seat - 0.05 + radius) / 2, front - 0.225),
+      AutoMovieEngineVector3.create(
+        2 * half,
+        CartRecipe.RICKSHAW_SEAT - 0.05 - radius,
+        0.45,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        (CartRecipe.RICKSHAW_SEAT - 0.05 + radius) / 2,
+        front - 0.225,
+      ),
       {
         color: BODY,
       },
     );
     builder.box(
       "cushion",
-      v(2 * half, 0.05, 0.45),
-      v(0, seat - 0.025, front - 0.225),
+      AutoMovieEngineVector3.create(2 * half, 0.05, 0.45),
+      AutoMovieEngineVector3.create(
+        0,
+        CartRecipe.RICKSHAW_SEAT - 0.025,
+        front - 0.225,
+      ),
       { color: CLOTH, density: 0.2 },
     );
     builder.box(
       "backrest",
-      v(2 * half, 0.45, 0.05),
-      v(0, seat + 0.225, front - 0.475),
+      AutoMovieEngineVector3.create(2 * half, 0.45, 0.05),
+      AutoMovieEngineVector3.create(
+        0,
+        CartRecipe.RICKSHAW_SEAT + 0.225,
+        front - 0.475,
+      ),
       { color: CLOTH, density: 0.2 },
     );
     builder.affordance({
       id: "seat",
       kind: "seat",
-      frame: AutoMovieArchetypeFrame.upright(v(0, seat, front)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, CartRecipe.RICKSHAW_SEAT, front),
+      ),
       extent: null,
       depth: 0.45,
       width: 2 * half,
@@ -302,7 +363,7 @@ export namespace CartDrawn {
       id: "footboard",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        v(0, radius + 0.04, (front + board) / 2),
+        AutoMovieEngineVector3.create(0, radius + 0.04, (front + board) / 2),
       ),
       extent: null,
       width: 2 * half,
@@ -313,14 +374,20 @@ export namespace CartDrawn {
       ["right", -1],
     ] as const) {
       const x: number = (sign * CartRecipe.RICKSHAW_SHAFTS) / 2;
-      builder.rod(`shaft-${side}`, SHAFT, v(x, grip, board), v(x, grip, tip), {
-        color: WOOD,
-      });
+      builder.rod(
+        `shaft-${side}`,
+        SHAFT,
+        AutoMovieEngineVector3.create(x, grip, board),
+        AutoMovieEngineVector3.create(x, grip, tip),
+        {
+          color: WOOD,
+        },
+      );
       builder.rod(
         `strut-${side}`,
         SHAFT,
-        v(sign * half, radius + 0.04, board),
-        v(x, grip, board),
+        AutoMovieEngineVector3.create(sign * half, radius + 0.04, board),
+        AutoMovieEngineVector3.create(x, grip, board),
         { color: WOOD },
       );
       builder.affordance({
@@ -328,9 +395,9 @@ export namespace CartDrawn {
         kind: "handle",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(x, grip, tip - GRIP / 2),
-          v(0, 1, 0),
-          v(0, 0, 1),
+          AutoMovieEngineVector3.create(x, grip, tip - GRIP / 2),
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
         grip: "power",
@@ -341,7 +408,9 @@ export namespace CartDrawn {
     builder.affordance({
       id: "coupling",
       kind: "hook",
-      frame: AutoMovieArchetypeFrame.upright(v(0, grip, tip - GRIP / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, grip, tip - GRIP / 2),
+      ),
       extent: null,
     });
     CartWheel.pair(builder, {
@@ -367,8 +436,6 @@ export namespace CartDrawn {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = d.wheelDiameter! / 2;
     const width: number = d.floorWidth!;
     const depth: number = d.floorDepth!;
@@ -376,14 +443,14 @@ export namespace CartDrawn {
     const rail: number = floor + d.railHeight!;
     builder.box(
       "floor",
-      v(width, 0.03, depth),
-      v(0, radius + 0.015, depth / 2),
+      AutoMovieEngineVector3.create(width, 0.03, depth),
+      AutoMovieEngineVector3.create(0, radius + 0.015, depth / 2),
       { color: WOOD, density: 0.4 },
     );
     builder.box(
       "siding-front",
-      v(width, d.railHeight!, 0.02),
-      v(0, (floor + rail) / 2, depth),
+      AutoMovieEngineVector3.create(width, d.railHeight!, 0.02),
+      AutoMovieEngineVector3.create(0, (floor + rail) / 2, depth),
       {
         color: BODY,
         density: 0.3,
@@ -395,8 +462,12 @@ export namespace CartDrawn {
     ] as const)
       builder.box(
         `siding-${side}`,
-        v(0.02, d.railHeight!, depth),
-        v((sign * width) / 2, (floor + rail) / 2, depth / 2),
+        AutoMovieEngineVector3.create(0.02, d.railHeight!, depth),
+        AutoMovieEngineVector3.create(
+          (sign * width) / 2,
+          (floor + rail) / 2,
+          depth / 2,
+        ),
         {
           color: BODY,
           density: 0.3,
@@ -405,14 +476,16 @@ export namespace CartDrawn {
     builder.rod(
       "rim",
       0.015,
-      v(-width / 2, rail, depth),
-      v(width / 2, rail, depth),
+      AutoMovieEngineVector3.create(-width / 2, rail, depth),
+      AutoMovieEngineVector3.create(width / 2, rail, depth),
       { color: WOOD },
     );
     builder.affordance({
       id: "floor",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, floor, depth / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, floor, depth / 2),
+      ),
       extent: null,
       width,
       depth,
@@ -421,7 +494,9 @@ export namespace CartDrawn {
       id: "rim",
       kind: "bar",
       symmetry: "round",
-      frame: AutoMovieArchetypeFrame.upright(v(0, rail, depth)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, rail, depth),
+      ),
       extent: null,
       grip: "power",
       aperture: 0.03,
@@ -430,13 +505,21 @@ export namespace CartDrawn {
     const yoke: number = d.withersHeight!;
     const rise: number = yoke - radius;
     const reach: number = Math.sqrt(d.poleLength! ** 2 - rise ** 2);
-    builder.rod("pole", 0.028, v(0, radius, 0), v(0, yoke, reach), {
-      color: WOOD,
-    });
+    builder.rod(
+      "pole",
+      0.028,
+      AutoMovieEngineVector3.create(0, radius, 0),
+      AutoMovieEngineVector3.create(0, yoke, reach),
+      {
+        color: WOOD,
+      },
+    );
     builder.affordance({
       id: "coupling",
       kind: "hook",
-      frame: AutoMovieArchetypeFrame.upright(v(0, yoke, reach)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, yoke, reach),
+      ),
       extent: null,
     });
     CartWheel.pair(builder, {
@@ -461,12 +544,6 @@ const SHAFT: number = 0.025;
  * construction estimate.
  */
 const GRIP: number = 0.12;
-
-/*
- * A rickshaw's tyre width, metres: 1 in, the Hong Kong rules of 1882; the track
- * is the overall width less it.
- */
-const TYRE: number = AutoMovieArchetypeUnits.INCH;
 
 /*
  * The body's paint.

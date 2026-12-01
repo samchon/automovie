@@ -57,14 +57,17 @@ export namespace AutoMovieArchetypeLectern {
       name: "lectern",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const slope: number = d.slope * AutoMovieArchetypeUnits.DEGREE;
     const run: number = d.depth * Math.cos(slope);
     const front: number = d.height - d.depth * Math.sin(slope);
-    builder.box("cabinet", v(d.width, front, run), v(0, front / 2, 0), {
-      color: "#6b4a2f",
-    });
+    builder.box(
+      "cabinet",
+      AutoMovieEngineVector3.create(d.width, front, run),
+      AutoMovieEngineVector3.create(0, front / 2, 0),
+      {
+        color: "#6b4a2f",
+      },
+    );
     // The surface's middle, its slab hung below the surface's plane.
     const middle: ICreateMiddle = {
       y: (d.height + front) / 2 - (ESTIMATES.slab / 2) * Math.cos(slope),
@@ -72,21 +75,25 @@ export namespace AutoMovieArchetypeLectern {
     };
     builder.box(
       "surface",
-      v(d.width, ESTIMATES.slab, d.depth),
-      v(0, middle.y, middle.z),
+      AutoMovieEngineVector3.create(d.width, ESTIMATES.slab, d.depth),
+      AutoMovieEngineVector3.create(0, middle.y, middle.z),
       {
         color: "#7d5a3c",
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(v(1, 0, 0), d.slope),
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          AutoMovieEngineVector3.create(1, 0, 0),
+          d.slope,
+        ),
       },
     );
-    const normal: ReturnType<typeof v> = v(0, Math.cos(slope), Math.sin(slope));
+    const normal: ReturnType<typeof AutoMovieEngineVector3.create> =
+      AutoMovieEngineVector3.create(0, Math.cos(slope), Math.sin(slope));
     builder.affordance({
       id: "top",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, (d.height + front) / 2, 0),
+        AutoMovieEngineVector3.create(0, (d.height + front) / 2, 0),
         normal,
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width: d.width,
@@ -96,9 +103,9 @@ export namespace AutoMovieArchetypeLectern {
       id: "front",
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, front, run / 2),
+        AutoMovieEngineVector3.create(0, front, run / 2),
         normal,
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       length: d.width,

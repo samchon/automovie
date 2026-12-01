@@ -494,8 +494,6 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     withers: number,
     rig: IRig,
   ): IBarrel {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const h: number = withers;
     const coat: string = body.colors.coat;
 
@@ -560,7 +558,11 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     builder.ball(
       "withers",
       body.withers * h,
-      v(0, (1 - body.withers) * h, half - body.withers * h),
+      AutoMovieEngineVector3.create(
+        0,
+        (1 - body.withers) * h,
+        half - body.withers * h,
+      ),
       {
         color: coat,
         share: share === undefined ? undefined : scale * share.withers,
@@ -583,7 +585,11 @@ export namespace AutoMovieArchetypeQuadrupedBody {
       "tail",
       body.tail.radius * h,
       dock,
-      v(0, dock.y - body.tail.drop * h, dock.z - body.tail.back * h),
+      AutoMovieEngineVector3.create(
+        0,
+        dock.y - body.tail.drop * h,
+        dock.z - body.tail.back * h,
+      ),
       {
         color: body.colors.tail,
         share: share === undefined ? undefined : scale * share.tail,

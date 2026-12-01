@@ -231,20 +231,24 @@ export namespace KeyboardHardware {
         name: kind,
         draw,
       });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const pitch: number = PITCH;
-    builder.box("base", v(d.width, d.height, d.depth), v(0, d.height / 2, 0), {
-      color: kind === "laptop" ? "#8a8d91" : "#2c2f33",
-    });
+    builder.box(
+      "base",
+      AutoMovieEngineVector3.create(d.width, d.height, d.depth),
+      AutoMovieEngineVector3.create(0, d.height / 2, 0),
+      {
+        color: kind === "laptop" ? "#8a8d91" : "#2c2f33",
+      },
+    );
     // The key field: five rows deep from a margin at the front, as wide as
     // the base less a margin each side.
-    const rows: number = 5 * pitch;
+    const rows: number = 5 * PITCH;
     const front: number = d.depth / 2 - MARGIN;
     builder.affordance({
       id: "keys",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, d.height, front - rows / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.height, front - rows / 2),
+      ),
       extent: null,
       width: d.width - 2 * MARGIN,
       depth: rows,
@@ -253,11 +257,11 @@ export namespace KeyboardHardware {
       id: "homeRow",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        v(0, d.height, front - 2.5 * pitch),
+        AutoMovieEngineVector3.create(0, d.height, front - 2.5 * PITCH),
       ),
       extent: null,
-      width: 10 * pitch,
-      depth: pitch,
+      width: 10 * PITCH,
+      depth: PITCH,
     });
     return { builder, d };
   }

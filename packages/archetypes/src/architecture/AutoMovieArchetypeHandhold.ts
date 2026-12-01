@@ -125,23 +125,27 @@ export namespace AutoMovieArchetypeHandhold {
         strap.name === undefined ? "grab pole" : `hanging strap ${strap.name}`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const height: number = d.height!;
     const diameter: number = d.diameter!;
     if (kind === "pole") {
-      builder.rod("pole", diameter / 2, v(0, 0, 0), v(0, height, 0), {
-        color: "#d9c21a",
-        surface: "steel",
-      });
+      builder.rod(
+        "pole",
+        diameter / 2,
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, height, 0),
+        {
+          color: "#d9c21a",
+          surface: "steel",
+        },
+      );
       builder.affordance({
         id: "pole",
         kind: "bar",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, height / 2, 0),
-          v(0, 0, 1),
-          v(0, 1, 0),
+          AutoMovieEngineVector3.create(0, height / 2, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieEngineVector3.create(0, 1, 0),
         ),
         extent: null,
         grip: "power",
@@ -149,20 +153,27 @@ export namespace AutoMovieArchetypeHandhold {
         length: height,
       });
     } else {
-      const E: typeof ESTIMATES = ESTIMATES;
       const length: number = d.length!;
       const foot: number = height - length;
       builder.rod(
         "rail",
         diameter / 2,
-        v(-E.run / 2, height, 0),
-        v(E.run / 2, height, 0),
+        AutoMovieEngineVector3.create(-ESTIMATES.run / 2, height, 0),
+        AutoMovieEngineVector3.create(ESTIMATES.run / 2, height, 0),
         { color: "#b9bec4", surface: "steel" },
       );
       builder.box(
         "strap",
-        v(E.tape, length - AutoMovieArchetypeHandholdData.LOOP / 2, E.tape),
-        v(0, (height + foot + AutoMovieArchetypeHandholdData.LOOP / 2) / 2, 0),
+        AutoMovieEngineVector3.create(
+          ESTIMATES.tape,
+          length - AutoMovieArchetypeHandholdData.LOOP / 2,
+          ESTIMATES.tape,
+        ),
+        AutoMovieEngineVector3.create(
+          0,
+          (height + foot + AutoMovieArchetypeHandholdData.LOOP / 2) / 2,
+          0,
+        ),
         { color: "#1d1d1d" },
       );
       builder.affordance({
@@ -170,23 +181,23 @@ export namespace AutoMovieArchetypeHandhold {
         kind: "bar",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, height, 0),
-          v(0, 0, 1),
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(0, height, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
         grip: "power",
         aperture: diameter,
-        length: E.run,
+        length: ESTIMATES.run,
       });
       builder.affordance({
         id: "strap",
         kind: "handle",
         symmetry: "none",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, foot, 0),
-          v(0, 0, 1),
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(0, foot, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
         grip: "hook",

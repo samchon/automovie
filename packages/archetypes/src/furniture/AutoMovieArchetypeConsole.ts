@@ -59,18 +59,27 @@ export namespace AutoMovieArchetypeConsole {
       name: `control console ${size.name}`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const { depth, surface, thickness } = AutoMovieArchetypeConsoleData.CONSOLE;
     const panel: number = ESTIMATES.panel;
-    const rear: number = depth - surface;
-    const front: number = rear + surface / 2;
-    const under: number = d.height - thickness;
+    const rear: number =
+      AutoMovieArchetypeConsoleData.CONSOLE.depth -
+      AutoMovieArchetypeConsoleData.CONSOLE.surface;
+    const front: number =
+      rear + AutoMovieArchetypeConsoleData.CONSOLE.surface / 2;
+    const under: number =
+      d.height - AutoMovieArchetypeConsoleData.CONSOLE.thickness;
     const grey: string = "#5a5f66";
     builder.box(
       "surface",
-      v(width, thickness, surface),
-      v(0, d.height - thickness / 2, front),
+      AutoMovieEngineVector3.create(
+        width,
+        AutoMovieArchetypeConsoleData.CONSOLE.thickness,
+        AutoMovieArchetypeConsoleData.CONSOLE.surface,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        d.height - AutoMovieArchetypeConsoleData.CONSOLE.thickness / 2,
+        front,
+      ),
       { color: "#c9c4b8" },
     );
     for (const [id, sign] of [
@@ -79,14 +88,22 @@ export namespace AutoMovieArchetypeConsole {
     ] as const)
       builder.box(
         id,
-        v(panel, under, surface),
-        v(sign * (width / 2 - panel / 2), under / 2, front),
+        AutoMovieEngineVector3.create(
+          panel,
+          under,
+          AutoMovieArchetypeConsoleData.CONSOLE.surface,
+        ),
+        AutoMovieEngineVector3.create(
+          sign * (width / 2 - panel / 2),
+          under / 2,
+          front,
+        ),
         { color: grey },
       );
     builder.box(
       "equipment",
-      v(width, d.height, rear),
-      v(0, d.height / 2, rear / 2),
+      AutoMovieEngineVector3.create(width, d.height, rear),
+      AutoMovieEngineVector3.create(0, d.height / 2, rear / 2),
       {
         color: grey,
       },
@@ -94,18 +111,24 @@ export namespace AutoMovieArchetypeConsole {
     builder.affordance({
       id: "surface",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, d.height, front)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.height, front),
+      ),
       extent: null,
       width: width,
-      depth: surface,
+      depth: AutoMovieArchetypeConsoleData.CONSOLE.surface,
     });
     builder.affordance({
       id: "edge",
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, d.height, depth),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          d.height,
+          AutoMovieArchetypeConsoleData.CONSOLE.depth,
+        ),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       length: width,

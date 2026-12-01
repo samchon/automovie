@@ -47,15 +47,13 @@ export namespace AutoMovieArchetypeTransitionRack {
       material: "steel",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = AutoMovieArchetypeTransitionRack.BAR / 2;
     const axis: number = d.height - radius;
     builder.rod(
       "bar",
       radius,
-      v(-d.length / 2, axis, 0),
-      v(d.length / 2, axis, 0),
+      AutoMovieEngineVector3.create(-d.length / 2, axis, 0),
+      AutoMovieEngineVector3.create(d.length / 2, axis, 0),
       { color: STEEL },
     );
     for (const [end, x] of [
@@ -66,13 +64,21 @@ export namespace AutoMovieArchetypeTransitionRack {
         ["front", 0.4],
         ["back", -0.4],
       ] as const)
-        builder.rod(`${end}-${leg}`, radius, v(x, 0, z), v(x, axis, 0), {
-          color: STEEL,
-        });
+        builder.rod(
+          `${end}-${leg}`,
+          radius,
+          AutoMovieEngineVector3.create(x, 0, z),
+          AutoMovieEngineVector3.create(x, axis, 0),
+          {
+            color: STEEL,
+          },
+        );
     builder.affordance({
       id: "bar",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, d.height, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.height, 0),
+      ),
       extent: null,
       width: d.length,
       depth: AutoMovieArchetypeTransitionRack.BAR,

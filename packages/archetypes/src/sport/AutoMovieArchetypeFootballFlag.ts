@@ -37,17 +37,24 @@ export namespace AutoMovieArchetypeFootballFlag {
       name: "football flag",
       draw,
     });
-    const { LENGTH, WIDTH, THICKNESS } = AutoMovieArchetypeFootballFlag;
     builder.box(
       "strip",
-      AutoMovieEngineVector3.create(WIDTH, LENGTH, THICKNESS),
-      AutoMovieEngineVector3.create(0, -LENGTH / 2, 0),
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypeFootballFlag.WIDTH,
+        AutoMovieArchetypeFootballFlag.LENGTH,
+        AutoMovieArchetypeFootballFlag.THICKNESS,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        -AutoMovieArchetypeFootballFlag.LENGTH / 2,
+        0,
+      ),
       { color: "#e8452c" },
     );
     for (const [id, y] of [
       ["socket", 0],
-      ["grip", -LENGTH / 2],
-      ["tip", -LENGTH],
+      ["grip", -AutoMovieArchetypeFootballFlag.LENGTH / 2],
+      ["tip", -AutoMovieArchetypeFootballFlag.LENGTH],
     ] as const)
       builder.affordance({
         id,

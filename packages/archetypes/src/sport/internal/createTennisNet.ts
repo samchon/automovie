@@ -52,11 +52,6 @@ type Builder = AutoMovieArchetypeBuilder<
 type Drawn = Partial<Record<AutoMovieArchetypeGoal.Dimension, number>>;
 
 /*
- * Local points in metres.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-
-/*
  * How far a tennis post may stand above the net cord, metres: ITF Rule 1, 2.5
  * cm, the limit the model takes.
  */
@@ -96,35 +91,41 @@ function tennis(builder: Builder, d: Drawn): void {
     ["post-left", 1],
     ["post-right", -1],
   ] as const) {
-    builder.box(id, v(bar, tall, bar), v(sign * x, tall / 2, 0), {
-      color: "#2e5d3a",
-    });
+    builder.box(
+      id,
+      AutoMovieEngineVector3.create(bar, tall, bar),
+      AutoMovieEngineVector3.create(sign * x, tall / 2, 0),
+      {
+        color: "#2e5d3a",
+      },
+    );
     builder.rod(
       `cord-${id === "post-left" ? "left" : "right"}`,
       CORD / 2,
-      v(sign * x, post, 0),
-      v(0, centre, 0),
+      AutoMovieEngineVector3.create(sign * x, post, 0),
+      AutoMovieEngineVector3.create(0, centre, 0),
       { color: "#f7f7f7" },
     );
     // These original solid panels retain ball collision and mass behind the open lattice.
     builder.box(
       `net-${id === "post-left" ? "left" : "right"}`,
-      v(x, centre, NET_THICKNESS),
-      v((sign * x) / 2, centre / 2, 0),
+      AutoMovieEngineVector3.create(x, centre, NET_THICKNESS),
+      AutoMovieEngineVector3.create((sign * x) / 2, centre / 2, 0),
       { color: "#1d1d1d", density: 0.05, opacity: 0 },
     );
   }
   const net: ITennisNet = buildTennisNet(x, centre, post, CORD, STRAP);
-  const origin: ReturnType<typeof v> = v(0, 0, 0);
+  const origin: ReturnType<typeof AutoMovieEngineVector3.create> =
+    AutoMovieEngineVector3.create(0, 0, 0);
   builder.visualMesh("net-twine", net.twine, origin, { color: "#1d1d1d" });
   builder.visualMesh("net-tape", net.tape, origin, { color: "#f7f7f7" });
   builder.affordance({
     id: "top",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, centre, 0),
-      v(0, 1, 0),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, centre, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     length: STRAP,

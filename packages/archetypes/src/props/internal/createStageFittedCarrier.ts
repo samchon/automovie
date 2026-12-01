@@ -38,7 +38,6 @@ export function createStageFittedCarrier(
   )
     throw invalidEnvelope(display.id);
   const { tip, guardTop, radius }: IEnvelope = envelope(display);
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const inner: number = 2 * (radius + GAP);
   const outer: number = inner + 2 * WALL;
   const mouthY: number = WALL + tip - guardTop;
@@ -65,17 +64,22 @@ export function createStageFittedCarrier(
   const height: number = mouthY - WALL;
   const center: number = WALL + height / 2;
   const offset: number = (inner + WALL) / 2;
-  builder.box("base", v(outer, WALL, outer), v(0, WALL / 2, 0), {
-    color: "#49415c",
-  });
+  builder.box(
+    "base",
+    AutoMovieEngineVector3.create(outer, WALL, outer),
+    AutoMovieEngineVector3.create(0, WALL / 2, 0),
+    {
+      color: "#49415c",
+    },
+  );
   for (const [side, sign] of [
     ["left", 1],
     ["right", -1],
   ] as const)
     builder.box(
       side + "-wall",
-      v(WALL, height, outer),
-      v(sign * offset, center, 0),
+      AutoMovieEngineVector3.create(WALL, height, outer),
+      AutoMovieEngineVector3.create(sign * offset, center, 0),
       {
         color: "#756688",
       },
@@ -86,8 +90,8 @@ export function createStageFittedCarrier(
   ] as const)
     builder.box(
       side + "-wall",
-      v(inner, height, WALL),
-      v(0, center, sign * offset),
+      AutoMovieEngineVector3.create(inner, height, WALL),
+      AutoMovieEngineVector3.create(0, center, sign * offset),
       {
         color: "#8a789c",
       },
@@ -95,7 +99,9 @@ export function createStageFittedCarrier(
   builder.affordance({
     id: "mouth",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0, mouthY, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, mouthY, 0),
+    ),
     extent: null,
   });
   for (const [site, y] of [
@@ -106,9 +112,9 @@ export function createStageFittedCarrier(
       id: site,
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, y, 0),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, y, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -116,9 +122,9 @@ export function createStageFittedCarrier(
     id: "belt",
     kind: "hook",
     frame: AutoMovieArchetypeFrame.facing(
-      v(-outer / 2, mouthY - outer / 2, 0),
-      v(-1, 0, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(-outer / 2, mouthY - outer / 2, 0),
+      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
   });

@@ -29,21 +29,33 @@ export namespace PracticalLightConstruction {
     // A shade whose mouth faces down, hanging on its cord from the hook at the origin.
     const drop: number = d.cord!;
     const mouth: number = -drop - d.height!;
-    builder.rod("cord", LightRecipe.CORD, v(0, 0, 0), v(0, -drop, 0), {
-      color: "#2c2f33",
-      density: 0.2,
-    });
-    builder.rod("shade", d.shade! / 2, v(0, mouth, 0), v(0, -drop, 0), {
-      color: "#d9d4c7",
-    });
+    builder.rod(
+      "cord",
+      LightRecipe.CORD,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, -drop, 0),
+      {
+        color: "#2c2f33",
+        density: 0.2,
+      },
+    );
+    builder.rod(
+      "shade",
+      d.shade! / 2,
+      AutoMovieEngineVector3.create(0, mouth, 0),
+      AutoMovieEngineVector3.create(0, -drop, 0),
+      {
+        color: "#d9d4c7",
+      },
+    );
     builder.affordance({
       id: "grip",
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, mouth + d.height! / 2, 0),
-        v(-1, 0, 0),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, mouth + d.height! / 2, 0),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "precision",
@@ -54,16 +66,18 @@ export namespace PracticalLightConstruction {
       kind: "socket",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, mouth, 0),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, mouth, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
     builder.affordance({
       id: "hook",
       kind: "hook",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
       extent: null,
     });
     return builder.build(d.mass!);
@@ -99,26 +113,44 @@ export namespace PracticalLightConstruction {
     const stemVolume: number = stem ** 2 * (d.stem! - plate);
     const share: number =
       ((1 - shade) * plateVolume) / (plateVolume + stemVolume);
-    builder.rod("base", d.base! / 2, v(0, 0, 0), v(0, plate, 0), {
-      color: "#b8bbbe",
-      share,
-    });
-    builder.rod("stem", stem, v(0, plate, 0), v(0, d.stem!, 0), {
-      color: "#b8bbbe",
-      share: 1 - shade - share,
-    });
-    builder.rod("shade", d.shade! / 2, v(0, bottom, 0), v(0, d.overall!, 0), {
-      color: "#efece4",
-      share: shade,
-    });
+    builder.rod(
+      "base",
+      d.base! / 2,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, plate, 0),
+      {
+        color: "#b8bbbe",
+        share,
+      },
+    );
+    builder.rod(
+      "stem",
+      stem,
+      AutoMovieEngineVector3.create(0, plate, 0),
+      AutoMovieEngineVector3.create(0, d.stem!, 0),
+      {
+        color: "#b8bbbe",
+        share: 1 - shade - share,
+      },
+    );
+    builder.rod(
+      "shade",
+      d.shade! / 2,
+      AutoMovieEngineVector3.create(0, bottom, 0),
+      AutoMovieEngineVector3.create(0, d.overall!, 0),
+      {
+        color: "#efece4",
+        share: shade,
+      },
+    );
     builder.affordance({
       id: "grip",
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, bottom + d.height! / 2, 0),
-        v(-1, 0, 0),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, bottom + d.height! / 2, 0),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "precision",
@@ -128,7 +160,9 @@ export namespace PracticalLightConstruction {
       id: "light",
       kind: "socket",
       direction: "along",
-      frame: AutoMovieArchetypeFrame.upright(v(0, d.stem!, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.stem!, 0),
+      ),
       extent: null,
     });
     return builder.build(d.mass!);
@@ -156,19 +190,31 @@ export namespace PracticalLightConstruction {
     // The bail's wire runs on this line, its top at the read raised height.
     const hang: number = d.bail! - wire / 2;
     const color: string = "#9c2a22";
-    builder.rod("fount", half, v(0, 0, 0), v(0, foot, 0), { color });
+    builder.rod(
+      "fount",
+      half,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, foot, 0),
+      { color },
+    );
     // Blended glass: the flame inside draws first at render order -1 and the
     // globe's tint blends over it; the globe casts no shadow, so the light
     // inside it lights the room.
-    builder.rod("globe", d.shade! / 2, v(0, foot, 0), v(0, crown, 0), {
-      color: "#e8eef0",
-      opacity: LightRecipe.LANTERN_ESTIMATES.globe,
-    });
+    builder.rod(
+      "globe",
+      d.shade! / 2,
+      AutoMovieEngineVector3.create(0, foot, 0),
+      AutoMovieEngineVector3.create(0, crown, 0),
+      {
+        color: "#e8eef0",
+        opacity: LightRecipe.LANTERN_ESTIMATES.globe,
+      },
+    );
     builder.rod(
       "cap",
       LightRecipe.GLOBE_TOP / 2,
-      v(0, crown, 0),
-      v(0, d.overall!, 0),
+      AutoMovieEngineVector3.create(0, crown, 0),
+      AutoMovieEngineVector3.create(0, d.overall!, 0),
       { color },
     );
     for (const [part, sign] of [
@@ -178,21 +224,27 @@ export namespace PracticalLightConstruction {
       builder.rod(
         part,
         wire / 2,
-        v(sign * half, foot, 0),
-        v(sign * half, hang, 0),
+        AutoMovieEngineVector3.create(sign * half, foot, 0),
+        AutoMovieEngineVector3.create(sign * half, hang, 0),
         { color: "#4a4d50" },
       );
-    builder.rod("bail", wire / 2, v(-half, hang, 0), v(half, hang, 0), {
-      color: "#4a4d50",
-    });
+    builder.rod(
+      "bail",
+      wire / 2,
+      AutoMovieEngineVector3.create(-half, hang, 0),
+      AutoMovieEngineVector3.create(half, hang, 0),
+      {
+        color: "#4a4d50",
+      },
+    );
     builder.affordance({
       id: "grip",
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, hang, 0),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, hang, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "hook",
@@ -202,14 +254,18 @@ export namespace PracticalLightConstruction {
     builder.affordance({
       id: "hook",
       kind: "hook",
-      frame: AutoMovieArchetypeFrame.upright(v(0, hang, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, hang, 0),
+      ),
       extent: null,
     });
     builder.affordance({
       id: "light",
       kind: "socket",
       direction: "along",
-      frame: AutoMovieArchetypeFrame.upright(v(0, foot, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, foot, 0),
+      ),
       extent: null,
     });
     return builder.build(d.mass!);
@@ -240,21 +296,33 @@ export namespace PracticalLightConstruction {
     const length: number = d.length!;
     const radius: number = d.diameter! / 2;
     const head: number = kind === "fireTorch" ? d.headDiameter! : 0;
-    builder.rod("shaft", radius, v(0, 0, 0), v(0, length, 0), {
-      color: kind === "candle" ? "#f4efe1" : "#6b4a2b",
-    });
+    builder.rod(
+      "shaft",
+      radius,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, length, 0),
+      {
+        color: kind === "candle" ? "#f4efe1" : "#6b4a2b",
+      },
+    );
     if (kind === "fireTorch")
-      builder.rod("head", head / 2, v(0, length - head, 0), v(0, length, 0), {
-        color: "#3a3330",
-      });
+      builder.rod(
+        "head",
+        head / 2,
+        AutoMovieEngineVector3.create(0, length - head, 0),
+        AutoMovieEngineVector3.create(0, length, 0),
+        {
+          color: "#3a3330",
+        },
+      );
     builder.affordance({
       id: "grip",
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, length / 2, 0),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, length / 2, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: kind === "candle" ? "precision" : "power",
@@ -265,7 +333,9 @@ export namespace PracticalLightConstruction {
       id: "light",
       kind: "socket",
       direction: "along",
-      frame: AutoMovieArchetypeFrame.upright(v(0, length, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, length, 0),
+      ),
       extent: null,
     });
     return builder.build(d.mass!);
@@ -283,11 +353,6 @@ const NAMES: Readonly<Record<AutoMovieArchetypeLight.Kind, string>> = {
   floorLamp: "floor lamp",
   lantern: "lantern",
 };
-
-/*
- * Practical-light geometry in metres and model-space coordinates.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
 
 /*
  * Open the saved draw stream for the light's particular body and mounting form.

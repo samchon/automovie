@@ -42,8 +42,6 @@ export namespace AutoMovieArchetypeRunnerSled {
         name: `runner sled ${model.name}`,
         draw,
       });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const rear: number = -length / 2;
     const front: number = length / 2 - NOSE;
     const gauge: number = width / 2 - INSET;
@@ -55,41 +53,59 @@ export namespace AutoMovieArchetypeRunnerSled {
       const x: number = sign * gauge;
       builder.box(
         `${side}Runner`,
-        v(RUNNER, RUNNER_HEIGHT, front - rear),
-        v(x, RUNNER_HEIGHT / 2, (front + rear) / 2),
+        AutoMovieEngineVector3.create(RUNNER, RUNNER_HEIGHT, front - rear),
+        AutoMovieEngineVector3.create(x, RUNNER_HEIGHT / 2, (front + rear) / 2),
         { color: "#b3261e", surface: "steel" },
       );
       builder.rod(
         `${side}Curl`,
         RUNNER / 2,
-        v(x, RUNNER_HEIGHT / 2, front),
-        v(x, underside, length / 2),
+        AutoMovieEngineVector3.create(x, RUNNER_HEIGHT / 2, front),
+        AutoMovieEngineVector3.create(x, underside, length / 2),
         { color: "#b3261e" },
       );
       for (const share of [0.15, 0.5, 0.85])
         builder.box(
           `${side}Knee${Math.round(share * 100)}`,
-          v(RUNNER, underside - RUNNER_HEIGHT, KNEE),
-          v(x, (RUNNER_HEIGHT + underside) / 2, rear + share * (front - rear)),
+          AutoMovieEngineVector3.create(
+            RUNNER,
+            underside - RUNNER_HEIGHT,
+            KNEE,
+          ),
+          AutoMovieEngineVector3.create(
+            x,
+            (RUNNER_HEIGHT + underside) / 2,
+            rear + share * (front - rear),
+          ),
           { color: "#b3261e" },
         );
     }
     builder.box(
       "deck",
-      v(width, DECK, front - rear),
-      v(0, underside + DECK / 2, (front + rear) / 2),
+      AutoMovieEngineVector3.create(width, DECK, front - rear),
+      AutoMovieEngineVector3.create(
+        0,
+        underside + DECK / 2,
+        (front + rear) / 2,
+      ),
       { color: "#d8b98a", surface: "wood" },
     );
     builder.box(
       "steeringBar",
-      v(width, DECK, BAR),
-      v(0, underside + DECK / 2, length / 2 - BAR / 2),
+      AutoMovieEngineVector3.create(width, DECK, BAR),
+      AutoMovieEngineVector3.create(
+        0,
+        underside + DECK / 2,
+        length / 2 - BAR / 2,
+      ),
       { color: "#d8b98a", surface: "wood" },
     );
     builder.affordance({
       id: "deck",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, height, (front + rear) / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, height, (front + rear) / 2),
+      ),
       extent: null,
       width,
       depth: front - rear,
@@ -102,7 +118,11 @@ export namespace AutoMovieArchetypeRunnerSled {
         id,
         kind: "socket",
         frame: AutoMovieArchetypeFrame.upright(
-          v((sign * width) / 2, height, rear + SEAT),
+          AutoMovieEngineVector3.create(
+            (sign * width) / 2,
+            height,
+            rear + SEAT,
+          ),
         ),
         extent: null,
       });

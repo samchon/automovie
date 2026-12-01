@@ -39,32 +39,55 @@ export namespace AutoMovieArchetypeSquashCourt {
       name: "squash court",
       draw,
     });
-    const { LENGTH, WIDTH, FRONT, BACK, TIN, SHORT } =
-      AutoMovieArchetypeSquashCourt;
     const wall: number = 0.1;
-    const front: number = LENGTH / 2;
+    const front: number = AutoMovieArchetypeSquashCourt.LENGTH / 2;
     builder.box(
       "frontWall",
-      AutoMovieEngineVector3.create(WIDTH + 2 * wall, FRONT, wall),
-      AutoMovieEngineVector3.create(0, FRONT / 2, front + wall / 2),
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypeSquashCourt.WIDTH + 2 * wall,
+        AutoMovieArchetypeSquashCourt.FRONT,
+        wall,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        AutoMovieArchetypeSquashCourt.FRONT / 2,
+        front + wall / 2,
+      ),
       { color: "#f4f4f0" },
     );
     builder.box(
       "backWall",
-      AutoMovieEngineVector3.create(WIDTH + 2 * wall, BACK, wall),
-      AutoMovieEngineVector3.create(0, BACK / 2, -front - wall / 2),
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypeSquashCourt.WIDTH + 2 * wall,
+        AutoMovieArchetypeSquashCourt.BACK,
+        wall,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        AutoMovieArchetypeSquashCourt.BACK / 2,
+        -front - wall / 2,
+      ),
       { color: "#f4f4f0" },
     );
     for (const side of [-1, 1]) {
-      const inner: number = (side * WIDTH) / 2;
-      const outer: number = side * (WIDTH / 2 + wall);
+      const inner: number = (side * AutoMovieArchetypeSquashCourt.WIDTH) / 2;
+      const outer: number =
+        side * (AutoMovieArchetypeSquashCourt.WIDTH / 2 + wall);
       builder.convex(
         side < 0 ? "leftWall" : "rightWall",
         [inner, outer].flatMap((x: number): IAutoMovieVector3[] => [
           AutoMovieEngineVector3.create(x, 0, -front),
-          AutoMovieEngineVector3.create(x, BACK, -front),
+          AutoMovieEngineVector3.create(
+            x,
+            AutoMovieArchetypeSquashCourt.BACK,
+            -front,
+          ),
           AutoMovieEngineVector3.create(x, 0, front),
-          AutoMovieEngineVector3.create(x, FRONT, front),
+          AutoMovieEngineVector3.create(
+            x,
+            AutoMovieArchetypeSquashCourt.FRONT,
+            front,
+          ),
         ]),
         undefined,
         { color: "#f4f4f0" },
@@ -72,15 +95,23 @@ export namespace AutoMovieArchetypeSquashCourt {
     }
     builder.box(
       "tin",
-      AutoMovieEngineVector3.create(WIDTH, TIN, 0.02),
-      AutoMovieEngineVector3.create(0, TIN / 2, front - 0.01),
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypeSquashCourt.WIDTH,
+        AutoMovieArchetypeSquashCourt.TIN,
+        0.02,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        AutoMovieArchetypeSquashCourt.TIN / 2,
+        front - 0.01,
+      ),
       { color: "#c0392b" },
     );
     for (const [id, y, z] of [
-      ["front", FRONT / 2, front],
-      ["back", BACK / 2, -front],
-      ["tin", TIN, front],
-      ["t", 0, front - SHORT],
+      ["front", AutoMovieArchetypeSquashCourt.FRONT / 2, front],
+      ["back", AutoMovieArchetypeSquashCourt.BACK / 2, -front],
+      ["tin", AutoMovieArchetypeSquashCourt.TIN, front],
+      ["t", 0, front - AutoMovieArchetypeSquashCourt.SHORT],
     ] as const)
       builder.affordance({
         id,

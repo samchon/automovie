@@ -39,7 +39,6 @@ export function createRopeStanchions(
       seed,
       "metal",
     );
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const length: number = d.length!;
   const height: number = d.height!;
   const r: number = d.post! / 2;
@@ -53,8 +52,8 @@ export function createRopeStanchions(
     builder.rod(
       `${id}-base`,
       d.base! / 2,
-      v(x, 0, z),
-      v(x, RopeStanchionsRecipe.BASE_THICKNESS, z),
+      AutoMovieEngineVector3.create(x, 0, z),
+      AutoMovieEngineVector3.create(x, RopeStanchionsRecipe.BASE_THICKNESS, z),
       {
         color: "#55595f",
       },
@@ -62,8 +61,8 @@ export function createRopeStanchions(
     builder.rod(
       `${id}-post`,
       r,
-      v(x, RopeStanchionsRecipe.BASE_THICKNESS, z),
-      v(x, height, z),
+      AutoMovieEngineVector3.create(x, RopeStanchionsRecipe.BASE_THICKNESS, z),
+      AutoMovieEngineVector3.create(x, height, z),
       {
         color: "#c9a845",
       },
@@ -73,9 +72,9 @@ export function createRopeStanchions(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x, height / 2, z),
-        v(0, 0, 1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(x, height / 2, z),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -86,8 +85,8 @@ export function createRopeStanchions(
   builder.rod(
     "rope",
     d.ropeDiameter! / 2,
-    v(-length / 2 + r, hang, z),
-    v(length / 2 - r, hang, z),
+    AutoMovieEngineVector3.create(-length / 2 + r, hang, z),
+    AutoMovieEngineVector3.create(length / 2 - r, hang, z),
     {
       color: "#8a1c2b",
     },
@@ -97,9 +96,9 @@ export function createRopeStanchions(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, hang, z),
-      v(0, 1, 0),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, hang, z),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",

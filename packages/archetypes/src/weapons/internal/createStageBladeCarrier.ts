@@ -27,34 +27,45 @@ export function createStageBladeCarrier(
 > {
   const kind: AutoMovieArchetypeStageBladeCarrier.Kind = params.kind;
   return StageCarrierConstruction(kind, params, seed, (builder, d) => {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const length: number = d.length!;
-    const throat: number = HolsterRecipe.THROAT;
     const thick: number = d.thickness! + HolsterRecipe.THROAT_LIP;
     builder.box(
       "body",
-      v(d.thickness!, length - throat, d.width!),
-      v(0, (length - throat) / 2, 0),
+      AutoMovieEngineVector3.create(
+        d.thickness!,
+        length - HolsterRecipe.THROAT,
+        d.width!,
+      ),
+      AutoMovieEngineVector3.create(0, (length - HolsterRecipe.THROAT) / 2, 0),
       { color: "#4a3426" },
     );
     builder.box(
       "throat",
-      v(thick, throat, d.width! + HolsterRecipe.THROAT_LIP),
-      v(0, length - throat / 2, 0),
+      AutoMovieEngineVector3.create(
+        thick,
+        HolsterRecipe.THROAT,
+        d.width! + HolsterRecipe.THROAT_LIP,
+      ),
+      AutoMovieEngineVector3.create(0, length - HolsterRecipe.THROAT / 2, 0),
       { color: "#8a8d91" },
     );
     builder.affordance({
       id: "mouth",
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(v(0, length, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, length, 0),
+      ),
       extent: null,
     });
     builder.affordance({
       id: "belt",
       kind: "hook",
       frame: StageCarrierConstruction.facingWearer(
-        v(-thick / 2, length - throat / 2, 0),
+        AutoMovieEngineVector3.create(
+          -thick / 2,
+          length - HolsterRecipe.THROAT / 2,
+          0,
+        ),
       ),
       extent: null,
     });

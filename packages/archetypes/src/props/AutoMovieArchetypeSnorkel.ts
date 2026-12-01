@@ -49,24 +49,40 @@ export namespace AutoMovieArchetypeSnorkel {
       material: "rubber",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    builder.rod("barrel", 0.011, v(0.04, 0, -0.03), v(0.04, d.length, -0.03), {
-      color: "#f2c230",
-    });
-    builder.rod("mouthpiece", 0.011, v(0, 0, 0), v(0.04, 0, -0.03), {
-      color: "#1f2a36",
-    });
+    builder.rod(
+      "barrel",
+      0.011,
+      AutoMovieEngineVector3.create(0.04, 0, -0.03),
+      AutoMovieEngineVector3.create(0.04, d.length, -0.03),
+      {
+        color: "#f2c230",
+      },
+    );
+    builder.rod(
+      "mouthpiece",
+      0.011,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0.04, 0, -0.03),
+      {
+        color: "#1f2a36",
+      },
+    );
     builder.affordance({
       id: "wear",
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(v(0, 0, 0), v(0, 0, 1), v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
     });
     builder.affordance({
       id: "top",
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(v(0.04, d.length, -0.03)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0.04, d.length, -0.03),
+      ),
       extent: null,
     });
     return builder.build(d.mass);

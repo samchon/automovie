@@ -45,28 +45,38 @@ export namespace AutoMovieArchetypeDiveMask {
       material: "rubber",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    builder.box("lens", v(d.width, d.height, 0.03), v(0, 0, 0), {
-      color: "#9fd3e8",
-    });
-    builder.box("strap", v(d.width + 0.04, 0.02, 0.01), v(0, 0, -0.06), {
-      color: "#1f2a36",
-    });
+    builder.box(
+      "lens",
+      AutoMovieEngineVector3.create(d.width, d.height, 0.03),
+      AutoMovieEngineVector3.create(0, 0, 0),
+      {
+        color: "#9fd3e8",
+      },
+    );
+    builder.box(
+      "strap",
+      AutoMovieEngineVector3.create(d.width + 0.04, 0.02, 0.01),
+      AutoMovieEngineVector3.create(0, 0, -0.06),
+      {
+        color: "#1f2a36",
+      },
+    );
     builder.affordance({
       id: "wear",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, -0.02),
-        v(0, 0, -1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, -0.02),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
     builder.affordance({
       id: "nose",
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(v(0, -d.height / 2, 0.01)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, -d.height / 2, 0.01),
+      ),
       extent: null,
     });
     return builder.build(d.mass);

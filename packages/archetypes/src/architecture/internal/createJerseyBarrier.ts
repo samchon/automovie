@@ -38,7 +38,6 @@ export function createJerseyBarrier(
       params,
       seed,
     );
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const length: number = d.length!;
   const base: number = d.width!;
   const curb: number = d.curb!;
@@ -50,21 +49,26 @@ export function createJerseyBarrier(
     (2 * lower) /
       Math.tan(JerseyBarrierRecipe.LOWER_FACE * AutoMovieArchetypeUnits.DEGREE);
   const centre: number = base / 2;
-  builder.box("curb", v(length, curb, base), v(0, curb / 2, centre), {
-    color: "#b5b2aa",
-  });
+  builder.box(
+    "curb",
+    AutoMovieEngineVector3.create(length, curb, base),
+    AutoMovieEngineVector3.create(0, curb / 2, centre),
+    {
+      color: "#b5b2aa",
+    },
+  );
   builder.box(
     "lower",
-    v(length, lower, (base + middle) / 2),
-    v(0, curb + lower / 2, centre),
+    AutoMovieEngineVector3.create(length, lower, (base + middle) / 2),
+    AutoMovieEngineVector3.create(0, curb + lower / 2, centre),
     {
       color: "#b5b2aa",
     },
   );
   builder.box(
     "upper",
-    v(length, upper, top),
-    v(0, curb + lower + upper / 2, centre),
+    AutoMovieEngineVector3.create(length, upper, top),
+    AutoMovieEngineVector3.create(0, curb + lower + upper / 2, centre),
     {
       color: "#b5b2aa",
     },

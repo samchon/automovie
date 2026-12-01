@@ -34,7 +34,6 @@ function outfit(
   builder: Parameters<BoatConstruction.Outfit>[0],
   { beam, gunwale }: BoatConstruction.IHull,
 ): void {
-  const e: typeof AutoMovieArchetypeBoat.ESTIMATES = BoatRecipe.ESTIMATES;
   const seat: number = gunwale - BoatRecipe.LAUNCH.below;
   const thwarts: readonly AutoMovieArchetypeBoat.Affordance[] = [
     "thwart0",
@@ -50,7 +49,7 @@ function outfit(
       seat,
       (k - (BoatRecipe.LAUNCH.thwarts - 1) / 2) * BoatRecipe.LAUNCH.room -
         BoatRecipe.THWART / 2,
-      beam * e.seats.launch,
+      beam * BoatRecipe.ESTIMATES.seats.launch,
       -1,
     );
 }

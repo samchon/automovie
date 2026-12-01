@@ -58,17 +58,16 @@ export function createHandSaw(
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.create(0, -toTeeth.z, toTeeth.y),
   );
-  const held: number = HandToolDraw.GRIP;
   builder.rod(
     "handle",
     radius,
     AutoMovieEngineVector3.subtract(
       centre,
-      AutoMovieEngineVector3.scale(across, held / 2),
+      AutoMovieEngineVector3.scale(across, HandToolDraw.GRIP / 2),
     ),
     AutoMovieEngineVector3.add(
       centre,
-      AutoMovieEngineVector3.scale(across, held / 2),
+      AutoMovieEngineVector3.scale(across, HandToolDraw.GRIP / 2),
     ),
     { color: "#8a5a35" },
   );
@@ -84,7 +83,7 @@ export function createHandSaw(
     extent: null,
     grip: "power",
     aperture: 2 * radius,
-    length: held,
+    length: HandToolDraw.GRIP,
   });
 
   builder.box(
@@ -95,7 +94,7 @@ export function createHandSaw(
   );
   // The heel cheeks close the rigid loop between the grip and the blade root.
   const heelRadius: number = radius / 2;
-  const heelReach: number = held / 2 - radius;
+  const heelReach: number = HandToolDraw.GRIP / 2 - radius;
   for (const [part, side] of [
     ["heelFront", 1],
     ["heelBack", -1],

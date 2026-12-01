@@ -27,7 +27,6 @@ export function createFoodPortion(
 > {
   const kind: AutoMovieArchetypeFoodPortion.Kind = params.kind;
   const size: AutoMovieArchetypeFoodPortion.ISize = SIZES[kind];
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFoodPortion.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "foodPortion",
@@ -48,14 +47,16 @@ export function createFoodPortion(
   });
   builder.box(
     "portion",
-    v(size.width, size.height, size.depth),
-    v(0, size.height / 2, 0),
+    AutoMovieEngineVector3.create(size.width, size.height, size.depth),
+    AutoMovieEngineVector3.create(0, size.height / 2, 0),
     { color: kind === "morsel" ? "#e8d9b0" : "#7a3b2a" },
   );
   builder.affordance({
     id: "top",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(0, size.height, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, size.height, 0),
+    ),
     extent: null,
     width: size.width,
     depth: size.depth,
@@ -63,13 +64,17 @@ export function createFoodPortion(
   builder.affordance({
     id: "base",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, 0),
+    ),
     extent: null,
   });
   builder.affordance({
     id: "pick",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0, size.height, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, size.height, 0),
+    ),
     extent: null,
   });
   return builder.build(size.mass);

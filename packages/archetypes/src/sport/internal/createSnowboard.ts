@@ -48,14 +48,12 @@ export function createSnowboard(
     name: "snowboard",
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const d: typeof FORM = FORM;
   const profile: readonly (readonly [number, number, number])[] = [
-    [-SIZE.length / 2, d.tip, d.rise],
-    [-SIZE.length / 3, d.hip, 0],
+    [-SIZE.length / 2, FORM.tip, FORM.rise],
+    [-SIZE.length / 3, FORM.hip, 0],
     [0, SIZE.waist, 0],
-    [SIZE.length / 3, d.hip, 0],
-    [SIZE.length / 2, d.tip, d.rise],
+    [SIZE.length / 3, FORM.hip, 0],
+    [SIZE.length / 2, FORM.tip, FORM.rise],
   ];
   const rings: readonly IAutoMovieVector3[][] = profile.map(
     ([z, width, rise]: readonly [
@@ -63,10 +61,10 @@ export function createSnowboard(
       number,
       number,
     ]): IAutoMovieVector3[] => [
-      v(-width / 2, rise, z),
-      v(width / 2, rise, z),
-      v(-width / 2, rise + d.thickness, z),
-      v(width / 2, rise + d.thickness, z),
+      AutoMovieEngineVector3.create(-width / 2, rise, z),
+      AutoMovieEngineVector3.create(width / 2, rise, z),
+      AutoMovieEngineVector3.create(-width / 2, rise + FORM.thickness, z),
+      AutoMovieEngineVector3.create(width / 2, rise + FORM.thickness, z),
     ],
   );
   for (let i: number = 1; i < rings.length; ++i)
@@ -76,7 +74,9 @@ export function createSnowboard(
   builder.affordance({
     id: "deck",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(0, d.thickness, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, FORM.thickness, 0),
+    ),
     extent: null,
     width: SIZE.waist,
     depth: (2 * SIZE.length) / 3,
@@ -90,14 +90,16 @@ export function createSnowboard(
     const z: number = (sign * SIZE.stance) / 2;
     builder.box(
       id,
-      v(SIZE.waist, padHeight, padDepth),
-      v(0, d.thickness + padHeight / 2, z),
+      AutoMovieEngineVector3.create(SIZE.waist, padHeight, padDepth),
+      AutoMovieEngineVector3.create(0, FORM.thickness + padHeight / 2, z),
       { color: "#25384a" },
     );
     builder.affordance({
       id,
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, d.thickness + padHeight, z)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, FORM.thickness + padHeight, z),
+      ),
       extent: null,
       width: SIZE.waist,
       depth: padDepth,
@@ -110,7 +112,9 @@ export function createSnowboard(
     builder.affordance({
       id,
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(v((sign * SIZE.waist) / 2, 0, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create((sign * SIZE.waist) / 2, 0, 0),
+      ),
       extent: null,
     });
   return builder.build(mass);

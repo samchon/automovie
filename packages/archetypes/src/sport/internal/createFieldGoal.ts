@@ -57,11 +57,6 @@ type Builder = AutoMovieArchetypeBuilder<
 type Drawn = Partial<Record<AutoMovieArchetypeGoal.Dimension, number>>;
 
 /*
- * Local points in metres.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-
-/*
  * Build two posts and a crossbar around the scoring opening. Field goals and
  * handball use square sections, while ice hockey and lacrosse use pipes. The
  * mouth lies in the goal plane.
@@ -83,15 +78,15 @@ function rectangularGoal(builder: Builder, d: Drawn, round: boolean): void {
       builder.rod(
         id,
         bar / 2,
-        v(sign * x, 0, 0),
-        v(sign * x, height + bar / 2, 0),
+        AutoMovieEngineVector3.create(sign * x, 0, 0),
+        AutoMovieEngineVector3.create(sign * x, height + bar / 2, 0),
         { color },
       );
     else
       builder.box(
         id,
-        v(bar, height + bar, bar),
-        v(sign * x, (height + bar) / 2, 0),
+        AutoMovieEngineVector3.create(bar, height + bar, bar),
+        AutoMovieEngineVector3.create(sign * x, (height + bar) / 2, 0),
         { color },
       );
   }
@@ -99,15 +94,15 @@ function rectangularGoal(builder: Builder, d: Drawn, round: boolean): void {
     builder.rod(
       "crossbar",
       bar / 2,
-      v(-x, height + bar / 2, 0),
-      v(x, height + bar / 2, 0),
+      AutoMovieEngineVector3.create(-x, height + bar / 2, 0),
+      AutoMovieEngineVector3.create(x, height + bar / 2, 0),
       { color },
     );
   else
     builder.box(
       "crossbar",
-      v(d.width! + 2 * bar, bar, bar),
-      v(0, height + bar / 2, 0),
+      AutoMovieEngineVector3.create(d.width! + 2 * bar, bar, bar),
+      AutoMovieEngineVector3.create(0, height + bar / 2, 0),
       { color },
     );
   builder.affordance({
@@ -115,9 +110,9 @@ function rectangularGoal(builder: Builder, d: Drawn, round: boolean): void {
     kind: "bar",
     symmetry: round ? "round" : "half",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, height + bar / 2, 0),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, height + bar / 2, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
@@ -128,7 +123,9 @@ function rectangularGoal(builder: Builder, d: Drawn, round: boolean): void {
   builder.affordance({
     id: "mouth",
     kind: "aperture",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, 0),
+    ),
     extent: null,
     width: d.width!,
     height,

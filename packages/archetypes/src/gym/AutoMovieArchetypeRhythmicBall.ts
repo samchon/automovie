@@ -48,10 +48,8 @@ export namespace AutoMovieArchetypeRhythmicBall {
       name: "rhythmic gymnastics ball",
       draw,
     });
-    const point: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = values.diameter / 2;
-    const centre = point(0, radius, 0);
+    const centre = AutoMovieEngineVector3.create(0, radius, 0);
     builder.ball("ball", radius, centre, { color: "#e84d71" });
     builder.affordance({
       id: "grip",
@@ -65,7 +63,10 @@ export namespace AutoMovieArchetypeRhythmicBall {
       id: "palm",
       kind: "surface",
       extent: null,
-      frame: AutoMovieArchetypeFrame.facing(point(0, 0, 0), point(0, -1, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+      ),
     });
     return builder.build(values.mass);
   }

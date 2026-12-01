@@ -29,14 +29,13 @@ export function createCrosstie(
     d,
   }: ObstacleDraw.IObstacle<AutoMovieArchetypeCrosstie.Affordance> =
     ObstacleDraw.begin("crosstie", "railway crosstie", "wood", params, seed);
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const length: number = d.length!;
   const height: number = d.height!;
   const width: number = d.width!;
   builder.box(
     "crosstie",
-    v(length, height, width),
-    v(0, height / 2, width / 2),
+    AutoMovieEngineVector3.create(length, height, width),
+    AutoMovieEngineVector3.create(0, height / 2, width / 2),
     {
       color: "#5b4636",
     },

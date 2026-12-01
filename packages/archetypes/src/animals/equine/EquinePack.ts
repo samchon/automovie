@@ -117,8 +117,6 @@ export namespace EquinePack {
     d: Readonly<Record<AutoMovieArchetypeEquine.Dimension, number>>,
     rig: AutoMovieArchetypeEquine.IRig,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const r: number = EquineHarness.ESTIMATES.strap;
     const steps: number = EquineHarness.ESTIMATES.arc;
     const size: ReturnType<typeof saddle> = saddle(d.withersHeight);
@@ -140,7 +138,11 @@ export namespace EquinePack {
         Math.PI / 2 - angle,
         by,
       );
-      return v(sign * at.across, axis + at.along, centre);
+      return AutoMovieEngineVector3.create(
+        sign * at.across,
+        axis + at.along,
+        centre,
+      );
     }
 
     for (const [side, sign] of EquineHarness.SIDES) {
@@ -160,13 +162,13 @@ export namespace EquinePack {
         );
         builder.box(
           `pad-${side}-${k + 1}`,
-          v(tangent, PAD, size.along),
+          AutoMovieEngineVector3.create(tangent, PAD, size.along),
           middle,
           {
             color: CANVAS,
             share: (100 * size.mass) / d.mass / (2 * steps),
             rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-              v(0, 0, 1),
+              AutoMovieEngineVector3.create(0, 0, 1),
               Math.atan((b.y - a.y) / (b.x - a.x)) /
                 AutoMovieArchetypeUnits.DEGREE,
             ),
@@ -181,13 +183,13 @@ export namespace EquinePack {
         frame: AutoMovieArchetypeFrame.facing(
           round(angle, sign, PAD),
           AutoMovieEngineVector3.normalize(
-            v(
+            AutoMovieEngineVector3.create(
               sign * barrel.halfDepth * Math.sin(angle),
               barrel.halfWidth * Math.cos(angle),
               0,
             ),
           ),
-          v(0, 0, 1),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
         width: size.along,
@@ -220,26 +222,34 @@ export namespace EquinePack {
     for (const [side, sign] of EquineHarness.SIDES)
       straps.push([
         `breast-${side}`,
-        v(sign * rig.draft.x, rig.draft.y, rig.draft.z),
+        AutoMovieEngineVector3.create(
+          sign * rig.draft.x,
+          rig.draft.y,
+          rig.draft.z,
+        ),
         round(sweep, sign, PAD),
       ]);
 
     // The croup piece along the spine from the pads' back to its clearance above the tail's root.
-    const end: IAutoMovieVector3 = v(
+    const end: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       0,
       rig.dock.y + d.croupClearance,
       rig.dock.z,
     );
-    straps.push(["croup", v(0, rig.back + r, centre - size.along / 2), end]);
+    straps.push([
+      "croup",
+      AutoMovieEngineVector3.create(0, rig.back + r, centre - size.along / 2),
+      end,
+    ]);
 
     // The tie a following animal's lead is made fast to: the pads' back on the spine, where the croup piece leaves the saddle.
     builder.affordance({
       id: "tie",
       kind: "rein",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, rig.back + r, centre - size.along / 2),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, rig.back + r, centre - size.along / 2),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       symmetry: "round",
@@ -255,7 +265,11 @@ export namespace EquinePack {
         angle + half,
         BREECHING + r,
       );
-      return v(at.across, rig.buttock.y, rig.quarters.z - at.along);
+      return AutoMovieEngineVector3.create(
+        at.across,
+        rig.buttock.y,
+        rig.quarters.z - at.along,
+      );
     }
     const breeching: IAutoMovieVector3[] = Array.from(
       { length: steps + 1 },
@@ -269,7 +283,11 @@ export namespace EquinePack {
       straps.push([
         `hip-${side}`,
         end,
-        v(sign * breeching[0]!.x, rig.buttock.y, rig.quarters.z),
+        AutoMovieEngineVector3.create(
+          sign * breeching[0]!.x,
+          rig.buttock.y,
+          rig.quarters.z,
+        ),
       ]);
     const share: number =
       (100 * (size.rigged - size.mass)) / d.mass / straps.length;

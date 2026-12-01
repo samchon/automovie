@@ -57,20 +57,24 @@ export namespace AutoMovieArchetypeHeavyBag {
       name: "heavy bag",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const top: number = 0;
     const radius: number = d.diameter / 2;
-    builder.rod("bag", radius, v(0, top, 0), v(0, top - d.height, 0), {
-      color: "#2b2b2e",
-    });
+    builder.rod(
+      "bag",
+      radius,
+      AutoMovieEngineVector3.create(0, top, 0),
+      AutoMovieEngineVector3.create(0, top - d.height, 0),
+      {
+        color: "#2b2b2e",
+      },
+    );
     builder.affordance({
       id: "target",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, top - d.height / 2, radius),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, top - d.height / 2, radius),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width: d.diameter,
@@ -79,7 +83,9 @@ export namespace AutoMovieArchetypeHeavyBag {
     builder.affordance({
       id: "hook",
       kind: "hook",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
       extent: null,
     });
     return builder.build(d.mass);

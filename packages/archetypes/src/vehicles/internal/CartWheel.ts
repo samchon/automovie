@@ -74,25 +74,33 @@ export namespace CartWheel {
     >,
     pair: IPair,
   ): string[] {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const { track, radius, z, prefix } = pair;
     const axle: string = `${prefix}axle`;
-    builder.rod(axle, 0.03, v(-track / 2, radius, z), v(track / 2, radius, z), {
-      color: METAL,
-    });
+    builder.rod(
+      axle,
+      0.03,
+      AutoMovieEngineVector3.create(-track / 2, radius, z),
+      AutoMovieEngineVector3.create(track / 2, radius, z),
+      {
+        color: METAL,
+      },
+    );
     for (const [k, side, sign] of [
       [0, "left", 1],
       [1, "right", -1],
     ] as const) {
-      const centre: IAutoMovieVector3 = v((sign * track) / 2, radius, z);
+      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        (sign * track) / 2,
+        radius,
+        z,
+      );
       const wheel: string = `${prefix}wheel-${side}`;
       const parts: string[] = [wheel];
       builder.rod(
         wheel,
         radius,
-        v(centre.x - 0.03, radius, z),
-        v(centre.x + 0.03, radius, z),
+        AutoMovieEngineVector3.create(centre.x - 0.03, radius, z),
+        AutoMovieEngineVector3.create(centre.x + 0.03, radius, z),
         {
           color: WOOD,
           density: 0.2,
@@ -101,12 +109,16 @@ export namespace CartWheel {
       );
       for (let n: number = 0; n < pair.spokes / 2; n++) {
         const angle: number = (2 * Math.PI * n) / pair.spokes;
-        const along: IAutoMovieVector3 = v(
+        const along: IAutoMovieVector3 = AutoMovieEngineVector3.create(
           0,
           Math.cos(angle) * radius,
           Math.sin(angle) * radius,
         );
-        const hub: IAutoMovieVector3 = v(centre.x + sign * 0.035, radius, z);
+        const hub: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+          centre.x + sign * 0.035,
+          radius,
+          z,
+        );
         const spoke: string = `${prefix}spoke-${side}-${n}`;
         builder.rod(
           spoke,
@@ -120,7 +132,11 @@ export namespace CartWheel {
       builder.affordance({
         id: pair.spins[k],
         kind: "knob",
-        frame: AutoMovieArchetypeFrame.facing(centre, v(1, 0, 0), v(0, 1, 0)),
+        frame: AutoMovieArchetypeFrame.facing(
+          centre,
+          AutoMovieEngineVector3.create(1, 0, 0),
+          AutoMovieEngineVector3.create(0, 1, 0),
+        ),
         extent: null,
         travel: 360,
         parts,

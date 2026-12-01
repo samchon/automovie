@@ -72,8 +72,6 @@ export namespace AutoMovieArchetypeTree {
       name: kind === "whiteOak" ? "white oak" : "Douglas-fir",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
 
     // The green mass from the diameter in centimetres, and the trunk's share: its stem wood and bark.
     const dbh: number = d.dbh / AutoMovieArchetypeUnits.CENTIMETRE;
@@ -88,10 +86,16 @@ export namespace AutoMovieArchetypeTree {
     // The trunk to the crown base, and the crown above it.
     const base: number = d.height * d.crownBase;
     const r: number = d.dbh / 2;
-    builder.rod("trunk", r, v(0, 0, 0), v(0, base, 0), {
-      color: "#6b4a2b",
-      share: trunk,
-    });
+    builder.rod(
+      "trunk",
+      r,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, base, 0),
+      {
+        color: "#6b4a2b",
+        share: trunk,
+      },
+    );
     // Lower branches, when asked for: drawn after every other dimension on their own streams.
     const count: number = AutoMovieArchetypeTree.branchCount(params.branches);
     let crown: number = 1 - trunk;
@@ -103,8 +107,16 @@ export namespace AutoMovieArchetypeTree {
       for (let k: number = 0; k < count; k++) {
         const turn: number =
           (k * AutoMovieArchetypeTree.DIVERGENCE * Math.PI) / 180;
-        const dir: IAutoMovieVector3 = v(Math.sin(turn), 0, Math.cos(turn));
-        const side: IAutoMovieVector3 = v(dir.z, 0, -dir.x);
+        const dir: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+          Math.sin(turn),
+          0,
+          Math.cos(turn),
+        );
+        const side: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+          dir.z,
+          0,
+          -dir.x,
+        );
         const h: number = b.branchHeight + k * b.branchGap;
         const share: number =
           (trunk * (rb * rb * (r + b.branchLength))) / (r * r * base);
@@ -112,9 +124,9 @@ export namespace AutoMovieArchetypeTree {
         builder.rod(
           `branch${k}`,
           rb,
-          v(0, h, 0),
+          AutoMovieEngineVector3.create(0, h, 0),
           AutoMovieEngineVector3.add(
-            v(0, h, 0),
+            AutoMovieEngineVector3.create(0, h, 0),
             AutoMovieEngineVector3.scale(dir, r + b.branchLength),
           ),
           { color: "#6b4a2b", share },
@@ -125,10 +137,10 @@ export namespace AutoMovieArchetypeTree {
           kind: "bar",
           frame: AutoMovieArchetypeFrame.facing(
             AutoMovieEngineVector3.add(
-              v(0, h, 0),
+              AutoMovieEngineVector3.create(0, h, 0),
               AutoMovieEngineVector3.scale(dir, r + b.branchLength / 2),
             ),
-            v(0, 1, 0),
+            AutoMovieEngineVector3.create(0, 1, 0),
             dir,
           ),
           extent: null,
@@ -146,13 +158,13 @@ export namespace AutoMovieArchetypeTree {
           kind: "seat",
           frame: AutoMovieArchetypeFrame.facing(
             AutoMovieEngineVector3.add(
-              v(0, h + rb, 0),
+              AutoMovieEngineVector3.create(0, h + rb, 0),
               AutoMovieEngineVector3.scale(
                 dir,
                 r + AutoMovieArchetypeTree.SEAT_OUT,
               ),
             ),
-            v(0, 1, 0),
+            AutoMovieEngineVector3.create(0, 1, 0),
             side,
           ),
           extent: null,
@@ -171,9 +183,9 @@ export namespace AutoMovieArchetypeTree {
         id: "bole",
         kind: "bar",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, base / 2, 0),
-          v(0, 0, 1),
-          v(0, 1, 0),
+          AutoMovieEngineVector3.create(0, base / 2, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieEngineVector3.create(0, 1, 0),
         ),
         extent: null,
         length: base,
@@ -185,16 +197,20 @@ export namespace AutoMovieArchetypeTree {
       kind: "surface",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, AutoMovieArchetypeTree.BREAST_HEIGHT, r),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeTree.BREAST_HEIGHT,
+          r,
+        ),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
     builder.ball(
       "crown",
       (d.height - base) / 2,
-      v(0, (base + d.height) / 2, 0),
+      AutoMovieEngineVector3.create(0, (base + d.height) / 2, 0),
       {
         color: "#4f6b3a",
         share: crown,

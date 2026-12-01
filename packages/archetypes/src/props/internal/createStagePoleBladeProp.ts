@@ -36,8 +36,6 @@ export function createStagePoleBladeProp(
     seed,
     blade.sections[0]![0],
     (builder, height, shaftTop, shaftRadius) => {
-      const v: typeof AutoMovieEngineVector3.create =
-        AutoMovieEngineVector3.create;
       addOutline(builder, "blade", blade.sections, height);
       const tip: Section = blade.sections[blade.sections.length - 1]!;
       builder.affordance({
@@ -45,7 +43,11 @@ export function createStagePoleBladeProp(
         kind: "surface",
         direction: "along",
         frame: AutoMovieArchetypeFrame.upright(
-          v(((tip[1] + tip[2]) / 2) * height, height, 0),
+          AutoMovieEngineVector3.create(
+            ((tip[1] + tip[2]) / 2) * height,
+            height,
+            0,
+          ),
         ),
         extent: null,
       });
@@ -71,9 +73,9 @@ export function createStagePoleBladeProp(
         kind: "bar",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, shaftTop / 2, 0),
-          v(0, 0, -1),
-          v(0, 1, 0),
+          AutoMovieEngineVector3.create(0, shaftTop / 2, 0),
+          AutoMovieEngineVector3.create(0, 0, -1),
+          AutoMovieEngineVector3.create(0, 1, 0),
         ),
         extent: null,
         grip: "two-hand",
@@ -89,9 +91,9 @@ export function createStagePoleBladeProp(
           kind: "handle",
           symmetry: "round",
           frame: AutoMovieArchetypeFrame.facing(
-            v(0, shaftTop * fraction, 0),
-            v(0, 0, -1),
-            v(0, 1, 0),
+            AutoMovieEngineVector3.create(0, shaftTop * fraction, 0),
+            AutoMovieEngineVector3.create(0, 0, -1),
+            AutoMovieEngineVector3.create(0, 1, 0),
           ),
           extent: null,
           grip: "power",
@@ -220,19 +222,26 @@ function addRear(
   upper: Section,
   height: number,
 ): void {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   builder.affordance({
     id: "rear",
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      v(
+      AutoMovieEngineVector3.create(
         ((lower[1] + upper[1]) / 2) * height,
         ((lower[0] + upper[0]) / 2) * height,
         0,
       ),
-      v(lower[0] - upper[0], upper[1] - lower[1], 0),
-      v(upper[1] - lower[1], upper[0] - lower[0], 0),
+      AutoMovieEngineVector3.create(
+        lower[0] - upper[0],
+        upper[1] - lower[1],
+        0,
+      ),
+      AutoMovieEngineVector3.create(
+        upper[1] - lower[1],
+        upper[0] - lower[0],
+        0,
+      ),
     ),
     extent: null,
   });
@@ -252,19 +261,26 @@ function addEdge(
   upper: Section,
   height: number,
 ): void {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   builder.affordance({
     id,
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      v(
+      AutoMovieEngineVector3.create(
         ((lower[2] + upper[2]) / 2) * height,
         ((lower[0] + upper[0]) / 2) * height,
         0,
       ),
-      v(upper[0] - lower[0], lower[2] - upper[2], 0),
-      v(upper[2] - lower[2], upper[0] - lower[0], 0),
+      AutoMovieEngineVector3.create(
+        upper[0] - lower[0],
+        lower[2] - upper[2],
+        0,
+      ),
+      AutoMovieEngineVector3.create(
+        upper[2] - lower[2],
+        upper[0] - lower[0],
+        0,
+      ),
     ),
     extent: null,
   });

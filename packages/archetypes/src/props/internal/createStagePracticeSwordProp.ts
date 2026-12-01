@@ -32,13 +32,11 @@ export function createStagePracticeSwordProp(
     (builder, profile) => {
       StageBladeConstruction.roundGuard(builder, profile);
       const { length, shaftRadius }: StageBladeConstruction.IProfile = profile;
-      const v: typeof AutoMovieEngineVector3.create =
-        AutoMovieEngineVector3.create;
       builder.rod(
         "binding",
         shaftRadius + 0.003,
-        v(0, 0.74 * length, 0),
-        v(0, 0.77 * length, 0),
+        AutoMovieEngineVector3.create(0, 0.74 * length, 0),
+        AutoMovieEngineVector3.create(0, 0.77 * length, 0),
         { color: "#fff0b2" },
       );
     },

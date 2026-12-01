@@ -94,7 +94,6 @@ export function createWheelchair(
     name: kind === "selfPropelled" ? "wheelchair" : "transport wheelchair",
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const frame: string = "#55595f";
   const cloth: string = "#2f3a48";
   const tyre: string = "#22262b";
@@ -106,15 +105,23 @@ export function createWheelchair(
   const recline: number = d.backAngle * AutoMovieArchetypeUnits.DEGREE;
 
   // The seat: its front edge at the seat height, the sling falling toward the back by the seat plane angle.
-  const frontEdge: IAutoMovieVector3 = v(0, d.seatHeight, d.seatDepth);
-  const rearEdge: IAutoMovieVector3 = v(
+  const frontEdge: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    0,
+    d.seatHeight,
+    d.seatDepth,
+  );
+  const rearEdge: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     d.seatHeight - d.seatDepth * Math.tan(tilt),
     0,
   );
   builder.box(
     "seat",
-    v(d.seatWidth, 0.03, d.seatDepth / Math.cos(tilt)),
+    AutoMovieEngineVector3.create(
+      d.seatWidth,
+      0.03,
+      d.seatDepth / Math.cos(tilt),
+    ),
     AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.add(frontEdge, rearEdge),
       0.5,
@@ -123,8 +130,8 @@ export function createWheelchair(
       color: cloth,
       rotation: AutoMovieArchetypeFrame.facing(
         rearEdge,
-        v(0, Math.cos(tilt), Math.sin(tilt)),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, Math.cos(tilt), Math.sin(tilt)),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ).rotation,
     },
   );
@@ -132,11 +139,15 @@ export function createWheelchair(
   // The back, reclined from upright by the backrest angle, its top where the push handles leave it.
   const backTop: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     rearEdge,
-    v(0, d.backHeight * Math.cos(recline), -d.backHeight * Math.sin(recline)),
+    AutoMovieEngineVector3.create(
+      0,
+      d.backHeight * Math.cos(recline),
+      -d.backHeight * Math.sin(recline),
+    ),
   );
   builder.box(
     "back",
-    v(d.seatWidth, d.backHeight, 0.03),
+    AutoMovieEngineVector3.create(d.seatWidth, d.backHeight, 0.03),
     AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.add(rearEdge, backTop),
       0.5,
@@ -145,8 +156,8 @@ export function createWheelchair(
       color: cloth,
       rotation: AutoMovieArchetypeFrame.facing(
         rearEdge,
-        v(0, Math.cos(recline), -Math.sin(recline)),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, Math.cos(recline), -Math.sin(recline)),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ).rotation,
     },
   );
@@ -170,15 +181,28 @@ export function createWheelchair(
   ];
   for (const [sign, side] of sides) {
     const x: number = sign * half;
-    const upright: IAutoMovieVector3 = v(x, handle - 0.014, backTop.z);
-    builder.rod(`frame-${side}`, 0.012, v(x, caster * 2, rearEdge.z), upright, {
-      color: frame,
-    });
+    const upright: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      x,
+      handle - 0.014,
+      backTop.z,
+    );
+    builder.rod(
+      `frame-${side}`,
+      0.012,
+      AutoMovieEngineVector3.create(x, caster * 2, rearEdge.z),
+      upright,
+      {
+        color: frame,
+      },
+    );
     builder.rod(
       `handle-${side}`,
       0.014,
       upright,
-      AutoMovieEngineVector3.add(upright, v(0, 0, -0.12)),
+      AutoMovieEngineVector3.add(
+        upright,
+        AutoMovieEngineVector3.create(0, 0, -0.12),
+      ),
       { color: tyre },
     );
     builder.affordance({
@@ -186,31 +210,40 @@ export function createWheelchair(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.add(upright, v(0, 0.014, 0)),
-        v(0, 1, 0),
-        v(sign, 0, 0),
+        AutoMovieEngineVector3.add(
+          upright,
+          AutoMovieEngineVector3.create(0, 0.014, 0),
+        ),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(sign, 0, 0),
       ),
       extent: null,
       grip: "power",
     });
     const arm: number = d.seatHeight + d.armHeight;
-    builder.rod(`arm-${side}`, 0.015, v(x, arm, 0), v(x, arm, d.seatDepth), {
-      color: frame,
-    });
+    builder.rod(
+      `arm-${side}`,
+      0.015,
+      AutoMovieEngineVector3.create(x, arm, 0),
+      AutoMovieEngineVector3.create(x, arm, d.seatDepth),
+      {
+        color: frame,
+      },
+    );
     builder.affordance({
       id: `${side}Arm`,
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x, arm + 0.015, d.seatDepth / 2),
-        v(0, 1, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(x, arm + 0.015, d.seatDepth / 2),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
       length: d.seatDepth,
     });
-    const plate: IAutoMovieVector3 = v(
+    const plate: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       sign * half * 0.5,
       d.seatHeight - d.footDrop,
       d.length - wheel - WheelchairRecipe.PLATE / 2,
@@ -218,13 +251,13 @@ export function createWheelchair(
     builder.rod(
       `hanger-${side}`,
       0.01,
-      v(x, d.seatHeight, d.seatDepth),
-      v(x, plate.y, plate.z),
+      AutoMovieEngineVector3.create(x, d.seatHeight, d.seatDepth),
+      AutoMovieEngineVector3.create(x, plate.y, plate.z),
       { color: frame },
     );
     builder.box(
       `footplate-${side}`,
-      v(half, 0.01, WheelchairRecipe.PLATE),
+      AutoMovieEngineVector3.create(half, 0.01, WheelchairRecipe.PLATE),
       plate,
       { color: tyre },
     );
@@ -232,9 +265,12 @@ export function createWheelchair(
       id: `${side}Footplate`,
       kind: "pedal",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.add(plate, v(0, 0.005, 0)),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.add(
+          plate,
+          AutoMovieEngineVector3.create(0, 0.005, 0),
+        ),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width: half,
@@ -242,24 +278,32 @@ export function createWheelchair(
 
     // The rear wheel at the overall width, its axle under the seat's rear edge; a self-propelled chair's rim just inside it.
     const outer: number = sign * (d.width / 2);
-    const centre: IAutoMovieVector3 = v(outer - sign * 0.015, wheel, 0);
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      outer - sign * 0.015,
+      wheel,
+      0,
+    );
     builder.rod(
       `wheel-${side}`,
       wheel,
-      v(outer - sign * 0.03, wheel, 0),
-      v(outer, wheel, 0),
+      AutoMovieEngineVector3.create(outer - sign * 0.03, wheel, 0),
+      AutoMovieEngineVector3.create(outer, wheel, 0),
       { color: tyre, surface: "rubber" },
     );
     builder.box(
       `spoke-${side}`,
-      v(0.006, wheel * 1.8, 0.02),
-      v(outer - sign * 0.015, wheel, 0),
+      AutoMovieEngineVector3.create(0.006, wheel * 1.8, 0.02),
+      AutoMovieEngineVector3.create(outer - sign * 0.015, wheel, 0),
       { color: frame },
     );
     builder.affordance({
       id: `${side}Spin`,
       kind: "knob",
-      frame: AutoMovieArchetypeFrame.facing(centre, v(1, 0, 0), v(0, 1, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        centre,
+        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+      ),
       extent: null,
       travel: 360,
       parts: [`wheel-${side}`, `spoke-${side}`],
@@ -269,9 +313,12 @@ export function createWheelchair(
         id: `${side}Rim`,
         kind: "wheel",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.add(centre, v(sign * 0.02, 0, 0)),
-          v(-sign, 0, 0),
-          v(0, 0, 1),
+          AutoMovieEngineVector3.add(
+            centre,
+            AutoMovieEngineVector3.create(sign * 0.02, 0, 0),
+          ),
+          AutoMovieEngineVector3.create(-sign, 0, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
         grip: "power",
@@ -281,15 +328,15 @@ export function createWheelchair(
     builder.rod(
       `caster-${side}`,
       caster,
-      v(x - 0.015, caster, d.seatDepth),
-      v(x + 0.015, caster, d.seatDepth),
+      AutoMovieEngineVector3.create(x - 0.015, caster, d.seatDepth),
+      AutoMovieEngineVector3.create(x + 0.015, caster, d.seatDepth),
       { color: tyre, surface: "rubber" },
     );
     builder.rod(
       `fork-${side}`,
       0.01,
-      v(x, caster, d.seatDepth),
-      v(x, d.seatHeight, d.seatDepth),
+      AutoMovieEngineVector3.create(x, caster, d.seatDepth),
+      AutoMovieEngineVector3.create(x, d.seatHeight, d.seatDepth),
       { color: frame },
     );
   }

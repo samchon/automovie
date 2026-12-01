@@ -36,9 +36,6 @@ export function ArchetypeFractureEnergy(
 
   if (momentum.x === 0 && momentum.y === 0 && momentum.z === 0)
     return { sufficient: true };
-
-  const parts: (value: number) => IAutoMovieBinary64Dyadic =
-    AutoMovieEngineMath.decomposeFiniteBinary64;
   const squares: IAutoMovieBinary64Dyadic[] = [
     momentum.x,
     momentum.y,
@@ -46,7 +43,8 @@ export function ArchetypeFractureEnergy(
   ]
     .filter((value: number): boolean => value !== 0)
     .map((value: number): IAutoMovieBinary64Dyadic => {
-      const term: IAutoMovieBinary64Dyadic = parts(value);
+      const term: IAutoMovieBinary64Dyadic =
+        AutoMovieEngineMath.decomposeFiniteBinary64(value);
       return {
         significand: term.significand * term.significand,
         exponent: 2 * term.exponent,
@@ -55,13 +53,15 @@ export function ArchetypeFractureEnergy(
   const lowest: number = Math.min(
     ...squares.map((term: IAutoMovieBinary64Dyadic): number => term.exponent),
   );
-  const massTerm: IAutoMovieBinary64Dyadic = parts(mass);
+  const massTerm: IAutoMovieBinary64Dyadic =
+    AutoMovieEngineMath.decomposeFiniteBinary64(mass);
 
   /*
    * Compare exactly at one nonnegative finite candidate energy.
    */
   function enough(candidate: number): boolean {
-    const budget: IAutoMovieBinary64Dyadic = parts(candidate);
+    const budget: IAutoMovieBinary64Dyadic =
+      AutoMovieEngineMath.decomposeFiniteBinary64(candidate);
     const power: number = massTerm.exponent + budget.exponent;
     const base: number = Math.min(lowest, power);
     let required: bigint = 0n;

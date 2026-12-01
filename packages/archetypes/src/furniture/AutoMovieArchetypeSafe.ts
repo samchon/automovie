@@ -52,8 +52,6 @@ export namespace AutoMovieArchetypeSafe {
       name: "gun safe",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const steel: string = "#2f3236";
     const door: number = d.door;
     const back: number = d.depth - door;
@@ -67,8 +65,8 @@ export namespace AutoMovieArchetypeSafe {
     };
     builder.box(
       "body",
-      v(d.width, d.height, back),
-      v(0, middle, back / 2),
+      AutoMovieEngineVector3.create(d.width, d.height, back),
+      AutoMovieEngineVector3.create(0, middle, back / 2),
       options,
     );
     for (const [id, sign] of [
@@ -77,19 +75,28 @@ export namespace AutoMovieArchetypeSafe {
     ] as const)
       builder.box(
         id,
-        v(stile, d.height, door),
-        v((sign * (d.width - stile)) / 2, middle, front),
+        AutoMovieEngineVector3.create(stile, d.height, door),
+        AutoMovieEngineVector3.create(
+          (sign * (d.width - stile)) / 2,
+          middle,
+          front,
+        ),
         options,
       );
     for (const [id, y] of [
       ["rail-top", d.height - rail / 2],
       ["rail-bottom", rail / 2],
     ] as const)
-      builder.box(id, v(d.clearWidth, rail, door), v(0, y, front), options);
+      builder.box(
+        id,
+        AutoMovieEngineVector3.create(d.clearWidth, rail, door),
+        AutoMovieEngineVector3.create(0, y, front),
+        options,
+      );
     builder.box(
       "door",
-      v(d.clearWidth, d.clearHeight, door),
-      v(0, middle, front),
+      AutoMovieEngineVector3.create(d.clearWidth, d.clearHeight, door),
+      AutoMovieEngineVector3.create(0, middle, front),
       {
         color: "#3a3e43",
       },
@@ -98,9 +105,9 @@ export namespace AutoMovieArchetypeSafe {
       id: "door",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v((s * d.clearWidth) / 2, middle, d.depth),
-        v(0, s, 0),
-        v(-s, 0, 0),
+        AutoMovieEngineVector3.create((s * d.clearWidth) / 2, middle, d.depth),
+        AutoMovieEngineVector3.create(0, s, 0),
+        AutoMovieEngineVector3.create(-s, 0, 0),
       ),
       extent: null,
       parts: ["door"],

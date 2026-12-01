@@ -44,15 +44,21 @@ export namespace AutoMovieArchetypeChoppingBlock {
       material: "wood",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    builder.rod("round", d.radius, v(0, 0, 0), v(0, d.height, 0), {
-      color: "#8a6a45",
-    });
+    builder.rod(
+      "round",
+      d.radius,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, d.height, 0),
+      {
+        color: "#8a6a45",
+      },
+    );
     builder.affordance({
       id: "top",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, d.height, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.height, 0),
+      ),
       extent: null,
       width: 2 * d.radius,
       depth: 2 * d.radius,

@@ -66,7 +66,6 @@ export namespace StringedConstruction {
    * Parameter d: The drawn dimensions.
    */
   export function guitar(builder: Builder, d: Drawn): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const scale: number = d.scale!;
     const top: number = d.bodyDepth!;
     const nutX: number = fret(scale, JOINT);
@@ -78,20 +77,28 @@ export namespace StringedConstruction {
     }
     builder.box(
       "body",
-      v(d.bodyLength!, top, d.bodyWidth!),
-      v(-d.bodyLength! / 2, top / 2, 0),
+      AutoMovieEngineVector3.create(d.bodyLength!, top, d.bodyWidth!),
+      AutoMovieEngineVector3.create(-d.bodyLength! / 2, top / 2, 0),
       { color: WOOD },
     );
     builder.box(
       "neck",
-      v(nutX, E.neck, boardWidth(nutX / 2)),
-      v(nutX / 2, top - E.neck / 2, 0),
+      AutoMovieEngineVector3.create(nutX, ESTIMATES.neck, boardWidth(nutX / 2)),
+      AutoMovieEngineVector3.create(nutX / 2, top - ESTIMATES.neck / 2, 0),
       { color: EBONY },
     );
     builder.box(
       "headstock",
-      v(E.head, E.neck / 2, nutWidth * 1.6),
-      v(nutX + E.head / 2, top - E.neck / 4, 0),
+      AutoMovieEngineVector3.create(
+        ESTIMATES.head,
+        ESTIMATES.neck / 2,
+        nutWidth * 1.6,
+      ),
+      AutoMovieEngineVector3.create(
+        nutX + ESTIMATES.head / 2,
+        top - ESTIMATES.neck / 4,
+        0,
+      ),
       { color: WOOD },
     );
     for (let n: number = 1; n <= FRETS; n++) {
@@ -101,9 +108,9 @@ export namespace StringedConstruction {
         kind: "bar",
         symmetry: "half",
         frame: AutoMovieArchetypeFrame.facing(
-          v(x, top, 0),
-          v(0, 1, 0),
-          v(0, 0, 1),
+          AutoMovieEngineVector3.create(x, top, 0),
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
         length: boardWidth(x),
@@ -112,8 +119,8 @@ export namespace StringedConstruction {
     strings(
       builder,
       6,
-      v(nutX, top, 0),
-      v(saddleX, top, 0),
+      AutoMovieEngineVector3.create(nutX, top, 0),
+      AutoMovieEngineVector3.create(saddleX, top, 0),
       nutWidth,
       saddleWidth,
     );
@@ -122,9 +129,9 @@ export namespace StringedConstruction {
       kind: "bar",
       symmetry: "half",
       frame: AutoMovieArchetypeFrame.facing(
-        v(nutX / 2, top, 0),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(nutX / 2, top, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -133,7 +140,9 @@ export namespace StringedConstruction {
     builder.affordance({
       id: "body",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(saddleX / 2, top, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(saddleX / 2, top, 0),
+      ),
       extent: null,
       width: -saddleX,
       depth: saddleWidth,
@@ -158,7 +167,6 @@ export namespace StringedConstruction {
    * Parameter d: The drawn dimensions.
    */
   export function violin(builder: Builder, d: Drawn): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const length: number = d.bodyLength!;
     const rib: number = d.rib!;
     const parts: readonly [string, number, number, number][] = [
@@ -169,8 +177,8 @@ export namespace StringedConstruction {
     for (const [id, from, to, width] of parts)
       builder.box(
         id,
-        v(to - from, rib, width),
-        v((from + to) / 2, rib / 2, 0),
+        AutoMovieEngineVector3.create(to - from, rib, width),
+        AutoMovieEngineVector3.create((from + to) / 2, rib / 2, 0),
         {
           color: WOOD,
         },
@@ -180,21 +188,25 @@ export namespace StringedConstruction {
     const board: number = d.fingerboard!;
     builder.box(
       "neck",
-      v(nutX, thick, board),
-      v(nutX / 2, rib + thick / 2, 0),
+      AutoMovieEngineVector3.create(nutX, thick, board),
+      AutoMovieEngineVector3.create(nutX / 2, rib + thick / 2, 0),
       { color: EBONY },
     );
     builder.box(
       "scroll",
-      v(E.scroll, thick, board),
-      v(nutX + E.scroll / 2, rib + thick / 2, 0),
+      AutoMovieEngineVector3.create(ESTIMATES.scroll, thick, board),
+      AutoMovieEngineVector3.create(
+        nutX + ESTIMATES.scroll / 2,
+        rib + thick / 2,
+        0,
+      ),
       { color: WOOD },
     );
     strings(
       builder,
       4,
-      v(nutX, rib + thick, 0),
-      v(nutX - d.scale!, rib + d.bridgeHeight!, 0),
+      AutoMovieEngineVector3.create(nutX, rib + thick, 0),
+      AutoMovieEngineVector3.create(nutX - d.scale!, rib + d.bridgeHeight!, 0),
       d.nutSpacing!,
       d.bridgeSpacing!,
     );
@@ -203,9 +215,9 @@ export namespace StringedConstruction {
       kind: "bar",
       symmetry: "half",
       frame: AutoMovieArchetypeFrame.facing(
-        v(nutX / 2, rib + thick / 2, 0),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(nutX / 2, rib + thick / 2, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -221,11 +233,6 @@ export namespace StringedConstruction {
     scroll: number;
   }
 }
-
-/*
- * The shorthand every construction uses.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
 
 /*
  * Varnished wood.
@@ -257,8 +264,12 @@ function strings(
 ): void {
   for (let k: number = 1; k <= count; k++) {
     const share: number = (k - 1) / (count - 1) - 0.5;
-    const from: IAutoMovieVector3 = v(nut.x, nut.y, nut.z + share * atNut);
-    const to: IAutoMovieVector3 = v(
+    const from: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      nut.x,
+      nut.y,
+      nut.z + share * atNut,
+    );
+    const to: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       bridge.x,
       bridge.y,
       bridge.z + share * atBridge,
@@ -270,7 +281,7 @@ function strings(
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
         along,
       ),
       extent: null,

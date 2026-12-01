@@ -25,8 +25,6 @@ export namespace CartLimber {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = d.wheelDiameter! / 2;
     const rear: number = -CartRecipe.LIMBER.rear;
     const front: number = rear + d.length!;
@@ -40,29 +38,29 @@ export namespace CartLimber {
     const lid: number = base + chest.depth + 2 * board;
     builder.box(
       "frame",
-      v(0.5, 0.08, d.length!),
-      v(0, radius + 0.04, (rear + front) / 2),
+      AutoMovieEngineVector3.create(0.5, 0.08, d.length!),
+      AutoMovieEngineVector3.create(0, radius + 0.04, (rear + front) / 2),
       { color: WOOD },
     );
     builder.box(
       "chest",
-      v(across, lid - base - board, width),
-      v(0, (base + lid - board) / 2, 0),
+      AutoMovieEngineVector3.create(across, lid - base - board, width),
+      AutoMovieEngineVector3.create(0, (base + lid - board) / 2, 0),
       { color: BODY },
     );
     builder.box(
       "chest-lid",
-      v(across, board, width),
-      v(0, lid - board / 2, 0),
+      AutoMovieEngineVector3.create(across, board, width),
+      AutoMovieEngineVector3.create(0, lid - board / 2, 0),
       { color: BODY, density: 0.5 },
     );
     builder.affordance({
       id: "chest",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, lid, -width / 2),
-        v(-1, 0, 0),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, lid, -width / 2),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       travel: 90,
@@ -71,7 +69,9 @@ export namespace CartLimber {
     builder.affordance({
       id: "seat",
       kind: "seat",
-      frame: AutoMovieArchetypeFrame.upright(v(0, lid, width / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, lid, width / 2),
+      ),
       extent: null,
       depth: width,
       width: across,
@@ -79,24 +79,34 @@ export namespace CartLimber {
     builder.rod(
       "pole",
       0.04,
-      v(0, radius + 0.04, front),
-      v(0, radius + 0.04, tip),
+      AutoMovieEngineVector3.create(0, radius + 0.04, front),
+      AutoMovieEngineVector3.create(0, radius + 0.04, tip),
       { color: WOOD },
     );
     builder.affordance({
       id: "coupling",
       kind: "hook",
-      frame: AutoMovieArchetypeFrame.upright(v(0, radius + 0.04, tip)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, radius + 0.04, tip),
+      ),
       extent: null,
     });
     const pintle: number = CartRecipe.LIMBER.pintle;
-    builder.rod("pintle", 0.02, v(0, pintle, rear), v(0, pintle, rear - 0.1), {
-      color: METAL,
-    });
+    builder.rod(
+      "pintle",
+      0.02,
+      AutoMovieEngineVector3.create(0, pintle, rear),
+      AutoMovieEngineVector3.create(0, pintle, rear - 0.1),
+      {
+        color: METAL,
+      },
+    );
     builder.affordance({
       id: "pintle",
       kind: "hook",
-      frame: AutoMovieArchetypeFrame.upright(v(0, pintle, rear - 0.08)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, pintle, rear - 0.08),
+      ),
       extent: null,
     });
     CartWheel.pair(builder, {

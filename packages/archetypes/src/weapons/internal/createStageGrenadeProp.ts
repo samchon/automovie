@@ -30,14 +30,12 @@ export function createStageGrenadeProp(
     params,
     seed,
     (builder, d, model) => {
-      const v: typeof AutoMovieEngineVector3.create =
-        AutoMovieEngineVector3.create;
       const top: number = d.length!;
       builder.rod(
         "fuze",
         d.diameter! * ProjectileRecipe.FUZE,
-        v(0, d.diameter!, 0),
-        v(0, top, 0),
+        AutoMovieEngineVector3.create(0, d.diameter!, 0),
+        AutoMovieEngineVector3.create(0, top, 0),
         { color: "#3f4a3a" },
       );
       return stageTokenSphere(builder, d, "grenade", model);

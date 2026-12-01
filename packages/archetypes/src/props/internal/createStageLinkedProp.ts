@@ -30,11 +30,17 @@ export function createStageLinkedProp(
     seed,
     0.5,
     (builder, height, shaftTop, shaftRadius) => {
-      const v: typeof AutoMovieEngineVector3.create =
-        AutoMovieEngineVector3.create;
-      const pivot: IAutoMovieVector3 = v(0, shaftTop, 0);
+      const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        0,
+        shaftTop,
+        0,
+      );
       const radius: number = 0.11 * height;
-      const centre: IAutoMovieVector3 = v(0, height - radius, 0);
+      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        0,
+        height - radius,
+        0,
+      );
       builder.rod("connector", 0.32 * shaftRadius, pivot, centre, {
         color: "#bca6df",
       });
@@ -44,7 +50,11 @@ export function createStageLinkedProp(
       builder.affordance({
         id: "link",
         kind: "hinge",
-        frame: AutoMovieArchetypeFrame.facing(pivot, v(0, 0, 1), v(1, 0, 0)),
+        frame: AutoMovieArchetypeFrame.facing(
+          pivot,
+          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieEngineVector3.create(1, 0, 0),
+        ),
         extent: null,
         travel: 180,
         parts: ["connector", "ornament"],
@@ -53,7 +63,9 @@ export function createStageLinkedProp(
         id: "end",
         kind: "surface",
         direction: "along",
-        frame: AutoMovieArchetypeFrame.upright(v(0, height, 0)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(0, height, 0),
+        ),
         extent: null,
         rides: "link",
       });

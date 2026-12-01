@@ -17,29 +17,30 @@ export function projectileFlight(
   model: AutoMovieArchetypeProjectile.Model | undefined,
   radius: number,
 ): AutoMovieArchetypeProjectile.IFlightResult {
-  const flight: typeof AutoMovieArchetypeProjectile.FLIGHT =
-    ProjectileRecipe.FLIGHT;
   const area: number = Math.PI * radius * radius;
   const embed: number | undefined =
     kind === "ball"
-      ? flight.ballEmbed
+      ? ProjectileRecipe.FLIGHT.ballEmbed
       : kind === "arrow"
-        ? flight.arrowEmbed
+        ? ProjectileRecipe.FLIGHT.arrowEmbed
         : kind === "roundShot" && model !== undefined
-          ? flight.shotEmbed[model]
+          ? ProjectileRecipe.FLIGHT.shotEmbed[model]
           : undefined;
   return {
     ...(kind === "bolt"
       ? {}
       : {
           drag: {
-            coefficient: kind === "arrow" ? flight.arrow : flight.sphere,
+            coefficient:
+              kind === "arrow"
+                ? ProjectileRecipe.FLIGHT.arrow
+                : ProjectileRecipe.FLIGHT.sphere,
             area,
           },
         }),
     ...(ProjectileRecipe.OUTCOME[kind] === "stick"
       ? {}
-      : { restitution: flight.ground }),
+      : { restitution: ProjectileRecipe.FLIGHT.ground }),
     ...(embed === undefined ? {} : { outcome: { embed } }),
   };
 }

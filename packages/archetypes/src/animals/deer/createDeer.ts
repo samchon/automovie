@@ -82,8 +82,8 @@ export function createDeer(
         return;
       }
       if (params.antlers === false) return;
-      const a: typeof AutoMovieArchetypeDeer.ANTLERS = DeerRecipe.ANTLERS;
-      const radius: number = (a.baseLong + a.baseShort) / 4;
+      const radius: number =
+        (DeerRecipe.ANTLERS.baseLong + DeerRecipe.ANTLERS.baseShort) / 4;
       const base: IAutoMovieVector3 =
         AutoMovieArchetypeQuadrupedHeadAttachment.attach(
           rig,
@@ -95,9 +95,10 @@ export function createDeer(
           radius,
         );
       const root: number = base.x - rig.poll.x;
-      const lateral: number = a.tipWidth / 2 - root;
+      const lateral: number = DeerRecipe.ANTLERS.tipWidth / 2 - root;
       // A tip spacing wider than the beam leaves it no rise.
-      const riseSquared: number = a.curve * a.curve - lateral * lateral;
+      const riseSquared: number =
+        DeerRecipe.ANTLERS.curve * DeerRecipe.ANTLERS.curve - lateral * lateral;
       if (riseSquared <= 0)
         throw new RangeError(
           "The seated antler must preserve a positive beam rise at its declared length and tip spacing",
@@ -118,7 +119,7 @@ export function createDeer(
             radius,
             { x: rig.poll.x + sign * root, y: base.y, z: base.z },
             {
-              x: rig.poll.x + (sign * a.tipWidth) / 2,
+              x: rig.poll.x + (sign * DeerRecipe.ANTLERS.tipWidth) / 2,
               y: base.y + rise,
               z: base.z,
             },
@@ -128,7 +129,8 @@ export function createDeer(
             const share: number = i / (DeerRecipe.CONSTRUCTION.tines + 1);
             const startX: number = rig.poll.x + sign * (root + lateral * share);
             const startY: number = base.y + rise * share;
-            const length: number = a.curve * DeerRecipe.CONSTRUCTION.tineLength;
+            const length: number =
+              DeerRecipe.ANTLERS.curve * DeerRecipe.CONSTRUCTION.tineLength;
             builder.rod(
               `${side}AntlerTine${i}`,
               radius * DeerRecipe.CONSTRUCTION.tineRadius,

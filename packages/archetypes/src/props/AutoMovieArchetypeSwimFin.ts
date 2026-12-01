@@ -50,15 +50,18 @@ export namespace AutoMovieArchetypeSwimFin {
       material: "rubber",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    builder.box("pocket", v(0.11, 0.08, 0.28), v(0, 0.04, 0.12), {
-      color: "#1f2a36",
-    });
+    builder.box(
+      "pocket",
+      AutoMovieEngineVector3.create(0.11, 0.08, 0.28),
+      AutoMovieEngineVector3.create(0, 0.04, 0.12),
+      {
+        color: "#1f2a36",
+      },
+    );
     builder.box(
       "blade",
-      v(d.width, 0.006, d.length),
-      v(0, 0.01, 0.26 + d.length / 2),
+      AutoMovieEngineVector3.create(d.width, 0.006, d.length),
+      AutoMovieEngineVector3.create(0, 0.01, 0.26 + d.length / 2),
       {
         color: "#2b7fd0",
       },
@@ -66,7 +69,9 @@ export namespace AutoMovieArchetypeSwimFin {
     builder.affordance({
       id: "blade",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0.013, 0.26 + d.length / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0.013, 0.26 + d.length / 2),
+      ),
       extent: null,
       width: d.width,
       depth: d.length,
@@ -75,9 +80,9 @@ export namespace AutoMovieArchetypeSwimFin {
       id: "wear",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0.07, 0.04),
-        v(0, 1, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 0.07, 0.04),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
     });

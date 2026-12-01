@@ -66,9 +66,6 @@ export namespace AutoMovieArchetypeSkateboard {
       name: `skateboard ${model.name}`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const E: typeof ESTIMATES = ESTIMATES;
     const width: number = d.width;
     const length: number = d.length;
     const base: number = d.wheelbase / 2;
@@ -77,8 +74,8 @@ export namespace AutoMovieArchetypeSkateboard {
     const top: number = under + d.thickness;
     builder.box(
       "deck",
-      v(width, d.thickness, length),
-      v(0, under + d.thickness / 2, 0),
+      AutoMovieEngineVector3.create(width, d.thickness, length),
+      AutoMovieEngineVector3.create(0, under + d.thickness / 2, 0),
       {
         color: "#c8a77a",
       },
@@ -90,8 +87,12 @@ export namespace AutoMovieArchetypeSkateboard {
       const z: number = sign * base;
       builder.box(
         `truck-${end}`,
-        v(width - 2 * E.wheel, d.truck, E.baseplate),
-        v(0, radius + d.truck / 2, z),
+        AutoMovieEngineVector3.create(
+          width - 2 * ESTIMATES.wheel,
+          d.truck,
+          ESTIMATES.baseplate,
+        ),
+        AutoMovieEngineVector3.create(0, radius + d.truck / 2, z),
         { color: "#9aa1a8" },
       );
       for (const [side, x] of [
@@ -101,33 +102,45 @@ export namespace AutoMovieArchetypeSkateboard {
         builder.rod(
           `wheel-${end}-${side}`,
           radius,
-          v(x * (width / 2 - E.wheel), radius, z),
-          v(x * (width / 2), radius, z),
+          AutoMovieEngineVector3.create(
+            x * (width / 2 - ESTIMATES.wheel),
+            radius,
+            z,
+          ),
+          AutoMovieEngineVector3.create(x * (width / 2), radius, z),
           { color: "#f2efe6" },
         );
         builder.affordance({
           id: `wheel-${end}-${side}`,
           kind: "ledge",
           frame: AutoMovieArchetypeFrame.upright(
-            v(x * (width / 2 - E.wheel / 2), 0, z),
+            AutoMovieEngineVector3.create(
+              x * (width / 2 - ESTIMATES.wheel / 2),
+              0,
+              z,
+            ),
           ),
           extent: null,
-          length: E.wheel,
+          length: ESTIMATES.wheel,
         });
       }
       builder.affordance({
         id: end === "front" ? "frontStance" : "rearStance",
         kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(v(0, top, z)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(0, top, z),
+        ),
         extent: null,
         width,
-        depth: E.baseplate,
+        depth: ESTIMATES.baseplate,
       });
     }
     builder.affordance({
       id: "deck",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, top, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, top, 0),
+      ),
       extent: null,
       width,
       depth: length,
@@ -140,9 +153,9 @@ export namespace AutoMovieArchetypeSkateboard {
         id,
         kind: "ledge",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, top, (sign * length) / 2),
-          v(0, 1, 0),
-          v(sign, 0, 0),
+          AutoMovieEngineVector3.create(0, top, (sign * length) / 2),
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(sign, 0, 0),
         ),
         extent: null,
         length: width,
@@ -150,7 +163,9 @@ export namespace AutoMovieArchetypeSkateboard {
     builder.affordance({
       id: "tailStrike",
       kind: "ledge",
-      frame: AutoMovieArchetypeFrame.upright(v(0, under, length / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, under, length / 2),
+      ),
       extent: null,
       length: width,
     });
@@ -158,7 +173,9 @@ export namespace AutoMovieArchetypeSkateboard {
     builder.affordance({
       id: "tailStance",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, top, length / 2 - radius)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, top, length / 2 - radius),
+      ),
       extent: null,
       width,
       depth: 2 * radius,

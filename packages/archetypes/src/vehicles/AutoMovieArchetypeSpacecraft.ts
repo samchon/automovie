@@ -54,8 +54,6 @@ export namespace AutoMovieArchetypeSpacecraft {
       material: "aluminium",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const rear: number = -d.length / 2;
     const nose: number = d.length / 2;
     const shoulder: number = nose - 0.3 * d.length;
@@ -94,7 +92,10 @@ export namespace AutoMovieArchetypeSpacecraft {
       const corners: IAutoMovieVector3[] = [];
       for (const index of [0, 1] as const)
         for (const x of edges[index])
-          corners.push(v(x, low, stations[index]), v(x, high, stations[index]));
+          corners.push(
+            AutoMovieEngineVector3.create(x, low, stations[index]),
+            AutoMovieEngineVector3.create(x, high, stations[index]),
+          );
 
       const cell: AutoMovieArchetypeConvexCell.ICell =
         AutoMovieArchetypeConvexCell.of(corners);
@@ -153,21 +154,29 @@ export namespace AutoMovieArchetypeSpacecraft {
     const windscreenHeight: number = d.cabinHeight * 0.36;
     box(
       "nose-sill",
-      v(2 * noseHalf, sill, PANEL),
-      v(0, sill / 2, nose - PANEL / 2),
+      AutoMovieEngineVector3.create(2 * noseHalf, sill, PANEL),
+      AutoMovieEngineVector3.create(0, sill / 2, nose - PANEL / 2),
       hull,
     );
     box(
       "windscreen",
-      v(2 * noseHalf, windscreenHeight, PANEL),
-      v(0, sill + windscreenHeight / 2, nose - PANEL / 2),
+      AutoMovieEngineVector3.create(2 * noseHalf, windscreenHeight, PANEL),
+      AutoMovieEngineVector3.create(
+        0,
+        sill + windscreenHeight / 2,
+        nose - PANEL / 2,
+      ),
       glazing,
     );
     const brow: number = d.cabinHeight - sill - windscreenHeight;
     box(
       "nose-brow",
-      v(2 * noseHalf, brow, PANEL),
-      v(0, d.cabinHeight - brow / 2, nose - PANEL / 2),
+      AutoMovieEngineVector3.create(2 * noseHalf, brow, PANEL),
+      AutoMovieEngineVector3.create(
+        0,
+        d.cabinHeight - brow / 2,
+        nose - PANEL / 2,
+      ),
       hull,
     );
 
@@ -178,26 +187,34 @@ export namespace AutoMovieArchetypeSpacecraft {
     for (const side of [-1, 1] as const)
       box(
         side < 0 ? "rear-starboard" : "rear-port",
-        v(jamb, d.cabinHeight, PANEL),
-        v(side * (openingHalf + jamb / 2), d.cabinHeight / 2, rear + PANEL / 2),
+        AutoMovieEngineVector3.create(jamb, d.cabinHeight, PANEL),
+        AutoMovieEngineVector3.create(
+          side * (openingHalf + jamb / 2),
+          d.cabinHeight / 2,
+          rear + PANEL / 2,
+        ),
         hull,
       );
     const lintel: number = d.cabinHeight - d.hatchHeight;
     box(
       "rear-lintel",
-      v(d.hatchWidth, lintel, PANEL),
-      v(0, d.hatchHeight + lintel / 2, rear + PANEL / 2),
+      AutoMovieEngineVector3.create(d.hatchWidth, lintel, PANEL),
+      AutoMovieEngineVector3.create(
+        0,
+        d.hatchHeight + lintel / 2,
+        rear + PANEL / 2,
+      ),
       hull,
     );
     box(
       "hatch-leaf",
-      v(d.hatchWidth, d.hatchHeight, PANEL),
-      v(0, d.hatchHeight / 2, rear - PANEL / 2),
+      AutoMovieEngineVector3.create(d.hatchWidth, d.hatchHeight, PANEL),
+      AutoMovieEngineVector3.create(0, d.hatchHeight / 2, rear - PANEL / 2),
       hatch,
     );
     const gripRadius: number = 0.016;
     const gripLength: number = 0.18;
-    const grip: IAutoMovieVector3 = v(
+    const grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       openingHalf - 0.15,
       1.03,
       rear - PANEL - 2 * gripRadius,
@@ -205,8 +222,8 @@ export namespace AutoMovieArchetypeSpacecraft {
     builder.rod(
       "hatch-grip",
       gripRadius,
-      v(grip.x, grip.y - gripLength / 2, grip.z),
-      v(grip.x, grip.y + gripLength / 2, grip.z),
+      AutoMovieEngineVector3.create(grip.x, grip.y - gripLength / 2, grip.z),
+      AutoMovieEngineVector3.create(grip.x, grip.y + gripLength / 2, grip.z),
       { color: glazing },
     );
     volume += Math.PI * gripRadius ** 2 * gripLength;
@@ -214,15 +231,23 @@ export namespace AutoMovieArchetypeSpacecraft {
     for (const end of [-1, 1] as const)
       box(
         end < 0 ? "hatch-grip-bottom" : "hatch-grip-top",
-        v(2 * gripRadius, 2 * gripRadius, bracketDepth),
-        v(grip.x, grip.y + (end * gripLength) / 2, grip.z + bracketDepth / 2),
+        AutoMovieEngineVector3.create(
+          2 * gripRadius,
+          2 * gripRadius,
+          bracketDepth,
+        ),
+        AutoMovieEngineVector3.create(
+          grip.x,
+          grip.y + (end * gripLength) / 2,
+          grip.z + bracketDepth / 2,
+        ),
         glazing,
       );
     const walkwayZ: number = rear - d.walkwayLength / 2;
     box(
       "walkway",
-      v(d.hatchWidth, PANEL, d.walkwayLength),
-      v(0, -PANEL / 2, walkwayZ),
+      AutoMovieEngineVector3.create(d.hatchWidth, PANEL, d.walkwayLength),
+      AutoMovieEngineVector3.create(0, -PANEL / 2, walkwayZ),
       deck,
     );
 
@@ -239,32 +264,52 @@ export namespace AutoMovieArchetypeSpacecraft {
     const consoleDepth: number = 0.44;
     box(
       "seat-base",
-      v(0.24, seatHeight - PANEL, 0.24),
-      v(stationX, (seatHeight - PANEL) / 2, seatEdge - seatDepth / 2),
+      AutoMovieEngineVector3.create(0.24, seatHeight - PANEL, 0.24),
+      AutoMovieEngineVector3.create(
+        stationX,
+        (seatHeight - PANEL) / 2,
+        seatEdge - seatDepth / 2,
+      ),
       deck,
     );
     box(
       "seat-pan",
-      v(seatWidth, PANEL, seatDepth),
-      v(stationX, seatHeight - PANEL / 2, seatEdge - seatDepth / 2),
+      AutoMovieEngineVector3.create(seatWidth, PANEL, seatDepth),
+      AutoMovieEngineVector3.create(
+        stationX,
+        seatHeight - PANEL / 2,
+        seatEdge - seatDepth / 2,
+      ),
       glazing,
     );
     box(
       "seat-back",
-      v(seatWidth, seatBack, PANEL),
-      v(stationX, seatHeight + seatBack / 2, seatEdge - seatDepth + PANEL / 2),
+      AutoMovieEngineVector3.create(seatWidth, seatBack, PANEL),
+      AutoMovieEngineVector3.create(
+        stationX,
+        seatHeight + seatBack / 2,
+        seatEdge - seatDepth + PANEL / 2,
+      ),
       glazing,
     );
     box(
       "console-base",
-      v(0.24, consoleHeight - PANEL, 0.24),
-      v(stationX, (consoleHeight - PANEL) / 2, consoleZ),
+      AutoMovieEngineVector3.create(0.24, consoleHeight - PANEL, 0.24),
+      AutoMovieEngineVector3.create(
+        stationX,
+        (consoleHeight - PANEL) / 2,
+        consoleZ,
+      ),
       deck,
     );
     box(
       "console-top",
-      v(consoleWidth, PANEL, consoleDepth),
-      v(stationX, consoleHeight - PANEL / 2, consoleZ),
+      AutoMovieEngineVector3.create(consoleWidth, PANEL, consoleDepth),
+      AutoMovieEngineVector3.create(
+        stationX,
+        consoleHeight - PANEL / 2,
+        consoleZ,
+      ),
       glazing,
     );
 
@@ -278,7 +323,7 @@ export namespace AutoMovieArchetypeSpacecraft {
       ["aftHandrail", 1.2],
       ["forwardHandrail", 3.6],
     ] as const) {
-      const rail: IAutoMovieVector3 = v(
+      const rail: IAutoMovieVector3 = AutoMovieEngineVector3.create(
         wallX + railStandOff,
         railHeight,
         rear + setback,
@@ -288,8 +333,8 @@ export namespace AutoMovieArchetypeSpacecraft {
       builder.rod(
         id,
         gripRadius,
-        v(rail.x, rail.y, aft),
-        v(rail.x, rail.y, forward),
+        AutoMovieEngineVector3.create(rail.x, rail.y, aft),
+        AutoMovieEngineVector3.create(rail.x, rail.y, forward),
         { color: railColor },
       );
       volume += Math.PI * gripRadius ** 2 * railLength;
@@ -299,8 +344,12 @@ export namespace AutoMovieArchetypeSpacecraft {
       ] as const)
         box(
           `${id}-${end}-bracket`,
-          v(railStandOff, 2 * gripRadius, 2 * gripRadius),
-          v(wallX + railStandOff / 2, rail.y, z),
+          AutoMovieEngineVector3.create(
+            railStandOff,
+            2 * gripRadius,
+            2 * gripRadius,
+          ),
+          AutoMovieEngineVector3.create(wallX + railStandOff / 2, rail.y, z),
           railColor,
         );
 
@@ -308,7 +357,11 @@ export namespace AutoMovieArchetypeSpacecraft {
         id,
         kind: "bar",
         symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(rail, v(1, 0, 0), v(0, 0, 1)),
+        frame: AutoMovieArchetypeFrame.facing(
+          rail,
+          AutoMovieEngineVector3.create(1, 0, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
+        ),
         extent: null,
         grip: "power",
         aperture: 2 * gripRadius,
@@ -319,7 +372,9 @@ export namespace AutoMovieArchetypeSpacecraft {
     builder.affordance({
       id: "boardingWalkway",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0, walkwayZ)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, walkwayZ),
+      ),
       extent: null,
       width: d.hatchWidth,
       depth: d.walkwayLength,
@@ -327,7 +382,9 @@ export namespace AutoMovieArchetypeSpacecraft {
     builder.affordance({
       id: "boardingOpening",
       kind: "aperture",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0, rear)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, rear),
+      ),
       extent: null,
       width: d.hatchWidth,
       height: d.hatchHeight,
@@ -336,7 +393,7 @@ export namespace AutoMovieArchetypeSpacecraft {
       id: "boardingHatch",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.upright(
-        v(-openingHalf, d.hatchHeight / 2, rear),
+        AutoMovieEngineVector3.create(-openingHalf, d.hatchHeight / 2, rear),
       ),
       extent: null,
       travel: 90,
@@ -351,7 +408,11 @@ export namespace AutoMovieArchetypeSpacecraft {
       id: "boardingHandle",
       kind: "handle",
       symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(grip, v(0, 0, -1), v(0, 1, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        grip,
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
+      ),
       extent: null,
       grip: "power",
       aperture: 2 * gripRadius,
@@ -361,7 +422,9 @@ export namespace AutoMovieArchetypeSpacecraft {
     builder.affordance({
       id: "cabinFloor",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0, (rear + shoulder) / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, (rear + shoulder) / 2),
+      ),
       extent: null,
       width: d.hatchWidth,
       depth: shoulder - rear,
@@ -369,7 +432,9 @@ export namespace AutoMovieArchetypeSpacecraft {
     builder.affordance({
       id: "crewSeat",
       kind: "seat",
-      frame: AutoMovieArchetypeFrame.upright(v(stationX, seatHeight, seatEdge)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(stationX, seatHeight, seatEdge),
+      ),
       extent: null,
       width: seatWidth,
       depth: seatDepth,
@@ -379,7 +444,7 @@ export namespace AutoMovieArchetypeSpacecraft {
       id: "controlConsole",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        v(stationX, consoleHeight, consoleZ),
+        AutoMovieEngineVector3.create(stationX, consoleHeight, consoleZ),
       ),
       extent: null,
       width: consoleWidth,

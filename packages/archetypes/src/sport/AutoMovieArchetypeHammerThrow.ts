@@ -155,24 +155,31 @@ export namespace AutoMovieArchetypeHammerThrow {
       name: `${kind}'s hammer`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = d.diameter / 2;
-    const bar: number = AutoMovieArchetypeHammerThrow.HANDLE;
-    const top: number = d.length + bar / 2;
-    builder.ball("head", radius, v(0, radius, 0), { color: "#4a4d52" });
+    const top: number = d.length + AutoMovieArchetypeHammerThrow.HANDLE / 2;
+    builder.ball("head", radius, AutoMovieEngineVector3.create(0, radius, 0), {
+      color: "#4a4d52",
+    });
     builder.rod(
       "wire",
       AutoMovieArchetypeHammerThrow.WIRE / 2,
-      v(0, d.diameter, 0),
-      v(0, d.length, 0),
+      AutoMovieEngineVector3.create(0, d.diameter, 0),
+      AutoMovieEngineVector3.create(0, d.length, 0),
       { color: "#8a8d91" },
     );
     builder.rod(
       "handle",
-      bar / 2,
-      v(-AutoMovieArchetypeHammerThrow.HANDLE_WIDTH / 2, top, 0),
-      v(AutoMovieArchetypeHammerThrow.HANDLE_WIDTH / 2, top, 0),
+      AutoMovieArchetypeHammerThrow.HANDLE / 2,
+      AutoMovieEngineVector3.create(
+        -AutoMovieArchetypeHammerThrow.HANDLE_WIDTH / 2,
+        top,
+        0,
+      ),
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypeHammerThrow.HANDLE_WIDTH / 2,
+        top,
+        0,
+      ),
       { color: "#2c2f33" },
     );
     builder.affordance({
@@ -180,13 +187,13 @@ export namespace AutoMovieArchetypeHammerThrow {
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, top, 0),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, top, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "two-hand",
-      aperture: bar,
+      aperture: AutoMovieArchetypeHammerThrow.HANDLE,
       length: AutoMovieArchetypeHammerThrow.HANDLE_WIDTH,
     });
     builder.affordance({
@@ -194,9 +201,9 @@ export namespace AutoMovieArchetypeHammerThrow {
       kind: "surface",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, radius, 0),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, radius, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });

@@ -28,7 +28,6 @@ export function createPalette(
 > {
   const kind: AutoMovieArchetypePalette.Kind = params.kind;
   const size: AutoMovieArchetypePalette.ISize = SIZES[kind];
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePalette.Dimension> =
     new AutoMovieArchetypeDrawSession(
       kind,
@@ -47,18 +46,23 @@ export function createPalette(
     material: kind === "palette" ? "wood" : "felt",
     draw,
   });
-  builder.box("board", v(size.width, size.thickness, size.depth), v(0, 0, 0), {
-    color: kind === "palette" ? "#b8925a" : "#d9d2c3",
-  });
+  builder.box(
+    "board",
+    AutoMovieEngineVector3.create(size.width, size.thickness, size.depth),
+    AutoMovieEngineVector3.create(0, 0, 0),
+    {
+      color: kind === "palette" ? "#b8925a" : "#d9d2c3",
+    },
+  );
   const edge: number = -size.width / 2 + 0.04;
   builder.affordance({
     id: "hold",
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      v(edge, -size.thickness / 2, 0),
-      v(0, -1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(edge, -size.thickness / 2, 0),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",
@@ -70,7 +74,11 @@ export function createPalette(
     id: "face",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      v(size.width / 2 - span / 2, size.thickness / 2, 0),
+      AutoMovieEngineVector3.create(
+        size.width / 2 - span / 2,
+        size.thickness / 2,
+        0,
+      ),
     ),
     extent: null,
     width: span,

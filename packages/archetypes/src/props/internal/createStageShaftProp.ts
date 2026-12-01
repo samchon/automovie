@@ -25,20 +25,24 @@ export function createStageShaftProp(
 > {
   const kind: AutoMovieArchetypeStageShaftProp.Kind = params.kind;
   return StageShaftConstruction(kind, params, seed, 0.8, (builder, height) => {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = (kind === "shuo" ? 0.052 : 0.027) * height;
     const lower: number = (kind === "shuo" ? 0.68 : 0.78) * height;
-    builder.rod("ornament", radius, v(0, lower, 0), v(0, height - radius, 0), {
-      color: "#968ccc",
-      round: true,
-    });
+    builder.rod(
+      "ornament",
+      radius,
+      AutoMovieEngineVector3.create(0, lower, 0),
+      AutoMovieEngineVector3.create(0, height - radius, 0),
+      {
+        color: "#968ccc",
+        round: true,
+      },
+    );
     if (kind === "halberd")
       builder.rod(
         "sideOrnament",
         0.058 * height,
-        v(0, 0.83 * height, 0),
-        v(0.15 * height, 0.8 * height, 0),
+        AutoMovieEngineVector3.create(0, 0.83 * height, 0),
+        AutoMovieEngineVector3.create(0.15 * height, 0.8 * height, 0),
         { color: "#bca6df", round: true },
       );
   });

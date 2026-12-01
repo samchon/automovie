@@ -53,8 +53,6 @@ export namespace AutoMovieArchetypePram {
       name: "pram",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const wheel: number = AutoMovieArchetypePram.WHEEL.rear;
     const hx: number = d.width / 2;
     const hz: number = (d.length - AutoMovieArchetypePram.REACH) / 2;
@@ -67,43 +65,53 @@ export namespace AutoMovieArchetypePram {
       builder.rod(
         id,
         radius,
-        v(x - 0.015, radius, z),
-        v(x + 0.015, radius, z),
+        AutoMovieEngineVector3.create(x - 0.015, radius, z),
+        AutoMovieEngineVector3.create(x + 0.015, radius, z),
         {
           color: "#1d1f22",
         },
       );
     const floor: number = 2 * wheel + AutoMovieArchetypePram.CLEARANCE;
-    const deep: number = AutoMovieArchetypePram.DEPTH;
     builder.box(
       "bassinet",
-      v(d.width - 0.06, deep, 2 * hz),
-      v(0, floor + deep / 2, 0),
+      AutoMovieEngineVector3.create(
+        d.width - 0.06,
+        AutoMovieArchetypePram.DEPTH,
+        2 * hz,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        floor + AutoMovieArchetypePram.DEPTH / 2,
+        0,
+      ),
       {
         color: "#3a4a6b",
       },
     );
     // The push rods from the bassinet's back up and back to the bar.
     const back: number = -hz - AutoMovieArchetypePram.REACH;
-    const grip: number = AutoMovieArchetypePram.GRIP;
     for (const [id, x] of [
       ["leftPushRod", hx - 0.05],
       ["rightPushRod", -hx + 0.05],
     ] as const)
       builder.rod(
         id,
-        grip / 2,
-        v(x, floor + deep, -hz),
-        v(x, d.handleHeight, back),
+        AutoMovieArchetypePram.GRIP / 2,
+        AutoMovieEngineVector3.create(
+          x,
+          floor + AutoMovieArchetypePram.DEPTH,
+          -hz,
+        ),
+        AutoMovieEngineVector3.create(x, d.handleHeight, back),
         {
           color: "#8a8d91",
         },
       );
     builder.rod(
       "bar",
-      grip / 2,
-      v(-hx + 0.05, d.handleHeight, back),
-      v(hx - 0.05, d.handleHeight, back),
+      AutoMovieArchetypePram.GRIP / 2,
+      AutoMovieEngineVector3.create(-hx + 0.05, d.handleHeight, back),
+      AutoMovieEngineVector3.create(hx - 0.05, d.handleHeight, back),
       {
         color: "#2c2f33",
       },
@@ -112,17 +120,23 @@ export namespace AutoMovieArchetypePram {
       id: "handle",
       kind: "bar",
       symmetry: "round",
-      frame: AutoMovieArchetypeFrame.upright(v(0, d.handleHeight, back)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.handleHeight, back),
+      ),
       extent: null,
       grip: "power",
-      aperture: grip,
+      aperture: AutoMovieArchetypePram.GRIP,
       length: d.width - 0.1,
     });
     builder.affordance({
       id: "bassinet",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        v(0, floor + AutoMovieArchetypePram.FLOOR, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          floor + AutoMovieArchetypePram.FLOOR,
+          0,
+        ),
       ),
       extent: null,
       width: d.width - 0.1,

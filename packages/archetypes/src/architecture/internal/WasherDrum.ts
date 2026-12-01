@@ -33,7 +33,6 @@ export function WasherDrum(
   front: number,
   centre: number,
 ): void {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const drumFront: number = front - LIP_DEPTH;
   const area: number =
     (DRUM_SIDES * DRUM_RADIUS ** 2 * Math.sin(TURN / DRUM_SIDES)) / 2;
@@ -43,8 +42,8 @@ export function WasherDrum(
 
   builder.box(
     "body-back",
-    v(width, height, drumBack),
-    v(0, height / 2, drumBack / 2),
+    AutoMovieEngineVector3.create(width, height, drumBack),
+    AutoMovieEngineVector3.create(0, height / 2, drumBack / 2),
     {
       color: "#e9eae6",
     },
@@ -75,9 +74,9 @@ export function WasherDrum(
     id: "drumAperture",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, centre, front),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, centre, front),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     width: span,
@@ -97,7 +96,9 @@ export function WasherDrum(
     builder.affordance({
       id,
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(v(x, y, z)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(x, y, z),
+      ),
       extent: null,
     });
 }

@@ -30,28 +30,42 @@ export function createHat(
     d,
   }: ReturnType<typeof WornPropDraw.prepare<AutoMovieArchetypeHat.Affordance>> =
     WornPropDraw.prepare<AutoMovieArchetypeHat.Affordance>("hat", params, seed);
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const thin: number = WornPropDraw.THIN;
 
   // The brim on the table, the crown up from it.
-  builder.rod("brim", d.width / 2, v(0, 0, 0), v(0, thin, 0), {
-    color: "#3a3d42",
-  });
-  builder.rod("crown", d.depth / 2, v(0, thin, 0), v(0, d.height, 0), {
-    color: "#3a3d42",
-  });
+  builder.rod(
+    "brim",
+    d.width / 2,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, WornPropDraw.THIN, 0),
+    {
+      color: "#3a3d42",
+    },
+  );
+  builder.rod(
+    "crown",
+    d.depth / 2,
+    AutoMovieEngineVector3.create(0, WornPropDraw.THIN, 0),
+    AutoMovieEngineVector3.create(0, d.height, 0),
+    {
+      color: "#3a3d42",
+    },
+  );
   builder.affordance({
     id: "hold",
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      v(-(d.width / 2 - 0.02), thin / 2, 0),
-      v(0, 1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(
+        -(d.width / 2 - 0.02),
+        WornPropDraw.THIN / 2,
+        0,
+      ),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",
-    aperture: thin,
+    aperture: WornPropDraw.THIN,
   });
   // The head goes in from the brim's opening as far as the crown's
   // inside top, which rests on the head's crown.
@@ -59,9 +73,9 @@ export function createHat(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, d.height - thin, 0),
-      v(0, -1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, d.height - WornPropDraw.THIN, 0),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
   });

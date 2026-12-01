@@ -62,29 +62,42 @@ export namespace AutoMovieArchetypeBicycle {
       name: "bicycle",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = d.wheelDiameter / 2;
     const tube: number = 0.016;
     const steel: string = "#b8412f";
 
     // The frame's points: bottom bracket, the two axles, the saddle's top and the head of the fork.
-    const bracket: IAutoMovieVector3 = v(0, d.bottomBracket, 0);
-    const stay: number = AutoMovieArchetypeBicycle.CHAINSTAY;
-    const rear: IAutoMovieVector3 = v(
+    const bracket: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      d.bottomBracket,
+      0,
+    );
+    const rear: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       0,
       radius,
-      -Math.sqrt(stay * stay - (radius - d.bottomBracket) ** 2),
+      -Math.sqrt(
+        AutoMovieArchetypeBicycle.CHAINSTAY *
+          AutoMovieArchetypeBicycle.CHAINSTAY -
+          (radius - d.bottomBracket) ** 2,
+      ),
     );
-    const fore: IAutoMovieVector3 = v(0, radius, rear.z + d.wheelbase);
+    const fore: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      radius,
+      rear.z + d.wheelbase,
+    );
     const angle: number = d.seatAngle * AutoMovieArchetypeUnits.DEGREE;
-    const saddle: IAutoMovieVector3 = v(
+    const saddle: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       0,
       d.bottomBracket + d.saddleHeight * Math.sin(angle),
       -d.saddleHeight * Math.cos(angle),
     );
-    const bars: IAutoMovieVector3 = v(0, saddle.y, saddle.z + d.reach);
-    const head: IAutoMovieVector3 = v(
+    const bars: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      saddle.y,
+      saddle.z + d.reach,
+    );
+    const head: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       0,
       saddle.y - HEAD.drop,
       bars.z - HEAD.back,
@@ -96,15 +109,21 @@ export namespace AutoMovieArchetypeBicycle {
     ] as const) {
       const wheel: string = `wheel-${end}`;
       const marker: string = `wheel-${end}-marker`;
-      builder.rod(wheel, radius, v(-0.012, at.y, at.z), v(0.012, at.y, at.z), {
-        color: "#22262b",
-        density: 0.2,
-        surface: "rubber",
-      });
+      builder.rod(
+        wheel,
+        radius,
+        AutoMovieEngineVector3.create(-0.012, at.y, at.z),
+        AutoMovieEngineVector3.create(0.012, at.y, at.z),
+        {
+          color: "#22262b",
+          density: 0.2,
+          surface: "rubber",
+        },
+      );
       builder.box(
         marker,
-        v(0.028, radius * 0.76, 0.008),
-        v(0, at.y + radius * 0.45, at.z),
+        AutoMovieEngineVector3.create(0.028, radius * 0.76, 0.008),
+        AutoMovieEngineVector3.create(0, at.y + radius * 0.45, at.z),
         {
           color: "#8a8d91",
         },
@@ -112,33 +131,57 @@ export namespace AutoMovieArchetypeBicycle {
       builder.affordance({
         id: `${end}Spin`,
         kind: "knob",
-        frame: AutoMovieArchetypeFrame.facing(at, v(1, 0, 0), v(0, 1, 0)),
+        frame: AutoMovieArchetypeFrame.facing(
+          at,
+          AutoMovieEngineVector3.create(1, 0, 0),
+          AutoMovieEngineVector3.create(0, 1, 0),
+        ),
         extent: null,
         travel: 360,
         parts: [wheel, marker],
       });
     }
     for (const [name, from, to] of [
-      ["seat-tube", bracket, v(0, saddle.y - 0.03, saddle.z)],
+      [
+        "seat-tube",
+        bracket,
+        AutoMovieEngineVector3.create(0, saddle.y - 0.03, saddle.z),
+      ],
       ["down-tube", bracket, head],
-      ["top-tube", v(0, saddle.y - 0.1, saddle.z + 0.02), head],
+      [
+        "top-tube",
+        AutoMovieEngineVector3.create(0, saddle.y - 0.1, saddle.z + 0.02),
+        head,
+      ],
       ["chain-stay", bracket, rear],
-      ["seat-stay", v(0, saddle.y - 0.1, saddle.z + 0.02), rear],
+      [
+        "seat-stay",
+        AutoMovieEngineVector3.create(0, saddle.y - 0.1, saddle.z + 0.02),
+        rear,
+      ],
       ["fork", head, fore],
       ["stem", head, bars],
     ] as const)
       builder.rod(name, tube, from, to, { color: steel });
     builder.box(
       "saddle",
-      v(d.saddleWidth, 0.03, AutoMovieArchetypeBicycle.SADDLE),
-      v(0, saddle.y - 0.015, saddle.z),
+      AutoMovieEngineVector3.create(
+        d.saddleWidth,
+        0.03,
+        AutoMovieArchetypeBicycle.SADDLE,
+      ),
+      AutoMovieEngineVector3.create(0, saddle.y - 0.015, saddle.z),
       { color: "#22262b" },
     );
     builder.affordance({
       id: "saddle",
       kind: "seat",
       frame: AutoMovieArchetypeFrame.upright(
-        v(0, saddle.y, saddle.z + AutoMovieArchetypeBicycle.SADDLE / 2),
+        AutoMovieEngineVector3.create(
+          0,
+          saddle.y,
+          saddle.z + AutoMovieArchetypeBicycle.SADDLE / 2,
+        ),
       ),
       extent: null,
       depth: AutoMovieArchetypeBicycle.SADDLE,
@@ -153,8 +196,8 @@ export namespace AutoMovieArchetypeBicycle {
     builder.rod(
       "handlebar",
       grip,
-      v(-d.handlebarWidth / 2, bars.y, bars.z),
-      v(d.handlebarWidth / 2, bars.y, bars.z),
+      AutoMovieEngineVector3.create(-d.handlebarWidth / 2, bars.y, bars.z),
+      AutoMovieEngineVector3.create(d.handlebarWidth / 2, bars.y, bars.z),
       { color: "#55595f" },
     );
     for (const [id, sign] of [
@@ -166,7 +209,11 @@ export namespace AutoMovieArchetypeBicycle {
         kind: "handle",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.upright(
-          v(sign * (d.handlebarWidth / 2 - 0.06), bars.y, bars.z),
+          AutoMovieEngineVector3.create(
+            sign * (d.handlebarWidth / 2 - 0.06),
+            bars.y,
+            bars.z,
+          ),
         ),
         extent: null,
         grip: "power",
@@ -179,24 +226,24 @@ export namespace AutoMovieArchetypeBicycle {
     builder.rod(
       "crank-left",
       0.01,
-      v(half, bracket.y, 0),
-      v(half, bracket.y + d.crank, 0),
+      AutoMovieEngineVector3.create(half, bracket.y, 0),
+      AutoMovieEngineVector3.create(half, bracket.y + d.crank, 0),
       { color: "#8a8d91" },
     );
     builder.rod(
       "crank-right",
       0.01,
-      v(-half, bracket.y, 0),
-      v(-half, bracket.y - d.crank, 0),
+      AutoMovieEngineVector3.create(-half, bracket.y, 0),
+      AutoMovieEngineVector3.create(-half, bracket.y - d.crank, 0),
       { color: "#8a8d91" },
     );
     builder.affordance({
       id: "crank",
       kind: "crank",
       frame: AutoMovieArchetypeFrame.facing(
-        v(half, bracket.y, 0),
-        v(1, 0, 0),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(half, bracket.y, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       radius: d.crank,
@@ -206,19 +253,19 @@ export namespace AutoMovieArchetypeBicycle {
       ["leftPedal", 1],
       ["rightPedal", -1],
     ] as const) {
-      const at: IAutoMovieVector3 = v(
+      const at: IAutoMovieVector3 = AutoMovieEngineVector3.create(
         sign * (half + AutoMovieArchetypeBicycle.PEDAL.width / 2),
         bracket.y + sign * d.crank,
         0,
       );
       builder.box(
         `pedal-${sign === 1 ? "left" : "right"}`,
-        v(
+        AutoMovieEngineVector3.create(
           AutoMovieArchetypeBicycle.PEDAL.width,
           0.02,
           AutoMovieArchetypeBicycle.PEDAL.depth,
         ),
-        v(at.x, at.y - 0.01, at.z),
+        AutoMovieEngineVector3.create(at.x, at.y - 0.01, at.z),
         { color: "#22262b" },
       );
       builder.affordance({

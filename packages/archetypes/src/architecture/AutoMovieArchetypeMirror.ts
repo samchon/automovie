@@ -73,30 +73,35 @@ export namespace AutoMovieArchetypeMirror {
           : `wall mirror ${size.name}`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const width: number = d.width!;
     const height: number = d.height!;
-    let centre: ReturnType<typeof v>;
+    let centre: ReturnType<typeof AutoMovieEngineVector3.create>;
     if (kind === "wall") {
       const frame: number = d.frame!;
       const offset: number = d.offset!;
       const bottom: number = d.bottom!;
-      centre = v(0, bottom + height / 2, offset);
+      centre = AutoMovieEngineVector3.create(0, bottom + height / 2, offset);
       builder.box(
         "frame",
-        v(width + 2 * frame, height + 2 * frame, offset),
-        v(0, bottom + height / 2, offset / 2),
+        AutoMovieEngineVector3.create(
+          width + 2 * frame,
+          height + 2 * frame,
+          offset,
+        ),
+        AutoMovieEngineVector3.create(0, bottom + height / 2, offset / 2),
         { color: "#b9bec4" },
       );
     } else {
-      const E: typeof ESTIMATES = ESTIMATES;
-      const panel: number = height - E.foot;
-      centre = v(0, E.foot + panel / 2, E.panel / 2);
+      const panel: number = height - ESTIMATES.foot;
+      centre = AutoMovieEngineVector3.create(
+        0,
+        ESTIMATES.foot + panel / 2,
+        ESTIMATES.panel / 2,
+      );
       builder.box(
         "panel",
-        v(width, panel, E.panel),
-        v(0, E.foot + panel / 2, 0),
+        AutoMovieEngineVector3.create(width, panel, ESTIMATES.panel),
+        AutoMovieEngineVector3.create(0, ESTIMATES.foot + panel / 2, 0),
         {
           color: "#a9825a",
         },
@@ -107,8 +112,16 @@ export namespace AutoMovieArchetypeMirror {
       ] as const)
         builder.box(
           id,
-          v(E.panel, E.foot, d.depth!),
-          v((sign * (width - E.panel)) / 2, E.foot / 2, 0),
+          AutoMovieEngineVector3.create(
+            ESTIMATES.panel,
+            ESTIMATES.foot,
+            d.depth!,
+          ),
+          AutoMovieEngineVector3.create(
+            (sign * (width - ESTIMATES.panel)) / 2,
+            ESTIMATES.foot / 2,
+            0,
+          ),
           {
             color: "#a9825a",
           },
@@ -117,7 +130,11 @@ export namespace AutoMovieArchetypeMirror {
     builder.affordance({
       id: "face",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.facing(centre, v(0, 0, 1), v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        centre,
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
       width,
       depth: kind === "wall" ? height : height - ESTIMATES.foot,

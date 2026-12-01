@@ -54,8 +54,6 @@ export namespace AutoMovieArchetypeScenicStandard {
       name: kind === "banner" ? "scenic banner" : "scenic roundel",
       draw,
     });
-    const vector: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const shaftRadius: number = dimensions.shaftDiameter / 2;
     const faceRadius: number = dimensions.headSpan / 2;
     const faceTop: number = dimensions.length - shaftRadius;
@@ -69,37 +67,41 @@ export namespace AutoMovieArchetypeScenicStandard {
     builder.rod(
       "shaft",
       shaftRadius,
-      vector(0, 0, 0),
-      vector(0, dimensions.length, 0),
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, dimensions.length, 0),
     );
     if (kind === "banner") {
       builder.rod(
         "crossbar",
         shaftRadius,
-        vector(-faceRadius, faceTop, 0),
-        vector(faceRadius, faceTop, 0),
+        AutoMovieEngineVector3.create(-faceRadius, faceTop, 0),
+        AutoMovieEngineVector3.create(faceRadius, faceTop, 0),
       );
       builder.box(
         "panel",
-        vector(dimensions.headSpan, dimensions.headSpan, dimensions.faceDepth),
-        vector(0, faceCenter, middle),
+        AutoMovieEngineVector3.create(
+          dimensions.headSpan,
+          dimensions.headSpan,
+          dimensions.faceDepth,
+        ),
+        AutoMovieEngineVector3.create(0, faceCenter, middle),
         { color: "#885149" },
       );
     } else
       builder.rod(
         "panel",
         faceRadius,
-        vector(0, faceCenter, shaftRadius),
-        vector(0, faceCenter, front),
+        AutoMovieEngineVector3.create(0, faceCenter, shaftRadius),
+        AutoMovieEngineVector3.create(0, faceCenter, front),
         { color: "#a77649" },
       );
     builder.affordance({
       id: "grip",
       kind: "handle",
       frame: AutoMovieArchetypeFrame.facing(
-        vector(0, clearShaft / 2, 0),
-        vector(0, 0, -1),
-        vector(0, 1, 0),
+        AutoMovieEngineVector3.create(0, clearShaft / 2, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -111,9 +113,9 @@ export namespace AutoMovieArchetypeScenicStandard {
       id: "face",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        vector(0, faceCenter, front),
-        vector(0, 0, 1),
-        vector(1, 0, 0),
+        AutoMovieEngineVector3.create(0, faceCenter, front),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width: dimensions.headSpan,

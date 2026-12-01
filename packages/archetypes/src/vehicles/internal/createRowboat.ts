@@ -35,7 +35,6 @@ function outfit(
   builder: Parameters<BoatConstruction.Outfit>[0],
   { d, length, beam, gunwale, stern }: BoatConstruction.IHull,
 ): void {
-  const e: typeof AutoMovieArchetypeBoat.ESTIMATES = BoatRecipe.ESTIMATES;
   const span: number = beam;
   const pivot: number = gunwale + BoatRecipe.LOCK;
   const seat: number = pivot - BoatOars.HEIGHT * span;
@@ -47,7 +46,7 @@ function outfit(
     "thwart0",
     seat,
     aft,
-    beam * e.seats.rowing,
+    beam * BoatRecipe.ESTIMATES.seats.rowing,
     -1,
     true,
   );
@@ -56,7 +55,7 @@ function outfit(
     "thwart1",
     seat,
     aft + BoatRecipe.ROWBOAT.forward,
-    beam * e.seats.forward,
+    beam * BoatRecipe.ESTIMATES.seats.forward,
     -1,
   );
   BoatHull.thwart(

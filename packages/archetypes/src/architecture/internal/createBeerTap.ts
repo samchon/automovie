@@ -53,20 +53,36 @@ export function createBeerTap(
     name: "beer tower",
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const E: typeof ESTIMATES = ESTIMATES;
   const chrome: string = "#c9ccd1";
   const middle: number = TOWER.height - TOWER.head / 2;
   const half: number = (TOWER.spacing + TOWER.head) / 2;
-  builder.rod("base", TOWER.base / 2, v(0, 0, 0), v(0, E.plate, 0), {
-    color: chrome,
-  });
-  builder.rod("column", TOWER.column / 2, v(0, E.plate, 0), v(0, middle, 0), {
-    color: chrome,
-  });
-  builder.rod("head", TOWER.head / 2, v(-half, middle, 0), v(half, middle, 0), {
-    color: chrome,
-  });
+  builder.rod(
+    "base",
+    TOWER.base / 2,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, ESTIMATES.plate, 0),
+    {
+      color: chrome,
+    },
+  );
+  builder.rod(
+    "column",
+    TOWER.column / 2,
+    AutoMovieEngineVector3.create(0, ESTIMATES.plate, 0),
+    AutoMovieEngineVector3.create(0, middle, 0),
+    {
+      color: chrome,
+    },
+  );
+  builder.rod(
+    "head",
+    TOWER.head / 2,
+    AutoMovieEngineVector3.create(-half, middle, 0),
+    AutoMovieEngineVector3.create(half, middle, 0),
+    {
+      color: chrome,
+    },
+  );
   const face: number = TOWER.head / 2;
   for (const [side, sign] of [
     ["left", 1],
@@ -78,25 +94,25 @@ export function createBeerTap(
     const top: number = tip + FAUCET.stud;
     builder.rod(
       `${side}-body`,
-      E.body / 2,
-      v(x, middle, face),
-      v(x, middle, face + FAUCET.length),
+      ESTIMATES.body / 2,
+      AutoMovieEngineVector3.create(x, middle, face),
+      AutoMovieEngineVector3.create(x, middle, face + FAUCET.length),
       { color: chrome },
     );
     builder.rod(
       `${side}-spout`,
-      E.body / 2,
-      v(x, tip, spout),
-      v(x, middle, spout),
+      ESTIMATES.body / 2,
+      AutoMovieEngineVector3.create(x, tip, spout),
+      AutoMovieEngineVector3.create(x, middle, spout),
       {
         color: chrome,
       },
     );
     builder.rod(
       `${side}-stud`,
-      E.stud / 2,
-      v(x, middle, spout),
-      v(x, top, spout),
+      ESTIMATES.stud / 2,
+      AutoMovieEngineVector3.create(x, middle, spout),
+      AutoMovieEngineVector3.create(x, top, spout),
       {
         color: chrome,
       },
@@ -105,9 +121,9 @@ export function createBeerTap(
       id: side === "left" ? "leftSpout" : "rightSpout",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x, tip, spout),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(x, tip, spout),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -116,9 +132,9 @@ export function createBeerTap(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x, top, spout),
-        v(0, 0, 1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(x, top, spout),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",

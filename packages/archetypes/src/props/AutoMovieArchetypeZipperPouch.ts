@@ -31,8 +31,6 @@ export namespace AutoMovieArchetypeZipperPouch {
   export function create(
     params: AutoMovieArchetypeZipperPouch.IParams = {},
   ): AutoMovieArchetype<string, never> {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const width: number = 0.21;
     const depth: number = 0.1;
     const height: number = 0.12;
@@ -54,27 +52,43 @@ export namespace AutoMovieArchetypeZipperPouch {
         ),
       });
 
-    builder.box("bottom", v(width, skin, depth), v(0, skin / 2, 0));
+    builder.box(
+      "bottom",
+      AutoMovieEngineVector3.create(width, skin, depth),
+      AutoMovieEngineVector3.create(0, skin / 2, 0),
+    );
     for (const sign of [-1, 1]) {
       builder.box(
         `wall-${sign}`,
-        v(width, height - skin, skin),
-        v(0, (height - skin) / 2, (sign * (depth - skin)) / 2),
+        AutoMovieEngineVector3.create(width, height - skin, skin),
+        AutoMovieEngineVector3.create(
+          0,
+          (height - skin) / 2,
+          (sign * (depth - skin)) / 2,
+        ),
       );
       builder.box(
         `end-${sign}`,
-        v(skin, height, depth - 2 * skin),
-        v((sign * (width - skin)) / 2, height / 2, 0),
+        AutoMovieEngineVector3.create(skin, height, depth - 2 * skin),
+        AutoMovieEngineVector3.create(
+          (sign * (width - skin)) / 2,
+          height / 2,
+          0,
+        ),
       );
       builder.box(
         `seam-end-${sign}`,
-        v(0.027, skin, depth),
-        v((sign * (width - 0.027)) / 2, height - skin / 2, 0),
+        AutoMovieEngineVector3.create(0.027, skin, depth),
+        AutoMovieEngineVector3.create(
+          (sign * (width - 0.027)) / 2,
+          height - skin / 2,
+          0,
+        ),
       );
       builder.box(
         `stop-${sign}`,
-        v(skin, 0.003, 0.012),
-        v(
+        AutoMovieEngineVector3.create(skin, 0.003, 0.012),
+        AutoMovieEngineVector3.create(
           sign * (Math.abs(start) + tabLength / 2 + skin / 2),
           height + 0.0015,
           0,
@@ -86,26 +100,33 @@ export namespace AutoMovieArchetypeZipperPouch {
     // The stem is behind the grasp point so the underside remains accessible.
     builder.box(
       "slider-stem",
-      v(tabLength, tabY - height, 0.004),
-      v(start, (height + tabY) / 2, 0),
+      AutoMovieEngineVector3.create(tabLength, tabY - height, 0.004),
+      AutoMovieEngineVector3.create(start, (height + tabY) / 2, 0),
       { color: "#363638" },
     );
-    builder.box("tab", v(tabLength, tabHeight, 0.016), v(start, tabY, -0.006), {
-      color: "#707075",
-    });
+    builder.box(
+      "tab",
+      AutoMovieEngineVector3.create(tabLength, tabHeight, 0.016),
+      AutoMovieEngineVector3.create(start, tabY, -0.006),
+      {
+        color: "#707075",
+      },
+    );
     builder.affordance({
       id: "zipper",
       kind: "slider",
       extent: null,
       travel,
-      frame: AutoMovieArchetypeFrame.upright(v(start, height, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(start, height, 0),
+      ),
       parts: ["slider-stem", "tab"],
     });
     for (const [contact, facing] of [
       ["thumb", 1],
       ["index", -1],
     ] as const) {
-      const point: IAutoMovieVector3 = v(
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.create(
         start,
         tabY + (facing * tabHeight) / 2,
         -0.012,
@@ -118,7 +139,7 @@ export namespace AutoMovieArchetypeZipperPouch {
         frame: {
           ...AutoMovieArchetypeFrame.upright(point),
           rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-            v(1, 0, 0),
+            AutoMovieEngineVector3.create(1, 0, 0),
             facing > 0 ? 0 : 180,
           ),
         },
@@ -128,7 +149,9 @@ export namespace AutoMovieArchetypeZipperPouch {
       id: "brace",
       kind: "surface",
       extent: null,
-      frame: AutoMovieArchetypeFrame.upright(v(start - 0.008, height, -0.032)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(start - 0.008, height, -0.032),
+      ),
     });
 
     // The near seam ends cover the plate-to-casing joint. Each coupled pair
@@ -144,8 +167,12 @@ export namespace AutoMovieArchetypeZipperPouch {
         const lip: string = `lip-${index}-${side}`;
         builder.box(
           lip,
-          v(section, skin, depth / 2),
-          v(edge - section / 2, height - skin / 2, (side * depth) / 4),
+          AutoMovieEngineVector3.create(section, skin, depth / 2),
+          AutoMovieEngineVector3.create(
+            edge - section / 2,
+            height - skin / 2,
+            (side * depth) / 4,
+          ),
         );
         builder.affordance({
           id: `hinge-${lip}`,
@@ -156,10 +183,14 @@ export namespace AutoMovieArchetypeZipperPouch {
           frame: {
             // Raise each lip about its underside so its thickness sweeps away from the seam.
             ...AutoMovieArchetypeFrame.upright(
-              v(edge - section / 2, height - skin, (side * depth) / 2),
+              AutoMovieEngineVector3.create(
+                edge - section / 2,
+                height - skin,
+                (side * depth) / 2,
+              ),
             ),
             rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-              v(0, 0, 1),
+              AutoMovieEngineVector3.create(0, 0, 1),
               -side * 90,
             ),
           },

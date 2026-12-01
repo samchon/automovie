@@ -108,12 +108,10 @@ export namespace AutoMovieArchetypeDeck {
       name: "deck",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     builder.box(
       "plate",
-      v(beam, ESTIMATES.plate, length),
-      v(0, -ESTIMATES.plate / 2, 0),
+      AutoMovieEngineVector3.create(beam, ESTIMATES.plate, length),
+      AutoMovieEngineVector3.create(0, -ESTIMATES.plate / 2, 0),
       { color: DECK, surface: "steel" },
     );
     const inside: number = beam / 2 - d.breadth / 2;
@@ -126,15 +124,15 @@ export namespace AutoMovieArchetypeDeck {
       for (let k: number = 0; k <= bays; k++)
         builder.box(
           `stanchion-${side}-${k}`,
-          v(d.breadth, post, d.thickness),
-          v(x, post / 2, -length / 2 + k * bay),
+          AutoMovieEngineVector3.create(d.breadth, post, d.thickness),
+          AutoMovieEngineVector3.create(x, post / 2, -length / 2 + k * bay),
           { color: RAIL, surface: "steel" },
         );
       builder.rod(
         `toprail-${side}`,
         d.toprail / 2,
-        v(x, post, -length / 2),
-        v(x, post, length / 2),
+        AutoMovieEngineVector3.create(x, post, -length / 2),
+        AutoMovieEngineVector3.create(x, post, length / 2),
         { color: RAIL, surface: "steel" },
       );
       for (let k: number = 0; k < rails; k++) {
@@ -142,8 +140,8 @@ export namespace AutoMovieArchetypeDeck {
         builder.rod(
           `rail-${side}-${k + 1}`,
           d.rail / 2,
-          v(x, y, -length / 2),
-          v(x, y, length / 2),
+          AutoMovieEngineVector3.create(x, y, -length / 2),
+          AutoMovieEngineVector3.create(x, y, length / 2),
           { color: RAIL, surface: "steel" },
         );
       }
@@ -152,9 +150,9 @@ export namespace AutoMovieArchetypeDeck {
         kind: "bar",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(x, post, 0),
-          v(0, 1, 0),
-          v(0, 0, 1),
+          AutoMovieEngineVector3.create(x, post, 0),
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
         grip: "power",
@@ -165,7 +163,9 @@ export namespace AutoMovieArchetypeDeck {
     builder.affordance({
       id: "deck",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
       extent: null,
       width: beam - 2 * d.breadth,
       depth: length,

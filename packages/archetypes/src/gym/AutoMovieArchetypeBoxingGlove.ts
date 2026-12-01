@@ -62,30 +62,35 @@ export namespace AutoMovieArchetypeBoxingGlove {
       name: `boxing glove ${weight.name}`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const cuff: number = AutoMovieArchetypeBoxingGlove.CUFF;
     builder.box(
       "fist",
-      v(d.width, d.height, d.length),
-      v(0, d.height / 2, d.length / 2),
+      AutoMovieEngineVector3.create(d.width, d.height, d.length),
+      AutoMovieEngineVector3.create(0, d.height / 2, d.length / 2),
       {
         color: "#b3262d",
       },
     );
     builder.box(
       "cuff",
-      v(d.width * cuff, d.height * cuff, d.cuff),
-      v(0, (d.height * cuff) / 2, -d.cuff / 2),
+      AutoMovieEngineVector3.create(
+        d.width * AutoMovieArchetypeBoxingGlove.CUFF,
+        d.height * AutoMovieArchetypeBoxingGlove.CUFF,
+        d.cuff,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        (d.height * AutoMovieArchetypeBoxingGlove.CUFF) / 2,
+        -d.cuff / 2,
+      ),
       { color: "#b3262d" },
     );
     builder.affordance({
       id: "wear",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, d.height / 2, d.length / 2),
-        v(0, 0, -1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, d.height / 2, d.length / 2),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -94,9 +99,9 @@ export namespace AutoMovieArchetypeBoxingGlove {
       kind: "surface",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, d.height / 2, d.length),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, d.height / 2, d.length),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width: d.width,

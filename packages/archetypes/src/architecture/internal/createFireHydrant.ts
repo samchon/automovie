@@ -39,37 +39,58 @@ export function createFireHydrant(
       seed,
       "metal",
     );
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const height: number = d.height!;
   const radius: number = d.diameter! / 2;
   const y: number = d.nozzleHeight!;
   const red: string = "#c8102e";
-  builder.rod("barrel", radius, v(0, 0, 0), v(0, height - HYDRANT.nut, 0), {
-    color: red,
-  });
+  builder.rod(
+    "barrel",
+    radius,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, height - HYDRANT.nut, 0),
+    {
+      color: red,
+    },
+  );
   builder.rod(
     "nut",
     HYDRANT.nut / 2,
-    v(0, height - HYDRANT.nut, 0),
-    v(0, height, 0),
+    AutoMovieEngineVector3.create(0, height - HYDRANT.nut, 0),
+    AutoMovieEngineVector3.create(0, height, 0),
     { color: "#8a8d91" },
   );
   const out: number = d.pumperReach!;
   const hose: number = d.hoseReach!;
-  builder.rod("pumper", HYDRANT.pumper / 2, v(0, y, 0), v(0, y, out), {
-    color: red,
-  });
+  builder.rod(
+    "pumper",
+    HYDRANT.pumper / 2,
+    AutoMovieEngineVector3.create(0, y, 0),
+    AutoMovieEngineVector3.create(0, y, out),
+    {
+      color: red,
+    },
+  );
   for (const [id, sign] of [
     ["hose-left", 1],
     ["hose-right", -1],
   ] as const)
-    builder.rod(id, HYDRANT.hose / 2, v(0, y, 0), v(sign * hose, y, 0), {
-      color: red,
-    });
+    builder.rod(
+      id,
+      HYDRANT.hose / 2,
+      AutoMovieEngineVector3.create(0, y, 0),
+      AutoMovieEngineVector3.create(sign * hose, y, 0),
+      {
+        color: red,
+      },
+    );
   builder.affordance({
     id: "pumper",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(v(0, y, out), v(0, 0, 1), v(1, 0, 0)),
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, y, out),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
     extent: null,
   });
   for (const [id, sign] of [
@@ -80,16 +101,18 @@ export function createFireHydrant(
       id,
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(sign * hose, y, 0),
-        v(sign, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(sign * hose, y, 0),
+        AutoMovieEngineVector3.create(sign, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
     });
   builder.affordance({
     id: "nut",
     kind: "knob",
-    frame: AutoMovieArchetypeFrame.upright(v(0, height, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, height, 0),
+    ),
     extent: null,
   });
   return builder.build(d.mass!);

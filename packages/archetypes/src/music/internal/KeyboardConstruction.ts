@@ -69,7 +69,6 @@ export namespace KeyboardConstruction {
    * Parameter d: The drawn dimensions.
    */
   export function uprightPiano(builder: Builder, d: Drawn): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const height: number = d.height!;
     const width: number = d.width!;
     const depth: number = d.depth!;
@@ -81,7 +80,7 @@ export namespace KeyboardConstruction {
     // The 88 keys (`KEYS`) are 52 white and 36 black.
     const whites: number = 52;
     const left: number = (-whites * white) / 2;
-    const bed: number = top - E.white;
+    const bed: number = top - ESTIMATES.white;
     const rise: number = d.blackRise!;
     builder.box(
       "case",
@@ -98,9 +97,9 @@ export namespace KeyboardConstruction {
     ] as const)
       builder.box(
         id,
-        KeyboardConstructionData.v(E.cheek, top + rise, length),
+        KeyboardConstructionData.v(ESTIMATES.cheek, top + rise, length),
         KeyboardConstructionData.v(
-          (sign * (width - E.cheek)) / 2,
+          (sign * (width - ESTIMATES.cheek)) / 2,
           (top + rise) / 2,
           back + length / 2,
         ),
@@ -108,7 +107,7 @@ export namespace KeyboardConstruction {
       );
     builder.box(
       "key-bed",
-      KeyboardConstructionData.v(width - 2 * E.cheek, 0.04, length),
+      KeyboardConstructionData.v(width - 2 * ESTIMATES.cheek, 0.04, length),
       KeyboardConstructionData.v(0, bed - 0.02, back + length / 2),
       { color: "#1d1b1a" },
     );
@@ -122,10 +121,14 @@ export namespace KeyboardConstruction {
         const run: number = d.blackLength!;
         builder.box(
           `${id}-part`,
-          KeyboardConstructionData.v(E.blackWidth, E.white + rise, run),
+          KeyboardConstructionData.v(
+            ESTIMATES.blackWidth,
+            ESTIMATES.white + rise,
+            run,
+          ),
           KeyboardConstructionData.v(
             x,
-            bed + (E.white + rise) / 2,
+            bed + (ESTIMATES.white + rise) / 2,
             back + run / 2,
           ),
           { color: "#121212" },
@@ -146,8 +149,16 @@ export namespace KeyboardConstruction {
       below++;
       builder.box(
         `${id}-part`,
-        KeyboardConstructionData.v(white - E.gap, E.white, length),
-        KeyboardConstructionData.v(x, bed + E.white / 2, back + length / 2),
+        KeyboardConstructionData.v(
+          white - ESTIMATES.gap,
+          ESTIMATES.white,
+          length,
+        ),
+        KeyboardConstructionData.v(
+          x,
+          bed + ESTIMATES.white / 2,
+          back + length / 2,
+        ),
         { color: "#f3f1ea" },
       );
       builder.affordance({
@@ -165,11 +176,11 @@ export namespace KeyboardConstruction {
     // The fallboard stands open against the case over the keys' back ends; its travel lays it forward over them.
     builder.box(
       "fallboard",
-      KeyboardConstructionData.v(whites * white, length, E.fallboard),
+      KeyboardConstructionData.v(whites * white, length, ESTIMATES.fallboard),
       KeyboardConstructionData.v(
         0,
-        top + rise + E.fallboard + length / 2,
-        back + E.fallboard / 2,
+        top + rise + ESTIMATES.fallboard + length / 2,
+        back + ESTIMATES.fallboard / 2,
       ),
       { color: "#1d1b1a" },
     );
@@ -177,7 +188,7 @@ export namespace KeyboardConstruction {
       id: "lid",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        KeyboardConstructionData.v(0, top + rise + E.fallboard, back),
+        KeyboardConstructionData.v(0, top + rise + ESTIMATES.fallboard, back),
         KeyboardConstructionData.v(1, 0, 0),
         KeyboardConstructionData.v(0, 1, 0),
       ),

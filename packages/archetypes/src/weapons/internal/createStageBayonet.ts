@@ -48,19 +48,16 @@ export function createStageBayonet(
     shape.shape.radius <= 0
   )
     throw refuse(gun.id);
-
-  const e: Readonly<AutoMovieArchetypeStageBayonet.IEstimates> = ESTIMATES;
-  const bore: number = shape.shape.radius + e.gap;
-  const outer: number = bore + e.wall;
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+  const bore: number = shape.shape.radius + ESTIMATES.gap;
+  const outer: number = bore + ESTIMATES.wall;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStageBayonet.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "stageBayonet",
       { blade: "m", socket: "m", bore: "m" },
       undefined,
     );
-  draw.derive("blade", e.blade);
-  draw.derive("socket", e.socket);
+  draw.derive("blade", ESTIMATES.blade);
+  draw.derive("socket", ESTIMATES.socket);
   draw.derive("bore", 2 * bore);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStageBayonet.Affordance,
@@ -74,21 +71,31 @@ export function createStageBayonet(
 
   // Four wall slabs stand for the open tube so its bore stays clear for the muzzle.
   for (const [side, x, z] of [
-    ["left", bore + e.wall / 2, -e.crank],
-    ["right", -bore - e.wall / 2, -e.crank],
-    ["upper", 0, -e.crank - bore - e.wall / 2],
-    ["lower", 0, -e.crank + bore + e.wall / 2],
+    ["left", bore + ESTIMATES.wall / 2, -ESTIMATES.crank],
+    ["right", -bore - ESTIMATES.wall / 2, -ESTIMATES.crank],
+    ["upper", 0, -ESTIMATES.crank - bore - ESTIMATES.wall / 2],
+    ["lower", 0, -ESTIMATES.crank + bore + ESTIMATES.wall / 2],
   ] as const)
     builder.box(
       `socket-${side}`,
-      x === 0 ? v(2 * outer, e.socket, e.wall) : v(e.wall, e.socket, 2 * outer),
-      v(x, -e.socket / 2, z),
+      x === 0
+        ? AutoMovieEngineVector3.create(
+            2 * outer,
+            ESTIMATES.socket,
+            ESTIMATES.wall,
+          )
+        : AutoMovieEngineVector3.create(
+            ESTIMATES.wall,
+            ESTIMATES.socket,
+            2 * outer,
+          ),
+      AutoMovieEngineVector3.create(x, -ESTIMATES.socket / 2, z),
       { color: "#8d9096" },
     );
   builder.box(
     "crank",
-    v(e.width / 2, 0.02, e.crank),
-    v(0, -0.01, -e.crank / 2),
+    AutoMovieEngineVector3.create(ESTIMATES.width / 2, 0.02, ESTIMATES.crank),
+    AutoMovieEngineVector3.create(0, -0.01, -ESTIMATES.crank / 2),
     {
       color: "#8d9096",
     },
@@ -96,10 +103,10 @@ export function createStageBayonet(
   builder.convex(
     "blade",
     [
-      v(-e.width / 2, 0, -0.003),
-      v(e.width / 2, 0, -0.003),
-      v(0, 0, 0.006),
-      v(0, e.blade, 0),
+      AutoMovieEngineVector3.create(-ESTIMATES.width / 2, 0, -0.003),
+      AutoMovieEngineVector3.create(ESTIMATES.width / 2, 0, -0.003),
+      AutoMovieEngineVector3.create(0, 0, 0.006),
+      AutoMovieEngineVector3.create(0, ESTIMATES.blade, 0),
     ],
     undefined,
     { color: "#c4c7cc" },
@@ -108,7 +115,9 @@ export function createStageBayonet(
   builder.affordance({
     id: "socket",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, -e.crank)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, -ESTIMATES.crank),
+    ),
     extent: null,
   });
   builder.affordance({
@@ -116,20 +125,22 @@ export function createStageBayonet(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, -e.socket / 2, -e.crank),
-      v(0, 0, 1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, -ESTIMATES.socket / 2, -ESTIMATES.crank),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
     aperture: 2 * outer,
-    length: e.socket,
+    length: ESTIMATES.socket,
   });
   builder.affordance({
     id: "tip",
     kind: "surface",
     direction: "along",
-    frame: AutoMovieArchetypeFrame.upright(v(0, e.blade, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, ESTIMATES.blade, 0),
+    ),
     extent: null,
   });
   return builder.build(MASS);

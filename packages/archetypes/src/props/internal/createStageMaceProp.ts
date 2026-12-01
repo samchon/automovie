@@ -28,12 +28,15 @@ export function createStageMaceProp(
     seed,
     0.8,
     (builder, height) => {
-      const v: typeof AutoMovieEngineVector3.create =
-        AutoMovieEngineVector3.create;
       const radius: number = 0.115 * height;
-      builder.ball("ornament", radius, v(0, height - radius, 0), {
-        color: "#968ccc",
-      });
+      builder.ball(
+        "ornament",
+        radius,
+        AutoMovieEngineVector3.create(0, height - radius, 0),
+        {
+          color: "#968ccc",
+        },
+      );
     },
   );
 }

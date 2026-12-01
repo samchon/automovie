@@ -56,16 +56,20 @@ export function createTorch(
     name: "torch",
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const head: number = TorchRecipe.HEAD;
-  const barrel: number = d.length - head;
+  const barrel: number = d.length - TorchRecipe.HEAD;
   const r: number = d.diameter / 2;
-  builder.rod("barrel", r, v(0, 0, 0), v(0, barrel, 0), { color: "#2c2f33" });
+  builder.rod(
+    "barrel",
+    r,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, barrel, 0),
+    { color: "#2c2f33" },
+  );
   builder.rod(
     "head",
     TorchRecipe.HEAD_DIAMETER / 2,
-    v(0, barrel, 0),
-    v(0, d.length, 0),
+    AutoMovieEngineVector3.create(0, barrel, 0),
+    AutoMovieEngineVector3.create(0, d.length, 0),
     {
       color: "#3a3d42",
     },
@@ -75,9 +79,9 @@ export function createTorch(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, barrel / 2, 0),
-      v(0, 0, -1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, barrel / 2, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -89,9 +93,9 @@ export function createTorch(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, d.length, 0),
-      v(0, 1, 0),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, d.length, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -99,9 +103,9 @@ export function createTorch(
     id: "switch",
     kind: "button",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, barrel - 0.02, r),
-      v(0, 0, 1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, barrel - 0.02, r),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     travel: TorchRecipe.PRESS,

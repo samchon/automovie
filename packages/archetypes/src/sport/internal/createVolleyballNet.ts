@@ -51,11 +51,6 @@ type Builder = AutoMovieArchetypeBuilder<
 type Drawn = Partial<Record<AutoMovieArchetypeGoal.Dimension, number>>;
 
 /*
- * Local points in metres.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-
-/*
  * The half side line spacing of a volleyball court, metres: the net's side
  * bands 9 m apart (FIVB 2.2, its 9.50 m less two 25 cm).
  */
@@ -116,16 +111,16 @@ function volleyball(builder: Builder, d: Drawn): void {
     builder.rod(
       id,
       ESTIMATES.post / 2,
-      v(sign * x, 0, 0),
-      v(sign * x, d.post!, 0),
+      AutoMovieEngineVector3.create(sign * x, 0, 0),
+      AutoMovieEngineVector3.create(sign * x, d.post!, 0),
       {
         color: "#d0d4d8",
       },
     );
   builder.box(
     "net",
-    v(d.width!, depth, ESTIMATES.mesh),
-    v(0, top - depth / 2, 0),
+    AutoMovieEngineVector3.create(d.width!, depth, ESTIMATES.mesh),
+    AutoMovieEngineVector3.create(0, top - depth / 2, 0),
     {
       color: "#1d1d1d",
       density: 0.05,
@@ -138,14 +133,22 @@ function volleyball(builder: Builder, d: Drawn): void {
     builder.rod(
       id,
       ESTIMATES.antenna,
-      v(sign * VOLLEYBALL_SIDE, top - depth, 0),
-      v(sign * VOLLEYBALL_SIDE, top + ANTENNA_ABOVE, 0),
+      AutoMovieEngineVector3.create(sign * VOLLEYBALL_SIDE, top - depth, 0),
+      AutoMovieEngineVector3.create(
+        sign * VOLLEYBALL_SIDE,
+        top + ANTENNA_ABOVE,
+        0,
+      ),
       { color: "#e53935" },
     );
   builder.affordance({
     id: "top",
     kind: "ledge",
-    frame: AutoMovieArchetypeFrame.facing(v(0, top, 0), v(0, 1, 0), v(1, 0, 0)),
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, top, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
     extent: null,
     length: d.width!,
   });

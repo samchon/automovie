@@ -95,15 +95,14 @@ export namespace BoatHull {
     facing: number,
     workingSeat: boolean = false,
   ): void {
-    const depth: number = BoatRecipe.THWART;
     const board: number = BoatRecipe.ESTIMATES.seat;
     builder.box(
       `seat-${id}`,
-      AutoMovieEngineVector3.create(width, board, depth),
+      AutoMovieEngineVector3.create(width, board, BoatRecipe.THWART),
       AutoMovieEngineVector3.create(
         0,
         height - board / 2,
-        edge - (facing * depth) / 2,
+        edge - (facing * BoatRecipe.THWART) / 2,
       ),
       {
         color: WOOD,
@@ -119,7 +118,7 @@ export namespace BoatHull {
         AutoMovieEngineVector3.create(facing, 0, 0),
       ),
       extent: null,
-      depth,
+      depth: BoatRecipe.THWART,
       width,
       ...(workingSeat ? { workingSeat } : {}),
     });

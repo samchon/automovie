@@ -72,19 +72,28 @@ export namespace AutoMovieArchetypeTableware {
       name: kind,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const height: number = d.height!;
     const round: boolean = kind !== "platter";
     const length: number = round ? d.diameter! : d.length!;
     const width: number = round ? d.diameter! : d.width!;
     const color: string = "#f2efe8";
     if (round)
-      builder.rod("plate", length / 2, v(0, 0, 0), v(0, height, 0), { color });
+      builder.rod(
+        "plate",
+        length / 2,
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, height, 0),
+        { color },
+      );
     else
-      builder.box("plate", v(length, height, width), v(0, height / 2, 0), {
-        color,
-      });
+      builder.box(
+        "plate",
+        AutoMovieEngineVector3.create(length, height, width),
+        AutoMovieEngineVector3.create(0, height / 2, 0),
+        {
+          color,
+        },
+      );
 
     // The face: the plate's own outline, a regular polygon on a round plate's circle.
     const outline: IAutoMovieVector3[] = round
@@ -93,7 +102,7 @@ export namespace AutoMovieArchetypeTableware {
           (_: unknown, k: number): IAutoMovieVector3 => {
             const angle: number =
               (2 * Math.PI * k) / AutoMovieArchetypeTableware.OUTLINE;
-            return v(
+            return AutoMovieEngineVector3.create(
               (length / 2) * Math.cos(angle),
               0,
               (length / 2) * Math.sin(angle),
@@ -101,15 +110,17 @@ export namespace AutoMovieArchetypeTableware {
           },
         )
       : [
-          v(-length / 2, 0, -width / 2),
-          v(length / 2, 0, -width / 2),
-          v(length / 2, 0, width / 2),
-          v(-length / 2, 0, width / 2),
+          AutoMovieEngineVector3.create(-length / 2, 0, -width / 2),
+          AutoMovieEngineVector3.create(length / 2, 0, -width / 2),
+          AutoMovieEngineVector3.create(length / 2, 0, width / 2),
+          AutoMovieEngineVector3.create(-length / 2, 0, width / 2),
         ];
     builder.affordance({
       id: "top",
       kind: "stack-top",
-      frame: AutoMovieArchetypeFrame.upright(v(0, height, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, height, 0),
+      ),
       extent: outline,
     });
 
@@ -123,9 +134,9 @@ export namespace AutoMovieArchetypeTableware {
         kind: "handle",
         symmetry: "half",
         frame: AutoMovieArchetypeFrame.facing(
-          v((sign * length) / 2, height / 2, 0),
-          v(0, 1, 0),
-          v(0, 0, sign),
+          AutoMovieEngineVector3.create((sign * length) / 2, height / 2, 0),
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(0, 0, sign),
         ),
         extent: null,
         grip: "precision",
@@ -135,9 +146,9 @@ export namespace AutoMovieArchetypeTableware {
       id: "underside",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, 0),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width: length,

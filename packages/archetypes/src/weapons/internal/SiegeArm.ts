@@ -82,20 +82,28 @@ export namespace SiegeArm {
     d: Drawn,
     counterweight: boolean,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const e: typeof ESTIMATES = ESTIMATES;
     const wood: ILayWood = { color: "#6b5a3e" };
     const axle: number = d.axleHeight!;
     const width: number = d.frameWidth!;
     const long: number = d.armLength!;
     const short: number = d.shortArm!;
-    const radius: number = SiegeStructure.radius(d, e);
+    const radius: number = SiegeStructure.radius(d, ESTIMATES);
     floor(
       "base",
-      SiegeClearance.box(v(0, e.beam / 2, 0), v(width, e.beam, long), 0, 0, 0),
+      SiegeClearance.box(
+        AutoMovieEngineVector3.create(0, ESTIMATES.beam / 2, 0),
+        AutoMovieEngineVector3.create(width, ESTIMATES.beam, long),
+        0,
+        0,
+        0,
+      ),
     );
-    builder.box("base", v(width, e.beam, long), v(0, e.beam / 2, 0), wood);
+    builder.box(
+      "base",
+      AutoMovieEngineVector3.create(width, ESTIMATES.beam, long),
+      AutoMovieEngineVector3.create(0, ESTIMATES.beam / 2, 0),
+      wood,
+    );
     for (const [side, sign] of [
       ["left", 1],
       ["right", -1],
@@ -103,8 +111,8 @@ export namespace SiegeArm {
       floor(
         `post-${side}`,
         SiegeClearance.box(
-          v((sign * width) / 2, axle / 2, 0),
-          v(e.post, axle, e.post),
+          AutoMovieEngineVector3.create((sign * width) / 2, axle / 2, 0),
+          AutoMovieEngineVector3.create(ESTIMATES.post, axle, ESTIMATES.post),
           0,
           0,
           0,
@@ -112,33 +120,53 @@ export namespace SiegeArm {
       );
       builder.box(
         `post-${side}`,
-        v(e.post, axle, e.post),
-        v((sign * width) / 2, axle / 2, 0),
+        AutoMovieEngineVector3.create(ESTIMATES.post, axle, ESTIMATES.post),
+        AutoMovieEngineVector3.create((sign * width) / 2, axle / 2, 0),
         wood,
       );
     }
     floor(
       "arm",
       SiegeClearance.cylinder(
-        v(0, axle, -short),
-        v(0, axle, long),
+        AutoMovieEngineVector3.create(0, axle, -short),
+        AutoMovieEngineVector3.create(0, axle, long),
         radius,
         axle,
         -d.cocked!,
         d.reach!,
       ),
     );
-    builder.rod("arm", radius, v(0, axle, -short), v(0, axle, long), wood);
-    const pin: IAutoMovieVector3 = v(0, axle, -short);
+    builder.rod(
+      "arm",
+      radius,
+      AutoMovieEngineVector3.create(0, axle, -short),
+      AutoMovieEngineVector3.create(0, axle, long),
+      wood,
+    );
+    const pin: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      axle,
+      -short,
+    );
     if (counterweight) {
       floor(
         "counterweight",
-        SiegeClearance.minimum(axle - e.box, 0, -short, -d.cocked!, d.reach!),
+        SiegeClearance.minimum(
+          axle - ESTIMATES.box,
+          0,
+          -short,
+          -d.cocked!,
+          d.reach!,
+        ),
       );
       builder.box(
         "counterweight",
-        v(e.box, e.box, e.box),
-        v(0, axle - e.box / 2, -short),
+        AutoMovieEngineVector3.create(
+          ESTIMATES.box,
+          ESTIMATES.box,
+          ESTIMATES.box,
+        ),
+        AutoMovieEngineVector3.create(0, axle - ESTIMATES.box / 2, -short),
         { color: "#5a5a5a" },
       );
     }
@@ -146,9 +174,9 @@ export namespace SiegeArm {
       id: "arm",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, axle, 0),
-        v(-1, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, axle, 0),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       travel: d.reach!,
@@ -163,7 +191,11 @@ export namespace SiegeArm {
       builder.affordance({
         id: "counterweight",
         kind: "hinge",
-        frame: AutoMovieArchetypeFrame.facing(pin, v(-1, 0, 0), v(0, 0, 1)),
+        frame: AutoMovieArchetypeFrame.facing(
+          pin,
+          AutoMovieEngineVector3.create(-1, 0, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
+        ),
         extent: null,
         travel: d.cocked!,
         reverse: d.reach!,
@@ -174,7 +206,9 @@ export namespace SiegeArm {
     builder.affordance({
       id: "pouch",
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(v(0, axle + radius, long)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, axle + radius, long),
+      ),
       extent: null,
       rides: "arm",
     });
@@ -182,24 +216,28 @@ export namespace SiegeArm {
       id: "pin",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, e.beam, long),
-        v(0, 1, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, ESTIMATES.beam, long),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
-      aperture: e.pin.aperture,
-      length: e.pin.length,
-      travel: e.pin.pull,
+      aperture: ESTIMATES.pin.aperture,
+      length: ESTIMATES.pin.length,
+      travel: ESTIMATES.pin.pull,
       parts: [...SiegeStructure.PIN_PARTS],
     });
     builder.affordance({
       id: "winch",
       kind: "crank",
       frame: AutoMovieArchetypeFrame.facing(
-        v(width / 2 + e.post, e.winch, 0),
-        v(1, 0, 0),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(
+          width / 2 + ESTIMATES.post,
+          ESTIMATES.winch,
+          0,
+        ),
+        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       radius: d.winchRadius!,
@@ -210,12 +248,14 @@ export namespace SiegeArm {
     builder.affordance({
       id: "frame",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, e.beam, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, ESTIMATES.beam, 0),
+      ),
       extent: null,
       width,
       depth: long,
     });
-    SiegeStructure.lay(builder, d, e, counterweight, radius);
+    SiegeStructure.lay(builder, d, ESTIMATES, counterweight, radius);
 
     /*
      * Admit the whole solid; the ground remains model Y zero.

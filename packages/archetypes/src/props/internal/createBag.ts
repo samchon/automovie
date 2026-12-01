@@ -97,33 +97,38 @@ export function createBag(
         ? "#c8a020"
         : "#b08d57";
   if (kind === "tote") {
-    // A tote is open at the top: a bottom and four walls round a hollow a
-    // hand reaches into through its `opening`.
-    const wall: number = BagRecipe.WALL;
     builder.box(
       "body",
-      AutoMovieEngineVector3.create(width, wall, depth),
-      AutoMovieEngineVector3.create(0, wall / 2, 0),
+      AutoMovieEngineVector3.create(width, BagRecipe.WALL, depth),
+      AutoMovieEngineVector3.create(0, BagRecipe.WALL / 2, 0),
       { color },
     );
     for (const [id, z] of [
-      ["wall-front", depth / 2 - wall / 2],
-      ["wall-back", -depth / 2 + wall / 2],
+      ["wall-front", depth / 2 - BagRecipe.WALL / 2],
+      ["wall-back", -depth / 2 + BagRecipe.WALL / 2],
     ] as const)
       builder.box(
         id,
-        AutoMovieEngineVector3.create(width, height - wall, wall),
-        AutoMovieEngineVector3.create(0, (height + wall) / 2, z),
+        AutoMovieEngineVector3.create(
+          width,
+          height - BagRecipe.WALL,
+          BagRecipe.WALL,
+        ),
+        AutoMovieEngineVector3.create(0, (height + BagRecipe.WALL) / 2, z),
         { color },
       );
     for (const [id, x] of [
-      ["wall-left", width / 2 - wall / 2],
-      ["wall-right", -width / 2 + wall / 2],
+      ["wall-left", width / 2 - BagRecipe.WALL / 2],
+      ["wall-right", -width / 2 + BagRecipe.WALL / 2],
     ] as const)
       builder.box(
         id,
-        AutoMovieEngineVector3.create(wall, height - wall, depth - 2 * wall),
-        AutoMovieEngineVector3.create(x, (height + wall) / 2, 0),
+        AutoMovieEngineVector3.create(
+          BagRecipe.WALL,
+          height - BagRecipe.WALL,
+          depth - 2 * BagRecipe.WALL,
+        ),
+        AutoMovieEngineVector3.create(x, (height + BagRecipe.WALL) / 2, 0),
         { color },
       );
     builder.affordance({
@@ -135,18 +140,18 @@ export function createBag(
         AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
-      width: width - 2 * wall,
-      height: depth - 2 * wall,
+      width: width - 2 * BagRecipe.WALL,
+      height: depth - 2 * BagRecipe.WALL,
     });
     builder.affordance({
       id: "inside",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, wall, 0),
+        AutoMovieEngineVector3.create(0, BagRecipe.WALL, 0),
       ),
       extent: null,
-      width: width - 2 * wall,
-      depth: depth - 2 * wall,
+      width: width - 2 * BagRecipe.WALL,
+      depth: depth - 2 * BagRecipe.WALL,
     });
   } else
     builder.box(

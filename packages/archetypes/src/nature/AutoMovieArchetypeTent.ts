@@ -61,15 +61,18 @@ export namespace AutoMovieArchetypeTent {
       name: "relief family tent",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const canvas: string = "#c9c2a8";
 
     // The side walls' box, and the roof's two slabs from the walls' tops up to the ridge.
     const half: number = d.width / 2;
-    builder.box("walls", v(d.width, d.wall, d.ridge), v(0, d.wall / 2, 0), {
-      color: canvas,
-    });
+    builder.box(
+      "walls",
+      AutoMovieEngineVector3.create(d.width, d.wall, d.ridge),
+      AutoMovieEngineVector3.create(0, d.wall / 2, 0),
+      {
+        color: canvas,
+      },
+    );
     const rise: number = d.centre - d.wall;
     const slope: number = Math.hypot(half, rise);
     const tilt: number = Math.atan2(rise, half);
@@ -80,8 +83,8 @@ export namespace AutoMovieArchetypeTent {
     ] as const)
       builder.box(
         id,
-        v(slope, thick, d.ridge),
-        v((sign * half) / 2, d.wall + rise / 2, 0),
+        AutoMovieEngineVector3.create(slope, thick, d.ridge),
+        AutoMovieEngineVector3.create((sign * half) / 2, d.wall + rise / 2, 0),
         {
           color: canvas,
           rotation: {
@@ -101,8 +104,12 @@ export namespace AutoMovieArchetypeTent {
     ] as const)
       builder.box(
         id,
-        v(d.endWidth, d.door, reach),
-        v(0, d.door / 2, sign * (d.ridge / 2 + reach / 2)),
+        AutoMovieEngineVector3.create(d.endWidth, d.door, reach),
+        AutoMovieEngineVector3.create(
+          0,
+          d.door / 2,
+          sign * (d.ridge / 2 + reach / 2),
+        ),
         { color: canvas },
       );
 
@@ -116,7 +123,9 @@ export namespace AutoMovieArchetypeTent {
       builder.affordance({
         id,
         kind: "aperture",
-        frame: AutoMovieArchetypeFrame.upright(v(0, 0, z)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(0, 0, z),
+        ),
         extent: null,
         width,
         height,

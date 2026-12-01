@@ -75,24 +75,35 @@ export namespace AutoMovieArchetypeShield {
       acoustic: kind === "strapped" ? "soft" : "wood",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = d.diameter! / 2;
     const half: number = AutoMovieArchetypeShield.BOARD[kind] / 2;
     const bar: number = AutoMovieArchetypeShield.GRIP / 2;
     const strapped: boolean = kind === "strapped";
-    builder.rod("board", radius, v(0, 0, -half), v(0, 0, half), {
-      color: kind === "buckler" ? "#8a8d91" : "#a9825a",
-    });
-    builder.ball("boss", AutoMovieArchetypeShield.BOSS, v(0, 0, half), {
-      color: "#6c7076",
-    });
-    const grip: IAutoMovieVector3 = v(
+    builder.rod(
+      "board",
+      radius,
+      AutoMovieEngineVector3.create(0, 0, -half),
+      AutoMovieEngineVector3.create(0, 0, half),
+      {
+        color: kind === "buckler" ? "#8a8d91" : "#a9825a",
+      },
+    );
+    builder.ball(
+      "boss",
+      AutoMovieArchetypeShield.BOSS,
+      AutoMovieEngineVector3.create(0, 0, half),
+      {
+        color: "#6c7076",
+      },
+    );
+    const grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       strapped ? radius * 0.45 : 0,
       0,
       -half - bar,
     );
-    const along: IAutoMovieVector3 = strapped ? v(0, 1, 0) : v(1, 0, 0);
+    const along: IAutoMovieVector3 = strapped
+      ? AutoMovieEngineVector3.create(0, 1, 0)
+      : AutoMovieEngineVector3.create(1, 0, 0);
     const halfGrip: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       along,
       AutoMovieArchetypeShield.BOSS,
@@ -110,7 +121,11 @@ export namespace AutoMovieArchetypeShield {
       id: "grip",
       kind: "handle",
       symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(grip, v(0, 0, -1), along),
+      frame: AutoMovieArchetypeFrame.facing(
+        grip,
+        AutoMovieEngineVector3.create(0, 0, -1),
+        along,
+      ),
       extent: null,
       grip: "power",
       aperture: AutoMovieArchetypeShield.GRIP,
@@ -121,9 +136,9 @@ export namespace AutoMovieArchetypeShield {
       kind: "surface",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, half),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, half),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width: d.diameter!,
@@ -134,9 +149,13 @@ export namespace AutoMovieArchetypeShield {
       kind: "surface",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, half + AutoMovieArchetypeShield.BOSS),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          0,
+          half + AutoMovieArchetypeShield.BOSS,
+        ),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -145,9 +164,9 @@ export namespace AutoMovieArchetypeShield {
       kind: "ledge",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, radius, 0),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, radius, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -155,22 +174,42 @@ export namespace AutoMovieArchetypeShield {
       const strapX: number = -radius * 0.38;
       const strapHalf: number = radius * 0.19;
       const strapBack: number = -half - 3 * bar;
-      const low: IAutoMovieVector3 = v(strapX, -strapHalf, strapBack);
-      const high: IAutoMovieVector3 = v(strapX, strapHalf, strapBack);
+      const low: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        strapX,
+        -strapHalf,
+        strapBack,
+      );
+      const high: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        strapX,
+        strapHalf,
+        strapBack,
+      );
       builder.rod("forearm-strap", bar, low, high, { color: "#645579" });
-      builder.rod("strap-low", bar, v(strapX, -strapHalf, -half), low, {
-        color: "#645579",
-      });
-      builder.rod("strap-high", bar, v(strapX, strapHalf, -half), high, {
-        color: "#645579",
-      });
+      builder.rod(
+        "strap-low",
+        bar,
+        AutoMovieEngineVector3.create(strapX, -strapHalf, -half),
+        low,
+        {
+          color: "#645579",
+        },
+      );
+      builder.rod(
+        "strap-high",
+        bar,
+        AutoMovieEngineVector3.create(strapX, strapHalf, -half),
+        high,
+        {
+          color: "#645579",
+        },
+      );
       builder.affordance({
         id: "forearm",
         kind: "socket",
         frame: AutoMovieArchetypeFrame.facing(
-          v(strapX, 0, strapBack + bar),
-          v(0, 0, -1),
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(strapX, 0, strapBack + bar),
+          AutoMovieEngineVector3.create(0, 0, -1),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
       });
@@ -184,9 +223,9 @@ export namespace AutoMovieArchetypeShield {
           id,
           kind: "ledge",
           frame: AutoMovieArchetypeFrame.facing(
-            v(sign * radius, 0, 0),
-            v(sign, 0, 0),
-            v(0, 1, 0),
+            AutoMovieEngineVector3.create(sign * radius, 0, 0),
+            AutoMovieEngineVector3.create(sign, 0, 0),
+            AutoMovieEngineVector3.create(0, 1, 0),
           ),
           extent: null,
         });
@@ -201,9 +240,9 @@ export namespace AutoMovieArchetypeShield {
       id: "slung",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, rear),
-        v(0, 0, -1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, rear),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });

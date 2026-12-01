@@ -28,8 +28,7 @@ export function createCyclingHelmet(
   );
   const halfWidth: number = d.width / 2;
   const halfDepth: number = d.depth / 2;
-  const wall: number = WornPropDraw.SHELL;
-  const crown: number = d.height - wall;
+  const crown: number = d.height - WornPropDraw.SHELL;
   const capScale: number =
     UPPER_SCALE +
     ((TOP_SCALE - UPPER_SCALE) * (crown / d.height - UPPER_RISE)) /
@@ -135,7 +134,7 @@ export function createCyclingHelmet(
       ),
       extent: null,
       grip: "power",
-      aperture: wall,
+      aperture: WornPropDraw.SHELL,
     });
   }
   builder.affordance({
@@ -159,7 +158,7 @@ export function createCyclingHelmet(
   function innerRing(section: IScaleSection): IAutoMovieVector3[] {
     return ring(
       section.height,
-      section.scale - wall / halfWidth,
+      section.scale - WornPropDraw.SHELL / halfWidth,
       halfWidth,
       halfDepth,
     );

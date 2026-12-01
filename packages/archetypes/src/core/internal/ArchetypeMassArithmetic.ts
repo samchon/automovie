@@ -37,7 +37,10 @@ export namespace ArchetypeMassArithmetic {
       ordinary < HIGH
     )
       return ordinary;
-    return quotient(multiply([a, b], read), multiply([c, d], read));
+    return quotient(
+      multiply([a, b], AutoMovieEngineMath.decomposeFiniteBinary64),
+      multiply([c, d], AutoMovieEngineMath.decomposeFiniteBinary64),
+    );
   }
 
   /*
@@ -55,9 +58,10 @@ export namespace ArchetypeMassArithmetic {
     const result: number = product(a, b);
     if (result <= 0) return null;
     if (result >= NORMAL) return result;
-    const represented: IDyadic = read(result);
+    const represented: IDyadic =
+      AutoMovieEngineMath.decomposeFiniteBinary64(result);
     return add([
-      multiply([a, b], read),
+      multiply([a, b], AutoMovieEngineMath.decomposeFiniteBinary64),
       { significand: -represented.significand, exponent: represented.exponent },
     ]).significand === 0n
       ? result
@@ -84,11 +88,20 @@ export namespace ArchetypeMassArithmetic {
     if (allocated >= NORMAL && allocated < HIGH)
       return (a: number, b: number = 1, c: number = 1): number =>
         product(allocated, a, b, c);
-    const numerator: IDyadic = multiply([mass, weight], read);
-    const denominator: IDyadic = multiply([scale, total], read);
+    const numerator: IDyadic = multiply(
+      [mass, weight],
+      AutoMovieEngineMath.decomposeFiniteBinary64,
+    );
+    const denominator: IDyadic = multiply(
+      [scale, total],
+      AutoMovieEngineMath.decomposeFiniteBinary64,
+    );
     return (a: number, b: number = 1, c: number = 1): number => {
       if (a === 0 || b === 0 || c === 0) return 0;
-      const geometric: IDyadic = multiply([a, b, c], read);
+      const geometric: IDyadic = multiply(
+        [a, b, c],
+        AutoMovieEngineMath.decomposeFiniteBinary64,
+      );
       return quotient(
         {
           significand: numerator.significand * geometric.significand,
@@ -123,7 +136,10 @@ export namespace ArchetypeMassArithmetic {
       Math.abs(result) >= NORMAL &&
       Math.abs(result) < HIGH
       ? result
-      : quotient(multiply([a, b, c, d], read), ONE);
+      : quotient(
+          multiply([a, b, c, d], AutoMovieEngineMath.decomposeFiniteBinary64),
+          ONE,
+        );
   }
 
   /*
@@ -139,7 +155,15 @@ export namespace ArchetypeMassArithmetic {
     }
     return Math.abs(result) < HIGH
       ? result
-      : quotient(add(values.map((value: number): IDyadic => read(value))), ONE);
+      : quotient(
+          add(
+            values.map(
+              (value: number): IDyadic =>
+                AutoMovieEngineMath.decomposeFiniteBinary64(value),
+            ),
+          ),
+          ONE,
+        );
   }
 
   /*
@@ -196,9 +220,15 @@ export namespace ArchetypeMassArithmetic {
     }
     const products: IDyadic[] = coordinates.map(
       (coordinate: number, i: number): IDyadic =>
-        multiply([coordinate, weights[i]!], read),
+        multiply(
+          [coordinate, weights[i]!],
+          AutoMovieEngineMath.decomposeFiniteBinary64,
+        ),
     );
-    return quotient(add(products), add(weights.map(read)));
+    return quotient(
+      add(products),
+      add(weights.map(AutoMovieEngineMath.decomposeFiniteBinary64)),
+    );
   }
 
   /*
@@ -353,8 +383,6 @@ type IDyadic = IAutoMovieBinary64Dyadic;
  * The exact binary64 reader every exceptional calculation shares.
  */
 type Reader = (value: number) => IDyadic;
-
-const read: Reader = AutoMovieEngineMath.decomposeFiniteBinary64;
 
 /*
  * The exact dyadic one, the denominator that rounds a dyadic once.

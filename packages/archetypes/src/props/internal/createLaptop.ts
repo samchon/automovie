@@ -41,38 +41,62 @@ export function createLaptop<Extra extends string = never>(
     params,
     seed,
   );
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const tilt: number = KeyboardHardware.LID;
-  const thick: number = KeyboardHardware.LID_THICKNESS;
-  const rad: number = tilt * AutoMovieArchetypeUnits.DEGREE;
+  const rad: number = KeyboardHardware.LID * AutoMovieArchetypeUnits.DEGREE;
   // The bottom edge rests on the rear of the deck. The lid leans back from it.
-  const up: IAutoMovieVector3 = v(0, Math.sin(rad), Math.cos(rad));
-  const out: IAutoMovieVector3 = v(0, -Math.cos(rad), Math.sin(rad));
-  const pivot: IAutoMovieVector3 = v(0, d.height, -d.depth / 2);
+  const up: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    0,
+    Math.sin(rad),
+    Math.cos(rad),
+  );
+  const out: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    0,
+    -Math.cos(rad),
+    Math.sin(rad),
+  );
+  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    0,
+    d.height,
+    -d.depth / 2,
+  );
   const face: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     pivot,
     AutoMovieEngineVector3.scale(up, d.depth / 2),
   );
   const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     out,
-    -thick / 2,
+    -KeyboardHardware.LID_THICKNESS / 2,
   );
   builder.box(
     "lid",
-    v(d.width, d.depth, thick),
+    AutoMovieEngineVector3.create(
+      d.width,
+      d.depth,
+      KeyboardHardware.LID_THICKNESS,
+    ),
     AutoMovieEngineVector3.add(face, inward),
     {
       color: "#8a8d91",
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(v(1, 0, 0), 90 - tilt),
+      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        AutoMovieEngineVector3.create(1, 0, 0),
+        90 - KeyboardHardware.LID,
+      ),
     },
   );
-  const carrier: string | undefined = articulate?.(builder, pivot, tilt);
+  const carrier: string | undefined = articulate?.(
+    builder,
+    pivot,
+    KeyboardHardware.LID,
+  );
   const ride: ICreateLaptopRide =
     carrier === undefined ? {} : { rides: carrier };
   builder.affordance({
     id: "screen",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(face, out, v(1, 0, 0)),
+    frame: AutoMovieArchetypeFrame.facing(
+      face,
+      out,
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
     extent: null,
     width: d.width,
     depth: d.depth,
@@ -89,10 +113,14 @@ export function createLaptop<Extra extends string = never>(
     id: "lid",
     kind: "handle",
     symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(top, out, v(1, 0, 0)),
+    frame: AutoMovieArchetypeFrame.facing(
+      top,
+      out,
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
     extent: null,
     grip: "precision",
-    aperture: thick,
+    aperture: KeyboardHardware.LID_THICKNESS,
     length: d.width / 3,
     ...ride,
   });

@@ -67,23 +67,27 @@ export namespace AutoMovieArchetypeControl {
       name: kind === "lever" ? "ball lever" : "selector dial",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const y: number = d.height;
     const black: string = "#1d1d1d";
     if (kind === "dial") {
       const head: number = AutoMovieArchetypeControl.SELECTOR.head;
       const proud: number = AutoMovieArchetypeControl.SELECTOR.proud;
-      builder.rod("head", head / 2, v(0, y, 0), v(0, y, proud), {
-        color: black,
-      });
+      builder.rod(
+        "head",
+        head / 2,
+        AutoMovieEngineVector3.create(0, y, 0),
+        AutoMovieEngineVector3.create(0, y, proud),
+        {
+          color: black,
+        },
+      );
       builder.affordance({
         id: "dial",
         kind: "knob",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, y, proud),
-          v(0, 0, 1),
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(0, y, proud),
+          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
         grip: "precision",
@@ -109,22 +113,34 @@ export namespace AutoMovieArchetypeControl {
       mass: model.figures.mass!,
     };
     const rise: number = RISE * AutoMovieArchetypeUnits.DEGREE;
-    const hub: ReturnType<typeof v> = v(0, y, lever.bore / 2);
-    const knob: ReturnType<typeof v> = v(
-      0,
-      y + lever.length * Math.cos(rise),
-      lever.bore / 2 + lever.length * Math.sin(rise),
-    );
+    const hub: ReturnType<typeof AutoMovieEngineVector3.create> =
+      AutoMovieEngineVector3.create(0, y, lever.bore / 2);
+    const knob: ReturnType<typeof AutoMovieEngineVector3.create> =
+      AutoMovieEngineVector3.create(
+        0,
+        y + lever.length * Math.cos(rise),
+        lever.bore / 2 + lever.length * Math.sin(rise),
+      );
     const steel: string = "#2b2b2e";
-    builder.rod("hub", lever.hub / 2, v(0, y, 0), v(0, y, lever.bore), {
-      color: steel,
-    });
+    builder.rod(
+      "hub",
+      lever.hub / 2,
+      AutoMovieEngineVector3.create(0, y, 0),
+      AutoMovieEngineVector3.create(0, y, lever.bore),
+      {
+        color: steel,
+      },
+    );
     builder.rod("arm", lever.arm / 2, hub, knob, { color: steel });
     builder.ball("ball", lever.knob / 2, knob, { color: black });
     builder.affordance({
       id: "shaft",
       kind: "knob",
-      frame: AutoMovieArchetypeFrame.facing(v(0, y, 0), v(0, 0, 1), v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, y, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
       parts: ["hub", "arm", "ball"],
     });
@@ -132,7 +148,11 @@ export namespace AutoMovieArchetypeControl {
       id: "knob",
       kind: "handle",
       symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(knob, v(0, 0, 1), v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        knob,
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
       grip: "power",
       aperture: lever.knob,
@@ -323,13 +343,12 @@ function row(
   bore: number,
   grams: number,
 ): Readonly<Record<AutoMovieArchetypeControl.LeverDimension, number>> {
-  const mm: number = AutoMovieArchetypeUnits.MILLIMETRE;
   return {
-    length: length * mm,
-    knob: knob * mm,
-    arm: arm * mm,
-    hub: hub * mm,
-    bore: bore * mm,
+    length: length * AutoMovieArchetypeUnits.MILLIMETRE,
+    knob: knob * AutoMovieArchetypeUnits.MILLIMETRE,
+    arm: arm * AutoMovieArchetypeUnits.MILLIMETRE,
+    hub: hub * AutoMovieArchetypeUnits.MILLIMETRE,
+    bore: bore * AutoMovieArchetypeUnits.MILLIMETRE,
     mass: grams / 1000,
   };
 }

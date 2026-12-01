@@ -38,33 +38,44 @@ export namespace AutoMovieArchetypePadelCourt {
       name: "padel court",
       draw,
     });
-    const { LENGTH, WIDTH, NET, WALL, STEP } = AutoMovieArchetypePadelCourt;
     const sheet: number = 0.012;
-    const end: number = LENGTH / 2;
+    const end: number = AutoMovieArchetypePadelCourt.LENGTH / 2;
     builder.box(
       "net",
-      AutoMovieEngineVector3.create(WIDTH, NET, 0.004),
-      AutoMovieEngineVector3.create(0, NET / 2, 0),
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypePadelCourt.WIDTH,
+        AutoMovieArchetypePadelCourt.NET,
+        0.004,
+      ),
+      AutoMovieEngineVector3.create(0, AutoMovieArchetypePadelCourt.NET / 2, 0),
       { color: "#202020" },
     );
     for (const z of [-1, 1]) {
       const name: string = z < 0 ? "near" : "far";
       builder.box(
         `${name}BackWall`,
-        AutoMovieEngineVector3.create(WIDTH, WALL, sheet),
-        AutoMovieEngineVector3.create(0, WALL / 2, z * (end + sheet / 2)),
+        AutoMovieEngineVector3.create(
+          AutoMovieArchetypePadelCourt.WIDTH,
+          AutoMovieArchetypePadelCourt.WALL,
+          sheet,
+        ),
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypePadelCourt.WALL / 2,
+          z * (end + sheet / 2),
+        ),
         { color: "#cfe3ea" },
       );
       for (const x of [-1, 1])
         for (const [part, height, from] of [
-          ["high", WALL, 0],
-          ["low", STEP, 2],
+          ["high", AutoMovieArchetypePadelCourt.WALL, 0],
+          ["low", AutoMovieArchetypePadelCourt.STEP, 2],
         ] as const)
           builder.box(
             `${name}${x < 0 ? "Left" : "Right"}${part === "high" ? "High" : "Low"}`,
             AutoMovieEngineVector3.create(sheet, height, 2),
             AutoMovieEngineVector3.create(
-              x * (WIDTH / 2 + sheet / 2),
+              x * (AutoMovieArchetypePadelCourt.WIDTH / 2 + sheet / 2),
               height / 2,
               z * (end - from - 1),
             ),
@@ -75,7 +86,7 @@ export namespace AutoMovieArchetypePadelCourt {
       id: "net",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, NET, 0),
+        AutoMovieEngineVector3.create(0, AutoMovieArchetypePadelCourt.NET, 0),
       ),
       extent: null,
     });

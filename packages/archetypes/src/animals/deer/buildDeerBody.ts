@@ -40,31 +40,30 @@ export function buildDeerBody(
     DeerCohorts.SKELETONS[cohort];
   if (m === undefined || bone === undefined)
     throw new RangeError(`Unknown adult Boso sika reference ${cohort}`);
-  const c: typeof CONSTRUCTION = CONSTRUCTION;
   return QuadrupedBodyProfile({
     measures: {
       withers: m.withers,
       girth: m.girth,
       body: m.body,
-      neck: c.neckLength * m.withers,
-      neckRadius: c.neckRadius * m.withers,
+      neck: CONSTRUCTION.neckLength * m.withers,
+      neckRadius: CONSTRUCTION.neckRadius * m.withers,
       head: bone.head,
       headDiameter: bone.headWidth,
-      tail: c.tailLength * m.withers,
+      tail: CONSTRUCTION.tailLength * m.withers,
     },
     fore: [
       bone.fore[0],
       bone.fore[1],
       bone.fore[2],
-      c.distalLength * m.withers,
+      CONSTRUCTION.distalLength * m.withers,
     ],
     hind: [
       bone.hind[0],
       bone.hind[1],
       bone.hind[2],
-      c.distalLength * m.withers,
+      CONSTRUCTION.distalLength * m.withers,
     ],
-    construction: c,
+    construction: CONSTRUCTION,
     withersHeight: withersHeight === undefined ? m.withers : withersHeight,
     colors: { coat: "#96613e", tail: "#dad2bb" },
   });

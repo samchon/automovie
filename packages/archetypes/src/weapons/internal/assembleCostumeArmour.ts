@@ -47,7 +47,6 @@ import type { AutoMovieArchetypeArmour } from "../AutoMovieArchetypeArmour";
 export function assembleCostumeArmour(
   params: assembleCostumeArmour.IParams,
 ): readonly assembleCostumeArmour.IPiece[] {
-  const slots: readonly assembleCostumeArmour.Slot[] = SLOTS;
   if (params.subject.trim().length === 0)
     throw refuse(
       "subject",
@@ -63,7 +62,7 @@ export function assembleCostumeArmour(
   const ids: Set<string> = new Set();
   return entries.map(([name, model]): assembleCostumeArmour.IPiece => {
     // Object.entries widens the record's Slot keys to strings; each is a slot.
-    const bone: assembleCostumeArmour.Slot = slots.find(
+    const bone: assembleCostumeArmour.Slot = SLOTS.find(
       (slot: assembleCostumeArmour.Slot): boolean => slot === name,
     )!;
     if (

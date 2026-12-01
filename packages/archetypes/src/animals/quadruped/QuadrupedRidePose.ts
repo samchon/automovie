@@ -250,7 +250,7 @@ export namespace QuadrupedRidePose {
        */
       function pelvis(height: number): number {
         return QuadrupedPelvis.turn(
-          HINDS.map(
+          QuadrupedRidePoseTypes.HINDS.map(
             (
               limb: AutoMovieArchetypeQuadrupedBody.Limb,
             ): QuadrupedPelvis.IHip => {
@@ -553,8 +553,6 @@ export namespace QuadrupedRidePose {
     }
   }
 }
-
-const { HINDS } = QuadrupedRidePoseTypes;
 type Target = QuadrupedRidePoseTypes.Target;
 type ICarried = QuadrupedRidePoseTypes.ICarried;
 

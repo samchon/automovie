@@ -76,16 +76,14 @@ export namespace AutoMovieArchetypeJumpRope {
       name: `skipping rope ${handle.name}, ${cable.name} cable`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const r: number = d.gripDiameter / 2;
     const inner: number = d.length / 2;
     const end: number = inner + d.handleLength;
     builder.rod(
       "cord",
       AutoMovieArchetypeJumpRope.CORD / 2,
-      v(-inner, r, 0),
-      v(inner, r, 0),
+      AutoMovieEngineVector3.create(-inner, r, 0),
+      AutoMovieEngineVector3.create(inner, r, 0),
       {
         color: "#d4a017",
       },
@@ -94,15 +92,21 @@ export namespace AutoMovieArchetypeJumpRope {
       ["leftGrip", "leftHandle", 1],
       ["rightGrip", "rightHandle", -1],
     ] as const) {
-      builder.rod(part, r, v(sign * inner, r, 0), v(sign * end, r, 0), {
-        color: "#2c2f33",
-      });
+      builder.rod(
+        part,
+        r,
+        AutoMovieEngineVector3.create(sign * inner, r, 0),
+        AutoMovieEngineVector3.create(sign * end, r, 0),
+        {
+          color: "#2c2f33",
+        },
+      );
       builder.affordance({
         id,
         kind: "handle",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.upright(
-          v((sign * (inner + end)) / 2, r, 0),
+          AutoMovieEngineVector3.create((sign * (inner + end)) / 2, r, 0),
         ),
         extent: null,
         grip: "power",

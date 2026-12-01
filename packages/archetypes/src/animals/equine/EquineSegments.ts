@@ -201,8 +201,6 @@ export namespace EquineSegments {
   export function lengths(
     breed: IBreed,
   ): Readonly<QuadrupedProportions.ILengths> {
-    const horse: Readonly<QuadrupedProportions.ILengths> =
-      AutoMovieArchetypeHorse.LENGTHS;
     const reference: IBreed = BREEDS.thoroughbred;
     function ratio(measure: keyof Omit<IBreed, "n" | "withers">): number {
       return (
@@ -213,18 +211,18 @@ export namespace EquineSegments {
     }
     return {
       fore: [
-        horse.fore[0],
-        horse.fore[1] * ratio("forearm"),
-        horse.fore[2] * ratio("foreCannon"),
-        horse.fore[3] * ratio("foreDigit"),
+        AutoMovieArchetypeHorse.LENGTHS.fore[0],
+        AutoMovieArchetypeHorse.LENGTHS.fore[1] * ratio("forearm"),
+        AutoMovieArchetypeHorse.LENGTHS.fore[2] * ratio("foreCannon"),
+        AutoMovieArchetypeHorse.LENGTHS.fore[3] * ratio("foreDigit"),
       ],
       hind: [
-        horse.hind[0],
-        horse.hind[1] * ratio("gaskin"),
-        horse.hind[2] * ratio("hindCannon"),
-        horse.hind[3] * ratio("hindDigit"),
+        AutoMovieArchetypeHorse.LENGTHS.hind[0],
+        AutoMovieArchetypeHorse.LENGTHS.hind[1] * ratio("gaskin"),
+        AutoMovieArchetypeHorse.LENGTHS.hind[2] * ratio("hindCannon"),
+        AutoMovieArchetypeHorse.LENGTHS.hind[3] * ratio("hindDigit"),
       ],
-      trunk: horse.trunk * ratio("back"),
+      trunk: AutoMovieArchetypeHorse.LENGTHS.trunk * ratio("back"),
     };
   }
 }

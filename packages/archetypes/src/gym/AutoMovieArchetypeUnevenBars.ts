@@ -49,8 +49,6 @@ export namespace AutoMovieArchetypeUnevenBars {
       name: "uneven bars",
       draw,
     });
-    const point: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = values.diameter / 2;
     const half: number = values.length / 2;
     const heightDifference: number = values.highHeight - values.lowHeight;
@@ -67,8 +65,8 @@ export namespace AutoMovieArchetypeUnevenBars {
     for (const [end, x] of ends)
       builder.box(
         `foot-${end}`,
-        point(0.14, base, separation + 0.55),
-        point(x, base / 2, 0),
+        AutoMovieEngineVector3.create(0.14, base, separation + 0.55),
+        AutoMovieEngineVector3.create(x, base / 2, 0),
         {
           color: "#535969",
         },
@@ -81,8 +79,8 @@ export namespace AutoMovieArchetypeUnevenBars {
       builder.rod(
         id,
         radius,
-        point(-half, axisHeight, z),
-        point(half, axisHeight, z),
+        AutoMovieEngineVector3.create(-half, axisHeight, z),
+        AutoMovieEngineVector3.create(half, axisHeight, z),
         {
           color: "#b8905d",
         },
@@ -91,8 +89,8 @@ export namespace AutoMovieArchetypeUnevenBars {
         builder.rod(
           `${id}-post-${end}`,
           post,
-          point(x, base, z),
-          point(x, axisHeight, z),
+          AutoMovieEngineVector3.create(x, base, z),
+          AutoMovieEngineVector3.create(x, axisHeight, z),
           {
             color: "#8a9399",
           },
@@ -101,7 +99,9 @@ export namespace AutoMovieArchetypeUnevenBars {
         id,
         kind: "bar",
         extent: null,
-        frame: AutoMovieArchetypeFrame.upright(point(0, axisHeight, z)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(0, axisHeight, z),
+        ),
         length: values.length,
         aperture: values.diameter,
         symmetry: "round",

@@ -79,24 +79,28 @@ export namespace AutoMovieArchetypePolearm {
       name: kind,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const length: number = d.length!;
     const head: number = d.headLength ?? 0;
     // The head carries its read mass as its share of the whole; the shaft carries the rest.
     const share: number = kind === "staff" ? 0 : d.headMass! / d.mass!;
-    builder.rod("shaft", d.diameter! / 2, v(0, 0, 0), v(0, length, 0), {
-      color: "#b98d5b",
-      ...(kind === "staff" ? {} : { share: 1 - share }),
-    });
+    builder.rod(
+      "shaft",
+      d.diameter! / 2,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, length, 0),
+      {
+        color: "#b98d5b",
+        ...(kind === "staff" ? {} : { share: 1 - share }),
+      },
+    );
     builder.affordance({
       id: "shaft",
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, length / 2, 0),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, length / 2, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "two-hand",
@@ -109,9 +113,9 @@ export namespace AutoMovieArchetypePolearm {
         kind: "handle",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, length / 2, 0),
-          v(0, 0, -1),
-          v(0, 1, 0),
+          AutoMovieEngineVector3.create(0, length / 2, 0),
+          AutoMovieEngineVector3.create(0, 0, -1),
+          AutoMovieEngineVector3.create(0, 1, 0),
         ),
         extent: null,
         grip: "power",
@@ -120,19 +124,21 @@ export namespace AutoMovieArchetypePolearm {
     if (kind !== "staff")
       builder.box(
         "head",
-        v(
+        AutoMovieEngineVector3.create(
           d.headWidth! * AutoMovieArchetypePolearm.HEAD_THICKNESS,
           head,
           d.headWidth!,
         ),
-        v(0, length + head / 2, 0),
+        AutoMovieEngineVector3.create(0, length + head / 2, 0),
         { color: "#c9ccd1", share },
       );
     builder.affordance({
       id: "tip",
       kind: "surface",
       direction: "along",
-      frame: AutoMovieArchetypeFrame.upright(v(0, length + head, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, length + head, 0),
+      ),
       extent: null,
     });
     builder.affordance({
@@ -140,9 +146,9 @@ export namespace AutoMovieArchetypePolearm {
       kind: "surface",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, 0),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });

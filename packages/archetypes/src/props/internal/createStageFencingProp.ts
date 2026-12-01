@@ -40,13 +40,11 @@ export function createStageFencingProp(
           guardRadius,
           guardDepth,
         }: StageBladeConstruction.IProfile = profile;
-        const v: typeof AutoMovieEngineVector3.create =
-          AutoMovieEngineVector3.create;
         builder.rod(
           "guardBow",
           guardDepth,
-          v(guardRadius * 0.82, gripLength, 0),
-          v(guardRadius * 0.45, guardDepth, 0),
+          AutoMovieEngineVector3.create(guardRadius * 0.82, gripLength, 0),
+          AutoMovieEngineVector3.create(guardRadius * 0.45, guardDepth, 0),
           { color: "#6f6687", round: true },
         );
       }

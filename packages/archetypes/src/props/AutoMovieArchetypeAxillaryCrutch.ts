@@ -52,7 +52,6 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
     const length: number = d.length;
     const r: number = d.diameter / 2;
     const grip: number = AutoMovieArchetypeAxillaryCrutch.GRIP * length;
-    const pad: number = AutoMovieArchetypeAxillaryCrutch.PAD_HEIGHT;
     const builder: AutoMovieArchetypeBuilder<
       AutoMovieArchetypeAxillaryCrutch.Affordance,
       AutoMovieArchetypeAxillaryCrutch.Dimension
@@ -67,7 +66,11 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
       "shaft",
       r,
       AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, length - pad, 0),
+      AutoMovieEngineVector3.create(
+        0,
+        length - AutoMovieArchetypeAxillaryCrutch.PAD_HEIGHT,
+        0,
+      ),
       { color: "#b8bcc2" },
     );
     builder.rod(
@@ -89,10 +92,14 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
       "pad",
       AutoMovieEngineVector3.create(
         AutoMovieArchetypeAxillaryCrutch.PAD_DEPTH,
-        pad,
+        AutoMovieArchetypeAxillaryCrutch.PAD_HEIGHT,
         AutoMovieArchetypeAxillaryCrutch.PAD_WIDTH,
       ),
-      AutoMovieEngineVector3.create(0, length - pad / 2, 0),
+      AutoMovieEngineVector3.create(
+        0,
+        length - AutoMovieArchetypeAxillaryCrutch.PAD_HEIGHT / 2,
+        0,
+      ),
       { color: "#3a3d42" },
     );
     builder.affordance({

@@ -37,30 +37,51 @@ export namespace AutoMovieArchetypeTableTennisTable {
       name: "table tennis table",
       draw,
     });
-    const { LENGTH, WIDTH, HEIGHT, NET } = AutoMovieArchetypeTableTennisTable;
     const top: number = 0.025;
     const leg: number = 0.05;
     builder.box(
       "top",
-      AutoMovieEngineVector3.create(WIDTH, top, LENGTH),
-      AutoMovieEngineVector3.create(0, HEIGHT - top / 2, 0),
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypeTableTennisTable.WIDTH,
+        top,
+        AutoMovieArchetypeTableTennisTable.LENGTH,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        AutoMovieArchetypeTableTennisTable.HEIGHT - top / 2,
+        0,
+      ),
       { color: "#1d4f8f" },
     );
     builder.box(
       "net",
-      AutoMovieEngineVector3.create(WIDTH + 2 * NET, NET, 0.004),
-      AutoMovieEngineVector3.create(0, HEIGHT + NET / 2, 0),
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypeTableTennisTable.WIDTH +
+          2 * AutoMovieArchetypeTableTennisTable.NET,
+        AutoMovieArchetypeTableTennisTable.NET,
+        0.004,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        AutoMovieArchetypeTableTennisTable.HEIGHT +
+          AutoMovieArchetypeTableTennisTable.NET / 2,
+        0,
+      ),
       { color: "#f2f2f2" },
     );
     for (const x of [-1, 1])
       for (const z of [-1, 1])
         builder.box(
           `leg-${x < 0 ? "left" : "right"}-${z < 0 ? "near" : "far"}`,
-          AutoMovieEngineVector3.create(leg, HEIGHT - top, leg),
           AutoMovieEngineVector3.create(
-            x * (WIDTH / 2 - 2 * leg),
-            (HEIGHT - top) / 2,
-            z * (LENGTH / 2 - 2 * leg),
+            leg,
+            AutoMovieArchetypeTableTennisTable.HEIGHT - top,
+            leg,
+          ),
+          AutoMovieEngineVector3.create(
+            x * (AutoMovieArchetypeTableTennisTable.WIDTH / 2 - 2 * leg),
+            (AutoMovieArchetypeTableTennisTable.HEIGHT - top) / 2,
+            z * (AutoMovieArchetypeTableTennisTable.LENGTH / 2 - 2 * leg),
           ),
           { color: "#2b2b2b" },
         );
@@ -68,29 +89,42 @@ export namespace AutoMovieArchetypeTableTennisTable {
       id: "surface",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, HEIGHT, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeTableTennisTable.HEIGHT,
+          0,
+        ),
       ),
       extent: null,
-      width: WIDTH,
-      depth: LENGTH,
+      width: AutoMovieArchetypeTableTennisTable.WIDTH,
+      depth: AutoMovieArchetypeTableTennisTable.LENGTH,
     });
     builder.affordance({
       id: "net",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, HEIGHT + NET, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeTableTennisTable.HEIGHT +
+            AutoMovieArchetypeTableTennisTable.NET,
+          0,
+        ),
       ),
       extent: null,
     });
     for (const [id, z] of [
-      ["end", -LENGTH / 2],
-      ["far", LENGTH / 2],
+      ["end", -AutoMovieArchetypeTableTennisTable.LENGTH / 2],
+      ["far", AutoMovieArchetypeTableTennisTable.LENGTH / 2],
     ] as const)
       builder.affordance({
         id,
         kind: "socket",
         frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(0, HEIGHT, z),
+          AutoMovieEngineVector3.create(
+            0,
+            AutoMovieArchetypeTableTennisTable.HEIGHT,
+            z,
+          ),
         ),
         extent: null,
       });

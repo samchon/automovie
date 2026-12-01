@@ -39,13 +39,28 @@ export namespace AutoMovieArchetypeCricketBat {
     const width: number = d.width!;
     const depth: number = d.depth!;
 
-    builder.box("blade", v(width, head, depth), v(0, head / 2, 0), {
-      color: "#e8d3a1",
-    });
-    builder.rod("handle", HANDLE / 2, v(0, head, 0), v(0, length, 0), {
-      color: "#1d1d1d",
-    });
-    const face: IAutoMovieVector3 = v(0, head / 2, depth / 2);
+    builder.box(
+      "blade",
+      AutoMovieEngineVector3.create(width, head, depth),
+      AutoMovieEngineVector3.create(0, head / 2, 0),
+      {
+        color: "#e8d3a1",
+      },
+    );
+    builder.rod(
+      "handle",
+      HANDLE / 2,
+      AutoMovieEngineVector3.create(0, head, 0),
+      AutoMovieEngineVector3.create(0, length, 0),
+      {
+        color: "#1d1d1d",
+      },
+    );
+    const face: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      head / 2,
+      depth / 2,
+    );
     const faceWidth: number = width;
     StickBuild.contacts(builder, length, head, face, faceWidth, "round");
     return builder.build(d.mass!);
@@ -76,11 +91,6 @@ export namespace AutoMovieArchetypeCricketBat {
     "id" | "length" | "head" | "width" | "depth" | "mass"
   >;
 }
-
-/*
- * Points in the local model frame, in metres.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
 
 /*
  * The retained cricket handle diameter, metres. A shape estimate.

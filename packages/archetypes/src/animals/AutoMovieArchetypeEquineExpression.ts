@@ -197,34 +197,51 @@ export namespace AutoMovieArchetypeEquineExpression {
           continue;
         else if (cue.kind === "ear")
           channels.ears[cue.side] = {
-            direction: EARS[cue.carriage],
+            direction: EquineExpressionConstants.EARS[cue.carriage],
             share,
           };
         else if (cue.kind === "jaw")
           channels.jaw +=
             share *
             (cue.action === "open"
-              ? OPEN_DEGREES
+              ? EquineExpressionConstants.OPEN_DEGREES
               : cue.action === "yawn"
-                ? YAWN_DEGREES
-                : (CHEW_DEGREES / 2) *
-                  (1 - Math.cos(2 * Math.PI * CHEW_HZ * (seconds - cue.from))));
+                ? EquineExpressionConstants.YAWN_DEGREES
+                : (EquineExpressionConstants.CHEW_DEGREES / 2) *
+                  (1 -
+                    Math.cos(
+                      2 *
+                        Math.PI *
+                        EquineExpressionConstants.CHEW_HZ *
+                        (seconds - cue.from),
+                    )));
         else if (cue.kind === "lip") {
-          if (cue.action === "curl") channels.lip = share * CURL_DEGREES;
-          else channels.jaw += share * SLACK_DEGREES;
+          if (cue.action === "curl")
+            channels.lip = share * EquineExpressionConstants.CURL_DEGREES;
+          else channels.jaw += share * EquineExpressionConstants.SLACK_DEGREES;
         } else if (cue.kind === "shake")
           channels.roll =
             share *
-            SHAKE.degrees *
-            Math.sin(2 * Math.PI * SHAKE.hertz * (seconds - cue.from));
+            EquineExpressionConstants.SHAKE.degrees *
+            Math.sin(
+              2 *
+                Math.PI *
+                EquineExpressionConstants.SHAKE.hertz *
+                (seconds - cue.from),
+            );
         else
           channels.tail = {
-            raise: share * TAILS[cue.carriage],
+            raise: share * EquineExpressionConstants.TAILS[cue.carriage],
             swing:
               cue.carriage === "swish"
                 ? share *
-                  SWISH.degrees *
-                  Math.sin(2 * Math.PI * SWISH.hertz * (seconds - cue.from))
+                  EquineExpressionConstants.SWISH.degrees *
+                  Math.sin(
+                    2 *
+                      Math.PI *
+                      EquineExpressionConstants.SWISH.hertz *
+                      (seconds - cue.from),
+                  )
                 : 0,
           };
       }
@@ -430,7 +447,10 @@ export namespace AutoMovieArchetypeEquineExpression {
     ): EquineHeadReach.ITurn {
       const bars: EquineHeadReach.IBars = barsOf(current);
       if (cue.kind === "carriage")
-        return EquineHeadReach.pitched(bars, ...CARRIAGES[cue.carriage]);
+        return EquineHeadReach.pitched(
+          bars,
+          ...EquineExpressionConstants.CARRIAGES[cue.carriage],
+        );
       const point: IAutoMovieVector3 = EquineExpressionAdmission.local(
         base,
         EquineExpressionAdmission.target(cue, seconds),
@@ -511,20 +531,6 @@ export namespace AutoMovieArchetypeEquineExpression {
     };
   }
 }
-
-const {
-  CHEW_HZ,
-  CHEW_DEGREES,
-  OPEN_DEGREES,
-  YAWN_DEGREES,
-  SLACK_DEGREES,
-  CURL_DEGREES,
-  SHAKE,
-  CARRIAGES,
-  SWISH,
-  EARS,
-  TAILS,
-} = EquineExpressionConstants;
 type Held = EquineExpressionConstants.Held;
 type Heading = EquineExpressionConstants.Heading;
 

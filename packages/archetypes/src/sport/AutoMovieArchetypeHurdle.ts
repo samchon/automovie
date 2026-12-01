@@ -96,40 +96,59 @@ export namespace AutoMovieArchetypeHurdle {
       name: "hurdle",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const bar: number = AutoMovieArchetypeHurdle.BAR;
-    const foot: number = AutoMovieArchetypeHurdle.FOOT;
-    const post: number = AutoMovieArchetypeHurdle.POST;
     for (const side of [-1, 1] as const) {
-      const x: number = (side * (d.width - post)) / 2;
+      const x: number = (side * (d.width - AutoMovieArchetypeHurdle.POST)) / 2;
       builder.box(
         side < 0 ? "leftFoot" : "rightFoot",
-        v(post, post, foot),
-        v(x, post / 2, foot / 2),
+        AutoMovieEngineVector3.create(
+          AutoMovieArchetypeHurdle.POST,
+          AutoMovieArchetypeHurdle.POST,
+          AutoMovieArchetypeHurdle.FOOT,
+        ),
+        AutoMovieEngineVector3.create(
+          x,
+          AutoMovieArchetypeHurdle.POST / 2,
+          AutoMovieArchetypeHurdle.FOOT / 2,
+        ),
         { color: "#2c2f33" },
       );
       builder.rod(
         side < 0 ? "leftUpright" : "rightUpright",
-        post / 2,
-        v(x, post, 0),
-        v(x, d.height - bar, 0),
+        AutoMovieArchetypeHurdle.POST / 2,
+        AutoMovieEngineVector3.create(x, AutoMovieArchetypeHurdle.POST, 0),
+        AutoMovieEngineVector3.create(
+          x,
+          d.height - AutoMovieArchetypeHurdle.BAR,
+          0,
+        ),
         { color: "#8a8d91" },
       );
     }
     builder.box(
       "bar",
-      v(d.width, bar, AutoMovieArchetypeHurdle.BAR_DEPTH),
-      v(0, d.height - bar / 2, 0),
+      AutoMovieEngineVector3.create(
+        d.width,
+        AutoMovieArchetypeHurdle.BAR,
+        AutoMovieArchetypeHurdle.BAR_DEPTH,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        d.height - AutoMovieArchetypeHurdle.BAR / 2,
+        0,
+      ),
       { color: "#f2f2f2", density: 0.3 },
     );
     builder.affordance({
       id: "top",
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, d.height, -AutoMovieArchetypeHurdle.BAR_DEPTH / 2),
-        v(0, 1, 0),
-        v(-1, 0, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          d.height,
+          -AutoMovieArchetypeHurdle.BAR_DEPTH / 2,
+        ),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(-1, 0, 0),
       ),
       extent: null,
       length: d.width,
@@ -139,9 +158,13 @@ export namespace AutoMovieArchetypeHurdle {
       kind: "bar",
       symmetry: "half",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, d.height - bar / 2, 0),
-        v(0, 0, -1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          d.height - AutoMovieArchetypeHurdle.BAR / 2,
+          0,
+        ),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",

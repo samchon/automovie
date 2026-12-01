@@ -30,7 +30,6 @@ export function createCrowdBarrier(
     d,
   }: ObstacleDraw.IObstacle<AutoMovieArchetypeCrowdBarrier.Affordance> =
     ObstacleDraw.begin("crowdBarrier", "crowd barrier", "steel", params, seed);
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const length: number = d.length!;
   const height: number = d.height!;
   const r: number = d.tube! / 2;
@@ -44,21 +43,27 @@ export function createCrowdBarrier(
     builder.rod(
       `foot-${side}`,
       r,
-      v(x, r, 0),
-      v(x, r, CrowdBarrierRecipe.ESTIMATES.foot),
+      AutoMovieEngineVector3.create(x, r, 0),
+      AutoMovieEngineVector3.create(x, r, CrowdBarrierRecipe.ESTIMATES.foot),
       {
         color: "#a7abb0",
       },
     );
-    builder.rod(`post-${side}`, r, v(x, 2 * r, z), v(x, rail, z), {
-      color: "#a7abb0",
-    });
+    builder.rod(
+      `post-${side}`,
+      r,
+      AutoMovieEngineVector3.create(x, 2 * r, z),
+      AutoMovieEngineVector3.create(x, rail, z),
+      {
+        color: "#a7abb0",
+      },
+    );
   }
   builder.rod(
     "rail-top",
     r,
-    v(-length / 2 + r, rail, z),
-    v(length / 2 - r, rail, z),
+    AutoMovieEngineVector3.create(-length / 2 + r, rail, z),
+    AutoMovieEngineVector3.create(length / 2 - r, rail, z),
     {
       color: "#a7abb0",
     },
@@ -66,8 +71,16 @@ export function createCrowdBarrier(
   builder.rod(
     "rail-bottom",
     r,
-    v(-length / 2 + r, CrowdBarrierRecipe.ESTIMATES.bottomRail, z),
-    v(length / 2 - r, CrowdBarrierRecipe.ESTIMATES.bottomRail, z),
+    AutoMovieEngineVector3.create(
+      -length / 2 + r,
+      CrowdBarrierRecipe.ESTIMATES.bottomRail,
+      z,
+    ),
+    AutoMovieEngineVector3.create(
+      length / 2 - r,
+      CrowdBarrierRecipe.ESTIMATES.bottomRail,
+      z,
+    ),
     { color: "#a7abb0" },
   );
   const span: number = length - 2 * d.tube!;
@@ -77,8 +90,12 @@ export function createCrowdBarrier(
     builder.rod(
       `picket-${k}`,
       CrowdBarrierRecipe.ESTIMATES.picket / 2,
-      v(x, CrowdBarrierRecipe.ESTIMATES.bottomRail, z),
-      v(x, rail, z),
+      AutoMovieEngineVector3.create(
+        x,
+        CrowdBarrierRecipe.ESTIMATES.bottomRail,
+        z,
+      ),
+      AutoMovieEngineVector3.create(x, rail, z),
       {
         color: "#a7abb0",
       },
@@ -89,9 +106,9 @@ export function createCrowdBarrier(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, rail, z),
-      v(0, 1, 0),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, rail, z),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",

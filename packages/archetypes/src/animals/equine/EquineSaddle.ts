@@ -94,8 +94,6 @@ export namespace EquineSaddle {
     rig: AutoMovieArchetypeEquine.IRig,
     trick: boolean,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const back: number = rig.back;
     // The saddle on the back behind the withers, and what the rider holds and stands in.
     const top: number = back + 0.04;
@@ -120,7 +118,7 @@ export namespace EquineSaddle {
     ] as const) {
       EquineStirrup(builder, {
         side,
-        tread: v(
+        tread: AutoMovieEngineVector3.create(
           sign * (barrel.section.halfWidth + 0.03),
           top - d.stirrupDrop,
           bar,
@@ -153,15 +151,13 @@ export namespace EquineSaddle {
     rig: AutoMovieArchetypeEquine.IRig,
     side: "left" | "right",
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const sign: number = side === "left" ? 1 : -1;
-    const hand: IAutoMovieVector3 = v(
+    const hand: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       sign * 0.08,
       rig.back + 0.15,
       rig.trunk / 2 - 0.1,
     );
-    const bit: IAutoMovieVector3 = v(
+    const bit: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       sign * 0.05 * d.withersHeight,
       rig.mouth.y,
       rig.mouth.z,
@@ -172,7 +168,7 @@ export namespace EquineSaddle {
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
         hand,
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
         AutoMovieEngineVector3.subtract(bit, hand),
       ),
       extent: null,
@@ -251,20 +247,24 @@ export namespace EquineSaddle {
     d: EquineTack.Dimensions,
     rig: AutoMovieArchetypeEquine.IRig,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const front: number = rig.hitch.z - d.seatSize / 2 - SADDLE_GAP;
     const top: number = rig.back + PILLION.thick;
     builder.box(
       "pillionPad",
-      v(SEAT_WIDTH, PILLION.thick, PILLION.depth),
-      v(0, top - PILLION.thick / 2, front - PILLION.depth / 2),
+      AutoMovieEngineVector3.create(SEAT_WIDTH, PILLION.thick, PILLION.depth),
+      AutoMovieEngineVector3.create(
+        0,
+        top - PILLION.thick / 2,
+        front - PILLION.depth / 2,
+      ),
       { color: "#5b4030", share: 0 },
     );
     builder.affordance({
       id: "pillion",
       kind: "seat",
-      frame: AutoMovieArchetypeFrame.upright(v(0, top, front)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, top, front),
+      ),
       extent: null,
       depth: PILLION.depth,
       width: SEAT_WIDTH,
@@ -301,16 +301,14 @@ export namespace EquineSaddle {
     d: EquineTack.Dimensions,
     rig: AutoMovieArchetypeEquine.IRig,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const top: number = rig.back + 0.04;
     const pommel: number = rig.hitch.z + d.seatSize / 2;
     const hornTop: number = top + 0.03 + TRICK.horn;
     builder.rod(
       "horn",
       0.015,
-      v(0, top + 0.03, pommel),
-      v(0, hornTop, pommel),
+      AutoMovieEngineVector3.create(0, top + 0.03, pommel),
+      AutoMovieEngineVector3.create(0, hornTop, pommel),
       {
         color: "#4a3324",
         share: 0,
@@ -320,7 +318,9 @@ export namespace EquineSaddle {
       id: "horn",
       kind: "handle",
       symmetry: "round",
-      frame: AutoMovieArchetypeFrame.upright(v(0, hornTop, pommel)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, hornTop, pommel),
+      ),
       extent: null,
       grip: "power",
       aperture: 0.03,
@@ -335,7 +335,7 @@ export namespace EquineSaddle {
         kind: "handle",
         symmetry: "none",
         frame: AutoMovieArchetypeFrame.upright(
-          v(sign * (SEAT_WIDTH / 2), top, pommel),
+          AutoMovieEngineVector3.create(sign * (SEAT_WIDTH / 2), top, pommel),
         ),
         extent: null,
         grip: "power",
@@ -343,11 +343,21 @@ export namespace EquineSaddle {
         length: 0.1,
       });
       const x: number = sign * (rig.barrel.halfWidth + 0.03);
-      const strap: IAutoMovieVector3 = v(x, top - TRICK.strap, pommel);
-      builder.rod(`strap-${side}`, 0.008, v(x, top - 0.02, pommel), strap, {
-        color: "#4a3324",
-        share: 0,
-      });
+      const strap: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        x,
+        top - TRICK.strap,
+        pommel,
+      );
+      builder.rod(
+        `strap-${side}`,
+        0.008,
+        AutoMovieEngineVector3.create(x, top - 0.02, pommel),
+        strap,
+        {
+          color: "#4a3324",
+          share: 0,
+        },
+      );
       builder.affordance({
         id: `${side}Strap`,
         kind: "stirrup",
@@ -362,8 +372,8 @@ export namespace EquineSaddle {
     builder.rod(
       "hippodrome",
       0.008,
-      v(-SEAT_WIDTH / 2, over, middle),
-      v(SEAT_WIDTH / 2, over, middle),
+      AutoMovieEngineVector3.create(-SEAT_WIDTH / 2, over, middle),
+      AutoMovieEngineVector3.create(SEAT_WIDTH / 2, over, middle),
       {
         color: "#4a3324",
         share: 0,
@@ -372,7 +382,9 @@ export namespace EquineSaddle {
     builder.affordance({
       id: "hippodrome",
       kind: "stirrup",
-      frame: AutoMovieArchetypeFrame.upright(v(0, top, middle)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, top, middle),
+      ),
       extent: null,
       width: SEAT_WIDTH,
       length: TRICK.hippodrome,
@@ -394,17 +406,23 @@ export namespace EquineSaddle {
     nose: IAutoMovieVector3,
     h: number,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const held: IAutoMovieVector3 = v(0.25, nose.y - 0.35, nose.z - 0.05);
-    const halter: IAutoMovieVector3 = v(0.03 * h, nose.y, nose.z - 0.05 * h);
+    const held: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0.25,
+      nose.y - 0.35,
+      nose.z - 0.05,
+    );
+    const halter: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0.03 * h,
+      nose.y,
+      nose.z - 0.05 * h,
+    );
     builder.affordance({
       id: "lead",
       kind: "rein",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
         held,
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
         AutoMovieEngineVector3.subtract(halter, held),
       ),
       extent: null,

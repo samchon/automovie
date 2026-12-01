@@ -22,7 +22,6 @@ export function createStageCasing(
   AutoMovieArchetypeStageCasing.Affordance,
   AutoMovieArchetypeStageCasing.Dimension
 > {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStageCasing.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "stageCasing",
@@ -46,23 +45,41 @@ export function createStageCasing(
   });
   const rim: number = 0.0012;
   const body: number = CASE.length - CASE.neckLength;
-  builder.rod("rim", CASE.rim / 2, v(0, 0, 0), v(0, rim, 0), {
-    color: "#b8913a",
-  });
-  builder.rod("body", CASE.base / 2, v(0, rim, 0), v(0, body, 0), {
-    color: "#c9a24a",
-  });
-  builder.rod("neck", CASE.neck / 2, v(0, body, 0), v(0, CASE.length, 0), {
-    color: "#c9a24a",
-  });
+  builder.rod(
+    "rim",
+    CASE.rim / 2,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, rim, 0),
+    {
+      color: "#b8913a",
+    },
+  );
+  builder.rod(
+    "body",
+    CASE.base / 2,
+    AutoMovieEngineVector3.create(0, rim, 0),
+    AutoMovieEngineVector3.create(0, body, 0),
+    {
+      color: "#c9a24a",
+    },
+  );
+  builder.rod(
+    "neck",
+    CASE.neck / 2,
+    AutoMovieEngineVector3.create(0, body, 0),
+    AutoMovieEngineVector3.create(0, CASE.length, 0),
+    {
+      color: "#c9a24a",
+    },
+  );
   builder.affordance({
     id: "grip",
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, body / 2, 0),
-      v(0, 0, 1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, body / 2, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "precision",
@@ -72,7 +89,9 @@ export function createStageCasing(
   builder.affordance({
     id: "mouth",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0, CASE.length, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, CASE.length, 0),
+    ),
     extent: null,
   });
   return builder.build(CASE.mass);

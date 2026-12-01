@@ -96,8 +96,6 @@ export namespace StagePeriodGunConstruction {
     profile: IProfile,
     id: string,
   ): AutoMovieArchetypeBuilder<Contact | Id, Dimension> {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const draw: AutoMovieArchetypeDrawSession<Dimension> =
       new AutoMovieArchetypeDrawSession(
         profile.name,
@@ -120,40 +118,59 @@ export namespace StagePeriodGunConstruction {
     const fore: number = breech + profile.barrel * 0.4;
     builder.box(
       "stock",
-      v(profile.width, profile.depth, wrist),
-      v(0, -profile.depth / 2 + 0.02, wrist / 2),
+      AutoMovieEngineVector3.create(profile.width, profile.depth, wrist),
+      AutoMovieEngineVector3.create(0, -profile.depth / 2 + 0.02, wrist / 2),
       { color: "#6b4a2f", density: 0.6 },
     );
-    builder.rod("wrist", 0.018, v(0, -0.02, wrist), v(0, -0.01, breech), {
-      color: "#6b4a2f",
-    });
+    builder.rod(
+      "wrist",
+      0.018,
+      AutoMovieEngineVector3.create(0, -0.02, wrist),
+      AutoMovieEngineVector3.create(0, -0.01, breech),
+      {
+        color: "#6b4a2f",
+      },
+    );
     builder.box(
       "fore-stock",
-      v(profile.width * 0.6, 0.035, profile.barrel - 0.08),
-      v(0, -0.02, breech + (profile.barrel - 0.08) / 2),
+      AutoMovieEngineVector3.create(
+        profile.width * 0.6,
+        0.035,
+        profile.barrel - 0.08,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        -0.02,
+        breech + (profile.barrel - 0.08) / 2,
+      ),
       { color: "#6b4a2f", density: 0.6 },
     );
     builder.rod(
       "barrel",
       profile.radius,
-      v(0, 0, breech),
-      v(0, 0, profile.overall),
+      AutoMovieEngineVector3.create(0, 0, breech),
+      AutoMovieEngineVector3.create(0, 0, profile.overall),
       {
         color: "#55595f",
       },
     );
-    builder.box("trigger", v(0.008, 0.02, 0.006), v(0, -0.045, profile.pull), {
-      color: "#55595f",
-    });
+    builder.box(
+      "trigger",
+      AutoMovieEngineVector3.create(0.008, 0.02, 0.006),
+      AutoMovieEngineVector3.create(0, -0.045, profile.pull),
+      {
+        color: "#55595f",
+      },
+    );
 
     builder.affordance({
       id: "grip",
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, -0.03, (wrist + breech) / 2),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, -0.03, (wrist + breech) / 2),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -164,9 +181,9 @@ export namespace StagePeriodGunConstruction {
       id: "trigger",
       kind: "trigger",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, -0.045, profile.pull - 0.003),
-        v(0, 0, -1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, -0.045, profile.pull - 0.003),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -175,9 +192,9 @@ export namespace StagePeriodGunConstruction {
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, -0.02, fore),
-        v(0, -1, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, -0.02, fore),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
@@ -189,9 +206,9 @@ export namespace StagePeriodGunConstruction {
       kind: "surface",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, -profile.depth / 2 + 0.02, 0),
-        v(0, 0, -1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, -profile.depth / 2 + 0.02, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -199,9 +216,9 @@ export namespace StagePeriodGunConstruction {
       id: "muzzle",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, profile.overall),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, profile.overall),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -215,9 +232,9 @@ export namespace StagePeriodGunConstruction {
         id: contact,
         kind: "socket",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, y, z),
-          v(0, -1, 0),
-          v(0, 0, 1),
+          AutoMovieEngineVector3.create(0, y, z),
+          AutoMovieEngineVector3.create(0, -1, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
       });

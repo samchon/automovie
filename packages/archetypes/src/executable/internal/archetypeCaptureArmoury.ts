@@ -39,73 +39,69 @@ import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 export function archetypeCaptureArmoury(): Readonly<
   Record<string, archetypeCaptureCatalog.ISubject>
 > {
-  const still: typeof archetypeCaptureSubject.still =
-    archetypeCaptureSubject.still;
-  const kinds: typeof archetypeCaptureSubject.kinds =
-    archetypeCaptureSubject.kinds;
   return {
-    weapons: still({
-      ...kinds(
+    weapons: archetypeCaptureSubject.still({
+      ...archetypeCaptureSubject.kinds(
         "handgun",
         AutoMovieArchetypeHandgun.FRAMES,
         (frame: AutoMovieArchetypeHandgun.Frame): AutoMovieArchetype =>
           AutoMovieArchetypeHandgun.create({ frame }),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "holster",
         AutoMovieArchetypeHolster.KINDS,
         (kind: AutoMovieArchetypeHolster.Kind): AutoMovieArchetype =>
           carrier(kind),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "magazine",
         AutoMovieArchetypeMagazine.KINDS,
         (kind: AutoMovieArchetypeMagazine.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeMagazine.create({ kind }),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "projectile",
         AutoMovieArchetypeProjectile.KINDS,
         (kind: AutoMovieArchetypeProjectile.Kind): AutoMovieArchetype =>
           token(kind),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "bow",
         AutoMovieArchetypeBow.KINDS,
         (kind: AutoMovieArchetypeBow.Kind): AutoMovieArchetype => bow(kind),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "cannon",
         AutoMovieArchetypeCannon.KINDS,
         (kind: AutoMovieArchetypeCannon.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeCannon.create({ kind }),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "longGun",
         AutoMovieArchetypeLongGun.KINDS,
         (kind: AutoMovieArchetypeLongGun.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeLongGun.create({ kind }),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "club",
         AutoMovieArchetypeClub.KINDS,
         (kind: AutoMovieArchetypeClub.Kind): AutoMovieArchetype => club(kind),
       ),
     }),
-    blades: still({
-      ...kinds(
+    blades: archetypeCaptureSubject.still({
+      ...archetypeCaptureSubject.kinds(
         "sword",
         AutoMovieArchetypeSword.KINDS,
         (kind: AutoMovieArchetypeSword.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeSword.create({ kind }),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "shield",
         AutoMovieArchetypeShield.KINDS,
         (kind: AutoMovieArchetypeShield.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeShield.create({ kind }),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "polearm",
         AutoMovieArchetypePolearm.KINDS,
         (kind: AutoMovieArchetypePolearm.Kind): AutoMovieArchetype =>

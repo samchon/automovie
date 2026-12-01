@@ -135,8 +135,6 @@ export namespace SiegeStructure {
     counterweight: boolean,
     armRadius: number,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const wood: AutoMovieArchetypeBuilder.IOptions = { color: "#6b5a3e" };
     const iron: AutoMovieArchetypeBuilder.IOptions = { color: "#5a5a5a" };
     const cord: AutoMovieArchetypeBuilder.IOptions = { color: "#645139" };
@@ -144,7 +142,11 @@ export namespace SiegeStructure {
     const width: number = d.frameWidth!;
     const long: number = d.armLength!;
     const stock: number = e.pin.aperture / 2;
-    const socket: IAutoMovieVector3 = v(0, axle + armRadius, long);
+    const socket: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      axle + armRadius,
+      long,
+    );
     const shaftRadius: number = Math.min(e.post / 2, armRadius);
     const first: number = -d.cocked!;
     const last: number = d.reach!;
@@ -152,8 +154,8 @@ export namespace SiegeStructure {
     rod(
       "axle",
       shaftRadius,
-      v(-(width + e.post) / 2, axle, 0),
-      v((width + e.post) / 2, axle, 0),
+      AutoMovieEngineVector3.create(-(width + e.post) / 2, axle, 0),
+      AutoMovieEngineVector3.create((width + e.post) / 2, axle, 0),
       wood,
       "arm",
     );
@@ -161,8 +163,8 @@ export namespace SiegeStructure {
       rod(
         "counterweight-axle",
         shaftRadius,
-        v(-e.box / 2, axle, -d.shortArm!),
-        v(e.box / 2, axle, -d.shortArm!),
+        AutoMovieEngineVector3.create(-e.box / 2, axle, -d.shortArm!),
+        AutoMovieEngineVector3.create(e.box / 2, axle, -d.shortArm!),
         iron,
         "arm",
       );
@@ -175,8 +177,16 @@ export namespace SiegeStructure {
       ["left", 1],
       ["right", -1],
     ] as const) {
-      const from: IAutoMovieVector3 = v(sign * armRadius, axle, long);
-      const to: IAutoMovieVector3 = v(sign * armRadius, socket.y, long);
+      const from: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        sign * armRadius,
+        axle,
+        long,
+      );
+      const to: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        sign * armRadius,
+        socket.y,
+        long,
+      );
       admit(
         `sling-${side}`,
         SiegeClearance.cylinder(from, to, CORD_RADIUS, axle, first, last),
@@ -201,8 +211,12 @@ export namespace SiegeStructure {
     for (const sign of [-1, 1] as const) {
       const bed: IBox = {
         id: `release-bed-${sign}`,
-        size: v(bedWidth, 2 * stock, guideEnd - guideStart),
-        at: v(
+        size: AutoMovieEngineVector3.create(
+          bedWidth,
+          2 * stock,
+          guideEnd - guideStart,
+        ),
+        at: AutoMovieEngineVector3.create(
           sign * (stock + bedWidth / 2),
           bedTop - stock,
           (guideStart + guideEnd) / 2,
@@ -214,8 +228,8 @@ export namespace SiegeStructure {
     rod(
       "release-carriage",
       stock,
-      v(-e.beam / 2, e.beam, long),
-      v(e.beam / 2, e.beam, long),
+      AutoMovieEngineVector3.create(-e.beam / 2, e.beam, long),
+      AutoMovieEngineVector3.create(e.beam / 2, e.beam, long),
       iron,
       "frame",
     );
@@ -229,24 +243,32 @@ export namespace SiegeStructure {
       rod(
         `release-rail-${side}`,
         railRadius,
-        v((sign * e.beam) / 2, railHeight, long / 2),
-        v((sign * e.beam) / 2, railHeight, guideEnd),
+        AutoMovieEngineVector3.create(
+          (sign * e.beam) / 2,
+          railHeight,
+          long / 2,
+        ),
+        AutoMovieEngineVector3.create(
+          (sign * e.beam) / 2,
+          railHeight,
+          guideEnd,
+        ),
         wood,
         "frame",
       );
     rod(
       "release-crossbar",
       railRadius,
-      v(-e.beam / 2, railHeight, guideEnd),
-      v(e.beam / 2, railHeight, guideEnd),
+      AutoMovieEngineVector3.create(-e.beam / 2, railHeight, guideEnd),
+      AutoMovieEngineVector3.create(e.beam / 2, railHeight, guideEnd),
       wood,
       "frame",
     );
     rod(
       "release-pin",
       stock,
-      v(0, e.beam, long - e.pin.length / 2),
-      v(0, e.beam, long + e.pin.length / 2),
+      AutoMovieEngineVector3.create(0, e.beam, long - e.pin.length / 2),
+      AutoMovieEngineVector3.create(0, e.beam, long + e.pin.length / 2),
       iron,
       "frame",
     );
@@ -254,8 +276,12 @@ export namespace SiegeStructure {
     rod(
       "release-link",
       stock,
-      v(0, e.beam, long),
-      v(0, axle + long * Math.sin(cocked), long * Math.cos(cocked)),
+      AutoMovieEngineVector3.create(0, e.beam, long),
+      AutoMovieEngineVector3.create(
+        0,
+        axle + long * Math.sin(cocked),
+        long * Math.cos(cocked),
+      ),
       iron,
       "frame",
     );
@@ -263,8 +289,16 @@ export namespace SiegeStructure {
       rod(
         `release-guide-${sign}`,
         stock,
-        v(sign * (e.beam / 2 + stock), e.beam, guideStart),
-        v(sign * (e.beam / 2 + stock), e.beam, guideEnd),
+        AutoMovieEngineVector3.create(
+          sign * (e.beam / 2 + stock),
+          e.beam,
+          guideStart,
+        ),
+        AutoMovieEngineVector3.create(
+          sign * (e.beam / 2 + stock),
+          e.beam,
+          guideEnd,
+        ),
         iron,
         "frame",
       );
@@ -273,32 +307,36 @@ export namespace SiegeStructure {
     rod(
       "winch-shaft",
       stock,
-      v(-crankX, e.winch, 0),
-      v(crankX, e.winch, 0),
+      AutoMovieEngineVector3.create(-crankX, e.winch, 0),
+      AutoMovieEngineVector3.create(crankX, e.winch, 0),
       iron,
       "winch",
     );
     rod(
       "winch-drum",
       e.beam / 2,
-      v(-(width - e.post) / 2, e.winch, 0),
-      v((width - e.post) / 2, e.winch, 0),
+      AutoMovieEngineVector3.create(-(width - e.post) / 2, e.winch, 0),
+      AutoMovieEngineVector3.create((width - e.post) / 2, e.winch, 0),
       wood,
       "winch",
     );
     rod(
       "winch-crank",
       stock,
-      v(crankX, e.winch, 0),
-      v(crankX, e.winch + d.winchRadius!, 0),
+      AutoMovieEngineVector3.create(crankX, e.winch, 0),
+      AutoMovieEngineVector3.create(crankX, e.winch + d.winchRadius!, 0),
       iron,
       "winch",
     );
     rod(
       "winch-grip",
       stock,
-      v(crankX, e.winch + d.winchRadius!, 0),
-      v(crankX + e.pin.length, e.winch + d.winchRadius!, 0),
+      AutoMovieEngineVector3.create(crankX, e.winch + d.winchRadius!, 0),
+      AutoMovieEngineVector3.create(
+        crankX + e.pin.length,
+        e.winch + d.winchRadius!,
+        0,
+      ),
       wood,
       "winch",
     );

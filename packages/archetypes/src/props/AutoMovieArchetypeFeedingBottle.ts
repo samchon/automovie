@@ -44,25 +44,35 @@ export namespace AutoMovieArchetypeFeedingBottle {
       material: "plastic",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const barrel: number = d.height - 0.03;
-    builder.rod("barrel", 0.03, v(0, 0, 0), v(0, barrel, 0), {
-      color: "#f4f1ea",
-      share: 0.9,
-    });
-    builder.rod("teat", 0.008, v(0, barrel, 0), v(0, d.height, 0), {
-      color: "#e2b07a",
-      share: 0.1,
-    });
+    builder.rod(
+      "barrel",
+      0.03,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, barrel, 0),
+      {
+        color: "#f4f1ea",
+        share: 0.9,
+      },
+    );
+    builder.rod(
+      "teat",
+      0.008,
+      AutoMovieEngineVector3.create(0, barrel, 0),
+      AutoMovieEngineVector3.create(0, d.height, 0),
+      {
+        color: "#e2b07a",
+        share: 0.1,
+      },
+    );
     builder.affordance({
       id: "grip",
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, barrel / 2, 0),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, barrel / 2, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -72,7 +82,9 @@ export namespace AutoMovieArchetypeFeedingBottle {
     builder.affordance({
       id: "teat",
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(v(0, d.height, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.height, 0),
+      ),
       extent: null,
     });
     return builder.build(d.mass);

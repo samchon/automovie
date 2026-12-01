@@ -51,17 +51,14 @@ export namespace AutoMovieArchetypeHighChair {
       name: "high chair",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const E: typeof ESTIMATES = ESTIMATES;
     const seat: number = d.seatHeight;
     const half: ICreateHalf = {
       x: d.seatWidth / 2,
       z: d.seatDepth / 2,
     };
     const foot: ICreateFoot = {
-      x: d.width / 2 - E.leg / 2,
-      z: d.depth / 2 - E.leg / 2,
+      x: d.width / 2 - ESTIMATES.leg / 2,
+      z: d.depth / 2 - ESTIMATES.leg / 2,
     };
     for (const [id, sx, sz] of [
       ["leg-1", 1, 1],
@@ -71,30 +68,46 @@ export namespace AutoMovieArchetypeHighChair {
     ] as const)
       builder.rod(
         id,
-        E.leg / 2,
-        v(sx * foot.x, E.leg / 2, sz * foot.z),
-        v(sx * half.x, seat - E.shell, sz * half.z),
+        ESTIMATES.leg / 2,
+        AutoMovieEngineVector3.create(
+          sx * foot.x,
+          ESTIMATES.leg / 2,
+          sz * foot.z,
+        ),
+        AutoMovieEngineVector3.create(
+          sx * half.x,
+          seat - ESTIMATES.shell,
+          sz * half.z,
+        ),
         { color: "#d9c7a7", round: true },
       );
     builder.box(
       "seat",
-      v(d.seatWidth, E.shell, d.seatDepth),
-      v(0, seat - E.shell / 2, 0),
+      AutoMovieEngineVector3.create(d.seatWidth, ESTIMATES.shell, d.seatDepth),
+      AutoMovieEngineVector3.create(0, seat - ESTIMATES.shell / 2, 0),
       { color: "#f2f2f2" },
     );
     builder.box(
       "back",
-      v(d.seatWidth, d.height - seat, E.shell),
-      v(0, (d.height + seat) / 2, -half.z - E.shell / 2),
+      AutoMovieEngineVector3.create(
+        d.seatWidth,
+        d.height - seat,
+        ESTIMATES.shell,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        (d.height + seat) / 2,
+        -half.z - ESTIMATES.shell / 2,
+      ),
       { color: "#f2f2f2" },
     );
     builder.affordance({
       id: "seat",
       kind: "seat",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, seat, half.z),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, seat, half.z),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width: d.seatWidth,

@@ -26,7 +26,6 @@ export function createHoseLine(
   AutoMovieArchetypeHoseLine.Affordance,
   AutoMovieArchetypeHoseLine.Dimension
 > {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const tip: number = SIZE.length;
   const start: number = tip - SIZE.nozzle;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHoseLine.Dimension> =
@@ -54,23 +53,42 @@ export function createHoseLine(
   // clear behind the bail the free hand hooks, opened or shut.
   const hold: number = tip - SIZE.nozzle + 0.05;
   const bend: number = hold;
-  builder.rod("hose", SIZE.outer / 2, v(0, 0, 0), v(0, 0, bend), {
-    color: "#d8c9a3",
-  });
-  builder.rod("lead", SIZE.outer / 2, v(0, 0, bend), v(0, 0, start), {
-    color: "#d8c9a3",
-  });
+  builder.rod(
+    "hose",
+    SIZE.outer / 2,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, 0, bend),
+    {
+      color: "#d8c9a3",
+    },
+  );
+  builder.rod(
+    "lead",
+    SIZE.outer / 2,
+    AutoMovieEngineVector3.create(0, 0, bend),
+    AutoMovieEngineVector3.create(0, 0, start),
+    {
+      color: "#d8c9a3",
+    },
+  );
   // The bend turns about the vertical (`flex`) and, riding it, tips about
   // the across axis (`flexPitch`), so the nozzle can be aimed down or
   // swept while the run behind keeps its place.
-  builder.ball("knuckle", SIZE.outer / 2, v(0, 0, bend), { color: "#d8c9a3" });
+  builder.ball(
+    "knuckle",
+    SIZE.outer / 2,
+    AutoMovieEngineVector3.create(0, 0, bend),
+    { color: "#d8c9a3" },
+  );
   builder.affordance({
     id: "flex",
     kind: "wheel",
     extent: null,
     travel: SIZE.flex,
     parts: ["knuckle"],
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, bend)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, bend),
+    ),
   });
   builder.affordance({
     id: "flexPitch",
@@ -80,25 +98,36 @@ export function createHoseLine(
     rides: "flex",
     parts: ["hose"],
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, 0, bend),
-      v(1, 0, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 0, bend),
+      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
   });
-  builder.rod("nozzle", 0.035, v(0, 0, start), v(0, 0, tip), {
-    color: "#3d3d3d",
-  });
-  builder.box("bailBar", v(0.09, 0.01, 0.01), v(0, 0.06, tip - 0.08), {
-    color: "#b8b8b8",
-  });
+  builder.rod(
+    "nozzle",
+    0.035,
+    AutoMovieEngineVector3.create(0, 0, start),
+    AutoMovieEngineVector3.create(0, 0, tip),
+    {
+      color: "#3d3d3d",
+    },
+  );
+  builder.box(
+    "bailBar",
+    AutoMovieEngineVector3.create(0.09, 0.01, 0.01),
+    AutoMovieEngineVector3.create(0, 0.06, tip - 0.08),
+    {
+      color: "#b8b8b8",
+    },
+  );
   builder.affordance({
     id: "nozzle",
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, 0, hold),
-      v(0, 1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 0, hold),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -112,9 +141,9 @@ export function createHoseLine(
     travel: SIZE.bail,
     parts: ["bailBar"],
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, 0.035, tip - 0.08),
-      v(1, 0, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 0.035, tip - 0.08),
+      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
   });
   builder.affordance({
@@ -123,9 +152,9 @@ export function createHoseLine(
     symmetry: "none",
     rides: "bail",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, 0.06, tip - 0.08),
-      v(0, 1, 0),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0.06, tip - 0.08),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "hook",
@@ -138,9 +167,9 @@ export function createHoseLine(
     symmetry: "round",
     rides: "flexPitch",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, 0, tip - SIZE.nozzle - SIZE.spacing),
-      v(0, 1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 0, tip - SIZE.nozzle - SIZE.spacing),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -150,7 +179,11 @@ export function createHoseLine(
   builder.affordance({
     id: "tip",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(v(0, 0, tip), v(0, 0, 1), v(1, 0, 0)),
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, 0, tip),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
     extent: null,
   });
   return builder.build(SIZE.mass);

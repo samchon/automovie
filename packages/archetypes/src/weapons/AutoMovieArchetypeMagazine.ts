@@ -58,15 +58,20 @@ export namespace AutoMovieArchetypeMagazine {
       name: `${kind} magazine`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    builder.box("body", v(d.width, d.length, d.depth), v(0, d.length / 2, 0), {
-      color: "#2c2f33",
-    });
+    builder.box(
+      "body",
+      AutoMovieEngineVector3.create(d.width, d.length, d.depth),
+      AutoMovieEngineVector3.create(0, d.length / 2, 0),
+      {
+        color: "#2c2f33",
+      },
+    );
     builder.affordance({
       id: "feed",
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(v(0, d.length, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.length, 0),
+      ),
       extent: null,
     });
     builder.affordance({
@@ -74,9 +79,9 @@ export namespace AutoMovieArchetypeMagazine {
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, d.length / 2, 0),
-        v(-1, 0, 0),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, d.length / 2, 0),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -87,9 +92,9 @@ export namespace AutoMovieArchetypeMagazine {
       id: "base",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, 0),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width: d.width,

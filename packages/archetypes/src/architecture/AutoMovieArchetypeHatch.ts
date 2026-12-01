@@ -51,35 +51,96 @@ export namespace AutoMovieArchetypeHatch {
       name: "roof hatch",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const { width, length, curb, wall, cover } =
-      AutoMovieArchetypeHatchData.HATCH;
     const red: string = "#8c3b22";
-    const outerX: number = length + 2 * wall;
+    const outerX: number =
+      AutoMovieArchetypeHatchData.HATCH.length +
+      2 * AutoMovieArchetypeHatchData.HATCH.wall;
     for (const [id, z] of [
-      ["curb-ladder", width / 2 + wall / 2],
-      ["curb-hinge", -(width / 2 + wall / 2)],
+      [
+        "curb-ladder",
+        AutoMovieArchetypeHatchData.HATCH.width / 2 +
+          AutoMovieArchetypeHatchData.HATCH.wall / 2,
+      ],
+      [
+        "curb-hinge",
+        -(
+          AutoMovieArchetypeHatchData.HATCH.width / 2 +
+          AutoMovieArchetypeHatchData.HATCH.wall / 2
+        ),
+      ],
     ] as const)
-      builder.box(id, v(outerX, curb, wall), v(0, curb / 2, z), { color: red });
+      builder.box(
+        id,
+        AutoMovieEngineVector3.create(
+          outerX,
+          AutoMovieArchetypeHatchData.HATCH.curb,
+          AutoMovieArchetypeHatchData.HATCH.wall,
+        ),
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeHatchData.HATCH.curb / 2,
+          z,
+        ),
+        { color: red },
+      );
     for (const [id, x] of [
-      ["curb-left", length / 2 + wall / 2],
-      ["curb-right", -(length / 2 + wall / 2)],
+      [
+        "curb-left",
+        AutoMovieArchetypeHatchData.HATCH.length / 2 +
+          AutoMovieArchetypeHatchData.HATCH.wall / 2,
+      ],
+      [
+        "curb-right",
+        -(
+          AutoMovieArchetypeHatchData.HATCH.length / 2 +
+          AutoMovieArchetypeHatchData.HATCH.wall / 2
+        ),
+      ],
     ] as const)
-      builder.box(id, v(wall, curb, width), v(x, curb / 2, 0), { color: red });
+      builder.box(
+        id,
+        AutoMovieEngineVector3.create(
+          AutoMovieArchetypeHatchData.HATCH.wall,
+          AutoMovieArchetypeHatchData.HATCH.curb,
+          AutoMovieArchetypeHatchData.HATCH.width,
+        ),
+        AutoMovieEngineVector3.create(
+          x,
+          AutoMovieArchetypeHatchData.HATCH.curb / 2,
+          0,
+        ),
+        { color: red },
+      );
     builder.box(
       "cover",
-      v(outerX, cover, width + 2 * wall),
-      v(0, curb + cover / 2, 0),
+      AutoMovieEngineVector3.create(
+        outerX,
+        AutoMovieArchetypeHatchData.HATCH.cover,
+        AutoMovieArchetypeHatchData.HATCH.width +
+          2 * AutoMovieArchetypeHatchData.HATCH.wall,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        AutoMovieArchetypeHatchData.HATCH.curb +
+          AutoMovieArchetypeHatchData.HATCH.cover / 2,
+        0,
+      ),
       { color: red },
     );
     builder.affordance({
       id: "hinge",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, curb, -(width / 2 + wall)),
-        v(-1, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeHatchData.HATCH.curb,
+          -(
+            AutoMovieArchetypeHatchData.HATCH.width / 2 +
+            AutoMovieArchetypeHatchData.HATCH.wall
+          ),
+        ),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       travel: AutoMovieArchetypeHatchData.HATCH.swing,
@@ -89,26 +150,34 @@ export namespace AutoMovieArchetypeHatch {
       id: "push",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, curb, 0),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeHatchData.HATCH.curb,
+          0,
+        ),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
-      width: length,
-      depth: width,
+      width: AutoMovieArchetypeHatchData.HATCH.length,
+      depth: AutoMovieArchetypeHatchData.HATCH.width,
       rides: "hinge",
     });
     builder.affordance({
       id: "opening",
       kind: "aperture",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, curb, width / 2),
-        v(0, 0, -1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeHatchData.HATCH.curb,
+          AutoMovieArchetypeHatchData.HATCH.width / 2,
+        ),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
-      width: length,
-      height: width,
+      width: AutoMovieArchetypeHatchData.HATCH.length,
+      height: AutoMovieArchetypeHatchData.HATCH.width,
     });
     return builder.build(d.mass);
   }

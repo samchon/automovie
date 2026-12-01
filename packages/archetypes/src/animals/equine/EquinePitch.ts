@@ -130,7 +130,6 @@ export namespace EquinePitch {
     absorb: number,
   ): IPlan {
     const flight: number = landing - takeoff;
-    const g: number = AutoMovieEngineGravity.STANDARD;
     return {
       push,
       takeoff,
@@ -140,7 +139,9 @@ export namespace EquinePitch {
       rise: (TURN * flight) / 2,
       turn: -TURN,
       launch:
-        (g * flight * (flight + absorb - landing)) /
+        (AutoMovieEngineGravity.STANDARD *
+          flight *
+          (flight + absorb - landing)) /
         (2 * flight + takeoff - push + absorb - landing),
     };
   }
@@ -155,7 +156,6 @@ export namespace EquinePitch {
     const { push, takeoff, landing, absorb, centre, rise, turn, launch } =
       pitch;
     if (seconds <= push || seconds >= absorb) return { y: 0, z: 0, pitch: 0 };
-    const g: number = AutoMovieEngineGravity.STANDARD;
     const flight: number = landing - takeoff;
     let height: number;
     let angle: number;
@@ -173,7 +173,8 @@ export namespace EquinePitch {
     } else if (seconds >= landing) {
       const left: number = absorb - seconds;
       height =
-        (-(launch - g * flight) * left * left) / (2 * (absorb - landing));
+        (-(launch - AutoMovieEngineGravity.STANDARD * flight) * left * left) /
+        (2 * (absorb - landing));
       angle = AutoMovieEngineMath.cubicHermiteValue(
         rise + turn * flight,
         turn,
@@ -185,7 +186,9 @@ export namespace EquinePitch {
     } else {
       const tau: number = seconds - takeoff;
       height =
-        (launch * (takeoff - push)) / 2 + launch * tau - (g * tau * tau) / 2;
+        (launch * (takeoff - push)) / 2 +
+        launch * tau -
+        (AutoMovieEngineGravity.STANDARD * tau * tau) / 2;
       angle = rise + turn * tau;
     }
     const turned: ITilt = about(centre, angle);

@@ -32,13 +32,21 @@ export namespace MarchingConstruction {
   export function sideDrum(builder: Builder, d: Drawn): void {
     const radius: number = d.diameter! / 2;
     const depth: number = d.depth!;
-    builder.rod("shell", radius, v(0, 0, 0), v(0, depth, 0), {
-      color: "#a3262d",
-    });
+    builder.rod(
+      "shell",
+      radius,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, depth, 0),
+      {
+        color: "#a3262d",
+      },
+    );
     builder.affordance({
       id: "head",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, depth, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, depth, 0),
+      ),
       extent: null,
       width: 2 * radius,
       depth: 2 * radius,
@@ -46,7 +54,9 @@ export namespace MarchingConstruction {
     builder.affordance({
       id: "sling",
       kind: "hook",
-      frame: AutoMovieArchetypeFrame.upright(v(radius, depth, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(radius, depth, 0),
+      ),
       extent: null,
     });
   }
@@ -63,37 +73,60 @@ export namespace MarchingConstruction {
    * Parameter d: The drawn dimensions.
    */
   export function bugle(builder: Builder, d: Drawn): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const length: number = d.length!;
     const bell: number = d.bell! / 2;
-    const r: number = E.tube / 2;
+    const r: number = ESTIMATES.tube / 2;
     const y: number = bell;
     const back: number = -length / 2;
-    const front: number = length / 2 - E.flare;
+    const front: number = length / 2 - ESTIMATES.flare;
     const lower: number = -bell;
     const upper: number = bell;
-    builder.rod("run-lower", r, v(back, y, lower), v(front, y, lower), {
-      color: BRASS,
-    });
-    builder.rod("run-upper", r, v(back, y, upper), v(front, y, upper), {
-      color: BRASS,
-    });
+    builder.rod(
+      "run-lower",
+      r,
+      AutoMovieEngineVector3.create(back, y, lower),
+      AutoMovieEngineVector3.create(front, y, lower),
+      {
+        color: BRASS,
+      },
+    );
+    builder.rod(
+      "run-upper",
+      r,
+      AutoMovieEngineVector3.create(back, y, upper),
+      AutoMovieEngineVector3.create(front, y, upper),
+      {
+        color: BRASS,
+      },
+    );
     for (const [id, x] of [
       ["bend-back", back],
       ["bend-front", front],
     ] as const)
-      builder.rod(id, r, v(x, y, lower), v(x, y, upper), { color: BRASS });
-    builder.rod("bell", bell, v(front, y, lower), v(length / 2, y, lower), {
-      color: BRASS,
-    });
+      builder.rod(
+        id,
+        r,
+        AutoMovieEngineVector3.create(x, y, lower),
+        AutoMovieEngineVector3.create(x, y, upper),
+        { color: BRASS },
+      );
+    builder.rod(
+      "bell",
+      bell,
+      AutoMovieEngineVector3.create(front, y, lower),
+      AutoMovieEngineVector3.create(length / 2, y, lower),
+      {
+        color: BRASS,
+      },
+    );
     builder.affordance({
       id: "grip",
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v((back + front) / 2, y, upper),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create((back + front) / 2, y, upper),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -102,9 +135,9 @@ export namespace MarchingConstruction {
       id: "mouthpiece",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(back - r, y, upper),
-        v(-1, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(back - r, y, upper),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
     });
@@ -116,11 +149,6 @@ export namespace MarchingConstruction {
     flare: number;
   }
 }
-
-/*
- * The shorthand every construction uses.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
 
 /*
  * Brass.

@@ -79,16 +79,14 @@ export namespace AutoMovieArchetypeCellFront {
       name: "cell front",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const span: number = (bars - 1) * d.spacing;
     for (let k: number = 0; k < bars; k++) {
       const x: number = -span / 2 + k * d.spacing;
       builder.rod(
         `bar-${k + 1}`,
         d.diameter / 2,
-        v(x, 0, 0),
-        v(x, d.height, 0),
+        AutoMovieEngineVector3.create(x, 0, 0),
+        AutoMovieEngineVector3.create(x, d.height, 0),
         {
           color: "#5d6166",
           surface: "steel",
@@ -99,9 +97,9 @@ export namespace AutoMovieArchetypeCellFront {
         kind: "bar",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(x, d.height / 2, 0),
-          v(0, 0, 1),
-          v(0, 1, 0),
+          AutoMovieEngineVector3.create(x, d.height / 2, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieEngineVector3.create(0, 1, 0),
         ),
         extent: null,
         grip: "power",
@@ -116,8 +114,12 @@ export namespace AutoMovieArchetypeCellFront {
     )
       builder.box(
         `flat-${k}`,
-        v(span + d.diameter, ESTIMATES.flat, d.flat),
-        v(0, y, -d.diameter / 2 - d.flat / 2),
+        AutoMovieEngineVector3.create(
+          span + d.diameter,
+          ESTIMATES.flat,
+          d.flat,
+        ),
+        AutoMovieEngineVector3.create(0, y, -d.diameter / 2 - d.flat / 2),
         { color: "#5d6166", surface: "steel" },
       );
     return builder.build(d.mass * bars);

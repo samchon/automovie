@@ -59,7 +59,6 @@ export function StageBladeConstruction(
     name: `padded ${kind} stage prop`,
     material: "foam",
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const gripLength: number = profile.grip * length;
   const gripRadius: number = Math.min(0.016, 0.021 * length);
   const shaftRadius: number = profile.shaft * length;
@@ -68,13 +67,27 @@ export function StageBladeConstruction(
   const capY: number = length - capRadius;
   const guardDepth: number = 0.024 * length;
 
-  builder.rod("grip", gripRadius, v(0, 0, 0), v(0, gripLength, 0), {
-    color: "#45465e",
+  builder.rod(
+    "grip",
+    gripRadius,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, gripLength, 0),
+    {
+      color: "#45465e",
+    },
+  );
+  builder.rod(
+    "shaft",
+    shaftRadius,
+    AutoMovieEngineVector3.create(0, gripLength, 0),
+    AutoMovieEngineVector3.create(0, capY, 0),
+    {
+      color: profile.color,
+    },
+  );
+  builder.ball("endCap", capRadius, AutoMovieEngineVector3.create(0, capY, 0), {
+    color: "#fff0b2",
   });
-  builder.rod("shaft", shaftRadius, v(0, gripLength, 0), v(0, capY, 0), {
-    color: profile.color,
-  });
-  builder.ball("endCap", capRadius, v(0, capY, 0), { color: "#fff0b2" });
 
   decorate(builder, {
     length,
@@ -89,9 +102,9 @@ export function StageBladeConstruction(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, gripLength / 2, 0),
-      v(0, 0, -1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, gripLength / 2, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: twoHand ? "two-hand" : "power",
@@ -107,9 +120,9 @@ export function StageBladeConstruction(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, length, 0),
-      v(0, 1, 0),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, length, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -121,9 +134,9 @@ export function StageBladeConstruction(
       kind: "ledge",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, (from + to) / 2, shaftRadius),
-        v(0, 0, 1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, (from + to) / 2, shaftRadius),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       length: to - from,
@@ -186,13 +199,11 @@ export namespace StageBladeConstruction {
     profile: IProfile,
   ): void {
     const { gripLength, guardRadius, guardDepth }: IProfile = profile;
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     builder.rod(
       "guard",
       guardRadius,
-      v(0, gripLength, 0),
-      v(0, gripLength + guardDepth, 0),
+      AutoMovieEngineVector3.create(0, gripLength, 0),
+      AutoMovieEngineVector3.create(0, gripLength + guardDepth, 0),
       { color: "#6f6687" },
     );
   }

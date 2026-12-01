@@ -70,28 +70,31 @@ export namespace CartridgeBox {
     slots: number,
     hang: (at: IAutoMovieVector3) => IAutoMovieTransform,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     // A cartridge box: the box on its bottom, its back to the wearer, the flap on a hinge along its back top edge.
     const length: number = d.length!;
     const deep: number = d.depth!;
     const thick: number = d.thickness!;
-    builder.box("box", v(thick, deep, length), v(thick / 2, deep / 2, 0), {
-      color: "#1f1a17",
-    });
+    builder.box(
+      "box",
+      AutoMovieEngineVector3.create(thick, deep, length),
+      AutoMovieEngineVector3.create(thick / 2, deep / 2, 0),
+      {
+        color: "#1f1a17",
+      },
+    );
     builder.box(
       "lid",
-      v(thick, FLAP.thickness, d.width!),
-      v(thick / 2, deep + FLAP.thickness / 2, 0),
+      AutoMovieEngineVector3.create(thick, FLAP.thickness, d.width!),
+      AutoMovieEngineVector3.create(thick / 2, deep + FLAP.thickness / 2, 0),
       { color: "#1f1a17" },
     );
     builder.affordance({
       id: "lid",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, deep, 0),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, deep, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       travel: FLAP.open,
@@ -110,7 +113,7 @@ export namespace CartridgeBox {
         for (let row: number = 0; row < part.rows; row++)
           for (let column: number = 0; column < part.columns; column++)
             places.push(
-              v(
+              AutoMovieEngineVector3.create(
                 (thick - part.across) / 2 +
                   ((column + 0.5) * part.across) / part.columns,
                 deep,
@@ -131,13 +134,13 @@ export namespace CartridgeBox {
     builder.affordance({
       id: "strap",
       kind: "hook",
-      frame: hang(v(0, deep / 2, 0)),
+      frame: hang(AutoMovieEngineVector3.create(0, deep / 2, 0)),
       extent: null,
     });
     builder.affordance({
       id: "belt",
       kind: "hook",
-      frame: hang(v(0, deep / 2, 0)),
+      frame: hang(AutoMovieEngineVector3.create(0, deep / 2, 0)),
       extent: null,
     });
   }

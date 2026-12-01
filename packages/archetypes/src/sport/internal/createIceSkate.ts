@@ -42,26 +42,36 @@ export function createIceSkate(
     name: "hockey skate",
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const d: typeof GEOMETRY = GEOMETRY;
-  const sole: number = d.steel + d.holder;
+  const sole: number = GEOMETRY.steel + GEOMETRY.holder;
   const heel: number = -FIT.foot / 4;
   builder.box(
     "boot",
-    v(d.width, d.sole, FIT.foot),
-    v(0, sole + d.sole / 2, 0),
+    AutoMovieEngineVector3.create(GEOMETRY.width, GEOMETRY.sole, FIT.foot),
+    AutoMovieEngineVector3.create(0, sole + GEOMETRY.sole / 2, 0),
     { color: "#182432" },
   );
   builder.box(
     "ankle-shell",
-    v(d.width, d.collar, FIT.foot / 2),
-    v(0, sole + d.sole + d.collar / 2, heel),
+    AutoMovieEngineVector3.create(
+      GEOMETRY.width,
+      GEOMETRY.collar,
+      FIT.foot / 2,
+    ),
+    AutoMovieEngineVector3.create(
+      0,
+      sole + GEOMETRY.sole + GEOMETRY.collar / 2,
+      heel,
+    ),
     { color: "#273645" },
   );
   builder.box(
     "runner",
-    v(d.thickness, d.steel, FIT.blade),
-    v(0, d.steel / 2, 0),
+    AutoMovieEngineVector3.create(
+      GEOMETRY.thickness,
+      GEOMETRY.steel,
+      FIT.blade,
+    ),
+    AutoMovieEngineVector3.create(0, GEOMETRY.steel / 2, 0),
     { color: "#adb8c0" },
   );
   for (const [end, sign] of [
@@ -70,11 +80,23 @@ export function createIceSkate(
   ] as const)
     builder.box(
       `holder-${end}`,
-      v(d.width / 3, d.holder, FIT.blade / 5),
-      v(0, d.steel + d.holder / 2, (sign * FIT.blade) / 3),
+      AutoMovieEngineVector3.create(
+        GEOMETRY.width / 3,
+        GEOMETRY.holder,
+        FIT.blade / 5,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        GEOMETRY.steel + GEOMETRY.holder / 2,
+        (sign * FIT.blade) / 3,
+      ),
       { color: "#ecf0ee" },
     );
-  const boot: IAutoMovieVector3 = v(0, sole + d.sole, heel);
+  const boot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    0,
+    sole + GEOMETRY.sole,
+    heel,
+  );
   builder.affordance({
     id: "boot",
     kind: "socket",
@@ -83,13 +105,15 @@ export function createIceSkate(
   });
   for (const [id, x] of [
     ["blade", 0],
-    ["leftEdge", d.thickness / 2],
-    ["rightEdge", -d.thickness / 2],
+    ["leftEdge", GEOMETRY.thickness / 2],
+    ["rightEdge", -GEOMETRY.thickness / 2],
   ] as const)
     builder.affordance({
       id,
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(v(x, 0, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(x, 0, 0),
+      ),
       extent: null,
     });
   return builder.build(mass);

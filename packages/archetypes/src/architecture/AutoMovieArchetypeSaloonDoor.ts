@@ -60,8 +60,6 @@ export namespace AutoMovieArchetypeSaloonDoor {
       name: `saloon doors for a ${opening.name} opening`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const half: number = d.opening / 2;
     const middle: number = d.gap + d.height / 2;
     for (const [hinge, push, part, sign] of [
@@ -70,8 +68,8 @@ export namespace AutoMovieArchetypeSaloonDoor {
     ] as const) {
       builder.box(
         part,
-        v(half, d.height, d.thickness),
-        v((sign * half) / 2, middle, 0),
+        AutoMovieEngineVector3.create(half, d.height, d.thickness),
+        AutoMovieEngineVector3.create((sign * half) / 2, middle, 0),
         {
           color: "#8a5a2b",
         },
@@ -80,9 +78,9 @@ export namespace AutoMovieArchetypeSaloonDoor {
         id: hinge,
         kind: "hinge",
         frame: AutoMovieArchetypeFrame.facing(
-          v(sign * half, middle, d.thickness / 2),
-          v(0, sign, 0),
-          v(-sign, 0, 0),
+          AutoMovieEngineVector3.create(sign * half, middle, d.thickness / 2),
+          AutoMovieEngineVector3.create(0, sign, 0),
+          AutoMovieEngineVector3.create(-sign, 0, 0),
         ),
         extent: null,
         travel: SWING,
@@ -93,9 +91,13 @@ export namespace AutoMovieArchetypeSaloonDoor {
         id: push,
         kind: "surface",
         frame: AutoMovieArchetypeFrame.facing(
-          v((sign * half) / 2, middle, d.thickness / 2),
-          v(0, 0, 1),
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(
+            (sign * half) / 2,
+            middle,
+            d.thickness / 2,
+          ),
+          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
         width: half,
@@ -106,7 +108,9 @@ export namespace AutoMovieArchetypeSaloonDoor {
     builder.affordance({
       id: "passage",
       kind: "aperture",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
       extent: null,
       width: d.opening,
       height: d.gap + d.height,

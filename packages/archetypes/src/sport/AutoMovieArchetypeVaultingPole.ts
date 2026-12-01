@@ -80,8 +80,6 @@ export namespace AutoMovieArchetypeVaultingPole {
       name: `vaulting pole, ${series.name} series`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const length: number = d.length;
     const radius: number = d.diameter / 2;
     const top: number = length - d.hold;
@@ -111,8 +109,8 @@ export namespace AutoMovieArchetypeVaultingPole {
       builder.rod(
         `link${k}`,
         radius,
-        v(0, at(k), 0),
-        v(0, k === n - 1 ? length : at(k + 1), 0),
+        AutoMovieEngineVector3.create(0, at(k), 0),
+        AutoMovieEngineVector3.create(0, k === n - 1 ? length : at(k + 1), 0),
         { color: "#d8c23a" },
       );
     function hinge(k: number): AutoMovieArchetypeVaultingPole.Bend {
@@ -128,9 +126,9 @@ export namespace AutoMovieArchetypeVaultingPole {
         parts: [`link${k - 1}`],
         ...(k < n - 1 ? { rides: hinge(k + 1) } : {}),
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, at(k), 0),
-          v(1, 0, 0),
-          v(0, 1, 0),
+          AutoMovieEngineVector3.create(0, at(k), 0),
+          AutoMovieEngineVector3.create(1, 0, 0),
+          AutoMovieEngineVector3.create(0, 1, 0),
         ),
       });
     // The hinge that carries a point of the pole: the one at the top of the
@@ -154,9 +152,9 @@ export namespace AutoMovieArchetypeVaultingPole {
       direction: "along",
       ...rides(0),
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, 0),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -178,9 +176,9 @@ export namespace AutoMovieArchetypeVaultingPole {
         symmetry: "round",
         ...rides(middle),
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, middle, 0),
-          v(0, 0, -1),
-          v(0, 1, 0),
+          AutoMovieEngineVector3.create(0, middle, 0),
+          AutoMovieEngineVector3.create(0, 0, -1),
+          AutoMovieEngineVector3.create(0, 1, 0),
         ),
         extent: null,
         grip: id === "shaft" ? "two-hand" : "power",

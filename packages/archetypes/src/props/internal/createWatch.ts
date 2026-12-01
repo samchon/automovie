@@ -38,20 +38,22 @@ export function createWatch(
     params,
     seed,
   );
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const thin: number = WornPropDraw.THIN;
 
   // The strap flat along Z, the case on its middle.
   builder.box(
     "strap",
-    v(WornPropDraw.STRAP, thin, d.depth),
-    v(0, thin / 2, 0),
+    AutoMovieEngineVector3.create(
+      WornPropDraw.STRAP,
+      WornPropDraw.THIN,
+      d.depth,
+    ),
+    AutoMovieEngineVector3.create(0, WornPropDraw.THIN / 2, 0),
     { color: "#2c2f33" },
   );
   builder.box(
     "case",
-    v(d.width, d.height, d.width),
-    v(0, thin + d.height / 2, 0),
+    AutoMovieEngineVector3.create(d.width, d.height, d.width),
+    AutoMovieEngineVector3.create(0, WornPropDraw.THIN + d.height / 2, 0),
     { color: "#b9bcc0" },
   );
   builder.affordance({
@@ -59,9 +61,9 @@ export function createWatch(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, thin + d.height / 2, 0),
-      v(1, 0, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, WornPropDraw.THIN + d.height / 2, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",
@@ -71,7 +73,9 @@ export function createWatch(
     id: "face",
     kind: "surface",
     direction: "normal",
-    frame: AutoMovieArchetypeFrame.upright(v(0, thin + d.height, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, WornPropDraw.THIN + d.height, 0),
+    ),
     extent: null,
     width: d.width,
     depth: d.width,
@@ -79,7 +83,11 @@ export function createWatch(
   builder.affordance({
     id: "wear",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(v(0, 0, 0), v(0, -1, 0), v(0, 0, 1)),
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
+    ),
     extent: null,
   });
   return builder.build(d.mass);

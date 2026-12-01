@@ -133,10 +133,6 @@ export namespace AutoMovieArchetypePoolEdge {
       name: kind === "deckEdge" ? "pool edge" : "starting platform",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const E: typeof AutoMovieArchetypePoolEdge.ESTIMATES =
-      AutoMovieArchetypePoolEdge.ESTIMATES;
     const width: number = d.width!;
     const water: number = -d.freeboard!;
     const floor: number = water - d.poolDepth!;
@@ -144,8 +140,16 @@ export namespace AutoMovieArchetypePoolEdge {
     // The wall from the deck down to the pool's floor, the deck running back from its edge.
     builder.box(
       "wall",
-      v(width, -floor, E.deck),
-      v(0, floor / 2, -E.deck / 2),
+      AutoMovieEngineVector3.create(
+        width,
+        -floor,
+        AutoMovieArchetypePoolEdge.ESTIMATES.deck,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        floor / 2,
+        -AutoMovieArchetypePoolEdge.ESTIMATES.deck / 2,
+      ),
       {
         color: "#d9dcd6",
       },
@@ -153,14 +157,24 @@ export namespace AutoMovieArchetypePoolEdge {
     const ledge: number = water - d.ledgeDepth!;
     builder.box(
       "rest-ledge",
-      v(width, E.ledge, d.ledgeWidth!),
-      v(0, ledge - E.ledge / 2, d.ledgeWidth! / 2),
+      AutoMovieEngineVector3.create(
+        width,
+        AutoMovieArchetypePoolEdge.ESTIMATES.ledge,
+        d.ledgeWidth!,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        ledge - AutoMovieArchetypePoolEdge.ESTIMATES.ledge / 2,
+        d.ledgeWidth! / 2,
+      ),
       { color: "#d9dcd6" },
     );
     builder.affordance({
       id: "deck",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
       extent: null,
       width,
     });
@@ -168,19 +182,25 @@ export namespace AutoMovieArchetypePoolEdge {
       id: "deckFace",
       kind: "surface",
       materialPart: "wall",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0, -E.deck / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(
+          0,
+          0,
+          -AutoMovieArchetypePoolEdge.ESTIMATES.deck / 2,
+        ),
+      ),
       extent: null,
       width,
-      depth: E.deck,
+      depth: AutoMovieArchetypePoolEdge.ESTIMATES.deck,
     });
     builder.affordance({
       id: "wall",
       kind: "surface",
       materialPart: "wall",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, floor / 2, 0),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, floor / 2, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width,
@@ -189,14 +209,20 @@ export namespace AutoMovieArchetypePoolEdge {
     builder.affordance({
       id: "edge",
       kind: "ledge",
-      frame: AutoMovieArchetypeFrame.facing(v(0, 0, 0), v(0, 1, 0), v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
       length: width,
     });
     builder.affordance({
       id: "water",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, water, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, water, 0),
+      ),
       extent: null,
       width,
     });
@@ -204,9 +230,9 @@ export namespace AutoMovieArchetypePoolEdge {
       id: "restLedge",
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, ledge, d.ledgeWidth!),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, ledge, d.ledgeWidth!),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       length: width,
@@ -218,29 +244,55 @@ export namespace AutoMovieArchetypePoolEdge {
     const top: number = water + d.platformHeight!;
     const slope: number = d.slope! * AutoMovieArchetypeUnits.DEGREE;
     const pedestal: number =
-      top + (Math.tan(slope) * E.recess) / 2 - E.slab / Math.cos(slope);
+      top +
+      (Math.tan(slope) * AutoMovieArchetypePoolEdge.ESTIMATES.recess) / 2 -
+      AutoMovieArchetypePoolEdge.ESTIMATES.slab / Math.cos(slope);
     builder.box(
       "pedestal",
-      v(size, pedestal, size - E.recess),
-      v(0, pedestal / 2, -(size + E.recess) / 2),
+      AutoMovieEngineVector3.create(
+        size,
+        pedestal,
+        size - AutoMovieArchetypePoolEdge.ESTIMATES.recess,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        pedestal / 2,
+        -(size + AutoMovieArchetypePoolEdge.ESTIMATES.recess) / 2,
+      ),
       { color: "#e7e9ec" },
     );
     const centre: ICreateCentre = {
-      y: top - (E.slab / 2) * Math.cos(slope),
-      z: -size / 2 - (E.slab / 2) * Math.sin(slope),
+      y:
+        top - (AutoMovieArchetypePoolEdge.ESTIMATES.slab / 2) * Math.cos(slope),
+      z:
+        -size / 2 -
+        (AutoMovieArchetypePoolEdge.ESTIMATES.slab / 2) * Math.sin(slope),
     };
-    builder.box("top", v(size, E.slab, size), v(0, centre.y, centre.z), {
-      color: "#3a6ea5",
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(v(1, 0, 0), d.slope!),
-    });
-    const normal: ReturnType<typeof v> = v(0, Math.cos(slope), Math.sin(slope));
+    builder.box(
+      "top",
+      AutoMovieEngineVector3.create(
+        size,
+        AutoMovieArchetypePoolEdge.ESTIMATES.slab,
+        size,
+      ),
+      AutoMovieEngineVector3.create(0, centre.y, centre.z),
+      {
+        color: "#3a6ea5",
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          AutoMovieEngineVector3.create(1, 0, 0),
+          d.slope!,
+        ),
+      },
+    );
+    const normal: ReturnType<typeof AutoMovieEngineVector3.create> =
+      AutoMovieEngineVector3.create(0, Math.cos(slope), Math.sin(slope));
     builder.affordance({
       id: "platform",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, top, -size / 2),
+        AutoMovieEngineVector3.create(0, top, -size / 2),
         normal,
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       width: size,
@@ -249,9 +301,17 @@ export namespace AutoMovieArchetypePoolEdge {
     const grip: number = water + d.gripHeight!;
     builder.rod(
       "backstroke-grip",
-      E.grip / 2,
-      v(-size / 2, grip, -E.grip / 2),
-      v(size / 2, grip, -E.grip / 2),
+      AutoMovieArchetypePoolEdge.ESTIMATES.grip / 2,
+      AutoMovieEngineVector3.create(
+        -size / 2,
+        grip,
+        -AutoMovieArchetypePoolEdge.ESTIMATES.grip / 2,
+      ),
+      AutoMovieEngineVector3.create(
+        size / 2,
+        grip,
+        -AutoMovieArchetypePoolEdge.ESTIMATES.grip / 2,
+      ),
       { color: "#b9bec4" },
     );
     builder.affordance({
@@ -259,9 +319,13 @@ export namespace AutoMovieArchetypePoolEdge {
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, grip, -E.grip / 2),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          grip,
+          -AutoMovieArchetypePoolEdge.ESTIMATES.grip / 2,
+        ),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -271,13 +335,13 @@ export namespace AutoMovieArchetypePoolEdge {
       id: "front",
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(
+        AutoMovieEngineVector3.create(
           0,
           top - (size / 2) * Math.sin(slope),
           -(size / 2) * (1 - Math.cos(slope)),
         ),
         normal,
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       length: size,

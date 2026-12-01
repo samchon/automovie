@@ -51,13 +51,23 @@ export namespace AutoMovieArchetypeCrutch {
       acoustic: "metal",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const base: IAutoMovieVector3 = v(0, 0, 0);
-    const heel: IAutoMovieVector3 = v(0, SHAPE.baseHeight, 0);
-    const junction: IAutoMovieVector3 = v(0, height, 0);
+    const base: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, 0);
+    const heel: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      SHAPE.baseHeight,
+      0,
+    );
+    const junction: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      height,
+      0,
+    );
     const cuffHeight: number = height + 9 * AutoMovieArchetypeUnits.INCH;
-    const attachment: IAutoMovieVector3 = v(0, cuffHeight, -SHAPE.topSetback);
+    const attachment: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      cuffHeight,
+      -SHAPE.topSetback,
+    );
     const barLength: number = 4.25 * AutoMovieArchetypeUnits.INCH;
     const diameter: number = 1.5 * AutoMovieArchetypeUnits.INCH;
     // The midpoints of the four chords carry the published inner radius.
@@ -70,9 +80,15 @@ export namespace AutoMovieArchetypeCrutch {
     builder.rod("cuffPost", SHAPE.shaft, junction, attachment, {
       color: "#a5b0b7",
     });
-    builder.rod("handle", diameter / 2, junction, v(0, height, barLength), {
-      color: "#33363a",
-    });
+    builder.rod(
+      "handle",
+      diameter / 2,
+      junction,
+      AutoMovieEngineVector3.create(0, height, barLength),
+      {
+        color: "#33363a",
+      },
+    );
 
     // Four outer chords leave the cuff open toward the handle and behind the hand.
     for (let i: number = 0; i < 4; i++) {
@@ -81,12 +97,12 @@ export namespace AutoMovieArchetypeCrutch {
       builder.rod(
         `cuff-${i + 1}`,
         SHAPE.cuffSection,
-        v(
+        AutoMovieEngineVector3.create(
           cuffRadius * Math.cos(from),
           cuffHeight,
           attachment.z + cuffRadius * (1 - Math.sin(from)),
         ),
-        v(
+        AutoMovieEngineVector3.create(
           cuffRadius * Math.cos(to),
           cuffHeight,
           attachment.z + cuffRadius * (1 - Math.sin(to)),
@@ -99,9 +115,9 @@ export namespace AutoMovieArchetypeCrutch {
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, height, barLength / 2),
-        v(0, 1, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, height, barLength / 2),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
@@ -111,7 +127,11 @@ export namespace AutoMovieArchetypeCrutch {
     builder.affordance({
       id: "tip",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.facing(base, v(0, -1, 0), v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        base,
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
     });
     return builder.build(0.5528);

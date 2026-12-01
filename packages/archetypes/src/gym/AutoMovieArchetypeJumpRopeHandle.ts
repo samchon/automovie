@@ -58,21 +58,26 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
         name: `skipping rope handle ${handle.name}`,
         draw,
       });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const tip: ReturnType<typeof AutoMovieEngineVector3.create> = v(
-      0,
-      0,
-      length / 2,
+    const tip: ReturnType<typeof AutoMovieEngineVector3.create> =
+      AutoMovieEngineVector3.create(0, 0, length / 2);
+    builder.rod(
+      "barrel",
+      gripDiameter / 2,
+      AutoMovieEngineVector3.create(0, 0, -length / 2),
+      tip,
+      {
+        color: "#2c2f33",
+      },
     );
-    builder.rod("barrel", gripDiameter / 2, v(0, 0, -length / 2), tip, {
-      color: "#2c2f33",
-    });
     builder.affordance({
       id: "grip",
       kind: "handle",
       symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(v(0, 0, 0), v(0, 1, 0), v(0, 0, 1)),
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+      ),
       extent: null,
       grip: "power",
       aperture: gripDiameter,
@@ -81,7 +86,11 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
     builder.affordance({
       id: "cordSocket",
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(tip, v(0, 0, 1), v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        tip,
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
     });
     return builder.build(mass);

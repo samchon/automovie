@@ -115,60 +115,79 @@ export namespace HandgunActions {
    * Parameter d: The handgun's dimensions.
    */
   export function revolver(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const e: typeof ESTIMATES = ESTIMATES;
     const steel: IRevolverSteel = { color: "#2c2f33" };
     const top: number = d.height!;
-    const bore: number = top - e.bore;
-    const muzzle: number = d.length! - e.bore;
+    const bore: number = top - ESTIMATES.bore;
+    const muzzle: number = d.length! - ESTIMATES.bore;
     const breech: number = muzzle - d.barrel!;
-    const axis: number = bore - e.chamber;
-    const back: number = breech - e.cylinder;
+    const axis: number = bore - ESTIMATES.chamber;
+    const back: number = breech - ESTIMATES.cylinder;
     builder.box(
       "grip",
-      v(e.grip, bore - e.bore, d.gripDepth!),
-      v(0, (bore - e.bore) / 2, d.gripDepth! / 2),
-      { color: steel.color, density: e.density },
+      AutoMovieEngineVector3.create(
+        ESTIMATES.grip,
+        bore - ESTIMATES.bore,
+        d.gripDepth!,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        (bore - ESTIMATES.bore) / 2,
+        d.gripDepth! / 2,
+      ),
+      { color: steel.color, density: ESTIMATES.density },
     );
     // The frame as wide as the cylinder, the read width, which it holds.
     builder.box(
       "frame",
-      v(d.width!, e.frame, back),
-      v(0, bore, back / 2),
+      AutoMovieEngineVector3.create(d.width!, ESTIMATES.frame, back),
+      AutoMovieEngineVector3.create(0, bore, back / 2),
       steel,
     );
     builder.rod(
       "cylinder",
       d.width! / 2,
-      v(0, axis, back),
-      v(0, axis, breech),
+      AutoMovieEngineVector3.create(0, axis, back),
+      AutoMovieEngineVector3.create(0, axis, breech),
       steel,
     );
     builder.rod(
       "barrel",
-      e.barrel,
-      v(0, bore, breech),
-      v(0, bore, muzzle),
+      ESTIMATES.barrel,
+      AutoMovieEngineVector3.create(0, bore, breech),
+      AutoMovieEngineVector3.create(0, bore, muzzle),
       steel,
     );
-    builder.rod("hammer", e.hammer, v(0, bore, 0), v(0, top, -e.tip), steel);
+    builder.rod(
+      "hammer",
+      ESTIMATES.hammer,
+      AutoMovieEngineVector3.create(0, bore, 0),
+      AutoMovieEngineVector3.create(0, top, -ESTIMATES.tip),
+      steel,
+    );
     builder.box(
       "gate",
-      v(e.door.thickness, e.door.height, e.door.length),
-      v(-d.width! / 2, bore, back - e.door.length / 2),
+      AutoMovieEngineVector3.create(
+        ESTIMATES.door.thickness,
+        ESTIMATES.door.height,
+        ESTIMATES.door.length,
+      ),
+      AutoMovieEngineVector3.create(
+        -d.width! / 2,
+        bore,
+        back - ESTIMATES.door.length / 2,
+      ),
       steel,
     );
-    trigger(builder, d, bore - e.bore);
+    trigger(builder, d, bore - ESTIMATES.bore);
     contacts(builder, d, bore, back, muzzle, "surface");
     const full: number = hammer(HAMMER.full);
     builder.affordance({
       id: "hammer",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, bore, 0),
-        v(-1, 0, 0),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, bore, 0),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       travel: full,
@@ -178,9 +197,9 @@ export namespace HandgunActions {
       id: "cylinder",
       kind: "knob",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, axis, back),
-        v(0, 0, -1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, axis, back),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       travel: 360,
@@ -191,12 +210,12 @@ export namespace HandgunActions {
       id: "gate",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(-d.width! / 2, bore, back),
-        v(0, 1, 0),
-        v(0, 0, -1),
+        AutoMovieEngineVector3.create(-d.width! / 2, bore, back),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
       ),
       extent: null,
-      travel: e.gate,
+      travel: ESTIMATES.gate,
       parts: ["gate"],
     });
     const chamberIds: readonly AutoMovieArchetypeHandgun.Affordance[] = [
@@ -213,13 +232,13 @@ export namespace HandgunActions {
         id: chamberIds[k]!,
         kind: "socket",
         frame: AutoMovieArchetypeFrame.facing(
-          v(
-            e.chamber * Math.sin(angle),
-            axis + e.chamber * Math.cos(angle),
+          AutoMovieEngineVector3.create(
+            ESTIMATES.chamber * Math.sin(angle),
+            axis + ESTIMATES.chamber * Math.cos(angle),
             back,
           ),
-          v(0, 0, -1),
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(0, 0, -1),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
         rides: "cylinder",
@@ -234,40 +253,55 @@ export namespace HandgunActions {
    * Parameter d: The handgun's dimensions.
    */
   export function flintlock(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const e: typeof ESTIMATES = ESTIMATES;
-    const bore: number = d.height! - e.bore;
-    const muzzle: number = d.length! - e.bore;
+    const bore: number = d.height! - ESTIMATES.bore;
+    const muzzle: number = d.length! - ESTIMATES.bore;
     const breech: number = muzzle - d.barrel!;
     const wood: IFlintlockWood = {
       color: "#6b4a2f",
-      density: e.density,
+      density: ESTIMATES.density,
     };
     builder.box(
       "grip",
-      v(e.grip, bore - e.bore, d.gripDepth!),
-      v(0, (bore - e.bore) / 2, d.gripDepth! / 2),
+      AutoMovieEngineVector3.create(
+        ESTIMATES.grip,
+        bore - ESTIMATES.bore,
+        d.gripDepth!,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        (bore - ESTIMATES.bore) / 2,
+        d.gripDepth! / 2,
+      ),
       wood,
     );
     // The fore-stock runs from the backstrap under the barrel's rear `fore` share.
-    const fore: number = breech + e.fore * d.barrel!;
+    const fore: number = breech + ESTIMATES.fore * d.barrel!;
     builder.box(
       "stock",
-      v(d.width!, e.stock, fore),
-      v(0, bore - e.stock / 2, fore / 2),
+      AutoMovieEngineVector3.create(d.width!, ESTIMATES.stock, fore),
+      AutoMovieEngineVector3.create(0, bore - ESTIMATES.stock / 2, fore / 2),
       wood,
     );
-    builder.rod("barrel", e.barrel, v(0, bore, breech), v(0, bore, muzzle), {
-      color: "#2c2f33",
-    });
-    trigger(builder, d, bore - e.bore);
-    AutoMovieArchetypeFirearm.layFlintlock(builder, v(0, bore, breech), {
-      cock: "cock",
-      spur: "spur",
-      frizzen: "frizzen",
-      pan: "pan",
-    });
+    builder.rod(
+      "barrel",
+      ESTIMATES.barrel,
+      AutoMovieEngineVector3.create(0, bore, breech),
+      AutoMovieEngineVector3.create(0, bore, muzzle),
+      {
+        color: "#2c2f33",
+      },
+    );
+    trigger(builder, d, bore - ESTIMATES.bore);
+    AutoMovieArchetypeFirearm.layFlintlock(
+      builder,
+      AutoMovieEngineVector3.create(0, bore, breech),
+      {
+        cock: "cock",
+        spur: "spur",
+        frizzen: "frizzen",
+        pan: "pan",
+      },
+    );
     contacts(builder, d, bore, breech, muzzle, "socket");
   }
 
@@ -352,17 +386,15 @@ export namespace HandgunActions {
     muzzle: number,
     mouth: "socket" | "surface",
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const grip: number = bore - ESTIMATES.bore;
     builder.affordance({
       id: "grip",
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, grip / 2, d.gripDepth! / 2),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, grip / 2, d.gripDepth! / 2),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -373,15 +405,23 @@ export namespace HandgunActions {
       id: "trigger",
       kind: "trigger",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, grip - ESTIMATES.trigger.drop, d.triggerReach!),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          grip - ESTIMATES.trigger.drop,
+          d.triggerReach!,
+        ),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       travel: d.triggerTravel!,
       parts: ["trigger"],
     });
-    const top: IAutoMovieVector3 = v(0, bore + ESTIMATES.sight, sight);
+    const top: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      bore + ESTIMATES.sight,
+      sight,
+    );
     builder.affordance({
       id: "sight",
       kind: "surface",
@@ -392,7 +432,7 @@ export namespace HandgunActions {
       id: "frontSight",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        v(0, top.y, sight + d.sightRadius!),
+        AutoMovieEngineVector3.create(0, top.y, sight + d.sightRadius!),
       ),
       extent: null,
     });
@@ -401,9 +441,9 @@ export namespace HandgunActions {
       kind: mouth,
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, bore, muzzle),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, bore, muzzle),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });

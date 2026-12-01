@@ -67,7 +67,6 @@ export function createLongGun(
     name: LongGunRecipe.NAMES[kind],
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const steel: string = "#2c2f33";
   const pull: number = d.lengthOfPull!;
   const breech: number = d.length! - d.barrel!;
@@ -80,51 +79,77 @@ export function createLongGun(
   const neck: number = pull - 0.175;
 
   // Butt to muzzle: the stock, the neck that joins it to the receiver, the receiver over the trigger, the barrel and the fore-end round it.
-  builder.box("stock", v(0.04, 0.11, neck), v(0, -0.035, neck / 2), {
-    color: steel,
-    density: 0.5,
-  });
+  builder.box(
+    "stock",
+    AutoMovieEngineVector3.create(0.04, 0.11, neck),
+    AutoMovieEngineVector3.create(0, -0.035, neck / 2),
+    {
+      color: steel,
+      density: 0.5,
+    },
+  );
 
   // A carbine's neck is its fixed buffer tube, reaching back far enough to stay inside the stock at full travel; a shotgun's is the wrist of its fixed stock.
   builder.rod(
     kind === "carbine" ? "buffer-tube" : "wrist",
     0.015,
-    v(0, 0, kind === "carbine" ? neck - d.travel! - 0.012 : neck - 0.02),
-    v(0, 0, pull - 0.08),
+    AutoMovieEngineVector3.create(
+      0,
+      0,
+      kind === "carbine" ? neck - d.travel! - 0.012 : neck - 0.02,
+    ),
+    AutoMovieEngineVector3.create(0, 0, pull - 0.08),
     { color: steel },
   );
   builder.box(
     "receiver",
-    v(0.045, 0.07, breech - pull + 0.1),
-    v(0, 0, (pull - 0.1 + breech) / 2),
+    AutoMovieEngineVector3.create(0.045, 0.07, breech - pull + 0.1),
+    AutoMovieEngineVector3.create(0, 0, (pull - 0.1 + breech) / 2),
     { color: steel },
   );
-  builder.rod("barrel", 0.011, v(0, 0, breech), v(0, 0, d.length!), {
-    color: steel,
-  });
-  builder.rod("fore-end", hand, v(0, 0, fore - 0.1), v(0, 0, fore + 0.1), {
-    color: "#55595f",
-    density: 0.3,
-  });
+  builder.rod(
+    "barrel",
+    0.011,
+    AutoMovieEngineVector3.create(0, 0, breech),
+    AutoMovieEngineVector3.create(0, 0, d.length!),
+    {
+      color: steel,
+    },
+  );
+  builder.rod(
+    "fore-end",
+    hand,
+    AutoMovieEngineVector3.create(0, 0, fore - 0.1),
+    AutoMovieEngineVector3.create(0, 0, fore + 0.1),
+    {
+      color: "#55595f",
+      density: 0.3,
+    },
+  );
   builder.rod(
     "grip",
     0.02,
-    v(0, -0.035, pull - 0.055),
-    v(0, -0.13, pull - 0.055),
+    AutoMovieEngineVector3.create(0, -0.035, pull - 0.055),
+    AutoMovieEngineVector3.create(0, -0.13, pull - 0.055),
     { color: steel },
   );
-  builder.box("trigger", v(0.008, 0.02, 0.006), v(0, -0.05, pull - 0.003), {
-    color: "#55595f",
-  });
+  builder.box(
+    "trigger",
+    AutoMovieEngineVector3.create(0.008, 0.02, 0.006),
+    AutoMovieEngineVector3.create(0, -0.05, pull - 0.003),
+    {
+      color: "#55595f",
+    },
+  );
 
   builder.affordance({
     id: "grip",
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, -0.0825, pull - 0.055),
-      v(0, 0, -1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, -0.0825, pull - 0.055),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -135,9 +160,9 @@ export function createLongGun(
     id: "trigger",
     kind: "trigger",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, -0.05, pull),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, -0.05, pull),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     travel: LongGunRecipe.TRIGGER,
@@ -148,9 +173,9 @@ export function createLongGun(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, 0, fore),
-      v(0, -1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 0, fore),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -162,9 +187,9 @@ export function createLongGun(
     id: "butt",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, -0.035, 0),
-      v(0, 0, -1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, -0.035, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     width: 0.04,
@@ -177,16 +202,18 @@ export function createLongGun(
     kind: kind === "musket" ? "socket" : "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, 0, d.length!),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, d.length!),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
   });
   builder.affordance({
     id: "sight",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(0, d.sightHeight!, breech)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, d.sightHeight!, breech),
+    ),
     extent: null,
   });
   if (kind === "musket") LongGunLock.musket(builder, d);
@@ -197,9 +224,9 @@ export function createLongGun(
       id: "stock",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, -0.035, 0),
-        v(0, 1, 0),
-        v(0, 0, -1),
+        AutoMovieEngineVector3.create(0, -0.035, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
       ),
       extent: null,
       travel: d.travel!,
@@ -210,9 +237,9 @@ export function createLongGun(
       id: "pump",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, fore),
-        v(0, -1, 0),
-        v(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 0, fore),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
       ),
       extent: null,
       travel: d.travel!,

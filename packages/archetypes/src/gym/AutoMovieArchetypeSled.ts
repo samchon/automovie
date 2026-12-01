@@ -66,41 +66,66 @@ export namespace AutoMovieArchetypeSled {
       name: `push sled ${model.name}`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const base: number = AutoMovieArchetypeSled.BASE;
-    const pole: number = AutoMovieArchetypeSled.POLE;
-    builder.box("base", v(width, base, length), v(0, base / 2, length / 2), {
-      color: "#2c2f33",
-      density: 3,
-    });
+    builder.box(
+      "base",
+      AutoMovieEngineVector3.create(width, AutoMovieArchetypeSled.BASE, length),
+      AutoMovieEngineVector3.create(
+        0,
+        AutoMovieArchetypeSled.BASE / 2,
+        length / 2,
+      ),
+      {
+        color: "#2c2f33",
+        density: 3,
+      },
+    );
     for (const [id, sign] of [
       ["left", 1],
       ["right", -1],
     ] as const) {
       const x: number = (sign * d.spacing!) / 2;
-      builder.rod(`${id}Pole`, pole / 2, v(x, base, pole), v(x, height, pole), {
-        color: "#8a8d91",
-      });
+      builder.rod(
+        `${id}Pole`,
+        AutoMovieArchetypeSled.POLE / 2,
+        AutoMovieEngineVector3.create(
+          x,
+          AutoMovieArchetypeSled.BASE,
+          AutoMovieArchetypeSled.POLE,
+        ),
+        AutoMovieEngineVector3.create(x, height, AutoMovieArchetypeSled.POLE),
+        {
+          color: "#8a8d91",
+        },
+      );
       builder.affordance({
         id,
         kind: "handle",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(x, height - AutoMovieArchetypeSled.HAND, pole),
-          v(0, 0, -1),
-          v(0, 1, 0),
+          AutoMovieEngineVector3.create(
+            x,
+            height - AutoMovieArchetypeSled.HAND,
+            AutoMovieArchetypeSled.POLE,
+          ),
+          AutoMovieEngineVector3.create(0, 0, -1),
+          AutoMovieEngineVector3.create(0, 1, 0),
         ),
         extent: null,
         grip: "power",
-        aperture: pole,
+        aperture: AutoMovieArchetypeSled.POLE,
         length: AutoMovieArchetypeSled.HAND,
       });
     }
     builder.affordance({
       id: "deck",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, base, length / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeSled.BASE,
+          length / 2,
+        ),
+      ),
       extent: null,
       width,
       depth: length,

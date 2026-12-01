@@ -34,7 +34,6 @@ export function createStagePrimingWire(
     seed,
   );
   const length: number = d.length!;
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
 
   // The ring a finger and thumb pinch, then the stem to its point.
   const wire: number = PRIMING_WIRE.wire;
@@ -42,25 +41,31 @@ export function createStagePrimingWire(
   builder.rod(
     "ring",
     ring / 2,
-    v(-wire / 2, ring / 2, 0),
-    v(wire / 2, ring / 2, 0),
+    AutoMovieEngineVector3.create(-wire / 2, ring / 2, 0),
+    AutoMovieEngineVector3.create(wire / 2, ring / 2, 0),
     {
       color: "#4a4d52",
       surface: "steel",
     },
   );
-  builder.rod("stem", wire / 2, v(0, ring, 0), v(0, length, 0), {
-    color: "#4a4d52",
-    surface: "steel",
-  });
+  builder.rod(
+    "stem",
+    wire / 2,
+    AutoMovieEngineVector3.create(0, ring, 0),
+    AutoMovieEngineVector3.create(0, length, 0),
+    {
+      color: "#4a4d52",
+      surface: "steel",
+    },
+  );
   builder.affordance({
     id: "grip",
     kind: "handle",
     symmetry: "half",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, ring / 2, 0),
-      v(1, 0, 0),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, ring / 2, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "precision",
@@ -71,7 +76,9 @@ export function createStagePrimingWire(
     id: "face",
     kind: "surface",
     direction: "along",
-    frame: AutoMovieArchetypeFrame.upright(v(0, length, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, length, 0),
+    ),
     extent: null,
   });
   return builder.build(d.mass!, { rests: "steel" });

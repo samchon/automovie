@@ -38,10 +38,10 @@ export namespace PaddleBlade {
             ({ u, radius, rise }): IAutoMovieVector3[] => {
               const x: number = start + direction * length * u;
               return [
-                v(x, rise, 0),
-                v(x, 0, side * radius),
-                v(x, rise - thickness, 0),
-                v(x, -thickness, side * radius),
+                AutoMovieEngineVector3.create(x, rise, 0),
+                AutoMovieEngineVector3.create(x, 0, side * radius),
+                AutoMovieEngineVector3.create(x, rise - thickness, 0),
+                AutoMovieEngineVector3.create(x, -thickness, side * radius),
               ];
             },
           ),
@@ -60,7 +60,7 @@ export namespace PaddleBlade {
     toward: IAutoMovieVector3,
     diameter: number,
     length: number,
-    up: IAutoMovieVector3 = v(0, 1, 0),
+    up: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 1, 0),
   ): void {
     builder.affordance({
       id,
@@ -88,9 +88,9 @@ export namespace PaddleBlade {
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x, 0, 0),
-        v(direction, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(x, 0, 0),
+        AutoMovieEngineVector3.create(direction, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       depth: 0.009,
@@ -98,5 +98,3 @@ export namespace PaddleBlade {
     });
   }
 }
-
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;

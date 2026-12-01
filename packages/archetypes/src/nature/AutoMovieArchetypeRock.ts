@@ -113,16 +113,18 @@ export namespace AutoMovieArchetypeRock {
       name: kind,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const r: number = d.diameter / 2;
     const look: ICreateLook = {
       color: "#7d7a74",
       surface: "stone",
     };
-    let grip: IAutoMovieVector3 = v(0, r, 0);
-    let top: IAutoMovieVector3 = v(0, d.diameter, 0);
-    let side: IAutoMovieVector3 = v(0, r, r);
+    let grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, r, 0);
+    let top: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      d.diameter,
+      0,
+    );
+    let side: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, r, r);
     let volume: number = (Math.PI / 6) * d.diameter ** 3;
     const shape: AutoMovieArchetypeRock.Form = params.form ?? "irregular";
     if (shape === "irregular") {
@@ -137,18 +139,28 @@ export namespace AutoMovieArchetypeRock {
         ),
         d.diameter,
       );
-      builder.convex("stone", form.cell, v(0, 0, 0), look);
+      builder.convex(
+        "stone",
+        form.cell,
+        AutoMovieEngineVector3.create(0, 0, 0),
+        look,
+      );
       grip = form.cell.centroid;
       top = form.top;
       side = form.side;
       volume = form.cell.volume;
-    } else builder.ball("stone", r, v(0, r, 0), look);
+    } else
+      builder.ball("stone", r, AutoMovieEngineVector3.create(0, r, 0), look);
     if (kind === "cobble")
       builder.affordance({
         id: "grip",
         kind: "handle",
         symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(grip, v(-1, 0, 0), v(0, 1, 0)),
+        frame: AutoMovieArchetypeFrame.facing(
+          grip,
+          AutoMovieEngineVector3.create(-1, 0, 0),
+          AutoMovieEngineVector3.create(0, 1, 0),
+        ),
         extent: null,
         grip: "power",
         aperture: d.diameter,
@@ -163,7 +175,11 @@ export namespace AutoMovieArchetypeRock {
       builder.affordance({
         id: "side",
         kind: "surface",
-        frame: AutoMovieArchetypeFrame.facing(side, v(0, 0, 1), v(1, 0, 0)),
+        frame: AutoMovieArchetypeFrame.facing(
+          side,
+          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieEngineVector3.create(1, 0, 0),
+        ),
         extent: null,
       });
     }

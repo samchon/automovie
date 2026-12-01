@@ -36,9 +36,6 @@ export namespace AutoMovieArchetypeFishingRod {
     );
     const length: number = d.length!;
     const radius: number = d.shaftDiameter! / 2;
-
-    // A rod on its butt: the grip a hand takes and the tip it casts with.
-    const grip: number = LongImplementDraw.ROD_GRIP;
     builder.rod(
       "rod",
       radius,
@@ -53,14 +50,14 @@ export namespace AutoMovieArchetypeFishingRod {
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, grip / 2, 0),
+        AutoMovieEngineVector3.create(0, LongImplementDraw.ROD_GRIP / 2, 0),
         AutoMovieEngineVector3.create(0, 0, -1),
         AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
       aperture: 2 * radius,
-      length: grip,
+      length: LongImplementDraw.ROD_GRIP,
     });
     builder.affordance({
       id: "tip",

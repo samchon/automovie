@@ -45,7 +45,6 @@ export function createStageJacket(
     );
   const d: Record<AutoMovieArchetypeStageJacket.Dimension, number> =
     draw.dimensions(BANDS);
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStageJacket.Affordance,
     AutoMovieArchetypeStageJacket.Dimension
@@ -70,8 +69,8 @@ export function createStageJacket(
   const panelCenter: number = (bottom + panelTop) / 2;
   builder.box(
     "back",
-    v(d.width, panelLength, WALL),
-    v(0, panelCenter, -back),
+    AutoMovieEngineVector3.create(d.width, panelLength, WALL),
+    AutoMovieEngineVector3.create(0, panelCenter, -back),
     cloth,
   );
   for (const [side, sign] of [
@@ -80,14 +79,22 @@ export function createStageJacket(
   ] as const) {
     builder.box(
       side + "-front",
-      v(panelWidth, panelLength, WALL),
-      v(sign * (half - panelWidth / 2), panelCenter, front),
+      AutoMovieEngineVector3.create(panelWidth, panelLength, WALL),
+      AutoMovieEngineVector3.create(
+        sign * (half - panelWidth / 2),
+        panelCenter,
+        front,
+      ),
       cloth,
     );
     builder.box(
       side + "-side",
-      v(WALL, panelLength, front + back),
-      v(sign * (half + WALL / 2), panelCenter, (front - back) / 2),
+      AutoMovieEngineVector3.create(WALL, panelLength, front + back),
+      AutoMovieEngineVector3.create(
+        sign * (half + WALL / 2),
+        panelCenter,
+        (front - back) / 2,
+      ),
       seam,
     );
     const at: number = sign * half;
@@ -101,8 +108,8 @@ export function createStageJacket(
     ] as const)
       builder.box(
         side + "-sleeve-" + edge,
-        v(WALL, d.sleeveLength, outside),
-        v(at + cross * ring, sleeveY, sleeveFront),
+        AutoMovieEngineVector3.create(WALL, d.sleeveLength, outside),
+        AutoMovieEngineVector3.create(at + cross * ring, sleeveY, sleeveFront),
         seam,
       );
     for (const [edge, cross] of [
@@ -111,17 +118,17 @@ export function createStageJacket(
     ] as const)
       builder.box(
         side + "-sleeve-" + edge,
-        v(d.sleeveWidth, d.sleeveLength, WALL),
-        v(at, sleeveY, sleeveFront + cross * ring),
+        AutoMovieEngineVector3.create(d.sleeveWidth, d.sleeveLength, WALL),
+        AutoMovieEngineVector3.create(at, sleeveY, sleeveFront + cross * ring),
         cloth,
       );
     builder.affordance({
       id: side === "left" ? "leftSleeveOpening" : "rightSleeveOpening",
       kind: "aperture",
       frame: AutoMovieArchetypeFrame.facing(
-        v(at, 0, sleeveFront + d.sleeveWidth / 2),
-        v(0, 0, -1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(at, 0, sleeveFront + d.sleeveWidth / 2),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       width: d.sleeveWidth,
       height: d.sleeveWidth,
@@ -131,7 +138,7 @@ export function createStageJacket(
       id: side === "left" ? "leftSleeveExit" : "rightSleeveExit",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        v(at, -d.sleeveLength, sleeveFront),
+        AutoMovieEngineVector3.create(at, -d.sleeveLength, sleeveFront),
       ),
       extent: null,
     });
@@ -142,20 +149,25 @@ export function createStageJacket(
   const zipZ: number = front + WALL;
   builder.box(
     "closurePath",
-    v(0.024, d.zipTravel + 0.02, WALL),
-    v(0, zipY + d.zipTravel / 2, zipZ),
+    AutoMovieEngineVector3.create(0.024, d.zipTravel + 0.02, WALL),
+    AutoMovieEngineVector3.create(0, zipY + d.zipTravel / 2, zipZ),
     { color: "#b6c2b7" },
   );
-  builder.box("zipPull", v(0.027, 0.021, WALL * 1.8), v(0, zipY, zipZ + WALL), {
-    color: "#f2b644",
-  });
+  builder.box(
+    "zipPull",
+    AutoMovieEngineVector3.create(0.027, 0.021, WALL * 1.8),
+    AutoMovieEngineVector3.create(0, zipY, zipZ + WALL),
+    {
+      color: "#f2b644",
+    },
+  );
   builder.affordance({
     id: "zip",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, zipY, zipZ + WALL),
-      v(0, 0, 1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, zipY, zipZ + WALL),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     travel: d.zipTravel,
@@ -164,17 +176,17 @@ export function createStageJacket(
   builder.rod(
     "hold-stripe",
     0.018,
-    v(-0.035, panelTop, front + 0.035),
-    v(0.035, panelTop, front + 0.035),
+    AutoMovieEngineVector3.create(-0.035, panelTop, front + 0.035),
+    AutoMovieEngineVector3.create(0.035, panelTop, front + 0.035),
     { color: "#e4a344" },
   );
   builder.affordance({
     id: "hold",
     kind: "handle",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, panelTop, front + 0.035),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, panelTop, front + 0.035),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     aperture: 0.036,
     length: 0.07,
@@ -187,17 +199,17 @@ export function createStageJacket(
   builder.rod(
     "back-collar-stripe",
     0.018,
-    v(-0.035, panelTop, -(back + 0.035)),
-    v(0.035, panelTop, -(back + 0.035)),
+    AutoMovieEngineVector3.create(-0.035, panelTop, -(back + 0.035)),
+    AutoMovieEngineVector3.create(0.035, panelTop, -(back + 0.035)),
     { color: "#e4a344" },
   );
   builder.affordance({
     id: "backCollar",
     kind: "handle",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, panelTop, -(back + 0.035)),
-      v(0, 0, -1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, panelTop, -(back + 0.035)),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     aperture: 0.036,
     length: 0.07,
@@ -208,7 +220,9 @@ export function createStageJacket(
   builder.affordance({
     id: "wear",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, 0),
+    ),
     extent: null,
   });
   return builder.build(0.46);

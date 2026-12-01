@@ -127,8 +127,6 @@ export namespace AutoMovieArchetypeHighJump {
       name: kind === "highJump" ? "high jump" : "pole vault",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const radius: number = d.diameter! / 2;
     const centre: number = d.height! - radius;
     const length: number = d.length!;
@@ -146,20 +144,24 @@ export namespace AutoMovieArchetypeHighJump {
       builder.rod(
         `upright-${side}`,
         AutoMovieArchetypeHighJump.UPRIGHT / 2,
-        v(sign * standing, 0, at),
-        v(sign * standing, d.height! + AutoMovieArchetypeHighJump.ABOVE, at),
+        AutoMovieEngineVector3.create(sign * standing, 0, at),
+        AutoMovieEngineVector3.create(
+          sign * standing,
+          d.height! + AutoMovieArchetypeHighJump.ABOVE,
+          at,
+        ),
         { color: "#d8d2c4", density: 2 },
       );
       if (kind === "poleVault")
         builder.rod(
           `arm-${side}`,
           AutoMovieArchetypeHighJump.UPRIGHT / 4,
-          v(
+          AutoMovieEngineVector3.create(
             sign * standing,
             d.height! - d.diameter! - AutoMovieArchetypeHighJump.UPRIGHT / 4,
             at,
           ),
-          v(
+          AutoMovieEngineVector3.create(
             (sign * d.span!) / 2,
             d.height! - d.diameter! - AutoMovieArchetypeHighJump.UPRIGHT / 4,
             at,
@@ -170,8 +172,8 @@ export namespace AutoMovieArchetypeHighJump {
     builder.rod(
       "crossbar",
       radius,
-      v(-length / 2, centre, at),
-      v(length / 2, centre, at),
+      AutoMovieEngineVector3.create(-length / 2, centre, at),
+      AutoMovieEngineVector3.create(length / 2, centre, at),
       { color: "#e8c547", density: 0.3 },
     );
     builder.affordance({
@@ -179,9 +181,9 @@ export namespace AutoMovieArchetypeHighJump {
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, centre, at),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, centre, at),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       aperture: d.diameter!,
@@ -338,14 +340,20 @@ function box(
   >,
   d: Partial<Record<AutoMovieArchetypeHighJump.Dimension, number>>,
 ): void {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const depth: number = d.boxDepth!;
   const run: number = Math.sqrt(d.boxFloor! ** 2 - depth ** 2);
-  const front: IAutoMovieVector3 = v(0, 0, -d.boxLength!);
-  const foot: IAutoMovieVector3 = v(0, -depth, -d.boxLength! + run);
-  const lip: IAutoMovieVector3 = v(0, 0, 0);
+  const front: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    0,
+    0,
+    -d.boxLength!,
+  );
+  const foot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    0,
+    -depth,
+    -d.boxLength! + run,
+  );
+  const lip: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, 0);
   const width: number = (d.boxWidth! + d.boxEnd!) / 2;
-  const t: number = AutoMovieArchetypeHighJump.PLATE;
 
   // Each plate is a box turned about X so its long side runs between its two ends, set back by half its thickness behind the inside face.
   function plate(
@@ -359,14 +367,24 @@ function box(
       Math.atan2(-span.y, span.z) / AutoMovieArchetypeUnits.DEGREE;
     builder.box(
       id,
-      v(width, t, AutoMovieEngineVector3.length(span)),
+      AutoMovieEngineVector3.create(
+        width,
+        AutoMovieArchetypeHighJump.PLATE,
+        AutoMovieEngineVector3.length(span),
+      ),
       AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5),
-        AutoMovieEngineVector3.scale(behind, t / 2),
+        AutoMovieEngineVector3.scale(
+          behind,
+          AutoMovieArchetypeHighJump.PLATE / 2,
+        ),
       ),
       {
         color: "#4a4d52",
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(v(1, 0, 0), tilt),
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          AutoMovieEngineVector3.create(1, 0, 0),
+          tilt,
+        ),
       },
     );
   }
@@ -374,13 +392,17 @@ function box(
     "box-floor",
     front,
     foot,
-    AutoMovieEngineVector3.normalize(v(0, -run, -depth)),
+    AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.create(0, -run, -depth),
+    ),
   );
   plate(
     "box-stop",
     foot,
     lip,
-    AutoMovieEngineVector3.normalize(v(0, foot.z - lip.z, depth)),
+    AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.create(0, foot.z - lip.z, depth),
+    ),
   );
   builder.affordance({
     id: "box",

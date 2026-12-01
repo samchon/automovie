@@ -59,24 +59,41 @@ export function createWeaponRack(
     name: "weapon rack",
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const base: number = WeaponRackRecipe.BASE;
-  const post: number = WeaponRackRecipe.POST;
   const half: number = d.width! / 2;
-  builder.box("base", v(d.width!, base, d.depth!), v(0, base / 2, 0), {
-    color: "#5a3e2b",
-  });
-  for (const [id, x] of [
-    ["leftPost", -half + post / 2],
-    ["rightPost", half - post / 2],
-  ] as const)
-    builder.rod(id, post / 2, v(x, base, 0), v(x, d.height!, 0), {
+  builder.box(
+    "base",
+    AutoMovieEngineVector3.create(d.width!, WeaponRackRecipe.BASE, d.depth!),
+    AutoMovieEngineVector3.create(0, WeaponRackRecipe.BASE / 2, 0),
+    {
       color: "#5a3e2b",
-    });
-  builder.box("rail", v(d.width!, post, post), v(0, d.height! - post / 2, 0), {
-    color: "#5a3e2b",
-  });
-  const inner: number = d.width! - 2 * post;
+    },
+  );
+  for (const [id, x] of [
+    ["leftPost", -half + WeaponRackRecipe.POST / 2],
+    ["rightPost", half - WeaponRackRecipe.POST / 2],
+  ] as const)
+    builder.rod(
+      id,
+      WeaponRackRecipe.POST / 2,
+      AutoMovieEngineVector3.create(x, WeaponRackRecipe.BASE, 0),
+      AutoMovieEngineVector3.create(x, d.height!, 0),
+      {
+        color: "#5a3e2b",
+      },
+    );
+  builder.box(
+    "rail",
+    AutoMovieEngineVector3.create(
+      d.width!,
+      WeaponRackRecipe.POST,
+      WeaponRackRecipe.POST,
+    ),
+    AutoMovieEngineVector3.create(0, d.height! - WeaponRackRecipe.POST / 2, 0),
+    {
+      color: "#5a3e2b",
+    },
+  );
+  const inner: number = d.width! - 2 * WeaponRackRecipe.POST;
   for (const [slot, rail, k] of [
     ["slot1", "rail1", 0],
     ["slot2", "rail2", 1],
@@ -89,7 +106,9 @@ export function createWeaponRack(
     builder.affordance({
       id: slot,
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(x, base, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(x, WeaponRackRecipe.BASE, 0),
+      ),
       extent: null,
       width: inner / WeaponRackRecipe.SLOTS,
       depth: d.depth!,
@@ -98,9 +117,13 @@ export function createWeaponRack(
       id: rail,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x, d.height! - post / 2, post / 2),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(
+          x,
+          d.height! - WeaponRackRecipe.POST / 2,
+          WeaponRackRecipe.POST / 2,
+        ),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });

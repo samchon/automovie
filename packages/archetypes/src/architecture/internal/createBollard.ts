@@ -30,18 +30,25 @@ export function createBollard(
     d,
   }: StreetFixtureDraw.IFixture<AutoMovieArchetypeBollard.Affordance> =
     StreetFixtureDraw.begin("bollard", "bollard", "steel", params, seed);
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const height: number = d.height!;
   const diameter: number = d.diameter!;
-  builder.rod("shaft", diameter / 2, v(0, 0, 0), v(0, height, 0), {
-    color: "#e2b714",
-    surface: "steel",
-  });
+  builder.rod(
+    "shaft",
+    diameter / 2,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, height, 0),
+    {
+      color: "#e2b714",
+      surface: "steel",
+    },
+  );
   StreetFixtureDraw.shaft(builder, 0, height, diameter);
   builder.affordance({
     id: "top",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(0, height, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, height, 0),
+    ),
     extent: null,
     width: diameter,
     depth: diameter,

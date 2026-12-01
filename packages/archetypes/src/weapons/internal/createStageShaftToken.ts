@@ -28,21 +28,25 @@ export function createStageShaftToken(
 > {
   const kind: AutoMovieArchetypeStageShaftToken.Kind = params.kind;
   return StageTokenConstruction(kind, params, seed, (builder, d, model) => {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const length: number = d.length!;
     const head: number = kind === "bolt" ? d.head! : 0;
     const r: number = d.diameter! / 2;
-    builder.rod("shaft", r, v(0, 0, 0), v(0, length - head, 0), {
-      color: "#b98d5b",
-      surface: "wood",
-    });
+    builder.rod(
+      "shaft",
+      r,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, length - head, 0),
+      {
+        color: "#b98d5b",
+        surface: "wood",
+      },
+    );
     if (kind === "bolt")
       builder.rod(
         "head",
         d.headWidth! / 2,
-        v(0, length - head, 0),
-        v(0, length, 0),
+        AutoMovieEngineVector3.create(0, length - head, 0),
+        AutoMovieEngineVector3.create(0, length, 0),
         {
           color: "#55595f",
           density: ProjectileRecipe.STEEL_OVER_ASH,
@@ -54,9 +58,9 @@ export function createStageShaftToken(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, (length - head) / 2, 0),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, (length - head) / 2, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "precision",
@@ -70,9 +74,9 @@ export function createStageShaftToken(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, PINCH, 0),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, PINCH, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "precision",
@@ -83,9 +87,9 @@ export function createStageShaftToken(
       id: "nock",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, 0, 0),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -93,7 +97,9 @@ export function createStageShaftToken(
       id: "tip",
       kind: "surface",
       direction: "along",
-      frame: AutoMovieArchetypeFrame.upright(v(0, length, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, length, 0),
+      ),
       extent: null,
     });
     return builder.build(d.mass!, {

@@ -40,26 +40,46 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
 
     const color: string = "#2b5797";
     const toeDepth: number = width / 2;
-    builder.box("head", v(TOE, toeDepth, width), v(TOE / 4, toeDepth / 2, 0), {
-      color,
-    });
     builder.box(
-      "toe",
-      v(toeDepth, head / 2, width),
-      v((3 * TOE) / 4 - toeDepth / 2, head / 4, 0),
+      "head",
+      AutoMovieEngineVector3.create(TOE, toeDepth, width),
+      AutoMovieEngineVector3.create(TOE / 4, toeDepth / 2, 0),
       {
         color,
       },
     );
-    builder.rod("heel", width / 2, v(0, toeDepth, 0), v(0, head, 0), {
-      color,
-    });
-    builder.rod("shaft", width / 2, v(0, head, 0), v(0, length, 0), {
-      color,
-    });
-    const face: IAutoMovieVector3 = v(TOE / 4, toeDepth / 2, width / 2);
-    const faceWidth: number = TOE;
-    StickBuild.contacts(builder, length, head, face, faceWidth, "round", width);
+    builder.box(
+      "toe",
+      AutoMovieEngineVector3.create(toeDepth, head / 2, width),
+      AutoMovieEngineVector3.create((3 * TOE) / 4 - toeDepth / 2, head / 4, 0),
+      {
+        color,
+      },
+    );
+    builder.rod(
+      "heel",
+      width / 2,
+      AutoMovieEngineVector3.create(0, toeDepth, 0),
+      AutoMovieEngineVector3.create(0, head, 0),
+      {
+        color,
+      },
+    );
+    builder.rod(
+      "shaft",
+      width / 2,
+      AutoMovieEngineVector3.create(0, head, 0),
+      AutoMovieEngineVector3.create(0, length, 0),
+      {
+        color,
+      },
+    );
+    const face: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      TOE / 4,
+      toeDepth / 2,
+      width / 2,
+    );
+    StickBuild.contacts(builder, length, head, face, TOE, "round", width);
     return builder.build(d.mass!);
   }
   /**
@@ -89,11 +109,6 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
     "id" | "length" | "head" | "width" | "mass"
   >;
 }
-
-/*
- * Points in the local model frame, in metres.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
 
 /*
  * The retained field hockey toe length along X, metres. A shape estimate.

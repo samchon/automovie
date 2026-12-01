@@ -73,15 +73,13 @@ export namespace EquineSideSaddle {
     d: EquineTack.Dimensions,
     rig: AutoMovieArchetypeEquine.IRig,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const top: number = rig.back + 0.04;
     const centre: number = rig.hitch.z;
     const front: number = centre + d.seatSize / 2;
     builder.box(
       "saddle",
-      v(WIDTH, 0.04, d.seatSize),
-      v(0, top - 0.02, centre),
+      AutoMovieEngineVector3.create(WIDTH, 0.04, d.seatSize),
+      AutoMovieEngineVector3.create(0, top - 0.02, centre),
       {
         color: "#3a2a20",
         share: (100 * WEIGHT) / d.mass,
@@ -93,9 +91,9 @@ export namespace EquineSideSaddle {
       id: "seat",
       kind: "seat",
       frame: AutoMovieArchetypeFrame.facing(
-        v(WIDTH / 2, top, centre - 0.06),
-        v(0, 1, 0),
-        v(0, 0, -1),
+        AutoMovieEngineVector3.create(WIDTH / 2, top, centre - 0.06),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
       ),
       extent: null,
       depth: WIDTH / 2 + 0.02,
@@ -106,23 +104,45 @@ export namespace EquineSideSaddle {
     });
 
     // The fixed head rises at the front just left of the spine; the right thigh lies over its top.
-    const head: IAutoMovieVector3 = v(HEAD.near, top + HEAD.rise, front - 0.02);
-    builder.rod("fixed-head", 0.025, v(HEAD.near, top, front - 0.06), head, {
-      color: "#3a2a20",
-      share: 0,
-    });
+    const head: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      HEAD.near,
+      top + HEAD.rise,
+      front - 0.02,
+    );
+    builder.rod(
+      "fixed-head",
+      0.025,
+      AutoMovieEngineVector3.create(HEAD.near, top, front - 0.06),
+      head,
+      {
+        color: "#3a2a20",
+        share: 0,
+      },
+    );
     builder.affordance({
       id: "fixedHead",
       kind: "bar",
-      frame: AutoMovieArchetypeFrame.facing(head, v(0, 1, 0), v(0, 0, 1)),
+      frame: AutoMovieArchetypeFrame.facing(
+        head,
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+      ),
       extent: null,
       aperture: 0.05,
       length: 0.08,
     });
 
     // The leaping head curves down and forward on the near side; the left thigh presses up under it.
-    const from: IAutoMovieVector3 = v(0.1, top - 0.01, front - 0.16);
-    const to: IAutoMovieVector3 = v(0.17, top - 0.06, front - 0.08);
+    const from: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0.1,
+      top - 0.01,
+      front - 0.16,
+    );
+    const to: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0.17,
+      top - 0.06,
+      front - 0.08,
+    );
     builder.rod("leaping-head", 0.02, from, to, {
       color: "#3a2a20",
       share: 0,
@@ -132,7 +152,7 @@ export namespace EquineSideSaddle {
       kind: "bar",
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.lerp(from, to, 0.5),
-        v(0, -1, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
         AutoMovieEngineVector3.subtract(to, from),
       ),
       extent: null,
@@ -143,7 +163,7 @@ export namespace EquineSideSaddle {
     // One stirrup, on the near side only.
     EquineStirrup(builder, {
       side: "left",
-      tread: v(
+      tread: AutoMovieEngineVector3.create(
         rig.barrel.halfWidth + 0.03,
         top - d.stirrupDrop + SHORTER,
         centre - 0.12,

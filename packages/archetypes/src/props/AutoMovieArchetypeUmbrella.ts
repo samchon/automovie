@@ -71,17 +71,20 @@ export namespace AutoMovieArchetypeUmbrella {
       name: params.open === true ? "open umbrella" : "umbrella",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
-    const handle: number = AutoMovieArchetypeUmbrella.HANDLE;
-    builder.rod("handle", d.gripDiameter / 2, v(0, 0, 0), v(0, handle, 0), {
-      color: "#3a2a1e",
-    });
+    builder.rod(
+      "handle",
+      d.gripDiameter / 2,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, AutoMovieArchetypeUmbrella.HANDLE, 0),
+      {
+        color: "#3a2a1e",
+      },
+    );
     builder.rod(
       "shaft",
       AutoMovieArchetypeUmbrella.SHAFT,
-      v(0, handle, 0),
-      v(0, d.length, 0),
+      AutoMovieEngineVector3.create(0, AutoMovieArchetypeUmbrella.HANDLE, 0),
+      AutoMovieEngineVector3.create(0, d.length, 0),
       {
         color: "#2c2f33",
       },
@@ -91,14 +94,18 @@ export namespace AutoMovieArchetypeUmbrella {
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, handle / 2, 0),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeUmbrella.HANDLE / 2,
+          0,
+        ),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
       aperture: d.gripDiameter,
-      length: handle,
+      length: AutoMovieArchetypeUmbrella.HANDLE,
     });
     if (params.open !== true)
       AutoMovieArchetypeUmbrellaRunner.furl(builder, d.length, d.canopy);
@@ -108,14 +115,20 @@ export namespace AutoMovieArchetypeUmbrella {
       builder.rod(
         "canopy",
         d.canopy / 2,
-        v(0, top - AutoMovieArchetypeUmbrella.CANOPY, 0),
-        v(0, top, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          top - AutoMovieArchetypeUmbrella.CANOPY,
+          0,
+        ),
+        AutoMovieEngineVector3.create(0, top, 0),
         { color: "#1f2a44", density: 0.1 },
       );
       builder.affordance({
         id: "canopy",
         kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(v(0, top, 0)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(0, top, 0),
+        ),
         extent: null,
         width: d.canopy,
         depth: d.canopy,

@@ -50,12 +50,17 @@ export function StageShaftConstruction(
     name: `padded ${kind} stage prop`,
     material: "foam",
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const shaftRadius: number = Math.min(0.02, 0.03 * height);
   const shaftTop: number = shaftRatio * height;
-  builder.rod("shaft", shaftRadius, v(0, 0, 0), v(0, shaftTop, 0), {
-    color: "#55516d",
-  });
+  builder.rod(
+    "shaft",
+    shaftRadius,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, shaftTop, 0),
+    {
+      color: "#55516d",
+    },
+  );
 
   decorate(builder, height, shaftTop, shaftRadius);
 
@@ -65,9 +70,9 @@ export function StageShaftConstruction(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, shaftTop / 2, 0),
-      v(0, 0, -1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, shaftTop / 2, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",

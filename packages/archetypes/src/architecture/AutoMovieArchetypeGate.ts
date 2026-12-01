@@ -62,8 +62,6 @@ export namespace AutoMovieArchetypeGate {
       name: `${kind === "turnstile" ? "turnstile" : "speed gate"} ${model.name} mm`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const lane: number = d.passage!;
     const width: number = d.width!;
     const height: number = d.height!;
@@ -78,16 +76,21 @@ export namespace AutoMovieArchetypeGate {
             ["cabinet-right", -1],
           ];
     for (const [id, sign] of sides)
-      builder.box(id, v(width, height, length), v(sign * x, height / 2, 0), {
-        color: steel,
-      });
+      builder.box(
+        id,
+        AutoMovieEngineVector3.create(width, height, length),
+        AutoMovieEngineVector3.create(sign * x, height / 2, 0),
+        {
+          color: steel,
+        },
+      );
     const barrier: number = d.barrier!;
     if (kind === "turnstile")
       builder.rod(
         "arm",
         d.arm! / 2,
-        v(-lane / 2, barrier, 0),
-        v(-lane / 2 + d.reach!, barrier, 0),
+        AutoMovieEngineVector3.create(-lane / 2, barrier, 0),
+        AutoMovieEngineVector3.create(-lane / 2 + d.reach!, barrier, 0),
         { color: "#55595f" },
       );
     else
@@ -97,14 +100,24 @@ export namespace AutoMovieArchetypeGate {
       ] as const)
         builder.box(
           id,
-          v(lane / 2, barrier - WING_FOOT, ESTIMATES.wing),
-          v((sign * lane) / 4, (barrier + WING_FOOT) / 2, 0),
+          AutoMovieEngineVector3.create(
+            lane / 2,
+            barrier - WING_FOOT,
+            ESTIMATES.wing,
+          ),
+          AutoMovieEngineVector3.create(
+            (sign * lane) / 4,
+            (barrier + WING_FOOT) / 2,
+            0,
+          ),
           { color: "#d6e6ef" },
         );
     builder.affordance({
       id: "passage",
       kind: "aperture",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
       extent: null,
       width: lane,
       height,
@@ -112,7 +125,9 @@ export namespace AutoMovieArchetypeGate {
     builder.affordance({
       id: "top",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(-x, height, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(-x, height, 0),
+      ),
       extent: null,
       width,
       depth: length,

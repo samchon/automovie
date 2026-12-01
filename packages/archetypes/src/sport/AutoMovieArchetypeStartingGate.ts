@@ -87,8 +87,6 @@ export namespace AutoMovieArchetypeStartingGate {
       name: `starting gate of ${stalls} stalls`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create =
-      AutoMovieEngineVector3.create;
     const width: number = stalls * d.pitch;
     const clear: number = d.pitch - d.partition;
     const leaf: number = clear / 2;
@@ -102,8 +100,12 @@ export namespace AutoMovieArchetypeStartingGate {
     ] as const)
       builder.box(
         part,
-        v(width + d.partition, d.partition, d.partition),
-        v(0, d.height - d.partition / 2, z),
+        AutoMovieEngineVector3.create(
+          width + d.partition,
+          d.partition,
+          d.partition,
+        ),
+        AutoMovieEngineVector3.create(0, d.height - d.partition / 2, z),
         { color: "#d8d8d8" },
       );
 
@@ -112,17 +114,23 @@ export namespace AutoMovieArchetypeStartingGate {
       const x: number = (k - stalls / 2) * d.pitch;
       builder.box(
         `partition${k}`,
-        v(d.partition, d.doorHeight, d.depth),
-        v(x, door, -d.depth / 2),
+        AutoMovieEngineVector3.create(d.partition, d.doorHeight, d.depth),
+        AutoMovieEngineVector3.create(x, door, -d.depth / 2),
         { color: "#2f6b3a" },
       );
       for (const [end, z] of [
         ["front", 0],
         ["rear", -d.depth],
       ] as const)
-        builder.rod(`post${k}-${end}`, post, v(x, 0, z), v(x, d.height, z), {
-          color: "#d8d8d8",
-        });
+        builder.rod(
+          `post${k}-${end}`,
+          post,
+          AutoMovieEngineVector3.create(x, 0, z),
+          AutoMovieEngineVector3.create(x, d.height, z),
+          {
+            color: "#d8d8d8",
+          },
+        );
     }
 
     // Each stall: two front leaves hinged at its partitions, a rear door and its floor.
@@ -136,8 +144,8 @@ export namespace AutoMovieArchetypeStartingGate {
         const hinge: number = middle + (sign * clear) / 2;
         builder.box(
           `leaf${index}`,
-          v(leaf, d.doorHeight, d.leafThickness),
-          v(middle + (sign * leaf) / 2, door, 0),
+          AutoMovieEngineVector3.create(leaf, d.doorHeight, d.leafThickness),
+          AutoMovieEngineVector3.create(middle + (sign * leaf) / 2, door, 0),
           { color: "#c8102e" },
         );
         builder.affordance({
@@ -147,9 +155,9 @@ export namespace AutoMovieArchetypeStartingGate {
           // The axis turns the leaf, which reaches from its hinge toward the
           // stall's middle, out toward +Z under a positive travel.
           frame: AutoMovieArchetypeFrame.facing(
-            v(hinge, door, 0),
-            v(0, sign, 0),
-            v(-sign, 0, 0),
+            AutoMovieEngineVector3.create(hinge, door, 0),
+            AutoMovieEngineVector3.create(0, sign, 0),
+            AutoMovieEngineVector3.create(-sign, 0, 0),
           ),
           extent: null,
           travel: AutoMovieArchetypeStartingGate.SWING,
@@ -161,8 +169,8 @@ export namespace AutoMovieArchetypeStartingGate {
       }
       builder.box(
         `rear-leaf${k}`,
-        v(clear, d.doorHeight, d.leafThickness),
-        v(middle, door, -d.depth),
+        AutoMovieEngineVector3.create(clear, d.doorHeight, d.leafThickness),
+        AutoMovieEngineVector3.create(middle, door, -d.depth),
         { color: "#c8102e" },
       );
       builder.affordance({
@@ -171,9 +179,9 @@ export namespace AutoMovieArchetypeStartingGate {
 
         // Hinged at the +X partition and reaching toward -X, it swings back toward -Z.
         frame: AutoMovieArchetypeFrame.facing(
-          v(middle + clear / 2, door, -d.depth),
-          v(0, -1, 0),
-          v(-1, 0, 0),
+          AutoMovieEngineVector3.create(middle + clear / 2, door, -d.depth),
+          AutoMovieEngineVector3.create(0, -1, 0),
+          AutoMovieEngineVector3.create(-1, 0, 0),
         ),
         extent: null,
         travel: AutoMovieArchetypeStartingGate.SWING,
@@ -183,9 +191,9 @@ export namespace AutoMovieArchetypeStartingGate {
         id: `stall${k}`,
         kind: "surface",
         frame: AutoMovieArchetypeFrame.facing(
-          v(middle, 0, -d.depth / 2),
-          v(0, 1, 0),
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(middle, 0, -d.depth / 2),
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
         width: clear,

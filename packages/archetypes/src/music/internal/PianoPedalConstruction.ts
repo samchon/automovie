@@ -13,29 +13,36 @@ import type { AutoMovieArchetypeInstrument } from "../AutoMovieArchetypeInstrume
  * Parameter front: The case's front plane along local +Z, metres.
  */
 export function PianoPedalConstruction(builder: Builder, front: number): void {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const centre: number = front + D.projection;
   const y: number = D.restHeight - D.thickness / 2;
   const color: string = "#ad8a46";
   builder.box(
     "damper-pedal-neck",
-    v(D.width / 2, D.thickness, D.projection + D.thickness),
-    v(D.right, y, (front + centre - D.thickness) / 2),
+    AutoMovieEngineVector3.create(
+      D.width / 2,
+      D.thickness,
+      D.projection + D.thickness,
+    ),
+    AutoMovieEngineVector3.create(
+      D.right,
+      y,
+      (front + centre - D.thickness) / 2,
+    ),
     { color },
   );
   builder.box(
     "damper-pedal-plate",
-    v(D.width, D.thickness, D.depth),
-    v(D.right, y, centre),
+    AutoMovieEngineVector3.create(D.width, D.thickness, D.depth),
+    AutoMovieEngineVector3.create(D.right, y, centre),
     { color },
   );
   builder.affordance({
     id: "damperPedalHinge",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      v(D.right, D.restHeight, front),
-      v(1, 0, 0),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(D.right, D.restHeight, front),
+      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     travel: (Math.asin(D.drop / D.projection) * 180) / Math.PI,
@@ -44,7 +51,9 @@ export function PianoPedalConstruction(builder: Builder, front: number): void {
   builder.affordance({
     id: "damperPedal",
     kind: "pedal",
-    frame: AutoMovieArchetypeFrame.upright(v(D.right, D.restHeight, centre)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(D.right, D.restHeight, centre),
+    ),
     extent: null,
     width: D.width,
     depth: D.depth,
