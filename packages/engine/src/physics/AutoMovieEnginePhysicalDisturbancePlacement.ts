@@ -25,9 +25,9 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
    * (`AutoMovieEnginePhysicalSupportSpanContacts.captureRegion`).
    */
   export function reachable(
-    scope: IResponse,
-    stance: readonly Foot[],
-    swing: Foot,
+    scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
+    stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
+    swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
     remaining: number,
   ): Polygon.IPoint[] {
     const reach: Contacts.IReach[] = [
@@ -57,9 +57,9 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
    * `computePreferredSwingTimeForRecovering` l.197-220).
    */
   export function preferred(
-    scope: IResponse,
-    stance: readonly Foot[],
-    swing: Foot,
+    scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
+    stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
+    swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
     remaining: number,
   ): number {
     if (remaining <= ZULU.controlDt) return remaining;
@@ -76,9 +76,9 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
    * `AutoMovieEnginePhysicalFootstepAdjustor`).
    */
   export function place(
-    scope: IResponse,
-    stance: readonly Foot[],
-    swing: Foot,
+    scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
+    stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
+    swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
     from: Tools.IFloor,
     remaining: number,
   ): IPlaceResult {
@@ -121,16 +121,17 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
 
   /** The single-support plan from a time to a footstep. */
   export function plan(
-    scope: IResponse,
-    support: Foot,
-    swing: Foot,
+    scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
+    support: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
+    swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
     target: Tools.IFloor,
     duration: number,
   ): AutoMovieEnginePhysicalIcpPlanner.ISinglePlan {
-    const landing: Foot = {
-      ...swing,
-      frame: { origin: target, forward: swing.frame.forward },
-    };
+    const landing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot =
+      {
+        ...swing,
+        frame: { origin: target, forward: swing.frame.forward },
+      };
     return AutoMovieEnginePhysicalIcpPlanner.singleSupport({
       support,
       footstep: landing,
@@ -166,9 +167,3 @@ const {
   toWorld,
 }: typeof AutoMovieEnginePhysicalDisturbanceForm =
   AutoMovieEnginePhysicalDisturbanceForm;
-
-/** A planted foot. */
-type Foot = AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
-
-/** The response being laid. */
-type IResponse = AutoMovieEnginePhysicalDisturbanceResponse.IResponse;

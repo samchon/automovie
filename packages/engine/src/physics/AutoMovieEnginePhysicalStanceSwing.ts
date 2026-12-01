@@ -95,7 +95,7 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
       string,
       Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
     >,
-    limb: Limb,
+    limb: IAutoMovieFootfallPattern.ILimb,
   ): number {
     return swingLeg(profile, poses, limb).mass;
   }
@@ -111,7 +111,7 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
       string,
       Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
     >,
-    limb: Limb,
+    limb: IAutoMovieFootfallPattern.ILimb,
   ): ISwingLegResult {
     function pose(bone: string): IAutoMovieRigidTransform | undefined {
       const rigid:
@@ -315,6 +315,3 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
     acceleration: IAutoMovieVector3;
   }
 }
-
-/** A support limb of the balance pattern. */
-type Limb = IAutoMovieFootfallPattern["limbs"][number];

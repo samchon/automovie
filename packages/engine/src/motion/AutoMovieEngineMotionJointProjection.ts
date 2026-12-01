@@ -579,14 +579,14 @@ export namespace AutoMovieEngineMotionJointProjection {
    */
   export function wristChord(
     projector: (IProjector["withQuaternion"] & IChorded) | undefined,
-  ): ReturnType<typeof prepareCardinalWristChord> {
+  ): ((rotation: IAutoMovieQuaternion) => number) | undefined {
     return projector?.chord;
   }
 
   /** A paired projection carries its wrist chord bound. */
   export interface IChorded {
     /** The cardinal wrist bound, made with the projection; absent when none. */
-    readonly chord?: ReturnType<typeof prepareCardinalWristChord>;
+    readonly chord?: ((rotation: IAutoMovieQuaternion) => number) | undefined;
   }
 }
 

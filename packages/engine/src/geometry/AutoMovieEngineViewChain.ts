@@ -480,6 +480,12 @@ export namespace AutoMovieEngineViewChain {
     P2: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet];
     w: IAutoMovieConicFieldJet.IJet;
   }
-}
 
-type Reader = (phi: number) => IAutoMovieViewChain.IReading | null;
+  /**
+   * A chain's reading at a phase.
+   *
+   * @param phi The phase, radians.
+   * @returns The reading, or null where the chain has none.
+   */
+  export type Reader = (phi: number) => IAutoMovieViewChain.IReading | null;
+}

@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieEngineMaterial } from "../AutoMovieEngineMaterial";
+
 /*
  * The orthonormal frame a directional procedural surface reads its axis in:
  * `along` is the unit axis, `across` is `normalize(along × Z)`, or
@@ -47,8 +49,5 @@ function cross(
   ];
 }
 
-interface IProceduralFrameImplementationResult {
-  along: [number, number, number];
-  across: [number, number, number];
-  normal: [number, number, number];
-}
+type IProceduralFrameImplementationResult =
+  AutoMovieEngineMaterial.IProceduralFrame;

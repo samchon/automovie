@@ -72,10 +72,11 @@ export namespace AutoMovieEngineMaterial {
    * normalized. Across is along crossed with sampling Z, or sampling X when
    * that cross product is shorter than 1e-6. Normal is along crossed with
    * across.
+   *
+   * @param axis The direction, finite and nonzero.
+   * @returns The frame's three unit vectors.
    */
-  export function proceduralFrame(
-    axis: IAutoMovieVector3,
-  ): ReturnType<typeof proceduralFrameImplementation> {
+  export function proceduralFrame(axis: IAutoMovieVector3): IProceduralFrame {
     return proceduralFrameImplementation(axis);
   }
 
@@ -176,5 +177,17 @@ export namespace AutoMovieEngineMaterial {
     props: IAutoMovieSampleProceduralSurface.IProps,
   ): IAutoMovieSampleProceduralSurface.IResult {
     return sampleProceduralSurfaceImplementation(props);
+  }
+
+  /** A directional material's sample-space frame: unit `[x, y, z]` vectors. */
+  export interface IProceduralFrame {
+    /** The unit axis. */
+    along: [number, number, number];
+
+    /** The unit vector across the axis, in the sampling XY plane if it can. */
+    across: [number, number, number];
+
+    /** `along` crossed with `across`. */
+    normal: [number, number, number];
   }
 }

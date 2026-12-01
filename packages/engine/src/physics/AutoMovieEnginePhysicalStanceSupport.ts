@@ -25,14 +25,14 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
   export function polygon(
     profile: IAutoMoviePhysicalProfile,
     poses: AutoMovieEnginePhysicalBalanceTypes.PoseSource,
-    limbs: readonly Limb[],
+    limbs: readonly IAutoMovieFootfallPattern.ILimb[],
     floor: number,
   ): IAutoMovieVector3[] {
     const pose: AutoMovieEnginePhysicalBalanceTypes.PoseLookup =
       physicalSupportFootprint.lookup(poses);
     return shrink(
       convexHull2D(
-        limbs.flatMap((limb: Limb) =>
+        limbs.flatMap((limb: IAutoMovieFootfallPattern.ILimb) =>
           physicalSupportFootprint(profile, pose, limb, floor),
         ),
       ),
@@ -348,6 +348,3 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
     direction: IAutoMovieVector3;
   }
 }
-
-/** A support limb of the balance pattern. */
-type Limb = IAutoMovieFootfallPattern["limbs"][number];

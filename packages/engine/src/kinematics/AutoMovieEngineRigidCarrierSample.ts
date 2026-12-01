@@ -158,17 +158,28 @@ export namespace AutoMovieEngineRigidCarrierSample {
       ? binding
       : undefined;
   }
-}
-/** Film-clock readers of an explicitly authored rigid carrier. */
-type Motion = (seconds: number) => IAutoMovieRigidTransform;
 
-/*
- * A carrier socket's world frame at a film second, with the performance's
- * articulation state composed on the carrier's own movement
- * (`IAutoMovieMotionHumanProp.point`).
- */
-type Point = (
-  part: string,
-  seconds: number,
-  state: Readonly<Record<string, number>>,
-) => IAutoMovieTransform;
+  /**
+   * A carrier's world frame at a film second.
+   *
+   * @param seconds The film second.
+   * @returns The carrier's rigid world frame.
+   */
+  export type Motion = (seconds: number) => IAutoMovieRigidTransform;
+
+  /**
+   * A carrier socket's world frame at a film second, with the performance's
+   * articulation state composed on the carrier's own movement, as a prop's
+   * `point` reads it.
+   *
+   * @param part The socket's name.
+   * @param seconds The film second.
+   * @param state The articulation state, each joint's value by name.
+   * @returns The socket's world frame.
+   */
+  export type Point = (
+    part: string,
+    seconds: number,
+    state: Readonly<Record<string, number>>,
+  ) => IAutoMovieTransform;
+}

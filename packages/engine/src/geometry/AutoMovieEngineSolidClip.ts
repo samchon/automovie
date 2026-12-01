@@ -79,8 +79,8 @@ export namespace AutoMovieEngineSolidClip {
    */
   export function rail(
     body: IAutoMovieSolidBody.IBody,
-    join: SolidClipJoin,
-    blend: SolidClipColumns,
+    join: IJoin,
+    blend: IColumns,
     index: number[],
     count: number,
   ): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> {
@@ -126,15 +126,15 @@ export namespace AutoMovieEngineSolidClip {
       // The crossing: the last parameter on this face and the first on the next.
       let lo: number = blend.seed + (2 * Math.PI * k) / count;
       let hi: number = blend.seed + (2 * Math.PI * (k + 1)) / count;
-      let low: SolidClipSample | null = join.rail(lo);
-      let high: SolidClipSample | null = join.rail(hi);
+      let low: ISample | null = join.rail(lo);
+      let high: ISample | null = join.rail(hi);
       for (
         let i: number = 0;
         i < BISECTIONS && low !== null && high !== null;
         i++
       ) {
         const m: number = (lo + hi) / 2;
-        const r: SolidClipSample | null = join.rail(m);
+        const r: ISample | null = join.rail(m);
         // At the crossing itself the rail may stand on the boundary of both
         // faces and settle on neither; once the bracket is a millionth of a
         // column the two ends already place the crossing.
@@ -152,7 +152,7 @@ export namespace AutoMovieEngineSolidClip {
           let dead: [number, number] = [m, m];
           for (let j: number = 0; j < BISECTIONS; j++) {
             const a: number = (lo + dead[0]) / 2;
-            const ra: SolidClipSample | null = join.rail(a);
+            const ra: ISample | null = join.rail(a);
             if (ra === null) dead = [a, dead[1]];
             else if (index[ra.hostFace] === faces[k]) {
               lo = a;
@@ -161,7 +161,7 @@ export namespace AutoMovieEngineSolidClip {
           }
           for (let j: number = 0; j < BISECTIONS; j++) {
             const b: number = (dead[1] + hi) / 2;
-            const rb: SolidClipSample | null = join.rail(b);
+            const rb: ISample | null = join.rail(b);
             if (rb === null) dead = [dead[0], b];
             else if (index[rb.hostFace] === next) {
               hi = b;
@@ -363,8 +363,8 @@ export namespace AutoMovieEngineSolidClip {
     body: IAutoMovieSolidBody.IBody,
     face: number,
     next: number,
-    low: SolidClipSample,
-    high: SolidClipSample,
+    low: ISample,
+    high: ISample,
   ): [number, number] {
     const at: [number, number] = [low.host[0], low.host[1]];
     const f: IAutoMovieSolidBody.IFace = body.faces[face]!;
@@ -1055,25 +1055,30 @@ export namespace AutoMovieEngineSolidClip {
     cycle: IAutoMovieSolidCycle.ICycle;
     foot: IAutoMovieSolidCycle.IFoot;
   }
-}
 
-/** The column data the host rail needs from its blend. */
-interface SolidClipColumns extends Pick<
-  IAutoMovieSolidBlendChain.IBlend,
-  "across" | "seed"
-> {
-  /** The columns' host chart and optional atlas face indices. */
-  host: Pick<IAutoMovieSolidBlendChain.IBlend["host"], "chart" | "faces">;
-}
+  /** The column data {@link rail} reads from a blend. */
+  export interface IColumns extends Pick<
+    IAutoMovieSolidBlendChain.IBlend,
+    "across" | "seed"
+  > {
+    /** The columns' host chart and optional atlas face indices. */
+    host: Pick<IAutoMovieSolidBlendChain.IBlend["host"], "chart" | "faces">;
+  }
 
-/** The original host face and its chart and world positions at a rail read. */
-type SolidClipSample = Pick<
-  IAutoMovieSolidRail.IRail,
-  "hostFace" | "host" | "hostPoint"
->;
+  /** The original host face and its chart and world positions at a rail read. */
+  export type ISample = Pick<
+    IAutoMovieSolidRail.IRail,
+    "hostFace" | "host" | "hostPoint"
+  >;
 
-/** The join operation used to settle a crossing between adjacent columns. */
-interface SolidClipJoin {
-  /** Read the rail at curve parameter t in radians, or null on local failure. */
-  rail(t: number): SolidClipSample | null;
+  /** The join {@link rail} reads to settle a crossing between two columns. */
+  export interface IJoin {
+    /**
+     * Read the rail at a curve parameter.
+     *
+     * @param t The curve parameter, radians.
+     * @returns The rail's host sample, or null where the rail fails locally.
+     */
+    rail(t: number): ISample | null;
+  }
 }

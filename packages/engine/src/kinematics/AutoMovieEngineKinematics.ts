@@ -13,9 +13,12 @@ import {
   type IAutoMovieArmChainFault,
   type IAutoMovieArticulatedRig,
   type IAutoMovieArticulatedRigReader,
+  type IAutoMovieAxisFrame,
   type IAutoMovieBodyMeasure,
   type IAutoMovieBodyMomentum,
+  type IAutoMovieBone,
   type IAutoMovieBoxExcludedSwivels,
+  type IAutoMovieClampPose,
   type IAutoMovieFitDigitDescent,
   type IAutoMovieFitDigitToTarget,
   type IAutoMovieGazeChainJoints,
@@ -28,6 +31,7 @@ import {
   type IAutoMovieJointConstraint,
   type IAutoMovieJointPose,
   type IAutoMovieJointRotationDomain,
+  type IAutoMovieJointRotationFrame,
   type IAutoMovieLookAt,
   type IAutoMovieMark,
   type IAutoMovieMarkBalance,
@@ -46,6 +50,7 @@ import {
   type IAutoMovieResolvedBone,
   type IAutoMovieResolvedJointAngles,
   type IAutoMovieRestFrame,
+  type IAutoMovieScanJointRom,
   type IAutoMovieSkeleton,
   type IAutoMovieSkeletonTopology,
   type IAutoMovieSwivelArcs,
@@ -1658,15 +1663,9 @@ export namespace AutoMovieEngineKinematics {
    * alone.
    */
   export function clampJointToSkeleton(
-    joint: Parameters<
-      typeof AutoMovieEngineClampJointToSkeleton.clampJointToSkeleton
-    >[0],
-    skeleton: Parameters<
-      typeof AutoMovieEngineClampJointToSkeleton.clampJointToSkeleton
-    >[1],
-  ): ReturnType<
-    typeof AutoMovieEngineClampJointToSkeleton.clampJointToSkeleton
-  > {
+    joint: IAutoMovieJointPose,
+    skeleton: IAutoMovieSkeleton,
+  ): IAutoMovieJointPose {
     return AutoMovieEngineClampJointToSkeleton.clampJointToSkeleton(
       joint,
       skeleton,
@@ -1698,15 +1697,9 @@ export namespace AutoMovieEngineKinematics {
    *   carrying its angle-taking form (IPrepared.values).
    */
   export function prepareClampJointToSkeleton(
-    skeleton: Parameters<
-      typeof AutoMovieEngineClampJointToSkeleton.prepareClampJointToSkeleton
-    >[0],
-    resolvedAxes?: Parameters<
-      typeof AutoMovieEngineClampJointToSkeleton.prepareClampJointToSkeleton
-    >[1],
-  ): ReturnType<
-    typeof AutoMovieEngineClampJointToSkeleton.prepareClampJointToSkeleton
-  > {
+    skeleton: IAutoMovieSkeleton,
+    resolvedAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+  ): IAutoMovieClampPose.IJoints {
     return AutoMovieEngineClampJointToSkeleton.prepareClampJointToSkeleton(
       skeleton,
       resolvedAxes,
@@ -1742,15 +1735,9 @@ export namespace AutoMovieEngineKinematics {
    *   retained.
    */
   export function clampJointToSkeletonOf(
-    bone: Parameters<
-      typeof AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonOf
-    >[0],
-    skeleton: Parameters<
-      typeof AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonOf
-    >[1],
-  ): ReturnType<
-    typeof AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonOf
-  > {
+    bone: IAutoMovieJointPose["bone"],
+    skeleton: IAutoMovieSkeleton,
+  ): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
     return AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonOf(
       bone,
       skeleton,
@@ -1789,18 +1776,10 @@ export namespace AutoMovieEngineKinematics {
    *   closures.
    */
   export function clampJointToSkeletonResolved(
-    bone: Parameters<
-      typeof AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonResolved
-    >[0],
-    found: Parameters<
-      typeof AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonResolved
-    >[1],
-    readRig: Parameters<
-      typeof AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonResolved
-    >[2],
-  ): ReturnType<
-    typeof AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonResolved
-  > {
+    bone: IAutoMovieJointPose["bone"],
+    found: IAutoMovieBone | undefined,
+    readRig: () => IAutoMovieJointRotationFrame | undefined,
+  ): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
     return AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonResolved(
       bone,
       found,
@@ -1823,10 +1802,8 @@ export namespace AutoMovieEngineKinematics {
    * strongly; release the borrowed function with its owning operation.
    */
   export function borrowClampJoint(
-    clamp: Parameters<
-      typeof AutoMovieEngineClampJointToSkeleton.borrowClampJoint
-    >[0],
-  ): ReturnType<typeof AutoMovieEngineClampJointToSkeleton.borrowClampJoint> {
+    clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
+  ): ((joint: IAutoMovieJointPose) => IAutoMovieJointPose) | undefined {
     return AutoMovieEngineClampJointToSkeleton.borrowClampJoint(clamp);
   }
 
@@ -1840,12 +1817,8 @@ export namespace AutoMovieEngineKinematics {
    * clamp or retaining an input or projection result.
    */
   export function clampJointToSkeletonOwnsConstraint(
-    clamp: Parameters<
-      typeof AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonOwnsConstraint
-    >[0],
-    constraint: Parameters<
-      typeof AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonOwnsConstraint
-    >[1],
+    clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
+    constraint: IAutoMovieJointConstraint,
   ): boolean {
     return AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonOwnsConstraint(
       clamp,
@@ -1860,9 +1833,9 @@ export namespace AutoMovieEngineKinematics {
    * separate responsibilities.
    */
   export function clampPose(
-    pose: Parameters<typeof AutoMovieEngineClampPose.clampPose>[0],
-    skeleton: Parameters<typeof AutoMovieEngineClampPose.clampPose>[1],
-  ): ReturnType<typeof AutoMovieEngineClampPose.clampPose> {
+    pose: IAutoMoviePose,
+    skeleton: IAutoMovieSkeleton,
+  ): IAutoMoviePose {
     return AutoMovieEngineClampPose.clampPose(pose, skeleton);
   }
 
@@ -1884,8 +1857,8 @@ export namespace AutoMovieEngineKinematics {
    *   angle-taking form (`IPrepared.values`) as its own members.
    */
   export function prepareClampPose(
-    skeleton: Parameters<typeof AutoMovieEngineClampPose.prepareClampPose>[0],
-  ): ReturnType<typeof AutoMovieEngineClampPose.prepareClampPose> {
+    skeleton: IAutoMovieSkeleton,
+  ): IAutoMovieClampPose.IPrepared {
     return AutoMovieEngineClampPose.prepareClampPose(skeleton);
   }
 
@@ -1923,11 +1896,15 @@ export namespace AutoMovieEngineKinematics {
    *   tables' when absent.
    */
   export function scanJointRom(
-    joint: Parameters<typeof AutoMovieEngineJointRomScan.scanJointRom>[0],
-    constraint: Parameters<typeof AutoMovieEngineJointRomScan.scanJointRom>[1],
-    report: Parameters<typeof AutoMovieEngineJointRomScan.scanJointRom>[2],
-    rig?: Parameters<typeof AutoMovieEngineJointRomScan.scanJointRom>[3],
-  ): ReturnType<typeof AutoMovieEngineJointRomScan.scanJointRom> {
+    joint: IAutoMovieJointPose,
+    constraint: IAutoMovieJointConstraint,
+    report: (
+      part: IAutoMovieScanJointRom.Part,
+      actual: number,
+      overshoot: number,
+    ) => void,
+    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+  ): void {
     return AutoMovieEngineJointRomScan.scanJointRom(
       joint,
       constraint,
@@ -1947,15 +1924,9 @@ export namespace AutoMovieEngineKinematics {
    * @returns The ordered overshoot sum in degrees.
    */
   export function scanJointRomOvershoot(
-    joint: Parameters<
-      typeof AutoMovieEngineJointRomScan.scanJointRomOvershoot
-    >[0],
-    constraint: Parameters<
-      typeof AutoMovieEngineJointRomScan.scanJointRomOvershoot
-    >[1],
-    rig?: Parameters<
-      typeof AutoMovieEngineJointRomScan.scanJointRomOvershoot
-    >[2],
+    joint: IAutoMovieJointPose,
+    constraint: IAutoMovieJointConstraint,
+    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
   ): number {
     return AutoMovieEngineJointRomScan.scanJointRomOvershoot(
       joint,
@@ -1991,12 +1962,10 @@ export namespace AutoMovieEngineKinematics {
    * trip, and composes nothing.
    */
   export function prepareJointRomScan(
-    bone: Parameters<typeof AutoMovieEngineJointRomScan.prepareJointRomScan>[0],
-    constraint: Parameters<
-      typeof AutoMovieEngineJointRomScan.prepareJointRomScan
-    >[1],
-    rig?: Parameters<typeof AutoMovieEngineJointRomScan.prepareJointRomScan>[2],
-  ): ReturnType<typeof AutoMovieEngineJointRomScan.prepareJointRomScan> {
+    bone: AutoMovieHumanoidBone,
+    constraint: IAutoMovieJointConstraint,
+    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+  ): (joint: IAutoMovieJointPose, rotation?: IAutoMovieQuaternion) => number {
     return AutoMovieEngineJointRomScan.prepareJointRomScan(
       bone,
       constraint,
@@ -2019,16 +1988,10 @@ export namespace AutoMovieEngineKinematics {
    * @returns The scorer of a rotation, degrees, or null.
    */
   export function prepareRotatedJointRomScan(
-    bone: Parameters<
-      typeof AutoMovieEngineJointRomScan.prepareRotatedJointRomScan
-    >[0],
-    constraint: Parameters<
-      typeof AutoMovieEngineJointRomScan.prepareRotatedJointRomScan
-    >[1],
-    rig?: Parameters<
-      typeof AutoMovieEngineJointRomScan.prepareRotatedJointRomScan
-    >[2],
-  ): ReturnType<typeof AutoMovieEngineJointRomScan.prepareRotatedJointRomScan> {
+    bone: AutoMovieHumanoidBone,
+    constraint: IAutoMovieJointConstraint | null,
+    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+  ): ((rotation: IAutoMovieQuaternion) => number) | null {
     return AutoMovieEngineJointRomScan.prepareRotatedJointRomScan(
       bone,
       constraint,
@@ -2044,9 +2007,9 @@ export namespace AutoMovieEngineKinematics {
    * them anew.
    */
   export function toClinicalAngle(
-    rig: Parameters<typeof AutoMovieEngineClinicalAngle.toClinicalAngle>[0],
-    frame: Parameters<typeof AutoMovieEngineClinicalAngle.toClinicalAngle>[1],
-  ): ReturnType<typeof AutoMovieEngineClinicalAngle.toClinicalAngle> {
+    rig: number | null,
+    frame: IAutoMovieAxisFrame | undefined,
+  ): number | null {
     return AutoMovieEngineClinicalAngle.toClinicalAngle(rig, frame);
   }
 
@@ -2055,9 +2018,10 @@ export namespace AutoMovieEngineKinematics {
    * unused frames; each used frame object stays unchanged until replacement or
    * release.
    */
-  export function prepareToClinicalAngle(): ReturnType<
-    typeof AutoMovieEngineClinicalAngle.prepareToClinicalAngle
-  > {
+  export function prepareToClinicalAngle(): (
+    rig: number | null,
+    frame: IAutoMovieAxisFrame | undefined,
+  ) => number | null {
     return AutoMovieEngineClinicalAngle.prepareToClinicalAngle();
   }
 
@@ -2070,9 +2034,9 @@ export namespace AutoMovieEngineKinematics {
    * identity reuses only those affine scalars.
    */
   export function toRigAngle(
-    clinical: Parameters<typeof AutoMovieEngineRigAngle.toRigAngle>[0],
-    frame: Parameters<typeof AutoMovieEngineRigAngle.toRigAngle>[1],
-  ): ReturnType<typeof AutoMovieEngineRigAngle.toRigAngle> {
+    clinical: number | null,
+    frame: IAutoMovieAxisFrame | undefined,
+  ): number | null {
     return AutoMovieEngineRigAngle.toRigAngle(clinical, frame);
   }
 
@@ -2081,9 +2045,10 @@ export namespace AutoMovieEngineKinematics {
    * remains null without reading a frame. Each same-identity frame must stay
    * unchanged until replacement or reader release.
    */
-  export function prepareToRigAngle(): ReturnType<
-    typeof AutoMovieEngineRigAngle.prepareToRigAngle
-  > {
+  export function prepareToRigAngle(): (
+    clinical: number | null,
+    frame: IAutoMovieAxisFrame | undefined,
+  ) => number | null {
     return AutoMovieEngineRigAngle.prepareToRigAngle();
   }
   /**

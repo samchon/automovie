@@ -20,13 +20,13 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   /** The step a single-support plan rides on. */
   export interface IStep {
     /** The stance's planted limbs merged into one support (`merge`). */
-    support: Foot;
+    support: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
 
     /** The stance's planted limbs. */
-    stance: Foot[];
+    stance: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[];
 
     /** The swinging limb. */
-    swing: Foot;
+    swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
 
     /** The footstep, a world floor point. */
     target: Tools.IFloor;
@@ -74,7 +74,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     across: number;
 
     /** Where each foot stands, by bone. */
-    placed: Map<string, Foot>;
+    placed: Map<
+      string,
+      AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot
+    >;
 
     /** Each swing's cubic. */
     swings: AutoMovieEnginePhysicalDisturbanceFollow.ISwing[];
@@ -137,7 +140,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   export type IResponseTrigger = { at: number; swing: string };
 
   /** The pair object of {@link IResponse}. */
-  export type IResponsePair = { left: Foot; right: Foot };
+  export type IResponsePair = {
+    left: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
+    right: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
+  };
 
   /**
    * The response at the first push: the state just after it, every foot planted
@@ -172,11 +178,25 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       // The feet: where each stands from when, each swing's cubic, and which
       // stand on the floor from when.
       placed: new Map(
-        input.feet.map((foot: Foot): [string, Foot] => [foot.bone, foot]),
+        input.feet.map(
+          (
+            foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
+          ): [
+            string,
+            AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
+          ] => [foot.bone, foot],
+        ),
       ),
       swings: [],
       contacts: [
-        { start: t0, bones: input.feet.map((foot: Foot): string => foot.bone) },
+        {
+          start: t0,
+          bones: input.feet.map(
+            (
+              foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
+            ): string => foot.bone,
+          ),
+        },
       ],
       pair: undefined,
       state: {
@@ -201,14 +221,21 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   }
 
   /** The limbs planted now. */
-  export function planted(scope: IResponse): Foot[] {
+  export function planted(
+    scope: IResponse,
+  ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[] {
     return scope.contacts[scope.contacts.length - 1]!.bones.map(
-      (bone: string): Foot => scope.placed.get(bone)!,
+      (
+        bone: string,
+      ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot =>
+        scope.placed.get(bone)!,
     );
   }
 
   /** The support the feet's outlines span. */
-  export function supportOf(feet: readonly Foot[]): Polygon.IPoint[] {
+  export function supportOf(
+    feet: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
+  ): Polygon.IPoint[] {
     return disturbanceSupport(feet);
   }
 
@@ -219,14 +246,23 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
    * (`AutoMovieEnginePhysicalSupportSpanContacts.remaining`); a single limb is
    * itself.
    */
-  export function merge(stance: readonly Foot[], swing: Foot): Foot {
+  export function merge(
+    stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
+    swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
+  ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot {
     if (stance.length === 1) return stance[0]!;
     const hull: Polygon.IPoint[] = supportOf(stance);
     const origin: Tools.IFloor = toWorld(Polygon.centroid(hull));
     const frame: Polygon.IFrame = { origin, forward: swing.frame.forward };
     const lateral: number = Polygon.local(frame, swing.frame.origin).y;
     return {
-      bone: stance.map((foot: Foot): string => foot.bone).join("+"),
+      bone: stance
+        .map(
+          (
+            foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
+          ): string => foot.bone,
+        )
+        .join("+"),
       side: lateral > 0 ? "right" : "left",
       frame,
       polygon: Polygon.hull(
@@ -247,25 +283,37 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
    * trial's capture point at touchdown (`attempt`); else the first that can
    * capture; else the farthest.
    */
-  export function choose(scope: IResponse, feet: readonly Foot[]): string {
+  export function choose(
+    scope: IResponse,
+    feet: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
+  ): string {
     const ranked: IChooseRankedItem[] = feet
-      .map((foot: Foot, index: number) => {
-        const at: Tools.IFloor = toWorld(Polygon.centroid(supportOf([foot])));
-        return {
-          foot,
-          index,
-          distance: Math.hypot(
-            scope.state.xi.x - at.x,
-            scope.state.xi.z - at.z,
-          ),
-        };
-      })
+      .map(
+        (
+          foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
+          index: number,
+        ) => {
+          const at: Tools.IFloor = toWorld(Polygon.centroid(supportOf([foot])));
+          return {
+            foot,
+            index,
+            distance: Math.hypot(
+              scope.state.xi.x - at.x,
+              scope.state.xi.z - at.z,
+            ),
+          };
+        },
+      )
       .sort((a, b): number => b.distance - a.distance || b.index - a.index);
     const trials = ranked.map(({ foot }) => ({
       foot,
       ...attempt(
         scope,
-        feet.filter((other: Foot): boolean => other !== foot),
+        feet.filter(
+          (
+            other: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
+          ): boolean => other !== foot,
+        ),
         foot,
       ),
     }));
@@ -287,8 +335,8 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
    */
   export function attempt(
     scope: IResponse,
-    stance: readonly Foot[],
-    swing: Foot,
+    stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
+    swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
   ): IAttemptResult {
     const time: number = Placement.preferred(
       scope,
@@ -383,7 +431,8 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   /** The push recovery's double-support fall test at a branch point. */
   export function test(scope: IResponse): void {
     if (scope.mode === "single") return;
-    const feet: Foot[] = planted(scope);
+    const feet: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[] =
+      planted(scope);
     const fall: ITestFall = Recovery.doubleSupport({
       state: scope.recovery,
       capture: toLocal(scope.state.xi),
@@ -391,10 +440,14 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
         evaluate(scope.reference, scope.t, scope.omega).position,
       ),
       support: supportOf(feet),
-      feet: feet.map((foot: Foot) => ({
-        bone: foot.bone,
-        centroid: Polygon.centroid(supportOf([foot])),
-      })),
+      feet: feet.map(
+        (
+          foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
+        ) => ({
+          bone: foot.bone,
+          centroid: Polygon.centroid(supportOf([foot])),
+        }),
+      ),
       dt: ZULU.controlDt,
       period: ZULU.controlDt,
     });
@@ -421,7 +474,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   }
 
   interface IChooseRankedItem {
-    foot: Foot;
+    foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
     distance: number;
   }
 
@@ -457,6 +510,3 @@ const {
   toWorld,
 }: typeof AutoMovieEnginePhysicalDisturbanceForm =
   AutoMovieEnginePhysicalDisturbanceForm;
-
-/** A planted foot. */
-type Foot = AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;

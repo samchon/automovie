@@ -19,11 +19,17 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
    * unconstrained pivot lies outside the support the pivot is held there.
    * Pushes its pieces and returns the state at the interval's end.
    */
-  export function follow(pieces: IPiece[], input: IFollowInput): IState {
+  export function follow(
+    pieces: AutoMovieEnginePhysicalDisturbanceForm.IPiece[],
+    input: IFollowInput,
+  ): AutoMovieEnginePhysicalDisturbanceForm.IState {
     const { omega } = input;
     let t: number = input.start;
-    let state: IState = { xi: input.xi, c: input.c };
-    function push(piece: IPiece): void {
+    let state: AutoMovieEnginePhysicalDisturbanceForm.IState = {
+      xi: input.xi,
+      c: input.c,
+    };
+    function push(piece: AutoMovieEnginePhysicalDisturbanceForm.IPiece): void {
       pieces.push(piece);
       if (piece.end !== Infinity)
         state = {
@@ -32,9 +38,13 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
         };
     }
     for (let guard: number = 0; guard < 65536 && t < input.end; ++guard) {
-      const form: IForm = formAt(input.reference, t);
+      const form: AutoMovieEnginePhysicalDisturbanceForm.IForm = formAt(
+        input.reference,
+        t,
+      );
       const next: number | undefined = input.reference.find(
-        (candidate: IForm): boolean => candidate.start > t,
+        (candidate: AutoMovieEnginePhysicalDisturbanceForm.IForm): boolean =>
+          candidate.start > t,
       )?.start;
       const until: number = Math.min(
         input.end,
@@ -115,7 +125,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
    * The interval's end, when it stays outside.
    */
   export function crossing(
-    form: IForm,
+    form: AutoMovieEnginePhysicalDisturbanceForm.IForm,
     held: Tools.IFloor,
     d: Tools.IFloor,
     split: readonly ICrossingSplitItem[],
@@ -165,7 +175,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
    *   interval of s found edge by edge. Never, when it stays outside.
    */
   export function reentry(
-    form: Extract<IForm, { kind: "exp" }>,
+    form: Extract<
+      AutoMovieEnginePhysicalDisturbanceForm.IForm,
+      { kind: "exp" }
+    >,
     held: Tools.IFloor,
     d: Tools.IFloor,
     split: readonly IReentrySplitItem[],
@@ -271,9 +284,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
       sample: (
         seconds: number,
       ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample => {
-        const piece: IPiece | undefined =
-          pieces.find((p: IPiece): boolean => seconds < p.end) ??
-          pieces[pieces.length - 1];
+        const piece: AutoMovieEnginePhysicalDisturbanceForm.IPiece | undefined =
+          pieces.find(
+            (p: AutoMovieEnginePhysicalDisturbanceForm.IPiece): boolean =>
+              seconds < p.end,
+          ) ?? pieces[pieces.length - 1];
         if (piece === undefined) throw new Error("A span has no piece.");
         const at: number = Math.max(piece.start, seconds);
         const xi: Tools.IState = capture(piece, at, omega);
@@ -344,10 +359,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
   /** The `input` argument of `follow`. */
   export interface IFollowInput {
     /** The walking state every pushed piece carries. */
-    phase: IPiece["phase"];
+    phase: AutoMovieEnginePhysicalDisturbanceForm.IPiece["phase"];
 
     /** The plan's capture point the controller tracks. */
-    reference: IReference;
+    reference: AutoMovieEnginePhysicalDisturbanceForm.IReference;
 
     /**
      * The support polygon in the world-aligned frame (`WORLD`); fewer than
@@ -403,7 +418,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
   /** The `input` argument of `span`. */
   export interface ISpanInput {
     /** The response's closed-form pieces in time order. */
-    pieces: readonly IPiece[];
+    pieces: readonly AutoMovieEnginePhysicalDisturbanceForm.IPiece[];
 
     /** The span's branch points in time order, returned as given. */
     branches: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch[];
@@ -445,18 +460,3 @@ const {
   value,
 }: typeof AutoMovieEnginePhysicalDisturbanceForm =
   AutoMovieEnginePhysicalDisturbanceForm;
-
-/**
- * One closed form of a plan's capture point
- * (`AutoMovieEnginePhysicalDisturbanceForm`).
- */
-type IForm = AutoMovieEnginePhysicalDisturbanceForm.IForm;
-
-/** A plan's capture point as consecutive closed forms. */
-type IReference = AutoMovieEnginePhysicalDisturbanceForm.IReference;
-
-/** One closed-form piece of the response. */
-type IPiece = AutoMovieEnginePhysicalDisturbanceForm.IPiece;
-
-/** A capture point and centre of mass at an instant. */
-type IState = AutoMovieEnginePhysicalDisturbanceForm.IState;

@@ -18,14 +18,16 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
   export const TOLERANCE: number = SolveAirborneTakeoffImplementation.TOLERANCE;
 
   /**
-   * Integrate a finite vector-valued take-off seed with adaptive Simpson.
+   * Integrate a finite vector-valued take-off seed with adaptive Simpson: a
+   * panel's error is its Simpson rule against its two halves' over 15, the
+   * same Richardson correction forms its value, and the worst panel splits
+   * until the summed error meets the budget (Gander and Gautschi 2000,
+   * "Adaptive Quadrature--Revisited", BIT 40, 84-101).
    *
    * @param props The interval, pure integrand, output-error measure and budget.
    * @returns The Richardson-corrected integral vector.
    */
-  export function quadrature(
-    props: Parameters<typeof AirborneTakeoffQuadratureImplementation>[0],
-  ): number[] {
+  export function quadrature(props: IQuadratureProps): number[] {
     return AirborneTakeoffQuadratureImplementation(props);
   }
 
@@ -68,5 +70,52 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
     frame: IAutoMovieQuaternion,
   ): IAutoMovieSolveAirborneTakeoff.IAngles {
     return SolveAirborneTakeoffImplementation.unwrapped(flight, frame);
+  }
+  /** A vector integrand and the error budget {@link quadrature} meets. */
+  export interface IQuadratureProps {
+    /** Interval start, seconds. */
+    t0: number;
+
+    /** Interval end, seconds, after `t0`. */
+    t1: number;
+
+    /**
+     * The integrand: pure and finite, returning one vector whose length is the
+     * same at every second.
+     */
+    read: (seconds: number) => readonly number[];
+
+    /** The error budget, nonnegative, in the unit of `error`. */
+    tolerance: number;
+
+    /**
+     * Measure one panel's error from its componentwise absolute error
+     * estimates and the current whole integral: nonnegative and norm-like;
+     * `Infinity` asks for refinement.
+     */
+    error: (value: readonly number[], error: readonly number[]) => number;
+
+    /**
+     * An exact decomposition `error(value, e) = weights(value) · components(e)`
+     * with nonnegative coordinates of fixed length, which lets the search skip
+     * a full scan after each split. The caller guarantees the identity; absent,
+     * every split rescans every panel.
+     */
+    separable?: IQuadratureSeparable;
+  }
+
+  /** The decomposition of an error measure, as separable states it. */
+  export interface IQuadratureSeparable {
+    /**
+     * A panel's error coordinates, nonnegative, independent of the whole
+     * integral.
+     */
+    components: (error: readonly number[]) => readonly number[];
+
+    /**
+     * The coordinates' current weights, nonnegative, recomputed once per
+     * integral.
+     */
+    weights: (value: readonly number[]) => readonly number[];
   }
 }

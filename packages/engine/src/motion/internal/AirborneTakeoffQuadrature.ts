@@ -1,3 +1,4 @@
+import type { AutoMovieEngineMotionAirborneTakeoff } from "../AutoMovieEngineMotionAirborneTakeoff";
 import { AirborneQuadratureAggregate } from "./AirborneQuadratureAggregate";
 import type { AirborneQuadratureAggregateTypes } from "./AirborneQuadratureAggregateTypes";
 
@@ -262,53 +263,5 @@ export function AirborneTakeoffQuadrature(
   }
 }
 
-interface IAirborneTakeoffQuadraturePropsSeparable {
-  /*
-   * Fixed nonnegative panel-error coordinates independent of the whole
-   * integral.
-   */
-  components: (error: readonly number[]) => readonly number[];
-  /*
-   * Current nonnegative coordinate weights, recomputed once per integral.
-   */
-  weights: (value: readonly number[]) => readonly number[];
-}
-
-interface IAirborneTakeoffQuadratureProps {
-  /*
-   * Interval start, seconds.
-   */
-  t0: number;
-
-  /*
-   * Interval end after t0, seconds.
-   */
-  t1: number;
-
-  /*
-   * Pure finite integrand with one fixed positive vector dimension.
-   */
-  read: (seconds: number) => readonly number[];
-
-  /*
-   * Nonnegative output-error budget in the measure's unit.
-   */
-  tolerance: number;
-
-  /*
-   * Pure nonnegative norm-like measure of one panel's absolute component
-   * errors, using the current whole integral. Infinity requests refinement; Negative
-   * errors are invalid.
-   */
-  error: (value: readonly number[], error: readonly number[]) => number;
-
-  /*
-   * Optional exact decomposition
-   * error(value,e)=dot(weights(value),components(e)), with nonnegative
-   * fixed-dimension coordinates. The caller owns this mathematical premise;
-   * arbitrary measures retain the original full scan. Current weights are
-   * recomputed after every split and aggregate-addition roundoff is charged
-   * through error.
-   */
-  separable?: IAirborneTakeoffQuadraturePropsSeparable;
-}
+type IAirborneTakeoffQuadratureProps =
+  AutoMovieEngineMotionAirborneTakeoff.IQuadratureProps;

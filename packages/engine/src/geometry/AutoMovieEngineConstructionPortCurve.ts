@@ -140,8 +140,8 @@ export namespace AutoMovieEngineConstructionPortCurve {
    * refusal reasons.
    */
   export function correspondence(
-    child: ISide,
-    loop: readonly Vec3[],
+    child: IAutoMovieConstructionSplitBand.ISide,
+    loop: readonly AutoMovieVector3Tuple[],
     kind: "angle" | "length",
   ): IAutoMovieResult<number[]> {
     return kind === "length" ? lengths(child, loop) : phases(child, loop);
@@ -150,7 +150,10 @@ export namespace AutoMovieEngineConstructionPortCurve {
   /*
    * The same caller-owned rail callback, without clamping or a new source.
    */
-  function railAt(side: ISide, psi: number): number {
+  function railAt(
+    side: IAutoMovieConstructionSplitBand.ISide,
+    psi: number,
+  ): number {
     return side.along === undefined ? side.station : side.along(psi);
   }
   /*
@@ -164,26 +167,29 @@ export namespace AutoMovieEngineConstructionPortCurve {
    * least-squares sense. Neither curve need be star-shaped about the centroid.
    */
   function lengths(
-    child: ISide,
-    loop: readonly Vec3[],
+    child: IAutoMovieConstructionSplitBand.ISide,
+    loop: readonly AutoMovieVector3Tuple[],
   ): IAutoMovieResult<number[]> {
     const turn: number = 2 * Math.PI;
     const samples: number = 8 * loop.length;
-    function at(psi: number): Vec3 {
+    function at(psi: number): AutoMovieVector3Tuple {
       const p: readonly number[] =
         child.surface.point?.(railAt(child, psi), psi) ??
         child.surface.jet(railAt(child, psi), psi).p;
       return [p[0]!, p[1]!, p[2]!];
     }
-    const ring: Vec3[] = Array.from(
+    const ring: AutoMovieVector3Tuple[] = Array.from(
       { length: samples + 1 },
-      (_: unknown, j: number): Vec3 => at((turn * j) / samples),
+      (_: unknown, j: number): AutoMovieVector3Tuple =>
+        at((turn * j) / samples),
     );
-    function newell(points: readonly Vec3[]): ILengthsNewellResult {
-      let centre: Vec3 = [0, 0, 0];
+    function newell(
+      points: readonly AutoMovieVector3Tuple[],
+    ): ILengthsNewellResult {
+      let centre: AutoMovieVector3Tuple = [0, 0, 0];
       for (const q of points) centre = add(centre, scale(q, 1 / points.length));
-      let area: Vec3 = [0, 0, 0];
-      points.forEach((q: Vec3, j: number): void => {
+      let area: AutoMovieVector3Tuple = [0, 0, 0];
+      points.forEach((q: AutoMovieVector3Tuple, j: number): void => {
         area = add(
           area,
           cross(sub(q, centre), sub(points[(j + 1) % points.length]!, centre)),
@@ -235,7 +241,7 @@ export namespace AutoMovieEngineConstructionPortCurve {
       const span: number = along[j + 1]! - along[j]!;
       return (turn * (j + (span > 0 ? (x - along[j]!) / span : 0))) / samples;
     }
-    function pointAt(length: number): Vec3 {
+    function pointAt(length: number): AutoMovieVector3Tuple {
       const x: number = ((length % total) + total) % total;
       const j: number = below(x);
       const span: number = along[j + 1]! - along[j]!;
@@ -251,7 +257,7 @@ export namespace AutoMovieEngineConstructionPortCurve {
     for (let j: number = 0; j < samples; ++j) {
       let cost: number = 0;
       for (let k: number = 0; k < loop.length && cost < least; ++k) {
-        const d: Vec3 = sub(
+        const d: AutoMovieVector3Tuple = sub(
           sub(
             pointAt(along[j]! + sense * (lapAlong[k]! / lapTotal) * total),
             rim.centre,
@@ -290,50 +296,53 @@ export namespace AutoMovieEngineConstructionPortCurve {
    * ring's Newell plane; or why none is admitted.
    */
   function phases(
-    child: ISide,
-    loop: readonly Vec3[],
+    child: IAutoMovieConstructionSplitBand.ISide,
+    loop: readonly AutoMovieVector3Tuple[],
   ): IAutoMovieResult<number[]> {
     const turn: number = 2 * Math.PI;
     const samples: number = 8 * loop.length;
-    function at(psi: number): Vec3 {
+    function at(psi: number): AutoMovieVector3Tuple {
       return [
         ...(child.surface.point?.(railAt(child, psi), psi) ??
           child.surface.jet(railAt(child, psi), psi).p),
       ];
     }
-    const ring: Vec3[] = Array.from(
+    const ring: AutoMovieVector3Tuple[] = Array.from(
       { length: samples },
-      (_: unknown, j: number): Vec3 => at((turn * j) / samples),
+      (_: unknown, j: number): AutoMovieVector3Tuple =>
+        at((turn * j) / samples),
     );
 
     // The ring's centroid and its Newell normal (the polygon's area vector).
-    let centre: Vec3 = [0, 0, 0];
+    let centre: AutoMovieVector3Tuple = [0, 0, 0];
     for (const q of ring) centre = add(centre, scale(q, 1 / samples));
-    let area: Vec3 = [0, 0, 0];
-    ring.forEach((q: Vec3, j: number): void => {
+    let area: AutoMovieVector3Tuple = [0, 0, 0];
+    ring.forEach((q: AutoMovieVector3Tuple, j: number): void => {
       area = add(
         area,
         cross(sub(q, centre), sub(ring[(j + 1) % samples]!, centre)),
       );
     });
-    const normal: Vec3 | null = unit(area);
+    const normal: AutoMovieVector3Tuple | null = unit(area);
     if (normal === null)
       return {
         success: false,
         reason: "the child's rail ring encloses no area",
       };
-    const d0: Vec3 = sub(ring[0]!, centre);
-    const axis: Vec3 | null = unit(sub(d0, scale(normal, dot(d0, normal))));
+    const d0: AutoMovieVector3Tuple = sub(ring[0]!, centre);
+    const axis: AutoMovieVector3Tuple | null = unit(
+      sub(d0, scale(normal, dot(d0, normal))),
+    );
     if (axis === null)
       return {
         success: false,
         reason: "the child's rail ring starts at its centroid",
       };
     // Bound after the refusal, so the hoisted readers below see a present axis.
-    const e1: Vec3 = axis;
-    const e2: Vec3 = cross(normal, e1);
-    function angle(p: Vec3): number {
-      const d: Vec3 = sub(p, centre);
+    const e1: AutoMovieVector3Tuple = axis;
+    const e2: AutoMovieVector3Tuple = cross(normal, e1);
+    function angle(p: AutoMovieVector3Tuple): number {
+      const d: AutoMovieVector3Tuple = sub(p, centre);
       return Math.atan2(dot(d, e2), dot(d, e1));
     }
     function wrap(x: number): number {
@@ -436,27 +445,22 @@ export namespace AutoMovieEngineConstructionPortCurve {
   }
 
   interface ILengthsNewellResult {
-    centre: Vec3;
-    normal: Vec3 | null;
+    centre: AutoMovieVector3Tuple;
+    normal: AutoMovieVector3Tuple | null;
   }
 
   interface ILengthsRim {
-    centre: Vec3;
-    normal: Vec3 | null;
+    centre: AutoMovieVector3Tuple;
+    normal: AutoMovieVector3Tuple | null;
   }
 
   interface ILengthsLap {
-    centre: Vec3;
-    normal: Vec3 | null;
+    centre: AutoMovieVector3Tuple;
+    normal: AutoMovieVector3Tuple | null;
   }
 }
 
 const { add, cross, dot, norm, scale, sub, unit } = AutoMovieEngineSolidVector;
-/** Physical point/vector, mm. */
-type Vec3 = AutoMovieVector3Tuple;
-
-/** Existing rail-side definition; no new source or surface ownership. */
-type ISide = IAutoMovieConstructionSplitBand.ISide;
 
 interface IUnwrapped {
   angles: number[];
