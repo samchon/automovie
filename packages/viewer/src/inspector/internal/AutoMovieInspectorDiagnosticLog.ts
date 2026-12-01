@@ -2,6 +2,7 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import { AutoMovieRenderInspectionMarks } from "@automovie/render";
 
 import type { IAutoMovieViewerInspectorScene } from "../IAutoMovieViewerInspectorScene";
+import type { IInspectorPlayhead } from "./IInspectorPlayhead";
 
 /*
  * Report confirmed problems when first seen and summarize observed multi-sample
@@ -37,7 +38,7 @@ export class AutoMovieInspectorDiagnosticLog {
    */
   public observe(
     packet: IAutoMovieInspectionDiagnostics,
-    playhead: AutoMovieInspectorDiagnosticLog.IObservePlayhead,
+    playhead: IInspectorPlayhead,
   ): void {
     if (this.report.diagnosticIncident === undefined) return;
     const { scope, time } = packet;
@@ -148,7 +149,7 @@ export class AutoMovieInspectorDiagnosticLog {
    */
   private remember(key: string, time: IAutoMovieInspectionDiagnostics.ITime): boolean {
     const frame: number | undefined = time.outputFrame;
-    let extension: ISeen.IFrames | undefined;
+    let extension: ISeenFrames | undefined;
     for (let index: number = this.recent.length - 1; index >= 0; --index) {
       const known: ISeen = this.recent[index]!;
       if (known.key !== key) continue;
@@ -174,14 +175,6 @@ export class AutoMovieInspectorDiagnosticLog {
   }
 }
 
-/** Named shapes of `AutoMovieInspectorDiagnosticLog`. */
-export namespace AutoMovieInspectorDiagnosticLog {
-  /** The `playhead` argument of `AutoMovieInspectorDiagnosticLog.observe`. */
-  export interface IObservePlayhead {
-    playing: boolean;
-    jump: number;
-  }
-}
 
 /*
  * Maximum recent ranges retained for replay deduplication per mounted subject.
@@ -242,25 +235,22 @@ interface IPrevious {
 /*
  * Previously seen sample coordinates used only to deduplicate reporting.
  */
-type ISeen = ISeen.IFrames | ISeen.ISecond;
+type ISeen = ISeenFrames | ISeenSecond;
 
 interface ILinkOfPlayhead {
   playing: boolean;
   jump: number;
 }
 
-/** Named shapes of `ISeen`. */
-namespace ISeen {
-  export interface IFrames {
-    key: string;
-    kind: "frames";
-    first: number;
-    last: number;
-  }
+interface ISeenFrames {
+  key: string;
+  kind: "frames";
+  first: number;
+  last: number;
+}
 
-  export interface ISecond {
-    key: string;
-    kind: "second";
-    seconds: number;
-  }
+interface ISeenSecond {
+  key: string;
+  kind: "second";
+  seconds: number;
 }

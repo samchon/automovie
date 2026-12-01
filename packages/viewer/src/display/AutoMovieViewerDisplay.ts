@@ -205,7 +205,7 @@ export namespace AutoMovieViewerDisplay {
         throw cause;
       }
     }
-    let pending: ReturnType<typeof snapshot>;
+    let pending: ICreateViewerDisplaySaveSnapshotResult | undefined;
     async function flush(): Promise<void> {
       if (pending === undefined || running || !publication.active()) return;
       const {
@@ -324,7 +324,7 @@ export namespace AutoMovieViewerDisplay {
   export function createFrameControl(
     options: AutoMovieViewerDisplay.IFrameControlRequest,
   ): AutoMovieViewerDisplay.IFrameControl {
-    const cameraState: ReturnType<typeof createViewerCameraState> =
+    const cameraState: AutoMovieViewerDisplay.ICameraState =
       createViewerCameraState({ camera: options.camera });
     let leases: number = 0;
     let releaseProducer: ((resume: boolean) => void) | undefined;
