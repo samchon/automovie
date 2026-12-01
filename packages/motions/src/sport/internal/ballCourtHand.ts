@@ -8,7 +8,7 @@ import type {
  * ahead), from the shoulders' midpoint, at the stroke's progress `u` and the
  * follow-through's `follow`, both in [0, 1], scaled by the arm's length:
  *
- * - A contest's hands raised wide and waving twice over the stroke;
+ * - A contest's hands raised wide and waving once over the stroke;
  * - A dribble's hand pressing down outside the hip;
  * - A handball throw's hand cocked behind the shoulder, driven forward and
  *   following down;
@@ -41,7 +41,9 @@ export function ballCourtHand(
   const sign: number = side === "left" ? 1 : -1;
   switch (kind) {
     case "highHandContest": {
-      const wave: number = Math.sin(4 * Math.PI * u) * arm * 0.13;
+      // One wave over the stroke: two waves in a half-second stroke shook
+      // the hands at over 3.5 Hz, an out-and-back within two film frames.
+      const wave: number = Math.sin(2 * Math.PI * u) * arm * 0.13;
       return {
         offset: {
           x: sign * (width + 0.1 * arm + wave),

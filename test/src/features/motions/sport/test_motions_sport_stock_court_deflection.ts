@@ -105,7 +105,7 @@ export async function test_motions_sport_stock_court_deflection(): Promise<void>
 
   // Give the defender time to raise a hand after the slide and send the ball
   // through that hand's height. The low pass above meets the arm on the way in.
-  const highPass = chestPass(0.85, 1.62);
+  const highPass = chestPass(0.8, 1.62);
   const blocked = contestedTake(highPass, observing, false);
   const reordered = contestedTake(highPass, observing, true);
   const strike = blocked.flights("ball")[0]!;
