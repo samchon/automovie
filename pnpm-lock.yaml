@@ -1018,6 +1018,9 @@ importers:
       '@types/jsdom':
         specifier: ^21.1.7
         version: 21.1.7
+      '@types/mdast':
+        specifier: 4.0.4
+        version: 4.0.4
       '@types/node':
         specifier: catalog:utils
         version: 22.19.20
@@ -1039,9 +1042,18 @@ importers:
       esbuild:
         specifier: catalog:vite
         version: 0.21.5
+      github-slugger:
+        specifier: 2.0.0
+        version: 2.0.0
       jsdom:
         specifier: 26.1.0
         version: 26.1.0(supports-color@7.2.0)
+      mdast-util-from-markdown:
+        specifier: 2.1.0
+        version: 2.1.0(supports-color@7.2.0)
+      mdast-util-to-string:
+        specifier: 4.0.0
+        version: 4.0.0
       mp4box:
         specifier: catalog:media
         version: 2.4.1
