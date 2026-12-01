@@ -16,4 +16,4 @@ Add a new producer's stable ID to the website's [ArchetypeRegistry](../../websit
 
 ## Verify
 
-Put cases under `test/src/features/archetypes/<family>/`, shared contracts in `core/` and catalogue options in `catalogue/`. View a producer with `pnpm inspect` or `pnpm capture` from this package. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Validation](../../.agents/skills/development/validation.md)
+Put cases under `test/src/features/archetypes/<family>/`, shared contracts in `core/` and catalogue options in `catalogue/`. View a producer with `pnpm inspect` or `pnpm capture` from this package. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing.md)

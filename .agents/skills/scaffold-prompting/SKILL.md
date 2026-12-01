@@ -5,7 +5,7 @@ description: Guides writing instructions shipped to productions.
 
 # Scaffold prompting
 
-Write shipped instructions under [prompting](../prompting/SKILL.md). Keep production-specific rules in the scaffold. Check what the installer ships under [scaffold distribution](../development/validation.md#scaffold-distribution).
+Write shipped instructions under [prompting](../prompting/SKILL.md). Keep production-specific rules in the scaffold. Check what the installer ships under [scaffold distribution](../development/testing.md#scaffold-distribution).
 
 ## Shared skills
 

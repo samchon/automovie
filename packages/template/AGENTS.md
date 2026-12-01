@@ -14,4 +14,4 @@ The scaffold writes each production file once. AutoMovie's own files in a produc
 
 ## Verify
 
-Run `pnpm --filter @automovie/template prepare` after a scaffold or shared-skill change. Select `test_template_` cases under [validation](../../.agents/skills/development/validation.md#tests) and verify [scaffold distribution](../../.agents/skills/development/validation.md#scaffold-distribution).
+Run `pnpm --filter @automovie/template prepare` after a scaffold or shared-skill change. Select `test_template_` cases under [testing](../../.agents/skills/development/testing.md#tests) and verify [scaffold distribution](../../.agents/skills/development/testing.md#scaffold-distribution).

@@ -10,4 +10,4 @@ Pass indexed triangles in millimetres to `AutoMovieRecoveryObservation.prepareIn
 
 ## Verify
 
-Run the affected `test_recovery_` cases by topic, as in `pnpm test:esbuild --include test_recovery_curves`. [Validation](../../.agents/skills/development/validation.md)
+Run the affected `test_recovery_` cases by topic, as in `pnpm test:esbuild --include test_recovery_curves`. [Testing](../../.agents/skills/development/testing.md)

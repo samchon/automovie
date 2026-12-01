@@ -13,4 +13,4 @@ Craft the form in code when dimensions or parameters must control it. Otherwise 
 | [Lofting](lofting.md) | Loft a form through related sections and guides |
 | [Mesh recovery](recovery.md) | Rebuild a fixed mesh as parametric curves or surfaces |
 
-Organize the form's parts and groups by [Modularization](../modularization.md), and test it under the project's [development](../../development/SKILL.md) skill.
+Organize the form's parts and groups by [Modularization](../modularization.md), and test it within the project's [testing](../../development/testing.md) rules.

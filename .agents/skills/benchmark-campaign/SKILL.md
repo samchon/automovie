@@ -17,7 +17,7 @@ git clone https://github.com/samchon/automovie-examples.git examples
 
 Build this checkout, which examples links: install its dependencies and run `pnpm run build`.
 
-On a fresh checkout or after a scaffold change, update examples under [scaffold distribution](../development/validation.md#scaffold-distribution):
+On a fresh checkout or after a scaffold change, update examples under [scaffold distribution](../development/testing.md#scaffold-distribution):
 
 1. Generate comparison projects at unused paths from the AutoMovie root:
    ```powershell

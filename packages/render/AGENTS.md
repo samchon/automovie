@@ -8,4 +8,4 @@ Reach files, processes and pages only through injected hosts, and keep `node:` a
 
 ## Verify
 
-Test reusable behavior with in-memory hosts. Select the affected `test_render_` cases or the capture planning tests in `test/src/features/capture/`. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Validation](../../.agents/skills/development/validation.md)
+Test reusable behavior with in-memory hosts. Select the affected `test_render_` cases or the capture planning tests in `test/src/features/capture/`. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing.md)

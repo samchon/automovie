@@ -16,4 +16,4 @@ Export a missing operation and its types from the package entry points before a 
 
 ## Verify
 
-Test shared mechanics and refusals at their owner, and each template through its whole-take test. [Template checks](../../.agents/skills/motion/templates.md#template-checks) · [Primitive testing](../../.agents/skills/motion/primitives/testing.md) · [Validation](../../.agents/skills/development/validation.md)
+Test shared mechanics and refusals at their owner, and each template through its whole-take test. [Template checks](../../.agents/skills/motion/templates.md#template-checks) · [Primitive testing](../../.agents/skills/motion/primitives/testing.md) · [Testing](../../.agents/skills/development/testing.md)

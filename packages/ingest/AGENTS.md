@@ -8,4 +8,4 @@ Keep `node:` imports out of `src/`. Add each format as an `AutoMovieIngest<Forma
 
 ## Verify
 
-Build test inputs directly from the format specification under `test/src/features/ingest/`, in cases named `test_ingest_<case>`. [Validation](../../.agents/skills/development/validation.md)
+Build test inputs directly from the format specification under `test/src/features/ingest/`, in cases named `test_ingest_<case>`. [Testing](../../.agents/skills/development/testing.md)

@@ -16,4 +16,4 @@ Edit the root `README.md`; packaging copies it into this package.
 
 ## Verify
 
-Run `pnpm automovie <command>` from the root. Select `test_cli_<case>` cases under [validation](../../.agents/skills/development/validation.md#tests), using `pnpm test --include <names...>` for cases that resolve paths from their source files. For installer changes, verify [scaffold distribution](../../.agents/skills/development/validation.md#scaffold-distribution).
+Run `pnpm automovie <command>` from the root. Select `test_cli_<case>` cases under [testing](../../.agents/skills/development/testing.md#tests), using `pnpm test --include <names...>` for cases that resolve paths from their source files. For installer changes, verify [scaffold distribution](../../.agents/skills/development/testing.md#scaffold-distribution).

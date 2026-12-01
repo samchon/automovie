@@ -8,7 +8,7 @@ Author anatomical nodes and frames here, under the [Human skill](../../.agents/s
 
 ## Verify
 
-Run the affected `test_human_` cases. After changing the canonical body, re-record the stored bodies with `pnpm --filter @automovie/test fixtures` and run the affected `test_motions_` cases. [Verification](../../.agents/skills/human/verification.md) · [Inspection commands](README.md#inspection) · [Selectors](docs/inspection.md) · [Validation](../../.agents/skills/development/validation.md)
+Run the affected `test_human_` cases. After changing the canonical body, re-record the stored bodies with `pnpm --filter @automovie/test fixtures` and run the affected `test_motions_` cases. [Verification](../../.agents/skills/human/verification.md) · [Inspection commands](README.md#inspection) · [Selectors](docs/inspection.md) · [Testing](../../.agents/skills/development/testing.md)
 
 ## Joint campaign
 
