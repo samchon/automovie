@@ -1,11 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { SmokingPropDraw } from "./internal/SmokingPropDraw";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { SmokingPropDrawData } from "./internal/SmokingPropDrawData";
-import { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeCigarette } from "./AutoMovieArchetypeCigarette";
-import { AutoMovieArchetypeLighter } from "./AutoMovieArchetypeLighter";
+import { SmokingRecipe } from "./internal/SmokingRecipe";
 
 /** Public operations for Auto Movie Archetype Smoking. */
 export namespace AutoMovieArchetypeSmoking {
@@ -30,7 +25,7 @@ export namespace AutoMovieArchetypeSmoking {
     const kind: AutoMovieArchetypeSmoking.Kind = params.kind;
 
     // The saved input spans every variant. The selected producer checks its original recipe.
-    return AutoMovieArchetypeSmoking.PRODUCERS[kind](params, seed);
+    return SmokingRecipe.PRODUCERS[kind](params, seed);
   }
 
   /**
@@ -40,10 +35,7 @@ export namespace AutoMovieArchetypeSmoking {
   export type Kind = SmokingPropDraw.Kind;
 
   /** The original kinds for the saved smoking prop recipe. */
-  export const KINDS: readonly SmokingPropDraw.Kind[] = [
-    "cigarette",
-    "lighter",
-  ];
+  export const KINDS: typeof SmokingPropDraw.KINDS = SmokingRecipe.KINDS;
 
   /**
    * The affordance ids across both kinds; see
@@ -64,15 +56,7 @@ export namespace AutoMovieArchetypeSmoking {
   export type Dimension = SmokingPropDraw.Dimension;
 
   /** The original units for the saved smoking prop recipe. */
-  export const UNITS: Readonly<
-    Record<SmokingPropDraw.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    diameter: "m",
-    width: "m",
-    filter: "m",
-    mass: "kg",
-  };
+  export const UNITS: typeof SmokingPropDraw.UNITS = SmokingPropDraw.UNITS;
 
   /** The original iparams for the saved smoking prop recipe. */
   export type IParams = SmokingPropDraw.IParams;
@@ -84,64 +68,11 @@ export namespace AutoMovieArchetypeSmoking {
   export type Model = SmokingPropDraw.Model;
 
   /** The original models for the saved smoking prop recipe. */
-  export const MODELS: Readonly<{
-    [SmokingPropDraw.K in SmokingPropDraw.Kind]?: Readonly<
-      Record<
-        SmokingPropDraw.IKindModels[SmokingPropDraw.K],
-        SmokingPropDraw.Figures
-      >
-    >;
-  }> = {
-    lighter: {
-      J26: { length: 0.082, diameter: 0.015, width: 0.025, mass: 0.024667 },
-      J25: { length: 0.062, diameter: 0.011, width: 0.022, mass: 0.013 },
-    },
-  };
+  export const MODELS: typeof SmokingPropDraw.MODELS = SmokingPropDraw.MODELS;
 
   /** The original bands for the saved smoking prop recipe. */
-  export const BANDS: Readonly<
-    Record<
-      SmokingPropDraw.Kind,
-      Readonly<
-        Partial<Record<SmokingPropDraw.Dimension, IAutoMovieArchetypeBand>>
-      >
-    >
-  > = {
-    cigarette: {
-      length: AutoMovieArchetypeBand.metres(
-        0.07,
-        0.1,
-        SmokingPropDrawData.CIGARETTE,
-        true,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.0079,
-        0.0079,
-        SmokingPropDrawData.CIGARETTE,
-        true,
-      ),
-      filter: AutoMovieArchetypeBand.metres(
-        0.02,
-        0.027,
-        SmokingPropDrawData.CIGARETTE,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.0008,
-        0.001,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    lighter: {},
-  };
+  export const BANDS: typeof SmokingPropDraw.BANDS = SmokingPropDraw.BANDS;
 
   /** The named producer selected by each saved kind. */
-  export const PRODUCERS = {
-    cigarette: AutoMovieArchetypeCigarette.create,
-    lighter: AutoMovieArchetypeLighter.create,
-  } as const satisfies Readonly<
-    Record<AutoMovieArchetypeSmoking.Kind, unknown>
-  >;
+  export const PRODUCERS = SmokingRecipe.PRODUCERS;
 }

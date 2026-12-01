@@ -7,7 +7,6 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { ScenicContainerRecipe } from "./ScenicContainerRecipe";
 import type { createScenicContainer } from "./createScenicContainer";
-import { AutoMovieArchetypeScenicContainer } from "../AutoMovieArchetypeScenicContainer";
 
 /*
  * Scenic container shells and their supported placement surfaces or cargo
@@ -180,7 +179,7 @@ function draw<Id extends DrawContact>(
   const session: AutoMovieArchetypeDrawSession<createScenicContainer.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "scenicContainer",
-      AutoMovieArchetypeScenicContainer.UNITS,
+      ScenicContainerRecipe.UNITS,
       seed,
       params,
     );

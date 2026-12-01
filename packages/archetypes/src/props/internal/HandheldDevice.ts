@@ -2,10 +2,12 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeDevice } from "../AutoMovieArchetypeDevice";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import { HandheldDeviceData } from "./HandheldDeviceData";
 
 /**
  * Shared dimension records and construction for the named handheld device
@@ -17,6 +19,15 @@ export namespace HandheldDevice {
    * `phone`, `camera`, `remote`, `tablet` and `walkieTalkie`, the radio.
    */
   export type Kind = "phone" | "camera" | "remote" | "tablet" | "walkieTalkie";
+
+  /** Saved kind order used by the Device entry and stock gallery. */
+  export const KINDS: readonly Kind[] = [
+    "phone",
+    "camera",
+    "remote",
+    "tablet",
+    "walkieTalkie",
+  ];
 
   /**
    * The affordance ids across the handheld devices; each kind builds its own
@@ -48,6 +59,16 @@ export namespace HandheldDevice {
    * camera's thickness excludes its lens. Mass is in kilograms.
    */
   export type Dimension = "width" | "height" | "thickness" | "mass";
+
+  /** Measurement units for free dimensions and catalogue figures. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = {
+    width: "m",
+    height: "m",
+    thickness: "m",
+    mass: "kg",
+  };
 
   /** Saved kind and applicable author settings for the selected named producer. */
   export type IParams = {
@@ -96,6 +117,115 @@ export namespace HandheldDevice {
   export type Model = IKindModels[Kind];
 
   /**
+   * Dimension and mass rows for Ricoh GR III, Fujifilm X100VI, Apple iPad and
+   * Motorola CP200d. Each kind's first row is its seedless model.
+   *
+   * @see https://www.ricoh-imaging.co.jp/english/products/gr-3/spec/
+   * @see https://fujifilm-dsc.com/en/manual/x100vi/technical_notes/spec/
+   * @see https://support.apple.com/en-us/111840
+   * @see https://www.daywireless.com/downloads/motorola/motorola_cp200d_specsheet.pdf
+   */
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+  }> = {
+    camera: {
+      grIII: { width: 0.1094, height: 0.0619, thickness: 0.0332, mass: 0.257 },
+      x100vi: { width: 0.128, height: 0.0748, thickness: 0.0553, mass: 0.471 },
+    },
+    tablet: {
+      wifi: { width: 0.1795, height: 0.2486, thickness: 0.007, mass: 0.477 },
+      cellular: {
+        width: 0.1795,
+        height: 0.2486,
+        thickness: 0.007,
+        mass: 0.481,
+      },
+    },
+    walkieTalkie: {
+      nimh1400: {
+        width: 0.0615,
+        height: 0.1277,
+        thickness: 0.042,
+        mass: 0.406,
+      },
+      liIon1600: {
+        width: 0.0615,
+        height: 0.1277,
+        thickness: 0.039,
+        mass: 0.341,
+      },
+      liIon2250: {
+        width: 0.0615,
+        height: 0.1277,
+        thickness: 0.044,
+        mass: 0.346,
+      },
+      liIon2900: {
+        width: 0.0615,
+        height: 0.1277,
+        thickness: 0.044,
+        mass: 0.348,
+      },
+    },
+  };
+
+  /** Device dimension bands by kind. Only phone and remote have free dimensions. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = {
+    phone: {
+      width: AutoMovieArchetypeBand.metres(
+        0.0642,
+        0.078,
+        HandheldDeviceData.PHONE,
+        true,
+      ),
+      height: AutoMovieArchetypeBand.metres(
+        0.1315,
+        0.1634,
+        HandheldDeviceData.PHONE,
+        true,
+      ),
+      thickness: AutoMovieArchetypeBand.metres(
+        0.00564,
+        0.00875,
+        HandheldDeviceData.PHONE,
+        true,
+      ),
+      mass: HandheldDeviceData.kg(0.135, 0.249, HandheldDeviceData.PHONE, true),
+    },
+    camera: {},
+    remote: {
+      width: AutoMovieArchetypeBand.metres(
+        0.035,
+        0.042,
+        HandheldDeviceData.REMOTE,
+        true,
+      ),
+      height: AutoMovieArchetypeBand.metres(
+        0.136,
+        0.142,
+        HandheldDeviceData.REMOTE,
+        true,
+      ),
+      thickness: AutoMovieArchetypeBand.metres(
+        0.00925,
+        0.02,
+        HandheldDeviceData.REMOTE,
+        true,
+      ),
+      mass: HandheldDeviceData.kg(
+        0.0434,
+        0.085,
+        HandheldDeviceData.REMOTE,
+        true,
+      ),
+    },
+    tablet: {},
+    walkieTalkie: {},
+  };
+
+  /**
    * A given device's admitted complete dimensions and a builder attached to its
    * draw session.
    */
@@ -131,18 +261,18 @@ export namespace HandheldDevice {
     const draw: AutoMovieArchetypeDrawSession<Dimension> =
       new AutoMovieArchetypeDrawSession<Dimension>(
         "device",
-        AutoMovieArchetypeDevice.UNITS,
+        UNITS,
         seed,
         params,
       );
     const drawn: Partial<Record<Dimension, number>> = draw.dimensions(
-      AutoMovieArchetypeDevice.BANDS[kind],
-      AutoMovieArchetypeDevice.BANDS,
+      BANDS[kind],
+      BANDS,
     );
     const figures: Figures = draw.model<Model>(
       "model",
       params.model,
-      AutoMovieArchetypeDevice.MODELS[kind],
+      MODELS[kind],
     ).figures;
     const size: Partial<Record<Dimension, number>> = { ...drawn, ...figures };
     return {

@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeLongGun {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongGun.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongGun.Dimension>(
         "longGun",
-        AutoMovieArchetypeLongGun.UNITS,
+        LongGunRecipe.UNITS,
         seed,
         params,
       );
@@ -65,13 +65,13 @@ export namespace AutoMovieArchetypeLongGun {
       material: "composite",
       acoustic: "metal",
       id: params.id,
-      name: AutoMovieArchetypeLongGun.NAMES[kind],
+      name: LongGunRecipe.NAMES[kind],
       draw,
     });
     const steel: string = "#2c2f33";
     const pull: number = d.lengthOfPull!;
     const breech: number = d.length! - d.barrel!;
-    const hand: number = AutoMovieArchetypeLongGun.FORE_END / 2;
+    const hand: number = LongGunRecipe.FORE_END / 2;
     // The supporting hand: a musket's at the swell, as the 1764 drill holds it (`LongGunLock.swell`); a modern gun's under the middle of its barrel.
     const fore: number =
       kind === "musket" ? LongGunLock.swell(d) : breech + d.barrel! * 0.45;
@@ -166,7 +166,7 @@ export namespace AutoMovieArchetypeLongGun {
         AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
-      travel: AutoMovieArchetypeLongGun.TRIGGER,
+      travel: LongGunRecipe.TRIGGER,
       parts: ["trigger"],
     });
     builder.affordance({
@@ -256,33 +256,20 @@ export namespace AutoMovieArchetypeLongGun {
   export type Kind = "carbine" | "shotgun" | "musket" | "rifle" | "leverAction";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly AutoMovieArchetypeLongGun.Kind[] = [
-    "carbine",
-    "shotgun",
-    "musket",
-    "rifle",
-    "leverAction",
-  ];
+  export const KINDS: readonly Kind[] = LongGunRecipe.KINDS;
 
   /** Each kind's model name. */
-  export const NAMES: Readonly<Record<AutoMovieArchetypeLongGun.Kind, string>> =
-    {
-      carbine: "carbine",
-      shotgun: "pump shotgun",
-      musket: "flintlock musket",
-      rifle: "bolt-action rifle",
-      leverAction: "lever-action rifle",
-    };
+  export const NAMES: Readonly<Record<Kind, string>> = LongGunRecipe.NAMES;
 
   /**
    * The fore-end's diameter where the hand holds it, metres: an estimate inside
    * the 30 to 50 mm power grip range of CCOHS
    * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
    */
-  export const FORE_END: number = 0.05;
+  export const FORE_END: number = LongGunRecipe.FORE_END;
 
   /** The trigger's pull, metres: an estimate, not published for either gun. */
-  export const TRIGGER: number = 0.006;
+  export const TRIGGER: number = LongGunRecipe.TRIGGER;
 
   /**
    * The affordance ids:
@@ -356,21 +343,8 @@ export namespace AutoMovieArchetypeLongGun {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeLongGun.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    length: "m",
-    barrel: "m",
-    lengthOfPull: "m",
-    travel: "m",
-    sightHeight: "m",
-    muzzleVelocity: "m/s",
-    lockTime: "s",
-    ball: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = LongGunRecipe.UNITS;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind

@@ -1,4 +1,3 @@
-import { AutoMovieHumanF1 } from "./AutoMovieHumanF1";
 /** Actual accepted F1 periodic rail control values, mm; shared by declaration and full-domain native protection. */
 export namespace AutoMovieHumanF1RootRails {
   /** Actual periodic arm rail control values, in millimetres. */
@@ -15,6 +14,12 @@ export namespace AutoMovieHumanF1RootRails {
           (_: number, j: number): number => arm[(arm.length - j) % arm.length]!,
         );
   }
+
+  /** Actual accepted nose rail control values, in millimetres. */
+  export const nose: number[] = [
+    10, 9.5, 8, 7, 6, 5, 3.5, 2.5, 2, 2, 1.5, 1.5, 3, 5.5, 8, 8.5, 9, 8.5, 8,
+    5.5, 3, 1.5, 1.5, 2, 2, 2.5, 3.5, 5, 6, 7, 8, 9.5,
+  ];
 
   /** Named landing contract for the authored root stations, in millimetres. */
   export interface ILanding {
@@ -42,7 +47,7 @@ export namespace AutoMovieHumanF1RootRails {
     leg: 6,
     breast: 1,
     get nose(): number {
-      return Math.min(...AutoMovieHumanF1.NOSE_RAILS_MM);
+      return Math.min(...nose);
     },
   };
 }

@@ -5,8 +5,6 @@ import { WeaponLoopRecipe } from "./internal/WeaponLoopRecipe";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 
 /** Public operations for Auto Movie Archetype Weapon Loop. */
 export namespace AutoMovieArchetypeWeaponLoop {
@@ -40,7 +38,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWeaponLoop.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWeaponLoop.Dimension>(
         "weaponLoop",
-        AutoMovieArchetypeWeaponLoop.UNITS,
+        WeaponLoopRecipe.UNITS,
         seed,
         params,
       );
@@ -50,10 +48,10 @@ export namespace AutoMovieArchetypeWeaponLoop {
       draw.model<AutoMovieArchetypeWeaponLoop.Model>(
         "model",
         params.model,
-        AutoMovieArchetypeWeaponLoop.MODELS[kind],
+        WeaponLoopRecipe.MODELS[kind],
       );
     const d: Partial<Record<AutoMovieArchetypeWeaponLoop.Dimension, number>> = {
-      ...draw.dimensions(AutoMovieArchetypeWeaponLoop.BANDS[kind], AutoMovieArchetypeWeaponLoop.BANDS),
+      ...draw.dimensions(WeaponLoopRecipe.BANDS[kind], WeaponLoopRecipe.BANDS),
       ...model.figures,
     };
     const builder: AutoMovieArchetypeBuilder<
@@ -92,7 +90,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
       builder.box(id, size, at, { color: "#3a2a1e" });
     // The strap toward the wearer: up to the belt over a loop, along the
     // middle of a sleeve.
-    const strap: number = AutoMovieArchetypeWeaponLoop.STRAP[kind];
+    const strap: number = WeaponLoopRecipe.STRAP[kind];
     const side: number = -(span / 2 + WALL / 2);
     const middle: number =
       kind === "belt" ? d.length! + strap / 2 : d.length! / 2;
@@ -138,18 +136,10 @@ export namespace AutoMovieArchetypeWeaponLoop {
   export type Kind = "belt" | "back";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly AutoMovieArchetypeWeaponLoop.Kind[] = [
-    "belt",
-    "back",
-  ];
+  export const KINDS: readonly Kind[] = WeaponLoopRecipe.KINDS;
 
   /** The strap's length, metres, by kind: estimates. */
-  export const STRAP: Readonly<
-    Record<AutoMovieArchetypeWeaponLoop.Kind, number>
-  > = {
-    belt: 0.08,
-    back: 0.2,
-  };
+  export const STRAP: Readonly<Record<Kind, number>> = WeaponLoopRecipe.STRAP;
 
   /**
    * The affordance ids:
@@ -170,15 +160,8 @@ export namespace AutoMovieArchetypeWeaponLoop {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeWeaponLoop.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    aperture: "m",
-    length: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = WeaponLoopRecipe.UNITS;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -209,21 +192,10 @@ export namespace AutoMovieArchetypeWeaponLoop {
    * sleeve has none.
    */
   export const MODELS: Readonly<{
-    [WeaponLoopRecipe.K in AutoMovieArchetypeWeaponLoop.Kind]?: Readonly<
-      Record<
-        AutoMovieArchetypeWeaponLoop.IKindModels[WeaponLoopRecipe.K],
-        Readonly<
-          Partial<Record<AutoMovieArchetypeWeaponLoop.Dimension, number>>
-        >
-      >
+    [K in Kind]?: Readonly<
+      Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = {
-    belt: {
-      safariland692s: { aperture: 0.035 },
-      rothco: { aperture: 1.5 * AutoMovieArchetypeUnits.INCH },
-      highSpeedGear: { aperture: 1.5 * AutoMovieArchetypeUnits.INCH },
-    },
-  };
+  }> = WeaponLoopRecipe.MODELS;
 
   /**
    * The parameters: the kind, a belt loop's ring, and any free dimension fixed
@@ -252,55 +224,8 @@ export namespace AutoMovieArchetypeWeaponLoop {
 
   /** The band of each free dimension a ring leaves, by kind. */
   export const BANDS: Readonly<
-    Record<
-      AutoMovieArchetypeWeaponLoop.Kind,
-      Readonly<
-        Partial<
-          Record<
-            AutoMovieArchetypeWeaponLoop.Dimension,
-            IAutoMovieArchetypeBand
-          >
-        >
-      >
-    >
-  > = {
-    belt: {
-      length: AutoMovieArchetypeBand.metres(
-        0.025,
-        0.04,
-        "a ring's depth; the rings' pages read do not give it",
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.05,
-        0.12,
-        "the rings' pages read give no weight",
-        true,
-      ),
-    },
-    back: {
-      aperture: AutoMovieArchetypeBand.metres(
-        0.075,
-        0.09,
-        "wider than a bat's barrel, at most 2.61 in across by the Official Baseball Rules 2024, 3.02(a); no bat sleeve's size was found",
-        true,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        0.25,
-        0.35,
-        "a sleeve holding a bat's barrel; no bat sleeve's size was found",
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.2,
-        0.5,
-        "no bat sleeve's weight was found",
-        true,
-      ),
-    },
-  };
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = WeaponLoopRecipe.BANDS;
 }
 
 /*

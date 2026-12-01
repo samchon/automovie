@@ -1,9 +1,10 @@
-import type {
+﻿import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanTrunkLandmarks,
 } from "@automovie/interface";
 
 import { AutoMovieHumanShoulderJoint } from "./AutoMovieHumanShoulderJoint";
+import { AutoMovieHumanArmBones } from "./AutoMovieHumanArmBones";
 
 /**
  * The trunk's landmark heights and the rules that place them from the inputs.
@@ -20,6 +21,7 @@ import { AutoMovieHumanShoulderJoint } from "./AutoMovieHumanShoulderJoint";
  * (by `shoulderToApex`) and the shoulder point's breadth (by `acrossShoulder`).
  */
 export namespace AutoMovieHumanTrunkLandmarks {
+
   /** Buttock point (the hip tape's site): ANSUR II buttock height 0.5118 S women, 0.5054 S men. Measured. */
   export const BUTTOCK: number = 0.073;
 
@@ -50,7 +52,7 @@ export namespace AutoMovieHumanTrunkLandmarks {
    * Active placement uses ShoulderJoint; actual AR conversion reads its
    * projection rather than combining this offset with the new generic.
    */
-  export const GLENOHUMERAL: number = 0.1044;
+  export const GLENOHUMERAL: number = AutoMovieHumanArmBones.ACROMION;
 
   /**
    * The inframammary fold under the bust point, a share of the span: two
@@ -82,8 +84,8 @@ export namespace AutoMovieHumanTrunkLandmarks {
    * @returns The glenohumeral centre `[x, y, z]`, mm.
    */
   export function glenohumeral(
-    shoulder: Readonly<AutoMovieVector3Tuple>,
-    neck: Readonly<AutoMovieVector3Tuple>,
+    shoulder: Readonly< AutoMovieVector3Tuple>,
+    neck: Readonly< AutoMovieVector3Tuple>,
     scale: number,
   ): AutoMovieVector3Tuple {
     return AutoMovieHumanShoulderJoint.of(shoulder, neck, scale).centre;
@@ -95,9 +97,7 @@ export namespace AutoMovieHumanTrunkLandmarks {
    * @param p A point `[x, y, z]`, mm.
    * @returns The point with z negated.
    */
-  export function mirror(
-    p: Readonly<AutoMovieVector3Tuple>,
-  ): AutoMovieVector3Tuple {
+  export function mirror(p: Readonly< AutoMovieVector3Tuple>): AutoMovieVector3Tuple {
     return [p[0], p[1], -p[2]];
   }
 
@@ -109,10 +109,7 @@ export namespace AutoMovieHumanTrunkLandmarks {
    * @param y Height, mm.
    * @returns The axis point `[x, y, 0]`, mm.
    */
-  export function axisAt(
-    landmarks: Pick<IAutoMovieHumanTrunkLandmarks, "axis">,
-    y: number,
-  ): AutoMovieVector3Tuple {
+  export function axisAt(landmarks: Pick<IAutoMovieHumanTrunkLandmarks, "axis">, y: number): AutoMovieVector3Tuple {
     const a: [number, number][] = landmarks.axis;
     if (y <= a[0]![0]) return [a[0]![1], y, 0];
 

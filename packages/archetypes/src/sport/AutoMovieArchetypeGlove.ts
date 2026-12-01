@@ -1,12 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { GloveRecipe } from "./internal/GloveRecipe";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeGloveData } from "./internal/AutoMovieArchetypeGloveData";
 
 /** Public operations for Auto Movie Archetype Glove. */
 export namespace AutoMovieArchetypeGlove {
@@ -74,13 +72,13 @@ export namespace AutoMovieArchetypeGlove {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGlove.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGlove.Dimension>(
         "glove",
-        AutoMovieArchetypeGlove.UNITS,
+        GloveRecipe.UNITS,
         seed,
         params,
       );
     const kind: AutoMovieArchetypeGlove.Kind = params.kind;
     const d: Record<AutoMovieArchetypeGlove.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeGlove.BANDS[kind]);
+      draw.dimensions(GloveRecipe.BANDS[kind]);
     const builder: AutoMovieArchetypeBuilder<
       AutoMovieArchetypeGlove.Affordance,
       AutoMovieArchetypeGlove.Dimension
@@ -90,7 +88,7 @@ export namespace AutoMovieArchetypeGlove {
       name: kind === "fielder" ? "fielder's glove" : "catcher's mitt",
       draw,
     });
-    const thick: number = AutoMovieArchetypeGlove.THICKNESS[kind];
+    const thick: number = GloveRecipe.THICKNESS[kind];
     builder.box(
       "glove",
       AutoMovieEngineVector3.create(d.width, thick, d.length),
@@ -122,81 +120,19 @@ export namespace AutoMovieArchetypeGlove {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly AutoMovieArchetypeGlove.Kind[] = [
-    "fielder",
-    "catcher",
-  ];
+  export const KINDS: readonly Kind[] = GloveRecipe.KINDS;
 
   /** The glove's thickness lying on its back, metres, by kind: estimates. */
-  export const THICKNESS: Readonly<
-    Record<AutoMovieArchetypeGlove.Kind, number>
-  > = {
-    fielder: 0.07,
-    catcher: 0.09,
-  };
+  export const THICKNESS: Readonly<Record<Kind, number>> =
+    GloveRecipe.THICKNESS;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeGlove.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    length: "m",
-    width: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = GloveRecipe.UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<
-      AutoMovieArchetypeGlove.Kind,
-      Readonly<
-        Record<AutoMovieArchetypeGlove.Dimension, IAutoMovieArchetypeBand>
-      >
-    >
-  > = {
-    fielder: {
-      length: AutoMovieArchetypeBand.metres(
-        13 * AutoMovieArchetypeUnits.INCH,
-        13 * AutoMovieArchetypeUnits.INCH,
-        `${AutoMovieArchetypeGloveData.OBR}, 3.06: a fielder's glove not more than 13 in from a finger's tip to the heel, the limit the model takes`,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        7.75 * AutoMovieArchetypeUnits.INCH,
-        7.75 * AutoMovieArchetypeUnits.INCH,
-        `${AutoMovieArchetypeGloveData.OBR}, 3.06: not more than 7 3/4 in wide, the limit the model takes`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.5,
-        0.7,
-        `${AutoMovieArchetypeGloveData.OBR}, 3.06: the glove can be of any weight; no maker's weight was read`,
-        true,
-      ),
-    },
-    catcher: {
-      length: AutoMovieArchetypeBand.metres(
-        15.5 * AutoMovieArchetypeUnits.INCH,
-        15.5 * AutoMovieArchetypeUnits.INCH,
-        `${AutoMovieArchetypeGloveData.OBR}, 3.04: a catcher's mitt not more than 15 1/2 in from top to bottom, the limit the model takes`,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        2 *
-          ((38 * AutoMovieArchetypeUnits.INCH) / Math.PI -
-            (15.5 * AutoMovieArchetypeUnits.INCH) / 2),
-        2 *
-          ((38 * AutoMovieArchetypeUnits.INCH) / Math.PI -
-            (15.5 * AutoMovieArchetypeUnits.INCH) / 2),
-        `${AutoMovieArchetypeGloveData.OBR}, 3.04: not more than 38 in round and 15 1/2 in long, the width of an ellipse of that round and that length`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.6,
-        0.9,
-        `${AutoMovieArchetypeGloveData.OBR}, 3.04: the rule states no weight; no maker's weight was read`,
-        true,
-      ),
-    },
-  };
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+  > = GloveRecipe.BANDS;
 }

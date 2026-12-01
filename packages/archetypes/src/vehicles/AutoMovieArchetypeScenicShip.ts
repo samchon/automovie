@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { ScenicShipRecipe } from "./internal/ScenicShipRecipe";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { IAutoMovieVector3 } from "@automovie/interface";
@@ -401,11 +402,7 @@ export namespace AutoMovieArchetypeScenicShip {
   export type Kind = "oared" | "squareSail" | "wheelhouse";
 
   /** Kind choices in historical sequence. */
-  export const KINDS: readonly AutoMovieArchetypeScenicShip.Kind[] = [
-    "oared",
-    "squareSail",
-    "wheelhouse",
-  ];
+  export const KINDS: readonly Kind[] = ScenicShipRecipe.KINDS;
 
   /**
    * Hull length, maximum beam, draft below still water and deck freeboard in

@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
+import { StandingLampRecipe } from "./internal/StandingLampRecipe";
 import { PracticalLightConstruction } from "./internal/PracticalLightConstruction";
 
 /** Constructs a freestanding table or floor lamp with a socket inside its shade. */
@@ -64,6 +65,5 @@ export namespace AutoMovieArchetypeStandingLamp {
   }
 
   /** The two accepted standing forms in table-then-floor order. */
-  export const KINDS: readonly AutoMovieArchetypeStandingLamp.IParams["kind"][] =
-    ["tableLamp", "floorLamp"];
+  export const KINDS: readonly IParams["kind"][] = StandingLampRecipe.KINDS;
 }

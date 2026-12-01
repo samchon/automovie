@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeDrinkware {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDrinkware.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDrinkware.Dimension>(
         "drinkware",
-        AutoMovieArchetypeDrinkware.UNITS,
+        DrinkwareRecipe.UNITS,
         seed,
         params,
       );
@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeDrinkware {
       draw.model<AutoMovieArchetypeDrinkware.Model>(
         "model",
         params.model,
-        AutoMovieArchetypeDrinkware.MODELS[kind],
+        DrinkwareRecipe.MODELS[kind],
       );
     const d: Partial<Record<AutoMovieArchetypeDrinkware.Dimension, number>> = {
       ...drawn,
@@ -247,9 +247,7 @@ export namespace AutoMovieArchetypeDrinkware {
     });
     // A beer bottle breaks at the energies a drop tower measured on half-litre beer bottles: its body leaves as shards and its neck stays in the hand.
     const breaking: number | undefined =
-      kind === "beerBottle"
-        ? AutoMovieArchetypeDrinkware.BREAKING[fill]
-        : undefined;
+      kind === "beerBottle" ? DrinkwareRecipe.BREAKING[fill] : undefined;
     if (breaking !== undefined)
       builder.fracture([
         { id: "shards", parts: ["body"], affordances: ["body"] },
@@ -269,7 +267,8 @@ export namespace AutoMovieArchetypeDrinkware {
    * https://britglass.org.uk/knowledge-base/digital-library-and-information-services/are-full-or-empty-beer-bottles-sturdier-and).
    * These two fill endpoints publish fracture thresholds in the model.
    */
-  export const BREAKING: Readonly<Record<number, number>> = { 0: 40, 1: 30 };
+  export const BREAKING: Readonly<Record<number, number>> =
+    DrinkwareRecipe.BREAKING;
 
   /**
    * The kinds of drinking vessel: a `mug`, a `cup`, a tumbler `glass`, a
@@ -285,15 +284,7 @@ export namespace AutoMovieArchetypeDrinkware {
     | "wineBottle";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly AutoMovieArchetypeDrinkware.Kind[] = [
-    "mug",
-    "cup",
-    "glass",
-    "wineGlass",
-    "beerBottle",
-    "waterBottle",
-    "wineBottle",
-  ];
+  export const KINDS: readonly Kind[] = DrinkwareRecipe.KINDS;
 
   /**
    * The affordance ids:
@@ -343,22 +334,8 @@ export namespace AutoMovieArchetypeDrinkware {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeDrinkware.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    height: "m",
-    diameter: "m",
-    handleDiameter: "m",
-    handleOpening: "m",
-    handleLoop: "m",
-    stemLength: "m",
-    stemDiameter: "m",
-    baseDiameter: "m",
-    neckDiameter: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = DrinkwareRecipe.UNITS;
 
   /**
    * The parameters: the kind, the fill, and any free dimension fixed to a value
@@ -453,20 +430,8 @@ export namespace AutoMovieArchetypeDrinkware {
    * (https://berlinpackaging.eu/en-international/products/long-neck-se-330ml-cr-26-flint).
    */
   export const MODELS: Readonly<{
-    [DrinkwareRecipe.K in AutoMovieArchetypeDrinkware.Kind]?: Readonly<
-      Record<
-        AutoMovieArchetypeDrinkware.IKindModels[DrinkwareRecipe.K],
-        AutoMovieArchetypeDrinkware.Figures
-      >
-    >;
-  }> = {
-    beerBottle: {
-      oi30416: { height: 0.2229, diameter: 0.0609, mass: 0.205 },
-      oi30242: { height: 0.2224, diameter: 0.0604, mass: 0.285 },
-      oi30001: { height: 0.209, diameter: 0.0613, mass: 0.21 },
-      berlinSE330: { height: 0.2265, diameter: 0.0604, mass: 0.22 },
-    },
-  };
+    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+  }> = DrinkwareRecipe.MODELS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<

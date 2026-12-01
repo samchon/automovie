@@ -7,8 +7,6 @@ import { AutoMovieArchetypeBowl } from "./AutoMovieArchetypeBowl";
 import { AutoMovieArchetypeCookingPot } from "./AutoMovieArchetypeCookingPot";
 import { AutoMovieArchetypeVase } from "./AutoMovieArchetypeVase";
 import { AutoMovieArchetypeVesselData } from "./internal/AutoMovieArchetypeVesselData";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
 /** Replays saved bowls, ashtrays, cooking pots and vases. */
 export namespace AutoMovieArchetypeVessel {
@@ -131,23 +129,17 @@ export namespace AutoMovieArchetypeVessel {
   ];
 
   /** Estimated wall and floor thickness, 0.005 metres. */
-  export const WALL: number = 0.005;
+  export const WALL: number = AutoMovieArchetypeVesselData.WALL;
 
   /** Authored diameter of the cooking-pot handle rods, 0.025 metres. */
-  export const GRIP: number = 0.025;
+  export const GRIP: number = AutoMovieArchetypeVesselData.GRIP;
 
   /** The saucepan handle's 0.18 metre exposed length beyond the body. */
-  export const HANDLE: number = 0.18;
+  export const HANDLE: number = AutoMovieArchetypeVesselData.HANDLE;
 
   /** Fixed sRGB body colours indexed by the saved vessel kind. */
-  export const COLORS: Readonly<Record<AutoMovieArchetypeVessel.Kind, string>> =
-    {
-      bowl: "#f2efe8",
-      ashtray: "#8fa3ad",
-      saucepan: "#b9bcc0",
-      stockpot: "#b9bcc0",
-      vase: "#a9c8d8",
-    };
+  export const COLORS: Readonly<Record<Kind, string>> =
+    AutoMovieArchetypeVesselData.COLORS;
 
   /**
    * The `rim` opening and physically supported `inside` floor. Bowls, ashtrays
@@ -167,15 +159,8 @@ export namespace AutoMovieArchetypeVessel {
 
   /** Common units for the five vessel shapes' band or catalogue values. */
   export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeVessel.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    diameter: "m",
-    height: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = AutoMovieArchetypeVesselData.UNITS;
 
   /**
    * Saved selector, scene ID, applicable finite dimensions and optional bowl or
@@ -236,91 +221,15 @@ export namespace AutoMovieArchetypeVessel {
    * @see https://www.galaxus.de/en/s14/product/nachtmann-cigar-cuba-ashtrays-10169053
    * @see https://www.centrepointstores.com/sa/en/buy-harris-glass-ashtray/p/163634992
    */
-  export const MODELS: typeof AutoMovieArchetypeVessel.MODELS = {
-    bowl: {
-      ikea365: { diameter: 0.16, height: 0.07, mass: 0.44 },
-      sunnyDay18: { diameter: 0.166, height: 0.079, mass: 0.477 },
-      sunnyDayCereal: { diameter: 0.122, height: 0.08, mass: 0.3 },
-    },
-    ashtray: {
-      nachtmann: { diameter: 0.1, height: 0.03, mass: 0.258 },
-      harris: { diameter: 0.168, height: 0.035, mass: 1.7 },
-    },
-  };
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+  }> = AutoMovieArchetypeVesselData.MODELS;
 
   /**
    * Admitted dimensions for cooking pots and vases. Bowls and ashtrays use
    * complete catalogue rows.
    */
   export const BANDS: Readonly<
-    Record<
-      AutoMovieArchetypeVessel.Kind,
-      Readonly<
-        Partial<
-          Record<AutoMovieArchetypeVessel.Dimension, IAutoMovieArchetypeBand>
-        >
-      >
-    >
-  > = {
-    bowl: {},
-    ashtray: {},
-    saucepan: {
-      diameter: AutoMovieArchetypeBand.metres(
-        0.17,
-        0.17,
-        AutoMovieArchetypeVesselData.SAUCEPAN,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.1,
-        0.1,
-        AutoMovieArchetypeVesselData.SAUCEPAN,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.8,
-        1.4,
-        AutoMovieArchetypeVesselData.UNREAD,
-        true,
-      ),
-    },
-    stockpot: {
-      diameter: AutoMovieArchetypeBand.metres(
-        9 * AutoMovieArchetypeUnits.INCH,
-        9 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeVesselData.POT,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        6 * AutoMovieArchetypeUnits.INCH,
-        6 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeVesselData.POT,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1.8,
-        3,
-        AutoMovieArchetypeVesselData.UNREAD,
-        true,
-      ),
-    },
-    vase: {
-      diameter: AutoMovieArchetypeBand.metres(
-        0.115,
-        0.16,
-        AutoMovieArchetypeVesselData.VASE,
-        true,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.3,
-        0.3,
-        AutoMovieArchetypeVesselData.VASE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1.35,
-        1.35,
-        `${AutoMovieArchetypeVesselData.VASE}; the packed weight, which the vase alone is lighter than by an amount no page gives`,
-        true,
-      ),
-    },
-  };
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = AutoMovieArchetypeVesselData.BANDS;
 }

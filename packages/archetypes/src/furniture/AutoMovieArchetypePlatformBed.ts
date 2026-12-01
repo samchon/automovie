@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
+import { PlatformBedRecipe } from "./internal/PlatformBedRecipe";
 import { BedConstruction } from "./internal/BedConstruction";
 
 /** Constructs raised single and double beds with a headboard. */
@@ -61,6 +62,5 @@ export namespace AutoMovieArchetypePlatformBed {
   }
 
   /** Platform size selectors admitted by `create`. */
-  export const KINDS: readonly AutoMovieArchetypePlatformBed.IParams["kind"][] =
-    ["single", "double"];
+  export const KINDS: readonly IParams["kind"][] = PlatformBedRecipe.KINDS;
 }

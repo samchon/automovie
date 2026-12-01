@@ -1,14 +1,108 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeMachine } from "../AutoMovieArchetypeMachine";
 import { FixtureDraw } from "./FixtureDraw";
+import { ServiceCabinetData } from "./ServiceCabinetData";
 
 /*
  * The shared measured rectangular cabinet and its two exterior contact frames.
  */
 export namespace ServiceCabinet {
+  /*
+   * Each kind's models with the width each gives, metres, the default first: a
+   * vending machine's Merchant 4 and Merchant 6; the other kinds have one read
+   * model.
+   */
+  export const MODELS: typeof AutoMovieArchetypeMachine.MODELS = {
+    vendingMachine: {
+      "Merchant 4": { width: 0.895 },
+      "Merchant 6": { width: 1.18 },
+    },
+  };
+
+  /*
+   * The band of each free dimension, by kind.
+   */
+  export const BANDS: Readonly<
+    Record<
+      AutoMovieArchetypeMachine.Kind,
+      Readonly<
+        Partial<
+          Record<AutoMovieArchetypeMachine.Dimension, IAutoMovieArchetypeBand>
+        >
+      >
+    >
+  > = {
+    vendingMachine: {
+      height: AutoMovieArchetypeBand.metres(
+        1.83,
+        1.83,
+        ServiceCabinetData.MERCHANT,
+      ),
+      depth: AutoMovieArchetypeBand.metres(
+        0.813,
+        0.813,
+        ServiceCabinetData.MERCHANT,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        250,
+        350,
+        AutoMovieArchetypeBand.TYPICAL_MASS,
+        true,
+      ),
+    },
+    atm: {
+      width: AutoMovieArchetypeBand.metres(
+        0.77,
+        0.77,
+        `${ServiceCabinetData.NCR}: the fascia`,
+      ),
+      height: AutoMovieArchetypeBand.metres(
+        1.575,
+        1.575,
+        ServiceCabinetData.NCR,
+      ),
+      depth: AutoMovieArchetypeBand.metres(0.8, 0.8, ServiceCabinetData.NCR),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        250,
+        400,
+        AutoMovieArchetypeBand.TYPICAL_MASS,
+        true,
+      ),
+    },
+    payStation: {
+      width: AutoMovieArchetypeBand.metres(
+        0.29,
+        0.29,
+        `${ServiceCabinetData.STRADA}: the body`,
+      ),
+      height: AutoMovieArchetypeBand.metres(
+        1.488,
+        1.488,
+        `${ServiceCabinetData.STRADA}: the body`,
+      ),
+      depth: AutoMovieArchetypeBand.metres(
+        0.328,
+        0.328,
+        `${ServiceCabinetData.STRADA}: the body`,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        60,
+        90,
+        AutoMovieArchetypeBand.TYPICAL_MASS,
+        true,
+      ),
+    },
+  };
+
   /*
    * The built cabinet with its drawn outside dimensions and mass.
    */
@@ -61,23 +155,16 @@ export namespace ServiceCabinet {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMachine.Dimension> =
       new AutoMovieArchetypeDrawSession(
         "machine",
-        AutoMovieArchetypeMachine.UNITS,
+        FixtureDraw.machine,
         seed,
         params,
       );
     const model: AutoMovieArchetypeDrawSession.IModel<
       AutoMovieArchetypeMachine.Model,
       AutoMovieArchetypeMachine.Dimension
-    > = draw.model(
-      "model",
-      params.model,
-      AutoMovieArchetypeMachine.MODELS[kind],
-    );
+    > = draw.model("model", params.model, MODELS[kind]);
     const d: Partial<Record<AutoMovieArchetypeMachine.Dimension, number>> = {
-      ...draw.dimensions(
-        AutoMovieArchetypeMachine.BANDS[kind],
-        AutoMovieArchetypeMachine.BANDS,
-      ),
+      ...draw.dimensions(BANDS[kind], BANDS),
       ...model.figures,
     };
     const builder: AutoMovieArchetypeBuilder<

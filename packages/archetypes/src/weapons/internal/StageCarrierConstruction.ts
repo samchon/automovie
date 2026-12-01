@@ -39,14 +39,14 @@ export function StageCarrierConstruction(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHolster.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHolster.Dimension>(
       "holster",
-      AutoMovieArchetypeHolster.UNITS,
+      HolsterRecipe.UNITS,
       seed,
       params,
     );
 
   // The slots a quiver holds, from one to the most its source holds.
   const slotted: AutoMovieArchetypeHolster.ISlots | undefined =
-    AutoMovieArchetypeHolster.SLOTS[kind];
+    HolsterRecipe.SLOTS[kind];
   const capacity: number | undefined = slotted?.capacity;
   const slots: number | undefined =
     params.slots === undefined
@@ -79,7 +79,7 @@ export function StageCarrierConstruction(
     draw.model<AutoMovieArchetypeHolster.Ride>(
       "model",
       params.model,
-      AutoMovieArchetypeHolster.MODELS[kind],
+      HolsterRecipe.MODELS[kind],
     );
   const blades:
     | Readonly<
@@ -104,11 +104,9 @@ export function StageCarrierConstruction(
     >
   > = {};
   if (kind === "scabbard")
-    for (const name of AutoMovieArchetypeHolster.SCABBARD_BLADES)
-      figures[name] = {};
+    for (const name of HolsterRecipe.SCABBARD_BLADES) figures[name] = {};
   else if (kind === "sheath")
-    for (const name of AutoMovieArchetypeHolster.SHEATH_BLADES)
-      figures[name] = {};
+    for (const name of HolsterRecipe.SHEATH_BLADES) figures[name] = {};
   const blade: AutoMovieArchetypeHolster.Blade | undefined =
     draw.model<AutoMovieArchetypeHolster.Blade>(
       "blade",

@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 import { BoatConstruction } from "./internal/BoatConstruction";
 import { BoatHull } from "./internal/BoatHull";
+import { BoatRecipe } from "./internal/BoatRecipe";
 
 /** Public operations for Auto Movie Archetype Canoe. */
 export namespace AutoMovieArchetypeCanoe {
@@ -81,16 +82,16 @@ function outfit(
     builder,
     "thwart0",
     seat,
-    AutoMovieArchetypeBoat.CANOE.bow,
-    beam * AutoMovieArchetypeBoat.ESTIMATES.seats.canoeBow,
+    BoatRecipe.CANOE.bow,
+    beam * BoatRecipe.ESTIMATES.seats.canoeBow,
     1,
   );
   BoatHull.thwart(
     builder,
     "thwart1",
     seat,
-    -AutoMovieArchetypeBoat.CANOE.stern,
-    beam * AutoMovieArchetypeBoat.ESTIMATES.seats.canoeStern,
+    -BoatRecipe.CANOE.stern,
+    beam * BoatRecipe.ESTIMATES.seats.canoeStern,
     1,
   );
 }

@@ -3,6 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
+import { CartRecipe } from "./CartRecipe";
 import { CartWheel } from "./CartWheel";
 
 /*
@@ -25,12 +26,12 @@ export namespace CartLimber {
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
     const radius: number = d.wheelDiameter! / 2;
-    const rear: number = -AutoMovieArchetypeCart.LIMBER.rear;
+    const rear: number = -CartRecipe.LIMBER.rear;
     const front: number = rear + d.length!;
     const tip: number = front + d.poleLength!;
     const chest: typeof AutoMovieArchetypeCart.LIMBER.chest =
-      AutoMovieArchetypeCart.LIMBER.chest;
-    const board: number = AutoMovieArchetypeCart.LIMBER.board;
+      CartRecipe.LIMBER.chest;
+    const board: number = CartRecipe.LIMBER.board;
     const width: number = chest.width + 2 * board;
     const across: number = chest.length + 2 * board;
     const base: number = radius + 0.08;
@@ -90,7 +91,7 @@ export namespace CartLimber {
       ),
       extent: null,
     });
-    const pintle: number = AutoMovieArchetypeCart.LIMBER.pintle;
+    const pintle: number = CartRecipe.LIMBER.pintle;
     builder.rod(
       "pintle",
       0.02,

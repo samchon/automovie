@@ -1,13 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
 import { StationeryDraw } from "./internal/StationeryDraw";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { StationeryDrawData } from "./internal/StationeryDrawData";
-import { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBook } from "./AutoMovieArchetypeBook";
-import { AutoMovieArchetypePen } from "./AutoMovieArchetypePen";
-import { AutoMovieArchetypeClipboard } from "./AutoMovieArchetypeClipboard";
+import { StationeryRecipe } from "./internal/StationeryRecipe";
 
 /** Replays saved stationery recipes through their named producers. */
 export namespace AutoMovieArchetypeStationery {
@@ -33,15 +27,12 @@ export namespace AutoMovieArchetypeStationery {
     const kind: AutoMovieArchetypeStationery.Kind = params.kind;
     if (kind === "paper" || kind === "map")
       return AutoMovieArchetypePaper.create(
-        {
-          ...params,
-          format: AutoMovieArchetypeStationery.PRODUCER_VARIANTS[kind],
-        },
+        { ...params, format: StationeryRecipe.PRODUCER_VARIANTS[kind] },
         seed,
       );
 
     // The saved input spans every variant. The selected producer checks its original recipe.
-    return AutoMovieArchetypeStationery.PRODUCERS[kind](params, seed);
+    return StationeryRecipe.PRODUCERS[kind](params, seed);
   }
 
   /**
@@ -53,13 +44,7 @@ export namespace AutoMovieArchetypeStationery {
   export type Kind = StationeryDraw.Kind;
 
   /** Saved stationery selectors in gallery order. */
-  export const KINDS: readonly StationeryDraw.Kind[] = [
-    "book",
-    "paper",
-    "pen",
-    "clipboard",
-    "map",
-  ];
+  export const KINDS: typeof StationeryDraw.KINDS = StationeryRecipe.KINDS;
 
   /**
    * The affordance ids across the kinds; each kind builds the subset its own
@@ -93,14 +78,7 @@ export namespace AutoMovieArchetypeStationery {
   export type Dimension = StationeryDraw.Dimension;
 
   /** Units shared by the stationery bands and clipboard catalogue. */
-  export const UNITS: Readonly<
-    Record<StationeryDraw.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    length: "m",
-    thickness: "m",
-    mass: "kg",
-  };
+  export const UNITS: typeof StationeryDraw.UNITS = StationeryDraw.UNITS;
 
   /**
    * Saved kind, optional scene ID, applicable finite dimensions and an optional
@@ -118,140 +96,19 @@ export namespace AutoMovieArchetypeStationery {
    * Clipboard model rows with the shared A4 board dimensions and distinct
    * masses.
    */
-  export const MODELS: Readonly<{
-    [StationeryDraw.K in StationeryDraw.Kind]?: Readonly<
-      Record<
-        StationeryDraw.IKindModels[StationeryDraw.K],
-        StationeryDraw.Figures
-      >
-    >;
-  }> = {
-    clipboard: {
-      "56055": { width: 0.232, length: 0.349, thickness: 0.003, mass: 0.168 },
-      "604037": { width: 0.232, length: 0.349, thickness: 0.003, mass: 0.19 },
-    },
-  };
+  export const MODELS: typeof StationeryDraw.MODELS = StationeryDraw.MODELS;
 
   /**
    * Free dimensions by saved kind. The clipboard obtains its dimensions from
    * its selected model.
    */
-  export const BANDS: Readonly<
-    Record<
-      StationeryDraw.Kind,
-      Readonly<
-        Partial<Record<StationeryDraw.Dimension, IAutoMovieArchetypeBand>>
-      >
-    >
-  > = {
-    book: {
-      width: AutoMovieArchetypeBand.metres(
-        0.11,
-        0.156,
-        StationeryDrawData.BOOK,
-        true,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        0.178,
-        0.234,
-        StationeryDrawData.BOOK,
-        true,
-      ),
-      thickness: AutoMovieArchetypeBand.metres(
-        0.009,
-        0.039,
-        StationeryDrawData.THICKNESS,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.17,
-        0.34,
-        "mass-market paperback mass, bookseller figures seen only in search results",
-        true,
-      ),
-    },
-    paper: {
-      width: AutoMovieArchetypeBand.metres(
-        0.21,
-        0.216,
-        StationeryDrawData.PAPER,
-        true,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        0.279,
-        0.297,
-        StationeryDrawData.PAPER,
-        true,
-      ),
-      thickness: AutoMovieArchetypeBand.metres(
-        0.0001,
-        0.0001,
-        "80 g/m2 office paper is about 0.1 mm thick, not read at a source",
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.0048,
-        0.005,
-        "80 g/m2 over the sheet's area, the grammage not read at a source",
-        true,
-      ),
-    },
-    pen: {
-      length: AutoMovieArchetypeBand.metres(
-        0.1445,
-        0.149,
-        StationeryDrawData.PEN,
-        true,
-      ),
-      thickness: AutoMovieArchetypeBand.metres(
-        0.006,
-        0.013,
-        StationeryDrawData.PEN,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.005,
-        0.01,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    clipboard: {},
-    map: {
-      width: AutoMovieArchetypeBand.metres(0.11, 0.11, StationeryDrawData.MAP),
-      length: AutoMovieArchetypeBand.metres(0.25, 0.25, StationeryDrawData.MAP),
-      thickness: AutoMovieArchetypeBand.metres(
-        0.007,
-        0.007,
-        StationeryDrawData.MAP,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.089,
-        0.09,
-        StationeryDrawData.MAP,
-        true,
-      ),
-    },
-  };
+  export const BANDS: typeof StationeryDraw.BANDS = StationeryDraw.BANDS;
 
   /**
    * Named factories keyed by saved kind. Paper and map share the paper factory
    * and use distinct formats.
    */
-  export const PRODUCERS = {
-    book: AutoMovieArchetypeBook.create,
-    paper: AutoMovieArchetypePaper.create,
-    pen: AutoMovieArchetypePen.create,
-    clipboard: AutoMovieArchetypeClipboard.create,
-    map: AutoMovieArchetypePaper.create,
-  } as const satisfies Readonly<
-    Record<AutoMovieArchetypeStationery.Kind, unknown>
-  >;
+  export const PRODUCERS = StationeryRecipe.PRODUCERS;
 
   /** Named paper formats corresponding to the two saved paper selectors. */
   export interface IProducerVariants {
@@ -263,9 +120,6 @@ export namespace AutoMovieArchetypeStationery {
   }
 
   /** Mapping from saved `paper` to `sheet` and saved `map` to `foldedMap`. */
-  export const PRODUCER_VARIANTS: Readonly<AutoMovieArchetypeStationery.IProducerVariants> =
-    {
-      paper: "sheet",
-      map: "foldedMap",
-    };
+  export const PRODUCER_VARIANTS: Readonly<IProducerVariants> =
+    StationeryRecipe.PRODUCER_VARIANTS;
 }

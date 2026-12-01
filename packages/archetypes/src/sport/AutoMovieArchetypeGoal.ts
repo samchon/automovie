@@ -5,7 +5,6 @@ import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeTennisNet } from "./AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeVolleyballNet } from "./AutoMovieArchetypeVolleyballNet";
 import { GoalBuild } from "./internal/GoalBuild";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 
 /** Constructs the goal archetype from its recipe. */
 export namespace AutoMovieArchetypeGoal {
@@ -87,16 +86,7 @@ export namespace AutoMovieArchetypeGoal {
   ];
 
   /** The readable name of each kind. */
-  export const NAMES: Readonly<Record<AutoMovieArchetypeGoal.Kind, string>> = {
-    footballGoal: "football goal",
-    fieldHockeyGoal: "field hockey goal",
-    iceHockeyGoal: "ice hockey goal",
-    lacrosseGoal: "lacrosse goal",
-    handballGoal: "handball goal",
-    basketballHoop: "basketball hoop",
-    volleyballNet: "volleyball net",
-    tennisNet: "tennis net",
-  };
+  export const NAMES: typeof GoalBuild.NAMES = GoalBuild.NAMES;
 
   /**
    * The affordance ids:
@@ -154,19 +144,7 @@ export namespace AutoMovieArchetypeGoal {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<AutoMovieArchetypeGoal.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    height: "m",
-    bar: "m",
-    board: "m",
-    thickness: "m",
-    ring: "m",
-    offset: "m",
-    post: "m",
-    mass: "kg",
-  };
+  export const UNITS: typeof GoalBuild.UNITS = GoalBuild.UNITS;
 
   /**
    * The read net names each kind selects from in `NETS`, `never` for a kind
@@ -207,9 +185,14 @@ export namespace AutoMovieArchetypeGoal {
    * and 2.24 m for women"
    * (https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf).
    */
-  export const NETS: typeof AutoMovieArchetypeGoal.NETS = {
-    volleyballNet: { men: { height: 2.43 }, women: { height: 2.24 } },
-  };
+  export const NETS: Readonly<{
+    [K in Kind]?: Readonly<
+      Record<
+        IKindNets[K],
+        Readonly<Partial<Record<AutoMovieArchetypeGoal.Dimension, number>>>
+      >
+    >;
+  }> = GoalBuild.NETS;
 
   /**
    * The parameters: the kind, a volleyball net's class, and any free dimension

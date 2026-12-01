@@ -7,10 +7,6 @@ import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageSt
 import { BowRecipe } from "./internal/BowRecipe";
 import { bowLimbs } from "./internal/bowLimbs";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { AutoMovieEngineGravity } from "../../../engine/src/physics/AutoMovieEngineGravity";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBowData } from "./internal/AutoMovieArchetypeBowData";
 
 /** Constructs the bow archetype from its recipe. */
 export namespace AutoMovieArchetypeBow {
@@ -136,25 +132,21 @@ export namespace AutoMovieArchetypeBow {
    * Practice of Archery,
    * https://gutenberg.org/cache/epub/41643/pg41643-images.html).
    */
-  export const BRACE: number = 1 / 12;
+  export const BRACE: number = BowRecipe.BRACE;
 
   /**
    * The string's radius, metres: half the Mary Rose arrow nocks' median 3 mm
    * width, the slot the string fills.
    */
-  export const STRING: number = 0.0015;
+  export const STRING: number = BowRecipe.STRING;
   /**
    * The draw length each kind's draw force is stated at, metres, from the grip
    * to the drawn nock: the longbow approximations' read 30 in, the recurve
    * maker's 28 in rating draw, the horse bows' read 31 in.
    */
   export const DRAW_LENGTH: Readonly<
-    Record<Exclude<AutoMovieArchetypeBow.Kind, "crossbow">, number>
-  > = {
-    longbow: 30 * AutoMovieArchetypeUnits.INCH,
-    recurve: 28 * AutoMovieArchetypeUnits.INCH,
-    horseBow: 31 * AutoMovieArchetypeUnits.INCH,
-  };
+    Record<Exclude<Kind, "crossbow">, number>
+  > = BowRecipe.DRAW_LENGTH;
 
   /**
    * The affordance ids:
@@ -212,15 +204,8 @@ export namespace AutoMovieArchetypeBow {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<AutoMovieArchetypeBow.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    depth: "m",
-    brace: "m",
-    draw: "N",
-    nockHeight: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = BowRecipe.UNITS;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -267,40 +252,10 @@ export namespace AutoMovieArchetypeBow {
    * the makers' figures); a bow length is taken as nock to nock.
    */
   export const MODELS: Readonly<{
-    [BowRecipe.K in AutoMovieArchetypeBow.Kind]: Readonly<
-      Record<
-        AutoMovieArchetypeBow.IKindModels[BowRecipe.K],
-        Readonly<Partial<Record<AutoMovieArchetypeBow.Dimension, number>>>
-      >
+    [K in Kind]: Readonly<
+      Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = {
-    longbow: {
-      s1: {
-        mass: 0.905,
-        draw:
-          108 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      },
-      s2: {
-        mass: 0.868,
-        draw:
-          101 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      },
-      s3: {
-        mass: 0.785,
-        draw:
-          141 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      },
-    },
-    recurve: {
-      hoyt68: { length: 68 * AutoMovieArchetypeUnits.INCH },
-      hoyt70: { length: 70 * AutoMovieArchetypeUnits.INCH },
-    },
-    horseBow: {
-      warrior: { length: 53 * AutoMovieArchetypeUnits.INCH, mass: 0.33 },
-      zenith: { length: 48 * AutoMovieArchetypeUnits.INCH, mass: 0.315 },
-    },
-    crossbow: {},
-  };
+  }> = BowRecipe.MODELS;
 
   /**
    * A recurve model's brace band, the maker's for its length on a 25 in Grand
@@ -309,30 +264,11 @@ export namespace AutoMovieArchetypeBow {
   export const BRACES: Readonly<
     Partial<
       Record<
-        AutoMovieArchetypeBow.Model,
-        Readonly<
-          Partial<
-            Record<AutoMovieArchetypeBow.Dimension, IAutoMovieArchetypeBand>
-          >
-        >
+        Model,
+        Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>
       >
     >
-  > = {
-    hoyt68: {
-      brace: AutoMovieArchetypeBand.metres(
-        8.5 * AutoMovieArchetypeUnits.INCH,
-        9 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeBowData.HOYT,
-      ),
-    },
-    hoyt70: {
-      brace: AutoMovieArchetypeBand.metres(
-        8.75 * AutoMovieArchetypeUnits.INCH,
-        9.5 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeBowData.HOYT,
-      ),
-    },
-  };
+  > = BowRecipe.BRACES;
 
   /**
    * A horse bow's draw weights as forces at 31 in, both makers' pages: "15 to
@@ -341,59 +277,11 @@ export namespace AutoMovieArchetypeBow {
   export const WEIGHTS: Readonly<
     Partial<
       Record<
-        AutoMovieArchetypeBow.Kind,
-        Readonly<
-          Record<
-            AutoMovieArchetypeBow.Weight,
-            Readonly<Partial<Record<AutoMovieArchetypeBow.Dimension, number>>>
-          >
-        >
+        Kind,
+        Readonly<Record<Weight, Readonly<Partial<Record<Dimension, number>>>>>
       >
     >
-  > = {
-    horseBow: {
-      lb15: {
-        draw:
-          15 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      },
-      lb20: {
-        draw:
-          20 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      },
-      lb25: {
-        draw:
-          25 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      },
-      lb30: {
-        draw:
-          30 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      },
-      lb35: {
-        draw:
-          35 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      },
-      lb40: {
-        draw:
-          40 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      },
-      lb45: {
-        draw:
-          45 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      },
-      lb50: {
-        draw:
-          50 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      },
-      lb55: {
-        draw:
-          55 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      },
-      lb60: {
-        draw:
-          60 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      },
-    },
-  };
+  > = BowRecipe.WEIGHTS;
 
   /**
    * The parameters: the kind, the model and a horse bow's draw weight, and any
@@ -458,21 +346,7 @@ export namespace AutoMovieArchetypeBow {
    * (makers list munition crossbows only), and German museum and research
    * catalogues of hunting crossbows ("Jagdarmbrust Zuggewicht").
    */
-  export const CROSSBOW: Readonly<AutoMovieArchetypeBow.ICrossbow> = {
-    stock: 36 * AutoMovieArchetypeUnits.INCH,
-    fore: 3.25 * AutoMovieArchetypeUnits.INCH,
-    nut: 14 * AutoMovieArchetypeUnits.INCH,
-    rest: 6 * AutoMovieArchetypeUnits.INCH,
-    travel: 5.5 * AutoMovieArchetypeUnits.INCH,
-    turns: 30,
-    handle: 9 * AutoMovieArchetypeUnits.INCH,
-    axle: 7 * AutoMovieArchetypeUnits.INCH,
-    trigger: 8.25 * AutoMovieArchetypeUnits.INCH,
-    triggerDiameter: 0.375 * AutoMovieArchetypeUnits.INCH,
-    release: 0.125 * AutoMovieArchetypeUnits.INCH,
-    stirrup: (13 / 8) * AutoMovieArchetypeUnits.INCH,
-    thickness: 0.5 * AutoMovieArchetypeUnits.INCH,
-  };
+  export const CROSSBOW: Readonly<ICrossbow> = BowRecipe.CROSSBOW;
 
   /**
    * Reference numbers for the provisional launch model (Kooi, On the Mechanics
@@ -488,12 +362,7 @@ export namespace AutoMovieArchetypeBow {
    * assets; launchSpeed does not reproduce native q or a measured force-draw
    * curve.
    */
-  export const KOOI: Readonly<AutoMovieArchetypeBow.IKooi> = {
-    straight: 0.407,
-    recurve: 0.426,
-    efficiency: 0.765,
-    arrow: 0.02,
-  };
+  export const KOOI: Readonly<IKooi> = BowRecipe.KOOI;
 
   /**
    * Each limb's turn against the string's travel, the table `upperLimb` and
@@ -565,8 +434,8 @@ export namespace AutoMovieArchetypeBow {
     // A longbow's and a crossbow's straight limbs take the straight-end bow's factor, a crossbow's provisionally.
     const q: number =
       bow.name === "longbow" || bow.name === "crossbow"
-        ? AutoMovieArchetypeBow.KOOI.straight
-        : AutoMovieArchetypeBow.KOOI.recurve;
+        ? BowRecipe.KOOI.straight
+        : BowRecipe.KOOI.recurve;
     if (travel === 0) return 0;
     const share: number = travel / stroke;
     const force: number = q * draw;
@@ -574,9 +443,8 @@ export namespace AutoMovieArchetypeBow {
     const fraction: number = share ** (1 / q);
     const stored: number = full * fraction;
     const virtual: number =
-      (AutoMovieArchetypeBow.KOOI.arrow *
-        (1 - AutoMovieArchetypeBow.KOOI.efficiency)) /
-      AutoMovieArchetypeBow.KOOI.efficiency;
+      (BowRecipe.KOOI.arrow * (1 - BowRecipe.KOOI.efficiency)) /
+      BowRecipe.KOOI.efficiency;
     const squared: number = (2 * stored) / (mass + virtual);
 
     // A subnormal intermediate can lose precision even if a later factor

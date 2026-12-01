@@ -2,7 +2,6 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type HandToolDraw } from "./internal/HandToolDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeTool } from "./AutoMovieArchetypeTool";
 
 /** Constructs a steel spoon with a precision grip and outward bowl contact. */
 export namespace AutoMovieArchetypeSpoon {
@@ -42,17 +41,17 @@ export namespace AutoMovieArchetypeSpoon {
     const length: number = d.length!;
     const radius: number = d.gripDiameter! / 2;
 
-    const handle: number = length - 2 * AutoMovieArchetypeTool.BOWL;
+    const handle: number = length - 2 * HandToolDraw.BOWL;
     HandToolDraw.handle(builder, handle, radius, {
       steel: true,
       precision: true,
     });
 
     // The bowl is a disc on the handle's end whose far rim is the spoon's drawn length.
-    const centre: number = length - AutoMovieArchetypeTool.BOWL;
+    const centre: number = length - HandToolDraw.BOWL;
     builder.rod(
       "bowl",
-      AutoMovieArchetypeTool.BOWL,
+      HandToolDraw.BOWL,
       AutoMovieEngineVector3.create(0, centre, -0.001),
       AutoMovieEngineVector3.create(0, centre, 0.001),
       { color: "#b9bcc0", surface: "steel" },

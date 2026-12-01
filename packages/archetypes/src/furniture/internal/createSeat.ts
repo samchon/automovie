@@ -18,7 +18,7 @@ export function createSeat(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeat.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeat.Dimension>(
       "seat",
-      AutoMovieArchetypeSeat.UNITS,
+      createSeat.UNITS,
       seed,
       params,
     );
@@ -285,7 +285,29 @@ export function createSeat(
 }
 
 /** Named shapes and data of `createSeat`. */
-export namespace createSeat {}
+export namespace createSeat {
+  export const KINDS: readonly AutoMovieArchetypeSeat.Kind[] = [
+    "dining",
+    "office",
+    "armchair",
+    "stool",
+    "barStool",
+    "bench",
+    "sofa",
+  ];
+
+  export const UNITS: Readonly<
+    Record<AutoMovieArchetypeSeat.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = {
+    seatHeight: "m",
+    seatDepth: "m",
+    seatWidth: "m",
+    backHeight: "m",
+    armHeight: "m",
+    footrestDrop: "m",
+    mass: "kg",
+  };
+}
 
 /*
  * The readable name of each kind.

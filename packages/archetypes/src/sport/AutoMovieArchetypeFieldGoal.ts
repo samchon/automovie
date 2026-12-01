@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
+import { FieldGoalRecipe } from "./internal/FieldGoalRecipe";
 import { GoalBuild } from "./internal/GoalBuild";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
@@ -70,13 +71,7 @@ export namespace AutoMovieArchetypeFieldGoal {
   export type Affordance = "crossbar" | "leftPost" | "mouth" | "rightPost";
 
   /** Goals of the same rectangular frame family, in catalogue order. */
-  export const KINDS: readonly AutoMovieArchetypeFieldGoal.Kind[] = [
-    "footballGoal",
-    "fieldHockeyGoal",
-    "iceHockeyGoal",
-    "lacrosseGoal",
-    "handballGoal",
-  ];
+  export const KINDS: readonly Kind[] = FieldGoalRecipe.KINDS;
 
   /**
    * The sport whose goal supplies the geometry and bands:

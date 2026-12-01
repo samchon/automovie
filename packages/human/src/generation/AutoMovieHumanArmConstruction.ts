@@ -17,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
+import { AutoMovieHumanArmBones } from "./AutoMovieHumanArmBones";
 import { AutoMovieHumanArmLaw } from "./AutoMovieHumanArmLaw";
 import { AutoMovieHumanArmLayers } from "./AutoMovieHumanArmLayers";
 import { AutoMovieHumanArmScye } from "./AutoMovieHumanArmScye";
@@ -26,7 +27,6 @@ import "./AutoMovieHumanHandEvents";
 import { AutoMovieHumanHandForm } from "./AutoMovieHumanHandForm";
 import "./AutoMovieHumanHandSide";
 import { AutoMovieHumanArmConstructionData } from "./internal/AutoMovieHumanArmConstructionData";
-import { AutoMovieHumanTrunkLandmarks } from "./AutoMovieHumanTrunkLandmarks";
 
 /**
  * Both arms and hands composed from their pieces, by one construction on the
@@ -77,10 +77,7 @@ export namespace AutoMovieHumanArmConstruction {
         ...calibration.chains,
         ...limbs.flatMap((l: ILimb): IAutoMovieLoftChain[] => l.chains),
       ],
-      events: [
-        ...calibration.events,
-        ...AutoMovieHumanArmConstructionData.events(),
-      ],
+      events: [...calibration.events, ...AutoMovieHumanArmConstructionData.events()],
       poles: [
         ...calibration.poles,
         ...limbs.flatMap((l: ILimb): IAutoMovieHumanSurfacePole[] => l.poles),
@@ -218,7 +215,7 @@ export namespace AutoMovieHumanArmConstruction {
       ...inputs,
       acromionProjection:
         calibration.trunk === undefined
-          ? AutoMovieHumanTrunkLandmarks.GLENOHUMERAL * inputs.upper
+          ? AutoMovieHumanArmBones.ACROMION * inputs.upper
           : calibration.trunk.shoulder[1] - calibration.trunk.glenohumeral[1],
     };
     const placed: AutoMovieVector3Tuple = AutoMovieHumanArmLaw.centreOf(

@@ -1,11 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { SurfboardRecipe } from "./internal/SurfboardRecipe";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 
 /** Public operations for Auto Movie Archetype Surfboard. */
 export namespace AutoMovieArchetypeSurfboard {
@@ -38,7 +37,7 @@ export namespace AutoMovieArchetypeSurfboard {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSurfboard.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSurfboard.Dimension>(
         "surfboard",
-        AutoMovieArchetypeSurfboard.UNITS,
+        SurfboardRecipe.UNITS,
         seed,
         params,
       );
@@ -46,10 +45,10 @@ export namespace AutoMovieArchetypeSurfboard {
       draw.model<AutoMovieArchetypeSurfboard.Model>(
         "model",
         params.model,
-        AutoMovieArchetypeSurfboard.MODELS,
+        SurfboardRecipe.MODELS,
       );
     const d: Partial<Record<AutoMovieArchetypeSurfboard.Dimension, number>> = {
-      ...draw.dimensions(AutoMovieArchetypeSurfboard.BANDS),
+      ...draw.dimensions(SurfboardRecipe.BANDS),
       ...model.figures,
     };
     const builder: AutoMovieArchetypeBuilder<
@@ -174,16 +173,8 @@ export namespace AutoMovieArchetypeSurfboard {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeSurfboard.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    length: "m",
-    width: "m",
-    thickness: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = SurfboardRecipe.UNITS;
 
   /**
    * Each board's figures, metres, the default first: Lost Driver 2.0 size
@@ -191,27 +182,8 @@ export namespace AutoMovieArchetypeSurfboard {
    * (https://lostsurfboards.com/surfboards/driver/).
    */
   export const MODELS: Readonly<
-    Record<
-      AutoMovieArchetypeSurfboard.Model,
-      Readonly<Partial<Record<AutoMovieArchetypeSurfboard.Dimension, number>>>
-    >
-  > = {
-    "5'10": {
-      length: 70 * AutoMovieArchetypeUnits.INCH,
-      width: 18.75 * AutoMovieArchetypeUnits.INCH,
-      thickness: 2.36 * AutoMovieArchetypeUnits.INCH,
-    },
-    "6'0": {
-      length: 72 * AutoMovieArchetypeUnits.INCH,
-      width: 19.18 * AutoMovieArchetypeUnits.INCH,
-      thickness: 2.4 * AutoMovieArchetypeUnits.INCH,
-    },
-    "6'2": {
-      length: 74 * AutoMovieArchetypeUnits.INCH,
-      width: 19.5 * AutoMovieArchetypeUnits.INCH,
-      thickness: 2.5 * AutoMovieArchetypeUnits.INCH,
-    },
-  };
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = SurfboardRecipe.MODELS;
 
   /**
    * The affordance ids:
@@ -247,15 +219,8 @@ export namespace AutoMovieArchetypeSurfboard {
   }
 
   /** The band of the free dimension. */
-  export const BANDS: Readonly<Record<"mass", IAutoMovieArchetypeBand>> = {
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      2.5,
-      3.5,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<"mass", IAutoMovieArchetypeBand>> =
+    SurfboardRecipe.BANDS;
 }
 
 interface ICreateSurfboardModel {

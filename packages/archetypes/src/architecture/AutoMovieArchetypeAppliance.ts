@@ -5,7 +5,7 @@ import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
 import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { FixtureDraw } from "./internal/FixtureDraw";
 
 /** Constructs the appliance archetype from its recipe. */
 export namespace AutoMovieArchetypeAppliance {
@@ -99,22 +99,7 @@ export namespace AutoMovieArchetypeAppliance {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeAppliance.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    height: "m",
-    width: "m",
-    depth: "m",
-    pullHeight: "m",
-    cavityHeight: "m",
-    cavityWidth: "m",
-    cavityDepth: "m",
-    door: "m",
-    mass: "kg",
-  };
+  export const UNITS: typeof FixtureDraw.appliance = FixtureDraw.appliance;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside

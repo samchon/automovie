@@ -1,14 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { WearableRecipe } from "./internal/WearableRecipe";
 import { WornPropDraw } from "./internal/WornPropDraw";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { WornPropDrawData } from "./internal/WornPropDrawData";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeWatch } from "./AutoMovieArchetypeWatch";
-import { AutoMovieArchetypeHat } from "./AutoMovieArchetypeHat";
-import { AutoMovieArchetypeSpectacles } from "./AutoMovieArchetypeSpectacles";
-import { AutoMovieArchetypeCyclingHelmet } from "./AutoMovieArchetypeCyclingHelmet";
 
 /** Replays saved watches, hats, spectacles and cycling helmets. */
 export namespace AutoMovieArchetypeWearable {
@@ -34,7 +26,7 @@ export namespace AutoMovieArchetypeWearable {
     const kind: AutoMovieArchetypeWearable.Kind = params.kind;
 
     // The saved input spans every variant. The selected producer checks its original recipe.
-    return AutoMovieArchetypeWearable.PRODUCERS[kind](params, seed);
+    return WearableRecipe.PRODUCERS[kind](params, seed);
   }
 
   /**
@@ -46,21 +38,16 @@ export namespace AutoMovieArchetypeWearable {
   export type Kind = WornPropDraw.Kind;
 
   /** Accepted saved selectors in gallery order. */
-  export const KINDS: readonly WornPropDraw.Kind[] = [
-    "watch",
-    "hat",
-    "spectacles",
-    "helmet",
-  ];
+  export const KINDS: typeof WornPropDraw.KINDS = WearableRecipe.KINDS;
 
   /**
    * Authored thickness of the watch strap, hat brim and spectacle frame, 0.004
    * metres.
    */
-  export const THIN: number = 0.004;
+  export const THIN: typeof WornPropDraw.THIN = WornPropDraw.THIN;
 
   /** Authored width of the straight watch strap, 0.02 metres. */
-  export const STRAP: number = 0.02;
+  export const STRAP: typeof WornPropDraw.STRAP = WornPropDraw.STRAP;
 
   /**
    * The affordance ids across the four kinds; each kind's own producer states
@@ -86,131 +73,14 @@ export namespace AutoMovieArchetypeWearable {
   export type Dimension = WornPropDraw.Dimension;
 
   /** Units shared by the four wearable measurement records. */
-  export const UNITS: Readonly<
-    Record<WornPropDraw.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    depth: "m",
-    height: "m",
-    mass: "kg",
-  };
+  export const UNITS: typeof WornPropDraw.UNITS = WornPropDraw.UNITS;
 
   /** Saved kind, optional scene ID and measurements admitted by that shape. */
   export type IParams = WornPropDraw.IParams;
 
   /** Applicable width, depth, height and mass ranges for each saved shape. */
-  export const BANDS: Readonly<
-    Record<
-      WornPropDraw.Kind,
-      Readonly<Record<WornPropDraw.Dimension, IAutoMovieArchetypeBand>>
-    >
-  > = {
-    watch: {
-      width: AutoMovieArchetypeBand.metres(
-        0.0352,
-        0.0382,
-        WornPropDrawData.CASIO,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        0.2,
-        0.24,
-        `the strap's length: ${WornPropDrawData.UNREAD}`,
-        true,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.0085,
-        0.0085,
-        WornPropDrawData.CASIO,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.021,
-        0.021,
-        WornPropDrawData.CASIO,
-      ),
-    },
-    hat: {
-      width: AutoMovieArchetypeBand.metres(
-        (20.25 * AutoMovieArchetypeUnits.INCH) / Math.PI +
-          2 * 2 * AutoMovieArchetypeUnits.INCH,
-        (22.25 * AutoMovieArchetypeUnits.INCH) / Math.PI +
-          2 * 4.125 * AutoMovieArchetypeUnits.INCH,
-        `${WornPropDrawData.STETSON}: a head's round as a circle's across and a brim on either side`,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        (20.25 * AutoMovieArchetypeUnits.INCH) / Math.PI,
-        (22.25 * AutoMovieArchetypeUnits.INCH) / Math.PI,
-        `${WornPropDrawData.STETSON}: the head's round as a circle's across`,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        3.75 * AutoMovieArchetypeUnits.INCH,
-        4.5 * AutoMovieArchetypeUnits.INCH,
-        WornPropDrawData.STETSON,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.08,
-        0.2,
-        `the hat's weight: ${WornPropDrawData.UNREAD}`,
-        true,
-      ),
-    },
-    spectacles: {
-      width: AutoMovieArchetypeBand.metres(
-        0.122,
-        0.122,
-        `${WornPropDrawData.RAYBAN}: two lenses and the bridge; the rims' width outside them ${WornPropDrawData.UNREAD}`,
-      ),
-      depth: AutoMovieArchetypeBand.metres(0.15, 0.15, WornPropDrawData.RAYBAN),
-      height: AutoMovieArchetypeBand.metres(
-        0.041,
-        0.041,
-        WornPropDrawData.RAYBAN,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.02,
-        0.04,
-        `the frame's weight: ${WornPropDrawData.UNREAD}`,
-        true,
-      ),
-    },
-    helmet: {
-      width: AutoMovieArchetypeBand.metres(
-        0.2,
-        0.22,
-        WornPropDrawData.HELMET,
-        true,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        0.26,
-        0.28,
-        WornPropDrawData.HELMET,
-        true,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.14,
-        0.16,
-        WornPropDrawData.HELMET,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.22,
-        0.3,
-        WornPropDrawData.HELMET,
-        true,
-      ),
-    },
-  };
+  export const BANDS: typeof WornPropDraw.BANDS = WornPropDraw.BANDS;
 
   /** Maps each saved selector to its narrow named authoring factory. */
-  export const PRODUCERS = {
-    watch: AutoMovieArchetypeWatch.create,
-    hat: AutoMovieArchetypeHat.create,
-    spectacles: AutoMovieArchetypeSpectacles.create,
-    helmet: AutoMovieArchetypeCyclingHelmet.create,
-  } as const satisfies Readonly<
-    Record<AutoMovieArchetypeWearable.Kind, unknown>
-  >;
+  export const PRODUCERS = WearableRecipe.PRODUCERS;
 }

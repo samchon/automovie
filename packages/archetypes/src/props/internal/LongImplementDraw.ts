@@ -1,8 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeLongTool } from "../AutoMovieArchetypeLongTool";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import { FIELD_IMPLEMENTS } from "../constants/FIELD_IMPLEMENTS";
+import { ForestAxe } from "./ForestAxe";
+import { LongImplementDrawData } from "./LongImplementDrawData";
+import { Throwers } from "./Throwers";
 
 /*
  * The seeded recipes originally published as `createLongTool`.
@@ -22,6 +29,47 @@ export namespace LongImplementDraw {
     | "trailHandspike"
     | "sling"
     | "atlatl";
+
+  /*
+   * Every kind, for a caller that reads one at run time.
+   */
+  export const KINDS: readonly Kind[] = [
+    "broom",
+    "mop",
+    "shovel",
+    "forestAxe",
+    "fishingRod",
+    "spongeRammer",
+    "worm",
+    "trailHandspike",
+    "sling",
+    "atlatl",
+  ];
+
+  /*
+   * A fishing rod's grip length, metres: the 120 mm CCOHS recommends for a tool
+   * handle
+   * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
+   */
+  export const ROD_GRIP: number = 0.12;
+
+  /*
+   * The width of a broom's or a mop's head along `+X`, metres, which its `face`
+   * publishes. An estimate, not read at a source.
+   */
+  export const HEAD_WIDTH: number = 0.3;
+
+  /*
+   * The width of a shovel's blade along `+X`, metres, which its `face`
+   * publishes. An estimate, not read at a source.
+   */
+  export const BLADE_WIDTH: number = 0.22;
+
+  /*
+   * The length of the cross bar of a shovel's D grip, metres, the run one hand
+   * holds. An estimate, not read at a source.
+   */
+  export const D_GRIP: number = 0.11;
 
   /*
    * The affordance ids:
@@ -92,6 +140,26 @@ export namespace LongImplementDraw {
     | "mass";
 
   /*
+   * Each dimension's unit, which its band and any model's figure for it share.
+   */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = {
+    length: "m",
+    shaftDiameter: "m",
+    edge: "m",
+    headLength: "m",
+    headMass: "kg",
+    pouchLength: "m",
+    pouchWidth: "m",
+    width: "m",
+    spurSetback: "m",
+    gripSetback: "m",
+    launchSpeed: "m/s",
+    mass: "kg",
+  };
+
+  /*
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
@@ -155,6 +223,113 @@ export namespace LongImplementDraw {
   export type Model = IKindModels[Kind];
 
   /*
+   * Each kind's models whole, the default first, length and mass: 183 cm and
+   * 106 g, 213 cm and 131 g, 213 cm and 133 g, 244 cm and 141, 157 and 165 g,
+   * and 274 cm and 178 g (Daiwa Ninja X Spin specifications,
+   * https://www.daiwa.com/scandinavia/product/n753a5g).
+   */
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+  }> = {
+    fishingRod: {
+      NJX602MLFS: { length: 1.83, mass: 0.106 },
+      NJX702MLFS: { length: 2.13, mass: 0.131 },
+      NJX702MHFS: { length: 2.13, mass: 0.133 },
+      NJX802MLFS: { length: 2.44, mass: 0.141 },
+      NJX802MHFS: { length: 2.44, mass: 0.157 },
+      NJX802HFS: { length: 2.44, mass: 0.165 },
+      NJX902MLFS: { length: 2.74, mass: 0.178 },
+    },
+  };
+
+  /*
+   * The band of each free dimension, by kind; an axe and a handspike have no
+   * drawn shaft diameter, a broom, a mop, a shovel, a fishing rod and a field
+   * gun's implements no head of their own sizes.
+   */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = {
+    sling: Throwers.BANDS.sling,
+    atlatl: Throwers.BANDS.atlatl,
+    spongeRammer: FIELD_IMPLEMENTS.BANDS.spongeRammer,
+    worm: FIELD_IMPLEMENTS.BANDS.worm,
+    trailHandspike: FIELD_IMPLEMENTS.BANDS.trailHandspike,
+    forestAxe: ForestAxe.BANDS,
+    fishingRod: {
+      shaftDiameter: AutoMovieArchetypeBand.metres(
+        0.032,
+        0.038,
+        "no rod grip diameter was found; the lower end of the 32 to 51 mm power grip band of NIOSH 2004-164 (https://www.cdc.gov/niosh/docs/2004-164/pdfs/2004-164.pdf), applied to a rod's grip",
+        true,
+      ),
+    },
+    broom: {
+      length: AutoMovieArchetypeBand.metres(
+        60 * AutoMovieArchetypeUnits.INCH,
+        60 * AutoMovieArchetypeUnits.INCH + 0.08,
+        `${LongImplementDrawData.HANDLES}; the head adds 8 cm`,
+        true,
+      ),
+      shaftDiameter: AutoMovieArchetypeBand.metres(
+        (15 / 16) * AutoMovieArchetypeUnits.INCH,
+        AutoMovieArchetypeUnits.INCH,
+        LongImplementDrawData.HANDLES,
+        true,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        0.5,
+        0.9,
+        AutoMovieArchetypeBand.TYPICAL_MASS,
+        true,
+      ),
+    },
+    mop: {
+      length: AutoMovieArchetypeBand.metres(
+        54 * AutoMovieArchetypeUnits.INCH,
+        54 * AutoMovieArchetypeUnits.INCH + 0.03,
+        `${LongImplementDrawData.HANDLES}; the head adds 3 cm`,
+        true,
+      ),
+      shaftDiameter: AutoMovieArchetypeBand.metres(
+        (15 / 16) * AutoMovieArchetypeUnits.INCH,
+        AutoMovieArchetypeUnits.INCH,
+        LongImplementDrawData.HANDLES,
+        true,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        0.5,
+        0.9,
+        AutoMovieArchetypeBand.TYPICAL_MASS,
+        true,
+      ),
+    },
+    shovel: {
+      length: AutoMovieArchetypeBand.metres(
+        41.5 * AutoMovieArchetypeUnits.INCH,
+        46 * AutoMovieArchetypeUnits.INCH,
+        LongImplementDrawData.SHOVEL,
+        true,
+      ),
+      shaftDiameter: AutoMovieArchetypeBand.metres(
+        0.032,
+        0.038,
+        "no shovel shaft diameter was found; the lower end of the 32 to 51 mm power grip band of NIOSH 2004-164 (https://www.cdc.gov/niosh/docs/2004-164/pdfs/2004-164.pdf)",
+        true,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        4.5 * AutoMovieArchetypeUnits.POUND,
+        5.6 * AutoMovieArchetypeUnits.POUND,
+        LongImplementDrawData.SHOVEL,
+        true,
+      ),
+    },
+  };
+
+  /*
    * What prepare prepares for its caller.
    */
   export interface IPrepareResult<Id extends Affordance> {
@@ -188,19 +363,19 @@ export namespace LongImplementDraw {
     const draw: AutoMovieArchetypeDrawSession<Dimension> =
       new AutoMovieArchetypeDrawSession<Dimension>(
         "longTool",
-        AutoMovieArchetypeLongTool.UNITS,
+        UNITS,
         seed,
         params,
       );
     const drawn: Partial<Record<Dimension, number>> = draw.dimensions(
-      AutoMovieArchetypeLongTool.BANDS[kind],
-      AutoMovieArchetypeLongTool.BANDS,
+      BANDS[kind],
+      BANDS,
     );
     // A fishing rod is one of Daiwa's Ninja X spinning rods whole.
     const model: IPrepareModel = draw.model<Model>(
       "model",
       params.model,
-      AutoMovieArchetypeLongTool.MODELS[kind],
+      MODELS[kind],
     );
     const d: Partial<Record<Dimension, number>> = {
       ...drawn,

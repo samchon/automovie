@@ -11,6 +11,7 @@ import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
 import { CART_MODELS } from "../constants/CART_MODELS";
+import { CartRecipe } from "./CartRecipe";
 
 /*
  * A horse's cart fitted to its horse: the read models made for the horse an
@@ -151,7 +152,7 @@ export namespace CartFit {
         number,
       ]): AutoMovieArchetypeRide.ILine => ({
         id: `trace-${side}`,
-        radius: AutoMovieArchetypeCart.TRACE,
+        radius: CartRecipe.TRACE,
         points: [
           { type: "leader", leader: ball(EquineHarness.ENDS.draft[side]) },
           {
@@ -171,7 +172,7 @@ export namespace CartFit {
         number,
       ]): AutoMovieArchetypeRide.ILine => ({
         id: `line-${side}`,
-        radius: AutoMovieArchetypeCart.LINE / 2,
+        radius: CartRecipe.LINE / 2,
         points: [
           { type: "leader", leader: ball(EquineHarness.ENDS.bit[side]) },
           { type: "leader", leader: ball(EquineHarness.ENDS.ring[side]) },

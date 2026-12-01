@@ -2,10 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeAtm } from "./AutoMovieArchetypeAtm";
 import { AutoMovieArchetypePayStation } from "./AutoMovieArchetypePayStation";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { ServiceCabinetData } from "./internal/ServiceCabinetData";
-import { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { FixtureDraw } from "./internal/FixtureDraw";
+import { ServiceCabinet } from "./internal/ServiceCabinet";
 
 /** Constructs the machine archetype from its recipe. */
 export namespace AutoMovieArchetypeMachine {
@@ -74,17 +72,7 @@ export namespace AutoMovieArchetypeMachine {
   export type Dimension = "width" | "height" | "depth" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeMachine.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    width: "m",
-    height: "m",
-    depth: "m",
-    mass: "kg",
-  };
+  export const UNITS: typeof FixtureDraw.machine = FixtureDraw.machine;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -137,88 +125,17 @@ export namespace AutoMovieArchetypeMachine {
    * vending machine's Merchant 4 and Merchant 6; the other kinds have one read
    * model.
    */
-  export const MODELS: typeof AutoMovieArchetypeMachine.MODELS = {
-    vendingMachine: {
-      "Merchant 4": { width: 0.895 },
-      "Merchant 6": { width: 1.18 },
-    },
-  };
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<
+      Record<
+        IKindModels[K],
+        Readonly<Partial<Record<AutoMovieArchetypeMachine.Dimension, number>>>
+      >
+    >;
+  }> = ServiceCabinet.MODELS;
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: Readonly<
-    Record<
-      AutoMovieArchetypeMachine.Kind,
-      Readonly<
-        Partial<
-          Record<AutoMovieArchetypeMachine.Dimension, IAutoMovieArchetypeBand>
-        >
-      >
-    >
-  > = {
-    vendingMachine: {
-      height: AutoMovieArchetypeBand.metres(
-        1.83,
-        1.83,
-        ServiceCabinetData.MERCHANT,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        0.813,
-        0.813,
-        ServiceCabinetData.MERCHANT,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        250,
-        350,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    atm: {
-      width: AutoMovieArchetypeBand.metres(
-        0.77,
-        0.77,
-        `${ServiceCabinetData.NCR}: the fascia`,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        1.575,
-        1.575,
-        ServiceCabinetData.NCR,
-      ),
-      depth: AutoMovieArchetypeBand.metres(0.8, 0.8, ServiceCabinetData.NCR),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        250,
-        400,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    payStation: {
-      width: AutoMovieArchetypeBand.metres(
-        0.29,
-        0.29,
-        `${ServiceCabinetData.STRADA}: the body`,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        1.488,
-        1.488,
-        `${ServiceCabinetData.STRADA}: the body`,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        0.328,
-        0.328,
-        `${ServiceCabinetData.STRADA}: the body`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        60,
-        90,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-  };
+  export const BANDS: typeof ServiceCabinet.BANDS = ServiceCabinet.BANDS;
 
   /** The fixed producer of each saved kind. */
   export const PRODUCERS = {

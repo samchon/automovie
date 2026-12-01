@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypeWheelchair {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWheelchair.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWheelchair.Dimension>(
         "wheelchair",
-        AutoMovieArchetypeWheelchair.UNITS,
+        WheelchairRecipe.UNITS,
         seed,
         params,
       );
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeWheelchair {
       draw.model<AutoMovieArchetypeWheelchair.Model>(
         "model",
         params.model,
-        AutoMovieArchetypeWheelchair.MODELS[kind],
+        WheelchairRecipe.MODELS[kind],
       );
     const drawn: Partial<
       Record<AutoMovieArchetypeWheelchair.Dimension, number>
@@ -104,7 +104,7 @@ export namespace AutoMovieArchetypeWheelchair {
     const wheel: number = d.wheelDiameter / 2;
     const caster: number = d.casterDiameter / 2;
     const tilt: number =
-      AutoMovieArchetypeWheelchair.SEAT_PLANE * AutoMovieArchetypeUnits.DEGREE;
+      WheelchairRecipe.SEAT_PLANE * AutoMovieArchetypeUnits.DEGREE;
     const recline: number = d.backAngle * AutoMovieArchetypeUnits.DEGREE;
 
     // The seat: its front edge at the seat height, the sling falling toward the back by the seat plane angle.
@@ -253,7 +253,7 @@ export namespace AutoMovieArchetypeWheelchair {
       const plate: IAutoMovieVector3 = AutoMovieEngineVector3.create(
         sign * half * 0.5,
         d.seatHeight - d.footDrop,
-        d.length - wheel - AutoMovieArchetypeWheelchair.PLATE / 2,
+        d.length - wheel - WheelchairRecipe.PLATE / 2,
       );
       builder.rod(
         `hanger-${side}`,
@@ -264,11 +264,7 @@ export namespace AutoMovieArchetypeWheelchair {
       );
       builder.box(
         `footplate-${side}`,
-        AutoMovieEngineVector3.create(
-          half,
-          0.01,
-          AutoMovieArchetypeWheelchair.PLATE,
-        ),
+        AutoMovieEngineVector3.create(half, 0.01, WheelchairRecipe.PLATE),
         plate,
         { color: tyre },
       );
@@ -333,7 +329,7 @@ export namespace AutoMovieArchetypeWheelchair {
           ),
           extent: null,
           grip: "power",
-          radius: AutoMovieArchetypeWheelchair.RIM / 2,
+          radius: WheelchairRecipe.RIM / 2,
           rides: `${side}Spin`,
         });
       builder.rod(
@@ -365,22 +361,19 @@ export namespace AutoMovieArchetypeWheelchair {
   export type Kind = "selfPropelled" | "transport";
 
   /** Every kind. */
-  export const KINDS: readonly AutoMovieArchetypeWheelchair.Kind[] = [
-    "selfPropelled",
-    "transport",
-  ];
+  export const KINDS: readonly Kind[] = WheelchairRecipe.KINDS;
 
   /**
    * A footplate's fore-and-aft depth as drawn, metres: a construction estimate
    * no act reads, the plate's `pedal` affordance stating no depth.
    */
-  export const PLATE: number = 0.13;
+  export const PLATE: number = WheelchairRecipe.PLATE;
 
   /**
    * The seat plane's tilt from level, degrees: 6 on every model of the maker's
    * sheet (Karma Medical 2025 manual wheelchair specification, p. 66).
    */
-  export const SEAT_PLANE: number = 6;
+  export const SEAT_PLANE: number = WheelchairRecipe.SEAT_PLANE;
 
   /**
    * A handrim's diameter, metres: the 540 mm bead-seat size of a 24-inch
@@ -388,7 +381,7 @@ export namespace AutoMovieArchetypeWheelchair {
    * guide, https://newmobility.com/gear-guide-handrims), seen in search results
    * only; provisional.
    */
-  export const RIM: number = 0.54;
+  export const RIM: number = WheelchairRecipe.RIM;
 
   /**
    * The affordance ids:
@@ -446,25 +439,8 @@ export namespace AutoMovieArchetypeWheelchair {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeWheelchair.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    seatWidth: "m",
-    seatDepth: "m",
-    seatHeight: "m",
-    backHeight: "m",
-    backAngle: "degrees",
-    armHeight: "m",
-    footDrop: "m",
-    wheelDiameter: "m",
-    casterDiameter: "m",
-    length: "m",
-    width: "m",
-    height: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = WheelchairRecipe.UNITS;
 
   /**
    * The parameters: the kind, its read model, and any free dimension fixed to a
@@ -546,20 +522,10 @@ export namespace AutoMovieArchetypeWheelchair {
    */
   export const MODELS: Readonly<
     Record<
-      AutoMovieArchetypeWheelchair.Kind,
-      Readonly<
-        Record<
-          string,
-          Readonly<
-            Partial<Record<AutoMovieArchetypeWheelchair.Dimension, number>>
-          >
-        >
-      >
+      Kind,
+      Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>
     >
-  > = {
-    selfPropelled: WheelchairRecipe.models("selfPropelled", 24),
-    transport: WheelchairRecipe.models("transport", 14),
-  };
+  > = WheelchairRecipe.MODELS;
 
   /**
    * The ranges one model's row states inside it: the footrest's reach, and the

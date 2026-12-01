@@ -1,4 +1,5 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeCargoPod } from "../AutoMovieArchetypeCargoPod";
 import { AutoMovieArchetypeMoldedCrate } from "../AutoMovieArchetypeMoldedCrate";
@@ -97,6 +98,29 @@ export namespace createScenicContainer {
   }
 
   /*
+   * The named producer for each saved selector, resolved on demand. A saved
+   * cargo pod keeps its surface-only contacts, so its entry names the producer
+   * the gallery opens.
+   */
+  export const PRODUCERS: Readonly<IProducers> = {
+    get coilBasket(): typeof AutoMovieArchetypeScenicBasket.create {
+      return AutoMovieArchetypeScenicBasket.create;
+    },
+    get woodenFishBasket(): typeof AutoMovieArchetypeScenicBasket.create {
+      return AutoMovieArchetypeScenicBasket.create;
+    },
+    get plankCoffer(): typeof AutoMovieArchetypePlankCoffer.create {
+      return AutoMovieArchetypePlankCoffer.create;
+    },
+    get moldedCrate(): typeof AutoMovieArchetypeMoldedCrate.create {
+      return AutoMovieArchetypeMoldedCrate.create;
+    },
+    get cargoPod(): typeof AutoMovieArchetypeCargoPod.create {
+      return AutoMovieArchetypeCargoPod.create;
+    },
+  };
+
+  /*
    * The four historical scene forms and one fictional design.
    */
   export type Kind =
@@ -105,6 +129,17 @@ export namespace createScenicContainer {
     | "plankCoffer"
     | "moldedCrate"
     | "cargoPod";
+
+  /*
+   * The kinds in order from ancient through fictional future.
+   */
+  export const KINDS: readonly Kind[] = [
+    "coilBasket",
+    "woodenFishBasket",
+    "plankCoffer",
+    "moldedCrate",
+    "cargoPod",
+  ];
 
   /*
    * The closed lid or the floor of an open container, respectively.
@@ -116,6 +151,13 @@ export namespace createScenicContainer {
    * estimated prop mass in kilograms.
    */
   export type Dimension = "width" | "depth" | "height" | "mass";
+
+  /*
+   * Units used by the dimension draw.
+   */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = ScenicContainerRecipe.UNITS;
 
   /*
    * A selected silhouette and optional fixed members of its dimension bands.

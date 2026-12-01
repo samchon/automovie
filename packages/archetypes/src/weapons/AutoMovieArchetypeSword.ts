@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeSword {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSword.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSword.Dimension>(
         "sword",
-        AutoMovieArchetypeSword.UNITS,
+        SwordRecipe.UNITS,
         seed,
         params,
       );
@@ -78,11 +78,10 @@ export namespace AutoMovieArchetypeSword {
       material: "composite",
       acoustic: "metal",
       id: params.id,
-      name: AutoMovieArchetypeSword.NAMES[kind],
+      name: SwordRecipe.NAMES[kind],
       draw,
     });
-    const shape: AutoMovieArchetypeSword.IShape =
-      AutoMovieArchetypeSword.SHAPES[kind];
+    const shape: AutoMovieArchetypeSword.IShape = SwordRecipe.SHAPES[kind];
 
     // The blade's centre line: straight, or a parabola swept back toward -Z whose chord is the blade length.
     const rise: number = Math.sqrt(
@@ -92,21 +91,15 @@ export namespace AutoMovieArchetypeSword {
       return AutoMovieEngineVector3.create(0, rise * s, -shape.curve * s * s);
     }
     function taper(s: number): number {
-      return 1 - (1 - AutoMovieArchetypeSword.TAPER) * s;
+      return 1 - (1 - SwordRecipe.TAPER) * s;
     }
     const weights: number[] = [];
     const centres: IAutoMovieVector3[] = [];
-    for (let k: number = 0; k < AutoMovieArchetypeSword.SEGMENTS; k++) {
-      const from: IAutoMovieVector3 = along(
-        k / AutoMovieArchetypeSword.SEGMENTS,
-      );
-      const to: IAutoMovieVector3 = along(
-        (k + 1) / AutoMovieArchetypeSword.SEGMENTS,
-      );
+    for (let k: number = 0; k < SwordRecipe.SEGMENTS; k++) {
+      const from: IAutoMovieVector3 = along(k / SwordRecipe.SEGMENTS);
+      const to: IAutoMovieVector3 = along((k + 1) / SwordRecipe.SEGMENTS);
       const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
-      const middle: number = taper(
-        (k + 0.5) / AutoMovieArchetypeSword.SEGMENTS,
-      );
+      const middle: number = taper((k + 0.5) / SwordRecipe.SEGMENTS);
       weights.push(AutoMovieEngineVector3.length(span) * middle * middle);
       centres.push(
         AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5),
@@ -114,15 +107,10 @@ export namespace AutoMovieArchetypeSword {
     }
 
     // The hilt under the guard: guard, grip, pommel.
-    const grip: number =
-      d.hiltLength - AutoMovieArchetypeSword.GUARD - 2 * shape.pommel;
+    const grip: number = d.hiltLength - SwordRecipe.GUARD - 2 * shape.pommel;
     const hilt: readonly IAutoMovieVector3[] = [
-      AutoMovieEngineVector3.create(0, -AutoMovieArchetypeSword.GUARD / 2, 0),
-      AutoMovieEngineVector3.create(
-        0,
-        -AutoMovieArchetypeSword.GUARD - grip / 2,
-        0,
-      ),
+      AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD / 2, 0),
+      AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD - grip / 2, 0),
       AutoMovieEngineVector3.create(0, -d.hiltLength + shape.pommel, 0),
     ];
 
@@ -142,18 +130,16 @@ export namespace AutoMovieArchetypeSword {
       hilt[2]!.y * shape.hilt[2];
     const heavy: number = (blade - d.balance) / (blade - low);
 
-    for (let k: number = 0; k < AutoMovieArchetypeSword.SEGMENTS; k++) {
+    for (let k: number = 0; k < SwordRecipe.SEGMENTS; k++) {
       const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        along((k + 1) / AutoMovieArchetypeSword.SEGMENTS),
-        along(k / AutoMovieArchetypeSword.SEGMENTS),
+        along((k + 1) / SwordRecipe.SEGMENTS),
+        along(k / SwordRecipe.SEGMENTS),
       );
-      const middle: number = taper(
-        (k + 0.5) / AutoMovieArchetypeSword.SEGMENTS,
-      );
+      const middle: number = taper((k + 0.5) / SwordRecipe.SEGMENTS);
       builder.box(
         `blade-${k + 1}`,
         AutoMovieEngineVector3.create(
-          AutoMovieArchetypeSword.THICKNESS * middle,
+          SwordRecipe.THICKNESS * middle,
           AutoMovieEngineVector3.length(span),
           d.bladeWidth * middle,
         ),
@@ -172,7 +158,7 @@ export namespace AutoMovieArchetypeSword {
       builder.rod(
         "guard",
         shape.guard / 2,
-        AutoMovieEngineVector3.create(0, -AutoMovieArchetypeSword.GUARD, 0),
+        AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD, 0),
         AutoMovieEngineVector3.create(0, 0, 0),
         { color: "#3a3a3a", share: heavy * shape.hilt[0] },
       );
@@ -181,7 +167,7 @@ export namespace AutoMovieArchetypeSword {
         "guard",
         AutoMovieEngineVector3.create(
           kind === "rapier" ? shape.guard / 2 : 0.012,
-          AutoMovieArchetypeSword.GUARD,
+          SwordRecipe.GUARD,
           shape.guard,
         ),
         hilt[0]!,
@@ -189,13 +175,9 @@ export namespace AutoMovieArchetypeSword {
       );
     builder.rod(
       "grip",
-      AutoMovieArchetypeSword.GRIP / 2,
-      AutoMovieEngineVector3.create(
-        0,
-        -AutoMovieArchetypeSword.GUARD - grip,
-        0,
-      ),
-      AutoMovieEngineVector3.create(0, -AutoMovieArchetypeSword.GUARD, 0),
+      SwordRecipe.GRIP / 2,
+      AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD - grip, 0),
+      AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD, 0),
       { color: "#4a3324", share: heavy * shape.hilt[1] },
     );
     builder.ball("pommel", shape.pommel, hilt[2]!, {
@@ -220,7 +202,7 @@ export namespace AutoMovieArchetypeSword {
         ),
         extent: null,
         grip: shape.hands === 2 ? "two-hand" : "power",
-        aperture: AutoMovieArchetypeSword.GRIP,
+        aperture: SwordRecipe.GRIP,
         length: grip,
       });
     }
@@ -256,7 +238,7 @@ export namespace AutoMovieArchetypeSword {
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.create(
-          (AutoMovieArchetypeSword.THICKNESS * taper(0.5)) / 2,
+          (SwordRecipe.THICKNESS * taper(0.5)) / 2,
           middle.y,
           middle.z,
         ),
@@ -287,25 +269,9 @@ export namespace AutoMovieArchetypeSword {
    */
   export type Kind = createSwordShapes.Kind;
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly createSwordShapes.Kind[] = [
-    "longsword",
-    "armingSword",
-    "sabre",
-    "katana",
-    "rapier",
-    "dagger",
-    "knife",
-  ];
+  export const KINDS: typeof createSwordShapes.KINDS = SwordRecipe.KINDS;
   /** Each kind's readable name, such as `arming sword`. */
-  export const NAMES: Readonly<Record<createSwordShapes.Kind, string>> = {
-    longsword: "longsword",
-    armingSword: "arming sword",
-    sabre: "sabre",
-    katana: "katana",
-    rapier: "rapier",
-    dagger: "dagger",
-    knife: "fighting knife",
-  };
+  export const NAMES: typeof createSwordShapes.NAMES = SwordRecipe.NAMES;
   /**
    * What a kind of blade is beyond its drawn dimensions: its hands, edges,
    * curve, guard, pommel and hilt mass split.
@@ -317,108 +283,35 @@ export namespace AutoMovieArchetypeSword {
    * for a sori of about 18 mm and a sabre's for the 1796 pattern's pronounced
    * curve.
    */
-  export const SHAPES: Readonly<
-    Record<createSwordShapes.Kind, createSwordShapes.IShape>
-  > = {
-    longsword: {
-      hands: 2,
-      double: true,
-      reverse: false,
-      curve: 0,
-      guard: 0.22,
-      disc: false,
-      pommel: 0.025,
-      hilt: [0.3, 0.2, 0.5],
-    },
-    armingSword: {
-      hands: 1,
-      double: true,
-      reverse: false,
-      curve: 0,
-      guard: 0.18,
-      disc: false,
-      pommel: 0.025,
-      hilt: [0.3, 0.2, 0.5],
-    },
-    sabre: {
-      hands: 1,
-      double: false,
-      reverse: false,
-      curve: 0.07,
-      guard: 0.1,
-      disc: false,
-      pommel: 0.018,
-      hilt: [0.4, 0.3, 0.3],
-    },
-    katana: {
-      hands: 2,
-      double: false,
-      reverse: false,
-      curve: 0.018,
-      guard: 0.075,
-      disc: true,
-      pommel: 0.018,
-      hilt: [0.35, 0.5, 0.15],
-    },
-    rapier: {
-      hands: 1,
-      double: true,
-      reverse: false,
-      curve: 0,
-      guard: 0.11,
-      disc: false,
-      pommel: 0.022,
-      hilt: [0.5, 0.15, 0.35],
-    },
-    dagger: {
-      hands: 1,
-      double: true,
-      reverse: true,
-      curve: 0,
-      guard: 0.08,
-      disc: false,
-      pommel: 0.018,
-      hilt: [0.35, 0.35, 0.3],
-    },
-    knife: {
-      hands: 1,
-      double: false,
-      reverse: true,
-      curve: 0,
-      guard: 0.05,
-      disc: false,
-      pommel: 0.014,
-      hilt: [0.25, 0.55, 0.2],
-    },
-  };
+  export const SHAPES: typeof createSwordShapes.SHAPES = SwordRecipe.SHAPES;
 
   /** How many boxes a blade is laid as. */
-  export const SEGMENTS: number = 6;
+  export const SEGMENTS: number = SwordRecipe.SEGMENTS;
 
   /**
    * A blade's thickness at the guard, metres: an estimate, not read at a
    * source.
    */
-  export const THICKNESS: number = 0.005;
+  export const THICKNESS: number = SwordRecipe.THICKNESS;
 
   /**
    * A blade's width and thickness at the point as a fraction of those at the
    * guard: an estimate that stands for profile and distal taper, not read at a
    * source.
    */
-  export const TAPER: number = 0.4;
+  export const TAPER: number = SwordRecipe.TAPER;
 
   /**
    * A guard's thickness along the blade, metres: an estimate, not read at a
    * source.
    */
-  export const GUARD: number = 0.012;
+  export const GUARD: number = SwordRecipe.GUARD;
 
   /**
    * A grip's diameter, metres, which is its `aperture`: an estimate, not read
    * at a source.
    */
-  export const GRIP: number = 0.03;
+  export const GRIP: number = SwordRecipe.GRIP;
 
   /**
    * The affordance ids:
@@ -462,17 +355,8 @@ export namespace AutoMovieArchetypeSword {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeSword.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    bladeLength: "m",
-    bladeWidth: "m",
-    hiltLength: "m",
-    balance: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = SwordRecipe.UNITS;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind

@@ -1,8 +1,17 @@
+import type { AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeEquineGait } from "../AutoMovieArchetypeEquineGait";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { EquineEarProfiles } from "../equine/EquineEarProfiles";
+import { HORSE_BANDS } from "../equine/HORSE_BANDS";
 import type { QuadrupedProportions } from "../quadruped/QuadrupedProportions";
 
 export namespace HorseRecipe {
+  export const JENSEN: Readonly<AutoMovieArchetypeEquine.IMeans> = {
+    withers: 1.72,
+    girth: 2.04,
+    mass: 640,
+  };
+
   export const LENGTHS: Readonly<QuadrupedProportions.ILengths> = {
     fore: [0.189, 0.236, 0.173, 0.114],
     hind: [0.221, 0.237, 0.227, 0.113],
@@ -59,5 +68,24 @@ export namespace HorseRecipe {
     track: { shoulders: (43.52 + 21.79) / 4 / 154.85 },
     colors: { coat: "#8a5a3a", tail: "#3a2a1e" },
     foot: "hoof",
+  };
+
+  export const PROFILE: AutoMovieArchetypeEquine.IProfile = {
+    archetype: "horse",
+    names: {
+      saddle: "saddle horse",
+      harness: "driving horse",
+      both: "postilion horse",
+      pack: "pack horse",
+      bare: "untacked horse",
+      bareback: "bareback horse",
+      sidesaddle: "side-saddle horse",
+      surcingle: "vaulting horse",
+    },
+    bands: HORSE_BANDS,
+    girth: (withers: number): number =>
+      (withers * JENSEN.girth) / JENSEN.withers,
+    body: BODY,
+    table: AutoMovieArchetypeEquineGait.TABLE,
   };
 }

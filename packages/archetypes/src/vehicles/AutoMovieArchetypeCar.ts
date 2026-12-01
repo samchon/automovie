@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeCar {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>(
         "car",
-        AutoMovieArchetypeCar.UNITS,
+        CarRecipe.UNITS,
         seed,
         params,
       );
@@ -106,12 +106,7 @@ export namespace AutoMovieArchetypeCar {
   export type Kind = "sedan" | "hatchback" | "van" | "pickup";
 
   /** Every class, for a caller that reads one at run time. */
-  export const KINDS: readonly AutoMovieArchetypeCar.Kind[] = [
-    "sedan",
-    "hatchback",
-    "van",
-    "pickup",
-  ];
+  export const KINDS: readonly Kind[] = CarRecipe.KINDS;
 
   /**
    * The cabin floor (the heel's rest) above the ground of a sedan, a hatchback
@@ -127,7 +122,7 @@ export namespace AutoMovieArchetypeCar {
    * study, https://doi.org/10.1080/00140139.2012.722694; UMTRI's ingress,
    * egress and seating studies). A van's floor is its measured side step.
    */
-  export const FLOOR: number = 0.3;
+  export const FLOOR: number = CarRecipe.FLOOR;
 
   /**
    * The rocker panel's lower edge above the ground at the middle pillar,
@@ -136,7 +131,7 @@ export namespace AutoMovieArchetypeCar {
    * impact report M20185302, data sheet 10, p. 21,
    * https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v10100/v10193R001.pdf).
    */
-  export const ROCKER: number = 0.176;
+  export const ROCKER: number = CarRecipe.ROCKER;
 
   /**
    * The belt line, the doors' top edge and the side windows' bottom, above the
@@ -144,20 +139,20 @@ export namespace AutoMovieArchetypeCar {
    * sill height to window bottom sill (data sheet 10). A pickup's belt line is
    * its bed's rail.
    */
-  export const BELT: number = 0.745;
+  export const BELT: number = CarRecipe.BELT;
 
   /**
    * The side windows' opening above the belt line, metres: 413 mm, the same
    * report's front window opening (data sheet 10).
    */
-  export const WINDOW: number = 0.413;
+  export const WINDOW: number = CarRecipe.WINDOW;
 
   /**
    * The front overhang's share of the length beyond the wheelbase: 0.457, the
    * same report's front axle to the front of the car (941 mm) over its length
    * (4889 mm) less its wheelbase (2830 mm) (data sheet 10).
    */
-  export const OVERHANG: number = 0.457;
+  export const OVERHANG: number = CarRecipe.OVERHANG;
 
   /**
    * The front door's lower leading edge behind the front axle, metres: 578.6
@@ -168,21 +163,21 @@ export namespace AutoMovieArchetypeCar {
    * and 12, pp. 6 and 21,
    * https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v15000/v15005R001.pdf).
    */
-  export const DOOR_AXLE: number = 0.5786;
+  export const DOOR_AXLE: number = CarRecipe.DOOR_AXLE;
 
   /**
    * The front door's lower leading edge aft of the firewall, metres: 390.5 mm,
    * the 2023 report's firewall (3804) less the mean of its doors' lower leading
    * edges (3409 and 3418) (data sheet 12).
    */
-  export const DOOR_LEAD: number = 0.3905;
+  export const DOOR_LEAD: number = CarRecipe.DOOR_LEAD;
 
   /**
    * The front door's length at its foot, metres: 1155 mm, the same report's
    * mean lower leading edge (3413.5) less its mean lower trailing edge (2258.5)
    * (data sheet 12).
    */
-  export const DOOR_SPAN: number = 1.155;
+  export const DOOR_SPAN: number = CarRecipe.DOOR_SPAN;
 
   /**
    * The driver's seating reference point ahead of the middle pillar, metres:
@@ -191,7 +186,7 @@ export namespace AutoMovieArchetypeCar {
    * front door's trailing edge, where the door latches to it. SAE J1516 and the
    * sedan package's L6 and H17 place the steering wheel from it.
    */
-  export const PILLAR_SGRP: number = 0.262;
+  export const PILLAR_SGRP: number = CarRecipe.PILLAR_SGRP;
 
   /**
    * The rear doors' trailing edge behind the front doors' leading edge, metres:
@@ -199,7 +194,7 @@ export namespace AutoMovieArchetypeCar {
    * trailing edge (1210 mm) on either side of the side impact's centreline
    * (M20185302, data sheet 10).
    */
-  export const REAR_DOOR: number = 2.059;
+  export const REAR_DOOR: number = CarRecipe.REAR_DOOR;
 
   /**
    * The rear seat's H-point ahead of the rear doors' trailing edge, metres: 203
@@ -207,7 +202,7 @@ export namespace AutoMovieArchetypeCar {
    * car (M20185302, data sheet 3), the striker taken at the rear door's
    * trailing edge, where the door latches to it.
    */
-  export const REAR_SGRP: number = 0.203;
+  export const REAR_SGRP: number = CarRecipe.REAR_SGRP;
 
   /**
    * The seating reference point above the cushion's surface, metres, a
@@ -219,7 +214,7 @@ export namespace AutoMovieArchetypeCar {
    * seats' height, also a provisional value: the source to read is SAE J1100's
    * H5 or H30 of a named sedan's second row.
    */
-  export const HIP: number = 0.0975;
+  export const HIP: number = CarRecipe.HIP;
 
   /**
    * The outside door handles' place, metres, a provisional value read by the
@@ -228,23 +223,19 @@ export namespace AutoMovieArchetypeCar {
    * side NCAP report that locates the handle against the striker, or a maker's
    * body dimensions.
    */
-  export const HANDLE: Readonly<CarRecipe.IHandle> = {
-    drop: 0.08,
-    aft: 0.12,
-    length: 0.12,
-  };
+  export const HANDLE: Readonly<IHandle> = CarRecipe.HANDLE;
   /**
    * The driver's occupant centreline outboard of the car's centreline, metres:
    * 381 mm (SAE J826, 1995, 5.3.4), mirrored for the front passenger.
    */
-  export const OCCUPANT: number = 0.381;
+  export const OCCUPANT: number = CarRecipe.OCCUPANT;
 
   /**
    * The right foot's offset to the right of the occupant's centreline, metres:
    * half the 254 mm between a seated occupant's feet, centre to centre (ISO
    * 6549:1999, 5.7.2.1 and 5.7.1.1.1); the accelerator lies under it.
    */
-  export const FOOT: number = 0.127;
+  export const FOOT: number = CarRecipe.FOOT;
 
   /**
    * The ball of foot's distance from the accelerator heel point along the pedal
@@ -252,20 +243,20 @@ export namespace AutoMovieArchetypeCar {
    * vii, consistent with ISO 6549 and SAE J1100, where it replaced an earlier
    * 200 mm).
    */
-  export const BALL: number = 0.203;
+  export const BALL: number = CarRecipe.BALL;
 
   /**
    * The steering wheel's centre aft of the ball of foot, metres: SAE J1100's L6
    * of a typical mid-size sedan, 550 mm (Park, Jones, Ebert, Reed and Hallman
    * 2018, Traffic Injury Prevention 19:825, p. 827).
    */
-  export const WHEEL_AFT: number = 0.55;
+  export const WHEEL_AFT: number = CarRecipe.WHEEL_AFT;
 
   /**
    * The steering wheel's centre above the accelerator heel point, metres: SAE
    * J1100's H17 of the same sedan, 646 mm (Park et al. 2018, p. 827).
    */
-  export const WHEEL_HEIGHT: number = 0.646;
+  export const WHEEL_HEIGHT: number = CarRecipe.WHEEL_HEIGHT;
 
   /**
    * The pedal plane's angle from the floor at a seat height: SAE J1516's
@@ -293,7 +284,7 @@ export namespace AutoMovieArchetypeCar {
    * A pickup's tailgate opening, degrees: it drops to level, held by its stays,
    * a quarter turn from shut by the geometry of a gate hinged at its foot.
    */
-  export const TAILGATE: number = 90;
+  export const TAILGATE: number = CarRecipe.TAILGATE;
 
   /**
    * The spacing of the road wheels' steering table, degrees of the mean road
@@ -301,7 +292,7 @@ export namespace AutoMovieArchetypeCar {
    * within a hundredth of a degree of the Ackermann angle, the curve's second
    * derivative being under a radian per radian squared over a car's lock.
    */
-  export const STEER_STEP: number = 1;
+  export const STEER_STEP: number = CarRecipe.STEER_STEP;
 
   /**
    * The angle a front road wheel steers to so that its axle line meets the rear
@@ -440,35 +431,8 @@ export namespace AutoMovieArchetypeCar {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<AutoMovieArchetypeCar.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    height: "m",
-    wheelbase: "m",
-    wheelDiameter: "m",
-    seatHeight: "m",
-    steeringDiameter: "m",
-    steeringAngle: "degrees",
-    steeringRatio: "",
-    lockTurns: "",
-    doorSwing: "degrees",
-    pedalTravel: "m",
-    bonnetSwing: "degrees",
-    recline: "degrees",
-    bootSwing: "degrees",
-    sideDoorWidth: "m",
-    sideDoorHeight: "m",
-    sideStep: "m",
-    cargoFloor: "m",
-    loadLength: "m",
-    bedLength: "m",
-    bedWidth: "m",
-    bedDepth: "m",
-    bedFloor: "m",
-    frontOverhang: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = CarRecipe.UNITS;
 
   /**
    * The parameters: the class, the driving side, and any free dimension the

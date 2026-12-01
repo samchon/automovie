@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeRange {
     >(
       "appliance",
       "cooker",
-      AutoMovieArchetypeAppliance.UNITS,
+      FixtureDraw.appliance,
       APPLIANCE_BANDS.cooker,
       APPLIANCE_BANDS,
       params,

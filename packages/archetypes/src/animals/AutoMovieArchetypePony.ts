@@ -3,8 +3,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { PonyRecipe } from "./internal/PonyRecipe";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { EquineSegments } from "./equine/EquineSegments";
-import { HORSE_BANDS } from "./equine/HORSE_BANDS";
 
 /** Public operations for Auto Movie Archetype Pony. */
 export namespace AutoMovieArchetypePony {
@@ -47,7 +45,7 @@ export namespace AutoMovieArchetypePony {
   > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
-        AutoMovieArchetypePony.ARCHETYPE,
+        PonyRecipe.ARCHETYPE,
         AutoMovieArchetypeEquine.UNITS,
         seed,
         params,
@@ -58,7 +56,7 @@ export namespace AutoMovieArchetypePony {
     > = draw.model<AutoMovieArchetypePony.Breed>(
       "breed",
       params.breed,
-      AutoMovieArchetypePony.MEASURES,
+      PonyRecipe.MEASURES,
     );
     return AutoMovieArchetypeEquine.equid(
       PonyRecipe.profile(breed.name!, breed.figures),
@@ -68,7 +66,7 @@ export namespace AutoMovieArchetypePony {
   }
 
   /** The producer's name. */
-  export const ARCHETYPE: string = "pony";
+  export const ARCHETYPE: string = PonyRecipe.ARCHETYPE;
 
   /**
    * The breeds: the Shetland, the Welsh Mountain Pony (Section A), the Welsh
@@ -87,16 +85,10 @@ export namespace AutoMovieArchetypePony {
    */
   export const MEASURES: Readonly<
     Record<
-      AutoMovieArchetypePony.Breed,
+      Breed,
       Readonly<Partial<Record<AutoMovieArchetypeEquine.Dimension, number>>>
     >
-  > = {
-    shetland: PonyRecipe.measures(EquineSegments.BREEDS.shetland),
-    welshMountain: PonyRecipe.measures(EquineSegments.BREEDS.welshMountain),
-    welshPony: PonyRecipe.measures(EquineSegments.BREEDS.welshPony),
-    dartmoor: PonyRecipe.measures(EquineSegments.BREEDS.dartmoor),
-    connemara: PonyRecipe.measures(EquineSegments.BREEDS.connemara),
-  };
+  > = PonyRecipe.MEASURES;
 
   /**
    * The parameters: the breed, the tack, and any free dimension fixed to a
@@ -114,12 +106,7 @@ export namespace AutoMovieArchetypePony {
    */
   export const BANDS: Readonly<
     Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>
-  > = {
-    stirrupDrop: HORSE_BANDS.stirrupDrop,
-    stirrupWidth: HORSE_BANDS.stirrupWidth,
-    tempo: HORSE_BANDS.tempo,
-    breechingDrop: HORSE_BANDS.breechingDrop,
-  };
+  > = PonyRecipe.BANDS;
 
   /**
    * A pony breed's profile: its name, bands, read figures and body, the horse's

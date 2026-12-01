@@ -41,7 +41,7 @@ export function StageBowConstruction(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBow.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBow.Dimension>(
       "bow",
-      AutoMovieArchetypeBow.UNITS,
+      BowRecipe.UNITS,
       seed,
       params,
     );
@@ -51,21 +51,19 @@ export function StageBowConstruction(
     draw.model<AutoMovieArchetypeBow.Model>(
       "model",
       params.model,
-      AutoMovieArchetypeBow.MODELS[kind],
+      BowRecipe.MODELS[kind],
     );
   const weight: IStageBowConstructionWeight =
     draw.model<AutoMovieArchetypeBow.Weight>(
       "weight",
       params.weight,
-      AutoMovieArchetypeBow.WEIGHTS[kind],
+      BowRecipe.WEIGHTS[kind],
     );
   const bands: Readonly<
     Partial<Record<AutoMovieArchetypeBow.Dimension, IAutoMovieArchetypeBand>>
   > = {
     ...BowRecipe.BANDS[kind],
-    ...(model.name === undefined
-      ? {}
-      : AutoMovieArchetypeBow.BRACES[model.name]),
+    ...(model.name === undefined ? {} : BowRecipe.BRACES[model.name]),
   };
   const d: Partial<Record<AutoMovieArchetypeBow.Dimension, number>> = {
     ...draw.dimensions(bands, BowRecipe.BANDS),

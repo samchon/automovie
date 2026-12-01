@@ -5,6 +5,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
+import { CartRecipe } from "./CartRecipe";
 import { CartWheel } from "./CartWheel";
 
 /*
@@ -28,13 +29,12 @@ export namespace CartCoach {
     gear(builder, d, {
       track: d.track!,
       pole: d.poleLength!,
-      tip: AutoMovieArchetypeCart.WAGON.drop,
-      lock: AutoMovieArchetypeCart.WAGON.lock,
+      tip: CartRecipe.WAGON.drop,
+      lock: CartRecipe.WAGON.lock,
       spokes: [12, 14],
       surface: "steel",
     });
-    const floor: number =
-      d.wheelDiameter! / 2 + AutoMovieArchetypeCart.WAGON.bed;
+    const floor: number = d.wheelDiameter! / 2 + CartRecipe.WAGON.bed;
     const length: number = d.length!;
     const width: number = d.width!;
     const depth: number = d.bedDepth!;
@@ -102,14 +102,14 @@ export namespace CartCoach {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const track: number = d.width! - AutoMovieArchetypeCart.CARRIAGE.hubs;
+    const track: number = d.width! - CartRecipe.CARRIAGE.hubs;
     const wheelbase: number = d.wheelbase!;
     const front: number = d.frontWheelDiameter! / 2;
     gear(builder, d, {
       track,
-      pole: AutoMovieArchetypeCart.CARRIAGE.pole,
+      pole: CartRecipe.CARRIAGE.pole,
       tip: front,
-      lock: AutoMovieArchetypeCart.CARRIAGE.lock,
+      lock: CartRecipe.CARRIAGE.lock,
       spokes: [12, 12],
     });
 
@@ -125,7 +125,7 @@ export namespace CartCoach {
       AutoMovieEngineVector3.create(2 * half, 0.05, length),
       AutoMovieEngineVector3.create(
         0,
-        AutoMovieArchetypeCart.CARRIAGE.floor - 0.025,
+        CartRecipe.CARRIAGE.floor - 0.025,
         middle,
       ),
       { color: PAINT },
@@ -144,20 +144,18 @@ export namespace CartCoach {
         `body-${end}`,
         AutoMovieEngineVector3.create(
           2 * half,
-          top - AutoMovieArchetypeCart.CARRIAGE.floor,
+          top - CartRecipe.CARRIAGE.floor,
           0.04,
         ),
         AutoMovieEngineVector3.create(
           0,
-          (top + AutoMovieArchetypeCart.CARRIAGE.floor) / 2,
+          (top + CartRecipe.CARRIAGE.floor) / 2,
           z,
         ),
         { color: PAINT },
       );
-    const hinge: number =
-      middle + AutoMovieArchetypeCart.CARRIAGE.door.width / 2;
-    const latch: number =
-      middle - AutoMovieArchetypeCart.CARRIAGE.door.width / 2;
+    const hinge: number = middle + CartRecipe.CARRIAGE.door.width / 2;
+    const latch: number = middle - CartRecipe.CARRIAGE.door.width / 2;
     for (const [side, sign] of [
       ["left", 1],
       ["right", -1],
@@ -171,12 +169,12 @@ export namespace CartCoach {
           `body-${side}-${panel}`,
           AutoMovieEngineVector3.create(
             0.04,
-            top - AutoMovieArchetypeCart.CARRIAGE.floor,
+            top - CartRecipe.CARRIAGE.floor,
             z1 - z0,
           ),
           AutoMovieEngineVector3.create(
             x,
-            (top + AutoMovieArchetypeCart.CARRIAGE.floor) / 2,
+            (top + CartRecipe.CARRIAGE.floor) / 2,
             (z0 + z1) / 2,
           ),
           {
@@ -188,13 +186,12 @@ export namespace CartCoach {
         leaf,
         AutoMovieEngineVector3.create(
           0.04,
-          AutoMovieArchetypeCart.CARRIAGE.door.height,
-          AutoMovieArchetypeCart.CARRIAGE.door.width,
+          CartRecipe.CARRIAGE.door.height,
+          CartRecipe.CARRIAGE.door.width,
         ),
         AutoMovieEngineVector3.create(
           x,
-          AutoMovieArchetypeCart.CARRIAGE.floor +
-            AutoMovieArchetypeCart.CARRIAGE.door.height / 2,
+          CartRecipe.CARRIAGE.floor + CartRecipe.CARRIAGE.door.height / 2,
           middle,
         ),
         { color: PAINT },
@@ -205,50 +202,42 @@ export namespace CartCoach {
         frame: AutoMovieArchetypeFrame.facing(
           AutoMovieEngineVector3.create(
             x,
-            AutoMovieArchetypeCart.CARRIAGE.floor +
-              AutoMovieArchetypeCart.CARRIAGE.door.height / 2,
+            CartRecipe.CARRIAGE.floor + CartRecipe.CARRIAGE.door.height / 2,
             hinge,
           ),
           AutoMovieEngineVector3.create(0, -sign, 0),
           AutoMovieEngineVector3.create(0, 0, -1),
         ),
         extent: null,
-        travel: AutoMovieArchetypeCart.CARRIAGE.door.swing,
+        travel: CartRecipe.CARRIAGE.door.swing,
         parts: [leaf],
       });
       builder.affordance({
         id: `${side}Aperture`,
         kind: "aperture",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(
-            x,
-            AutoMovieArchetypeCart.CARRIAGE.floor,
-            middle,
-          ),
+          AutoMovieEngineVector3.create(x, CartRecipe.CARRIAGE.floor, middle),
           AutoMovieEngineVector3.create(0, 1, 0),
           AutoMovieEngineVector3.create(0, 0, sign),
         ),
         extent: null,
-        width: AutoMovieArchetypeCart.CARRIAGE.door.width,
-        height: AutoMovieArchetypeCart.CARRIAGE.door.height,
+        width: CartRecipe.CARRIAGE.door.width,
+        height: CartRecipe.CARRIAGE.door.height,
       });
     }
 
     // The seat across the body's back, and the driver's box over the front axle.
-    const seat: number =
-      AutoMovieArchetypeCart.CARRIAGE.floor +
-      AutoMovieArchetypeCart.CARRIAGE.seat;
+    const seat: number = CartRecipe.CARRIAGE.floor + CartRecipe.CARRIAGE.seat;
     builder.box(
       "seat",
       AutoMovieEngineVector3.create(
         2 * half - 0.1,
-        AutoMovieArchetypeCart.CARRIAGE.seat,
+        CartRecipe.CARRIAGE.seat,
         0.5,
       ),
       AutoMovieEngineVector3.create(
         0,
-        AutoMovieArchetypeCart.CARRIAGE.floor +
-          AutoMovieArchetypeCart.CARRIAGE.seat / 2,
+        CartRecipe.CARRIAGE.floor + CartRecipe.CARRIAGE.seat / 2,
         rear + 0.3,
       ),
       { color: CLOTH, density: 0.2 },
@@ -269,7 +258,7 @@ export namespace CartCoach {
       AutoMovieEngineVector3.create(1, 0.3, 0.45),
       AutoMovieEngineVector3.create(
         0,
-        AutoMovieArchetypeCart.CARRIAGE.box - 0.15,
+        CartRecipe.CARRIAGE.box - 0.15,
         wheelbase,
       ),
       {
@@ -282,7 +271,7 @@ export namespace CartCoach {
       frame: AutoMovieArchetypeFrame.upright(
         AutoMovieEngineVector3.create(
           0,
-          AutoMovieArchetypeCart.CARRIAGE.box,
+          CartRecipe.CARRIAGE.box,
           wheelbase + 0.225,
         ),
       ),
@@ -303,8 +292,7 @@ export namespace CartCoach {
         frame: AutoMovieArchetypeFrame.facing(
           AutoMovieEngineVector3.create(
             (sign * BOX_HANDS.apart) / 2,
-            AutoMovieArchetypeCart.CARRIAGE.box +
-              AutoMovieArchetypeCart.REST.elbow,
+            CartRecipe.CARRIAGE.box + CartRecipe.REST.elbow,
             wheelbase + 0.225 + BOX_HANDS.ahead,
           ),
           AutoMovieEngineVector3.create(0, 1, 0),
@@ -312,7 +300,7 @@ export namespace CartCoach {
         ),
         extent: null,
         grip: "power",
-        aperture: AutoMovieArchetypeCart.LINE,
+        aperture: CartRecipe.LINE,
       });
   }
 }

@@ -2,10 +2,9 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
 import { KeyboardHardware } from "./internal/KeyboardHardware";
+import { KeyboardRecipe } from "./internal/KeyboardRecipe";
 import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { createLaptop } from "./internal/createLaptop";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
 /** Public operations for Auto Movie Archetype Keyboard. */
 export namespace AutoMovieArchetypeKeyboard {
@@ -99,67 +98,29 @@ export namespace AutoMovieArchetypeKeyboard {
   export type Model = KeyboardHardware.Model;
 
   /** The original saved kind order. */
-  export const KINDS: readonly KeyboardHardware.Kind[] = ["keyboard", "laptop"];
+  export const KINDS: typeof KeyboardHardware.KINDS = KeyboardRecipe.KINDS;
 
   /** Distance between adjacent key centres, in metres. */
-  export const PITCH: number = 0.01905;
+  export const PITCH: typeof KeyboardHardware.PITCH = KeyboardHardware.PITCH;
 
   /** Case edge to key-field margin, in metres. */
-  export const MARGIN: number = 0.01;
+  export const MARGIN: typeof KeyboardHardware.MARGIN = KeyboardHardware.MARGIN;
 
   /** Inclination of the open lid, in degrees. */
-  export const LID: number = 110;
+  export const LID: typeof KeyboardHardware.LID = KeyboardHardware.LID;
 
   /** Thickness of the open lid, in metres. */
   export const LID_THICKNESS: typeof KeyboardHardware.LID_THICKNESS =
     KeyboardHardware.LID_THICKNESS;
 
   /** The units of recorded dimensions. */
-  export const UNITS: Readonly<
-    Record<KeyboardHardware.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    depth: "m",
-    height: "m",
-    mass: "kg",
-  };
+  export const UNITS: typeof KeyboardHardware.UNITS = KeyboardHardware.UNITS;
 
   /** Manufacturer figures by kind and model. */
-  export const MODELS: Readonly<{
-    [KeyboardHardware.K in KeyboardHardware.Kind]: Readonly<Record<KeyboardHardware.IKindModels[KeyboardHardware.K], KeyboardHardware.Figures>>;
-  }> = {
-    keyboard: {
-      numericKeypad: {
-        width: 0.4187,
-        depth: 0.1149,
-        height: 0.0109,
-        mass: 0.39,
-      },
-      touchId: { width: 0.4187, depth: 0.1149, height: 0.0109, mass: 0.369 },
-    },
-    laptop: {
-      air13: {
-        width: 0.3041,
-        depth: 0.215,
-        height: 0.0113 - KeyboardHardware.LID_THICKNESS,
-        mass: 1.24,
-      },
-      air15: {
-        width: 0.3404,
-        depth: 0.2376,
-        height: 0.0115 - KeyboardHardware.LID_THICKNESS,
-        mass: 1.51,
-      },
-    },
-  };
+  export const MODELS: typeof KeyboardHardware.MODELS = KeyboardHardware.MODELS;
 
   /** The free dimension bands by kind. */
-  export const BANDS: Readonly<
-    Record<KeyboardHardware.Kind, Readonly<Partial<Record<KeyboardHardware.Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    keyboard: {},
-    laptop: {},
-  };
+  export const BANDS: typeof KeyboardHardware.BANDS = KeyboardHardware.BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {

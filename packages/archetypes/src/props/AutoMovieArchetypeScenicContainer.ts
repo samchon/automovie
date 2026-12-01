@@ -53,23 +53,7 @@ export namespace AutoMovieArchetypeScenicContainer {
    * The named factory lookup used for authoring and gallery previews, including
    * the mounted cargo pod.
    */
-  export const PRODUCERS: Readonly<createScenicContainer.IProducers> = {
-    get createScenicContainer.coilBasket(): typeof AutoMovieArchetypeScenicBasket.create {
-      return AutoMovieArchetypeScenicBasket.create;
-    },
-    get createScenicContainer.woodenFishBasket(): typeof AutoMovieArchetypeScenicBasket.create {
-      return AutoMovieArchetypeScenicBasket.create;
-    },
-    get createScenicContainer.plankCoffer(): typeof AutoMovieArchetypePlankCoffer.create {
-      return AutoMovieArchetypePlankCoffer.create;
-    },
-    get createScenicContainer.moldedCrate(): typeof AutoMovieArchetypeMoldedCrate.create {
-      return AutoMovieArchetypeMoldedCrate.create;
-    },
-    get createScenicContainer.cargoPod(): typeof AutoMovieArchetypeCargoPod.create {
-      return AutoMovieArchetypeCargoPod.create;
-    },
-  };
+  export const PRODUCERS: Readonly<IProducers> = createScenicContainer.PRODUCERS;
 
   /**
    * The kinds, from ancient to fictional future:
@@ -88,13 +72,7 @@ export namespace AutoMovieArchetypeScenicContainer {
     | "cargoPod";
 
   /** The five accepted saved selectors in gallery order. */
-  export const KINDS: readonly createScenicContainer.Kind[] = [
-    "coilBasket",
-    "woodenFishBasket",
-    "plankCoffer",
-    "moldedCrate",
-    "cargoPod",
-  ];
+  export const KINDS: readonly Kind[] = createScenicContainer.KINDS;
 
   /**
    * Supported `top` on a lid or cap, or supported `inside` at the floor of an
@@ -110,13 +88,8 @@ export namespace AutoMovieArchetypeScenicContainer {
 
   /** Physical units shared by every scenic container recipe. */
   export const UNITS: Readonly<
-    Record<createScenicContainer.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    depth: "m",
-    height: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = createScenicContainer.UNITS;
 
   /**
    * Saved shape, optional scene ID and applicable finite dimensions in the

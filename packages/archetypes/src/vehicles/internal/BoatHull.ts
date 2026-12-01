@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
+import { BoatRecipe } from "./BoatRecipe";
 
 /*
  * An open boat's hull boards: its flat side panels and its thwarts with their
@@ -51,7 +52,7 @@ export namespace BoatHull {
     builder.box(
       id,
       AutoMovieEngineVector3.create(
-        AutoMovieArchetypeBoat.ESTIMATES.plank,
+        BoatRecipe.ESTIMATES.plank,
         gunwale - bottom,
         run,
       ),
@@ -94,14 +95,14 @@ export namespace BoatHull {
     facing: number,
     workingSeat: boolean = false,
   ): void {
-    const board: number = AutoMovieArchetypeBoat.ESTIMATES.seat;
+    const board: number = BoatRecipe.ESTIMATES.seat;
     builder.box(
       `seat-${id}`,
-      AutoMovieEngineVector3.create(width, board, AutoMovieArchetypeBoat.THWART),
+      AutoMovieEngineVector3.create(width, board, BoatRecipe.THWART),
       AutoMovieEngineVector3.create(
         0,
         height - board / 2,
-        edge - (facing * AutoMovieArchetypeBoat.THWART) / 2,
+        edge - (facing * BoatRecipe.THWART) / 2,
       ),
       {
         color: WOOD,
@@ -117,7 +118,7 @@ export namespace BoatHull {
         AutoMovieEngineVector3.create(facing, 0, 0),
       ),
       extent: null,
-      depth: AutoMovieArchetypeBoat.THWART,
+      depth: BoatRecipe.THWART,
       width,
       ...(workingSeat ? { workingSeat } : {}),
     });

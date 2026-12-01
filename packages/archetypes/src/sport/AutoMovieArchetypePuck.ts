@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypePuck {
       radius,
       AutoMovieEngineVector3.create(0, 0, 0),
       AutoMovieEngineVector3.create(0, high, 0),
-      { color: AutoMovieArchetypeBall.COLORS.puck },
+      { color: BallBuild.COLORS.puck },
     );
     BallBuild.contacts(builder, diameter, high);
     builder.affordance({

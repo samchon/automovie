@@ -69,7 +69,7 @@ export namespace AutoMovieHumanNeutral {
   export const LEVEL: RegExp = /^trunk$/;
 
   /** Share of the forearm's twist the wrist carries. */
-  export const WRIST_TWIST: number = 0.5;
+  export const WRIST_TWIST: number = AutoMovieHumanNeutralForearm.WRIST_TWIST;
 
   /**
    * Every bone's segment frame at neutral: the joint centres and clinical axes
@@ -278,10 +278,7 @@ export namespace AutoMovieHumanNeutral {
               places.get(parent)!,
               AutoMovieHumanSkeletonMath.rotate(
                 above,
-                AutoMovieHumanSkeletonMath.sub(
-                  j.position,
-                  body.byBone.get(parent)!.position,
-                ),
+                AutoMovieHumanSkeletonMath.sub(j.position, body.byBone.get(parent)!.position),
               ),
             ),
       );
@@ -300,21 +297,16 @@ export namespace AutoMovieHumanNeutral {
         (
           j: IAutoMovieHumanJointCentres.IJoint,
         ): IAutoMovieHumanJointCentres.IJoint => {
-          const at: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.add(
-            places.get(j.bone)!,
-            [0, fall, 0],
-          );
+          const at: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.add(places.get(j.bone)!, [
+            0,
+            fall,
+            0,
+          ]);
           const turn: AutoMovieQuaternionTuple = turns.get(j.bone)!;
           const moved: (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple = (
             p: AutoMovieVector3Tuple,
           ): AutoMovieVector3Tuple =>
-            AutoMovieHumanSkeletonMath.add(
-              at,
-              AutoMovieHumanSkeletonMath.rotate(
-                turn,
-                AutoMovieHumanSkeletonMath.sub(p, j.position),
-              ),
-            );
+            AutoMovieHumanSkeletonMath.add(at, AutoMovieHumanSkeletonMath.rotate(turn, AutoMovieHumanSkeletonMath.sub(p, j.position)));
           return {
             ...j,
             position: at,

@@ -59,15 +59,7 @@ export namespace AutoMovieArchetypeSeat {
     | "sofa";
 
   /** Lists the kinds accepted by the factory at runtime. */
-  export const KINDS: readonly AutoMovieArchetypeSeat.Kind[] = [
-    "dining",
-    "office",
-    "armchair",
-    "stool",
-    "barStool",
-    "bench",
-    "sofa",
-  ];
+  export const KINDS: readonly Kind[] = createSeat.KINDS;
 
   /**
    * The affordance ids:
@@ -119,16 +111,8 @@ export namespace AutoMovieArchetypeSeat {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<AutoMovieArchetypeSeat.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    seatHeight: "m",
-    seatDepth: "m",
-    seatWidth: "m",
-    backHeight: "m",
-    armHeight: "m",
-    footrestDrop: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = createSeat.UNITS;
 
   /** Selects a seat and any fixed dimensions for that kind. */
   export type IParams = ISingleParams | ISharedSeatParams;

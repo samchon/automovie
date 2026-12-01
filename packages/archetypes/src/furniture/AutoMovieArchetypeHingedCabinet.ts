@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
+import { HingedCabinetRecipe } from "./internal/HingedCabinetRecipe";
 import { StorageMechanisms } from "./internal/StorageMechanisms";
 
 /** Constructs wardrobes with movable leaves and lockers with resting hinges. */
@@ -144,6 +145,5 @@ export namespace AutoMovieArchetypeHingedCabinet {
   }
 
   /** Lists the two kind values accepted by `create`. */
-  export const KINDS: readonly AutoMovieArchetypeHingedCabinet.IParams["kind"][] =
-    ["wardrobe", "locker"];
+  export const KINDS: readonly IParams["kind"][] = HingedCabinetRecipe.KINDS;
 }

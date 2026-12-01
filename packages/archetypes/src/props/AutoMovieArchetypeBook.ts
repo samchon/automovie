@@ -2,7 +2,6 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type StationeryDraw } from "./internal/StationeryDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeStationery } from "./AutoMovieArchetypeStationery";
 
 /** Constructs a closed book with independently moving cover and leaf. */
 export namespace AutoMovieArchetypeBook {
@@ -45,8 +44,7 @@ export namespace AutoMovieArchetypeBook {
     const thick: number = d.thickness!;
 
     // Give one leaf a layer of the closed book's existing thickness.
-    const pageThickness: number =
-      AutoMovieArchetypeStationery.BANDS.paper.thickness!.minimum;
+    const pageThickness: number = StationeryDraw.BANDS.paper.thickness!.minimum;
     const pageHeight: number = (thick + pageThickness) / 2;
     builder.box(
       "back",

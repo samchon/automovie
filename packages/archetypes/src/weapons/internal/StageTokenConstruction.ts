@@ -30,7 +30,7 @@ export function StageTokenConstruction(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeProjectile.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeProjectile.Dimension>(
       "projectile",
-      AutoMovieArchetypeProjectile.UNITS,
+      ProjectileRecipe.UNITS,
       seed,
       params,
     );
@@ -40,7 +40,7 @@ export function StageTokenConstruction(
     draw.model<AutoMovieArchetypeProjectile.Model>(
       "model",
       params.model,
-      AutoMovieArchetypeProjectile.MODELS[kind],
+      ProjectileRecipe.MODELS[kind],
     );
   const d: Partial<Record<AutoMovieArchetypeProjectile.Dimension, number>> = {
     ...draw.dimensions(ProjectileRecipe.BANDS[kind], ProjectileRecipe.BANDS),

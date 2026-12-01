@@ -5,8 +5,6 @@ import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeCarryBasket } from "./AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypeServingTray } from "./AutoMovieArchetypeServingTray";
 import { TrayRecipe } from "./internal/TrayRecipe";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeTrayData } from "./internal/AutoMovieArchetypeTrayData";
 
 /** Constructs the tray archetype from its recipe. */
 export namespace AutoMovieArchetypeTray {
@@ -104,16 +102,16 @@ export namespace AutoMovieArchetypeTray {
   export const KINDS: readonly Kind[] = ["tray", "basket"];
 
   /** The floor's and the walls' thickness, metres: an estimate. */
-  export const WALL: number = 0.012;
+  export const WALL: number = TrayRecipe.WALL;
 
   /** A basket handle's diameter, metres: an estimate. */
-  export const GRIP: number = 0.025;
+  export const GRIP: number = TrayRecipe.GRIP;
 
   /**
    * A basket handle's height above the rim, metres: a hand's clearance, an
    * estimate.
    */
-  export const CLEARANCE: number = 0.12;
+  export const CLEARANCE: number = TrayRecipe.CLEARANCE;
 
   /**
    * The affordance ids:
@@ -146,13 +144,8 @@ export namespace AutoMovieArchetypeTray {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<AutoMovieArchetypeTray.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    depth: "m",
-    height: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = TrayRecipe.UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -208,52 +201,11 @@ export namespace AutoMovieArchetypeTray {
    * https://www.ikea.com/gb/en/p/risatorp-basket-white-20527633/).
    */
   export const MODELS: Readonly<{
-    [TrayRecipe.K in AutoMovieArchetypeTray.Kind]: Readonly<
-      Record<
-        AutoMovieArchetypeTray.IKindModels[TrayRecipe.K],
-        AutoMovieArchetypeTray.Figures
-      >
-    >;
-  }> = {
-    tray: {
-      smorling: { width: 0.36, depth: 0.2, height: 0.03 },
-      grilltider: { width: 0.4, depth: 0.3, height: 0.02 },
-      smula: { width: 0.52, depth: 0.35, height: 0.03 },
-    },
-    basket: {
-      risatorp25: { width: 0.25, depth: 0.26, height: 0.18 },
-      risatorp42: { width: 0.42, depth: 0.27, height: 0.23 },
-    },
-  };
+    [K in Kind]: Readonly<Record<IKindModels[K], Figures>>;
+  }> = TrayRecipe.MODELS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<
-      AutoMovieArchetypeTray.Kind,
-      Readonly<
-        Partial<
-          Record<AutoMovieArchetypeTray.Dimension, IAutoMovieArchetypeBand>
-        >
-      >
-    >
-  > = {
-    tray: {
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.4,
-        1,
-        AutoMovieArchetypeTrayData.UNREAD,
-        true,
-      ),
-    },
-    basket: {
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.3,
-        0.8,
-        AutoMovieArchetypeTrayData.UNREAD,
-        true,
-      ),
-    },
-  };
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = TrayRecipe.BANDS;
 }

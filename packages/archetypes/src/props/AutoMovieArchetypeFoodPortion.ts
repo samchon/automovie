@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { FoodPortionRecipe } from "./internal/FoodPortionRecipe";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
@@ -91,11 +92,7 @@ export namespace AutoMovieArchetypeFoodPortion {
   export type Kind = "steak" | "piece" | "morsel";
 
   /** Every kind. */
-  export const KINDS: readonly AutoMovieArchetypeFoodPortion.Kind[] = [
-    "steak",
-    "piece",
-    "morsel",
-  ];
+  export const KINDS: readonly Kind[] = FoodPortionRecipe.KINDS;
 
   /**
    * The affordance ids. The portion is a slab standing on its underside at the

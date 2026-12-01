@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { ScenicBasketRecipe } from "./internal/ScenicBasketRecipe";
 import { type createScenicContainer } from "./internal/createScenicContainer";
 import { ScenicContainerConstruction } from "./internal/ScenicContainerConstruction";
 
@@ -54,5 +55,5 @@ export namespace AutoMovieArchetypeScenicBasket {
   }
 
   /** The two basket shapes in coil then fish order. */
-  export const KINDS: readonly AutoMovieArchetypeScenicBasket.IParams["kind"][] = ["coilBasket", "woodenFishBasket"];
+  export const KINDS: readonly IParams["kind"][] = ScenicBasketRecipe.KINDS;
 }

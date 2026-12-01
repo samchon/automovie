@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { DeerCohorts } from "./deer/DeerCohorts";
+import { DeerRecipe } from "./internal/DeerRecipe";
 import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { buildDeerBody } from "./deer/buildDeerBody";
@@ -86,9 +87,7 @@ export namespace AutoMovieArchetypeDeer {
         }
         if (params.antlers === false) return;
         const radius: number =
-          (AutoMovieArchetypeDeer.ANTLERS.baseLong +
-            AutoMovieArchetypeDeer.ANTLERS.baseShort) /
-          4;
+          (DeerRecipe.ANTLERS.baseLong + DeerRecipe.ANTLERS.baseShort) / 4;
         const base: IAutoMovieVector3 =
           AutoMovieArchetypeQuadrupedHeadAttachment.attach(
             rig,
@@ -100,12 +99,10 @@ export namespace AutoMovieArchetypeDeer {
             radius,
           );
         const root: number = base.x - rig.poll.x;
-        const lateral: number =
-          AutoMovieArchetypeDeer.ANTLERS.tipWidth / 2 - root;
+        const lateral: number = DeerRecipe.ANTLERS.tipWidth / 2 - root;
         // A tip spacing wider than the beam leaves it no rise.
         const riseSquared: number =
-          AutoMovieArchetypeDeer.ANTLERS.curve *
-            AutoMovieArchetypeDeer.ANTLERS.curve -
+          DeerRecipe.ANTLERS.curve * DeerRecipe.ANTLERS.curve -
           lateral * lateral;
         if (riseSquared <= 0)
           throw new RangeError(
@@ -127,30 +124,22 @@ export namespace AutoMovieArchetypeDeer {
               radius,
               { x: rig.poll.x + sign * root, y: base.y, z: base.z },
               {
-                x:
-                  rig.poll.x +
-                  (sign * AutoMovieArchetypeDeer.ANTLERS.tipWidth) / 2,
+                x: rig.poll.x + (sign * DeerRecipe.ANTLERS.tipWidth) / 2,
                 y: base.y + rise,
                 z: base.z,
               },
               { color: "#b2a184" },
             );
-            for (
-              let i: number = 1;
-              i <= AutoMovieArchetypeDeer.CONSTRUCTION.tines;
-              i++
-            ) {
-              const share: number =
-                i / (AutoMovieArchetypeDeer.CONSTRUCTION.tines + 1);
+            for (let i: number = 1; i <= DeerRecipe.CONSTRUCTION.tines; i++) {
+              const share: number = i / (DeerRecipe.CONSTRUCTION.tines + 1);
               const startX: number =
                 rig.poll.x + sign * (root + lateral * share);
               const startY: number = base.y + rise * share;
               const length: number =
-                AutoMovieArchetypeDeer.ANTLERS.curve *
-                AutoMovieArchetypeDeer.CONSTRUCTION.tineLength;
+                DeerRecipe.ANTLERS.curve * DeerRecipe.CONSTRUCTION.tineLength;
               builder.rod(
                 `${side}AntlerTine${i}`,
-                radius * AutoMovieArchetypeDeer.CONSTRUCTION.tineRadius,
+                radius * DeerRecipe.CONSTRUCTION.tineRadius,
                 { x: startX, y: startY, z: base.z },
                 {
                   x: startX,
@@ -205,22 +194,13 @@ export namespace AutoMovieArchetypeDeer {
    * The body study samples different trait counts. The separate 1997 skull and
    * limb references come from older animals.
    */
-  export const ANTLERS: Readonly<AutoMovieArchetypeDeer.IAntlers> = {
-    curve: 0.489,
-    tipWidth: 0.269,
-    baseLong: 0.0347,
-    baseShort: 0.028,
-  };
+  export const ANTLERS: Readonly<IAntlers> = DeerRecipe.ANTLERS;
 
   /**
    * Authored tines per beam and their length/main-beam and radius/main-beam
    * ratios.
    */
-  export const CONSTRUCTION: Readonly<AutoMovieArchetypeDeer.IConstruction> = {
-    tines: 2,
-    tineLength: 0.28,
-    tineRadius: 0.6,
-  };
+  export const CONSTRUCTION: Readonly<IConstruction> = DeerRecipe.CONSTRUCTION;
 
   /** A mature Boso stag's measured antler sizes, the shape of `ANTLERS`. */
   export interface IAntlers {

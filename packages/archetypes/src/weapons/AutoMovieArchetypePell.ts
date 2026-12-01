@@ -1,10 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { PellRecipe } from "./internal/PellRecipe";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 
 /** Public operations for Auto Movie Archetype Pell. */
 export namespace AutoMovieArchetypePell {
@@ -32,12 +32,12 @@ export namespace AutoMovieArchetypePell {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePell.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypePell.Dimension>(
         "pell",
-        AutoMovieArchetypePell.UNITS,
+        PellRecipe.UNITS,
         seed,
         params,
       );
     const d: Record<AutoMovieArchetypePell.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypePell.BANDS,
+      PellRecipe.BANDS,
     );
     const builder: AutoMovieArchetypeBuilder<
       AutoMovieArchetypePell.Affordance,
@@ -100,12 +100,8 @@ export namespace AutoMovieArchetypePell {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<AutoMovieArchetypePell.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    diameter: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = PellRecipe.UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -114,27 +110,6 @@ export namespace AutoMovieArchetypePell {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<
-    Record<AutoMovieArchetypePell.Dimension, IAutoMovieArchetypeBand>
-  > = {
-    height: AutoMovieArchetypeBand.metres(
-      1.83,
-      1.83,
-      "a post standing six feet above the ground, Vegetius, De Re Militari I.11, recalled and not read at a source",
-      true,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.15,
-      0.25,
-      "a post about as thick as a man's trunk is wide, not read at a source",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      23,
-      63,
-      "an oak post of these sizes at about 700 kg per cubic metre, not read at a source",
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    PellRecipe.BANDS;
 }

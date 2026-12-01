@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeBathtub {
     >(
       "sanitary",
       "bath",
-      AutoMovieArchetypeSanitary.UNITS,
+      FixtureDraw.sanitary,
       SANITARY_BANDS.bathtub,
       SANITARY_BANDS,
       params,

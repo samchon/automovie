@@ -34,7 +34,7 @@ export namespace AutoMovieArchetypeShower {
     >(
       "sanitary",
       "transfer shower",
-      AutoMovieArchetypeSanitary.UNITS,
+      FixtureDraw.sanitary,
       SANITARY_BANDS.shower,
       SANITARY_BANDS,
       params,

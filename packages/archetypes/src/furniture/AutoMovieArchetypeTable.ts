@@ -5,7 +5,6 @@ import { TableRecipe } from "./internal/TableRecipe";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
 /** Creates tables and counters with named work surfaces and edges. */
 export namespace AutoMovieArchetypeTable {
@@ -41,7 +40,7 @@ export namespace AutoMovieArchetypeTable {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTable.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTable.Dimension>(
         "table",
-        AutoMovieArchetypeTable.UNITS,
+        TableRecipe.UNITS,
         seed,
         params,
       );
@@ -52,7 +51,7 @@ export namespace AutoMovieArchetypeTable {
     const size: ICreateTableSize = draw.model(
       "size",
       params.size,
-      AutoMovieArchetypeTable.SIZES[kind],
+      TableRecipe.SIZES[kind],
     );
     const sized: Partial<Record<AutoMovieArchetypeTable.Dimension, number>> = {
       ...d,
@@ -71,8 +70,7 @@ export namespace AutoMovieArchetypeTable {
       name: NAMES[kind],
       draw,
     });
-    const slab: number =
-      kind === "pupilDesk" ? AutoMovieArchetypeTable.PUPIL_TOP : 0.04;
+    const slab: number = kind === "pupilDesk" ? TableRecipe.PUPIL_TOP : 0.04;
     builder.box(
       "top",
       AutoMovieEngineVector3.create(length, slab, depth),
@@ -81,9 +79,8 @@ export namespace AutoMovieArchetypeTable {
     );
     if (kind === "altar") {
       // Two pedestals under the top's ends, each standing the legs' inset in from its end.
-      const wide: number =
-        length * AutoMovieArchetypeTable.ALTAR_PEDESTAL.width;
-      const deep: number = depth * AutoMovieArchetypeTable.ALTAR_PEDESTAL.depth;
+      const wide: number = length * TableRecipe.ALTAR_PEDESTAL.width;
+      const deep: number = depth * TableRecipe.ALTAR_PEDESTAL.depth;
       for (const [name, sx] of [
         ["pedestal-left", 1],
         ["pedestal-right", -1],
@@ -92,7 +89,7 @@ export namespace AutoMovieArchetypeTable {
           name,
           AutoMovieEngineVector3.create(wide, height - slab, deep),
           AutoMovieEngineVector3.create(
-            sx * (length / 2 - AutoMovieArchetypeTable.LEG_INSET - wide / 2),
+            sx * (length / 2 - TableRecipe.LEG_INSET - wide / 2),
             (height - slab) / 2,
             0,
           ),
@@ -104,7 +101,7 @@ export namespace AutoMovieArchetypeTable {
       kind === "serviceCounter"
     ) {
       const overhang: number =
-        kind === "bar" ? KNEE : AutoMovieArchetypeTable.COUNTER_OVERHANG;
+        kind === "bar" ? KNEE : TableRecipe.COUNTER_OVERHANG;
       builder.box(
         "base",
         AutoMovieEngineVector3.create(length, height - slab, depth - overhang),
@@ -120,16 +117,16 @@ export namespace AutoMovieArchetypeTable {
       ] as const)
         builder.rod(
           name,
-          AutoMovieArchetypeTable.LEG_RADIUS,
+          TableRecipe.LEG_RADIUS,
           AutoMovieEngineVector3.create(
-            sx * (length / 2 - AutoMovieArchetypeTable.LEG_INSET),
+            sx * (length / 2 - TableRecipe.LEG_INSET),
             0,
-            sz * (depth / 2 - AutoMovieArchetypeTable.LEG_INSET),
+            sz * (depth / 2 - TableRecipe.LEG_INSET),
           ),
           AutoMovieEngineVector3.create(
-            sx * (length / 2 - AutoMovieArchetypeTable.LEG_INSET),
+            sx * (length / 2 - TableRecipe.LEG_INSET),
             height - slab,
-            sz * (depth / 2 - AutoMovieArchetypeTable.LEG_INSET),
+            sz * (depth / 2 - TableRecipe.LEG_INSET),
           ),
           { color: "#a9825a" },
         );
@@ -209,17 +206,7 @@ export namespace AutoMovieArchetypeTable {
     | "altar";
 
   /** Lists the kinds accepted by the factory at runtime. */
-  export const KINDS: readonly AutoMovieArchetypeTable.Kind[] = [
-    "dining",
-    "desk",
-    "counter",
-    "coffee",
-    "bar",
-    "serviceCounter",
-    "workbench",
-    "pupilDesk",
-    "altar",
-  ];
+  export const KINDS: readonly Kind[] = TableRecipe.KINDS;
 
   /**
    * The read size names each kind selects from in `SIZES`, `never` for a kind
@@ -280,63 +267,36 @@ export namespace AutoMovieArchetypeTable {
    * fixes, metres; a kind not listed has none.
    */
   export const SIZES: Readonly<{
-    [TableRecipe.K in AutoMovieArchetypeTable.Kind]?: Readonly<
-      Record<
-        AutoMovieArchetypeTable.IKindSizes[TableRecipe.K],
-        Readonly<Partial<Record<AutoMovieArchetypeTable.Dimension, number>>>
-      >
+    [K in Kind]?: Readonly<
+      Record<IKindSizes[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = {
-    serviceCounter: {
-      length30: { length: 30 * AutoMovieArchetypeUnits.INCH },
-      length36: { length: 36 * AutoMovieArchetypeUnits.INCH },
-      length50: { length: 50 * AutoMovieArchetypeUnits.INCH },
-    },
-    pupilDesk: {
-      height19: { height: 19 * AutoMovieArchetypeUnits.INCH },
-      height20: { height: 20 * AutoMovieArchetypeUnits.INCH },
-      height21: { height: 21 * AutoMovieArchetypeUnits.INCH },
-      height22: { height: 22 * AutoMovieArchetypeUnits.INCH },
-      height23: { height: 23 * AutoMovieArchetypeUnits.INCH },
-      height24: { height: 24 * AutoMovieArchetypeUnits.INCH },
-      height25: { height: 25 * AutoMovieArchetypeUnits.INCH },
-      height26: { height: 26 * AutoMovieArchetypeUnits.INCH },
-      height27: { height: 27 * AutoMovieArchetypeUnits.INCH },
-      height28: { height: 28 * AutoMovieArchetypeUnits.INCH },
-      height29: { height: 29 * AutoMovieArchetypeUnits.INCH },
-      height30: { height: 30 * AutoMovieArchetypeUnits.INCH },
-      height31: { height: 31 * AutoMovieArchetypeUnits.INCH },
-    },
-  };
+  }> = TableRecipe.SIZES;
 
   /**
    * How far in from the top's edges the legs' centres stand, metres: a
    * construction estimate no act reads.
    */
-  export const LEG_INSET: number = 0.05;
+  export const LEG_INSET: number = TableRecipe.LEG_INSET;
 
   /** A leg's radius, metres: a construction estimate no act reads. */
-  export const LEG_RADIUS: number = 0.025;
+  export const LEG_RADIUS: number = TableRecipe.LEG_RADIUS;
 
   /**
    * How far a counter's and a service counter's top reaches past its base at
    * the front, metres: a construction estimate no act reads.
    */
-  export const COUNTER_OVERHANG: number = 0.05;
+  export const COUNTER_OVERHANG: number = TableRecipe.COUNTER_OVERHANG;
 
   /** A pupil desk's top thickness, metres: its sheet's 5/8 in. */
-  export const PUPIL_TOP: number = (5 / 8) * AutoMovieArchetypeUnits.INCH;
+  export const PUPIL_TOP: number = TableRecipe.PUPIL_TOP;
 
   /**
    * An altar's two pedestals as shares of its top's length and depth:
    * construction estimates no act reads, since the catalog draws but does not
    * size them.
    */
-  export const ALTAR_PEDESTAL: Readonly<AutoMovieArchetypeTable.IAltarPedestal> =
-    {
-      width: 0.2,
-      depth: 0.7,
-    };
+  export const ALTAR_PEDESTAL: Readonly<IAltarPedestal> =
+    TableRecipe.ALTAR_PEDESTAL;
 
   /**
    * The affordance ids:
@@ -366,16 +326,8 @@ export namespace AutoMovieArchetypeTable {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeTable.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    height: "m",
-    length: "m",
-    depth: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = TableRecipe.UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside

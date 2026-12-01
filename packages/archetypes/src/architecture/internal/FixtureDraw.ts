@@ -4,6 +4,11 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeAppliance } from "../AutoMovieArchetypeAppliance";
+import type { AutoMovieArchetypeMachine } from "../AutoMovieArchetypeMachine";
+import type { AutoMovieArchetypeObstacle } from "../AutoMovieArchetypeObstacle";
+import type { AutoMovieArchetypeSanitary } from "../AutoMovieArchetypeSanitary";
+import type { AutoMovieArchetypeStreetFixture } from "../AutoMovieArchetypeStreetFixture";
 
 /*
  * The units of saved architectural recipes and the dimension-only draw used by
@@ -24,6 +29,115 @@ export namespace FixtureDraw {
       },
     ): void;
   }
+  /*
+   * Units of the recorded appliance dimensions.
+   */
+  export const appliance: Readonly<
+    Record<
+      AutoMovieArchetypeAppliance.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    height: "m",
+    width: "m",
+    depth: "m",
+    pullHeight: "m",
+    cavityHeight: "m",
+    cavityWidth: "m",
+    cavityDepth: "m",
+    door: "m",
+    mass: "kg",
+  };
+  /*
+   * Units of the recorded machine dimensions.
+   */
+  export const machine: Readonly<
+    Record<
+      AutoMovieArchetypeMachine.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    width: "m",
+    height: "m",
+    depth: "m",
+    mass: "kg",
+  };
+  /*
+   * Units of the recorded sanitary dimensions.
+   */
+  export const sanitary: Readonly<
+    Record<
+      AutoMovieArchetypeSanitary.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    rim: "m",
+    basinDepth: "m",
+    width: "m",
+    depth: "m",
+    length: "m",
+    bowlWidth: "m",
+    bowlDepth: "m",
+    tapHeight: "m",
+    tapReach: "m",
+    tapOutlet: "m",
+    seat: "m",
+    seatDepth: "m",
+    tankWidth: "m",
+    tankDepth: "m",
+    tankTop: "m",
+    wellLength: "m",
+    wellWidth: "m",
+    waterDepth: "m",
+    interior: "m",
+    wallHeight: "m",
+    threshold: "m",
+    control: "m",
+    mass: "kg",
+  };
+  /*
+   * Units of the recorded streetFixture dimensions.
+   */
+  export const streetFixture: Readonly<
+    Record<
+      AutoMovieArchetypeStreetFixture.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    height: "m",
+    diameter: "m",
+    nozzleHeight: "m",
+    pumperReach: "m",
+    hoseReach: "m",
+    base: "m",
+    baseHeight: "m",
+    head: "m",
+    headHeight: "m",
+    mass: "kg",
+  };
+  /*
+   * Units of the recorded obstacle dimensions.
+   */
+  export const obstacle: Readonly<
+    Record<
+      AutoMovieArchetypeObstacle.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    length: "m",
+    height: "m",
+    width: "m",
+    top: "m",
+    curb: "m",
+    lowerFace: "m",
+    tube: "m",
+    spacing: "m",
+    post: "m",
+    base: "m",
+    ropeDiameter: "m",
+    mass: "kg",
+    massPerMetre: "kg",
+  };
   /*
    * The values installed accepts at this place in its signature.
    */

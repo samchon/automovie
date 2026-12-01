@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { TorchRecipe } from "./internal/TorchRecipe";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
@@ -33,7 +34,7 @@ export namespace AutoMovieArchetypeTorch {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTorch.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTorch.Dimension>(
         "torch",
-        AutoMovieArchetypeTorch.UNITS,
+        TorchRecipe.UNITS,
         seed,
         params,
       );
@@ -41,7 +42,7 @@ export namespace AutoMovieArchetypeTorch {
     const model: ICreateTorchModel = draw.model<AutoMovieArchetypeTorch.Model>(
       "model",
       params.model,
-      AutoMovieArchetypeTorch.MODELS,
+      TorchRecipe.MODELS,
     );
     const d: Record<AutoMovieArchetypeTorch.Dimension, number> = {
       length: model.figures.length!,
@@ -57,7 +58,7 @@ export namespace AutoMovieArchetypeTorch {
       name: "torch",
       draw,
     });
-    const barrel: number = d.length - AutoMovieArchetypeTorch.HEAD;
+    const barrel: number = d.length - TorchRecipe.HEAD;
     const r: number = d.diameter / 2;
     builder.rod(
       "barrel",
@@ -68,7 +69,7 @@ export namespace AutoMovieArchetypeTorch {
     );
     builder.rod(
       "head",
-      AutoMovieArchetypeTorch.HEAD_DIAMETER / 2,
+      TorchRecipe.HEAD_DIAMETER / 2,
       AutoMovieEngineVector3.create(0, barrel, 0),
       AutoMovieEngineVector3.create(0, d.length, 0),
       {
@@ -109,19 +110,19 @@ export namespace AutoMovieArchetypeTorch {
         AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
-      travel: AutoMovieArchetypeTorch.PRESS,
+      travel: TorchRecipe.PRESS,
     });
     return builder.build(d.mass);
   }
 
   /** Shared head diameter for both models, 0.057 metres. */
-  export const HEAD_DIAMETER: number = 0.057;
+  export const HEAD_DIAMETER: number = TorchRecipe.HEAD_DIAMETER;
 
   /** Estimated axial length of the wider head, 0.04 metres. */
-  export const HEAD: number = 0.04;
+  export const HEAD: number = TorchRecipe.HEAD;
 
   /** Authored switch travel toward the barrel, 0.002 metres. */
-  export const PRESS: number = 0.002;
+  export const PRESS: number = TorchRecipe.PRESS;
 
   /** Barrel `grip`, axial `lens` and inward-moving side `switch`. */
   export type Affordance = "grip" | "lens" | "switch";
@@ -134,15 +135,8 @@ export namespace AutoMovieArchetypeTorch {
 
   /** Units used by both recorded flashlight models. */
   export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeTorch.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    length: "m",
-    diameter: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = TorchRecipe.UNITS;
 
   /**
    * Scene ID and model selection. The selected catalogue row supplies length,
@@ -170,12 +164,7 @@ export namespace AutoMovieArchetypeTorch {
    * @see https://maglite.com/pages/specifications-maglite-2-cell-d-led-flashlight
    * @see https://maglite.com/pages/specifications-maglite-3-cell-d-led-flashlight
    */
-  export const MODELS: Readonly<
-    Record<AutoMovieArchetypeTorch.Model, AutoMovieArchetypeTorch.Figures>
-  > = {
-    twoCellD: { length: 0.254, diameter: 0.03967, mass: 0.674 },
-    threeCellD: { length: 0.313, diameter: 0.03967, mass: 0.856 },
-  };
+  export const MODELS: Readonly<Record<Model, Figures>> = TorchRecipe.MODELS;
 }
 
 interface ICreateTorchModel {

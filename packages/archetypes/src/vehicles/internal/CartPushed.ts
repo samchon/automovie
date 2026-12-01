@@ -3,6 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
+import { CartRecipe } from "./CartRecipe";
 
 /*
  * The carriers pushed by hand: a shopping trolley and a wheelbarrow, each built
@@ -160,7 +161,7 @@ export namespace CartPushed {
 
     // The tray's 0.88 m length and 0.3 m depth are authored.
     const tray: number = 0.88;
-    const rear: number = -length / 2 + AutoMovieArchetypeCart.GRIP;
+    const rear: number = -length / 2 + CartRecipe.GRIP;
     const middle: number = length / 2 - d.wheelDiameter! - tray / 2 + 0.2;
     builder.box(
       "tray",
@@ -212,7 +213,7 @@ export namespace CartPushed {
           AutoMovieEngineVector3.create(
             x,
             handleHeight,
-            -length / 2 + AutoMovieArchetypeCart.GRIP / 2,
+            -length / 2 + CartRecipe.GRIP / 2,
           ),
           AutoMovieEngineVector3.create(0, 1, 0),
           AutoMovieEngineVector3.create(0, 0, 1),
@@ -220,7 +221,7 @@ export namespace CartPushed {
         extent: null,
         grip: "power",
         aperture: d.gripDiameter!,
-        length: AutoMovieArchetypeCart.GRIP,
+        length: CartRecipe.GRIP,
       });
     }
     builder.affordance({

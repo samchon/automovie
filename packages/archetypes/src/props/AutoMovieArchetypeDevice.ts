@@ -4,12 +4,9 @@ import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
+import { DeviceRecipe } from "./internal/DeviceRecipe";
 import { HandheldDevice } from "./internal/HandheldDevice";
 import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { HandheldDeviceData } from "./internal/HandheldDeviceData";
-import { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
 /** Replays saved handheld device recipes through their named producers. */
 export namespace AutoMovieArchetypeDevice {
@@ -103,13 +100,7 @@ export namespace AutoMovieArchetypeDevice {
   export type Kind = HandheldDevice.Kind;
 
   /** Saved device selectors in their catalogue order. */
-  export const KINDS: readonly HandheldDevice.Kind[] = [
-    "phone",
-    "camera",
-    "remote",
-    "tablet",
-    "walkieTalkie",
-  ];
+  export const KINDS: readonly Kind[] = DeviceRecipe.KINDS;
 
   /**
    * The affordance ids across the kinds; each kind builds the subset its own
@@ -135,14 +126,7 @@ export namespace AutoMovieArchetypeDevice {
   export type Dimension = HandheldDevice.Dimension;
 
   /** Units shared by the device bands and catalogue figures. */
-  export const UNITS: Readonly<
-    Record<HandheldDevice.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    height: "m",
-    thickness: "m",
-    mass: "kg",
-  };
+  export const UNITS: typeof HandheldDevice.UNITS = HandheldDevice.UNITS;
 
   /**
    * Saved kind, optional ID and applicable fixed dimensions or catalogue model.
@@ -163,118 +147,13 @@ export namespace AutoMovieArchetypeDevice {
    * Catalogue dimensions and mass by device kind and model. Each row keeps its
    * correlated figures.
    */
-  export const MODELS: Readonly<{
-    [HandheldDevice.K in HandheldDevice.Kind]?: Readonly<
-      Record<
-        HandheldDevice.IKindModels[HandheldDevice.K],
-        HandheldDevice.Figures
-      >
-    >;
-  }> = {
-    camera: {
-      grIII: { width: 0.1094, height: 0.0619, thickness: 0.0332, mass: 0.257 },
-      x100vi: { width: 0.128, height: 0.0748, thickness: 0.0553, mass: 0.471 },
-    },
-    tablet: {
-      wifi: { width: 0.1795, height: 0.2486, thickness: 0.007, mass: 0.477 },
-      cellular: {
-        width: 0.1795,
-        height: 0.2486,
-        thickness: 0.007,
-        mass: 0.481,
-      },
-    },
-    walkieTalkie: {
-      nimh1400: {
-        width: 0.0615,
-        height: 0.1277,
-        thickness: 0.042,
-        mass: 0.406,
-      },
-      liIon1600: {
-        width: 0.0615,
-        height: 0.1277,
-        thickness: 0.039,
-        mass: 0.341,
-      },
-      liIon2250: {
-        width: 0.0615,
-        height: 0.1277,
-        thickness: 0.044,
-        mass: 0.346,
-      },
-      liIon2900: {
-        width: 0.0615,
-        height: 0.1277,
-        thickness: 0.044,
-        mass: 0.348,
-      },
-    },
-  };
+  export const MODELS: typeof HandheldDevice.MODELS = HandheldDevice.MODELS;
 
   /**
    * Applicable free dimensions by kind. Phone and remote use bands for their
    * entire size and mass.
    */
-  export const BANDS: Readonly<
-    Record<
-      HandheldDevice.Kind,
-      Readonly<
-        Partial<Record<HandheldDevice.Dimension, IAutoMovieArchetypeBand>>
-      >
-    >
-  > = {
-    phone: {
-      width: AutoMovieArchetypeBand.metres(
-        0.0642,
-        0.078,
-        HandheldDeviceData.PHONE,
-        true,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.1315,
-        0.1634,
-        HandheldDeviceData.PHONE,
-        true,
-      ),
-      thickness: AutoMovieArchetypeBand.metres(
-        0.00564,
-        0.00875,
-        HandheldDeviceData.PHONE,
-        true,
-      ),
-      mass: HandheldDeviceData.kg(0.135, 0.249, HandheldDeviceData.PHONE, true),
-    },
-    camera: {},
-    remote: {
-      width: AutoMovieArchetypeBand.metres(
-        0.035,
-        0.042,
-        HandheldDeviceData.REMOTE,
-        true,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.136,
-        0.142,
-        HandheldDeviceData.REMOTE,
-        true,
-      ),
-      thickness: AutoMovieArchetypeBand.metres(
-        0.00925,
-        0.02,
-        HandheldDeviceData.REMOTE,
-        true,
-      ),
-      mass: HandheldDeviceData.kg(
-        0.0434,
-        0.085,
-        HandheldDeviceData.REMOTE,
-        true,
-      ),
-    },
-    tablet: {},
-    walkieTalkie: {},
-  };
+  export const BANDS: typeof HandheldDevice.BANDS = HandheldDevice.BANDS;
 
   /** Named device factories by saved selector. */
   export interface IProducers {

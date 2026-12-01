@@ -35,7 +35,7 @@ export function BoatConstruction(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBoat.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBoat.Dimension>(
       "boat",
-      AutoMovieArchetypeBoat.UNITS,
+      BoatRecipe.UNITS,
       seed,
       params,
     );
@@ -81,23 +81,23 @@ export function BoatConstruction(
   });
   const length: number = d.length!;
   const beam: number = d.beam!;
-  const draft: number = d.draft ?? AutoMovieArchetypeBoat.DRAFT[kind];
+  const draft: number = d.draft ?? BoatRecipe.DRAFT[kind];
   const bottom: number = -draft;
   const gunwale: number = d.depth! - draft;
-  const stern: number = kind === "canoe" ? 0 : (AutoMovieArchetypeBoat.TRANSOM * beam) / 2;
+  const stern: number = kind === "canoe" ? 0 : (BoatRecipe.TRANSOM * beam) / 2;
   const ends: number = kind === "canoe" ? bottom + d.endHeight! : gunwale;
 
   // The hull: a bottom, and each side in two flat panels, aft from the transom's corner (a canoe's stern post) to the widest beam amidships, and forward to the stem.
   builder.box(
     "bottom",
     AutoMovieEngineVector3.create(
-      beam * AutoMovieArchetypeBoat.ESTIMATES.bottom.beam,
-      AutoMovieArchetypeBoat.ESTIMATES.bottom.thickness,
-      length * AutoMovieArchetypeBoat.ESTIMATES.bottom.length,
+      beam * BoatRecipe.ESTIMATES.bottom.beam,
+      BoatRecipe.ESTIMATES.bottom.thickness,
+      length * BoatRecipe.ESTIMATES.bottom.length,
     ),
     AutoMovieEngineVector3.create(
       0,
-      bottom + AutoMovieArchetypeBoat.ESTIMATES.bottom.thickness / 2,
+      bottom + BoatRecipe.ESTIMATES.bottom.thickness / 2,
       0,
     ),
     { color: BoatHull.PAINT, surface: "wood" },
@@ -126,9 +126,9 @@ export function BoatConstruction(
   builder.box(
     "stem",
     AutoMovieEngineVector3.create(
-      AutoMovieArchetypeBoat.ESTIMATES.post,
+      BoatRecipe.ESTIMATES.post,
       ends - bottom,
-      AutoMovieArchetypeBoat.ESTIMATES.post,
+      BoatRecipe.ESTIMATES.post,
     ),
     AutoMovieEngineVector3.create(0, (ends + bottom) / 2, length / 2),
     { color: BoatHull.PAINT },
@@ -137,9 +137,9 @@ export function BoatConstruction(
     builder.box(
       "sternpost",
       AutoMovieEngineVector3.create(
-        AutoMovieArchetypeBoat.ESTIMATES.post,
+        BoatRecipe.ESTIMATES.post,
         ends - bottom,
-        AutoMovieArchetypeBoat.ESTIMATES.post,
+        BoatRecipe.ESTIMATES.post,
       ),
       AutoMovieEngineVector3.create(0, (ends + bottom) / 2, -length / 2),
       { color: BoatHull.PAINT },
@@ -150,7 +150,7 @@ export function BoatConstruction(
       AutoMovieEngineVector3.create(
         2 * stern,
         gunwale - bottom,
-        AutoMovieArchetypeBoat.ESTIMATES.transom,
+        BoatRecipe.ESTIMATES.transom,
       ),
       AutoMovieEngineVector3.create(0, (gunwale + bottom) / 2, -length / 2),
       { color: BoatHull.PAINT },
@@ -159,18 +159,18 @@ export function BoatConstruction(
   // The floorboards lie on the bottom board, and people stand on their top.
   const floor: number =
     bottom +
-    AutoMovieArchetypeBoat.ESTIMATES.bottom.thickness +
-    AutoMovieArchetypeBoat.ESTIMATES.floor.thickness;
+    BoatRecipe.ESTIMATES.bottom.thickness +
+    BoatRecipe.ESTIMATES.floor.thickness;
   builder.box(
     "floor",
     AutoMovieEngineVector3.create(
-      beam * AutoMovieArchetypeBoat.ESTIMATES.floor.beam,
-      AutoMovieArchetypeBoat.ESTIMATES.floor.thickness,
-      length * AutoMovieArchetypeBoat.ESTIMATES.floor.length,
+      beam * BoatRecipe.ESTIMATES.floor.beam,
+      BoatRecipe.ESTIMATES.floor.thickness,
+      length * BoatRecipe.ESTIMATES.floor.length,
     ),
     AutoMovieEngineVector3.create(
       0,
-      floor - AutoMovieArchetypeBoat.ESTIMATES.floor.thickness / 2,
+      floor - BoatRecipe.ESTIMATES.floor.thickness / 2,
       0,
     ),
     { color: BoatHull.WOOD, surface: "wood" },
@@ -182,12 +182,12 @@ export function BoatConstruction(
       AutoMovieEngineVector3.create(0, floor, 0),
     ),
     extent: null,
-    width: beam * AutoMovieArchetypeBoat.ESTIMATES.floor.beam,
-    depth: length * AutoMovieArchetypeBoat.ESTIMATES.floor.length,
+    width: beam * BoatRecipe.ESTIMATES.floor.beam,
+    depth: length * BoatRecipe.ESTIMATES.floor.length,
   });
   builder.rod(
     "gunwale",
-    AutoMovieArchetypeBoat.RAIL / 2,
+    BoatRecipe.RAIL / 2,
     AutoMovieEngineVector3.create(beam / 2, gunwale, -length / 8),
     AutoMovieEngineVector3.create(beam / 2, gunwale, length / 8),
     { color: BoatHull.WOOD, surface: "wood" },
@@ -203,7 +203,7 @@ export function BoatConstruction(
     ),
     extent: null,
     grip: "power",
-    aperture: AutoMovieArchetypeBoat.RAIL,
+    aperture: BoatRecipe.RAIL,
     length: length / 4,
   });
   builder.affordance({
@@ -213,11 +213,11 @@ export function BoatConstruction(
       AutoMovieEngineVector3.create(
         0,
         ends,
-        length / 2 - AutoMovieArchetypeBoat.ESTIMATES.ledge / 2,
+        length / 2 - BoatRecipe.ESTIMATES.ledge / 2,
       ),
     ),
     extent: null,
-    length: AutoMovieArchetypeBoat.ESTIMATES.ledge,
+    length: BoatRecipe.ESTIMATES.ledge,
   });
   builder.affordance({
     id: "stern",
@@ -226,11 +226,11 @@ export function BoatConstruction(
       AutoMovieEngineVector3.create(
         0,
         ends,
-        -length / 2 + AutoMovieArchetypeBoat.ESTIMATES.ledge / 2,
+        -length / 2 + BoatRecipe.ESTIMATES.ledge / 2,
       ),
     ),
     extent: null,
-    length: Math.max(2 * stern, AutoMovieArchetypeBoat.ESTIMATES.ledge),
+    length: Math.max(2 * stern, BoatRecipe.ESTIMATES.ledge),
   });
 
   outfit(builder, { d, length, beam, bottom, gunwale, stern });

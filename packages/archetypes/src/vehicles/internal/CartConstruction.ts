@@ -33,7 +33,7 @@ export function CartConstruction(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCart.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCart.Dimension>(
       "cart",
-      AutoMovieArchetypeCart.UNITS,
+      CartRecipe.UNITS,
       seed,
       params,
     );
@@ -74,11 +74,11 @@ export function CartConstruction(
     material: "composite",
     acoustic: kind === "trolley" || kind === "wheelbarrow" ? "metal" : "wood",
     id: params.id,
-    name: AutoMovieArchetypeCart.NAMES[kind],
+    name: CartRecipe.NAMES[kind],
     draw,
   });
   build(builder, d);
-  return builder.build(d.mass!, AutoMovieArchetypeCart.RESTS[kind]);
+  return builder.build(d.mass!, CartRecipe.RESTS[kind]);
 }
 
 /*

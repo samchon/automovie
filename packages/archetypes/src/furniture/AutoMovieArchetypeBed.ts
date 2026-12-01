@@ -187,20 +187,8 @@ export namespace AutoMovieArchetypeBed {
 
   /** Metres for bed geometry and kilograms for empty model mass. */
   export const UNITS: Readonly<
-    Record<AutoMovieArchetypeBed.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    length: "m",
-    height: "m",
-    thickness: "m",
-    overallLength: "m",
-    overallWidth: "m",
-    litter: "m",
-    rail: "m",
-    gap: "m",
-    clearance: "m",
-    mass: "kg",
-  };
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = BedRecipe.UNITS;
 
   /** UK single or double catalogue size for a loose mattress. */
   export type Mattress = "single" | "double";

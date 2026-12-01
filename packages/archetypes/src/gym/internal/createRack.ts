@@ -5,6 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRack } from "../AutoMovieArchetypeRack";
+import { RackRecipe } from "./RackRecipe";
 
 /*
  * A squat rack: two uprights, each with a hook a barbell rests on.
@@ -29,16 +30,13 @@ export function createRack(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRack.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRack.Dimension>(
       "rack",
-      AutoMovieArchetypeRack.UNITS,
+      RackRecipe.UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeRack.Kind = params.kind ?? "squat";
   const d: Partial<Record<AutoMovieArchetypeRack.Dimension, number>> =
-    draw.dimensions(
-      AutoMovieArchetypeRack.BANDS[kind],
-      AutoMovieArchetypeRack.BANDS,
-    );
+    draw.dimensions(RackRecipe.BANDS[kind], RackRecipe.BANDS);
   const half: number = d.width! / 2;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRack.Affordance,
@@ -54,9 +52,9 @@ export function createRack(
     builder.box(
       `upright-${name}`,
       AutoMovieEngineVector3.create(
-        AutoMovieArchetypeRack.POST,
+        RackRecipe.POST,
         d.height!,
-        AutoMovieArchetypeRack.POST,
+        RackRecipe.POST,
       ),
       AutoMovieEngineVector3.create(side * half, d.height! / 2, 0),
       { color: "#5a5f66" },
@@ -64,14 +62,14 @@ export function createRack(
     builder.box(
       `hook-${name}`,
       AutoMovieEngineVector3.create(
-        AutoMovieArchetypeRack.POST,
-        AutoMovieArchetypeRack.LIP,
-        AutoMovieArchetypeRack.HOOK,
+        RackRecipe.POST,
+        RackRecipe.LIP,
+        RackRecipe.HOOK,
       ),
       AutoMovieEngineVector3.create(
         side * half,
-        d.rest! - AutoMovieArchetypeRack.SEAT - AutoMovieArchetypeRack.LIP / 2,
-        -(AutoMovieArchetypeRack.POST + AutoMovieArchetypeRack.HOOK) / 2,
+        d.rest! - RackRecipe.SEAT - RackRecipe.LIP / 2,
+        -(RackRecipe.POST + RackRecipe.HOOK) / 2,
       ),
       { color: "#b8bcc2" },
     );
@@ -83,12 +81,12 @@ export function createRack(
       AutoMovieEngineVector3.create(
         0,
         d.rest!,
-        -(AutoMovieArchetypeRack.POST + AutoMovieArchetypeRack.HOOK) / 2,
+        -(RackRecipe.POST + RackRecipe.HOOK) / 2,
       ),
     ),
     extent: null,
     width: d.width!,
-    depth: AutoMovieArchetypeRack.HOOK,
+    depth: RackRecipe.HOOK,
   });
   return builder.build(d.mass!);
 }

@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
+import { DrawerUnitRecipe } from "./internal/DrawerUnitRecipe";
 import { StorageMechanisms } from "./internal/StorageMechanisms";
 
 /** Constructs chests and filing cabinets with separately sliding drawers. */
@@ -89,6 +90,5 @@ export namespace AutoMovieArchetypeDrawerUnit {
   }
 
   /** Lists the two kind values accepted by `create`. */
-  export const KINDS: readonly AutoMovieArchetypeDrawerUnit.IParams["kind"][] =
-    ["chest", "filingCabinet"];
+  export const KINDS: readonly IParams["kind"][] = DrawerUnitRecipe.KINDS;
 }

@@ -6,7 +6,7 @@ import { AutoMovieArchetypeJerseyBarrier } from "./AutoMovieArchetypeJerseyBarri
 import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
 import { OBSTACLE_BANDS } from "./constants/OBSTACLE_BANDS";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { FixtureDraw } from "./internal/FixtureDraw";
 
 /**
  * Creates a deterministic obstacle fixture and exposes its construction
@@ -109,26 +109,7 @@ export namespace AutoMovieArchetypeObstacle {
     | "mass"
     | "massPerMetre";
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeObstacle.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    length: "m",
-    height: "m",
-    width: "m",
-    top: "m",
-    curb: "m",
-    lowerFace: "m",
-    tube: "m",
-    spacing: "m",
-    post: "m",
-    base: "m",
-    ropeDiameter: "m",
-    mass: "kg",
-    massPerMetre: "kg",
-  };
+  export const UNITS: typeof FixtureDraw.obstacle = FixtureDraw.obstacle;
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
@@ -163,6 +144,11 @@ export namespace AutoMovieArchetypeObstacle {
     /** Only a crosstie reads a length. */
     tieLength?: never;
   }
+  /**
+   * The angle of a concrete barrier's lower face from the ground, degrees, as
+   * FHWA-RD-89-036 Figure 1 gives it.
+   */
+  export const LOWER_FACE: number = AutoMovieArchetypeJerseyBarrier.LOWER_FACE;
   /**
    * The construction sizes no source read gives, metres, each an estimate no
    * act reads and no band declares:

@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
+import { CartRecipe } from "./CartRecipe";
 import { CartWheel } from "./CartWheel";
 
 /*
@@ -37,7 +38,7 @@ export namespace CartDrawn {
     // The shafts lie level at the tugs on the barrel's axis, where its half-width is the full lateral semi-axis.
     const tug: number = horse.back - horse.barrel.halfDepth;
     const barrel: number = horse.barrel.halfWidth;
-    const tip: number = AutoMovieArchetypeCart.SINGLE_TREE + d.shaftLength!;
+    const tip: number = CartRecipe.SINGLE_TREE + d.shaftLength!;
     const coupling: number = tip - AutoMovieArchetypeEquine.SADDLE;
     const seat: number = d.seatHeight!;
     const half: number = d.track! / 2 - 0.08;
@@ -50,12 +51,12 @@ export namespace CartDrawn {
       AutoMovieEngineVector3.create(
         2 * half,
         0.04,
-        AutoMovieArchetypeCart.SINGLE_TREE + 0.3,
+        CartRecipe.SINGLE_TREE + 0.3,
       ),
       AutoMovieEngineVector3.create(
         0,
         radius + 0.02,
-        (AutoMovieArchetypeCart.SINGLE_TREE - 0.3) / 2,
+        (CartRecipe.SINGLE_TREE - 0.3) / 2,
       ),
       {
         color: BODY,
@@ -64,11 +65,7 @@ export namespace CartDrawn {
     builder.box(
       "dash",
       AutoMovieEngineVector3.create(2 * half, 0.4, 0.03),
-      AutoMovieEngineVector3.create(
-        0,
-        radius + 0.24,
-        AutoMovieArchetypeCart.SINGLE_TREE,
-      ),
+      AutoMovieEngineVector3.create(0, radius + 0.24, CartRecipe.SINGLE_TREE),
       {
         color: BODY,
       },
@@ -104,12 +101,12 @@ export namespace CartDrawn {
         AutoMovieEngineVector3.create(
           0,
           radius + 0.04,
-          (AutoMovieArchetypeCart.SINGLE_TREE + 0.15) / 2,
+          (CartRecipe.SINGLE_TREE + 0.15) / 2,
         ),
       ),
       extent: null,
       width: 2 * half,
-      depth: AutoMovieArchetypeCart.SINGLE_TREE - 0.15,
+      depth: CartRecipe.SINGLE_TREE - 0.15,
     });
 
     // The shafts: level at the tugs either side of the barrel, from their tips back to the dash, each held up on a strut from the floor.
@@ -118,11 +115,7 @@ export namespace CartDrawn {
       builder.rod(
         `shaft-${side}`,
         SHAFT,
-        AutoMovieEngineVector3.create(
-          x,
-          tug,
-          AutoMovieArchetypeCart.SINGLE_TREE,
-        ),
+        AutoMovieEngineVector3.create(x, tug, CartRecipe.SINGLE_TREE),
         AutoMovieEngineVector3.create(x, tug, tip),
         {
           color: WOOD,
@@ -134,13 +127,9 @@ export namespace CartDrawn {
         AutoMovieEngineVector3.create(
           sign * half,
           radius + 0.04,
-          AutoMovieArchetypeCart.SINGLE_TREE,
+          CartRecipe.SINGLE_TREE,
         ),
-        AutoMovieEngineVector3.create(
-          x,
-          tug,
-          AutoMovieArchetypeCart.SINGLE_TREE,
-        ),
+        AutoMovieEngineVector3.create(x, tug, CartRecipe.SINGLE_TREE),
         { color: WOOD },
       );
     }
@@ -161,24 +150,20 @@ export namespace CartDrawn {
       AutoMovieEngineVector3.create(
         -(barrel + SHAFT),
         tug,
-        AutoMovieArchetypeCart.SINGLE_TREE,
+        CartRecipe.SINGLE_TREE,
       ),
       AutoMovieEngineVector3.create(
         barrel + SHAFT,
         tug,
-        AutoMovieArchetypeCart.SINGLE_TREE,
+        CartRecipe.SINGLE_TREE,
       ),
       { color: WOOD },
     );
     builder.rod(
       "stay",
       SHAFT / 2,
-      AutoMovieEngineVector3.create(0, tug, AutoMovieArchetypeCart.SINGLE_TREE),
-      AutoMovieEngineVector3.create(
-        0,
-        draft.y,
-        AutoMovieArchetypeCart.SINGLE_TREE,
-      ),
+      AutoMovieEngineVector3.create(0, tug, CartRecipe.SINGLE_TREE),
+      AutoMovieEngineVector3.create(0, draft.y, CartRecipe.SINGLE_TREE),
       {
         color: METAL,
       },
@@ -186,16 +171,8 @@ export namespace CartDrawn {
     builder.rod(
       "single-tree",
       SHAFT,
-      AutoMovieEngineVector3.create(
-        -draft.x,
-        draft.y,
-        AutoMovieArchetypeCart.SINGLE_TREE,
-      ),
-      AutoMovieEngineVector3.create(
-        draft.x,
-        draft.y,
-        AutoMovieArchetypeCart.SINGLE_TREE,
-      ),
+      AutoMovieEngineVector3.create(-draft.x, draft.y, CartRecipe.SINGLE_TREE),
+      AutoMovieEngineVector3.create(draft.x, draft.y, CartRecipe.SINGLE_TREE),
       { color: WOOD },
     );
 
@@ -210,10 +187,10 @@ export namespace CartDrawn {
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(pass.terret, pass.ring),
       );
-    const run: number = AutoMovieArchetypeCart.LINES - used;
+    const run: number = CartRecipe.LINES - used;
     const rest: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       0,
-      seat + AutoMovieArchetypeCart.REST.elbow,
+      seat + CartRecipe.REST.elbow,
       edge,
     );
     for (const [side, sign] of EquineHarness.SIDES) {
@@ -244,15 +221,14 @@ export namespace CartDrawn {
         ),
         extent: null,
         grip: "power",
-        aperture: AutoMovieArchetypeCart.LINE,
+        aperture: CartRecipe.LINE,
         length: run,
       });
 
       // A driver holds the line ahead of the seat, with the two lines kept
       // apart by their terret spacing. The rest of the measured run continues
       // behind the hand. The hand station is provisional for this cart.
-      const station: number =
-        edge + (AutoMovieArchetypeCart.SINGLE_TREE - edge) / 3;
+      const station: number = edge + (CartRecipe.SINGLE_TREE - edge) / 3;
       const toHand: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         AutoMovieEngineVector3.create(
           terret.x,
@@ -284,7 +260,7 @@ export namespace CartDrawn {
         ),
         extent: null,
         grip: "power",
-        aperture: AutoMovieArchetypeCart.LINE,
+        aperture: CartRecipe.LINE,
       });
       builder.affordance({
         id: `${side}LineEnd`,
@@ -323,9 +299,9 @@ export namespace CartDrawn {
   ): void {
     const radius: number = d.wheelDiameter! / 2;
     const track: number = d.width! - AutoMovieArchetypeUnits.INCH;
-    const half: number = AutoMovieArchetypeCart.RICKSHAW_SEAT_WIDTH / 2;
+    const half: number = CartRecipe.RICKSHAW_SEAT_WIDTH / 2;
     const front: number = 0.2;
-    const board: number = front + AutoMovieArchetypeCart.RICKSHAW_FOOTBOARD;
+    const board: number = front + CartRecipe.RICKSHAW_FOOTBOARD;
     const tip: number = d.length! - radius;
     const grip: number = d.gripHeight!;
     builder.box(
@@ -340,12 +316,12 @@ export namespace CartDrawn {
       "seat-box",
       AutoMovieEngineVector3.create(
         2 * half,
-        AutoMovieArchetypeCart.RICKSHAW_SEAT - 0.05 - radius,
+        CartRecipe.RICKSHAW_SEAT - 0.05 - radius,
         0.45,
       ),
       AutoMovieEngineVector3.create(
         0,
-        (AutoMovieArchetypeCart.RICKSHAW_SEAT - 0.05 + radius) / 2,
+        (CartRecipe.RICKSHAW_SEAT - 0.05 + radius) / 2,
         front - 0.225,
       ),
       {
@@ -357,7 +333,7 @@ export namespace CartDrawn {
       AutoMovieEngineVector3.create(2 * half, 0.05, 0.45),
       AutoMovieEngineVector3.create(
         0,
-        AutoMovieArchetypeCart.RICKSHAW_SEAT - 0.025,
+        CartRecipe.RICKSHAW_SEAT - 0.025,
         front - 0.225,
       ),
       { color: CLOTH, density: 0.2 },
@@ -367,7 +343,7 @@ export namespace CartDrawn {
       AutoMovieEngineVector3.create(2 * half, 0.45, 0.05),
       AutoMovieEngineVector3.create(
         0,
-        AutoMovieArchetypeCart.RICKSHAW_SEAT + 0.225,
+        CartRecipe.RICKSHAW_SEAT + 0.225,
         front - 0.475,
       ),
       { color: CLOTH, density: 0.2 },
@@ -376,11 +352,7 @@ export namespace CartDrawn {
       id: "seat",
       kind: "seat",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(
-          0,
-          AutoMovieArchetypeCart.RICKSHAW_SEAT,
-          front,
-        ),
+        AutoMovieEngineVector3.create(0, CartRecipe.RICKSHAW_SEAT, front),
       ),
       extent: null,
       depth: 0.45,
@@ -401,7 +373,7 @@ export namespace CartDrawn {
       ["left", 1],
       ["right", -1],
     ] as const) {
-      const x: number = (sign * AutoMovieArchetypeCart.RICKSHAW_SHAFTS) / 2;
+      const x: number = (sign * CartRecipe.RICKSHAW_SHAFTS) / 2;
       builder.rod(
         `shaft-${side}`,
         SHAFT,

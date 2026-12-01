@@ -2,7 +2,6 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type LongImplementDraw } from "./internal/LongImplementDraw";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeLongTool } from "./AutoMovieArchetypeLongTool";
 
 /** Public operations for Auto Movie Archetype Mop. */
 export namespace AutoMovieArchetypeMop {
@@ -43,7 +42,7 @@ export namespace AutoMovieArchetypeMop {
     LongImplementDraw.groundTool(
       builder,
       {
-        width: AutoMovieArchetypeLongTool.HEAD_WIDTH,
+        width: LongImplementDraw.HEAD_WIDTH,
         height: PAD,
         depth: 0.12,
         color: "#c9a24a",
