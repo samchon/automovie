@@ -28,11 +28,11 @@ export namespace IAutoMoviePropSupportGap {
    * overlap can be missed and even a planar support need not expose its deepest
    * overlapping point to this finite probe set.
    */
-  export type IProps = {
+  export interface IProps {
     /** The face the prop claims to rest on. */
     face: IAutoMoviePropSupportFace;
 
     /** The prop's world occupancy, from {@link propOccupancyBounds}. */
     bounds: IAutoMoviePropBox;
-  };
+  }
 }

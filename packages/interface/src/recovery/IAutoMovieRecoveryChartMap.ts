@@ -8,7 +8,7 @@ export namespace IAutoMovieRecoveryChartMap {
    * Provide private triangle incidence and fixed unit-square anchors for a
    * harmonic chart solve.
    */
-  export interface Input {
+  export interface IInput {
     /** Number of private original chart vertices. */
     vertices: number;
 
@@ -35,7 +35,7 @@ export namespace IAutoMovieRecoveryChartMap {
    * Harmonic UV coordinates with available equation, square-range and
    * orientation evidence.
    */
-  export interface Result {
+  export interface IResult {
     /** Normalized [u, v] coordinates in private input-vertex order. */
     parameters: [number, number][];
 

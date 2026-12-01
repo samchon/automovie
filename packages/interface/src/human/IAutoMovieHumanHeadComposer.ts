@@ -283,7 +283,7 @@ export namespace IAutoMovieHumanHeadComposer {
   }
 
   /** The ears object of {@link IPlaces}. */
-  export type IPlacesEars = {
+  export interface IPlacesEars {
     /**
      * Placement of the person's left ear in the containing record's vertical
      * datum, millimetres.
@@ -294,7 +294,7 @@ export namespace IAutoMovieHumanHeadComposer {
      * datum, millimetres.
      */
     right: number;
-  };
+  }
 
   /** One element of `studies` of `IOutput`. */
   export interface IOutputStudy {

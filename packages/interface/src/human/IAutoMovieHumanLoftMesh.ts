@@ -20,7 +20,7 @@ export namespace IAutoMovieHumanLoftMesh {
     groups: IGroup[];
   }
 
-  export type IGroup = {
+  export interface IGroup {
     /** Chain identity used to address this mesh interval. */
     name: string;
     /**
@@ -30,7 +30,7 @@ export namespace IAutoMovieHumanLoftMesh {
      * group.
      */
     start: number;
-  };
+  }
 
   /** One named piece of a split mesh, with its own compact vertex buffers. */
   export interface IPiece {
@@ -61,12 +61,12 @@ export namespace IAutoMovieHumanLoftMesh {
    */
   export type FansCaps = readonly (IFanCap | undefined)[];
 
-  export type IFanCap = {
+  export interface IFanCap {
     /** Which end of the chain receives this fan cap. */
     end: "bottom" | "top";
     /** Cap apex in the source's registered frame, millimetres. */
     point: [number, number, number];
-  };
+  }
 
   /**
    * Borrowed world-space [x, y, z] points in millimetres. The mesh writer

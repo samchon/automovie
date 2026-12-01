@@ -158,11 +158,11 @@ export interface IAutoMovieSweepSurface {
 /** Named values returned by the compiled sweep surface. */
 export namespace IAutoMovieSweepSurface {
   /** Domain coordinate evaluated on a fitted feature course. */
-  export type IFeaturePoint = {
+  export interface IFeaturePoint {
     /** Spine coordinate, which may overshoot the authored U knots. */
     u: number;
 
     /** Unwrapped section coordinate in turns across seam crossings. */
     v: number;
-  };
+  }
 }

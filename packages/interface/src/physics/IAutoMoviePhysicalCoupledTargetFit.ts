@@ -35,18 +35,32 @@ export namespace IAutoMoviePhysicalCoupledTargetFit {
   }
 
   /** Report from a coupled interval target that converged. */
-  export type IConverged = IInterval & IReport & { readonly kind: "converged" };
+  export interface IConverged extends IInterval, IReport {
+    /** Discriminant of a converged fit. */
+    readonly kind: "converged";
+  }
 
   /** Attempted solve that stopped before meeting the tolerance. */
-  export type IUnconverged = IInterval &
-    IReport & {
-      readonly kind: "unconverged";
-      readonly reason: "iteration-budget" | "stalled";
-    };
+  export interface IUnconverged extends IInterval, IReport {
+    /** Discriminant of an unconverged fit. */
+    readonly kind: "unconverged";
 
-  /** Admitted operation could not proceed with this declared group. */
-  export type IRefused = IInterval & {
+    /**
+     * Why it stopped: `iteration-budget` ran out of updates, `stalled` made
+     * no further progress.
+     */
+    readonly reason: "iteration-budget" | "stalled";
+  }
+
+  /** The group could not be fitted as declared. */
+  export interface IRefused extends IInterval {
+    /** Discriminant of a refused fit. */
     readonly kind: "refused";
+
+    /**
+     * The premise that failed: the group's declaration, its membership, the
+     * poses, the bindings, a dependency, the budget or the geometry.
+     */
     readonly reason:
       | "declaration"
       | "membership"
@@ -55,8 +69,10 @@ export namespace IAutoMoviePhysicalCoupledTargetFit {
       | "dependency"
       | "budget"
       | "geometry";
+
+    /** Human-readable explanation of the refusal. */
     readonly detail: string;
-  };
+  }
 
   /** A group failure rejects the bake that requested it. */
   export type IFailure = IRefused | IUnconverged;

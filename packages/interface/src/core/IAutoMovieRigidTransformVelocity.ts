@@ -18,11 +18,11 @@ export namespace IAutoMovieRigidTransformVelocity {
    * input. Scale is outside this rigid frame observation; a deforming point
    * needs its own actual point samples.
    */
-  export type IResult = {
+  export interface IResult {
     /** WORLD translation secant, metres per second. */
     linear: IAutoMovieVector3;
 
     /** Principal WORLD rotation increment divided by time, radians per second. */
     angular: IAutoMovieVector3;
-  };
+  }
 }

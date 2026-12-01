@@ -30,8 +30,8 @@ export namespace IAutoMovieAnalyzeSpaceAir {
    * range is not lost to an intermediate infinity. A rate or concentration that
    * is itself past that range reads as an infinity.
    */
-  export type IProps = {
+  export interface IProps {
     /** Study to solve; validated in full before any arithmetic. */
     request: IAutoMovieSpaceAirRequest;
-  };
+  }
 }

@@ -18,7 +18,7 @@ export namespace IAutoMovieOpeningExtent {
    * validate profile shape, finite intermediate values or a usable physical
    * opening itself.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Difference between maximum and minimum hull x in host-face metres,
      * rounded to six decimals.
@@ -30,5 +30,5 @@ export namespace IAutoMovieOpeningExtent {
      * rounded to six decimals.
      */
     height: number;
-  };
+  }
 }

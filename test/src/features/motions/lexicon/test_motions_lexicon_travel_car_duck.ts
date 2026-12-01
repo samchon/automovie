@@ -64,7 +64,7 @@ export async function test_motions_lexicon_travel_car_duck(): Promise<void> {
           body,
           at: { x: 0.75, y: 0, z: -0.2 },
           yaw: 90,
-          proficiency: { level: "elite" },
+          proficiency: { type: "level", level: "elite" },
         },
       ],
       props: [AutoMovieMotionHumanObject.prop("car", model, placement)],

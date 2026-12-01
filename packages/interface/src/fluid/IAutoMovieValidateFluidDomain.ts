@@ -21,12 +21,12 @@ export namespace IAutoMovieValidateFluidDomain {
    * solver/surface/spray result or perform general unknown-object shape
    * admission.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Structurally present domain to inspect without mutation; malformed
      * containers can throw, while semantic defects become path-addressed
      * violations.
      */
     domain: IAutoMovieFluidDomain;
-  };
+  }
 }

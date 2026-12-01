@@ -32,9 +32,9 @@ import { sourceOrientation } from "../../geometry/internal/sourceOrientation";
  * aggregate byte budget beyond the caller's finite targets/fit budgets.
  */
 export function bindRecoveryOrderedFits(
-  input: IAutoMovieRecoveryOrderedLineage.Input,
+  input: IAutoMovieRecoveryOrderedLineage.IInput,
   cuts: IAutoMovieRecoveryOrderedCuts,
-  targets: readonly IAutoMovieRecoveryOrderedLineage.Target[],
+  targets: readonly IAutoMovieRecoveryOrderedLineage.ITarget[],
 ): IAutoMovieRecoverySavedCurveBinding[] {
   if (
     cuts.sourceIdentity !== input.sourceIdentity ||
@@ -68,7 +68,7 @@ export function bindRecoveryOrderedFits(
   const seen: Set<string> = new Set();
   return targets.map(
     (
-      target: IAutoMovieRecoveryOrderedLineage.Target,
+      target: IAutoMovieRecoveryOrderedLineage.ITarget,
     ): IAutoMovieRecoverySavedCurveBinding => {
       const base: Pick<
         IAutoMovieRecoverySavedCurveBinding,
@@ -108,10 +108,10 @@ export function bindRecoveryOrderedFits(
             "Saved-fit target has no qualified nondegenerate raw contour",
           );
         const savedSection:
-          | IAutoMovieRecoveryOrderedLineage.Input["savedSections"][number]
+          | IAutoMovieRecoveryOrderedLineage.IInput["savedSections"][number]
           | undefined = input.savedSections.find(
           (
-            s: IAutoMovieRecoveryOrderedLineage.Input["savedSections"][number],
+            s: IAutoMovieRecoveryOrderedLineage.IInput["savedSections"][number],
           ): boolean =>
             s.coordinateMm === target.coordinateMm &&
             s.observationIdentity === target.observationIdentity,

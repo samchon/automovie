@@ -19,7 +19,7 @@ export namespace IAutoMovieHumanEyelidProfile {
    *   outward line, which the anterior surface loses toward the margin
    * @returns Row points in mm
    */
-  export type IGenerateSkin = {
+  export interface IGenerateSkin {
     /**
      * Skin depth from the globe centre at the lid band's outer edge,
      * millimetres.
@@ -27,5 +27,5 @@ export namespace IAutoMovieHumanEyelidProfile {
     x: number;
     /** Derivative of skin depth per millimetre outward at that band edge. */
     k: number;
-  };
+  }
 }

@@ -24,7 +24,7 @@ export namespace IAutoMovieRecoveryDiskChart {
    * Private immutable chart positions in physical millimetres.
    */
 
-  export type Input = {
+  export interface IInput {
     /** Private immutable chart positions in physical millimetres. */
     verticesMm: readonly Readonly<AutoMovieVector3Tuple>[];
 
@@ -42,7 +42,7 @@ export namespace IAutoMovieRecoveryDiskChart {
 
     /** Minimum physical turn angle in degrees eligible for anchor selection. */
     cornerDegrees: number;
-  };
+  }
 
   /**
    * Returned coefficient or observation state from RecoveryDiskChart. Physical
@@ -50,7 +50,7 @@ export namespace IAutoMovieRecoveryDiskChart {
    * source repair is implied.
    */
 
-  export type Result = {
+  export interface IResult {
     /** Private immutable chart positions in physical millimetres. */
     verticesMm: Readonly<AutoMovieVector3Tuple>[];
 
@@ -77,7 +77,7 @@ export namespace IAutoMovieRecoveryDiskChart {
 
     /** Private quarter-cut ancestry and measured millimetre insertion positions. */
     insertedBoundaryVertices: IResultInsertedBoundaryVertice[];
-  };
+  }
 
   /** The `cornerRule` of `Result`. */
   export interface IResultCornerRule {

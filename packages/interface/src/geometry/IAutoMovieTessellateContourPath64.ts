@@ -12,7 +12,7 @@ export namespace IAutoMovieTessellateContourPath64 {
    * area are counted as omissions. A pair whose total area exceeds finite range
    * throws before any result is returned.
    */
-  export type IInput = {
+  export interface IInput {
     /**
      * Nonempty physical-vertex identity domain for all saved polygon vertices;
      * different coordinates are not welded by proximity.
@@ -29,14 +29,14 @@ export namespace IAutoMovieTessellateContourPath64 {
      * vertices and construction rings without faces.
      */
     pairs: readonly IPair[];
-  };
+  }
 
   /**
    * Indexed surface from the admitted saved paths, with copied construction
    * rings and pair-level area and incidence reports. Each retained face has a
    * representable positive area in square millimetres.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New indexed mesh in metres with physical polygon-vertex identities;
      * unresolved accumulated normals remain zero and are diagnosed.
@@ -57,10 +57,10 @@ export namespace IAutoMovieTessellateContourPath64 {
      * explicit unproved simplicity, embedding and optimizer limitations.
      */
     diagnostics: string[];
-  };
+  }
 
   /** A saved polygon in a world-millimetre station plane. */
-  export type ISavedPolygon = {
+  export interface ISavedPolygon {
     /** Nonempty unique polygon identity referenced by pair pId and qId. */
     id: string;
     /**
@@ -73,13 +73,13 @@ export namespace IAutoMovieTessellateContourPath64 {
      * or collapsed edge; winding is positive in the XZ projection.
      */
     pointsMm: readonly Readonly<AutoMovieVector3Tuple>[];
-  };
+  }
 
   /**
    * A saved path that advances two boundaries across an increasing station
    * interval.
    */
-  export type IPair = {
+  export interface IPair {
     /** Nonempty unique strip identity used in the returned pair report. */
     id: string;
     /** Identity of the lower-station saved boundary advanced by each P step. */
@@ -107,10 +107,10 @@ export namespace IAutoMovieTessellateContourPath64 {
      * optimality.
      */
     objectiveAreaMm2: number;
-  };
+  }
 
   /** A saved ring converted to metres and closed for construction display. */
-  export type IConstructionPolygon = {
+  export interface IConstructionPolygon {
     /** Original saved polygon identity. */
     id: string;
     /**
@@ -118,10 +118,10 @@ export namespace IAutoMovieTessellateContourPath64 {
      * again; the caller owns the returned arrays.
      */
     points: [number, number, number][];
-  };
+  }
 
   /** The retained triangle interval and measured outcome for one saved path. */
-  export type IPairResult = {
+  export interface IPairResult {
     /** Original pair identity. */
     id: string;
     /**
@@ -151,5 +151,5 @@ export namespace IAutoMovieTessellateContourPath64 {
      * discard otherwise finite positive-area faces.
      */
     diagnostics: string[];
-  };
+  }
 }

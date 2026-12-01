@@ -19,7 +19,7 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
    * do not prove existence or absence of roots between samples or on another
    * ray.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Finite seed point in millimetres in the field's Cartesian frame; the
      * continuation moves only along direction from this seed.
@@ -60,10 +60,10 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
      * queried for acceptance.
      */
     maxDistanceMm: number;
-  };
+  }
 
   /** The target object of {@link IProps}. */
-  export type IPropsTarget = {
+  export interface IPropsTarget {
     /**
      * Finite target scalar field level, in the field's caller-defined scalar
      * unit; not a physical distance unless the field itself has that unit.
@@ -79,7 +79,7 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
      * supplied; otherwise second-order propagation is omitted.
      */
     seconds?: readonly (readonly number[])[];
-  };
+  }
 
   /**
    * Continue an implicit level along one declared constant physical direction.
@@ -95,7 +95,7 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
    * do not prove existence or absence of roots between samples or on another
    * ray.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Final accepted millimetre point on the declared ray; failure throws
      * rather than returning the seed as replacement geometry.
@@ -126,10 +126,10 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
      * reader rejects a magnitude at most 1e-12.
      */
     directionalDerivative: number;
-  };
+  }
 
   /** Scalar field value and Cartesian derivatives at one physical point. */
-  export type IFieldJet = {
+  export interface IFieldJet {
     /**
      * Scalar field value at the supplied point, in the same unit as
      * target.value.
@@ -146,5 +146,5 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
      * dimension and derivative correctness.
      */
     hessian: readonly AutoMovieVector3Tuple[];
-  };
+  }
 }

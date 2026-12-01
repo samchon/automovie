@@ -307,7 +307,7 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
   const window = (level: "novice" | "elite") => {
     const skilled: IAutoMovieMotionHumanActionContext = {
       ...context,
-      skill: HumanSkill.resolve({ level }, "unit"),
+      skill: HumanSkill.resolve({ type: "level", level }, "unit"),
     };
     const part: IAutoMovieMotionHumanAuthoring.IPart =
       AutoMovieMotionHumanTrunk.lean(skilled, {

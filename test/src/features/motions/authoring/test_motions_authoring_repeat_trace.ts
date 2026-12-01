@@ -69,7 +69,7 @@ export async function test_motions_authoring_repeat_trace(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext<object> = {
     ...motionActionContext(body, {}),
-    skill: HumanSkill.resolve({ level: "novice" }, "unit"),
+    skill: HumanSkill.resolve({ type: "level", level: "novice" }, "unit"),
   };
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
   const reader =

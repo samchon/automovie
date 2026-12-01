@@ -8,4 +8,4 @@
  * the bound a production is held to rather than the bound a driver happens to
  * allow.
  */
-export const AutoMovieEngineMaxTextureEdge = 8192;
+export const AutoMovieEngineMaxTextureEdge: number = 8192;

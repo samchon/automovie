@@ -24,7 +24,7 @@ export namespace IAutoMovieAssertWorldPlacements {
    * first contradiction throws an `Error` naming it; later ones are not
    * reported.
    */
-  export type IInput = {
+  export interface IInput {
     /** Static world masses, as axis-aligned world boxes. */
     blocks: readonly IAutoMovieWorldBlock[];
 
@@ -42,5 +42,5 @@ export namespace IAutoMovieAssertWorldPlacements {
      * route.
      */
     landmarks: readonly IAutoMovieWorldLandmark[];
-  };
+  }
 }

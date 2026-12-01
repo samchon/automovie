@@ -29,12 +29,12 @@ export namespace IAutoMovieRenderSubjectOfCompiledShot {
    * compiled record, so the geometry metrics report `not-run` rather than
    * approve a triangle count this repository invented.
    */
-  export type IProps = {
+  export interface IProps {
     /** Fully builder-owned shot artifact. */
     compiled: IAutoMovieCompiledShotSource;
     /** Actual host-decoded upload and sharing facts for resolved source assets. */
     textures?: readonly IAutoMovieRenderTextureSource[];
     /** Other live scopes and context-retained texture storage, when not fresh. */
     textureResidency?: IAutoMovieRenderTextureResidency;
-  };
+  }
 }

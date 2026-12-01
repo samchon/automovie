@@ -27,7 +27,7 @@ export namespace IAutoMovieLimitSubdivisionLevel {
    * All three arrays are newly allocated. Topology comes from the supplied
    * level. Normal failures propagate from local ring evaluation.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New packed xyz limit positions in local metres, one triple per input
      * topology vertex in unchanged vertex order.
@@ -46,5 +46,5 @@ export namespace IAutoMovieLimitSubdivisionLevel {
      * normals at one vertex.
      */
     cornerNormals: number[];
-  };
+  }
 }

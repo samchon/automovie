@@ -16,7 +16,7 @@ export namespace IAutoMovieDetectBodyCollision {
    * can still throw. Inputs are unchanged and sampled pose maps are not
    * retained.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * First borrowed actor; event actor id comes from its node and its resolved
      * motion positions must share the second actor's frame.
@@ -54,5 +54,5 @@ export namespace IAutoMovieDetectBodyCollision {
      * path rather than a node id.
      */
     path?: string | undefined;
-  };
+  }
 }

@@ -43,7 +43,7 @@ export namespace IAutoMovieBuiltEnvironmentSupportStatus {
    * overlaps or deeper relief between probes can be missed; box proxies and a
    * resting verdict do not certify continuous mesh contact.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed building world transforms, subject geometry and support
      * surfaces.
@@ -55,5 +55,5 @@ export namespace IAutoMovieBuiltEnvironmentSupportStatus {
      * unresolved sides remain explicit.
      */
     query: IAutoMovieBuiltSupportQuery;
-  };
+  }
 }

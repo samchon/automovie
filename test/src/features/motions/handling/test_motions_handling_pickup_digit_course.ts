@@ -47,7 +47,7 @@ export function test_motions_handling_pickup_digit_course(): void {
       body,
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,
-      proficiency: { level: "trained" as const },
+      proficiency: { type: "level", level: "trained" as const },
     };
     const rehearsal = new AutoMovieMotionHumanPerformance({
       seed: "qa-static-body",

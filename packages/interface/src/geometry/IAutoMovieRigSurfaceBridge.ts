@@ -26,7 +26,7 @@ export namespace IAutoMovieRigSurfaceBridge {
    * owning network does not reject. No rollback of earlier interior writes is
    * provided.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * First loop's ordered sample records, borrowed by the returned writer.
      * Each sample's sweep or curve rig supplies its bridge direction; preserve
@@ -85,5 +85,5 @@ export namespace IAutoMovieRigSurfaceBridge {
      * XYZ positions in metres.
      */
     interior: number[];
-  };
+  }
 }

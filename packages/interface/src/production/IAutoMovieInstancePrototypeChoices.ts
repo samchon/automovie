@@ -15,12 +15,12 @@ export namespace IAutoMovieInstancePrototypeChoices {
    * validation and caches nothing. Choice preserves extra compiled fields on
    * borrowed table entries; the fallback has only id, model and weight.
    */
-  export type IInstanceSet<
+  export interface IInstanceSet<
     Choice extends Pick<
       IAutoMovieCompiledInstancePrototype,
       "id" | "model" | "weight"
     >,
-  > = {
+  > {
     /**
      * Base model-group ID used only when prototypes is absent, creating { id:
      * "default", model, weight: 1 }.
@@ -33,5 +33,5 @@ export namespace IAutoMovieInstancePrototypeChoices {
      * []; absence creates a fresh one-choice fallback on each call.
      */
     prototypes?: readonly Choice[];
-  };
+  }
 }

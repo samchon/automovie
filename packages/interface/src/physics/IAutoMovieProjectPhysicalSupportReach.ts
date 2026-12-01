@@ -17,7 +17,7 @@ export namespace IAutoMovieProjectPhysicalSupportReach {
    * translation/excess and convergence; incompatible balls may leave a nonzero
    * residual.
    */
-  export type IInput = {
+  export interface IInput {
     /**
      * Current limb origins, independent goals and positive maximum reach,
      * metres.
@@ -32,7 +32,7 @@ export namespace IAutoMovieProjectPhysicalSupportReach {
 
     /** Nonnegative residual allowance, metres. */
     tolerance: number;
-  };
+  }
 
   /**
    * Common-root seed translation and the remaining worst support-reach
@@ -45,7 +45,7 @@ export namespace IAutoMovieProjectPhysicalSupportReach {
    * seed. converged means maximumExcess <= the declared tolerance, not
    * successful native movement or a proof of globally optimal translation.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New world displacement in metres to add equally to all limb origins; norm
      * is capped by maximumTranslation.
@@ -63,7 +63,7 @@ export namespace IAutoMovieProjectPhysicalSupportReach {
      * the best produced seed and its unresolved violation.
      */
     converged: boolean;
-  };
+  }
 
   /** One element of `supports` of `IInput`. */
   export interface IInputSupport {

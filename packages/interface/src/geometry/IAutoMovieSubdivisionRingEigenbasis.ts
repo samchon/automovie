@@ -29,7 +29,7 @@ export namespace IAutoMovieSubdivisionRingEigenbasis {
    * separately checked here; limitSubdivisionRing owns normal normalization and
    * refusal after taking their cross product.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New xyz point obtained by applying the dominant affine eigenmask to the
      * input ring, in the ring's local metre frame.
@@ -42,5 +42,5 @@ export namespace IAutoMovieSubdivisionRingEigenbasis {
      * crosses and orients them before normalization.
      */
     tangents: number[][];
-  };
+  }
 }

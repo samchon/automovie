@@ -26,7 +26,7 @@ export namespace IAutoMovieServiceAnalysisSupport {
    * current production report consumes these rows; topology tests exercise
    * their wording.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed disciplines and penetration references used to select capability
      * explanations; no network validation runs.
@@ -38,5 +38,5 @@ export namespace IAutoMovieServiceAnalysisSupport {
      * determine geometric applicability.
      */
     environment: IAutoMovieBuiltEnvironment;
-  };
+  }
 }

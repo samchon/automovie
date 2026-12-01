@@ -16,7 +16,7 @@ export namespace IAutoMovieLocalHermiteStream64 {
    * cancellation because field and planning closures retain these arrays and
    * policy values.
    */
-  export type Input = {
+  export interface IInput {
     /** Nonblank run name used to form generated interval/root-cell patch IDs. */
     name: string;
     /**
@@ -65,7 +65,7 @@ export namespace IAutoMovieLocalHermiteStream64 {
      * Emission records index exhaustion as unprocessed work.
      */
     vertexOffset?: number;
-  };
+  }
 
   /**
    * Newly published metre vertices and global indices; previous chunk vertices
@@ -74,7 +74,7 @@ export namespace IAutoMovieLocalHermiteStream64 {
    * diagnostic chunk or retain an already emitted finite prefix; construction
    * lines are only added after normal emission.
    */
-  export type Chunk = {
+  export interface IChunk {
     /**
      * Zero-based physical interval index j between stations[j] and
      * stations[j+1].
@@ -105,10 +105,10 @@ export namespace IAutoMovieLocalHermiteStream64 {
     counts: IAutoMovieLocalHermiteStream64Counts;
     /** Local analytic patch attribution with chunk-relative triangle offsets. */
     faceRanges: IAutoMovieLocalHermiteStream64FaceRange[];
-  };
+  }
 
   /** Open course line sampled from a published station boundary. */
-  export type IConstructionCourse = {
+  export interface IConstructionCourse {
     /** Original saved course name for this station line. */
     id: string;
 
@@ -120,14 +120,14 @@ export namespace IAutoMovieLocalHermiteStream64 {
      * coordinate, taken from the actual emitted station boundary.
      */
     points: AutoMovieVector3Tuple[];
-  };
+  }
 
   /**
    * Complete-run counts and explicit interval limitations, returned after
    * generator exhaustion. Cancellation after a finite prefix does not deliver
    * this record.
    */
-  export type Summary = {
+  export interface ISummary {
     /** Admitted station interval count. */
     intervals: number;
     /** Intervals containing unresolved or unprocessed regions. */
@@ -142,5 +142,5 @@ export namespace IAutoMovieLocalHermiteStream64 {
      * array.
      */
     diagnostics: string[];
-  };
+  }
 }

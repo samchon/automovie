@@ -41,8 +41,8 @@ export interface IAutoMoviePlanContourSlabs64Props {
 /** Address types for saved contour slab planning. */
 export namespace IAutoMoviePlanContourSlabs64Props {
   /** Physical station of one retained section in the planning input. */
-  export type ISliceAddress = {
+  export interface ISliceAddress {
     /** Saved cut in millimetres, compared by equality for interval and events. */
     y: number;
-  };
+  }
 }

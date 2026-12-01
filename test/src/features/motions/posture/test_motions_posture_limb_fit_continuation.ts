@@ -343,7 +343,7 @@ export async function test_motions_posture_limb_fit_continuation(): Promise<void
         body,
         at: { x: 0, y: 0, z: 0 },
         yaw: 0,
-        proficiency: { level: "trained" },
+        proficiency: { type: "level", level: "trained" },
       },
     ],
     composition: AutoMovieMotionHumanChain.subject("a").act("stand", {

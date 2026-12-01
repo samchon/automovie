@@ -13,13 +13,13 @@ export namespace IAutoMoviePhysicalBalanceExhaustion {
    * while an optional bracing policy can retain effort above its measured
    * height limit.
    */
-  export type IInput = {
+  export interface IInput {
     /** Whether this tick's support assessment is unrecoverable. */ unrecoverable: boolean;
     /** Start of the current unrecoverable interval, seconds, when one is open. */ lostSince?: number;
     /** Whether a timed-out landing has failed. */ failedLanding?: boolean;
     /** Current native tick time, seconds. */ seconds: number;
     /** Policy recovery duration, seconds. */ duration: number;
-  };
+  }
 
   /**
    * Whether bounded support recovery is exhausted at one tick.
@@ -31,7 +31,7 @@ export namespace IAutoMoviePhysicalBalanceExhaustion {
    * while an optional bracing policy can retain effort above its measured
    * height limit.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Start of the unrecoverable interval after this tick, undefined when
      * closed.
@@ -40,5 +40,5 @@ export namespace IAutoMoviePhysicalBalanceExhaustion {
      * Whether the recovery time budget is exhausted; optional bracing still
      * determines final effort withdrawal.
      */ exhausted: boolean;
-  };
+  }
 }

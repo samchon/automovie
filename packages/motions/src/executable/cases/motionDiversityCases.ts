@@ -28,7 +28,7 @@ export function* motionDiversityCases(
 ): Iterable<IMotionCaptureCase> {
   const actor: string = "a";
   const seed: string = "diversity";
-  const trained: IAutoMovieProficiency = { level: "trained" };
+  const trained: IAutoMovieProficiency = { type: "level", level: "trained" };
   const gesture: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(
     actor,
   )
@@ -104,7 +104,7 @@ export function* motionDiversityCases(
     return {
       label: name,
       seed,
-      proficiency: { level: name },
+      proficiency: { type: "level", level: name },
       composition,
     };
   }
@@ -182,13 +182,13 @@ export function* motionDiversityCases(
         {
           label: "loose-path",
           seed,
-          proficiency: { level: "trained", axes: { timing: 1, path: 0 } },
+          proficiency: { type: "level", level: "trained", axes: { timing: 1, path: 0 } },
           composition: danceVariation,
         },
         {
           label: "precise-path",
           seed,
-          proficiency: { level: "trained", axes: { timing: 1, path: 1 } },
+          proficiency: { type: "level", level: "trained", axes: { timing: 1, path: 1 } },
           composition: danceVariation,
         },
       ],
@@ -201,13 +201,13 @@ export function* motionDiversityCases(
         {
           label: "loose-coordination",
           seed,
-          proficiency: { level: "trained", axes: { sequencing: 0 } },
+          proficiency: { type: "level", level: "trained", axes: { sequencing: 0 } },
           composition: swim,
         },
         {
           label: "tight-coordination",
           seed,
-          proficiency: { level: "trained", axes: { sequencing: 1 } },
+          proficiency: { type: "level", level: "trained", axes: { sequencing: 1 } },
           composition: swim,
         },
       ],

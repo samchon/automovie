@@ -20,6 +20,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  IAutoMovieWallOpening,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -99,9 +100,18 @@ export function assembleBuilding(
           context.frame,
         );
       const walls: buildingWalls.IWall[] = buildingWalls(level);
+      const joints: IWallJoints = planWallJoints(walls, plan.wall);
       for (const wall of walls)
-        addWall(assembly, level, wall, plan.wall, plan.color, context);
-      addWallJoints(assembly, level, walls, plan.wall, plan.color);
+        addWall(
+          assembly,
+          level,
+          wall,
+          plan.wall,
+          plan.color,
+          context,
+          joints.trims.get(wall.key) ?? { from: 0, to: 0 },
+        );
+      addWallJoints(assembly, level, joints, plan.color);
     }
     for (const stair of plan.stairs) {
       emitBuildingStair(assembly.environment, ROOT, context.frame, stair);
@@ -164,7 +174,9 @@ interface IAssembly {
 
 /*
  * Record one shared or exterior wall and pass its owned apertures to the mesh
- * kernel.
+ * kernel. Its boundary spans the whole segment, while its solid stops where a
+ * joint at either end takes over (`planWallJoints`), so no two solids of the
+ * building overlap.
  */
 function addWall(
   assembly: IAssembly,
@@ -173,6 +185,7 @@ function addWall(
   thickness: number,
   color: string,
   context: IAutoMovieEnvironmentModule.IContext,
+  trim: IWallTrim,
 ): void {
   const dx: number = wall.to.x - wall.from.x;
   const dz: number = wall.to.y - wall.from.y;
@@ -210,9 +223,16 @@ function addWall(
   const cut: ReturnType<
     typeof AutoMovieEngineBuiltEnvironment.boundaryWallCut
   > = AutoMovieEngineBuiltEnvironment.boundaryWallCut(assembly.environment, id);
+  const solid: number = cut.width - trim.from - trim.to;
   const center: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
     local,
-    frame(AutoMovieEngineVector3.create(width / 2, level.height / 2, 0)),
+    frame(
+      AutoMovieEngineVector3.create(
+        trim.from + solid / 2,
+        level.height / 2,
+        0,
+      ),
+    ),
   );
   addElement(
     assembly,
@@ -223,7 +243,20 @@ function addWall(
     buildingModel(
       `${context.id}/${id}`,
       "wall",
-      { type: "mesh", mesh: AutoMovieEngineGeometry.buildWall(cut) },
+      {
+        type: "mesh",
+        mesh: AutoMovieEngineGeometry.buildWall({
+          width: solid,
+          height: cut.height,
+          depth: cut.depth,
+          openings: cut.openings.map(
+            (opening: IAutoMovieWallOpening): IAutoMovieWallOpening => ({
+              ...opening,
+              x: opening.x - trim.from,
+            }),
+          ),
+        }),
+      },
       color,
     ),
   );
@@ -454,41 +487,131 @@ function addThreshold(
 }
 
 /*
- * Build a beveled wall junction only where noncollinear edge caps meet.
+ * How far each wall's solid stops short of its segment's ends, metres.
+ */
+interface IWallTrim {
+  from: number;
+  to: number;
+}
+
+/*
+ * The walls' junctions on one storey: each wall's trim and each junction's
+ * outline in plan.
+ */
+interface IWallJoints {
+  trims: Map<string, IWallTrim>;
+  hulls: Map<string, IAutoMovieVector3[]>;
+}
+
+/*
+ * Plan a beveled wall junction only where noncollinear edge caps meet.
+ *
+ * At a junction each wall's solid stops where every other wall's slab there
+ * has left it: half the thickness times `cot(theta / 2)` for walls `theta`
+ * apart, which is half the thickness at a right angle and nothing for walls in
+ * line, and no less than half the thickness times `sin(theta)`, so a wide
+ * angle's cap clears the other wall's side. The junction is the hull of the
+ * walls' side faces at the point and their stopped caps: it fills the corner
+ * the walls left, touching each wall's cap rather than overlapping its solid,
+ * with the bevel of the uncut walls' outside corner.
+ */
+function planWallJoints(
+  walls: readonly buildingWalls.IWall[],
+  thickness: number,
+): IWallJoints {
+  const half: number = thickness / 2;
+  const ends: Map<string, IWallEnd[]> = new Map();
+  for (const wall of walls) {
+    const length: number = Math.hypot(
+      wall.to.x - wall.from.x,
+      wall.to.y - wall.from.y,
+    );
+    for (const [side, at, sign] of [
+      ["from", wall.from, 1],
+      ["to", wall.to, -1],
+    ] as const) {
+      const key: string = `${at.x},${at.y}`;
+      const list: IWallEnd[] = ends.get(key) ?? [];
+      list.push({
+        wall: wall.key,
+        side,
+        point: AutoMovieEngineVector3.create(at.x, 0, at.y),
+        along: AutoMovieEngineVector3.create(
+          (sign * (wall.to.x - wall.from.x)) / length,
+          0,
+          (sign * (wall.to.y - wall.from.y)) / length,
+        ),
+      });
+      ends.set(key, list);
+    }
+  }
+  const trims: Map<string, IWallTrim> = new Map();
+  const hulls: Map<string, IAutoMovieVector3[]> = new Map();
+  for (const [key, list] of ends) {
+    const sides = (end: IWallEnd, from: number): IAutoMovieVector3[] => {
+      const center: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        end.point,
+        end.along,
+        from,
+      );
+      const across: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        -end.along.z * half,
+        0,
+        end.along.x * half,
+      );
+      return [
+        AutoMovieEngineVector3.add(center, across),
+        AutoMovieEngineVector3.subtract(center, across),
+      ];
+    };
+    const faces: IAutoMovieVector3[] = list.flatMap(
+      (end: IWallEnd): IAutoMovieVector3[] => sides(end, 0),
+    );
+    if (AutoMovieEngineMath.convexHull2D(faces).length < 3) continue;
+    const caps: IAutoMovieVector3[] = [];
+    for (const end of list) {
+      let stop: number = 0;
+      for (const other of list) {
+        if (other === end) continue;
+        const cosine: number = AutoMovieEngineVector3.dot(
+          end.along,
+          other.along,
+        );
+        const sine: number = Math.sqrt(Math.max(0, 1 - cosine * cosine));
+        if (!(sine > 0)) continue;
+        stop = Math.max(stop, half * Math.max((1 + cosine) / sine, sine));
+      }
+      const trim: IWallTrim = trims.get(end.wall) ?? { from: 0, to: 0 };
+      trim[end.side] = stop;
+      trims.set(end.wall, trim);
+      caps.push(...sides(end, stop));
+    }
+    hulls.set(key, AutoMovieEngineMath.convexHull2D([...faces, ...caps]));
+  }
+  return { trims, hulls };
+}
+
+/*
+ * One wall's end at a junction: the point, and the wall's direction away from
+ * it in plan.
+ */
+interface IWallEnd {
+  wall: string;
+  side: "from" | "to";
+  point: IAutoMovieVector3;
+  along: IAutoMovieVector3;
+}
+
+/*
+ * Build each planned wall junction.
  */
 function addWallJoints(
   assembly: IAssembly,
   level: buildingPlans.ILevel,
-  walls: readonly buildingWalls.IWall[],
-  thickness: number,
+  joints: IWallJoints,
   color: string,
 ): void {
-  const points: Map<string, IAutoMovieVector3[]> = new Map();
-  for (const wall of walls) {
-    const dx: number = wall.to.x - wall.from.x;
-    const dz: number = wall.to.y - wall.from.y;
-    const halfOverLength: number = thickness / (2 * Math.hypot(dx, dz));
-    for (const end of [wall.from, wall.to]) {
-      const key: string = `${end.x},${end.y}`;
-      const tips: IAutoMovieVector3[] = points.get(key) ?? [];
-      tips.push(
-        AutoMovieEngineVector3.create(
-          end.x - dz * halfOverLength,
-          0,
-          end.y + dx * halfOverLength,
-        ),
-        AutoMovieEngineVector3.create(
-          end.x + dz * halfOverLength,
-          0,
-          end.y - dx * halfOverLength,
-        ),
-      );
-      points.set(key, tips);
-    }
-  }
-  for (const [key, ends] of points) {
-    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(ends);
-    if (hull.length < 3) continue;
+  for (const [key, hull] of joints.hulls) {
     const id: string = `${level.id}/joint/${key}`;
     addElement(
       assembly,

@@ -15,7 +15,7 @@ export namespace IAutoMovieAdmitBicubicAtlas {
    * available. Source-fit diagnostics are separate from structural omissions.
    * An empty declared patch array reports an incomplete generated domain.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New mutable list of admitted original patch ordinals, in declaration
      * order; empty when none survives.
@@ -50,5 +50,5 @@ export namespace IAutoMovieAdmitBicubicAtlas {
     boundaryBindings: NonNullable<
       IAutoMovieBicubicAtlasGeometry["boundaryBindings"]
     >;
-  };
+  }
 }

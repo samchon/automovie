@@ -77,7 +77,7 @@ export namespace IAutoMovieSolvePhysicalCompliantContacts {
   }
 
   /** The appliedImpulse object of {@link IMeasurement}. */
-  export type IMeasurementAppliedImpulse = {
+  export interface IMeasurementAppliedImpulse {
     /**
      * Normal impulse actually transferred to handle's dynamic parent in N s
      * after gain; zero without a dynamic parent.
@@ -89,5 +89,5 @@ export namespace IAutoMovieSolvePhysicalCompliantContacts {
      * after its gain; may differ from a.
      */
     b: number;
-  };
+  }
 }

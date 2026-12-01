@@ -45,7 +45,7 @@ function indexed(samples: readonly number[]): IAutoMovieRandom {
  *    selection to obtain distinct stream keys.
  * 3. Compare fixed-input normal, ex-Gaussian and log-normal values. A zero-time
  *    scale takes no sample.
- * 4. Tagged and retained single-mode skill records produce the same values.
+ * 4. Tagged level and continuous records keep their value and axis overrides.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases identify the skill fields, key domains, distribution inputs and zero-time behavior.
  * @evidence contracts/development/testing.md#behavioral-verification The skill functions use indexed deterministic streams and separate oracles for resolution, mapping and timing.
@@ -53,11 +53,11 @@ function indexed(samples: readonly number[]): IAutoMovieRandom {
  */
 export function test_motions_skill_human_skill(): void {
   const novice: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-    { level: "novice" },
+    { type: "level", level: "novice" },
     "take",
   );
   const trained: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-    { level: "trained", axes: { timing: 0, path: 0.25, power: 1 } },
+    { type: "level", level: "trained", axes: { timing: 0, path: 0.25, power: 1 } },
     "take",
   );
   TestValidator.equals("named skill fills each absent axis", trained, {
@@ -78,17 +78,17 @@ export function test_motions_skill_human_skill(): void {
   });
   TestValidator.predicate(
     "both ends of the overall and axis ranges are admitted",
-    HumanSkill.resolve({ p: 1 }, "take").axes.reaction === 1 &&
-      throwsError((): unknown => HumanSkill.resolve({ p: -0.25 }, "take")) &&
-      throwsError((): unknown => HumanSkill.resolve({ p: 1.25 }, "take")) &&
+    HumanSkill.resolve({ type: "continuous", p: 1 }, "take").axes.reaction === 1 &&
+      throwsError((): unknown => HumanSkill.resolve({ type: "continuous", p: -0.25 }, "take")) &&
+      throwsError((): unknown => HumanSkill.resolve({ type: "continuous", p: 1.25 }, "take")) &&
       throwsError(
         (): unknown =>
-          HumanSkill.resolve({ p: 0.5, axes: { timing: 1.25 } }, "take"),
+          HumanSkill.resolve({ type: "continuous", p: 0.5, axes: { timing: 1.25 } }, "take"),
         "timing",
       ) &&
       throwsError(
         (): unknown =>
-          HumanSkill.resolve({ p: 0.5, axes: { path: -0.25 } }, "take"),
+          HumanSkill.resolve({ type: "continuous", p: 0.5, axes: { path: -0.25 } }, "take"),
         "path",
       ),
   );
@@ -119,12 +119,8 @@ export function test_motions_skill_human_skill(): void {
     continuousInput,
     "take",
   );
-  const retainedContinuous: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-    { p: 0.25, axes: { timing: 0, power: 1 } },
-    "take",
-  );
   TestValidator.predicate(
-    "tagged and retained modes preserve the level and override precedence",
+    "tagged modes preserve the level and override precedence",
     nclose(explicitNamed.p, 2 / 3, ROUNDING) &&
       nclose(explicitContinuous.p, 0.25, ROUNDING) &&
       nclose(explicitContinuous.axes.timing, 0, ROUNDING) &&
@@ -134,7 +130,7 @@ export function test_motions_skill_human_skill(): void {
           nclose(explicitNamed.axes[axis], trained.axes[axis], ROUNDING) &&
           nclose(
             explicitContinuous.axes[axis],
-            retainedContinuous.axes[axis],
+            axis === "timing" ? 0 : axis === "power" ? 1 : 0.25,
             ROUNDING,
           ),
       ),

@@ -29,7 +29,7 @@ export namespace IAutoMovieCompiledPopulationRepresentation {
    * instance set has no heroes and keeps every tier. The helper reads these
    * borrowed tables for this call and retains no cache.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Base model-group ID used for the implicit near tier and as the second
      * radius lookup.
@@ -56,13 +56,13 @@ export namespace IAutoMovieCompiledPopulationRepresentation {
      * infinity is not rejected here.
      */
     projectionRadii: ReadonlyMap<string, number>;
-  };
+  }
 
   /**
    * Fresh compiled tier records and the representative radius used for
    * population projection and framing.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Caller-owned array of fresh tier records in input order, or the single
      * implicit near tier. Each carries the referenced group's digest and
@@ -76,5 +76,5 @@ export namespace IAutoMovieCompiledPopulationRepresentation {
      * this operation.
      */
     projectionRadius: number;
-  };
+  }
 }

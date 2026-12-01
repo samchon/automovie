@@ -54,7 +54,7 @@ export namespace IAutoMovieHumanF1Frames {
    * @param L The landmark table the rules read; absent, f1's own at the
    *   reference pose.
    */
-  export type IJointLandmarks = {
+  export interface IJointLandmarks {
     /** Reference joint `upperarm_r`. */
     upperarm: AutoMovieVector3Tuple;
 
@@ -244,7 +244,7 @@ export namespace IAutoMovieHumanF1Frames {
 
     /** Where the breast's course ends, along the same normal 8 mm past the top. */
     breastTip: AutoMovieVector3Tuple;
-  };
+  }
 
   /**
    * The L argument of AutoMovieHumanF1Frames.segments. Every segment
@@ -255,7 +255,7 @@ export namespace IAutoMovieHumanF1Frames {
    * @param L The landmark table the rules read; absent, f1's own at the
    *   reference pose.
    */
-  export type ILandmarks = {
+  export interface ILandmarks {
     /**
      * EL, the lateral humeral epicondyle (Wu et al. 2005, 2.3.4): on the skin's
      * section through the elbow centre (`lowerarm_r`) square to the humerus's
@@ -374,5 +374,5 @@ export namespace IAutoMovieHumanF1Frames {
 
     /** Exocanthion, the outer corner of the +Z eye. */
     exocanthion: AutoMovieVector3Tuple;
-  };
+  }
 }

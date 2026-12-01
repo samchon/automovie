@@ -23,7 +23,7 @@ export namespace IAutoMovieAnalysisMetricInput {
    * are different units. The first target with the metric's key decides;
    * duplicate keys are refused earlier by `assertAnalysisTargets`.
    */
-  export type IProps = {
+  export interface IProps {
     /** Open metric key, such as `workplane.total.illuminance`. */
     key: string;
 
@@ -51,5 +51,5 @@ export namespace IAutoMovieAnalysisMetricInput {
      * an input.
      */
     status?: "unsupported" | "not-run";
-  };
+  }
 }

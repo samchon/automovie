@@ -23,7 +23,7 @@ export namespace AutoMovieRecoveryOrderedLineage {
    * maps, mismatched frames or mismatched contour populations throw.
    */
   export function observeCuts(
-    input: IAutoMovieRecoveryOrderedLineage.Input,
+    input: IAutoMovieRecoveryOrderedLineage.IInput,
   ): IAutoMovieRecoveryOrderedCuts {
     return observeRecoveryOrderedCuts(input);
   }
@@ -36,9 +36,9 @@ export namespace AutoMovieRecoveryOrderedLineage {
    * conflicts throw before fitting.
    */
   export function bindSavedFits(
-    input: IAutoMovieRecoveryOrderedLineage.Input,
+    input: IAutoMovieRecoveryOrderedLineage.IInput,
     cuts: IAutoMovieRecoveryOrderedCuts,
-    targets: readonly IAutoMovieRecoveryOrderedLineage.Target[],
+    targets: readonly IAutoMovieRecoveryOrderedLineage.ITarget[],
   ): IAutoMovieRecoverySavedCurveBinding[] {
     return bindRecoveryOrderedFits(input, cuts, targets);
   }

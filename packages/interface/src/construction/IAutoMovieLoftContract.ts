@@ -1,26 +1,23 @@
 /**
- * Loft construction diagnostics and borrowed arrays marked by admission checks.
+ * Loft construction diagnostics, and borrowed arrays branded by admission
+ * checks.
  *
- * AutoMovieEngineLoftContract returns the original arrays using type
- * assertions; it adds no runtime contract property and does not freeze aliases.
- * The diagnostic is plain reporting data whose producer owns any rollback or
- * fallback.
+ * Each check returns its input array under a compile-time brand. It installs
+ * no runtime property and does not freeze the array. The producer of a
+ * diagnostic owns any rollback or fallback.
  */
 export namespace IAutoMovieLoftContract {
   /**
-   * Plain record of a construction premise a producer could not establish. The
-   * producer names the piece, construction level, condition and detail, and
-   * owns any recovery or refusal.
+   * A construction premise a producer could not establish. The producer names
+   * the piece, construction level, condition and detail, and owns any recovery
+   * or refusal.
    */
   export interface IDiagnostic {
-    /**
-     * Identifier of the construction piece or operation that reports the
-     * rejected premise.
-     */
+    /** Identifier of the construction piece or operation that reports it. */
     producer: string;
 
     /**
-     * Producer's construction-level ordinal. ViewLoft reports level 2 for
+     * Producer's construction-level ordinal. A view loft reports level 2 for
      * rejected view construction premises.
      */
     level: number;
@@ -32,52 +29,38 @@ export namespace IAutoMovieLoftContract {
     contract: string;
 
     /**
-     * Explanation of the failure in the producer's terms, with the offending
-     * station or numeric value when available.
+     * The failure in the producer's terms, with the offending station or value
+     * when available.
      */
     detail: string;
   }
 
   /**
-   * Borrowed physical station coordinates in millimetres. Supply finite
-   * coordinates and a positive minimum step. LoftContract.stations requires at
-   * least two entries and checks each arithmetic rise against that step. It
-   * returns the input array with a compile-time marker.
+   * Borrowed physical station coordinates in millimetres. The check requires
+   * at least two finite entries, each rising by at least a positive minimum
+   * step.
    */
-  export type Stations = readonly number[] & {
-    /**
-     * Type-only marker from AutoMovieEngineLoftContract.stations after at least
-     * two finite entries pass its positive minimum-step comparisons; no
-     * property is installed on the returned array.
-     */
+  export interface IStations extends ReadonlyArray<number> {
+    /** Compile-time brand of a passed station check; absent at runtime. */
     readonly contract: "stations";
-  };
+  }
 
   /**
-   * Borrowed numeric array whose entry magnitudes satisfy the caller's bound.
-   * Supply a positive bound to require entries. The caller assigns the units
-   * and keeps the borrowed values unchanged after admission.
+   * Borrowed numbers whose magnitudes are within the caller's bound. The caller
+   * assigns the units and keeps the values unchanged after admission.
    */
-  export type Jet = readonly number[] & {
-    /**
-     * Type-only marker from AutoMovieEngineLoftContract.jet's elementwise
-     * magnitude check; it records neither units nor bound and is absent at
-     * runtime.
-     */
+  export interface IJet extends ReadonlyArray<number> {
+    /** Compile-time brand of a passed magnitude check; absent at runtime. */
     readonly contract: "jet";
-  };
+  }
 
   /**
-   * Borrowed closed ring in vertex order with world [x, y, z] coordinates in
-   * millimetres. Supply finite points. LoftContract.ring tests for a nonzero
-   * X/Z shoelace sum and returns the input array with a compile-time marker.
+   * Borrowed closed ring of world [x, y, z] points in millimetres, in vertex
+   * order. The check requires finite points and a nonzero X/Z shoelace sum.
    */
-  export type Ring = readonly (readonly [number, number, number])[] & {
-    /**
-     * Type-only marker from AutoMovieEngineLoftContract.ring after finite
-     * coordinates and a nonzero X/Z shoelace sum; the original array gains no
-     * runtime property.
-     */
+  export interface IRing
+    extends ReadonlyArray<readonly [number, number, number]> {
+    /** Compile-time brand of a passed ring check; absent at runtime. */
     readonly contract: "ring";
-  };
+  }
 }

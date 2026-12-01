@@ -30,7 +30,7 @@ export namespace IAutoMovieValidatePropPlacementGeometry {
    * it, and a passage the prop fills is not reported as one it blocks.
    * Violations go to `out` in prop declaration order within each check.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Every registry entry in declaration order, with what the registry gate
      * resolved for it.
@@ -42,7 +42,7 @@ export namespace IAutoMovieValidatePropPlacementGeometry {
 
     /** Collector the violations are appended to. */
     out: IAutoMovieViolationAppendSink;
-  };
+  }
 
   /** One element of `entries` of `IProps`. */
   export interface IPropsEntry {

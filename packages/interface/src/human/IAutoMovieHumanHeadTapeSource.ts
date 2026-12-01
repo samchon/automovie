@@ -22,12 +22,12 @@ export namespace IAutoMovieHumanHeadTapeSource {
     range: IPlaneRange;
   }
 
-  export type IPlaneRange = {
+  export interface IPlaneRange {
     /** Lower physical station. */
     start: number;
     /** Upper physical station. */
     end: number;
-  };
+  }
 
   /**
    * Same actual mass and admitted complete original scalar family.

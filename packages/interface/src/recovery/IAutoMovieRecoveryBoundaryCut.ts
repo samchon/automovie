@@ -6,7 +6,7 @@ import type { AutoMovieVector3Tuple } from "..";
  * and aliases retains the original incidence names in a mutable set. Registry
  * admission checks point and fraction consistency.
  */
-export type IAutoMovieRecoveryBoundaryCut = {
+export interface IAutoMovieRecoveryBoundaryCut {
   /**
    * Stable incidence identity used for deterministic registry lookup; matching
    * text does not imply coordinate equality.
@@ -27,4 +27,4 @@ export type IAutoMovieRecoveryBoundaryCut = {
    * inferred.
    */
   aliases: Set<string>;
-};
+}

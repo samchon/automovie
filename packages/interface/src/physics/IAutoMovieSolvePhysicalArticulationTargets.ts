@@ -20,7 +20,7 @@ export namespace IAutoMovieSolvePhysicalArticulationTargets {
    * complete world poses; a fixed residual dimension is required across all
    * probes.
    */
-  export type IInput = {
+  export interface IInput {
     /** Admitted fixed-pivot tree. */
     profile: IAutoMoviePhysicalProfile;
 
@@ -58,7 +58,7 @@ export namespace IAutoMovieSolvePhysicalArticulationTargets {
 
     /** Positive metre residual early-out. */
     tolerance: number;
-  };
+  }
 
   /**
    * Accepted world motor goals and the remaining Euclidean geometric residual.
@@ -71,7 +71,7 @@ export namespace IAutoMovieSolvePhysicalArticulationTargets {
    * or unreachable goals can leave residual above tolerance. No simulated body
    * is moved and no success flag conceals that residual.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Owned fitted world motor-goal record with metre positions and unit
      * rotations; callers may change it without editing input targets.
@@ -83,5 +83,5 @@ export namespace IAutoMovieSolvePhysicalArticulationTargets {
      * tolerance for unreachable goals or an exhausted/stalled solve.
      */
     residual: number;
-  };
+  }
 }

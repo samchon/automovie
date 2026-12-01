@@ -43,7 +43,7 @@ export namespace IAutoMovieFitSubdivisionDomain {
    * Fixed surrounding controls preserve the consumer's support. Controls,
    * targets, solved geometry or residuals that overflow cause refusal.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Initial pre-inverse samples with original control pins applied, metres;
      * indexed UV topology is preserved.
@@ -64,7 +64,7 @@ export namespace IAutoMovieFitSubdivisionDomain {
 
     /** Original integer face indices allowed to change, with exterior anchors. */
     regionFaces: ReadonlySet<number>;
-  };
+  }
 
   /**
    * A completed two-step generating domain and its solved coarse controls.
@@ -72,7 +72,7 @@ export namespace IAutoMovieFitSubdivisionDomain {
    * lifting-row residuals, not physical measurement, embedding or pose
    * quality.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New two-step refined generating domain in cage-local metres;
      * evaluateSubdivisionLevel can evaluate it without another render
@@ -99,5 +99,5 @@ export namespace IAutoMovieFitSubdivisionDomain {
      * completed coordinate solve.
      */
     iterations: number[];
-  };
+  }
 }

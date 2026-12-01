@@ -58,19 +58,7 @@ export interface IAutoMoviePhysicalControllerCheckpoint {
    */
   balanceTargets?: Record<
     string,
-    IAutoMoviePhysicalTargetInterval.IPlan & {
-      /** Downward root displacement fitted at the interval end, metres. */
-      rootDrop: number;
-
-      /**
-       * Remaining support-goal distances by bone, metres, from the fitted
-       * recovery target.
-       */
-      residuals: Record<string, number>;
-
-      /** Root displacement at the preserved start of this interval, metres. */
-      fromRootDrop: number;
-    }
+    IAutoMoviePhysicalControllerCheckpoint.IBalanceTarget
   >;
 
   /**
@@ -120,5 +108,18 @@ export namespace IAutoMoviePhysicalControllerCheckpoint {
 
     /** Number of completed samples belonging to this episode at the checkpoint. */
     sampleCount: number;
+  }
+
+  /** A fitted recovery target plan with its root drop and residuals. */
+  export interface IBalanceTarget
+    extends IAutoMoviePhysicalTargetInterval.IPlan {
+    /** Downward root displacement fitted at the interval end, metres. */
+    rootDrop: number;
+
+    /** Remaining support-goal distance by bone, metres. */
+    residuals: Record<string, number>;
+
+    /** Root displacement at the kept start of this interval, metres. */
+    fromRootDrop: number;
   }
 }

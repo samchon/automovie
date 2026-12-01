@@ -136,13 +136,13 @@ export namespace IAutoMovieRecoveryChartSurface {
      * Admitted source-observation to normalized-chart parameter map; source
      * topology remains acquisition-only.
      */
-    map: IAutoMovieRecoveryChartMap.Result;
+    map: IAutoMovieRecoveryChartMap.IResult;
 
     /**
      * Joint coefficient-fit diagnostics with coefficient arrays omitted because
      * the enclosing result owns them.
      */
-    joint: Omit<IAutoMovieRecoveryChartFit.Result, "controls">;
+    joint: Omit<IAutoMovieRecoveryChartFit.IResult, "controls">;
 
     /**
      * Increasing normalized u/v break arrays defining the initial tensor patch
@@ -160,7 +160,7 @@ export namespace IAutoMovieRecoveryChartSurface {
      * Conforming refined leaf rectangles with shared-edge/control bindings;
      * omission means the tensor partition is used.
      */
-    leafLayout: IAutoMovieRecoveryChartLeafFit.Result["leafLayout"];
+    leafLayout: IAutoMovieRecoveryChartLeafFit.IResult["leafLayout"];
 
     /**
      * Area-quadrature admission and coverage diagnostics, independent of the

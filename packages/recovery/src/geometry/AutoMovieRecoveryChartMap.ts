@@ -14,8 +14,8 @@ export namespace AutoMovieRecoveryChartMap {
    * residual and original triangle diagnostics.
    */
   export function parameterize(
-    input: IAutoMovieRecoveryChartMap.Input,
-  ): IAutoMovieRecoveryChartMap.Result {
+    input: IAutoMovieRecoveryChartMap.IInput,
+  ): IAutoMovieRecoveryChartMap.IResult {
     if (
       input.vertices < 3 ||
       input.vertices > 0x7fffffff ||

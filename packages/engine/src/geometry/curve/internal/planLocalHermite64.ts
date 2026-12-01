@@ -17,7 +17,7 @@ import { boundBicubicSecondDerivatives64 } from "./boundBicubicSecondDerivatives
  * Prepare bounded adaptive leaves for one immutable physical Hermite run.
  */
 export function planLocalHermite64(
-  input: IAutoMovieLocalHermiteStream64.Input,
+  input: IAutoMovieLocalHermiteStream64.IInput,
 ): IAutoMoviePlanLocalHermite64.IResult {
   const vertexOffset: number = input.vertexOffset ?? 0;
   if (
@@ -31,7 +31,7 @@ export function planLocalHermite64(
     throw new Error(
       "Named physical domain, positive tolerance and resource budgets required",
     );
-  const field: IAutoMovieLocalHermiteField64.Prepared = F.prepare(
+  const field: IAutoMovieLocalHermiteField64.IPrepared = F.prepare(
     input.stations,
     input.courses,
     input.stationInterpolation ?? "quadratic",
@@ -39,13 +39,13 @@ export function planLocalHermite64(
   function plan(interval: number): IAutoMoviePlanLocalHermite64Plan {
     if (interval >= input.courses.length - 1) return { cells: [], leaves: [] };
     try {
-      const cells: IAutoMovieLocalHermiteField64.Cell[] =
+      const cells: IAutoMovieLocalHermiteField64.ICell[] =
           field.interval(interval),
         leaves: IAutoMoviePlanLocalHermite64Leaf[] = [];
       const stack: IAutoMoviePlanLocalHermite64Leaf[] = cells
         .map(
           (
-            cell: IAutoMovieLocalHermiteField64.Cell,
+            cell: IAutoMovieLocalHermiteField64.ICell,
             k: number,
           ): IAutoMoviePlanLocalHermite64Leaf => ({
             ...cell,

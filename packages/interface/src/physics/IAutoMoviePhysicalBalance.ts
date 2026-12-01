@@ -33,7 +33,7 @@ export namespace IAutoMoviePhysicalBalance {
   }
 
   /** The step object of {@link IResult}. */
-  export type IResultStep = {
+  export interface IResultStep {
     /**
      * Supported endpoint selected by whether its step captures, then whether
      * its remaining supports hold the commanded centre of pressure, then not
@@ -74,25 +74,25 @@ export namespace IAutoMoviePhysicalBalance {
      * single step.
      */
     pair?: IResultStepPair;
-  };
+  }
 
   /**
    * The diagonal partner limb that steps with the proposed one by the same
    * displacement.
    */
-  export type IResultStepPair = {
+  export interface IResultStepPair {
     /** The partner's supported endpoint. */
     bone: string;
 
     /** Its proposed support-point position, world metres on the floor plane. */
     target: IAutoMovieVector3;
-  };
+  }
 
   /**
    * Choose the reachable recovery support leading along the capture direction,
    * then by travel distance, then declared footfall phase.
    */
-  export type IAssessInput = {
+  export interface IAssessInput {
     /** Finite actual centre of mass in world metres. */
     center: IAutoMovieVector3;
 
@@ -217,14 +217,14 @@ export namespace IAutoMoviePhysicalBalance {
      * planned again, by the rules it was chosen with.
      */
     pair?: readonly [string, string];
-  };
+  }
 
   /** The swing object of {@link IAssessInput}. */
-  export type IAssessInputSwing = {
+  export interface IAssessInputSwing {
     ramp: number;
     acceleration: number;
     height: number;
     elapsed?: number;
     landing?: number;
-  };
+  }
 }

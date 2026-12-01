@@ -19,7 +19,7 @@ export namespace IAutoMovieLowerSoftFurnishing {
    * validateSoftFurnishings. Inputs are unchanged and no playback cursor is
    * retained. No production/viewer currently calls this lowerer.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Selects domain id, named state and rest/simulated mode; its architecture
      * and support references are not checked here.
@@ -38,5 +38,5 @@ export namespace IAutoMovieLowerSoftFurnishing {
      * unsupported-selfCollision branches.
      */
     time: number;
-  };
+  }
 }

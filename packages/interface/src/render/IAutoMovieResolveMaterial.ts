@@ -17,7 +17,7 @@ export namespace IAutoMovieResolveMaterial {
    * equivalent result contents do not promise reference identity under every
    * reordering. Full material-shape admission belongs upstream.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Read-only population whose materials are searched; an empty population
      * makes every lookup absent. Nested records remain borrowed and must
@@ -30,5 +30,5 @@ export namespace IAutoMovieResolveMaterial {
      * matched without trimming or case folding.
      */
     material: string;
-  };
+  }
 }

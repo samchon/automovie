@@ -7,7 +7,7 @@ export namespace IAutoMovieContourLoftCurves64 {
    * Chord-length chart of a cyclic polygon in millimetres. It borrows the point
    * array and stores its own cumulative lengths, including closure.
    */
-  export interface Curve {
+  export interface ICurve {
     /**
      * Ordered closed polygon samples in millimetres; the caller keeps them
      * stable during evaluation.
@@ -25,7 +25,7 @@ export namespace IAutoMovieContourLoftCurves64 {
    * An evaluated source point with its inherited phase and optional outgoing
    * restriction for the next sample.
    */
-  export interface Knot {
+  export interface IKnot {
     /** Source-evaluated point in millimetres. */
     p: AutoMovieVector3Tuple;
 
@@ -36,7 +36,7 @@ export namespace IAutoMovieContourLoftCurves64 {
      * Retained outgoing positive-orientation source restriction; absent for an
      * unsupported diagnostic knot.
      */
-    leaf?: IAutoMovieContourLoftCurves64.Leaf;
+    leaf?: IAutoMovieContourLoftCurves64.ILeaf;
   }
 
   /**
@@ -44,7 +44,7 @@ export namespace IAutoMovieContourLoftCurves64 {
    * leaf keeps its original cubic and half path. Materialization caches the
    * restricted coefficients on the same leaf.
    */
-  export interface Leaf {
+  export interface ILeaf {
     /**
      * Materialized positive source restriction; absent until needed for a
      * compact half-path leaf.

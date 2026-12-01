@@ -20,11 +20,11 @@ export namespace IAutoMovieExtrudeProfile {
    * concave outlines and holes, and lays a metric atlas over the result; use it
    * whenever the prism carries a finish.
    */
-  export type IProps = {
+  export interface IProps {
     /** Strictly convex outline in local XY metres. */
     profile: readonly IAutoMovieProfilePoint[];
 
     /** Positive extrusion depth along local Z, in metres. */
     depth: number;
-  };
+  }
 }

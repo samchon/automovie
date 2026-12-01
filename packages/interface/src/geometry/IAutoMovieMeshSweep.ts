@@ -12,7 +12,7 @@ export namespace IAutoMovieMeshSweep {
    * ring and polygonal spine station distance; end caps use planar section
    * coordinates. Author a spine and sections whose swept walls stay separate.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed authored sweep in model metres. CompileSweep admits its authored
      * geometry before the mesher samples it.
@@ -46,5 +46,5 @@ export namespace IAutoMovieMeshSweep {
      * The capped end normals remain planar for either wall setting.
      */
     shading?: "flat" | "smooth";
-  };
+  }
 }

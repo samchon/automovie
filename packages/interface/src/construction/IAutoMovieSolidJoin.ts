@@ -126,7 +126,7 @@ export namespace IAutoMovieSolidJoin {
   }
 
   /** The width object of {@link IInput}. */
-  export type IInputWidth = {
+  export interface IInputWidth {
     /**
      * On the part: a chord per parameter, or `{ station }` (phase parameter
      * only), the part's rail at one station for every phase, where a lofted
@@ -142,7 +142,7 @@ export namespace IAutoMovieSolidJoin {
      * so changing the law invalidates the join's consistency.
      */
     host(t: number): number;
-  };
+  }
 
   /**
    * The part's rail width: a tagged chord law or fixed station, or their

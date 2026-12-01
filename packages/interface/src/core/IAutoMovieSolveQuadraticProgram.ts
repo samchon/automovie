@@ -17,7 +17,7 @@ export namespace IAutoMovieSolveQuadraticProgram {
    * Container shape and allocatable aggregate storage remain caller/host
    * premises. Admission does not establish feasibility or convergence.
    */
-  export type IInput = {
+  export interface IInput {
     /**
      * Nonnegative diagonal P of the objective, one coefficient per variable;
      * zero is allowed.
@@ -42,28 +42,28 @@ export namespace IAutoMovieSolveQuadraticProgram {
      * solution.
      */
     initial?: readonly number[];
-  };
+  }
 
   /**
-   * Kernel status and copied mutable primal/dual arrays plus unnormalized
-   * original-problem residuals. Status 1 alone denotes full kernel convergence;
-   * other statuses and unavailable/nonfinite diagnostics remain observable.
-   * Callers choose tolerances in their units and verify geometry after later
-   * transforms.
+   * Kernel status, copied primal and dual arrays, and unnormalized residuals of
+   * the original problem.
+   *
+   * Only status 1 means full convergence. Other statuses and unavailable or
+   * nonfinite diagnostics stay observable. Callers choose tolerances in their
+   * own units and verify geometry after later transforms.
    */
-  export type IResult = IAutoMovieSolveQuadraticKernel.IResult & {
+  export interface IResult extends IAutoMovieSolveQuadraticKernel.IResult {
     /**
-     * Maximum of zero and each lower-minus-A_x or A_x-minus-upper excess. Row
-     * units must be made comparable by the caller; failed vectors may produce
-     * nonfinite results.
+     * Largest excess of A*x below a lower bound or above an upper bound, or
+     * zero. The caller makes row units comparable. A failed solve may give a
+     * nonfinite value.
      */
     maximumViolation: number;
 
     /**
-     * Maximum absolute component of P_x+q+A-transpose_dual in original
-     * objective-gradient units, without normalization or an acceptance
-     * threshold.
+     * Largest absolute component of P*x + q + A^T*y in objective-gradient
+     * units, without normalization or an acceptance threshold.
      */
     stationarityResidual: number;
-  };
+  }
 }

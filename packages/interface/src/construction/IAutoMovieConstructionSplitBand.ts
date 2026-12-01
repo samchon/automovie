@@ -74,7 +74,7 @@ export namespace IAutoMovieConstructionSplitBand {
   }
 
   /** The seam object of {@link IInput}. */
-  export type IInputSeam = {
+  export interface IInputSeam {
     /**
      * Prepared shared seam used by both adjoining bands, read by arc-length
      * share with millimetre positions.
@@ -83,7 +83,7 @@ export namespace IAutoMovieConstructionSplitBand {
 
     /** Ribbon-turn window at each fork, in radians of the band's loop clock. */
     corner: number;
-  };
+  }
 
   /** One built band. */
   export interface IBand extends IAutoMovieConstructionSplitBand.IStrip {
@@ -168,7 +168,7 @@ export namespace IAutoMovieConstructionSplitBand {
   }
 
   /** The scale object of {@link IStrip}. */
-  export type IStripScale = {
+  export interface IStripScale {
     /**
      * Minimum applied dimensionless ribbon scale; common mode uses it
      * everywhere, while column mode has a varying smoothed field.
@@ -188,7 +188,7 @@ export namespace IAutoMovieConstructionSplitBand {
      * monotonicity guarantee.
      */
     backward: number[];
-  };
+  }
 
   /**
    * One stretch of a band's loop in a split into more than two: a host arc, or

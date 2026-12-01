@@ -217,7 +217,7 @@ function shape(
       return high - low;
     });
     AXES.forEach((axis: "x" | "y" | "z", at: number): void => {
-      const expected: IAutoMovieFormExpectation.Range | undefined =
+      const expected: IAutoMovieFormExpectation.IRange | undefined =
         expectation.size![axis];
       const measured: number = extents[at]!;
       if (

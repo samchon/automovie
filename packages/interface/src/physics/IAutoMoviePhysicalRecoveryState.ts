@@ -3,106 +3,96 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePhysicalBalance } from "./IAutoMoviePhysicalBalance";
 import type { IAutoMovieStepPlanner } from "./IAutoMovieStepPlanner";
 
-/** Every field needed for a deterministic checkpoint continuation. */
+/** Every field needed to continue balance recovery from a checkpoint. */
 export interface IAutoMoviePhysicalRecoveryState {
-  /** Last physical assessment. */ last: IAutoMoviePhysicalBalance.IResult["state"];
-  /** A two-support body's active support swing, if any. */ swing?: IAutoMovieStepPlanner.IStep;
+  /** Last physical assessment. */
+  last: IAutoMoviePhysicalBalance.IResult["state"];
+
+  /** A two-support body's active support swing, if any. */
+  swing?: IAutoMovieStepPlanner.IStep;
+
   /**
-   * A four-support body's swings under way, by endpoint bone: each lifted leg's
-   * step, its interval the gait's and its target the adjusted goal, as IHMC's
-   * quadruped gait swings up to two legs at once.
-   */ swings?: Record<string, IAutoMovieStepPlanner.IStep>;
-  /** Actual requests and measured ownership resolution, in time order. */ steps: (IAutoMovieStepPlanner.IStep & {
-    /**
-     * Absent while unresolved; written on the matching historical request at
-     * resolution.
-     */
-    resolved?: {
-      /** Actual local simulation seconds when the request was resolved. */
-      seconds: number;
-      /** Measured landing, authored ownership cancellation, or landing timeout. */
-      status: "landed" | "cancelled" | "failed";
-    };
-  })[];
-  /** Completed landing offsets relative to authored support goals. */ offsets: Record<
-    string,
-    IAutoMovieVector3
-  >;
+   * A four-support body's swings under way, by endpoint bone. A quadruped gait
+   * swings up to two legs at once, as in IHMC's quadruped controller.
+   */
+  swings?: Record<string, IAutoMovieStepPlanner.IStep>;
+
+  /** Step requests and their measured resolutions, in time order. */
+  steps: IAutoMoviePhysicalRecoveryState.IStepRecord[];
+
+  /** Completed landing offsets relative to authored support goals. */
+  offsets: Record<string, IAutoMovieVector3>;
+
+  /** Horizontal body displacement adopted at the latest confirmed landing. */
+  rootOffset?: IAutoMovieVector3;
+
+  /** Confirmed landings and their adopted goal offsets. */
+  landings?: IAutoMoviePhysicalRecoveryState.ILanding[];
+
   /**
-   * Actual horizontal body displacement adopted at the latest confirmed
-   * landing.
-   */ rootOffset?: IAutoMovieVector3;
+   * Authored limb swings or strikes that took back an endpoint's accepted
+   * recovery placement.
+   */
+  handoffs?: IAutoMoviePhysicalRecoveryState.IHandoff[];
+
+  /** Whether a landing timed out; a timeout withdraws support. */
+  failedLanding?: boolean;
+
+  /** Start of continuously unrecoverable support loss, seconds. */
+  lostSince?: number;
+
   /**
-   * Confirmed physical landings and adopted goal offsets, distinct from planned
-   * steps.
-   */ landings?: IAutoMoviePhysicalRecoveryState.ILanding[];
+   * Start of a continuously out-of-support capture point, seconds, including
+   * initial contact settling.
+   */
+  outsideSince?: number;
+
+  /** Monotone support-plan revision that invalidates transient motor goals. */
+  revision?: number;
+
+  /** Each stance foot's seating under edge-lift hysteresis, by bone. */
+  seating?: Record<string, IAutoMoviePhysicalRecoveryState.ISeatingEntry>;
+
+  /** The authored capture point and its rate this substep. */
+  desired?: IAutoMoviePhysicalRecoveryState.IDesired;
+
   /**
-   * An authored limb swing or strike takes back an endpoint's accepted recovery
-   * placement.
-   */ handoffs?: IAutoMoviePhysicalRecoveryState.IHandoff[];
-  /** A timed-out landing withdraws support rather than inventing a success. */ failedLanding?: boolean;
-  /** Start of continuously unrecoverable support loss. */ lostSince?: number;
+   * The inputs of the response to a stated disturbance, prepared at its first
+   * push and prepared again from them on a resume.
+   */
+  span?: IAutoMoviePhysicalRecoveryState.ISpan;
+
+  /** The capture-point feedback controller, after IHMC's ICPController. */
+  icp?: IAutoMoviePhysicalRecoveryState.IIcp;
+
   /**
-   * Start of continuously out-of-support capture point, including initial
-   * contact settling.
-   */ outsideSince?: number;
-  /**
-   * Monotone support-plan revision, used only to invalidate transient motor
-   * goals.
-   */ revision?: number;
-  /**
-   * Each stance foot's seating under edge-lift hysteresis: whether its sole is
-   * flat on its plant, the second its present seating, or the pending change to
-   * it, began, its bearing share in [0, 1], ramping toward whether the foot is
-   * grounded, its flatness share in [0, 1], ramping toward whether the foot is
-   * grounded and seated, its low-passed measured floor load in newtons, which
-   * decides lift-off and touchdown only, its entry share in [0, 1], zero while
-   * the foot is out of contact and unloaded and ramping in once it touches
-   * again, the sole's own height spread latched when its stance began, metres,
-   * and the foot's actual support point and rotation latched then or when it
-   * last touched again, world frame.
-   */ seating?: Record<string, IAutoMoviePhysicalRecoveryState.ISeatingEntry>;
-  /**
-   * The body's planned capture point this substep and its rate, world x and z,
-   * metres and metres per second, which its capture-point controller reads: the
-   * authored motion's.
-   */ desired?: IAutoMoviePhysicalRecoveryState.IDesired;
-  /**
-   * A body's response to a stated disturbance, prepared once at its first push
-   * (`preparePhysicalDisturbanceSpan`): the branch point's inputs only, from
-   * which the response is prepared again once on a resume. The push's time,
-   * local seconds; the centre of mass and its velocity just after it, world
-   * metres and metres per second; the pendulum's rate, per second; the mass,
-   * kilograms, and gravity's magnitude; the planted feet, each its endpoint
-   * bone, side, sole frame (world x and z) and outline in that frame (x
-   * forward, y left); the authored capture point and rate; the later pushes,
-   * each its time and velocity jump; the longest step and reaction time; and
-   * the floor's height.
-   */ span?: IAutoMoviePhysicalRecoveryState.ISpan;
-  /**
-   * The biped's capture-point feedback controller (IHMC `ICPController`): its
-   * last centre-of-pressure feedback and pivot offset, world x and z metres as
-   * x and y, its smart integrator's stuck flag and integral, whether it was
-   * just initialized, how many updates its program has failed, and the walking
-   * state it last ran in, the swinging limbs joined by "+" and empty in double
-   * support, whose change initializes it.
-   */ icp?: IAutoMoviePhysicalRecoveryState.IIcp;
-  /**
-   * The body's pendulum rate, per second (IHMC's omega0): sqrt(g / z0) at the
-   * authored centre of mass's height over the floor when its controller first
-   * ran, then held for the run, as IHMC sets it once per robot from its nominal
-   * height.
-   */ omega?: number;
-  /**
-   * The centre-of-pressure integral: its bias, world metres, the low-passed
-   * horizontal centre-of-mass acceleration and the last velocity it was read
-   * from, the limb swinging when last advanced, and the last commanded centre
-   * of pressure, world metres.
-   */ pressure?: IAutoMoviePhysicalRecoveryState.IPressure;
+   * The pendulum rate sqrt(g / z0), per second, at the authored centre of
+   * mass's height when the controller first ran. It is IHMC's omega0, held for
+   * the run.
+   */
+  omega?: number;
+
+  /** The centre-of-pressure integral and its last commanded point. */
+  pressure?: IAutoMoviePhysicalRecoveryState.IPressure;
 }
 
 /** Named shapes of `IAutoMoviePhysicalRecoveryState`. */
 export namespace IAutoMoviePhysicalRecoveryState {
+  /** One step request and, once resolved, how it ended. */
+  export interface IStepRecord extends IAutoMovieStepPlanner.IStep {
+    /** Absent while unresolved; written on the request when it resolves. */
+    resolved?: IStepResolution;
+  }
+
+  /** How and when a step request resolved. */
+  export interface IStepResolution {
+    /** Local simulation time of the resolution, seconds. */
+    seconds: number;
+
+    /** Measured landing, cancellation by authored ownership, or timeout. */
+    status: "landed" | "cancelled" | "failed";
+  }
+
   /** One element of `landings` of `IAutoMoviePhysicalRecoveryState`. */
   export interface ILanding {
     /**

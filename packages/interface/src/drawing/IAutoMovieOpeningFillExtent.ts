@@ -17,7 +17,7 @@ export namespace IAutoMovieOpeningFillExtent {
    * and representable spans are caller premises, and NaN coordinates are
    * skipped by each axis's range fold rather than rejected.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Larger of the world X and Z spans in metres, rounded to six decimals; not
      * the fill's local width.
@@ -29,5 +29,5 @@ export namespace IAutoMovieOpeningFillExtent {
      * height after arbitrary rotation.
      */
     height: number;
-  };
+  }
 }

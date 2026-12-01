@@ -3,7 +3,7 @@ import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieViolationAppendRotationSink } from "./IAutoMovieViolationAppendRotationSink";
 import type { IAutoMovieViolationCollector } from "./IAutoMovieViolationCollector";
 
-/** Data and callback contracts shared by the ValidatePose operations. */
+/** Inputs of pose admission, with an optional violation sink. */
 export namespace IAutoMovieValidatePose {
   /**
    * Admit skeleton identity, optional root transform, duplicate/undeclared
@@ -12,22 +12,25 @@ export namespace IAutoMovieValidatePose {
    * A supplied sink is advanced and returned unchanged. Omission creates a full
    * collector; a narrower supplied sink is required because it is returned.
    */
-  export type IInjectedProps<
+  export interface IInjectedProps<
     Sink extends IAutoMovieViolationAppendRotationSink =
       IAutoMovieViolationCollector,
-  > = IInput & { collector: Sink };
+  > extends IInput {
+    /** Borrowed sink, advanced and returned unchanged. */
+    collector: Sink;
+  }
 
   /** Inputs for pose admission with an optional violation sink. */
-  export type IProps<
+  export interface IProps<
     Sink extends IAutoMovieViolationAppendRotationSink =
       IAutoMovieViolationCollector,
-  > = IInput & {
+  > extends IInput {
     /**
-     * Borrowed sink advanced and returned unchanged, or omitted for a fresh
-     * full collector.
+     * Borrowed sink, advanced and returned unchanged; omitted, a fresh full
+     * collector.
      */
     collector?: Sink;
-  };
+  }
 
   /** The pose to admit, its rig and the diagnostic address it reports under. */
   export interface IInput {

@@ -9,7 +9,7 @@ export namespace IAutoMovieCreateQuadraticMemory {
    * One workspace owner with at most one active borrow. Each borrow allocates
    * fresh zeroed storage, without factors or values from prior solves.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Invoke use once with a fresh heap and byte address zero, returning its
      * value unchanged. Invalid byte counts and nested borrows throw before
@@ -26,5 +26,5 @@ export namespace IAutoMovieCreateQuadraticMemory {
       bytes: number,
       use: (heap: IAutoMovieQuadraticHeap, address: number) => T,
     ): T;
-  };
+  }
 }

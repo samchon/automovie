@@ -27,8 +27,8 @@ export namespace IAutoMovieValidateBuiltEnvironment {
    * exhaustion. Guarded lowering and downstream consumers refuse a rejected
    * record.
    */
-  export type IProps = {
+  export interface IProps {
     /** Building record to validate. */
     environment: IAutoMovieBuiltEnvironment;
-  };
+  }
 }

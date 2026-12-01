@@ -57,7 +57,7 @@ export function test_motions_handling_shared_carton(): void {
       body,
       at: { x, y: 0, z: 0 },
       yaw: 0,
-      proficiency: { level: "trained" },
+      proficiency: { type: "level", level: "trained" },
     };
   }
   const first = actor("first", -0.57);

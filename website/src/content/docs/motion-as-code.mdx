@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "@aut
 const performance = new AutoMovieMotionHumanPerformance({
   seed: "scene-12",
   performers: [
-    { subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { level: "trained" } },
+    { subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } },
   ],
   composition: AutoMovieMotionHumanChain.subject("a").walk({ to: { x: 0, y: 0, z: 4 } }).stand({ hold: 2 }).node,
 });

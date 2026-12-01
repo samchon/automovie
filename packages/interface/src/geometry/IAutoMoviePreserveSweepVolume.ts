@@ -12,7 +12,7 @@ export namespace IAutoMoviePreserveSweepVolume {
    * girth correction applies after that fit, so the final published scales may
    * produce a different volume.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Compiled authored rest surface in model metres. Section moments and rest
      * frames supply the volume target before girth factors.
@@ -59,5 +59,5 @@ export namespace IAutoMoviePreserveSweepVolume {
       out: Float64Array,
       at: number,
     ) => void;
-  };
+  }
 }

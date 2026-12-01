@@ -45,7 +45,7 @@ export namespace IAutoMovieEvaluateHermiteGregory64 {
    * caller premises; callback exceptions propagate and callbacks are not
    * retained after the query.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Evaluated Cartesian position in the common boundary-jet frame and length
      * unit.
@@ -63,5 +63,5 @@ export namespace IAutoMovieEvaluateHermiteGregory64 {
      * tangent.
      */
     dv: AutoMovieVector3Tuple;
-  };
+  }
 }

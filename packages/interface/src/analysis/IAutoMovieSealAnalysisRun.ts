@@ -23,7 +23,7 @@ export namespace IAutoMovieSealAnalysisRun {
    * zeros do not change the canonical text, and a digest is not a
    * collision-free identity proof.
    */
-  export type IProps = {
+  export interface IProps {
     /** Stable run identity; non-blank. */
     id: string;
 
@@ -47,5 +47,5 @@ export namespace IAutoMovieSealAnalysisRun {
 
     /** Honest outcome, kept by reference in the sealed run. */
     outcome: IAutoMovieAnalysisOutcome;
-  };
+  }
 }

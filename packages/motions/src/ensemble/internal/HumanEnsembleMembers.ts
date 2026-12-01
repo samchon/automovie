@@ -171,7 +171,10 @@ export namespace HumanEnsembleMembers {
         body: input.bodies[pool]!,
         pool,
         attributes,
-        proficiency: Object.keys(axes).length === 0 ? { p } : { p, axes },
+        proficiency:
+          Object.keys(axes).length === 0
+            ? { type: "continuous", p }
+            : { type: "continuous", p, axes },
         place,
         slot,
         detail: "full",

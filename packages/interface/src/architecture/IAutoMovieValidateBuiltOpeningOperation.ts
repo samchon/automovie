@@ -23,7 +23,7 @@ export namespace IAutoMovieValidateBuiltOpeningOperation {
    * ids, a non-blank kind, and an element that resolves when it names one.
    * Findings are pushed under `path`; an opening with no operation is skipped.
    */
-  export type IProps = {
+  export interface IProps {
     /** Borrowed opening; an omitted operation causes no validation work. */
     opening: IAutoMovieBuiltOpening;
 
@@ -56,5 +56,5 @@ export namespace IAutoMovieValidateBuiltOpeningOperation {
      * records and sink exceptions propagate.
      */
     collector: IAutoMovieViolationAppendPositiveTextSink;
-  };
+  }
 }

@@ -10,7 +10,7 @@ export namespace IAutoMovieOrientSweep {
    * normalized linear quaternion interpolation with a sign choice across
    * station turns, held beyond the first and last station.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed frame-bearing transport retained by the orientation. Update it
      * before refreshing station turns.
@@ -28,5 +28,5 @@ export namespace IAutoMovieOrientSweep {
      * the moving transported axes. Station turns apply in either case.
      */
     fixed: boolean;
-  };
+  }
 }

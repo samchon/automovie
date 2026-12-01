@@ -12,7 +12,7 @@ export namespace IAutoMovieEnvironmentSupportReport {
    *
    * Instance-set populations are not set pieces and are not reported.
    */
-  export type IProps = {
+  export interface IProps {
     /** Every staged set piece, reported in this order. */
     set: readonly IAutoMovieStageSetPiece[];
 
@@ -42,7 +42,7 @@ export namespace IAutoMovieEnvironmentSupportReport {
 
     /** Contact slack in metres. Defaults to `AutoMovieEngineSupportTolerance`. */
     tolerance?: number;
-  };
+  }
 
   /** One composed building and the ground height its sweep uses. */
   export interface IBuilding {

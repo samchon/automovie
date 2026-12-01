@@ -32,16 +32,14 @@ export namespace IAutoMovieHumanLegSourceFamily {
   }
 
   /** Exact retained region with the actual explicit full-resolver capability. */
-  export type IAnkle = Omit<
-    IAutoMovieHumanFootInterim.IAnkleSource,
-    "source"
-  > & {
+  export interface IAnkle
+    extends Omit<IAutoMovieHumanFootInterim.IAnkleSource, "source"> {
     /**
-     * Only complete requests the real full original; name/frame/property reads
-     * remain local metadata.
+     * Regional foot source. Only `complete` builds the full original; name,
+     * frame and property reads stay local.
      */
     source: IAutoMovieHumanFootSource.IRegional;
-  };
+  }
 
   /**
    * Invocation-owned production inputs and its optional full-parent completion

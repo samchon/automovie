@@ -17,7 +17,7 @@ export namespace IAutoMovieJoinDialogueVisemes {
    * Pauses between visemes become explicit `sil` ranges. The result owns new
    * range records.
    */
-  export type IProps = {
+  export interface IProps {
     /** Borrowed dialogue line, placed from its start frame. */
     line: IAutoMovieProductionDialogueLine;
 
@@ -41,5 +41,5 @@ export namespace IAutoMovieJoinDialogueVisemes {
 
     /** Film frames per second. */
     fps: number;
-  };
+  }
 }

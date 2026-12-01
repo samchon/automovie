@@ -20,7 +20,7 @@ export namespace IAutoMovieValidateFormationSlotMotions {
    * identity/count/hero validity and cue discriminant/easing admission remain
    * upstream.
    */
-  export type IValue = {
+  export interface IValue {
     /**
      * Compiled identity/count/hero table used for cue references; duplicate ids
      * use the last entry, so formation uniqueness is an upstream premise.
@@ -36,5 +36,5 @@ export namespace IAutoMovieValidateFormationSlotMotions {
      * satisfy 0<=start<end<=shot duration.
      */
     formationSlotMotions: readonly IAutoMovieFormationSlotMotion[];
-  };
+  }
 }

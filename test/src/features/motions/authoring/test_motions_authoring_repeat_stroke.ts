@@ -65,7 +65,7 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
     level: "novice" | "elite",
   ): IAutoMovieMotionHumanActionContext<object> => ({
     ...motionActionContext(body, {}),
-    skill: HumanSkill.resolve({ level }, "unit"),
+    skill: HumanSkill.resolve({ type: "level", level }, "unit"),
   });
   const novice = contextAt("novice");
   const elite = contextAt("elite");

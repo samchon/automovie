@@ -17,7 +17,7 @@ export namespace IAutoMovieWarmPhysicalSupportTargets {
    * patch yaw cannot accumulate across steps. The original world endpoints,
    * root intent and ROM remain the fitting constraints.
    */
-  export type IInput = {
+  export interface IInput {
     /** Parent-first, run-owned tree order. */ order: readonly IAutoMoviePhysicalSegment[];
     /** Declared parent joints, indexed once. */ joints: ReadonlyMap<
       string,
@@ -43,5 +43,5 @@ export namespace IAutoMovieWarmPhysicalSupportTargets {
      * The support fit's metre residual tolerance, bounding how far returning
      * posture may move the task.
      */ tolerance: number;
-  };
+  }
 }

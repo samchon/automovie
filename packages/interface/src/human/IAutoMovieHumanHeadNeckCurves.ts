@@ -101,7 +101,7 @@ export namespace IAutoMovieHumanHeadNeckCurves {
   }
 
   /** The baseLandmarkPolygon object of {@link IOutput}. */
-  export type IOutputBaseLandmarkPolygon = {
+  export interface IOutputBaseLandmarkPolygon {
     /**
      * Four-landmark chord lower bound in millimetres when independent of the
      * selected radius; otherwise null.
@@ -119,7 +119,7 @@ export namespace IAutoMovieHumanHeadNeckCurves {
      * calibration millimetres.
      */
     points: readonly [number, number, number][];
-  };
+  }
 
   /**
    * Inputs in one calibration-mm frame; slope is dimensionless dx/dy.

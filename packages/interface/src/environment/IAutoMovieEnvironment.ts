@@ -15,16 +15,8 @@ export interface IAutoMovieEnvironment {
   stage: Required<Pick<IAutoMovieStage, "set">> &
     Pick<IAutoMovieStage, "space">;
 
-  /** Runtime-side values for `compileDefinedShot`, including the prepared world. */
-  runtime: Required<
-    Pick<IAutoMovieEngineShotRuntime, "models" | "props" | "objectMotions">
-  > & {
-    /**
-     * Production world carrying queryable terrain, routes and compact
-     * populations.
-     */
-    world: IAutoMovieWorldDesign;
-  };
+  /** Runtime records for compiling a shot here, including the prepared world. */
+  runtime: IAutoMovieEnvironment.IRuntime;
 
   /**
    * Named rigid world frames, including item origins, keyed relative to this
@@ -52,4 +44,16 @@ export interface IAutoMovieEnvironment {
    * far.
    */
   clearance: readonly IAutoMovieOpeningClearance[];
+}
+
+/** Runtime records of a prepared environment. */
+export namespace IAutoMovieEnvironment {
+  /** The models, props, object motions and world a shot compiles against. */
+  export interface IRuntime
+    extends Required<
+      Pick<IAutoMovieEngineShotRuntime, "models" | "props" | "objectMotions">
+    > {
+    /** Production world with queryable terrain, routes and populations. */
+    world: IAutoMovieWorldDesign;
+  }
 }

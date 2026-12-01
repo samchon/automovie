@@ -16,7 +16,7 @@ export namespace IAutoMovieSkyIlluminance {
    * fraction of `count` cosine-weighted directions around `normal` that rise
    * above `ground` and leave the point without crossing a solid.
    */
-  export type IProps = {
+  export interface IProps {
     /** World normal of the measured plane; finite and non-zero, any length. */
     normal: IAutoMovieVector3;
 
@@ -31,5 +31,5 @@ export namespace IAutoMovieSkyIlluminance {
 
     /** Convex solids that block sky rays, in world metres. */
     solids: readonly IAutoMovieAnalysisSolid[];
-  };
+  }
 }

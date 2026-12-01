@@ -38,7 +38,7 @@ export interface IAutoMovieSpaceObservationStation {
 /** The pose and options of the space observation stations. */
 export namespace IAutoMovieSpaceObservationStation {
   /** Where one station's eye stands and what it looks at. */
-  export type IPose = {
+  export interface IPose {
     /**
      * World eye position in metres, accepted by the space's numerical
      * containment predicate, at least 0.25 m in plan from the boundary of the
@@ -52,7 +52,7 @@ export namespace IAutoMovieSpaceObservationStation {
 
     /** World point the eye is aimed at, in metres. */
     target: IAutoMovieVector3;
-  };
+  }
 
   /** What the stations must keep their eyes clear of. */
   export interface IOptions {

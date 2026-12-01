@@ -52,7 +52,7 @@ export namespace IAutoMovieHumanHeadTape {
   }
 
   /** One actual factory member, retaining the input plan and original part. */
-  export type Member = {
+  export interface IMember {
     /**
      * Resolved head dimensions and landmark layout that place this measurement
      * course.
@@ -63,7 +63,7 @@ export namespace IAutoMovieHumanHeadTape {
      * source frame and units apply.
      */
     part: IAutoMovieViewPart;
-  };
+  }
 
   /** A world sagittal point, calibration mm; side tilt is excluded. */
   export type P2 = readonly [number, number];
@@ -83,7 +83,7 @@ export namespace IAutoMovieHumanHeadTape {
    * public target, the 1e-8 mm allowance and every refusal are unchanged, and a
    * failed certification repeats the former complete procedure.
    */
-  export type CloseFactory = (power: number) => Member;
+  export type CloseFactory = (power: number) => IMember;
 
   /**
    * Ordered physical cranial stations [first, brow, crown], millimetres. The

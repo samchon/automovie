@@ -4,7 +4,7 @@ import type { IAutoMovieRecoveryOpenArcIncidence } from "./IAutoMovieRecoveryOpe
 
 export namespace IAutoMovieRecoveryOpenSlabGraph {
   /** Qualified open-arc pairs and separate unresolved source-incidence findings. */
-  export interface Result {
+  export interface IResult {
     /**
      * Qualified one-to-one arcs in before- and after-array order, with reversal
      * when endpoints exchange.
@@ -22,7 +22,7 @@ export namespace IAutoMovieRecoveryOpenSlabGraph {
    * Position, scalar and incidence arrays for preparing repeated open slab
    * queries.
    */
-  export interface Source {
+  export interface ISource {
     /** Registered Cartesian source vertices in input ordinal order. */
     vertices: readonly [number, number, number][];
 
@@ -43,7 +43,7 @@ export namespace IAutoMovieRecoveryOpenSlabGraph {
    * One increasing physical interval with admitted arc supports and candidate
    * source faces.
    */
-  export interface Query {
+  export interface IQuery {
     /** Lower signed scalar station in millimetres. */
     beforeMm: number;
 

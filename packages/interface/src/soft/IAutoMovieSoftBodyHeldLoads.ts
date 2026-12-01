@@ -28,7 +28,7 @@ export namespace IAutoMovieSoftBodyHeldLoads {
    * or equal held/free status are skipped. No dimensions, buffer sizes, dt or
    * finite results are validated here.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Positive integer row-major lattice width, shared with the solve that
      * produced lambda.
@@ -84,10 +84,10 @@ export namespace IAutoMovieSoftBodyHeldLoads {
      * gradient read at the final positions.
      */
     bends?: IBends | null;
-  };
+  }
 
   /** The tethers one step projected. */
-  export type ITethers = {
+  export interface ITethers {
     /**
      * P root particles, by particle: the held particle each one is tethered to,
      * or -1 for none.
@@ -99,10 +99,10 @@ export namespace IAutoMovieSoftBodyHeldLoads {
      * negative for a tether that pulled. Read without mutation.
      */
     lambda: Float64Array<ArrayBufferLike>;
-  };
+  }
 
   /** The dihedral bends one step projected. */
-  export type IBends = {
+  export interface IBends {
     /**
      * Four particle indices per bend, `[x0, x1, x2, x3]` with `x0`–`x1` the
      * shared edge and `x2` and `x3` the opposite vertices.
@@ -114,5 +114,5 @@ export namespace IAutoMovieSoftBodyHeldLoads {
      * without mutation.
      */
     lambda: Float64Array<ArrayBufferLike>;
-  };
+  }
 }

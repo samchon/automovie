@@ -81,7 +81,7 @@ export interface IAutoMovieHumanSectionSource {
 export namespace IAutoMovieHumanSectionSource {
   export type IPole = ISinglePole | IDoublePole;
 
-  export type ISinglePole = {
+  export interface ISinglePole {
     /**
      * Discriminant selecting the lower end, upper end, or both ends of the
      * source axis.
@@ -89,7 +89,7 @@ export namespace IAutoMovieHumanSectionSource {
     end: "bottom" | "top";
     /** Physical station along this part's declared source axis, millimetres. */
     station: number;
-  };
+  }
 
   export interface IDoublePole {
     /**
@@ -103,7 +103,7 @@ export namespace IAutoMovieHumanSectionSource {
     top: number;
   }
 
-  export type IPoleJets<T> = {
+  export interface IPoleJets<T> {
     /**
      * Optional jets at the lower pole, in the whole source's normalized
      * parameter and the parent scalar's units.
@@ -114,5 +114,5 @@ export namespace IAutoMovieHumanSectionSource {
      * parameter and the parent scalar's units.
      */
     top?: T;
-  };
+  }
 }

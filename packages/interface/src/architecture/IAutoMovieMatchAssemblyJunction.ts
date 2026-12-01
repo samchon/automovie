@@ -26,7 +26,7 @@ export namespace IAutoMovieMatchAssemblyJunction {
    * left side's first, then the right side's. A negative tolerance throws an
    * `Error`.
    */
-  export type IProps = {
+  export interface IProps {
     /** Build-up on one side of the junction, resolved on the shared line. */
     left: IAutoMovieResolvedAssembly;
 
@@ -35,5 +35,5 @@ export namespace IAutoMovieMatchAssemblyJunction {
 
     /** Greatest metre gap between two spans still counted as aligned. */
     tolerance: number;
-  };
+  }
 }

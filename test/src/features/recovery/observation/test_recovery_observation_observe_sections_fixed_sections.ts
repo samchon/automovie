@@ -245,7 +245,7 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
   );
   function selection(
     ids: readonly number[],
-  ): IAutoMovieRecoveryOrderedLineage.Input {
+  ): IAutoMovieRecoveryOrderedLineage.IInput {
     return {
       name: input.name,
       sourceIdentity: "fixed-source",

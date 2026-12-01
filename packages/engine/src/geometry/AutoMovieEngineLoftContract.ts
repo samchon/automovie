@@ -37,7 +37,7 @@ export namespace AutoMovieEngineLoftContract {
     producer: string,
     values: readonly number[],
     least: number,
-  ): IAutoMovieLoftContract.Stations {
+  ): IAutoMovieLoftContract.IStations {
     if (least <= 0)
       throw new Error(
         `${producer}: a station list needs a positive least step, not ${least}`,
@@ -53,7 +53,7 @@ export namespace AutoMovieEngineLoftContract {
           `${producer}: layer ${k} stands ${v - values[k - 1]!} mm over layer ${k - 1}; stations must rise by at least ${least} mm`,
         );
     }
-    return values as IAutoMovieLoftContract.Stations;
+    return values as IAutoMovieLoftContract.IStations;
   }
 
   /**
@@ -70,13 +70,13 @@ export namespace AutoMovieEngineLoftContract {
     producer: string,
     values: readonly number[],
     bound: number,
-  ): IAutoMovieLoftContract.Jet {
+  ): IAutoMovieLoftContract.IJet {
     for (let i: number = 0; i < values.length; i++)
       if (Math.abs(values[i]!) > bound)
         throw new Error(
           `${producer}: entry ${i} is ${values[i]}, outside the bound ${bound}`,
         );
-    return values as IAutoMovieLoftContract.Jet;
+    return values as IAutoMovieLoftContract.IJet;
   }
 
   /**
@@ -93,7 +93,7 @@ export namespace AutoMovieEngineLoftContract {
     producer: string,
     layer: number,
     points: readonly (readonly [number, number, number])[],
-  ): IAutoMovieLoftContract.Ring {
+  ): IAutoMovieLoftContract.IRing {
     let area: number = 0;
     for (let i: number = 0; i < points.length; i++) {
       const [x, , z]: readonly [number, number, number] = points[i]!;
@@ -105,7 +105,7 @@ export namespace AutoMovieEngineLoftContract {
       throw new Error(
         `${producer}: layer ${layer}'s ring of ${points.length} points encloses no area`,
       );
-    return points as IAutoMovieLoftContract.Ring;
+    return points as IAutoMovieLoftContract.IRing;
   }
 
   /**

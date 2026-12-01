@@ -101,6 +101,6 @@ export namespace IAutoMovieRecoveryChartAssembly {
      * Optional rectangular leaf registries. Complete leaf layouts select leaf
      * assembly.
      */
-    leafLayout?: IAutoMovieRecoveryChartLeafFit.Result["leafLayout"];
+    leafLayout?: IAutoMovieRecoveryChartLeafFit.IResult["leafLayout"];
   }
 }

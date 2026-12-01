@@ -14,7 +14,7 @@ export namespace IAutoMovieValidatePropAffordanceTarget {
    * reported under `<path>.target.prop` or `<path>.target.affordance` and the
    * rest are not judged, because each depends on the one before.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed citing relation; attached requires socket, suspended requires
      * hook, and the support branch requires stack-top. The caller pairs this
@@ -39,7 +39,7 @@ export namespace IAutoMovieValidatePropAffordanceTarget {
      * caller-supplied match set.
      */
     matches: readonly IPropsMatch[];
-  };
+  }
 
   /** One element of `matches` of `IProps`. */
   export interface IPropsMatch {

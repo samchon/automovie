@@ -30,7 +30,7 @@ export namespace IAutoMovieSummarizeAnalysis {
    * integer, an empty or unknown required domain, a run that fails validation,
    * and a run id reported twice.
    */
-  export type IProps = {
+  export interface IProps {
     /** Runs to roll up; each is validated before it is counted. */
     runs: readonly IAutoMovieAnalysisRun[];
 
@@ -45,5 +45,5 @@ export namespace IAutoMovieSummarizeAnalysis {
      * `AutoMovieEngineAnalysisReportMaxGaps`.
      */
     maxGaps?: number;
-  };
+  }
 }

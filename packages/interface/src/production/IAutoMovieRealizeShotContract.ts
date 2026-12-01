@@ -28,7 +28,7 @@ export namespace IAutoMovieRealizeShotContract {
    * be admitted. Camera resolution runs outside the per-subject catch, so an
    * invalid review time or malformed moving-camera sample can throw here.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New measured state/event/camera/formation report, including failed
      * entries. Nested formation bound vectors may borrow compiled formation
@@ -41,5 +41,5 @@ export namespace IAutoMovieRealizeShotContract {
      * Empty means this realization pass found no refusal.
      */
     diagnostics: IAutoMovieDiagnostic[];
-  };
+  }
 }

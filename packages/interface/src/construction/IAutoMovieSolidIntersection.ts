@@ -151,7 +151,7 @@ export namespace IAutoMovieSolidIntersection {
   }
 
   /** The seed object of {@link IInput}. */
-  export type IInputSeed = {
+  export interface IInputSeed {
     /**
      * Initial part v in its original periodic chart units; phase mode uses it
      * as the starting radian parameter.
@@ -172,7 +172,7 @@ export namespace IAutoMovieSolidIntersection {
      * index.
      */
     face?: number;
-  };
+  }
 
   /** A trace's result: the curve, or null with the diagnostics that say why. */
   export interface IResult {

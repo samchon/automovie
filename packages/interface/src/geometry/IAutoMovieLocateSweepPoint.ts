@@ -11,7 +11,7 @@ export namespace IAutoMovieLocateSweepPoint {
    * times. Tangential roots or several roots within one interval can escape
    * detection.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Compiled sweep under direction correspondence, including the default when
      * omitted. Explicit parameter correspondence is refused.
@@ -23,13 +23,13 @@ export namespace IAutoMovieLocateSweepPoint {
      * which plane projections and radial evaluation remain representable.
      */
     point: IAutoMovieVector3;
-  };
+  }
 
   /**
    * Selected normalized spine coordinate, polar turn and signed metre radial
    * residual.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Selected normalized chord coordinate in [0, 1]. It can be an end-plane
      * fallback when the sampled search detects no crossing.
@@ -50,5 +50,5 @@ export namespace IAutoMovieLocateSweepPoint {
      * can project a point lying outside the sweep's sampled span.
      */
     offset: number;
-  };
+  }
 }

@@ -9,14 +9,14 @@ export namespace IAutoMovieBicubicAtlasVertex64 {
    * Global append cursor shared by all patch vertex owners in one generator
    * run.
    */
-  export type ICursor = {
+  export interface ICursor {
     /**
      * Next unused global render index, including vertexOffset; incremented only
      * after a new vertex position is admitted. Preserve this object across
      * chunk changes.
      */
     nextIndex: number;
-  };
+  }
 
   /**
    * Synchronous analytic query of an admitted prepared root patch. p is its
@@ -28,7 +28,7 @@ export namespace IAutoMovieBicubicAtlasVertex64 {
   export type IJet = (p: number, u: number, v: number) => IJetSample;
 
   /** Analytic position and normal returned by the prepared patch query. */
-  export type IJetSample = {
+  export interface IJetSample {
     /**
      * Analytic root-grid position in model millimetres, before the vertex owner
      * converts to metres or substitutes a canonical shared position.
@@ -47,5 +47,5 @@ export namespace IAutoMovieBicubicAtlasVertex64 {
      * immersion.
      */
     regular: boolean;
-  };
+  }
 }

@@ -8,11 +8,11 @@ export namespace IAutoMovieWeldMeshVertices {
    * binary64 values there are farther apart than one grid cell, so distinct
    * coordinates cannot weld.
    */
-  export type IResult = {
+  export interface IResult {
     /** Distinct delimiter-safe grid identities in first-occurrence order. */
     labels: string[];
 
     /** One label ordinal per input XYZ tuple, in the original vertex order. */
     vertices: number[];
-  };
+  }
 }

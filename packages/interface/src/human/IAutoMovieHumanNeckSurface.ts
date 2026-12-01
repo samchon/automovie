@@ -49,7 +49,7 @@ export namespace IAutoMovieHumanNeckSurface {
   }
 
   /** The frame object of {@link ISection}. */
-  export type ISectionFrame = {
+  export interface ISectionFrame {
     /** Registered world origin in metres. */
     origin: AutoMovieVector3Tuple;
 
@@ -58,7 +58,7 @@ export namespace IAutoMovieHumanNeckSurface {
 
     /** Source basis vector carrying the section's lateral coordinate. */
     v: AutoMovieVector3Tuple;
-  };
+  }
 
   /** Prepared neutral neck exterior; no full calibration is retained. */
   export interface IOutput {
@@ -117,7 +117,7 @@ export namespace IAutoMovieHumanNeckSurface {
   }
 
   /** The crown object of {@link IOutput}. */
-  export type IOutputCrown = {
+  export interface IOutputCrown {
     /** Actual source chain whose top this pole closes. */
     chain: string;
 
@@ -129,5 +129,5 @@ export namespace IAutoMovieHumanNeckSurface {
 
     /** Whether the source declares a recovered critical point. */
     critical: boolean;
-  };
+  }
 }

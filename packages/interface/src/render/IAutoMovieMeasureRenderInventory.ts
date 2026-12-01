@@ -49,12 +49,12 @@ export namespace IAutoMovieMeasureRenderInventory {
    * own complexity, so the report keeps its attribution without ranking it as
    * an editable owner.
    */
-  export type IProps = {
+  export interface IProps {
     /** The drawable world. */
     subject: IAutoMovieRenderSubject;
     /** Semantic palette derived from the same subject. */
     mask: IAutoMovieSemanticMask;
     /** Renderer fallback when the scene declares no environment. */
     settings?: IAutoMovieRenderTargetSettings;
-  };
+  }
 }

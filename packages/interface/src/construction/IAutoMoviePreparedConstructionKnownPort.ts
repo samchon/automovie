@@ -22,11 +22,11 @@ export namespace IAutoMoviePreparedConstructionKnownPort {
   }
 
   /** Resolved pair of source sides retained at transverse zero and one. */
-  export type IPreparedRails = {
+  export interface IPreparedRails {
     /** Original field and map pair used when transverse coordinate is zero. */
     parent: IAutoMovieConstructionKnownPortSide;
 
     /** Original field and map pair used when transverse coordinate is one. */
     child: IAutoMovieConstructionKnownPortSide;
-  };
+  }
 }

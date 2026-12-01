@@ -122,7 +122,7 @@ export namespace AutoMovieEngineSeamStation {
     keep: readonly number[] = [],
   ): IAutoMovieLoftChain {
     const rows: readonly IAutoMovieLoftChain.ILayer[] = chain.layers;
-    const t: IAutoMovieLoftContract.Stations =
+    const t: IAutoMovieLoftContract.IStations =
       AutoMovieEngineLoftContract.stations(
         chain.name,
         rows.map((l: IAutoMovieLoftChain.ILayer): number => l.y),

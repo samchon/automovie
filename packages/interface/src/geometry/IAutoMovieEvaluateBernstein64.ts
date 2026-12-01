@@ -8,7 +8,7 @@ export namespace IAutoMovieEvaluateBernstein64 {
    * apply the quotient rule. Hybrid Y evaluates its own independent polynomial.
    * Evaluation refuses output arithmetic that is unresolved or overflows.
    */
-  export type IResult = {
+  export interface IResult {
     /** Millimetre position after any rational and hybrid-Y evaluation. */
     point: Readonly<AutoMovieVector3Tuple>;
 
@@ -17,5 +17,5 @@ export namespace IAutoMovieEvaluateBernstein64 {
      * division.
      */
     derivative: Readonly<AutoMovieVector3Tuple>;
-  };
+  }
 }

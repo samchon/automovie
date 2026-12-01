@@ -57,7 +57,7 @@ export function motionActionContext<P extends object>(
   const yaw: number = options.yaw ?? 0;
   const subject: string = options.subject ?? "a";
   const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-    { level: "trained" },
+    { type: "level", level: "trained" },
     options.seed ?? "unit",
   );
   const posture: IAutoMovieMotionHumanPosture =

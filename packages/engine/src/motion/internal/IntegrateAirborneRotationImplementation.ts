@@ -13,6 +13,7 @@ import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinem
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { physicalInertiaFactor } from "../../physics/internal/physicalInertiaFactor";
+import type { AutoMovieEngineMotionAirborneRotation } from "../AutoMovieEngineMotionAirborneRotation";
 import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
 import { AutoMovieEngineMotionTrajectoryFailure } from "../AutoMovieEngineMotionTrajectoryFailure";
 import { AirborneConstantShapeHistory } from "./airborne/AirborneConstantShapeHistory";
@@ -297,14 +298,8 @@ export namespace IntegrateAirborneRotationImplementation {
    * eviction cap or rounded time grid and belong only to this pure history
    * operation.
    */
-  export type ICachedHistory = IAutoMovieIntegrateAirborneRotation.IHistory & {
-    /*
-     * Release all I/h instants, numeric mass nodes and their rated
-     * tensor/derivative packets, boundary moments and inverse preparation; a new
-     * query recomputes them while completed flights remain valid.
-     */
-    clear(): void;
-  };
+  export type ICachedHistory =
+    AutoMovieEngineMotionAirborneRotation.ICachedHistory;
 
   /*
    * A shape's history: at each second, the composite inertia of the posed bones
@@ -465,13 +460,9 @@ export namespace IntegrateAirborneRotationImplementation {
       : factor.solve(carried);
   }
 
-  /** The `span` argument of `tabulated`. */
-  export interface ITabulatedSpan {
-    from: number;
-    to: number;
-    step: number;
-    turn?: number;
-  }
+  /* The `span` argument of `tabulated`. */
+  export type ITabulatedSpan =
+    AutoMovieEngineMotionAirborneRotation.ITabulatedSpan;
 
   /*
    * Apply the inverse composite tensor through its principal frame. The first

@@ -49,7 +49,7 @@ export namespace AutoMovieHumanSpinalGroove {
   export function create(
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
     half: number,
-    base: IAutoMovieHumanTrunkReliefNet.Base,
+    base: IAutoMovieHumanTrunkReliefNet.IBase,
     halfPhase: number,
   ): IAutoMovieLoftRelief {
     return AutoMovieHumanTrunkReliefNet.fromFeature(

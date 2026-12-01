@@ -28,7 +28,7 @@ export namespace IAutoMovieMarkMeshClearance {
    * Affine weights may extrapolate. Invalid axes and endpoints whose arithmetic
    * overflows throw.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Inspection path prefix; output paths append /clearance/<witness ordinal>
      * without normalization.
@@ -59,5 +59,5 @@ export namespace IAutoMovieMarkMeshClearance {
      * positions are already in world space; copied unchanged to every mark.
      */
     anchor: string | null;
-  };
+  }
 }

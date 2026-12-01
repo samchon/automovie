@@ -16,7 +16,7 @@ export namespace IAutoMovieSolvePhysicalTargetStep {
    * an out-of-bounds current value. Zero columns or fixed coordinates yield
    * zero directions rather than guaranteed progress.
    */
-  export type IInput = {
+  export interface IInput {
     /**
      * Residual-derivative columns, one per coordinate and one entry per error
      * row, with at most 64 columns.
@@ -34,7 +34,7 @@ export namespace IAutoMovieSolvePhysicalTargetStep {
 
     /** Positive damping in Jacobian units. */
     damping: number;
-  };
+  }
 
   /** One element of `coordinates` of `IInput`. */
   export interface IInputCoordinate {

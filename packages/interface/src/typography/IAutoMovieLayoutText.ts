@@ -48,13 +48,13 @@ export namespace IAutoMovieLayoutText {
   }
 
   /** The box object of {@link IProps}. */
-  export type IPropsBox = {
+  export interface IPropsBox {
     /** Box width, metres. */
     width: number;
 
     /** Box height, metres. */
     height: number;
-  };
+  }
 
   /** One glyph placed on its line. */
   export interface IGlyph {

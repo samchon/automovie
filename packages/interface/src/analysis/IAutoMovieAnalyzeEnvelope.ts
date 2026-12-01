@@ -19,13 +19,13 @@ export namespace IAutoMovieAnalyzeEnvelope {
    * compares that temperature to the Magnus dew point; its approximate -45..60
    * degrees Celsius fitted range is not an admission bound.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Study read without mutation; request admission checks its assemblies,
      * environment references and settings before solving.
      */
     request: IAutoMovieEnvelopeRequest;
-  };
+  }
 
   /**
    * Separately sealed thermal and moisture runs over the same request and
@@ -35,7 +35,7 @@ export namespace IAutoMovieAnalyzeEnvelope {
    * share warning records. Returned records are mutable, so changing covered
    * content can invalidate their digests.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Run id request.id+".thermal", with transmittance, heat-loss and related
      * thermal metrics, or a not-run outcome for missing exterior temperature.
@@ -48,5 +48,5 @@ export namespace IAutoMovieAnalyzeEnvelope {
      * missing-boundary not-run reason.
      */
     moisture: IAutoMovieAnalysisRun;
-  };
+  }
 }

@@ -12,11 +12,11 @@ export type IAutoMoviePrepareBicubicAtlasBoundary64Binding =
 /** Named supplemental values of the prepared record. */
 export namespace IAutoMoviePrepareBicubicAtlasBoundary64Binding {
   /** Optional key of the transported legacy normal fan. */
-  export type ILegacyFan = {
+  export interface ILegacyFan {
     /**
      * Canonically oriented comma-separated four-control-ID tuple for a
      * transported legacy fan; absent for explicitly authored bindings.
      */
     legacy?: string;
-  };
+  }
 }

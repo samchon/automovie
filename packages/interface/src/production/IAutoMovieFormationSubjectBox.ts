@@ -25,7 +25,7 @@ export namespace IAutoMovieFormationSubjectBox {
    * estimates and rest-pose measurements do not prove enclosure of every
    * deformation. Inputs are read without mutation or retention.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Unit whose world-space placement bounds, anchor, heading and
      * projection-radius estimate are sampled. Its slot bounds include promoted
@@ -48,5 +48,5 @@ export namespace IAutoMovieFormationSubjectBox {
      * sampled at zero; this function does not clamp to shot duration.
      */
     seconds: number;
-  };
+  }
 }

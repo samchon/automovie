@@ -45,7 +45,7 @@ export namespace AutoMovieHumanTrunkReliefNet {
     name: string,
     feature: IAutoMovieHumanTrunkFeature,
     window: IAutoMovieHumanTrunkReliefNet.IWindow,
-    base: IAutoMovieHumanTrunkReliefNet.Base,
+    base: IAutoMovieHumanTrunkReliefNet.IBase,
   ): IAutoMovieLoftRelief {
     const n: number = COUNT;
     const grow: number = 2 / (n - 7);

@@ -29,13 +29,7 @@ export namespace IAutoMovieHumanBodyLaw {
     legs: IAutoMovieHumanLegConstruction.IInputs;
 
     /** Arm tapes and each hand's own dimensions, calibration mm. */
-    arms: IAutoMovieHumanArmConstruction.IInputs & {
-      /**
-       * Requested full shoulder breadth across both deltoids, calibration
-       * millimetres.
-       */
-      bideltoid: number;
-    };
+    arms: IAutoMovieHumanArmConstruction.IShoulderInputs;
 
     /** Each foot's own dimensions, calibration mm. */
     feet: IAutoMovieHumanFootConstruction.IInputs;

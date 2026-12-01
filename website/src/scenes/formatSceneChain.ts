@@ -287,7 +287,7 @@ export function formatSceneChain(
     "  performers: [",
     ...composition.performers.map(
       (p: IPlaygroundComposition.IPerformer): string =>
-        `    { subject: ${JSON.stringify(p.subject)}, body: bodies[${JSON.stringify(p.body)}]!, at: { x: ${p.x}, y: ${p.y ?? 0}, z: ${p.z} }, yaw: ${p.yaw}, proficiency: { level: ${JSON.stringify(p.proficiency)} } },`,
+        `    { subject: ${JSON.stringify(p.subject)}, body: bodies[${JSON.stringify(p.body)}]!, at: { x: ${p.x}, y: ${p.y ?? 0}, z: ${p.z} }, yaw: ${p.yaw}, proficiency: { type: "level", level: ${JSON.stringify(p.proficiency)} } },`,
     ),
     "  ],",
     "  composition: scene.node,",

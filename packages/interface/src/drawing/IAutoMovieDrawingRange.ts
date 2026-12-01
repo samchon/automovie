@@ -19,7 +19,7 @@ export namespace IAutoMovieDrawingRange {
    * decide whether sentinel or non-finite results are usable. The returned
    * record is fresh and mutable.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Least non-NaN input, or +Infinity if no value compares below the initial
      * identity.
@@ -31,5 +31,5 @@ export namespace IAutoMovieDrawingRange {
      * initial identity.
      */
     max: number;
-  };
+  }
 }

@@ -9,7 +9,7 @@ export namespace IAutoMovieSampleSweepSection {
    * the section origin between probes as well. Non-centred curves are bisected
    * against their polar angle rather than interpolated along walk chords.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * One section in metre X/Y axes. Parameterized curves require observed
      * counterclockwise polar progression around the origin.
@@ -22,5 +22,5 @@ export namespace IAutoMovieSampleSweepSection {
      * endpoint.
      */
     count: number;
-  };
+  }
 }

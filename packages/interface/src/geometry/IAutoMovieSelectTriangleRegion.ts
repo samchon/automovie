@@ -8,7 +8,7 @@ export namespace IAutoMovieSelectTriangleRegion {
    * free edge beyond that loop. The result keeps original triangle ordinals in
    * ascending order.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed nonnegative safe-integer vertex identities in groups of three,
      * distinct within each face. Shared edges have at most two oppositely wound
@@ -22,5 +22,5 @@ export namespace IAutoMovieSelectTriangleRegion {
      * with the same directed edge.
      */
     boundary: readonly number[];
-  };
+  }
 }

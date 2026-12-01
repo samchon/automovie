@@ -201,7 +201,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
   }
 
   /** The supportTracking object of {@link IBody}. */
-  export type IBodySupportTracking = {
+  export interface IBodySupportTracking {
     /** Actual support owners and their bone-local endpoints. */
     pattern: IAutoMovieFootfallPattern;
 
@@ -222,10 +222,10 @@ export namespace IAutoMoviePhysicalSimulationInput {
 
     /** Metre IK early-out residual; defaults to 0.001. */
     tolerance?: number;
-  };
+  }
 
   /** The releaseOnContact object of {@link IBody}. */
-  export type IBodyReleaseOnContact = {
+  export interface IBodyReleaseOnContact {
     /** Inclusive first local simulation second. */
     earliest: number;
 
@@ -240,19 +240,19 @@ export namespace IAutoMoviePhysicalSimulationInput {
 
     /** Contacting shape ids from the other body's profile. */
     otherShapes: string[];
-  };
+  }
 
   /** The selfAvoidance object of {@link IBody}. */
-  export type IBodySelfAvoidance = {
+  export interface IBodySelfAvoidance {
     /** Total bounded geometric updates, 1..64. */
     iterations: number;
 
     /** Positive metre residual tolerance. */
     tolerance: number;
-  };
+  }
 
   /** The rootTorque object of {@link IBody}. */
-  export type IBodyRootTorque = {
+  export interface IBodyRootTorque {
     /** N m/rad. */
     stiffness: number;
 
@@ -261,10 +261,10 @@ export namespace IAutoMoviePhysicalSimulationInput {
 
     /** N m per world axis. */
     maximumTorque: number;
-  };
+  }
 
   /** The handoffLimits object of {@link IBody}. */
-  export type IBodyHandoffLimits = {
+  export interface IBodyHandoffLimits {
     /**
      * Maximum inherited linear constraint error, metres, including fixed pivots
      * and contact penetration beyond admitted material compression.
@@ -273,7 +273,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
 
     /** Maximum inherited angular-limit violation, radians. */
     maximumJointViolation: number;
-  };
+  }
 
   /**
    * Complete sampled scene and explicit work budgets for deterministic
@@ -381,7 +381,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
   }
 
   /** The floorBounds object of {@link IInput}. */
-  export type IInputFloorBounds = {
+  export interface IInputFloorBounds {
     /** Lower horizontal coordinates, metres. */
     min: IInputFloorBoundsMin;
 
@@ -390,25 +390,25 @@ export namespace IAutoMoviePhysicalSimulationInput {
 
     /** Positive solid floor depth below its top, metres. */
     thickness: number;
-  };
+  }
 
   /** The floor's upper horizontal corner, world metres. */
-  export type IInputFloorBoundsMax = {
+  export interface IInputFloorBoundsMax {
     /** Finite upper world X extent of the floor, metres; strictly above min.x. */
     x: number;
 
     /** Finite upper world Z extent of the floor, metres; strictly above min.z. */
     z: number;
-  };
+  }
 
   /** The floor's lower horizontal corner, world metres. */
-  export type IInputFloorBoundsMin = {
+  export interface IInputFloorBoundsMin {
     /** Finite lower world X extent of the floor, metres; strictly below max.x. */
     x: number;
 
     /** Finite lower world Z extent of the floor, metres; strictly below max.z. */
     z: number;
-  };
+  }
 
   /**
    * A joint tracking error and requested-torque saturation diagnostic at one

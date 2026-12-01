@@ -11,7 +11,7 @@ export namespace IAutoMovieCompileImpactEffects {
    * recipe. Kinematic callers must explicitly supply their formula-derived
    * impulse estimate.
    */
-  export type IInput = {
+  export interface IInput {
     /** Chronological actual contact episodes, including source identity. */
     contacts: readonly IAutoMovieContactReceipt[];
     /** Formula-derived N s estimates for geometry-only receipts. */
@@ -30,5 +30,5 @@ export namespace IAutoMovieCompileImpactEffects {
     upwardFraction: number;
     /** Explicit total stream cap; excess is refused, never silently dropped. */
     maximumEffects: number;
-  };
+  }
 }

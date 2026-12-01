@@ -14,7 +14,7 @@ export namespace IAutoMovieRecoveryOrderedLineage {
    * Supply an immutable selected mesh, complete saved-plane records and a
    * caller-verified native face mapping.
    */
-  export interface Input extends Omit<
+  export interface IInput extends Omit<
     IAutoMovieRecoverySlabsInput,
     "slabPairs"
   > {
@@ -29,7 +29,7 @@ export namespace IAutoMovieRecoveryOrderedLineage {
    * Select one saved cubic publication and the numerical policy used for its
    * replay.
    */
-  export interface Target {
+  export interface ITarget {
     /** Signed registered station of the saved fit in millimetres. */
     coordinateMm: number;
 

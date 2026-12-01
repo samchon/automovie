@@ -15,7 +15,7 @@ export namespace IAutoMovieRecoveryChartFit {
    * registry. Supply the enclosure, observation population and work controls
    * for a joint normalized solve.
    */
-  export interface Input {
+  export interface IInput {
     /**
      * Registered millimetre control positions. A null slot leaves the control
      * free or subject to an affine relation.
@@ -75,7 +75,7 @@ export namespace IAutoMovieRecoveryChartFit {
    * Reconstructed millimetre coefficients with separate numerical convergence,
    * rank, sampled-error and enclosure evidence.
    */
-  export interface Result {
+  export interface IResult {
     /**
      * Fitted registry in input order and registered millimetres, with the
      * original fixed values preserved.
@@ -378,7 +378,7 @@ export namespace IAutoMovieRecoveryChartFit {
 
     /** Sample's original scaled tangent rows, or null if absent. */
     physicalJet:
-      | IAutoMovieRecoveryChartFit.Input["observations"][number]["physicalJet"]
+      | IAutoMovieRecoveryChartFit.IInput["observations"][number]["physicalJet"]
       | null;
   }
 

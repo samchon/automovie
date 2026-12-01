@@ -5,4 +5,4 @@
  * a compiled instance set's chunk list is part of its own digest, so the two
  * populations can change their range size without renumbering each other.
  */
-export const AutoMovieEngineInstanceChunkSize = 1_024;
+export const AutoMovieEngineInstanceChunkSize: number = 1_024;

@@ -10,7 +10,7 @@ export namespace IAutoMovieSampleParameterSweep {
    * coordinates are normalized for the sum, preserving a genuinely cancelling
    * origin. The writer validates all components before publication.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Compiled rest sweep whose unscaled shape returns chart metre X and Y.
      * Registration samples and retains the needed shape coordinates.
@@ -52,5 +52,5 @@ export namespace IAutoMovieSampleParameterSweep {
      * before applying the centre frame.
      */
     frames: () => Float64Array;
-  };
+  }
 }

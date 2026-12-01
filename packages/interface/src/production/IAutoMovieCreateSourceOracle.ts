@@ -26,7 +26,7 @@ export namespace IAutoMovieCreateSourceOracle {
    * from whatever those records hold when each method is called. Slot indices
    * are passed through to the slot regenerators, which own their range checks.
    */
-  export type IProps = {
+  export interface IProps {
     /** World whose surfaces answer ground height. */
     world: Pick<IAutoMovieWorldDesign, "surfaces">;
 
@@ -35,5 +35,5 @@ export namespace IAutoMovieCreateSourceOracle {
 
     /** Compiled instance-set runtimes keyed by set id. */
     instanceSetRuntime: Readonly<Record<string, IAutoMovieCompiledInstanceSet>>;
-  };
+  }
 }

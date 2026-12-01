@@ -39,7 +39,7 @@ export namespace IAutoMoviePhysicalTargetInterval {
    * Retain the completed prefix when an in-interval policy revision changes its
    * future goal.
    */
-  export type IPlanInput = {
+  export interface IPlanInput {
     /** Cached interval index; the endpoint occurs at step/rate local seconds. */
     step: number;
 
@@ -86,5 +86,5 @@ export namespace IAutoMoviePhysicalTargetInterval {
      * completeness.
      */
     targets: Record<string, IAutoMovieRigidTransform>;
-  };
+  }
 }

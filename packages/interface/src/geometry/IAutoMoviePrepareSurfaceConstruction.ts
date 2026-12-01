@@ -20,7 +20,7 @@ export namespace IAutoMoviePrepareSurfaceConstruction {
    * smooth domain course. No observation enters the cage registry, changes a
    * sampling cell or adds a vertex.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed rest declarations selecting sweep spines, stations, guides,
      * features and network curves to observe. Used during registration;
@@ -52,5 +52,5 @@ export namespace IAutoMoviePrepareSurfaceConstruction {
      * one.
      */
     samples?: IAutoMovieSurfaceConstruction.ISamples;
-  };
+  }
 }

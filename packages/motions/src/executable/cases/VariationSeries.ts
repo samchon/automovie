@@ -40,7 +40,7 @@ export namespace VariationSeries {
           body,
           at: { x: 0, y: 0, z: 0 },
           yaw: 0,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
         ...(partner === undefined
           ? []
@@ -50,7 +50,7 @@ export namespace VariationSeries {
                 body: partner.body,
                 at: { x: 0, y: 0, z: partner.gap },
                 yaw: 180,
-                proficiency: { level: "trained" as const },
+                proficiency: { type: "level", level: "trained" as const },
               },
             ]),
       ],

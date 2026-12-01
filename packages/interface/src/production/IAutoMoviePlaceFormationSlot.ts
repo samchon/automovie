@@ -13,7 +13,7 @@ export namespace IAutoMoviePlaceFormationSlot {
    * exactly as it always did; the member's own cue then displaces and turns it
    * inside the unit.
    */
-  export type IProps = {
+  export interface IProps {
     /** Designed world-space position of this member at rest. */
     position: IAutoMovieVector3;
     /** Designed world-space heading of this member at rest, in degrees. */
@@ -26,5 +26,5 @@ export namespace IAutoMoviePlaceFormationSlot {
     unit: IAutoMovieFormationMotionState;
     /** Sampled member-level state. */
     member: IAutoMovieFormationSlotState;
-  };
+  }
 }

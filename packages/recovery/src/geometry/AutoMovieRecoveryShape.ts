@@ -145,7 +145,7 @@ export namespace AutoMovieRecoveryShape {
    * populations throw.
    */
   export function observeOrderedCuts(
-    input: IAutoMovieRecoveryOrderedLineage.Input,
+    input: IAutoMovieRecoveryOrderedLineage.IInput,
   ): IAutoMovieRecoveryOrderedCuts {
     return observeRecoveryOrderedCutsImplementation(input);
   }
@@ -193,8 +193,8 @@ export namespace AutoMovieRecoveryShape {
    * Conflicting corner values or coefficient owners throw.
    */
   export function prepareChartLeafBoundary(
-    input: IAutoMovieRecoveryChartLeafFit.Input,
-    registry: IAutoMovieRecoveryChartLeafControls.Result,
+    input: IAutoMovieRecoveryChartLeafFit.IInput,
+    registry: IAutoMovieRecoveryChartLeafControls.IResult,
   ): (Readonly<AutoMovieVector3Tuple> | null)[] {
     return prepareRecoveryChartLeafBoundaryImplementation(input, registry);
   }
@@ -230,7 +230,7 @@ export namespace AutoMovieRecoveryShape {
    * preserve the boundary's coherent direction.
    */
   export function prepareDiskBoundary(
-    input: IAutoMovieRecoveryDiskChart.Input,
+    input: IAutoMovieRecoveryDiskChart.IInput,
     fail: (reason: string) => never,
   ): IAutoMovieRecoveryDiskBoundaryPreparation.IResult {
     return prepareRecoveryDiskBoundaryImplementation(input, fail);

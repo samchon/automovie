@@ -24,14 +24,14 @@ export function test_motions_executable_affection_case_performers(): void {
       body: "body",
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,
-      proficiency: { level: "trained" },
+      proficiency: { type: "level", level: "trained" },
     },
     {
       subject: "b",
       body: "body",
       at: { x: 0, y: 0, z: 0.55 },
       yaw: 180,
-      proficiency: { level: "trained" },
+      proficiency: { type: "level", level: "trained" },
     },
   ]);
   TestValidator.equals(

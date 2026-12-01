@@ -28,7 +28,7 @@ export namespace IAutoMovieFitSubdivisionLimit {
    * solved, which is how a cage meets a fixed junction ring exactly: their
    * limit points then depend on the cage around them.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed quad corner ordinals on a consistently wound manifold cage. Each
      * vertex participates in a face and has zero or two boundary edges.
@@ -49,14 +49,14 @@ export namespace IAutoMovieFitSubdivisionLimit {
      * surplus entries are ignored.
      */
     pinned?: readonly boolean[];
-  };
+  }
 
   /**
    * Controls and the last measured free-vertex residual from a one-shot fit.
    * The caller decides whether the residual is acceptable; the fitter returns
    * after its iteration cap without throwing for nonconvergence.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Newly allocated mutable packed XYZ controls, in targets' frame and unit.
      * Held controls equal their target; no storage is shared with input
@@ -72,5 +72,5 @@ export namespace IAutoMovieFitSubdivisionLimit {
      * update.
      */
     residual: number;
-  };
+  }
 }

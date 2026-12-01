@@ -260,7 +260,7 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
           body: person,
           at: opener.position,
           yaw: opener.facingDeg,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       composition: AutoMovieMotionHumanChain.subject(opener.node).registered(
@@ -285,7 +285,7 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
           body: person,
           at: patron.position,
           yaw: patron.facingDeg,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       composition: AutoMovieMotionHumanChain.subject(patron.node).sit({ seat })

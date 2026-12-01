@@ -40,7 +40,7 @@ export interface IAutoMovieSurfaceLocation {
 /** Additional chart address for a vertex that belongs to a sweep. */
 export namespace IAutoMovieSurfaceLocation {
   /** One patch-derived address in a named sweep's parameter domain. */
-  export type ISweepAddress = {
+  export interface ISweepAddress {
     /** Network sweep key selected by the sweep or transition patch. */
     name: string;
 
@@ -56,5 +56,5 @@ export namespace IAutoMovieSurfaceLocation {
      * correspondence, curve parameter for parameter correspondence.
      */
     v: number;
-  };
+  }
 }

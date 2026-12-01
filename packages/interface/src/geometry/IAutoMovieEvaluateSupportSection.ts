@@ -10,7 +10,7 @@ export namespace IAutoMovieEvaluateSupportSection {
    * uncertain incidence to the determinant sign for the supplied binary64
    * data.
    */
-  export type IInput = {
+  export interface IInput {
     /** Ordered dense finite unit normal pairs around a bounded XZ chart. */
     normals: readonly (readonly [number, number])[];
 
@@ -25,7 +25,7 @@ export namespace IAutoMovieEvaluateSupportSection {
      * directions. A feasible tight pair below this threshold refuses.
      */
     minimumDirectionSine: number;
-  };
+  }
 
   /**
    * New mutable polygon of feasible corners in counterclockwise XZ order, with

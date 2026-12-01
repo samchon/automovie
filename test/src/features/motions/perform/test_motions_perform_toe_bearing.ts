@@ -27,7 +27,7 @@ export async function test_motions_perform_toe_bearing(): Promise<void> {
     body,
     at: { x: 2, y: 0, z: 1.3 },
     yaw: 205,
-    proficiency: { level: "elite" as const },
+    proficiency: { type: "level", level: "elite" as const },
   };
   const walk = AutoMovieMotionHumanChain.subject(person.subject)
     .stand({ hold: 2.1 })

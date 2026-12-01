@@ -41,13 +41,13 @@ export namespace IAutoMovieAdmitProductionTtsReceipt {
   }
 
   /** The line object of {@link IProps}. */
-  export type IPropsLine = {
+  export interface IPropsLine {
     /** Line id, which the receipt's `line` must equal. */
     id: string;
 
     /** Line text, which the receipt's `text` must equal. */
     text: string;
-  };
+  }
 
   /** An admitted receipt with its line decoded at the requested rate. */
   export interface IResult {

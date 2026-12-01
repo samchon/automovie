@@ -53,7 +53,7 @@ export namespace IAutoMovieHumanEyeGlobe {
    * - `irisRecession`: 0.5, how far the iris root lies behind its pupillary
    *   margin (the iris is a shallow cone over the lens); conventional.
    */
-  export type IDimensions = {
+  export interface IDimensions {
     /** Scleral radial semi-axis, millimetres. */
     radial: number;
     /** Corneal apex to posterior pole, millimetres. */
@@ -68,5 +68,5 @@ export namespace IAutoMovieHumanEyeGlobe {
     pupilRadius: number;
     /** Iris-root depth behind its pupillary margin, millimetres. */
     irisRecession: number;
-  };
+  }
 }

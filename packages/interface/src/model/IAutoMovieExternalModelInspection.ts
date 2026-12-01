@@ -101,7 +101,7 @@ export namespace IAutoMovieExternalModelInspection {
    * Lengths of the container's declared top-level glTF arrays; an absent array
    * counts zero.
    */
-  export type ICounts = {
+  export interface ICounts {
     /** Number of `nodes` entries. */
     nodes: number;
 
@@ -113,5 +113,5 @@ export namespace IAutoMovieExternalModelInspection {
 
     /** Number of `animations` entries, read even when no motion is inspected. */
     animations: number;
-  };
+  }
 }

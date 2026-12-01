@@ -14,7 +14,7 @@ export namespace IAutoMovieAppendServiceNetworkSegments {
    * Segment validation inputs, reference indexes and synchronous numerical
    * diagnostic callbacks.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed network whose segments are checked in declaration order and
      * whose sleeve records resolve penetrationIds.
@@ -86,5 +86,5 @@ export namespace IAutoMovieAppendServiceNetworkSegments {
       portId: string,
       out: IAutoMovieViolationAppendSink,
     ) => void;
-  };
+  }
 }

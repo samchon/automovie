@@ -31,8 +31,8 @@ export function prepareContourBoundaries64<
   coordinates: readonly number[],
   leaf: (
     point: AutoMovieVector3Tuple,
-  ) => IAutoMovieContourLoftCurves64.Leaf | undefined,
-  register: (ring: R, knot: IAutoMovieContourLoftCurves64.Knot) => void,
+  ) => IAutoMovieContourLoftCurves64.ILeaf | undefined,
+  register: (ring: R, knot: IAutoMovieContourLoftCurves64.IKnot) => void,
   prepareSlit: (rings: R[], selection: number[]) => void,
   toleranceMm: number,
   observeWork: boolean,

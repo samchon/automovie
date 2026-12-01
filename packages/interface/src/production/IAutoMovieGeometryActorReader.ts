@@ -18,7 +18,7 @@ import type { IAutoMovieWorldDesign } from "./IAutoMovieWorldDesign";
  * retained. Returned borrowed records and vectors must be treated as read-only
  * even where the structural types permit mutation.
  */
-export type IAutoMovieGeometryActorReader = {
+export interface IAutoMovieGeometryActorReader {
   /**
    * Resolve a world-space point in metres. Point and landmark selectors return
    * borrowed vectors and ignore sampling options; a missing landmark throws.
@@ -79,7 +79,7 @@ export type IAutoMovieGeometryActorReader = {
     shot: string | undefined,
     time: number,
   ) => Record<string, number | string | boolean>;
-};
+}
 
 /**
  * Borrowed lookup records and sampled affine stages produced by actor geometry

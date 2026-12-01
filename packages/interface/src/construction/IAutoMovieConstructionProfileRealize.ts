@@ -1,15 +1,15 @@
 import type { IAutoMovieConstructionProfile } from "./IAutoMovieConstructionProfile";
 
-/** Profile leaf selected by the construction walk for source-backed realization. */
+/** The profile leaf that the construction walk realizes from its source. */
 export namespace IAutoMovieConstructionProfileRealize {
   /**
-   * Construction leaf that selects an original profile source registered for
-   * this invocation. Its declaration must match that source's pure definition.
-   * If preparation or append fails, realization restores its prior body state
-   * and records a profile source diagnostic.
+   * A construction leaf that selects a profile source registered for this
+   * invocation. Its declaration must match that source's definition. If
+   * preparation or appending fails, realization restores the prior body and
+   * records a profile source diagnostic.
    */
-  export type INode = IAutoMovieConstructionProfile & {
-    /** Selects the profile-source leaf handler in the construction walk. */
+  export interface INode extends IAutoMovieConstructionProfile {
+    /** Discriminant of a profile leaf. */
     type: "profile";
-  };
+  }
 }

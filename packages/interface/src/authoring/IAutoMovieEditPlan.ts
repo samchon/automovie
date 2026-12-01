@@ -3,13 +3,12 @@ import type { IAutoMovieNamedId } from "../core/IAutoMovieNamedId";
 import type { IAutoMovieNodeChannel } from "../core/IAutoMovieNodeChannel";
 
 /**
- * Coding-agent-owned edit over shot artifacts that were already built.
+ * An edit over shots that were already built.
  *
- * CutSequence folds it into an IAutoMovieSequence and reports its accumulated
- * runtime in seconds; pacing and continuity rationale are review prose. The cut
- * refuses invalid edit spans. A placement may use two exact built event ids as
- * its source bounds. Optional requirements check that a chosen play retains an
- * interaction event or that a prop channel matches across a hard cut.
+ * The cut folds it into an `IAutoMovieSequence` and reports its runtime in
+ * seconds. It refuses invalid edit spans. A placement may use two built event
+ * ids as its source bounds. Optional requirements check that a play keeps an
+ * interaction event, or that a prop channel matches across a hard cut.
  */
 export interface IAutoMovieEditPlan {
   /** Stable finished-film identity and display name. */
@@ -31,14 +30,15 @@ export interface IAutoMovieEditPlan {
 
   /**
    * Compare one sampled prop channel on the two sides of a declared hard cut.
-   * Omitted or empty means no prop checks. Both shots must use the same staged
-   * scene and write the channel through objectMotions. Reads the outgoing trim
-   * end from the left and the incoming trim start inclusively. For a symbolic
-   * trim the selected event supplies the exact end. Without a trim, those times
-   * are the outgoing shot duration and incoming time zero. If the outgoing
-   * winning track starts, steps or loops exactly at the cut, the check refuses
-   * that boundary because the inclusive sampler would read the discarded side.
-   * There is no fallback to an unstored staged value.
+   * Omitted or empty means no prop checks.
+   *
+   * Both shots must use the same staged scene and write the channel through
+   * `objectMotions`. The check reads the outgoing trim end from the left and
+   * the incoming trim start inclusively. A symbolic trim's event supplies the
+   * exact end. Without a trim, those times are the outgoing duration and
+   * incoming time zero. The check refuses a cut where the outgoing winning
+   * track starts, steps or loops, because the sampler would read the discarded
+   * side. An unstored staged value never substitutes.
    */
   requiredPropContinuity?: readonly IAutoMovieEditPlan.IPropContinuity[];
 
@@ -52,49 +52,50 @@ export interface IAutoMovieEditPlan {
   continuity: string;
 }
 
+/** Shot placements and continuity requirements of an edit plan. */
 export namespace IAutoMovieEditPlan {
   /**
    * One shot placement in the edit, optionally trimmed by two built events.
    *
-   * It is a sequence entry without `exactSourceEnd`, which `cutSequence` sets
-   * itself when it resolves a symbolic trim.
+   * It is a sequence entry without `exactSourceEnd`, which the cut sets itself
+   * when it resolves a symbolic trim.
    */
-  export type IEntry = Omit<IAutoMovieSequenceEntry, "exactSourceEnd"> & {
+  export interface IEntry
+    extends Omit<IAutoMovieSequenceEntry, "exactSourceEnd"> {
     /**
-     * Resolve both bounds in the referenced shot's built events before applying
-     * the normal trim and seam rules. The edit gate requires `trim: null` with
-     * these bounds. Each id must match exactly once. The end must follow the
-     * start on the shot clock.
+     * Trim bounds named by two built events of the placed shot. Requires
+     * `trim: null`. Each id must match exactly once, and the end must follow
+     * the start on the shot clock.
      */
     trimByEvents?: IEventTrim;
-  };
+  }
 
   /** Symbolic trim bounds named by two built event ids of the placed shot. */
-  export type IEventTrim = {
+  export interface IEventTrim {
     /** Exact id of the event at the trim start. */
     startEvent: string;
 
     /** Exact id of the event at the trim end. */
     endEvent: string;
-  };
+  }
 
   /**
    * Requirement that one playback entry keeps exactly one event with the given
    * id after trimming and seam assignment.
    */
-  export type IRequiredEvent = {
+  export interface IRequiredEvent {
     /** Zero-based index into `entries` in playback order. */
     entry: number;
 
     /** Exact id of the shot interaction event. */
     event: string;
-  };
+  }
 
   /**
    * Requirement that one sampled prop channel matches across the hard cut into
    * a playback entry, within a tolerance.
    */
-  export type IPropContinuity = {
+  export interface IPropContinuity {
     /** Zero-based index of the incoming play, at least 1. */
     entry: number;
 
@@ -111,5 +112,5 @@ export namespace IAutoMovieEditPlan {
      * dimensionless. Nonnegative.
      */
     tolerance: number;
-  };
+  }
 }

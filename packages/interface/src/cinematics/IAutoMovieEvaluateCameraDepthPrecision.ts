@@ -29,7 +29,7 @@ export namespace IAutoMovieEvaluateCameraDepthPrecision {
    * maximum, equality included, else `insufficient-precision`. Only `satisfied`
    * sets `passed`.
    */
-  export type IProps = {
+  export interface IProps {
     /** Stable scene camera identity. */
     camera: string;
 
@@ -59,5 +59,5 @@ export namespace IAutoMovieEvaluateCameraDepthPrecision {
      * without a camera.
      */
     constraint: IAutoMovieCameraDepthPrecisionConstraint | null;
-  };
+  }
 }

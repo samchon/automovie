@@ -52,7 +52,7 @@ export function RecoveryFeatureChartPreparation(
             ],
           ),
         );
-        const disk: IAutoMovieRecoveryMultiBoundaryChart.Result = M({
+        const disk: IAutoMovieRecoveryMultiBoundaryChart.IResult = M({
           verticesMm,
           triangles,
           vertexKeys: chart.occurrenceKeys,
@@ -67,7 +67,7 @@ export function RecoveryFeatureChartPreparation(
         if (physicalKeys.some((key: string): boolean => !key))
           throw new Error("An auxiliary cut lost original physical identity");
       }
-      const disk: IAutoMovieRecoveryDiskChart.Result = D({
+      const disk: IAutoMovieRecoveryDiskChart.IResult = D({
         verticesMm,
         triangles,
         vertexKeys: physicalKeys,

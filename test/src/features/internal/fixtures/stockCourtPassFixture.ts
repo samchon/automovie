@@ -38,7 +38,7 @@ export async function stockCourtPassFixture(): Promise<IStockCourtPassFixture> {
       body,
       at: { x, y: 0, z },
       yaw,
-      proficiency: { level: "elite" },
+      proficiency: { type: "level", level: "elite" },
     };
   }
   function chestPass(

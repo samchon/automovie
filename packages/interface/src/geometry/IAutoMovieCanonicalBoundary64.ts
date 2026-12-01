@@ -12,7 +12,7 @@ export namespace IAutoMovieCanonicalBoundary64 {
    * One authority's directed normalized interval; finite endpoints lie in [0,1]
    * and differ. Authority is a caller-owned identity, not a position.
    */
-  export type Interval = {
+  export interface IInterval {
     /** Nonempty caller-owned boundary identity, shared by exact string match. */
     authority: string;
 
@@ -21,7 +21,7 @@ export namespace IAutoMovieCanonicalBoundary64 {
 
     /** Finite terminal canonical phase in [0,1], distinct from start. */
     end: number;
-  };
+  }
 
   /**
    * Authored anchors for inversion of a finite monotone canonical-phase map.
@@ -58,7 +58,7 @@ export namespace IAutoMovieCanonicalBoundary64 {
    * points do not contribute open-atom incidence. Returned records and arrays
    * are new.
    */
-  export type IPartitionResult = {
+  export interface IPartitionResult {
     /**
      * New increasing open intervals between successive declared endpoints,
      * sorted lexically by authority then numerically by start. Gaps inside the
@@ -72,10 +72,10 @@ export namespace IAutoMovieCanonicalBoundary64 {
      * or source topology.
      */
     diagnostics: string[];
-  };
+  }
 
   /** An authored local coordinate paired with its exact canonical phase. */
-  export type IInverseAnchor = {
+  export interface IInverseAnchor {
     /**
      * Finite authored local coordinate in [0,1]. Entries increase strictly,
      * include both endpoints, and retain their exact original coordinates when
@@ -88,10 +88,10 @@ export namespace IAutoMovieCanonicalBoundary64 {
      * values or a local reversal against that direction throw.
      */
     phase: IAutoMovieCanonicalBoundaryPhase64;
-  };
+  }
 
   /** One directed use of a normalized canonical boundary interval. */
-  export type IPartitionUse = {
+  export interface IPartitionUse {
     /**
      * Nonempty use identifier unique across the input list; duplicate IDs throw
      * even under different authorities.
@@ -118,10 +118,10 @@ export namespace IAutoMovieCanonicalBoundary64 {
      * multiplies it by the restriction direction.
      */
     walk: 1 | -1;
-  };
+  }
 
   /** One open interval and its incidence under an exact boundary identity. */
-  export type IPartitionAtom = {
+  export interface IPartitionAtom {
     /** Exact authority string shared by this atom's incidence group. */
     authority: string;
     /**
@@ -146,5 +146,5 @@ export namespace IAutoMovieCanonicalBoundary64 {
      * diagnostic.
      */
     walks: (1 | -1)[];
-  };
+  }
 }

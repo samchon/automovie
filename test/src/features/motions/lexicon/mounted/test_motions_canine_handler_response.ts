@@ -408,7 +408,7 @@ function handler(
     body,
     at,
     yaw: 0,
-    proficiency: { level: "trained" },
+    proficiency: { type: "level", level: "trained" },
   };
 }
 

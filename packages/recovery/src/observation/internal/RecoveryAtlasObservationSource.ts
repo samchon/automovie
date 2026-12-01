@@ -80,8 +80,8 @@ export function RecoveryAtlasObservationSource(
       },
     );
   const region: (
-    query: IAutoMovieRecoveryEventRegion.Query,
-  ) => IAutoMovieRecoveryEventRegion.Result = RecoveryEventRegion({
+    query: IAutoMovieRecoveryEventRegion.IQuery,
+  ) => IAutoMovieRecoveryEventRegion.IResult = RecoveryEventRegion({
     verticesMm: input.verticesMm,
     triangles: input.triangles,
     canon,

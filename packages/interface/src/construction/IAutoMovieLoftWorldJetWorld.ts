@@ -6,7 +6,7 @@ import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
  * clock. The operation returns fresh vectors. Lift and relief are composed by
  * their owning loft reader after placement.
  */
-export type IAutoMovieLoftWorldJetWorld = {
+export interface IAutoMovieLoftWorldJetWorld {
   /**
    * Surface position in world millimetres after applying the origin and both
    * local basis axes.
@@ -39,4 +39,4 @@ export type IAutoMovieLoftWorldJetWorld = {
 
   /** Second phase partial in millimetres per squared caller phase clock unit. */
   tt: AutoMovieVector3Tuple;
-};
+}

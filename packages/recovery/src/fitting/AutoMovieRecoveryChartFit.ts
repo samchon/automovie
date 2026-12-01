@@ -25,8 +25,8 @@ export namespace AutoMovieRecoveryChartFit {
    * unqualified.
    */
   export function fit(
-    input: IAutoMovieRecoveryChartFit.Input,
-  ): IAutoMovieRecoveryChartFit.Result {
+    input: IAutoMovieRecoveryChartFit.IInput,
+  ): IAutoMovieRecoveryChartFit.IResult {
     const prepared: IAutoMovieRecoveryChartFitPrepare.IResult =
       RecoveryChartFitPrepare(input);
     const system: IAutoMovieRecoveryChartFitSystem.IResult =

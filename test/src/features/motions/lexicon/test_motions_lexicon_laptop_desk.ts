@@ -94,7 +94,7 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
           body,
           at: { x: 0, y: 0, z: 0.13 },
           yaw: 0,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       props,

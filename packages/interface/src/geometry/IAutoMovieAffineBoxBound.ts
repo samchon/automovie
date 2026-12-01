@@ -1,7 +1,7 @@
 /** Contracts for bounding one affine row over an independent-control box. */
 export namespace IAutoMovieAffineBoxBound {
   /** A finite three-dimensional affine row and its shared control bounds. */
-  export type IInput = {
+  export interface IInput {
     /** Constant part of the substituted position row, in millimetres. */
     constantMm: readonly [number, number, number];
 
@@ -25,19 +25,19 @@ export namespace IAutoMovieAffineBoxBound {
 
     /** Positive safe integer cap on supplied terms, including repetitions. */
     maxTerms: number;
-  };
+  }
 
   /** One signed coefficient assigned to an independent control. */
-  export type ITerm = {
+  export interface ITerm {
     /** Nonnegative safe integer ordinal in the owning control registry. */
     id: number;
 
     /** Finite dimensionless coefficient for this control. */
     weight: number;
-  };
+  }
 
   /** Numeric views of the single row's exact image and its distance decision. */
-  export type IResult = {
+  export interface IResult {
     /** Outward-rounded lower endpoints in millimetres. */
     lowerMm: [number, number, number];
 
@@ -61,5 +61,5 @@ export namespace IAutoMovieAffineBoxBound {
 
     /** Message describing which decision is exact and which values are views. */
     diagnostic: string;
-  };
+  }
 }

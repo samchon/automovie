@@ -22,10 +22,10 @@ export namespace IAutoMovieHumanHandSkinTargets {
    * solve. These include the correction measured on the actual palm and web
    * skin, in the canonical left frame shared by reflected sides.
    */
-  export type ISkinTargetsResult = {
+  export interface ISkinTargetsResult {
     /** Target skin breadth over the knuckles, millimetres. */
     breadth: number;
     /** Target skin tape around the knuckles, millimetres. */
     girth: number;
-  };
+  }
 }

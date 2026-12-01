@@ -10,7 +10,7 @@ import { RecoveryChartFitRows as O } from "./RecoveryChartFitRows";
  * Assemble the same sparse weighted system and its bounded rank diagnostics.
  */
 export function RecoveryChartFitSystem(
-  input: IAutoMovieRecoveryChartFit.Input,
+  input: IAutoMovieRecoveryChartFit.IInput,
   prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
 ): IAutoMovieRecoveryChartFitSystem.IResult {
   const {

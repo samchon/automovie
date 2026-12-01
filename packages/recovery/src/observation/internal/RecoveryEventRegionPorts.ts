@@ -10,12 +10,12 @@ import type {
  * complete.
  */
 export function RecoveryEventRegionPorts(
-  source: IAutoMovieRecoveryEventRegion.Source,
+  source: IAutoMovieRecoveryEventRegion.ISource,
   prepared: IAutoMovieRecoveryEventRegionSource.IResult,
   work: IAutoMovieRecoveryEventRegionCells.IResult,
   topology: IAutoMovieRecoveryEventRegionTopology.IResult,
-  query: IAutoMovieRecoveryEventRegion.Query,
-): IAutoMovieRecoveryEventRegion.Result {
+  query: IAutoMovieRecoveryEventRegion.IQuery,
+): IAutoMovieRecoveryEventRegion.IResult {
   const { size, address, pair }: IAutoMovieRecoveryEventRegionSource.IResult =
     prepared;
   const {
@@ -114,7 +114,7 @@ export function RecoveryEventRegionPorts(
             : row.side === port.side) && edges.get(row.edge)!.length === 1,
       )
       .map((row: Occurrence): string => row.id);
-    const status: IAutoMovieRecoveryEventRegion.Result["ports"][number]["status"] =
+    const status: IAutoMovieRecoveryEventRegion.IResult["ports"][number]["status"] =
       components.length > 1
         ? "ambiguous"
         : components.length === 1 && occurrences.length
@@ -174,10 +174,10 @@ export function RecoveryEventRegionPorts(
   return result;
 }
 
-type Node = IAutoMovieRecoveryEventRegion.Result["nodes"][number];
+type Node = IAutoMovieRecoveryEventRegion.IResult["nodes"][number];
 
-type Occurrence = IAutoMovieRecoveryEventRegion.Result["occurrences"][number];
+type Occurrence = IAutoMovieRecoveryEventRegion.IResult["occurrences"][number];
 
-type Issue = IAutoMovieRecoveryEventRegion.Result["issues"][number];
+type Issue = IAutoMovieRecoveryEventRegion.IResult["issues"][number];
 type PortReference =
-  IAutoMovieRecoveryEventRegion.Query["ports"][number]["reference"];
+  IAutoMovieRecoveryEventRegion.IQuery["ports"][number]["reference"];

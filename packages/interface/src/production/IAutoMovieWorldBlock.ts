@@ -48,7 +48,7 @@ export namespace IAutoMovieWorldBlock {
    * corner vectors are newly allocated. Each computed bound span must be
    * positive and representable at the block's placed coordinates.
    */
-  export type IInput = {
+  export interface IInput {
     /**
      * Nonblank block and node identity. The model identity uses the compiler's
      * runtime model namespace.
@@ -76,7 +76,7 @@ export namespace IAutoMovieWorldBlock {
      * color.
      */
     color: string;
-  };
+  }
 
   /** The `bounds` of `IAutoMovieWorldBlock`. */
   export interface IBounds {

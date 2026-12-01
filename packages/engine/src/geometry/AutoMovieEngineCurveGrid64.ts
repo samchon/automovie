@@ -6,8 +6,8 @@ import { tessellateCurveGrid64 } from "./curve/internal/tessellateCurveGrid64";
 export namespace AutoMovieEngineCurveGrid64 {
   /** Tessellate one admitted curve grid. */
   export function tessellate(
-    input: IAutoMovieCurveGrid64.Input,
-  ): IAutoMovieCurveGrid64.Result {
+    input: IAutoMovieCurveGrid64.IInput,
+  ): IAutoMovieCurveGrid64.IResult {
     return tessellateCurveGrid64(input);
   }
 }

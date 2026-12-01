@@ -24,7 +24,7 @@ export interface IAutoMovieStationHermiteLoop {
 /** Input loop values shared by station profile preparation. */
 export namespace IAutoMovieStationHermiteLoop {
   /** A reduced closed section curve with its physical chord-length period. */
-  export type IPeriodicLoop = {
+  export interface IPeriodicLoop {
     /**
      * Periodic Hermite knots in section [a,b] millimetres; profileCurve
      * requires at least three, normalizes winding and copies their
@@ -38,5 +38,5 @@ export namespace IAutoMovieStationHermiteLoop {
      * admitted by profileCurve.
      */
     length: number;
-  };
+  }
 }

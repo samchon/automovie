@@ -89,7 +89,7 @@ export namespace motionHumanLaw {
             body: p.body,
             at: p.at ?? { x: 0, y: 0, z: 0 },
             yaw: p.yaw ?? 0,
-            proficiency: { level: "trained" as const },
+            proficiency: { type: "level", level: "trained" as const },
           }),
         ),
         props: [...props],

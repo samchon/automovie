@@ -120,7 +120,7 @@ export function pondTrail(): compileEnvironmentExample.IInput {
         ),
         at: walker.position,
         yaw: walker.facingDeg,
-        proficiency: { level: "trained" },
+        proficiency: { type: "level", level: "trained" },
       },
     ],
     composition: AutoMovieMotionHumanChain.subject(walker.node).walk({

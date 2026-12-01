@@ -20,7 +20,7 @@ export namespace IAutoMovieSolveSubdivisionLimit {
    * after the last update. Empty or entirely held systems return zero. No input
    * validation or buffer allocation occurs in this kernel.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed Catmull-Clark limit stencil defining the vertex count and
      * weighted control neighbours. The caller supplies valid in-range stencil
@@ -50,10 +50,10 @@ export namespace IAutoMovieSolveSubdivisionLimit {
      * contents on return.
      */
     scratch: IPropsScratch;
-  };
+  }
 
   /** The scratch object of {@link IProps}. */
-  export type IPropsScratch = {
+  export interface IPropsScratch {
     /**
      * Writable packed XYZ scratch slots, distinct from target and position
      * storage. Buffer overlap is not detected by the solver.
@@ -65,10 +65,10 @@ export namespace IAutoMovieSolveSubdivisionLimit {
      * storage.
      */
     length: number;
-  };
+  }
 
   /** The positions object of {@link IProps}. */
-  export type IPropsPositions = {
+  export interface IPropsPositions {
     /**
      * Mutable scalar slots in packed XYZ order; writes are synchronous and the
      * solver retains no buffer after return.
@@ -79,5 +79,5 @@ export namespace IAutoMovieSolveSubdivisionLimit {
      * this is a caller precondition rather than a runtime length guard.
      */
     length: number;
-  };
+  }
 }

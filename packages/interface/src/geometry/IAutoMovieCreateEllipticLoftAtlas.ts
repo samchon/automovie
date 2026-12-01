@@ -24,7 +24,7 @@ export namespace IAutoMovieCreateEllipticLoftAtlas {
    * join retains both limits. C1 remains the caller's constraint rather than an
    * inferred property.
    */
-  export type IInput = {
+  export interface IInput {
     /**
      * Borrowed cubic centre and radius profiles in model-local metres. Supply
      * increasing adjacent Y spans and exact shared endpoint controls. The
@@ -57,7 +57,7 @@ export namespace IAutoMovieCreateEllipticLoftAtlas {
      * least three.
      */
     maxVertices: number;
-  };
+  }
 
   /**
    * The generated bicubic lateral atlas and its independent circular-cubic
@@ -66,7 +66,7 @@ export namespace IAutoMovieCreateEllipticLoftAtlas {
    * budgets; subsequent atlas admission and tessellation remain separate
    * operations.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New mutable open lateral bicubic atlas in the loft frame, with shared
      * coefficient identities and per-patch normal fans; no end caps or triangle
@@ -80,5 +80,5 @@ export namespace IAutoMovieCreateEllipticLoftAtlas {
      * approximation independently of tessellation and source fitting.
      */
     arcDeviationBound: number;
-  };
+  }
 }

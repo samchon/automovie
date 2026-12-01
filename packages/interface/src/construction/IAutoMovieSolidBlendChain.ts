@@ -73,7 +73,7 @@ export namespace IAutoMovieSolidBlendChain {
   }
 
   /** The widths object of {@link IBlend}. */
-  export type IBlendWidths = {
+  export interface IBlendWidths {
     /**
      * Declared host-side chord width in millimetres at each corresponding
      * column, in the blend's phase order.
@@ -85,7 +85,7 @@ export namespace IAutoMovieSolidBlendChain {
      * a rail constrained to one fixed station.
      */
     part: (number | null)[];
-  };
+  }
 
   /**
    * Uniform phase columns at 2pi*k/count, each pairing two world-space ribbons.

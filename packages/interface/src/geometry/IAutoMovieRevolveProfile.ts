@@ -97,7 +97,7 @@ export namespace IAutoMovieRevolveProfile {
    * angle. Where the form has to stay a true surface of revolution, the finish
    * on it stays non-directional.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed ordered meridian with at least two finite radius/height points
      * in metres; radius x is nonnegative. Authored order sets winding; ends off
@@ -110,5 +110,5 @@ export namespace IAutoMovieRevolveProfile {
      * before allocation. One extra duplicate ring carries the UV seam.
      */
     segments: number;
-  };
+  }
 }

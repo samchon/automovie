@@ -36,7 +36,7 @@ export namespace IAutoMovieSampleFluidSpray {
    * particle list and position objects are fresh; an empty emitter list
    * produces no particles.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Admitted grid, emitter definitions and gravity; the sampler borrows these
      * without advancing a fluid solve.
@@ -54,5 +54,5 @@ export namespace IAutoMovieSampleFluidSpray {
      * zero and negative values use the nearest LOD.
      */
     cameraDistance?: number;
-  };
+  }
 }

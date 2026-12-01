@@ -18,7 +18,7 @@ export namespace IAutoMoviePhysicalHullMass {
    * coordinates to the shape frame; these values do not include placement in
    * the world.
    */
-  export type IResult = {
+  export interface IResult {
     /** Positive hull volume in cubic metres. */
     volume: number;
 
@@ -36,5 +36,5 @@ export namespace IAutoMoviePhysicalHullMass {
      * points' frame.
      */
     inertiaRotation: IAutoMovieQuaternion;
-  };
+  }
 }

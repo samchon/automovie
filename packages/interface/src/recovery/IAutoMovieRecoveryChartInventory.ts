@@ -2,7 +2,7 @@
  * Unfitted source chart inventory with observed component and population
  * counts.
  */
-export type IAutoMovieRecoveryChartInventory = {
+export interface IAutoMovieRecoveryChartInventory {
   /** Candidate chart ID in the source observation inventory. */
   chart: string;
 
@@ -20,4 +20,4 @@ export type IAutoMovieRecoveryChartInventory = {
 
   /** Whether an admitted crease supplied this chart candidate. */
   feature: boolean;
-};
+}

@@ -77,6 +77,6 @@ export namespace IAutoMovieRecoveryChartLeafAssembly {
     boundaries: readonly IAutoMovieRecoveryChartBoundary.IFittedBoundary[];
 
     /** Fitted leaf layout with interior master edges and local range bindings. */
-    leafLayout: IAutoMovieRecoveryChartLeafFit.Result["leafLayout"];
+    leafLayout: IAutoMovieRecoveryChartLeafFit.IResult["leafLayout"];
   }
 }

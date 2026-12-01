@@ -7,7 +7,7 @@ export namespace IAutoMovieCubicOval64 {
    * Supply positive finite girth and ratio with representable positive
    * diameters. A computed diameter at or below zero is refused.
    */
-  export type IAxesBySimpsonResult = {
+  export interface IAxesBySimpsonResult {
     /**
      * Lateral support separation in millimetres for the normalized-and-scaled
      * cubic oval.
@@ -19,5 +19,5 @@ export namespace IAutoMovieCubicOval64 {
      * cubic oval.
      */
     depthMm: number;
-  };
+  }
 }

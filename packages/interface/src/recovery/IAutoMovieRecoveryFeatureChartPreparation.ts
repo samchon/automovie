@@ -109,7 +109,7 @@ export namespace IAutoMovieRecoveryFeatureChartPreparation {
      * Admitted new boundary vertices with original edge identities and explicit
      * interpolation fractions.
      */
-    insertions: IAutoMovieRecoveryDiskChart.Result["insertedBoundaryVertices"];
+    insertions: IAutoMovieRecoveryDiskChart.IResult["insertedBoundaryVertices"];
 
     /**
      * Original source-face ordinals belonging to this observed chart or

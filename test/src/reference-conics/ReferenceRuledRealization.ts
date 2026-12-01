@@ -297,8 +297,8 @@ export async function ReferenceRuledRealization(
     runs.push(record);
     let iterator:
       | Generator<
-          IAutoMovieLocalHermiteStream64.Chunk,
-          IAutoMovieLocalHermiteStream64.Summary,
+          IAutoMovieLocalHermiteStream64.IChunk,
+          IAutoMovieLocalHermiteStream64.ISummary,
           void
         >
       | undefined;
@@ -325,11 +325,11 @@ export async function ReferenceRuledRealization(
         vertexOffset: vertices,
       });
       let result: IteratorResult<
-        IAutoMovieLocalHermiteStream64.Chunk,
-        IAutoMovieLocalHermiteStream64.Summary
+        IAutoMovieLocalHermiteStream64.IChunk,
+        IAutoMovieLocalHermiteStream64.ISummary
       > = iterator.next();
       while (!result.done) {
-        const chunk: IAutoMovieLocalHermiteStream64.Chunk = result.value;
+        const chunk: IAutoMovieLocalHermiteStream64.IChunk = result.value;
         consumerOperation = true;
         append(chunk);
         consumerOperation = false;
@@ -427,7 +427,7 @@ export async function ReferenceRuledRealization(
   };
 
   /** Preserve the Node spool's append admission and unchanged engine units/indexing. */
-  function append(chunk: IAutoMovieLocalHermiteStream64.Chunk): void {
+  function append(chunk: IAutoMovieLocalHermiteStream64.IChunk): void {
     const count: number = chunk.positions.length / 3;
     if (
       chunk.vertexStart !== vertices ||

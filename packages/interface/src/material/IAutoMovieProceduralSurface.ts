@@ -136,11 +136,11 @@ export namespace IAutoMovieProceduralSurface {
   }
 
   /** The tile object of {@link IPiece}. */
-  export type IPieceTile = {
+  export interface IPieceTile {
     /** Metres per turn along sheet U. */
     u: number;
 
     /** Metres per turn along sheet V. */
     v: number;
-  };
+  }
 }

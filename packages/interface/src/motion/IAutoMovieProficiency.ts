@@ -32,23 +32,14 @@
  * action's `variation` offsets.
  */
 export type IAutoMovieProficiency =
-  | IAutoMovieProficiency.Selection
-  | IAutoMovieProficiency.Legacy;
+  | IAutoMovieProficiency.ILevel
+  | IAutoMovieProficiency.IContinuous;
 
 /**
  * The ten independent motor-skill dimensions used for proficiency overrides and
  * HumanSkill axis lookup.
  */
 export namespace IAutoMovieProficiency {
-  /** A tagged proficiency: a named level or a continuous value. */
-  export type Selection = ILevel | IContinuous;
-
-  /**
-   * An earlier untagged proficiency, identified by whether it gives `level` or
-   * `p`.
-   */
-  export type Legacy = ILegacyLevel | ILegacyContinuous;
-
   /**
    * A named skill level: `novice` 0, `amateur` 1/3, `trained` 2/3 and `elite`
    * 1.
@@ -56,27 +47,27 @@ export namespace IAutoMovieProficiency {
   export type Level = "novice" | "amateur" | "trained" | "elite";
 
   /** Proficiency by a named level. */
-  export interface ILevel extends ILevelFields {
+  export interface ILevel extends IOverrides {
     /** Discriminant of the named level. */
     type: "level";
+
+    /** A named level. */
+    level: Level;
+
+    /** Never present: a named level states no continuous value. */
+    p?: never;
   }
 
   /** Proficiency by a continuous value in [0, 1]. */
-  export interface IContinuous extends IContinuousFields {
+  export interface IContinuous extends IOverrides {
     /** Discriminant of the continuous value. */
     type: "continuous";
-  }
 
-  /** An earlier untagged named level, read as `ILevel`. */
-  export interface ILegacyLevel extends ILevelFields {
-    /** Absent: the supplied `level` identifies the variant. */
-    type?: never;
-  }
+    /** A continuous value in [0, 1]. */
+    p: number;
 
-  /** An earlier untagged continuous value, read as `IContinuous`. */
-  export interface ILegacyContinuous extends IContinuousFields {
-    /** Absent: the supplied `p` identifies the variant. */
-    type?: never;
+    /** Never present: a continuous value names no level. */
+    level?: never;
   }
 
   /** One measured dimension of skill. */
@@ -95,17 +86,5 @@ export namespace IAutoMovieProficiency {
   interface IOverrides {
     /** Per-axis overrides in [0, 1]. */
     axes?: Partial<Record<Axis, number>>;
-  }
-
-  interface ILevelFields extends IOverrides {
-    /** A named level. */
-    level: Level;
-    p?: never;
-  }
-
-  interface IContinuousFields extends IOverrides {
-    /** A continuous value in [0, 1]. */
-    p: number;
-    level?: never;
   }
 }

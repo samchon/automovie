@@ -9,7 +9,7 @@ export namespace IAutoMovieTrackPhysicalBalanceTargets {
    * actual stationary stance takes priority over an incompatible authored-root
    * posture.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Interpolated positive-down root lowering request in metres at the current
      * local time.
@@ -20,5 +20,5 @@ export namespace IAutoMovieTrackPhysicalBalanceTargets {
      * interval, in m/s.
      */
     rootDropVelocity: number;
-  };
+  }
 }

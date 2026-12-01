@@ -12,7 +12,7 @@ export namespace IAutoMovieFitRigidMeshTransform {
    * retention. Horn's quaternion eigensystem and fixed Jacobi sweep order
    * choose a deterministic optimum; collapsed covariance selects identity.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed source x,y,z triples; unselected coordinates are not checked for
      * finiteness.
@@ -30,14 +30,14 @@ export namespace IAutoMovieFitRigidMeshTransform {
      * selected coordinates must be finite.
      */
     vertices: readonly number[];
-  };
+  }
 
   /**
    * Fresh mutable quaternion and centroid records. Transform p as rotation * (p
    * - referenceCenter) + targetCenter; centered application avoids cancellation
    * between large absolute coordinates.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Unit x,y,z,w quaternion mapping centered reference directions to target
      * directions; identity for collapsed covariance.
@@ -55,5 +55,5 @@ export namespace IAutoMovieFitRigidMeshTransform {
      * units.
      */
     targetCenter: IAutoMovieVector3;
-  };
+  }
 }

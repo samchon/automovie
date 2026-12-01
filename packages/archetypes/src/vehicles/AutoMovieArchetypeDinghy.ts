@@ -63,8 +63,10 @@ export namespace AutoMovieArchetypeDinghy {
    * The affordance ids. The bow points along `+Z` and the waterline is `Y = 0`:
    *
    * - `helmDeck`, `crewDeck`: the cockpit floor's two stands, the helm's 0.3 m
-   *   aft of the middle and the crew's 0.8 m forward, each an unrotated surface
-   *   frame with `+Y` up, 0.76 m long along `Z` and most of the beam wide.
+   *   aft of the middle and the crew's 0.34 m forward, so the crew's ends at the
+   *   cockpit's fore edge, 0.18 m aft of the mast, each an unrotated surface
+   *   frame with `+Y` up, 0.76 m long along `Z` and most of the beam wide. The
+   *   boom crosses both 1.16 m above the floor.
    * - `boom`: the boom's gooseneck at the mast, a hinge with a vertical `+Y` axis
    *   that swings the boom and the sail up to 65 degrees to either side.
    * - `clew`: the boom's aft end, where the sheet attaches, an unrotated socket
@@ -226,7 +228,7 @@ function hull(builder: Build, length: number, beam: number): void {
   );
   for (const [id, z] of [
     ["helmDeck", -0.3],
-    ["crewDeck", 0.8],
+    ["crewDeck", 0.34],
   ] as const)
     builder.affordance({
       id,

@@ -41,7 +41,7 @@ export namespace IAutoMovieBuiltEnvironmentSupportSweep {
    * `measured` counts resolved bodies, `compared` the candidate parts examined,
    * and `unresolved` lists the bodies that occupy no place.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed building whose element/population proxies are scanned for ground
      * or lower-body support.
@@ -53,5 +53,5 @@ export namespace IAutoMovieBuiltEnvironmentSupportSweep {
 
     /** Contact slack in metres. Defaults to `AutoMovieEngineSupportTolerance`. */
     tolerance?: number;
-  };
+  }
 }

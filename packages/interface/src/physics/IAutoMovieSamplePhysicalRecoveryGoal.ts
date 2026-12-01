@@ -15,7 +15,7 @@ export namespace IAutoMovieSamplePhysicalRecoveryGoal {
    * placements. Progress clamps to [0,1]; horizontal authored point/velocity
    * components do not drive this trajectory.
    */
-  export type IInput = {
+  export interface IInput {
     /** Existing support swing, with explicit start and end. */
     swing: IAutoMovieStepPlanner.IStep;
 
@@ -36,7 +36,7 @@ export namespace IAutoMovieSamplePhysicalRecoveryGoal {
 
     /** Requested local seconds. */
     seconds: number;
-  };
+  }
 
   /**
    * Requested support point and analytic velocity on a recovery swing.
@@ -49,7 +49,7 @@ export namespace IAutoMovieSamplePhysicalRecoveryGoal {
    * zero, while the authored vertical velocity remains. The caller owns
    * admission of the swing and baseline.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Requested world support endpoint in metres, combining swing X/Z and
      * authored Y plus clearance.
@@ -67,5 +67,5 @@ export namespace IAutoMovieSamplePhysicalRecoveryGoal {
      * the authored baseline's left out; zero outside the swing.
      */
     acceleration: IAutoMovieVector3;
-  };
+  }
 }

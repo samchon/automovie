@@ -27,14 +27,14 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
    * order.
    */
   export function* emit(
-    input: IAutoMovieBicubicAtlasTessellation64.Input,
+    input: IAutoMovieBicubicAtlasTessellation64.IInput,
     prepared: IAutoMovieBicubicAtlasPlan64.IResult,
     registered: IAutoMovieBicubicAtlasRegistry64.IResult,
     SIDES: readonly (readonly number[])[],
     CORNERS: readonly (readonly [number, number, number])[],
   ): Generator<
-    IAutoMovieBicubicAtlasTessellation64.Chunk,
-    IAutoMovieBicubicAtlasTessellation64.Summary,
+    IAutoMovieBicubicAtlasTessellation64.IChunk,
+    IAutoMovieBicubicAtlasTessellation64.ISummary,
     void
   > {
     const {
@@ -97,7 +97,7 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
     for (let p: number = 0; p < plans.length; p++) {
       const plan: Plan = plans[p]!,
         patch: Patch = input.patches[p]!;
-      function fresh(): IAutoMovieBicubicAtlasTessellation64.Chunk {
+      function fresh(): IAutoMovieBicubicAtlasTessellation64.IChunk {
         return {
           patch: patch.id,
           vertexStart: cursor.nextIndex,
@@ -137,7 +137,7 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
           },
         };
       }
-      let chunk: IAutoMovieBicubicAtlasTessellation64.Chunk = fresh();
+      let chunk: IAutoMovieBicubicAtlasTessellation64.IChunk = fresh();
       function qualify(): void {
         chunk.diagnostics.push(
           "Canonical position identity is separate from analytic normal fans; legacy edges share their first retained owner. Outward orientation, G1, immersion, embedding and original-source fidelity are unverified.",
@@ -276,7 +276,7 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
           phaseMaps,
           local,
           cursor,
-          (): IAutoMovieBicubicAtlasTessellation64.Chunk => chunk,
+          (): IAutoMovieBicubicAtlasTessellation64.IChunk => chunk,
           jet,
           edgeUV,
           SIDES,
@@ -413,17 +413,17 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
     return summary;
   }
 
-  type Patch = IAutoMovieBicubicAtlas64.Patch;
+  type Patch = IAutoMovieBicubicAtlas64.IPatch;
 
-  type Range = IAutoMovieBicubicAtlas64.Range;
+  type Range = IAutoMovieBicubicAtlas64.IRange;
 
-  type Plan = IAutoMovieBicubicAtlas64.Plan;
+  type Plan = IAutoMovieBicubicAtlas64.IPlan;
 
-  type Occurrence = IAutoMovieBicubicAtlas64.Occurrence;
-  type Vertex = IAutoMovieBicubicAtlas64.Vertex;
+  type Occurrence = IAutoMovieBicubicAtlas64.IOccurrence;
+  type Vertex = IAutoMovieBicubicAtlas64.IVertex;
   type Phase = IAutoMovieCanonicalBoundaryPhase64;
-  type Sample = IAutoMovieBicubicAtlas64.Sample;
-  type Edge = IAutoMovieBicubicAtlas64.Edge;
+  type Sample = IAutoMovieBicubicAtlas64.ISample;
+  type Edge = IAutoMovieBicubicAtlas64.IEdge;
 
   interface IEmitJetResult {
     position: AutoMovieVector3Tuple;

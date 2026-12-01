@@ -22,7 +22,7 @@ export namespace IAutoMovieSolidBlockQuery {
    * `1e-12` or less is treated as never crossing it: starting outside that
    * plane means a miss, and starting inside leaves the other planes to decide.
    */
-  export type IProps = {
+  export interface IProps {
     /** World-space ray origin in metres. */
     origin: IAutoMovieVector3;
 
@@ -34,5 +34,5 @@ export namespace IAutoMovieSolidBlockQuery {
 
     /** Furthest parameter that counts as a hit; `Infinity` for a sky ray. */
     maxDistance: number;
-  };
+  }
 }

@@ -32,7 +32,7 @@ export namespace IAutoMovieResolvePhysicalSupportRedundancy {
    * budget, so numerically null directions always return. ROM projection
    * follows the update.
    */
-  export type IInput = {
+  export interface IInput {
     /** Parent-first, run-owned tree order. */ order: readonly IAutoMoviePhysicalSegment[];
     /** Declared parent joints, indexed by child bone. */ joints: ReadonlyMap<
       string,
@@ -55,5 +55,5 @@ export namespace IAutoMovieResolvePhysicalSupportRedundancy {
     /** Warm seed placements; borrowed, never mutated. */ seed: Readonly<
       Record<string, IAutoMovieRigidTransform>
     >;
-  };
+  }
 }

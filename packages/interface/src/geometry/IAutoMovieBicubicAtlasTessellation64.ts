@@ -13,7 +13,7 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
    * emission. Admission in bicubicAtlasPlan64 and boundary preparation throws
    * before yielding.
    */
-  export type Input = {
+  export interface IInput {
     /**
      * Nonblank identity scope for this physical atlas instance, prefixed onto
      * logical vertex IDs; distinct physical instances require distinct
@@ -23,7 +23,7 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
     /** Complete immutable coefficient registry, millimetres. */
     controlsMm: readonly Readonly<AutoMovieVector3Tuple>[];
     /** Complete bicubic charts and their explicit shared coefficient identities. */
-    patches: readonly IAutoMovieBicubicAtlas64.Patch[];
+    patches: readonly IAutoMovieBicubicAtlas64.IPatch[];
     /**
      * Canonical cubic owners; omitted or empty declares none. Bindings
      * construct patch edges from oriented restrictions of these controls.
@@ -75,7 +75,7 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
      * false allocates no snapshots. Supplied values must be boolean.
      */
     retainPatchCoefficients?: boolean;
-  };
+  }
 
   /**
    * One yielded patch-local vertex suffix and its global triangle references.
@@ -83,7 +83,7 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
    * generator. A chunk may be empty or partially emitted and carry
    * diagnostics.
    */
-  export type Chunk = {
+  export interface IChunk {
     /** Owning patch name for this streamed suffix. */
     patch: string;
     /** First global index of newly published vertices. */
@@ -119,22 +119,22 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
      */
     patchCoefficients?: Readonly<AutoMovieVector3Tuple>[][];
     /** Patch-local parameter attribution with chunk-relative triangle offsets. */
-    faceRanges: IAutoMovieBicubicAtlas64.Range[];
+    faceRanges: IAutoMovieBicubicAtlas64.IRange[];
     /** Actual retained cell and output arithmetic counts. */
-    counts: IAutoMovieBicubicAtlas64.Counts;
+    counts: IAutoMovieBicubicAtlas64.ICounts;
     /**
      * Incomplete work and qualification messages, independent of finite
      * display.
      */
     diagnostics: string[];
-  };
+  }
 
   /**
    * Terminal return after generator exhaustion; cancelling after a finite
    * prefix does not deliver this summary. Omitted patches include partial
    * failures.
    */
-  export type Summary = {
+  export interface ISummary {
     /**
      * Requested copied prepared grids in input patch order, independent of
      * emission completeness. Conflicting plans also retain their initial
@@ -167,10 +167,10 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
      * all copied here.
      */
     diagnostics: string[];
-  };
+  }
 
   /** A named cubic boundary defined by four ordered shared control IDs. */
-  export type IBoundaryAuthority = {
+  export interface IBoundaryAuthority {
     /**
      * Unique nonblank authority name within this input; coordinate equality
      * does not equate different names.
@@ -182,13 +182,13 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
      * the authority from normalized phase zero to one.
      */
     controlIds: readonly [number, number, number, number];
-  };
+  }
 
   /**
    * Attach one patch side and its normal fan to a directed boundary
    * restriction.
    */
-  export type IBoundaryBinding = {
+  export interface IBoundaryBinding {
     /**
      * Existing input patch ID; at most one explicit binding may address each
      * patch/side pair.
@@ -225,10 +225,10 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
      * distinct indices at the same physical position.
      */
     normalFan: string;
-  };
+  }
 
   /** A prepared patch's copied tensor Bernstein grid in millimetres. */
-  export type IPatchCoefficients = {
+  export interface IPatchCoefficients {
     /**
      * Input patch ID associated with this prepared coefficient snapshot,
      * including when that patch has no retained cells.
@@ -240,5 +240,5 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
      * conflicts or resource limits.
      */
     gridMm: Readonly<AutoMovieVector3Tuple>[][];
-  };
+  }
 }

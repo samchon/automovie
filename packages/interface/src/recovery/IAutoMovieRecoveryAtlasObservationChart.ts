@@ -22,7 +22,7 @@ export namespace IAutoMovieRecoveryAtlasObservationChart {
      */
     occurrences: Map<
       string,
-      IAutoMovieRecoveryEventRegion.Result["occurrences"][number]
+      IAutoMovieRecoveryEventRegion.IResult["occurrences"][number]
     >;
 
     /**

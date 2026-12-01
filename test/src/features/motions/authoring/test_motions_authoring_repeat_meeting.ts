@@ -62,7 +62,7 @@ export async function test_motions_authoring_repeat_meeting(): Promise<void> {
     level: "novice" | "elite",
   ): IAutoMovieMotionHumanActionContext<object> => ({
     ...motionActionContext(body, {}, { subject }),
-    skill: HumanSkill.resolve({ level }, subject),
+    skill: HumanSkill.resolve({ type: "level", level }, subject),
   });
   const giver = contextOf("a", "novice");
   const taker = contextOf("b", "elite");

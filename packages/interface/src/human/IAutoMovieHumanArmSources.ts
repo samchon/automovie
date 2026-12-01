@@ -54,13 +54,7 @@ export namespace IAutoMovieHumanArmSources {
     rest: IAutoMovieHumanLimbRest.IArm;
 
     /** Public arm/hand dimensions, calibration mm. */
-    arms: IAutoMovieHumanArmConstruction.IInputs & {
-      /**
-       * Requested full shoulder breadth across both deltoids, calibration
-       * millimetres.
-       */
-      bideltoid: number;
-    };
+    arms: IAutoMovieHumanArmConstruction.IShoulderInputs;
 
     /** Resolved public measures used by the original digit law. */
     measures: IAutoMovieHumanBodyMeasures;

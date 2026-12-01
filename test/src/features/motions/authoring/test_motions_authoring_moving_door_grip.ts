@@ -87,7 +87,7 @@ export async function test_motions_authoring_moving_door_grip(): Promise<void> {
         body,
         at: { x: pull.x + 0.31, y: 0, z: -0.38 },
         yaw: 0,
-        proficiency: { level: "trained" },
+        proficiency: { type: "level", level: "trained" },
       },
     ],
     composition: AutoMovieMotionHumanChain.subject("opener").registered(

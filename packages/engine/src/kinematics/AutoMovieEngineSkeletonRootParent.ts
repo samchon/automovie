@@ -6,4 +6,4 @@
  * {@link AutoMovieEngineKinematics.indexSkeletonTopology} files roots under it and {@link resolvePose}
  * starts its walk from it, so both read the one spelling.
  */
-export const AutoMovieEngineSkeletonRootParent = "__root__" as const;
+export const AutoMovieEngineSkeletonRootParent: "__root__" = "__root__";

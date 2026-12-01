@@ -9,7 +9,7 @@ export namespace IAutoMoviePhysicalJointEffort {
    * declared compliance fraction, until its softening deadline has passed. The
    * factors are independent, so they multiply.
    */
-  export type IInput = {
+  export interface IInput {
     /** Body tracking fraction for this interval, in [0, 1]. */ effort: number;
     /** Explicit per-joint fraction, when the target declares one. */ override?: number;
     /**
@@ -22,5 +22,5 @@ export namespace IAutoMoviePhysicalJointEffort {
      */ softenedUntil?: number;
     /** Current native tick time, seconds. */ seconds: number;
     /** Tracking fraction while compliant, in [0, 1]. */ compliance: number;
-  };
+  }
 }

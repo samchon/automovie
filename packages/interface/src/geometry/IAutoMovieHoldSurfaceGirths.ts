@@ -13,7 +13,7 @@ export namespace IAutoMovieHoldSurfaceGirths {
    * factors. Regular limit-ring incidence defines where this perimeter model
    * applies.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Read-only rest network whose rings with declared perimeter select the
      * solve targets. Each selected ring belongs to one sweep and one station.
@@ -50,5 +50,5 @@ export namespace IAutoMovieHoldSurfaceGirths {
      * and the rigs.
      */
     positions: Float64Array;
-  };
+  }
 }

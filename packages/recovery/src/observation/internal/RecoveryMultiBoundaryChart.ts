@@ -23,8 +23,8 @@ import { analyzeRecoveryMultiBoundarySurface } from "../../geometry/internal/ana
  * explicitly. No embedding, surface fit, or shared-arc C0 is certified.
  */
 export function RecoveryMultiBoundaryChart(
-  input: IAutoMovieRecoveryMultiBoundaryChart.Input,
-): IAutoMovieRecoveryMultiBoundaryChart.Result {
+  input: IAutoMovieRecoveryMultiBoundaryChart.IInput,
+): IAutoMovieRecoveryMultiBoundaryChart.IResult {
   function fail(reason: string): never {
     throw new Error(`Unsupported multi-boundary chart: ${reason}`);
   }

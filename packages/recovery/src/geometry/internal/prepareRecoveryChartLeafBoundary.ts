@@ -9,8 +9,8 @@ import type {
  * Prepare fixed outer collar coefficients from the original boundary cubics.
  */
 export function prepareRecoveryChartLeafBoundary(
-  input: IAutoMovieRecoveryChartLeafFit.Input,
-  registry: IAutoMovieRecoveryChartLeafControls.Result,
+  input: IAutoMovieRecoveryChartLeafFit.IInput,
+  registry: IAutoMovieRecoveryChartLeafControls.IResult,
 ): (Readonly<AutoMovieVector3Tuple> | null)[] {
   const controls: (Readonly<AutoMovieVector3Tuple> | null)[] = new Array(
       registry.controls,

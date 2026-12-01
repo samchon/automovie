@@ -14,7 +14,7 @@ export namespace IAutoMovieValidatePerformShotFraming {
    * uninspectable value`; its original reference remains in the finding and the
    * other vocabulary is still checked.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * True exactly when the original framing value belongs to AutoMovieEngineCameraFramings;
      * false also appends a framing type violation.
@@ -26,5 +26,5 @@ export namespace IAutoMovieValidatePerformShotFraming {
      * checked even if framing failed.
      */
     moved: boolean;
-  };
+  }
 }

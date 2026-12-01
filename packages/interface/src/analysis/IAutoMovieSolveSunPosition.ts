@@ -11,7 +11,7 @@ export namespace IAutoMovieSolveSunPosition {
    * temperature at or below absolute zero, by throwing an error that names the
    * field.
    */
-  export type IProps = {
+  export interface IProps {
     /** Geodetic latitude in degrees, north positive; within `[-90, 90]`. */
     latitude: number;
 
@@ -39,14 +39,14 @@ export namespace IAutoMovieSolveSunPosition {
      * -273.15. Read only by the refraction correction. Defaults to 10.
      */
     temperature?: number;
-  };
+  }
 
   /**
    * A proleptic Gregorian calendar instant in Coordinated Universal Time: the
    * Gregorian calendar extended backward before 1582. Every field is an integer
    * except `second`.
    */
-  export type IUtc = {
+  export interface IUtc {
     /** Astronomical year: 0 is 1 BC; an integer at or above -4712. */
     year: number;
 
@@ -64,5 +64,5 @@ export namespace IAutoMovieSolveSunPosition {
 
     /** Second of the minute, finite within `[0, 60]`; 60 admits a leap second. */
     second: number;
-  };
+  }
 }

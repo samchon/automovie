@@ -163,7 +163,7 @@ export namespace AutoMovieRecoveryChartSurface {
         fixed.set(vertex, { vertex, u: pair[0], v: pair[1] });
       }),
     );
-    const map: IAutoMovieRecoveryChartMap.Result = M.parameterize({
+    const map: IAutoMovieRecoveryChartMap.IResult = M.parameterize({
       vertices: input.verticesMm.length,
       triangles: input.triangles,
       fixed: [...fixed.values()],
@@ -178,7 +178,7 @@ export namespace AutoMovieRecoveryChartSurface {
       maximumRefinements: number = input.maxRefinements ?? 4;
     if (maximumRows < 49 || maximumRefinements < 0)
       throw new Error("Area-observation and refinement budgets are required");
-    const fitted: IAutoMovieRecoveryChartLeafFit.Result = L({
+    const fitted: IAutoMovieRecoveryChartLeafFit.IResult = L({
       name: input.name,
       verticesMm: input.verticesMm,
       triangles: input.triangles,

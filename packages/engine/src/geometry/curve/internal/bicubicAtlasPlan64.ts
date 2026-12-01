@@ -19,7 +19,7 @@ import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
  * original shared cell budget.
  */
 export function bicubicAtlasPlan64(
-  input: IAutoMovieBicubicAtlasTessellation64.Input,
+  input: IAutoMovieBicubicAtlasTessellation64.IInput,
   SIDES: readonly (readonly number[])[],
   CORNERS: readonly (readonly [number, number, number])[],
 ): IAutoMovieBicubicAtlasPlan64.IResult {
@@ -63,7 +63,7 @@ export function bicubicAtlasPlan64(
   }: typeof boundary = boundary;
   const fanVertices: Map<
     string,
-    Map<string, IAutoMovieBicubicAtlas64.Vertex>
+    Map<string, IAutoMovieBicubicAtlas64.IVertex>
   > = new Map();
   function cross(
     a: AutoMovieVector3Tuple,
@@ -76,8 +76,8 @@ export function bicubicAtlasPlan64(
     ];
   }
   let allocated: number = Math.min(input.maxCells, input.patches.length);
-  const plans: IAutoMovieBicubicAtlas64.Plan[] = input.patches.map(
-    (patch: Patch, p: number): IAutoMovieBicubicAtlas64.Plan => {
+  const plans: IAutoMovieBicubicAtlas64.IPlan[] = input.patches.map(
+    (patch: Patch, p: number): IAutoMovieBicubicAtlas64.IPlan => {
       const grid: AutoMovieBernsteinGrid64 = Array.from(
         { length: 4 },
         (_: unknown, r: number): AutoMovieBernsteinPolynomial64 =>
@@ -258,7 +258,7 @@ function norm(point: AutoMovieVector3Tuple): number {
   return Math.hypot(...point);
 }
 
-type Patch = IAutoMovieBicubicAtlas64.Patch;
+type Patch = IAutoMovieBicubicAtlas64.IPatch;
 
-type Cell = IAutoMovieBicubicAtlas64.Cell;
+type Cell = IAutoMovieBicubicAtlas64.ICell;
 type Binding = IAutoMovieBicubicAtlas64.Binding;

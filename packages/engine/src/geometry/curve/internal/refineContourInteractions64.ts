@@ -31,8 +31,8 @@ export function refineContourInteractions64<
   selection: number[],
   leaf: (
     point: AutoMovieVector3Tuple,
-  ) => IAutoMovieContourLoftCurves64.Leaf | undefined,
-  register: (ring: R, knot: IAutoMovieContourLoftCurves64.Knot) => void,
+  ) => IAutoMovieContourLoftCurves64.ILeaf | undefined,
+  register: (ring: R, knot: IAutoMovieContourLoftCurves64.IKnot) => void,
   toleranceMm: number,
   observeWork: boolean = false,
 ): IAutoMovieRefineContourInteractions64.IResult {
@@ -118,7 +118,7 @@ export function refineContourInteractions64<
     );
   }
   function error(point: AutoMovieVector3Tuple): number {
-    const source: IAutoMovieContourLoftCurves64.Leaf | undefined = leaf(point);
+    const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(point);
     if (source === undefined) return 0;
     const net: AutoMovieVector3Tuple[] = C.controls(source);
     return Math.max(
@@ -127,12 +127,12 @@ export function refineContourInteractions64<
     );
   }
   function refine(ring: R, point: AutoMovieVector3Tuple): boolean {
-    const source: IAutoMovieContourLoftCurves64.Leaf | undefined = leaf(point);
+    const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(point);
     if (source === undefined || source.depth >= 30 || error(point) <= 0)
       return false;
     const mid: number = (source.start + source.end) / 2;
     if (mid <= source.start || mid >= source.end) return false;
-    let children: IAutoMovieContourLoftCurves64.Leaf[];
+    let children: IAutoMovieContourLoftCurves64.ILeaf[];
     try {
       const halves: [
         AutoMovieBernsteinPolynomial64,
@@ -165,7 +165,7 @@ export function refineContourInteractions64<
       return false;
     }
     if (
-      children.some((child: IAutoMovieContourLoftCurves64.Leaf): boolean =>
+      children.some((child: IAutoMovieContourLoftCurves64.ILeaf): boolean =>
         C.controls(child).every((p: AutoMovieVector3Tuple): boolean =>
           p.every(
             (x: number, k: number): boolean => x === C.controls(child)[0][k],
@@ -177,11 +177,11 @@ export function refineContourInteractions64<
     const at: number = ring.points.indexOf(point);
     if (at < 0)
       throw new Error("Interaction refinement lost shared source ownership");
-    const knots: IAutoMovieContourLoftCurves64.Knot[] = children.map(
+    const knots: IAutoMovieContourLoftCurves64.IKnot[] = children.map(
       (
-        child: IAutoMovieContourLoftCurves64.Leaf,
+        child: IAutoMovieContourLoftCurves64.ILeaf,
         i: number,
-      ): IAutoMovieContourLoftCurves64.Knot => ({
+      ): IAutoMovieContourLoftCurves64.IKnot => ({
         p: i === 0 ? point : M.clone(C.controls(child)[0]),
         phase: child.start,
         leaf: child,
@@ -189,7 +189,7 @@ export function refineContourInteractions64<
     );
     for (const knot of knots) register(ring, knot);
     const replacement: AutoMovieVector3Tuple[] = knots.map(
-      (knot: IAutoMovieContourLoftCurves64.Knot): AutoMovieVector3Tuple =>
+      (knot: IAutoMovieContourLoftCurves64.IKnot): AutoMovieVector3Tuple =>
         knot.p,
     );
     ring.points.splice(

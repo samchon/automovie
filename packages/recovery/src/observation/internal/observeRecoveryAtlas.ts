@@ -95,7 +95,7 @@ export function observeRecoveryAtlas(
         ...index.cut(afterMm),
       ]),
     ].sort((a: number, b: number): number => a - b);
-    const observed: IAutoMovieRecoveryEventRegion.Result = region({
+    const observed: IAutoMovieRecoveryEventRegion.IResult = region({
       beforeMm,
       afterMm,
       candidates,

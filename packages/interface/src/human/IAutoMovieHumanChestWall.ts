@@ -22,7 +22,7 @@ export namespace IAutoMovieHumanChestWall {
   }
 
   /** The breadth object of {@link IWall}. */
-  export type IWallBreadth = {
+  export interface IWallBreadth {
     /**
      * Intercept of the table's affine predictor, in the response quantity's
      * documented unit.
@@ -33,10 +33,10 @@ export namespace IAutoMovieHumanChestWall {
      * unit.
      */
     b: number;
-  };
+  }
 
   /** The depth object of {@link IWall}. */
-  export type IWallDepth = {
+  export interface IWallDepth {
     /**
      * Intercept of the table's affine predictor, in the response quantity's
      * documented unit.
@@ -47,7 +47,7 @@ export namespace IAutoMovieHumanChestWall {
      * unit.
      */
     b: number;
-  };
+  }
 
   /**
    * Result of AutoMovieHumanChestWall.box. The chest wall's box at a girth.
@@ -59,10 +59,10 @@ export namespace IAutoMovieHumanChestWall {
    *   compressed-caliper ratio and closing the ellipse tape. This is a
    *   construction convention, not a measured skin section.
    */
-  export type IBoxResult = {
+  export interface IBoxResult {
     /** Full transverse section breadth, millimetres. */
     breadth: number;
     /** Full front-to-back section depth, millimetres. */
     depth: number;
-  };
+  }
 }

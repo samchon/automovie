@@ -16,7 +16,7 @@ export namespace IAutoMovieMatrix4 {
    * its canonical axis, and no survivors use identity. Tiny nonzero columns are
    * divided by their own length.
    */
-  export type IDecomposeResult = {
+  export interface IDecomposeResult {
     /**
      * Matrix translation entries 12..14 in the matrix's destination frame and
      * length unit; world metres for a world transform.
@@ -35,5 +35,5 @@ export namespace IAutoMovieMatrix4 {
      * represents a collapsed axis.
      */
     scale: IAutoMovieVector3;
-  };
+  }
 }

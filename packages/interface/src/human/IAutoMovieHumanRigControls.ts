@@ -36,22 +36,22 @@ export namespace IAutoMovieHumanRigControls {
    * channel. A supplied current pose lets the runtime owner apply the
    * flexion-dependent tibial interval.
    */
-  export type IBoundsResult = {
+  export interface IBoundsResult {
     /** Inclusive lower clinical bound in degrees. */
     minimum: number;
     /** Inclusive upper clinical bound in degrees. */
     maximum: number;
-  };
+  }
 
   /**
    * Inclusive lower and upper bounds in millimetres for a jaw translation or
    * opening channel. This result does not admit a jaw channel into the angular
    * degree API.
    */
-  export type IMillimetreBoundsResult = {
+  export interface IMillimetreBoundsResult {
     /** Inclusive lower clinical bound in millimetres. */
     minimum: number;
     /** Inclusive upper clinical bound in millimetres. */
     maximum: number;
-  };
+  }
 }

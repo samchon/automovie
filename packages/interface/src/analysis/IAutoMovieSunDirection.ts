@@ -12,7 +12,7 @@ export namespace IAutoMovieSunDirection {
    * Only the context's `north` and `ground.up` are read, so a production that
    * stages a sun without an analysis study supplies just those two directions.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * World north and ground up of the site. Both non-zero, as
      * `validateEnvironmentContext` admits them; `north` must not be parallel to
@@ -22,5 +22,5 @@ export namespace IAutoMovieSunDirection {
 
     /** The sun's place in the sky, from `solveSunPosition`. */
     position: IAutoMovieSunPosition;
-  };
+  }
 }

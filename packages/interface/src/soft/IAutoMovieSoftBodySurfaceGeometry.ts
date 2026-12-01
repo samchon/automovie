@@ -17,7 +17,7 @@ export namespace IAutoMovieSoftBodySurfaceGeometry {
    * or underflow. Inputs remain unchanged and no input reference is retained in
    * the fresh surface.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Admitted lattice dimensions and output domain id; rest positions and
      * physical solver parameters are not read.
@@ -29,5 +29,5 @@ export namespace IAutoMovieSoftBodySurfaceGeometry {
      * positions are copied and velocities are unused.
      */
     state: IAutoMovieSoftBodyState;
-  };
+  }
 }

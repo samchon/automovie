@@ -33,7 +33,7 @@ const ROUNDING: number = 32 * Number.EPSILON;
  * @evidence contracts/development/testing.md#independent-expectations A uniform of one half is the zero of the truncated normal, so the log-normal gives its median, computed here from the band's mean and coefficient of variation; the 0.05 s lead subtracts directly. The lower bounds are supplied as literal expectations.
  */
 export function test_motions_skill_human_response(): void {
-  const elite: IAutoMovieMotionHumanSkill = HumanSkill.resolve({ p: 1 }, "cue");
+  const elite: IAutoMovieMotionHumanSkill = HumanSkill.resolve({ type: "continuous", p: 1 }, "cue");
   const source: IAutoMovieRandom = AutoMovieEngineRandom.createRandom("0000000000000000");
   const centered: IAutoMovieRandom = {
     ...source,

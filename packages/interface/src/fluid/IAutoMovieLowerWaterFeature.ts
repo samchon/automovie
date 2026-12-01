@@ -20,7 +20,7 @@ export namespace IAutoMovieLowerWaterFeature {
    * caller must run domain/binding admission, whose documented arithmetic and
    * containment gaps remain; lowering does not revalidate them.
    */
-  export type IProps = {
+  export interface IProps {
     /** The binding being drawn; its `domain` must name `domain.id`. */
     feature: IAutoMovieWaterFeature;
 
@@ -35,5 +35,5 @@ export namespace IAutoMovieLowerWaterFeature {
      * sampleFluidSpray clamps negative distance to the nearest LOD.
      */
     cameraDistance?: number;
-  };
+  }
 }

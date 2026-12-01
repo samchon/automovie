@@ -49,7 +49,7 @@ export async function test_motions_authoring_phases(): Promise<void> {
   for (const level of ["novice", "elite"] as const) {
     const context = {
       ...motionActionContext(body, {}),
-      skill: HumanSkill.resolve({ level }, "unit"),
+      skill: HumanSkill.resolve({ type: "level", level }, "unit"),
     };
     // The performer's own aimed time for the reach and the handle.
     const aimed: number = AutoMovieMotionHumanVariation.accuracy(context, {

@@ -9,7 +9,7 @@ export namespace IAutoMovieInspectGrammarCut {
    * repeating admission. These thresholds classify observations; they establish
    * neither audience perception nor rendered continuity.
    */
-  export type IThresholds = {
+  export interface IThresholds {
     /**
      * Positive finite degrees: a same-size cut warns only when its bearing
      * change is strictly less than this value. No 180-degree ceiling is
@@ -23,5 +23,5 @@ export namespace IAutoMovieInspectGrammarCut {
      * null nor wide.
      */
     reestablishDistance: number;
-  };
+  }
 }

@@ -43,7 +43,7 @@ export interface IAutoMovieSurfaceSample {
 /** Coordinate and rig bindings used by surface sample planning. */
 export namespace IAutoMovieSurfaceSample {
   /** Sweep coordinates and cell spacing to register for one sample. */
-  export type ISweepPoint = {
+  export interface ISweepPoint {
     /**
      * Network sweep name whose registry resolves this point's shared sampling
      * footprint.
@@ -71,10 +71,10 @@ export namespace IAutoMovieSurfaceSample {
      * sides are unconstrained.
      */
     cell: [number, number, number, number];
-  };
+  }
 
   /** Sweep edge domain point and its compiled rig for live pose reads. */
-  export type ISweepEdge = {
+  export interface ISweepEdge {
     /**
      * Borrowed compiled sweep rig whose live pose supplies the loop's normal or
      * spine derivative. It must be updated before a bridge reads its probes.
@@ -92,10 +92,10 @@ export namespace IAutoMovieSurfaceSample {
      * parameter convention.
      */
     v: number;
-  };
+  }
 
   /** Curve edge share and its compiled rig for live pose reads. */
-  export type ICurveEdge = {
+  export interface ICurveEdge {
     /**
      * Borrowed network-curve rig. Update it after its source sweeps/bones and
      * before reading bridge points, normals or declared directions.
@@ -107,5 +107,5 @@ export namespace IAutoMovieSurfaceSample {
      * queries.
      */
     t: number;
-  };
+  }
 }

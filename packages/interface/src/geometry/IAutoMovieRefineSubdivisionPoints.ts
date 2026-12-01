@@ -22,7 +22,7 @@ export namespace IAutoMovieRefineSubdivisionPoints {
    * Each returned array and mask belongs to the caller. The computation borrows
    * parent positions and topology during the step.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New packed xyz metre array of length 3(V+E+F), ordered by parent
      * vertices, edges and faces; the parent positions are unchanged.
@@ -35,5 +35,5 @@ export namespace IAutoMovieRefineSubdivisionPoints {
      * UV refinement.
      */
     masks: IAutoMovieSubdivisionVertexMask[];
-  };
+  }
 }

@@ -12,7 +12,7 @@ export namespace IAutoMovieLocateSurfaceVertices {
    * carry two different patch addresses, so a field defined over both patches
    * must agree where continuity is required.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed network whose patch count and ordered names must match the
      * sampled cage. Its patches supply sweep domain ranges.
@@ -32,5 +32,5 @@ export namespace IAutoMovieLocateSurfaceVertices {
      * An empty sequence yields no locations.
      */
     parameters: readonly IAutoMovieSubdivisionParameter[];
-  };
+  }
 }

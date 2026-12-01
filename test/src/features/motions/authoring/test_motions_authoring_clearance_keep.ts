@@ -198,7 +198,7 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
   };
   const at = (level: "novice" | "elite"): IAutoMovieMotionHumanAuthoring.IPart =>
     AutoMovieMotionHumanClearance.keep(
-      { ...context, skill: HumanSkill.resolve({ level }, "unit") },
+      { ...context, skill: HumanSkill.resolve({ type: "level", level }, "unit") },
       { phases, parts: ["head"], subjects, from: "b", to: "c", margin: range },
     );
   const novice: number | undefined = at("novice").variations?.[0]?.value;

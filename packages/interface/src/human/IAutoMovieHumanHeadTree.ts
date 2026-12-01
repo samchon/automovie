@@ -12,7 +12,7 @@ export namespace IAutoMovieHumanHeadTree {
    * Production parts instead use leaf() and their actual source context,
    * preserving arbitrary source callbacks.
    */
-  export type ISourceResult = {
+  export interface ISourceResult {
     /**
      * Geometric part with its original axis and section laws; its declared
      * source frame and units apply.
@@ -23,5 +23,5 @@ export namespace IAutoMovieHumanHeadTree {
      * lengths in metres.
      */
     view: IAutoMovieConstructionView;
-  };
+  }
 }

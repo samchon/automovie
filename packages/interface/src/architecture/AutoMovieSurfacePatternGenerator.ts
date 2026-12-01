@@ -31,7 +31,7 @@ export namespace AutoMovieSurfacePatternGenerator {
    *
    * The cell's origin is the zone origin plus `column` and `row` whole periods.
    */
-  export type ICell = {
+  export interface ICell {
     /** Integer lattice column along the face's U axis. */
     column: number;
 
@@ -43,5 +43,5 @@ export namespace AutoMovieSurfacePatternGenerator {
 
     /** The zone's lattice period in metres, a fresh copy per call. */
     period: IAutoMovieSurfacePatternZone.IPeriod;
-  };
+  }
 }

@@ -19,7 +19,7 @@ export namespace IAutoMoviePropSpaceContainsBounds {
    * the `Error` of `requireBuiltSpace`. The prop placement gate and the service
    * network gate judge `in-space` containment with it.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed building whose space tree and stated volumes define containment;
      * no registry or box is mutated.
@@ -35,5 +35,5 @@ export namespace IAutoMoviePropSpaceContainsBounds {
      * to some subtree volume, unless the subtree states no volume at all.
      */
     bounds: IAutoMoviePropBox;
-  };
+  }
 }

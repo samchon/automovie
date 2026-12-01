@@ -5,7 +5,7 @@ export namespace IAutoMovieSampleConstructionCurves {
    * phases per ring and eight equal station subdivisions per interval. Sample
    * coordinates are returned in construction-frame metres.
    */
-  export type IOptions = {
+  export interface IOptions {
     /**
      * Uniform ring sample count on [0, 2π), a safe integer of at least eight
      * and a multiple of four. The default is 48.
@@ -17,5 +17,5 @@ export namespace IAutoMovieSampleConstructionCurves {
      * or retained bounds. The default is eight.
      */
     steps?: number;
-  };
+  }
 }

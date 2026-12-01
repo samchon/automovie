@@ -71,7 +71,7 @@ export function test_motions_handling_pick_up_round_rail_reach(): void {
           body,
           at: { x: -0.57, y: 0, z: 0 },
           yaw: 0,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       props: [carton, bench],

@@ -13,7 +13,7 @@ export namespace IAutoMovieAdvancePhysicalBalance {
    * their completed placements remain offsets on subsequent authored goals, so
    * the planner and physical support do not snap apart at landing.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Root-tracking multiplier, currently zero or one according to
      * exhaustion/bracing policy.
@@ -42,19 +42,19 @@ export namespace IAutoMovieAdvancePhysicalBalance {
      * swings two legs at once, has its own, as `pair`.
      */
     swing?: IResultSwing;
-  };
+  }
 
   /** The swing object of {@link IResult}. */
-  export type IResultSwing = {
+  export interface IResultSwing {
     height: number;
     hang: number;
     pair?: IResultSwingPair;
-  };
+  }
 
   /**
    * The second lifted swing's path, metres: `height` is the clearance it rises
    * by and `hang` how much further its lowest point hangs below its endpoint
    * than when planted.
    */
-  export type IResultSwingPair = { height: number; hang: number };
+  export interface IResultSwingPair { height: number; hang: number }
 }

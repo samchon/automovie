@@ -66,10 +66,10 @@ import { bicubicAtlasRegistry64 } from "./bicubicAtlasRegistry64";
  * geometry survives normal qualifications.
  */
 export function* tessellateBicubicAtlas64(
-  input: IAutoMovieBicubicAtlasTessellation64.Input,
+  input: IAutoMovieBicubicAtlasTessellation64.IInput,
 ): Generator<
-  IAutoMovieBicubicAtlasTessellation64.Chunk,
-  IAutoMovieBicubicAtlasTessellation64.Summary,
+  IAutoMovieBicubicAtlasTessellation64.IChunk,
+  IAutoMovieBicubicAtlasTessellation64.ISummary,
   void
 > {
   const prepared: IAutoMovieBicubicAtlasPlan64.IResult = bicubicAtlasPlan64(
@@ -79,7 +79,7 @@ export function* tessellateBicubicAtlas64(
   );
   const registered: IAutoMovieBicubicAtlasRegistry64.IResult =
     bicubicAtlasRegistry64(input, prepared, SIDES, CORNERS);
-  const summary: IAutoMovieBicubicAtlasTessellation64.Summary =
+  const summary: IAutoMovieBicubicAtlasTessellation64.ISummary =
     yield* AutoMovieEngineCurveBicubicAtlasEmit64.emit(
       input,
       prepared,
@@ -96,7 +96,7 @@ export function* tessellateBicubicAtlas64(
               plan: (typeof prepared.plans)[number],
               i: number,
             ): NonNullable<
-              IAutoMovieBicubicAtlasTessellation64.Summary["patchCoefficients"]
+              IAutoMovieBicubicAtlasTessellation64.ISummary["patchCoefficients"]
             > =>
               plan.grid.length === 4
                 ? [

@@ -19,7 +19,7 @@ export namespace IAutoMovieMeasureMeshDefects {
    * and triangle triples and caps source vertices at 94,906,265 so packed edge
    * keys stay exact.
    */
-  export type IMesh = {
+  export interface IMesh {
     /**
      * Borrowed xyz components, three per vertex. Every coordinate must have a
      * finite lattice product to describe a usable cell.
@@ -31,13 +31,13 @@ export namespace IAutoMovieMeasureMeshDefects {
      * consecutive triples of vertices. Empty buffers describe an empty mesh.
      */
     indices: ArrayLike<number> | null;
-  };
+  }
 
   /**
    * Positional lattice resolution and an optional dimensionless triangle aspect
    * threshold. Supply finite positive values.
    */
-  export type IOptions = {
+  export interface IOptions {
     /**
      * Positive finite lattice cells per coordinate unit. Omission uses 1e9,
      * corresponding to a nanometre grid for metre positions.
@@ -53,5 +53,5 @@ export namespace IAutoMovieMeasureMeshDefects {
      * yield an infinite aspect.
      */
     sliver?: number;
-  };
+  }
 }

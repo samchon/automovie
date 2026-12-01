@@ -17,24 +17,24 @@ export namespace IAutoMoviePhysicalContactSupportRows {
   }
 
   /** The patch object of {@link ISupport}. */
-  export type ISupportPatch = {
+  export interface ISupportPatch {
     /** Every real carrier of this patch. */ contacts: readonly string[];
     /** Declared local surface witnesses sharing the plane. */ floorPoints?: readonly ISupportPatchFloorPoint[];
     /** Original horizontal support plane, metres. */ floor: number;
-  };
+  }
 
   /**
    * Keep an endpoint's existing XYZ promise and its explicitly declared real
    * support plane in the same solve. Geometry, witnesses and original goals are
    * borrowed only for this invocation.
    */
-  export type IInput = {
+  export interface IInput {
     /** Borrowed fixed geometry for this invocation. */ profile: IAutoMoviePhysicalProfile;
     /** Original endpoints and explicit support patches. */ supports: readonly IAutoMoviePhysicalContactSupportRows.ISupport[];
     /** Source scene identity. */ body: string;
     /** Initialized no-dynamics queries. */ geometry: IAutoMoviePreparePhysicalGeometry.IQueries;
     /** Global nonpenetration plane, metres. */ floor: number;
-  };
+  }
 
   /** One element of `floorPoints` of `ISupportPatch`. */
   export interface ISupportPatchFloorPoint {

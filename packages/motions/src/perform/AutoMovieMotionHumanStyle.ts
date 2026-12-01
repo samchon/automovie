@@ -21,8 +21,8 @@ import { HumanPerformanceStyle } from "./internal/HumanPerformanceStyle";
  *     body,
  *     at: { x: 0, y: 0, z: 0 },
  *     yaw: 0,
- *     proficiency: { level: "amateur" },
- *     skills: { walk: { level: "elite" } },
+ *     proficiency: { type: "level", level: "amateur" },
+ *     skills: { walk: { type: "level", level: "elite" } },
  *     style: { seed: "mara", armSwing: 1.6, effort: { flow: -0.5 } },
  *   };
  *   AutoMovieMotionHumanStyle.reaches(

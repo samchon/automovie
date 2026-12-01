@@ -23,7 +23,7 @@ export namespace IAutoMovieMarkBalance {
    * Both are in world metres and unanchored. It throws when there is no support
    * point.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Caller-chosen subject path prefix; /com and /support identify the
      * resulting marks.
@@ -40,5 +40,5 @@ export namespace IAutoMovieMarkBalance {
      * for drawing.
      */
     support: readonly IAutoMovieVector3[];
-  };
+  }
 }

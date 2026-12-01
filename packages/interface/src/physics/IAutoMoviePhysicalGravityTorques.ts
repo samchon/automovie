@@ -12,7 +12,7 @@ export namespace IAutoMoviePhysicalGravityTorques {
    * actuator demand, not an additional unbounded force or a change to any
    * physical mass or gravity.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New joint-id map of counter-gravity demands in N m, expressed in each
      * parent's joint frame. Downstream mass is included; motor caps apply
@@ -24,5 +24,5 @@ export namespace IAutoMoviePhysicalGravityTorques {
      * m.
      */
     root: IAutoMovieVector3;
-  };
+  }
 }

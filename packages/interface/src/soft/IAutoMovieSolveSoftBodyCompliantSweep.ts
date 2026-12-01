@@ -35,7 +35,7 @@ export namespace IAutoMovieSolveSoftBodyCompliantSweep {
    * no buffers or numerical inputs and retains none; simulateSoftBodyCore
    * supplies domain-admitted preparation and chooses the number of sweeps.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Positive integer lattice width; particles are indexed by row * columns +
      * column.
@@ -84,5 +84,5 @@ export namespace IAutoMovieSolveSoftBodyCompliantSweep {
      * by dt squared, with no local overflow/underflow check.
      */
     dt: number;
-  };
+  }
 }

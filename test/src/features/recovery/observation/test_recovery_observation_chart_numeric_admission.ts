@@ -105,7 +105,7 @@ export function test_recovery_observation_chart_numeric_admission(): void {
       throwsError(() => solve({ ...box, ...edit }), reason),
     );
 
-  const square: IAutoMovieRecoveryChartMap.Input = {
+  const square: IAutoMovieRecoveryChartMap.IInput = {
     vertices: 6,
     triangles: [
       [0, 1, 4],
@@ -175,7 +175,7 @@ export function test_recovery_observation_chart_numeric_admission(): void {
   );
   const mapRefusals: [
     string,
-    Partial<IAutoMovieRecoveryChartMap.Input>,
+    Partial<IAutoMovieRecoveryChartMap.IInput>,
     string,
   ][] = [
     ["two vertices", { vertices: 2 }, "parameterization budgets"],
@@ -209,7 +209,7 @@ export function test_recovery_observation_chart_numeric_admission(): void {
       throwsError(() => parameterize({ ...square, ...edit }), reason),
     );
 
-  type Fit = IAutoMovieRecoveryChartFit.Input;
+  type Fit = IAutoMovieRecoveryChartFit.IInput;
   const observation: Fit["observations"][number] = {
     patch: 0,
     u: 0.25,

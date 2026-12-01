@@ -21,7 +21,7 @@ export namespace IAutoMovieHumanLegSectionProportion {
    *
    * @param share Share of the ankle-to-crotch span, 0 to 1.
    */
-  export type IAtResult = {
+  export interface IAtResult {
     /** Section breadth divided by depth, dimensionless. */
     ratio: number;
     /**
@@ -29,7 +29,7 @@ export namespace IAutoMovieHumanLegSectionProportion {
      * (0) and box perimeter (1).
      */
     fullness: number;
-  };
+  }
 
   /**
    * Result of AutoMovieHumanLegSectionProportion.box. The breadth and depth of
@@ -39,10 +39,10 @@ export namespace IAutoMovieHumanLegSectionProportion {
    * @param share Share of the ankle-to-crotch span.
    * @returns Breadth and depth, mm.
    */
-  export type IBoxResult = {
+  export interface IBoxResult {
     /** Full transverse section breadth, millimetres. */
     breadth: number;
     /** Full front-to-back section depth, millimetres. */
     depth: number;
-  };
+  }
 }

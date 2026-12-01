@@ -9,10 +9,10 @@ export namespace IAutoMovieHumanLumbarSection {
    * requested lumbar girth. The box bounds the girth admitted by the owning
    * section solve.
    */
-  export type IBoxResult = {
+  export interface IBoxResult {
     /** Full transverse section breadth, millimetres. */
     breadth: number;
     /** Full front-to-back section depth, millimetres. */
     depth: number;
-  };
+  }
 }

@@ -9,18 +9,18 @@ export type IAutoMovieHumanAnatomicalChain =
 
 export namespace IAutoMovieHumanAnatomicalChain {
   /** A paired limb or eye chain on one anatomical side. */
-  export type ISided = {
+  export interface ISided {
     /** Discriminant selecting the anatomical chain family. */
     region: "arm" | "leg" | "eyes";
     /** Person's own anatomical side, independent of camera orientation. */
     side: AutoMovieHumanSide;
-  };
+  }
 
   /** A midline chain, which has no side. */
-  export type IAxial = {
+  export interface IAxial {
     /** Discriminant selecting the anatomical chain family. */
     region: "spine" | "neck" | "pelvis";
-  };
+  }
 
   /** One finger chain of one hand. */
   export interface IFinger {

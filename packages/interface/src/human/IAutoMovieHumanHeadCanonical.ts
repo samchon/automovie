@@ -113,7 +113,7 @@ export namespace IAutoMovieHumanHeadCanonical {
   }
 
   /** The tapeInvariant object of {@link IPrepared}. */
-  export type IPreparedTapeInvariant = {
+  export interface IPreparedTapeInvariant {
     /**
      * The pre-closure layout, equal to the closed plan except
      * `cranialTapePower`.
@@ -122,7 +122,7 @@ export namespace IAutoMovieHumanHeadCanonical {
 
     /** The pre-closure mass, exact on and below nasion only. */
     part: IAutoMovieViewPart;
-  };
+  }
 
   /**
    * Observed outcome of this immutable family's one explicit full-closure
@@ -190,7 +190,7 @@ export namespace IAutoMovieHumanHeadCanonical {
    * The places argument of AutoMovieHumanHeadCanonical.of. Calibrate the
    * original once, preserving public guides and lower material.
    */
-  export type IOfPlaces = {
+  export interface IOfPlaces {
     /**
      * Vertical tragion placement in the head's registered frame, millimetres;
      * omission uses the resolved head layout.
@@ -211,10 +211,10 @@ export namespace IAutoMovieHumanHeadCanonical {
      * the producer's own layout.
      */
     neckOriginal?: IAutoMovieHumanHeadNeckLayout.IOutput;
-  };
+  }
 
   /** The ears object of {@link IOfPlaces}. */
-  export type IOfPlacesEars = {
+  export interface IOfPlacesEars {
     /**
      * Placement of the person's left ear in the containing record's vertical
      * datum, millimetres.
@@ -225,7 +225,7 @@ export namespace IAutoMovieHumanHeadCanonical {
      * datum, millimetres.
      */
     right: number;
-  };
+  }
 
   /** The `preparationMilliseconds` of `IPrepared`. */
   export interface IPreparedPreparationMilliseconds {

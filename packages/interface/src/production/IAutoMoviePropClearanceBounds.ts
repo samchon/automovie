@@ -41,7 +41,7 @@ export namespace IAutoMoviePropClearanceBounds {
    * instead of letting `validatePropPlacements` name it. A prop with no
    * placement or no clearance answers an empty list.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed registry entry containing model-local placement.clearance boxes.
      * Missing placement or clearance yields no boxes.
@@ -53,5 +53,5 @@ export namespace IAutoMoviePropClearanceBounds {
      * is the caller's obligation.
      */
     piece: IAutoMovieStageSetPiece;
-  };
+  }
 }

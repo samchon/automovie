@@ -26,8 +26,8 @@ export function observeRecoverySourceSlabs(
 ): IAutoMovieRecoverySlabObservation[] {
   if (!input.pairs.length) return [];
   const region: (
-    query: IAutoMovieRecoveryEventRegion.Query,
-  ) => IAutoMovieRecoveryEventRegion.Result = RecoveryEventRegion({
+    query: IAutoMovieRecoveryEventRegion.IQuery,
+  ) => IAutoMovieRecoveryEventRegion.IResult = RecoveryEventRegion({
     verticesMm: input.prepared.mesh.vertices,
     triangles: input.prepared.mesh.triangles,
     canon: input.prepared.canon,
@@ -78,14 +78,14 @@ export function observeRecoverySourceSlabs(
         ...input.index.cut(pair.afterMm),
       ]),
     ].sort((a: number, b: number): number => a - b);
-    const observed: IAutoMovieRecoveryEventRegion.Result = region({
+    const observed: IAutoMovieRecoveryEventRegion.IResult = region({
       beforeMm: pair.beforeMm,
       afterMm: pair.afterMm,
       candidates,
       ports: ports.map(
         (
           port: (typeof ports)[number],
-        ): IAutoMovieRecoveryEventRegion.Query["ports"][number] => ({
+        ): IAutoMovieRecoveryEventRegion.IQuery["ports"][number] => ({
           id: port.id,
           side: port.side,
           reference: port.reference,
@@ -295,5 +295,5 @@ interface IObserveRecoverySourceSlabsPort {
   id: string;
   side: "before" | "after";
   record: IAutoMovieRecoverySourceLineage;
-  reference: IAutoMovieRecoveryEventRegion.Query["ports"][number]["reference"];
+  reference: IAutoMovieRecoveryEventRegion.IQuery["ports"][number]["reference"];
 }

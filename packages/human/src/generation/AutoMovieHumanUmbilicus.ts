@@ -48,7 +48,7 @@ export namespace AutoMovieHumanUmbilicus {
    */
   export function create(
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
-    base: IAutoMovieHumanTrunkReliefNet.Base,
+    base: IAutoMovieHumanTrunkReliefNet.IBase,
     halfPhase: number,
   ): IAutoMovieLoftRelief {
     const R: number = AutoMovieHumanUmbilicalProfile.RADIUS;

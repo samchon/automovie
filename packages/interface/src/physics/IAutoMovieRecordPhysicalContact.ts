@@ -19,7 +19,7 @@ export namespace IAutoMovieRecordPhysicalContact {
    * not validate them. Multiple contributions at the same instant merge and use
    * an impulse-weighted point.
    */
-  export type IInput = {
+  export interface IInput {
     /** First mapped shape. */
     a: IAutoMovieContactReceipt["a"];
 
@@ -86,10 +86,10 @@ export namespace IAutoMovieRecordPhysicalContact {
      * retiring absent episodes.
      */
     found: Set<string>;
-  };
+  }
 
   /** The appliedImpulse object of {@link IInput}. */
-  export type IInputAppliedImpulse = {
+  export interface IInputAppliedImpulse {
     /**
      * Actual normal impulse transferred to input a, N s, after response gain
      * and native rounding; may be zero for a nondynamic side.
@@ -101,5 +101,5 @@ export namespace IAutoMovieRecordPhysicalContact {
      * and native rounding; may differ from a.
      */
     b: number;
-  };
+  }
 }

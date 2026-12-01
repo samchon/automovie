@@ -14,7 +14,7 @@ export namespace IAutoMoviePolygonBounds {
    * minima and `-Infinity` maxima, and comparisons skip `NaN` coordinates; this
    * function does not validate either premise.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New componentwise lower corner in input planar units; Infinity components
      * for empty input.
@@ -26,5 +26,5 @@ export namespace IAutoMoviePolygonBounds {
      * components for empty input.
      */
     max: IAutoMoviePlanarPoint;
-  };
+  }
 }

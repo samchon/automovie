@@ -33,8 +33,8 @@ export namespace IAutoMovieRecoveryAtlasObservationSource {
      * selected incidence convention.
      */
     region: (
-      query: IAutoMovieRecoveryEventRegion.Query,
-    ) => IAutoMovieRecoveryEventRegion.Result;
+      query: IAutoMovieRecoveryEventRegion.IQuery,
+    ) => IAutoMovieRecoveryEventRegion.IResult;
 
     /**
      * Prepared immutable scalar face-interval index reused by all selected

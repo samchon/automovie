@@ -64,7 +64,7 @@ export function standCases(
           z: (i - (names.length - 1) / 2) * 0.8,
         },
         yaw: 0,
-        proficiency: { level: "trained" as const },
+        proficiency: { type: "level", level: "trained" as const },
       })),
       composition: chain!.node,
     });

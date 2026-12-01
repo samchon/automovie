@@ -8,7 +8,7 @@ export namespace IAutoMovieRecoveryChartFitSystem {
    * The assembled normalized least-squares system of a reduced chart fit and
    * its rank diagnostics.
    */
-  export type IResult = {
+  export interface IResult {
     /** Original normalized Gram diagonal in independent slot order. */
     diagonal: Float64Array;
 
@@ -50,5 +50,5 @@ export namespace IAutoMovieRecoveryChartFitSystem {
 
     /** Smallest accepted to largest Gram pivot ratio, when available. */
     gramPivotRatio: number | null;
-  };
+  }
 }

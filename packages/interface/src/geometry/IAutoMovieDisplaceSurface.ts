@@ -32,7 +32,7 @@ export namespace IAutoMovieDisplaceSurface {
    * evaluated at each vertex's `locateSurfaceVertices` location, which depends
    * on no pose, so a posed surface takes the same heights.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Admitted evaluated surface borrowed synchronously; the result shares its
      * faces, normalFaces, UVs and parameters, but copies positions,
@@ -46,5 +46,5 @@ export namespace IAutoMovieDisplaceSurface {
      * checked before displacement.
      */
     heights: ArrayLike<number>;
-  };
+  }
 }

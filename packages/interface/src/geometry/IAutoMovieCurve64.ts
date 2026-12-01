@@ -5,7 +5,7 @@ export namespace IAutoMovieCurve64 {
    * [0,1]. An authored q interval describes source extent while evaluation
    * keeps derivatives in the normalized local parameter.
    */
-  export interface PieceMetadata {
+  export interface IPieceMetadata {
     /** Optional explicit local interval. When present, supply [0,1]. */
     parameterDomain?: readonly [number, number];
 

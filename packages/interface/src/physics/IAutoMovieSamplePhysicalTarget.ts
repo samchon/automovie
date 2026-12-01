@@ -18,7 +18,7 @@ export namespace IAutoMovieSamplePhysicalTarget {
    * not validate the clock. These are target velocities, not solved-body
    * observations.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Requested world bone-origin pose at the interpolation fraction, with
      * position in metres.
@@ -33,5 +33,5 @@ export namespace IAutoMovieSamplePhysicalTarget {
      * interval rate, rad/s.
      */
     angularVelocity: IAutoMovieVector3;
-  };
+  }
 }

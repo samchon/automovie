@@ -38,7 +38,7 @@ export interface IAutoMovieBuiltFloatingBody {
 
 export namespace IAutoMovieBuiltFloatingBody {
   /** The nearest measurable body under a floating one, and the gap to it. */
-  export type IBelow = {
+  export interface IBelow {
     /** The body owning the highest part under this one. */
     body: IAutoMovieBuiltPlacementBodyLocator;
 
@@ -48,5 +48,5 @@ export namespace IAutoMovieBuiltFloatingBody {
      * counted as borne instead.
      */
     clearance: number;
-  };
+  }
 }

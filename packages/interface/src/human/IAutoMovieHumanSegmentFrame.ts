@@ -30,12 +30,12 @@ export namespace IAutoMovieHumanSegmentFrame {
    * `parent`'s frame: its origin `A_p^T (o_c - o_p)` and its rotation `A_p^T
    * A_c`.
    */
-  export type IRelativeResult = {
+  export interface IRelativeResult {
     /** Child origin expressed in the parent frame, millimetres. */
     offset: AutoMovieVector3Tuple;
     /** Child basis expressed in the parent basis as a 3 by 3 rotation matrix. */
     rotation: AutoMovieMatrix3Tuple;
-  };
+  }
 
   /**
    * Parent-first named segment frames, all expressed in the same registered

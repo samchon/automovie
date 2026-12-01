@@ -245,7 +245,7 @@ function perform(
         body,
         at: { x: 0, y: 0, z: 0 },
         yaw: 0,
-        proficiency: { level: "trained" as const },
+        proficiency: { type: "level", level: "trained" as const },
       },
     ],
     composition: chain.node,

@@ -166,7 +166,7 @@ export function RecoveryChartAreaObservations(
     }
     return output;
   }
-  const observations: IAutoMovieRecoveryChartFit.Input["observations"][number][] =
+  const observations: IAutoMovieRecoveryChartFit.IInput["observations"][number][] =
     [];
   let sourceAreaMm2: number = 0,
     integratedAreaMm2: number = 0,

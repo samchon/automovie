@@ -48,7 +48,7 @@ export namespace IAutoMovieSolidBody {
   }
 
   /** The sourceAtlas object of {@link IFace}. */
-  export type IFaceSourceAtlas = {
+  export interface IFaceSourceAtlas {
     /**
      * Original profile atlas supplying analytic retained-domain and adjacency
      * checks; absent leaves only this face's trim cycles.
@@ -60,7 +60,7 @@ export namespace IAutoMovieSolidBody {
 
     /** Add to an original atlas neighbor index to obtain its body face index. */
     offset: number;
-  };
+  }
 
   /** The body. */
   export interface IBody {
@@ -197,7 +197,7 @@ export namespace IAutoMovieSolidBody {
    * borrowed. The index array translates the compact atlas face order back into
    * the body.
    */
-  export type IAtlasResult = {
+  export interface IAtlasResult {
     /**
      * Atlas of all included body faces with cycle state captured at
      * construction.
@@ -209,7 +209,7 @@ export namespace IAutoMovieSolidBody {
      * when no faces are included.
      */
     index: number[];
-  };
+  }
 
   /** One element of `points` of `IPublished`. */
   export interface IPublishedPoint {

@@ -34,7 +34,7 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_perform_style(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const trained: IAutoMovieProficiency = { level: "trained" };
+  const trained: IAutoMovieProficiency = { type: "level", level: "trained" };
   const loose: IAutoMovieMotionHumanStyle = {
     armSwing: 1.7,
     effort: { flow: -1, weight: 0.5 },
@@ -188,8 +188,8 @@ export async function test_motions_perform_style(): Promise<void> {
   const standing = AutoMovieMotionHumanChain.subject("actor").stand({
     hold: 2,
   });
-  const novice: IAutoMovieProficiency = { level: "novice" };
-  const elite: IAutoMovieProficiency = { level: "elite" };
+  const novice: IAutoMovieProficiency = { type: "level", level: "novice" };
+  const elite: IAutoMovieProficiency = { type: "level", level: "elite" };
   function stood(
     proficiency: IAutoMovieProficiency,
     skills?: IAutoMovieMotionHumanPerformer["skills"],

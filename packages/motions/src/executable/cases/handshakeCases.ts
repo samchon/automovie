@@ -71,14 +71,14 @@ export function handshakeCases(): IMotionCaptureCase[] {
             body: a,
             at: { x: 0, y: 0, z: 0 },
             yaw: 0,
-            proficiency: { level: "trained" },
+            proficiency: { type: "level", level: "trained" },
           },
           {
             subject: "b",
             body: b,
             at: { x: 0, y: 0, z: D },
             yaw: 180,
-            proficiency: { level: "trained" },
+            proficiency: { type: "level", level: "trained" },
           },
         ],
         composition: AutoMovieMotionHumanChain.pair(

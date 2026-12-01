@@ -10,7 +10,7 @@ export namespace IAutoMovieSampleContactSurfaceResponse {
    * skin marks follow the struck region through later articulation. Engine does
    * not choose a whole-part tint or assert a medical bruise model.
    */
-  export type IInput = {
+  export interface IInput {
     /** Actual receipts for this provider body. */
     contacts: readonly IAutoMovieContactReceipt[];
     /** Film second being drawn. */
@@ -34,5 +34,5 @@ export namespace IAutoMovieSampleContactSurfaceResponse {
     decaySeconds: number;
     /** Formula-derived N s for geometric contacts. */
     geometricImpulses: Readonly<Record<string, number>>;
-  };
+  }
 }

@@ -1,7 +1,7 @@
 /** Finite lattice baking inputs for a sampled world-height surface. */
 export namespace IAutoMovieWorldHeightfield {
   /** Bake a supplied height callback into a row-major terrain lattice. */
-  export type IInput = {
+  export interface IInput {
     /**
      * Surface identity containing non-whitespace text. Baking preserves its
      * spelling.
@@ -46,23 +46,23 @@ export namespace IAutoMovieWorldHeightfield {
      * slope does not infer or override it.
      */
     walkable: boolean;
-  };
+  }
 
   /** The spacing object of {@link IInput}. */
-  export type IInputSpacing = {
+  export interface IInputSpacing {
     /** Metres per column in the positive world X direction. */
     x: number;
     /** Metres per row in the positive world Z direction. */
     z: number;
-  };
+  }
 
   /** The origin object of {@link IInput}. */
-  export type IInputOrigin = {
+  export interface IInputOrigin {
     /** World X in metres at column zero. */
     x: number;
     /** World Z in metres at row zero. */
     z: number;
-  };
+  }
 
   /** One element of `polygon` of `IInput`. */
   export interface IInputPolygonItem {

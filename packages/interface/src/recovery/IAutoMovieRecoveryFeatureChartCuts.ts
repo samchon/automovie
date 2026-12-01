@@ -202,25 +202,15 @@ export namespace IAutoMovieRecoveryFeatureChartCuts {
      * The two incident chart sides of the same physical crease, each with its
      * local vertex path.
      */
-    banks: [
-      {
-        /** Zero-based ordinal of the emitted chart containing this bank. */
-        chart: number;
-        /**
-         * Ordered chart-local vertex indices along this side of a declared
-         * crease.
-         */
-        path: number[];
-      },
-      {
-        /** Zero-based ordinal of the emitted chart containing this bank. */
-        chart: number;
-        /**
-         * Ordered chart-local vertex indices along this side of a declared
-         * crease.
-         */
-        path: number[];
-      },
-    ];
+    banks: [IResultSeamBank, IResultSeamBank];
+  }
+
+  /** One chart side of a declared crease, with its local vertex path. */
+  export interface IResultSeamBank {
+    /** Zero-based ordinal of the emitted chart containing this side. */
+    chart: number;
+
+    /** Ordered chart-local vertex indices along this side of the crease. */
+    path: number[];
   }
 }

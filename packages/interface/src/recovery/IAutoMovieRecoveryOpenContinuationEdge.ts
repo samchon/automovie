@@ -1,7 +1,7 @@
 import type { IAutoMovieRecoveryOpenArcAddress } from "..";
 
 /** Prepared directional link between two saved adjacent open curves. */
-export type IAutoMovieRecoveryOpenContinuationEdge = {
+export interface IAutoMovieRecoveryOpenContinuationEdge {
   /** Saved open curve at the earlier endpoint. */
   before: IAutoMovieRecoveryOpenArcAddress;
 
@@ -13,4 +13,4 @@ export type IAutoMovieRecoveryOpenContinuationEdge = {
 
   /** Source pair position within its saved interval. */
   pairOrdinal: number;
-};
+}

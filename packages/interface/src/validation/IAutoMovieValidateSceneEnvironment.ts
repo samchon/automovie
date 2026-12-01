@@ -21,7 +21,7 @@ export namespace IAutoMovieValidateSceneEnvironment {
    * this function admits policy shape only. It collects all independent faults
    * without changing input or requiring a renderer.
    */
-  export type IProps = {
+  export interface IProps {
     /** Current authored environment, inspected without mutation. */
     environment: IAutoMovieSceneEnvironment;
 
@@ -30,5 +30,5 @@ export namespace IAutoMovieValidateSceneEnvironment {
      * paths.
      */
     lights?: readonly Pick<IAutoMovieLight, "id" | "type" | "castShadow">[];
-  };
+  }
 }

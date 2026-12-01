@@ -103,7 +103,7 @@ export namespace IAutoMovieHumanWalkPart {
   }
 
   /** The roll object of {@link IInput}. */
-  export type IInputRoll = {
+  export interface IInputRoll {
     /**
      * Proximal endpoint of this declared roll interval, addressed by bone and
      * share.
@@ -119,21 +119,21 @@ export namespace IAutoMovieHumanWalkPart {
      * its normal plane.
      */
     up: AutoMovieVector3Tuple;
-  };
+  }
 
-  export type IInputRollTo = {
+  export interface IInputRollTo {
     /** Zero-based segment index in the proximal-to-distal centre chain. */
     bone: number;
     /** Fraction along the selected bone measured from its proximal centre. */
     share: number;
-  };
+  }
 
-  export type IInputRollFrom = {
+  export interface IInputRollFrom {
     /** Zero-based segment index in the proximal-to-distal centre chain. */
     bone: number;
     /** Fraction along the selected bone measured from its proximal centre. */
     share: number;
-  };
+  }
 
   /** One element of `joints` of `IInput`. */
   export interface IInputJoint {

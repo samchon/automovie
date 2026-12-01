@@ -26,7 +26,7 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations An affine grid needs no split because its second derivatives vanish. Doubling the finite translation two to the power 1023 overflows in the derivative stencil. Its refusal differs from an exhausted budget. Each limit lies just outside its documented domain.
  */
 export function test_engine_geometry_bicubic_bound_admission(): void {
-  function atlas(x: number): IAutoMovieBicubicAtlasTessellation64.Input {
+  function atlas(x: number): IAutoMovieBicubicAtlasTessellation64.IInput {
     return {
       topologyDomain: "finite-bound-atlas",
       controlsMm: Array.from(
@@ -48,7 +48,7 @@ export function test_engine_geometry_bicubic_bound_admission(): void {
       maxVerticesPerChunk: 4,
     };
   }
-  function hermite(x: number): IAutoMovieLocalHermiteStream64.Input {
+  function hermite(x: number): IAutoMovieLocalHermiteStream64.IInput {
     function course(y: number): IAutoMovieCubicBezierCurve64 {
       return {
         type: "cubicBezier",
@@ -79,8 +79,8 @@ export function test_engine_geometry_bicubic_bound_admission(): void {
     };
   }
   function summarizeAtlas(
-    input: IAutoMovieBicubicAtlasTessellation64.Input,
-  ): IAutoMovieBicubicAtlasTessellation64.Summary {
+    input: IAutoMovieBicubicAtlasTessellation64.IInput,
+  ): IAutoMovieBicubicAtlasTessellation64.ISummary {
     const stream = AutoMovieEngineCurve.tessellateBicubicAtlas64(input);
     let next = stream.next();
     while (!next.done) next = stream.next();

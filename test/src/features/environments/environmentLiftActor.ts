@@ -191,7 +191,7 @@ export function environmentLiftActor(input: {
           body: motionHumanBody("m-average"),
           at,
           yaw: yaw + 180,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       composition: AutoMovieMotionHumanChain.subject(node)

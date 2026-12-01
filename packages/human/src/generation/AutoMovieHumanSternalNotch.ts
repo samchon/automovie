@@ -70,7 +70,7 @@ export namespace AutoMovieHumanSternalNotch {
    */
   export function create(
     at: IAutoMovieHumanTrunkFeatureFrame.IFrame,
-    base: IAutoMovieHumanTrunkReliefNet.Base,
+    base: IAutoMovieHumanTrunkReliefNet.IBase,
     halfPhase: number,
   ): IAutoMovieLoftRelief {
     const P: typeof AutoMovieHumanSternalNotchProfile =

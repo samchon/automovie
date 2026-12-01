@@ -8,7 +8,7 @@ export namespace IAutoMovieCurveLengthQuadrature64 {
    * admission policy. Callback exceptions propagate. The two-panel populations
    * can miss the same features.
    */
-  export type IMeasureResult = {
+  export interface IMeasureResult {
     /** K-panel computed sum, mm. */
     coarseMm: number;
     /** K*2-panel computed sum, mm. */
@@ -21,5 +21,5 @@ export namespace IAutoMovieCurveLengthQuadrature64 {
     overflowedContribution: boolean;
     /** A mapped node was not strictly inside its panel. */
     collapsedNode: boolean;
-  };
+  }
 }

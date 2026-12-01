@@ -12,7 +12,7 @@ export namespace IAutoMovieSolvePhysicalFloorChainTarget {
    * coordinates. The residual retains the remaining error at the returned
    * pose.
    */
-  export type IInput = {
+  export interface IInput {
     /** Actual fixed-pivot tree. */ profile: IAutoMoviePhysicalProfile;
     /** Proximal-to-distal joints ending at the support endpoint. */ chain: readonly string[];
     /** Segment owners of the complete support patch. */ contacts: readonly string[];
@@ -36,7 +36,7 @@ export namespace IAutoMovieSolvePhysicalFloorChainTarget {
     /** Requested patch plane height, metres. */ floor: number;
     /** Positive update budget, at most 64. */ iterations: number;
     /** Positive metre residual early-out. */ tolerance: number;
-  };
+  }
 
   /** One element of `floorPoints` of `IInput`. */
   export interface IInputFloorPoint {

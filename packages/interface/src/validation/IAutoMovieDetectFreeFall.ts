@@ -15,7 +15,7 @@ export namespace IAutoMovieDetectFreeFall {
    * and allocation errors can propagate from trajectory generation. No motion
    * is applied to inputs.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Scene node id for the event and proposed clip; omission gives a null
      * event actor and clip target "object".
@@ -91,5 +91,5 @@ export namespace IAutoMovieDetectFreeFall {
 
     /** Finding-path prefix, default "$input"; unrelated to the node lookup id. */
     path?: string | undefined;
-  };
+  }
 }

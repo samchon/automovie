@@ -9,7 +9,7 @@ import type {
  * Prepare immutable source rank and incidence once for all scalar queries.
  */
 export function RecoveryEventRegionSource(
-  source: IAutoMovieRecoveryEventRegion.Source,
+  source: IAutoMovieRecoveryEventRegion.ISource,
 ): IAutoMovieRecoveryEventRegionSource.IResult {
   const size: number = source.verticesMm.length;
   if (
@@ -102,6 +102,6 @@ export function RecoveryEventRegionSource(
 
   return { size, ranks, duplicate, collapsed, sourceEdges, address, pair };
 }
-type V = IAutoMovieRecoveryEventRegion.Source["verticesMm"][number];
+type V = IAutoMovieRecoveryEventRegion.ISource["verticesMm"][number];
 
-type Triangle = IAutoMovieRecoveryEventRegion.Source["triangles"][number];
+type Triangle = IAutoMovieRecoveryEventRegion.ISource["triangles"][number];

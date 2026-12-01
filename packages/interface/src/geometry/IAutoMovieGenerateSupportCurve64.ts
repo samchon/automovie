@@ -20,7 +20,7 @@ export namespace IAutoMovieGenerateSupportCurve64 {
    * positive curvature and overflowing arithmetic rather than altering
    * coefficients to force convexity.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Caller-owned identity copied to the generated curve; this generator does
      * not enforce nonblankness or uniqueness.
@@ -35,7 +35,7 @@ export namespace IAutoMovieGenerateSupportCurve64 {
     harmonics: readonly IHarmonic[];
     /** Whole power of two in [4,4096] for the shared normal-angle partition. */
     spans: number;
-  };
+  }
 
   /**
    * Generated closed polynomial in the local X/Z plane and qualifications of
@@ -43,7 +43,7 @@ export namespace IAutoMovieGenerateSupportCurve64 {
    * adjacent spans share their endpoint tuples, so preserve the curve's
    * readonly storage.
    */
-  export type IResult = {
+  export interface IResult {
     /** Polynomial approximation in the local X/Z plane, phase in turns. */
     curve: IAutoMovieCubicBezierCurve64;
     /** Integral of the analytic convex support function, millimetres. */
@@ -60,10 +60,10 @@ export namespace IAutoMovieGenerateSupportCurve64 {
      * Binary64 evaluation uses ordinary rounding.
      */
     approximationErrorEstimate: number;
-  };
+  }
 
   /** Fourier cosine and sine amplitudes at one harmonic index. */
-  export type IHarmonic = {
+  export interface IHarmonic {
     /**
      * Millimetre amplitude of cos(n_theta) at this array index n; the zeroth
      * value fixes analytic perimeter 2_pi*a_0.
@@ -75,5 +75,5 @@ export namespace IAutoMovieGenerateSupportCurve64 {
      * at n=0.
      */
     sine: number;
-  };
+  }
 }

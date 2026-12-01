@@ -46,7 +46,7 @@ export namespace IAutoMovieHumanMassSource {
   }
 
   /** The original object of {@link IConnection}. */
-  export type IConnectionOriginal = {
+  export interface IConnectionOriginal {
     /**
      * Geometric part with its original axis and section laws; its declared
      * source frame and units apply.
@@ -57,7 +57,7 @@ export namespace IAutoMovieHumanMassSource {
      * physical lengths in metres.
      */
     view: IAutoMovieConstructionView;
-  };
+  }
 
   /** Actual root-curve point and the same parent chord that supports it. */
   export interface IContact {

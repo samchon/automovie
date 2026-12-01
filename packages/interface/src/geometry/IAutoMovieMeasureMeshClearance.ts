@@ -35,7 +35,7 @@ export namespace IAutoMovieMeasureMeshClearance {
   export type IResult = ITriangleClearance[];
 
   /** Smallest signed separation over one front triangle's projected overlap. */
-  export type ITriangleClearance = {
+  export interface ITriangleClearance {
     /**
      * Zero-based ordinal of the original front triangle, in ascending order;
      * absent ordinals have no nondegenerate projected overlap.
@@ -48,5 +48,5 @@ export namespace IAutoMovieMeasureMeshClearance {
      * ordering.
      */
     minimum: number;
-  };
+  }
 }

@@ -9,7 +9,7 @@ export namespace IAutoMovieInterpolateMonotone {
    * continuously differentiable. A held open endpoint can have a derivative
    * jump.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Nonempty finite strictly increasing abscissae. Query input and optional
      * repeat length use this unit.
@@ -27,5 +27,5 @@ export namespace IAutoMovieInterpolateMonotone {
      * holds endpoint values outside the open span.
      */
     period?: number;
-  };
+  }
 }

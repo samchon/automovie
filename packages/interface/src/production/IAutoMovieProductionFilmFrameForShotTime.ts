@@ -16,7 +16,7 @@ export namespace IAutoMovieProductionFilmFrameForShotTime {
    * The answer depends only on the compiled timeline, never on whether a render
    * has prepared any other runtime.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed compiled film clock and source trims. Its rational rate and
      * numeric fps must agree; inconsistent clock metadata throws
@@ -34,5 +34,5 @@ export namespace IAutoMovieProductionFilmFrameForShotTime {
      * null; an exact frame boundary belongs to the frame starting there.
      */
     time: number;
-  };
+  }
 }

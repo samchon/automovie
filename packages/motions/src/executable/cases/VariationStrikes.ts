@@ -200,7 +200,7 @@ function aimed(
   proficiency: number,
 ): IAutoMovieHumanoidSurfaces.ITangent {
   const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-    { level: "trained" },
+    { type: "level", level: "trained" },
     "variation",
   );
   return motionHumanVariation.strike(

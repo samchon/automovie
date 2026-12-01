@@ -13,11 +13,11 @@ export namespace IAutoMovieValidatePlantingCluster {
    * coordinate is representable. arrangePlantingCluster returns explicit
    * rejected slots when sampling cannot satisfy spacing.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Structurally present cluster to inspect; its domain reference need only
      * be nonblank here, and no fields are defaulted or clamped.
      */
     cluster: IAutoMoviePlantingCluster;
-  };
+  }
 }

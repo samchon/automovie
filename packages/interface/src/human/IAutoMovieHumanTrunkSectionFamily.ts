@@ -56,12 +56,12 @@ export namespace IAutoMovieHumanTrunkSectionFamily {
   }
 
   /** The fullness object of {@link IFullness}. */
-  export type IFullnessFullness = {
+  export interface IFullnessFullness {
     type: "shoulder";
     /**
      * Dimensionless native conic shoulder controlling section fullness; the
      * owning section builder admits its range.
      */
     shoulder: number;
-  };
+  }
 }

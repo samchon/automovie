@@ -21,13 +21,13 @@ export namespace IAutoMovieSummarizeCompiledSlotChunks {
    * admitted finite population. Callback exceptions propagate before any result
    * is returned; neither the callback nor point history is retained.
    */
-  export type IResult = {
+  export interface IResult {
     /** Caller-owned chunk records in ascending start order. */
     chunks: Array<IResultChunk>;
 
     /** Caller-owned bounds and centroid over every placement point. */
     summary: IAutoMoviePlacementSummary;
-  };
+  }
 
   /** The `chunks` of `IResult`. */
   export interface IResultChunk {

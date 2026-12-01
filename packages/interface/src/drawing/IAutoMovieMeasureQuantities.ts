@@ -22,11 +22,11 @@ export namespace IAutoMovieMeasureQuantities {
    * overlapping cells are summed. What cannot be measured is a gap. The digest
    * is SHA-256 over the canonical JSON of every other field.
    */
-  export type IProps = {
+  export interface IProps {
     /** Design the quantities are measured from. */
     environment: IAutoMovieBuiltEnvironment;
 
     /** Named-owner bound; defaults to the exported maximum. */
     maxContributors?: number;
-  };
+  }
 }

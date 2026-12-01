@@ -11,7 +11,7 @@ export namespace IAutoMoviePhysicalContactBindingRows {
    * native distance with the local model; contact retains its original world
    * start and receiver-local feature.
    */
-  export type IInput = {
+  export interface IInput {
     /** Source body identity. */ body: string;
     /** Immutable profiles for this invocation. */ profiles: Readonly<
       Record<string, IAutoMoviePhysicalProfile>
@@ -22,7 +22,7 @@ export namespace IAutoMoviePhysicalContactBindingRows {
     >;
     /** Positive-weight relationships in their original order. */ bindings: readonly IAutoMoviePhysicalContactBinding[];
     /** Initialized convex queries. */ geometry: IAutoMoviePreparePhysicalGeometry.IQueries;
-  };
+  }
 
   /**
    * Own collider relationship witnesses for one fit. Separation shares its

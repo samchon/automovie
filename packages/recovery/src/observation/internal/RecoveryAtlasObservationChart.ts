@@ -31,7 +31,7 @@ export function RecoveryAtlasObservationChart(
   }: {
     occurrences: Map<
       string,
-      IAutoMovieRecoveryEventRegion.Result["occurrences"][number]
+      IAutoMovieRecoveryEventRegion.IResult["occurrences"][number]
     >;
     input: IAutoMovieRecoveryAtlasObservationInput;
     name: string;
@@ -69,7 +69,7 @@ export function RecoveryAtlasObservationChart(
   }: {
     occurrences: Map<
       string,
-      IAutoMovieRecoveryEventRegion.Result["occurrences"][number]
+      IAutoMovieRecoveryEventRegion.IResult["occurrences"][number]
     >;
     input: IAutoMovieRecoveryAtlasObservationInput;
     name: string;
@@ -149,7 +149,7 @@ export function RecoveryAtlasObservationChart(
       duplicatedFanVertices: number = 0,
       sourceAreaDifferenceMm2: number = 0;
     if (component.cycles.length > 1) {
-      const cut: IAutoMovieRecoveryMultiBoundaryChart.Result =
+      const cut: IAutoMovieRecoveryMultiBoundaryChart.IResult =
         RecoveryMultiBoundaryChart({
           verticesMm: positions,
           triangles,
@@ -167,7 +167,7 @@ export function RecoveryAtlasObservationChart(
       duplicatedFanVertices = cut.duplicatedFanVertices;
       sourceAreaDifferenceMm2 = cut.sourceAreaDifferenceMm2;
     }
-    const disk: IAutoMovieRecoveryDiskChart.Result = RecoveryDiskChart({
+    const disk: IAutoMovieRecoveryDiskChart.IResult = RecoveryDiskChart({
       verticesMm: positions,
       triangles,
       vertexKeys: keys,

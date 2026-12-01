@@ -20,7 +20,7 @@ export interface IAutoMovieMeshPlaneContour {
 
 export namespace IAutoMovieMeshPlaneContour {
   /** One directed contour segment witness and the faces that emitted it. */
-  export type ISegment = {
+  export interface ISegment {
     /** Source cut occurrence identity for the corresponding ordered segment. */
     id: string;
 
@@ -29,5 +29,5 @@ export namespace IAutoMovieMeshPlaneContour {
      * order.
      */
     sourceTriangleIds: number[];
-  };
+  }
 }

@@ -81,25 +81,25 @@ export interface IAutoMovieBicubicAtlasGeometry {
 /** Authored atlas patch, boundary and source qualification values. */
 export namespace IAutoMovieBicubicAtlasGeometry {
   /** One authored bicubic patch and its original control ordinals. */
-  export type IPatch = {
+  export interface IPatch {
     /** Unique nonempty patch identity within this atlas. */
     id: string;
 
     /** Sixteen safe control ordinals, with U varying fastest in each V row. */
     controlIds: number[];
-  };
+  }
 
   /** One named complete cubic with four ordered control ordinals. */
-  export type IBoundaryAuthority = {
+  export interface IBoundaryAuthority {
     /** Unique nonempty identity of the complete canonical cubic. */
     id: string;
 
     /** Four ordered safe control ordinals defining the complete cubic net. */
     controlIds: [number, number, number, number];
-  };
+  }
 
   /** One authored patch-side restriction on a complete cubic. */
-  export type IBoundaryBinding = {
+  export interface IBoundaryBinding {
     /** Existing patch identity whose side is constructed. */
     patch: string;
 
@@ -120,10 +120,10 @@ export namespace IAutoMovieBicubicAtlasGeometry {
      * fan.
      */
     normalFan: string;
-  };
+  }
 
   /** Independent producer qualification of the earlier source fit. */
-  export type ISourceFit = {
+  export interface ISourceFit {
     /**
      * True means only the producer's declared sample and numerical checks
      * passed.
@@ -141,5 +141,5 @@ export namespace IAutoMovieBicubicAtlasGeometry {
     unqualifiedPatches: string[];
     /** Source-free numerical, registration and observation-coverage limitations. */
     diagnostics: string[];
-  };
+  }
 }

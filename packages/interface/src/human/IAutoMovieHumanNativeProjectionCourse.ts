@@ -61,10 +61,10 @@ export namespace IAutoMovieHumanNativeProjectionCourse {
   }
 
   /** The calibration object of {@link IProjectionOwner}. */
-  export type IProjectionOwnerCalibration = {
+  export interface IProjectionOwnerCalibration {
     /** Actual original axis.at endpoint attempts during this preparation. */
     readonly point0ReadAttempts: number;
     /** Actual original axis.jet station2 attempts during this preparation. */
     readonly axis2ReadAttempts: number;
-  };
+  }
 }

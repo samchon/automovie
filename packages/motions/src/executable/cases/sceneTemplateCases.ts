@@ -97,7 +97,7 @@ function selectiveSetDown(id: string, name: string): IMotionCaptureCase {
           body: who.body,
           at: { x: 0, y: 0, z: 0 },
           yaw: 0,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       props,
@@ -174,7 +174,7 @@ function surfaceRecovery(id: string, name: string): IMotionCaptureCase {
           body: who.body,
           at: { x: 0, y: 0, z: 0 },
           yaw: 0,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("a")

@@ -17,7 +17,7 @@ export namespace IAutoMovieResolveCameraAt {
    * validates or normalizes the base transform; scene admission and callers own
    * those premises.
    */
-  export type IBase = {
+  export interface IBase {
     /**
      * Staged lens position in world metres; returned by reference when no
      * matching translation track is sampled.
@@ -30,5 +30,5 @@ export namespace IAutoMovieResolveCameraAt {
      * track is sampled.
      */
     rotation: IAutoMovieQuaternion;
-  };
+  }
 }

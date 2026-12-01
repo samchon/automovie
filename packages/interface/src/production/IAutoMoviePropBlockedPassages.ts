@@ -31,7 +31,7 @@ export namespace IAutoMoviePropBlockedPassages {
    * Intrusion is {@link propBoundsOverlap}, so a volume that only touches a
    * passage does not block it.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed built environment whose rest opening fills and connector routes
      * define passage volumes. The one-shot query does not retain it after
@@ -44,5 +44,5 @@ export namespace IAutoMoviePropBlockedPassages {
      * touching alone does not block.
      */
     bounds: IAutoMoviePropBox;
-  };
+  }
 }

@@ -11,7 +11,7 @@ import type {
  * one query.
  */
 export function RecoveryEventRegionTopology(
-  _source: IAutoMovieRecoveryEventRegion.Source,
+  _source: IAutoMovieRecoveryEventRegion.ISource,
   prepared: IAutoMovieRecoveryEventRegionSource.IResult,
   work: IAutoMovieRecoveryEventRegionCells.IResult,
 ): IAutoMovieRecoveryEventRegionTopology.IResult {
@@ -373,10 +373,10 @@ export function RecoveryEventRegionTopology(
 
   return { edges, cellOccurrences, vertexComponents, vertexCells, incidence };
 }
-type Node = IAutoMovieRecoveryEventRegion.Result["nodes"][number];
-type Cell = IAutoMovieRecoveryEventRegion.Result["cells"][number];
+type Node = IAutoMovieRecoveryEventRegion.IResult["nodes"][number];
+type Cell = IAutoMovieRecoveryEventRegion.IResult["cells"][number];
 
-type Component = IAutoMovieRecoveryEventRegion.Result["components"][number];
+type Component = IAutoMovieRecoveryEventRegion.IResult["components"][number];
 
 interface IRecoveryEventRegionTopologyAdjacencyEntryItem {
   cell: number;

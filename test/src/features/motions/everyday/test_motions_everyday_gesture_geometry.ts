@@ -97,7 +97,7 @@ function perform(
         body,
         yaw: 0,
         at: { x: 0, y: 0, z: 0 },
-        proficiency: { level: "trained" },
+        proficiency: { type: "level", level: "trained" },
       },
     ],
     composition: AutoMovieMotionHumanChain.subject(ACTOR).gesture(params).node,

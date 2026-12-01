@@ -303,7 +303,7 @@ export async function test_motions_authoring_look_at(): Promise<void> {
   const quiet = (level: "novice" | "elite") => {
     const skilled: IAutoMovieMotionHumanActionContext = {
       ...context,
-      skill: HumanSkill.resolve({ level }, "unit"),
+      skill: HumanSkill.resolve({ type: "level", level }, "unit"),
     };
     const part: IAutoMovieMotionHumanAuthoring.IPart =
       AutoMovieMotionHumanLook.at(skilled, {

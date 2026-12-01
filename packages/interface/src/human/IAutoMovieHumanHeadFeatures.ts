@@ -73,15 +73,15 @@ export namespace IAutoMovieHumanHeadFeatures {
     search?: IFeatureSearch;
   }
 
-  export type IFeatureSize = {
+  export interface IFeatureSize {
     /** The part's height. */
     height: number;
     /** The part's least half extent. */
     halfExtent: number;
-  };
+  }
 
   /** The search object of {@link IFeature}. */
-  export type IFeatureSearch = {
+  export interface IFeatureSearch {
     /**
      * Section phase in radians, increasing according to the source curve's
      * orientation.
@@ -97,7 +97,7 @@ export namespace IAutoMovieHumanHeadFeatures {
      * station span.
      */
     to: number;
-  };
+  }
 
   /**
    * Explicit top-level regional requests share their actual numeric contact

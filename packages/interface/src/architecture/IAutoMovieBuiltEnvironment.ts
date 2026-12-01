@@ -109,7 +109,7 @@ export namespace IAutoMovieBuiltEnvironment {
    * Support and walkability are separate facts: a patch may carry a prop
    * without being somewhere a performer may walk.
    */
-  export type ISpaceSurface = {
+  export interface ISpaceSurface {
     /** Id of the space that owns the patch: the asked one or a descendant. */
     space: string;
 
@@ -118,7 +118,7 @@ export namespace IAutoMovieBuiltEnvironment {
 
     /** Whether {@link IAutoMovieBuiltEnvironment.walkable} lists the patch. */
     walkable: boolean;
-  };
+  }
 
   /** A record member that may carry an operation with named states. */
   export type OperatingMember =

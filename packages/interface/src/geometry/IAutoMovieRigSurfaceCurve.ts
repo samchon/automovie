@@ -17,7 +17,7 @@ export namespace IAutoMovieRigSurfaceCurve {
    * direction. Through points, the normal and the direction ride the curve's
    * bone when it has one, and the nodes are written by their own rig.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Network curve key used in tangent, normal and direction failure messages.
      * It does not determine geometry.
@@ -57,5 +57,5 @@ export namespace IAutoMovieRigSurfaceCurve {
      * through their own writers.
      */
     bones: IAutoMovieBoneBuffer | null;
-  };
+  }
 }

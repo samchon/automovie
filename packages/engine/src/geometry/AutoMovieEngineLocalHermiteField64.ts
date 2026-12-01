@@ -37,7 +37,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
     stations: readonly number[],
     courses: readonly IAutoMovieCubicBezierCurve64[],
     interpolation: "quadratic" | "ruled" = "quadratic",
-  ): IAutoMovieLocalHermiteField64.Prepared {
+  ): IAutoMovieLocalHermiteField64.IPrepared {
     if (interpolation !== "quadratic" && interpolation !== "ruled")
       throw new Error(
         "An explicit supported station interpolation is required",
@@ -152,7 +152,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
       return out;
     }
     return {
-      interval: (index: number): IAutoMovieLocalHermiteField64.Cell[] => {
+      interval: (index: number): IAutoMovieLocalHermiteField64.ICell[] => {
         if (index < 0 || index >= count - 1)
           throw new Error("Station interval index outside field");
         const support: number[] =
@@ -175,7 +175,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
         ].sort((a: number, b: number): number => a - b);
         return partition
           .slice(0, -1)
-          .map((a: number, k: number): IAutoMovieLocalHermiteField64.Cell => {
+          .map((a: number, k: number): IAutoMovieLocalHermiteField64.ICell => {
             const b: number = partition[k + 1]!,
               values: Map<number, AutoMovieBernsteinPolynomial64> = new Map();
             for (const j of support) {
@@ -224,7 +224,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
       station: (
         index: number,
         u: number,
-      ): IAutoMovieLocalHermiteField64.Jet => {
+      ): IAutoMovieLocalHermiteField64.IJet => {
         if (index < 0 || index >= count || u < 0 || u > 1)
           throw new Error("Station jet outside admitted chart");
         function point(j: number): AutoMovieVector3Tuple {

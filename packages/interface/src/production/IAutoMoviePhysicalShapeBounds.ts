@@ -6,7 +6,7 @@ export namespace IAutoMoviePhysicalShapeBounds {
    * Exact world axis bounds of the admitted sphere, Y capsule, oriented box or
    * convex hull; a hull's bounds are those of its rotated points.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New minimum world corner in metres, exact for the represented sphere,
      * capsule, oriented box or hull under admitted transforms.
@@ -18,5 +18,5 @@ export namespace IAutoMoviePhysicalShapeBounds {
      * returned vectors.
      */
     max: IAutoMovieVector3;
-  };
+  }
 }

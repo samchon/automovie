@@ -131,12 +131,12 @@ export namespace IAutoMovieHumanConicSection {
    * Result of AutoMovieHumanConicSection.offsets. Offsets of every anchor's
    * first field, and the offset of the first shoulder.
    */
-  export type IOffsetsResult = {
+  export interface IOffsetsResult {
     /** Start index of each anchor's shape values in the packed section vector. */
     at: number[];
     /** Start index of the conic-shoulder values following the anchor fields. */
     shoulders: number;
-  };
+  }
 
   /**
    * Result of AutoMovieHumanConicSection.frame. The two extremes a feature
@@ -153,7 +153,7 @@ export namespace IAutoMovieHumanConicSection {
    * counter-clockwise section), and its tangent the chord's direction turned by
    * `h` radians.
    */
-  export type IPlaceResult = {
+  export interface IPlaceResult {
     /** Placed feature point in the local section chart, millimetres. */
     point: AutoMovieVector2Tuple;
     /**
@@ -161,7 +161,7 @@ export namespace IAutoMovieHumanConicSection {
      * relative to the anchor chord.
      */
     tangent: AutoMovieVector2Tuple;
-  };
+  }
 
   /**
    * Result of AutoMovieHumanConicSection.unplace. The numbers `[share, o, h]`
@@ -169,7 +169,7 @@ export namespace IAutoMovieHumanConicSection {
    * `p0` to `p2`, the feature before it in the run at `previous` of the way
    * along (`along`, `place`), and how far along the chord `p` itself stands.
    */
-  export type IUnplaceResult = {
+  export interface IUnplaceResult {
     /**
      * Recovered feature controls: chord share, perpendicular offset in
      * millimetres, and tangent turn in radians.
@@ -180,7 +180,7 @@ export namespace IAutoMovieHumanConicSection {
      * consume the remaining interval.
      */
     t: number;
-  };
+  }
 
   /**
    * Result of AutoMovieHumanConicSection.neighbours. The nearest resolved

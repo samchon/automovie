@@ -5,7 +5,7 @@ export namespace IAutoMovieSolidRailSolve {
    * or a reported failure. The solver replaces numbers with a fresh record; it
    * does not append to a caller's previous observations or retain the sink.
    */
-  export type IAtlasReport = {
+  export interface IAtlasReport {
     /**
      * "solved" on success, otherwise the first returned refusal; callers
      * commonly initialize this to an empty string.
@@ -19,5 +19,5 @@ export namespace IAutoMovieSolidRailSolve {
      * failures may provide only a subset.
      */
     numbers: Record<string, number>;
-  };
+  }
 }

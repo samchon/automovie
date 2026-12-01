@@ -164,15 +164,12 @@ export namespace IAutoMovieConstructionRealization {
   }
 
   /**
-   * Explicitly unskinned operator realization, with the same units and records
-   * as IRealization. Null means final tessellation was not requested, not that
-   * an empty mesh passed its checks.
+   * A realization that skipped the final skin, with the same units and records
+   * as {@link IRealization}.
    */
-  export type IWithoutSkin = Omit<
-    IAutoMovieConstructionRealization.IRealization,
-    "mesh"
-  > & {
-    /** Final skin not requested; this is not an empty tessellated mesh. */
+  export interface IWithoutSkin
+    extends Omit<IAutoMovieConstructionRealization.IRealization, "mesh"> {
+    /** Skin not requested; this is not an empty tessellated mesh. */
     mesh: null;
-  };
+  }
 }

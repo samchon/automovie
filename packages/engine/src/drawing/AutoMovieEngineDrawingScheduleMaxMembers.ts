@@ -7,4 +7,4 @@
  * over five, and the omitted count is stated so the bound is never mistaken for
  * the total.
  */
-export const AutoMovieEngineDrawingScheduleMaxMembers = 8;
+export const AutoMovieEngineDrawingScheduleMaxMembers: number = 8;

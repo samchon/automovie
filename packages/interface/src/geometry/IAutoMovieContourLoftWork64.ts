@@ -7,7 +7,7 @@ export namespace IAutoMovieContourLoftWork64 {
    * One sampled generating ring, identified within the invocation and ordered
    * by declared winding.
    */
-  export interface Ring {
+  export interface IRing {
     /** Stable generated ring identity. */
     id: string;
     /** Sampled model-millimetre boundary points shared by subsequent stages. */
@@ -21,7 +21,7 @@ export namespace IAutoMovieContourLoftWork64 {
   }
 
   /** Local incidence between two adjacent saved cuts. */
-  export interface Group {
+  export interface IGroup {
     /** Lower-section local ring ordinals. */
     a: number[];
     /** Upper-section local ring ordinals. */
@@ -33,10 +33,10 @@ export namespace IAutoMovieContourLoftWork64 {
   }
 
   /** One adjacent-cut work address and its independent local groups. */
-  export interface Slab {
+  export interface ISlab {
     /** Upper retained section index. The lower section is at k - 1. */
     k: number;
     /** All declared local groups; unsupported groups are retained. */
-    groups: IAutoMovieContourLoftWork64.Group[];
+    groups: IAutoMovieContourLoftWork64.IGroup[];
   }
 }

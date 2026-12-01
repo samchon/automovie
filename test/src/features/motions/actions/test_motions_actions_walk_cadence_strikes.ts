@@ -45,7 +45,7 @@ export function test_motions_actions_walk_cadence_strikes(): void {
   const context: AutoMovieMotionHumanGait.walkCadence.IContext = {
     attributes: { discipline: 1 },
     start: 10.1,
-    skill: HumanSkill.resolve({ level: "elite" }, "pace"),
+    skill: HumanSkill.resolve({ type: "level", level: "elite" }, "pace"),
     random: (): IAutoMovieRandom => centered,
     cue: (): readonly IAutoMovieScheduleCue[] => [
       { name: "beat", seconds: 10 },

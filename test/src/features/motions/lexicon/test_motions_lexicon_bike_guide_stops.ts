@@ -70,7 +70,7 @@ export async function test_motions_lexicon_bike_guide_stops(): Promise<void> {
           body,
           at: { x: 0.6, y: 0, z: -0.2 },
           yaw: 0,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("athlete").registered(

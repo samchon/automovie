@@ -138,7 +138,7 @@ function film(
         body,
         yaw: 25,
         at: { x: 0, y: 0, z: -3 },
-        proficiency: { level: "trained" },
+        proficiency: { type: "level", level: "trained" },
       },
     ],
     composition: chain.node,

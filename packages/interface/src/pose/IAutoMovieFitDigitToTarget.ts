@@ -110,7 +110,7 @@ export namespace IAutoMovieFitDigitToTarget {
   }
 
   /** The effector object of {@link IInput}. */
-  export type IInputEffector = {
+  export interface IInputEffector {
     /**
      * Resolvable bone carrying the tip or pad; normally the last listed digit
      * bone.
@@ -126,7 +126,7 @@ export namespace IAutoMovieFitDigitToTarget {
      * space without normalization.
      */
     normal: IAutoMovieVector3;
-  };
+  }
 
   /**
    * Fresh fitted joint records and world measurements; input pose is not

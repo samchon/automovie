@@ -14,7 +14,7 @@ import { RecoveryChartBoxSolve as S } from "./RecoveryChartBoxSolve";
  * registry.
  */
 export function RecoveryChartFitSolve(
-  input: IAutoMovieRecoveryChartFit.Input,
+  input: IAutoMovieRecoveryChartFit.IInput,
   prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
   system: IAutoMovieRecoveryChartFitSystem.IResult,
 ): IAutoMovieRecoveryChartFitSolve.IResult {

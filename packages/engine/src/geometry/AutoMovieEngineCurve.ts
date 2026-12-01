@@ -158,7 +158,7 @@ export namespace AutoMovieEngineCurve {
    *   with its diagnostic.
    */
   export function bicubicAtlasPlan64(
-    input: IAutoMovieBicubicAtlasTessellation64.Input,
+    input: IAutoMovieBicubicAtlasTessellation64.IInput,
     SIDES: readonly (readonly number[])[],
     CORNERS: readonly (readonly [number, number, number])[],
   ): IAutoMovieBicubicAtlasPlan64.IResult {
@@ -170,7 +170,7 @@ export namespace AutoMovieEngineCurve {
    * emission.
    */
   export function bicubicAtlasRegistry64(
-    input: IAutoMovieBicubicAtlasTessellation64.Input,
+    input: IAutoMovieBicubicAtlasTessellation64.IInput,
     prepared: IAutoMovieBicubicAtlasPlan64.IResult,
     SIDES: readonly (readonly number[])[],
     CORNERS: readonly (readonly [number, number, number])[],
@@ -188,21 +188,21 @@ export namespace AutoMovieEngineCurve {
    * chunk for each allocation.
    */
   export function bicubicAtlasVertex64(
-    input: IAutoMovieBicubicAtlasTessellation64.Input,
+    input: IAutoMovieBicubicAtlasTessellation64.IInput,
     prepared: IAutoMovieBicubicAtlasPlan64.IResult,
     registered: IAutoMovieBicubicAtlasRegistry64.IResult,
     p: number,
-    patch: IAutoMovieBicubicAtlas64.Patch,
+    patch: IAutoMovieBicubicAtlas64.IPatch,
     phaseMaps: Map<number, IAutoMovieCanonicalBoundaryPhase64[]>[],
-    local: Map<string, IAutoMovieBicubicAtlas64.Vertex>,
+    local: Map<string, IAutoMovieBicubicAtlas64.IVertex>,
     cursor: IAutoMovieBicubicAtlasVertex64.ICursor,
-    currentChunk: () => IAutoMovieBicubicAtlasTessellation64.Chunk,
+    currentChunk: () => IAutoMovieBicubicAtlasTessellation64.IChunk,
     jet: IAutoMovieBicubicAtlasVertex64.IJet,
     edgeUV: (side: number, t: number) => [number, number],
     SIDES: readonly (readonly number[])[],
   ): (
-    sample: IAutoMovieBicubicAtlas64.Sample,
-  ) => IAutoMovieBicubicAtlas64.Vertex {
+    sample: IAutoMovieBicubicAtlas64.ISample,
+  ) => IAutoMovieBicubicAtlas64.IVertex {
     return bicubicAtlasVertex64Implementation(
       input,
       prepared,
@@ -492,7 +492,7 @@ export namespace AutoMovieEngineCurve {
    * @throws Error for inadmissible input or unsupported work limits.
    */
   export function planLocalHermite64(
-    input: IAutoMovieLocalHermiteStream64.Input,
+    input: IAutoMovieLocalHermiteStream64.IInput,
   ): IAutoMoviePlanLocalHermite64.IResult {
     return planLocalHermite64Implementation(input);
   }
@@ -512,7 +512,7 @@ export namespace AutoMovieEngineCurve {
    * returned closures.
    */
   export function prepareBicubicAtlasBoundary64(
-    input: IAutoMovieBicubicAtlasTessellation64.Input,
+    input: IAutoMovieBicubicAtlasTessellation64.IInput,
     sides: readonly (readonly number[])[],
   ): IAutoMoviePrepareBicubicAtlasBoundary64.IResult {
     return prepareBicubicAtlasBoundary64Implementation(input, sides);
@@ -540,8 +540,8 @@ export namespace AutoMovieEngineCurve {
     coordinates: readonly number[],
     leaf: (
       point: AutoMovieVector3Tuple,
-    ) => IAutoMovieContourLoftCurves64.Leaf | undefined,
-    register: (ring: R, knot: IAutoMovieContourLoftCurves64.Knot) => void,
+    ) => IAutoMovieContourLoftCurves64.ILeaf | undefined,
+    register: (ring: R, knot: IAutoMovieContourLoftCurves64.IKnot) => void,
     prepareSlit: (rings: R[], selection: number[]) => void,
     toleranceMm: number,
     observeWork: boolean,
@@ -584,8 +584,8 @@ export namespace AutoMovieEngineCurve {
     selection: number[],
     leaf: (
       point: AutoMovieVector3Tuple,
-    ) => IAutoMovieContourLoftCurves64.Leaf | undefined,
-    register: (ring: R, knot: IAutoMovieContourLoftCurves64.Knot) => void,
+    ) => IAutoMovieContourLoftCurves64.ILeaf | undefined,
+    register: (ring: R, knot: IAutoMovieContourLoftCurves64.IKnot) => void,
     toleranceMm: number,
     observeWork?: boolean,
   ): IAutoMovieRefineContourInteractions64.IResult {
@@ -637,7 +637,7 @@ export namespace AutoMovieEngineCurve {
    * ancestry beyond the adaptive depth limit.
    */
   export function splitContourLeaf64(
-    source: IAutoMovieContourLoftCurves64.Leaf,
+    source: IAutoMovieContourLoftCurves64.ILeaf,
     phase: number,
     toleranceMm: number,
   ): IAutoMovieSplitContourLeaf64.IResult {
@@ -822,10 +822,10 @@ export namespace AutoMovieEngineCurve {
    * coefficient registry addresses throw before the first chunk.
    */
   export function* tessellateBicubicAtlas64(
-    input: IAutoMovieBicubicAtlasTessellation64.Input,
+    input: IAutoMovieBicubicAtlasTessellation64.IInput,
   ): Generator<
-    IAutoMovieBicubicAtlasTessellation64.Chunk,
-    IAutoMovieBicubicAtlasTessellation64.Summary,
+    IAutoMovieBicubicAtlasTessellation64.IChunk,
+    IAutoMovieBicubicAtlasTessellation64.ISummary,
     void
   > {
     return yield* tessellateBicubicAtlas64Implementation(input);
@@ -861,10 +861,10 @@ export namespace AutoMovieEngineCurve {
    * parametric C1 from station interpolation.
    */
   export function* tessellateLocalHermite64(
-    input: IAutoMovieLocalHermiteStream64.Input,
+    input: IAutoMovieLocalHermiteStream64.IInput,
   ): Generator<
-    IAutoMovieLocalHermiteStream64.Chunk,
-    IAutoMovieLocalHermiteStream64.Summary,
+    IAutoMovieLocalHermiteStream64.IChunk,
+    IAutoMovieLocalHermiteStream64.ISummary,
     void
   > {
     return yield* tessellateLocalHermite64Implementation(input);

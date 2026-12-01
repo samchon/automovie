@@ -10,7 +10,7 @@ export namespace IAutoMoviePlanPhysicalRootSupportTargets {
    * Correct support joint goals for the root's actual placement, so root
    * tracking error does not become foot sliding.
    */
-  export type IInput = {
+  export interface IInput {
     /** Provider and finite support-feedback budget. */ body: IAutoMoviePhysicalSimulationInput.IBody;
     /** Interpolated authored world targets. */ targets: Record<
       string,
@@ -21,13 +21,13 @@ export namespace IAutoMoviePlanPhysicalRootSupportTargets {
      * Joint coordinates already owned by a simultaneous balance posture task.
      * Only disjoint endpoint chains are fitted here.
      */ excluded?: ReadonlySet<string>;
-  };
+  }
 
   /** The root object of {@link IInput}. */
-  export type IInputRoot = {
+  export interface IInputRoot {
     /** Root segment bone used as the rebasing anchor. */
     bone: string;
     /** Measured root world position in metres and rotation. */
     pose: IAutoMovieRigidTransform;
-  };
+  }
 }

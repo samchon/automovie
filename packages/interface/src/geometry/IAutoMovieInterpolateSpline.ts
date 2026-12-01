@@ -9,7 +9,7 @@ export namespace IAutoMovieInterpolateSpline {
    * knot gives a constant profile and two open knots give linear interpolation
    * within their span.
    */
-  export type IProps = {
+  export interface IProps {
     /** Nonempty finite strictly increasing abscissae in the caller's knot unit. */
     knots: readonly number[];
 
@@ -24,5 +24,5 @@ export namespace IAutoMovieInterpolateSpline {
      * constant endpoint extension.
      */
     period?: number;
-  };
+  }
 }

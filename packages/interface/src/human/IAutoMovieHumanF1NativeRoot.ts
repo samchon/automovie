@@ -65,14 +65,14 @@ export namespace IAutoMovieHumanF1NativeRoot {
   }
 
   /** The metric object of {@link IOriginal}. */
-  export type IOriginalMetric = {
+  export interface IOriginalMetric {
     /** Named original material station, mm; never inferred from the frame. */
     station: number;
     /** Bare source depth at that site, mm, positive. */
     depth: number;
     /** Bare source breadth at that site, mm, positive. */
     breadth: number;
-  };
+  }
 
   /** Original source calibration shared by one native-root preparation. */
   export interface ICalibration {
@@ -200,14 +200,14 @@ export namespace IAutoMovieHumanF1NativeRoot {
     qualification: string;
   }
 
-  export type ISeedTransportControl = {
+  export interface ISeedTransportControl {
     original: [number, number];
     actual: [number, number];
     target: AutoMovieVector3Tuple;
     point: AutoMovieVector3Tuple;
     residual: AutoMovieVector3Tuple;
     sourceClock: number | null;
-  };
+  }
 
   /** One root's candidate source axes and deferred resolution. */
   export interface IPrepared {
@@ -244,14 +244,14 @@ export namespace IAutoMovieHumanF1NativeRoot {
    */
   export type IProjection = IProjectedResidual | IUnavailableProjection;
 
-  export type IProjectedResidual = {
+  export interface IProjectedResidual {
     normal: number;
     tangent: AutoMovieVector3Tuple;
-  };
+  }
 
-  export type IUnavailableProjection = {
+  export interface IUnavailableProjection {
     unavailable: string;
-  };
+  }
 
   /** A root inspection column with source jets and residuals available. */
   export interface IInspected extends IRootRow {
@@ -292,28 +292,28 @@ export namespace IAutoMovieHumanF1NativeRoot {
   }
 
   /** The finalResidual object of {@link IInspected}. */
-  export type IInspectedFinalResidual = {
+  export interface IInspectedFinalResidual {
     eC: AutoMovieVector3Tuple;
     eQ: AutoMovieVector3Tuple;
     pairedGap: AutoMovieVector3Tuple;
-  };
+  }
 
   /** The candidateResidual object of {@link IInspected}. */
-  export type IInspectedCandidateResidual = {
+  export interface IInspectedCandidateResidual {
     eC: AutoMovieVector3Tuple;
     eQ: AutoMovieVector3Tuple;
     pairedGap: AutoMovieVector3Tuple;
-  };
+  }
 
   /** The normalAndTangent object of {@link IInspected}. */
-  export type IInspectedNormalAndTangent = {
+  export interface IInspectedNormalAndTangent {
     parent: IProjection;
     candidate: IProjection;
     final: IProjection;
-  };
+  }
 
   /** The targetClock2 object of {@link IInspected}. */
-  export type IInspectedTargetClock2 = { parent: IClockJet; child: IClockJet };
+  export interface IInspectedTargetClock2 { parent: IClockJet; child: IClockJet }
 
   /** A root inspection column whose physical source derivatives are unavailable. */
   export interface IUnavailable extends IRootRow {

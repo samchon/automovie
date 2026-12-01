@@ -40,7 +40,7 @@ export function assertContourLoftBoundaryCore(): {
     (point: O.V): O.V => [...point],
   );
 
-  const leaf: IAutoMovieContourLoftCurves64.Leaf = {
+  const leaf: IAutoMovieContourLoftCurves64.ILeaf = {
     net: coefficients,
     start: 0,
     end: 1,
@@ -51,7 +51,7 @@ export function assertContourLoftBoundaryCore(): {
     typeof AutoMovieEngineCurve.splitContourLeaf64
   > = AutoMovieEngineCurve.splitContourLeaf64(leaf, 0.25, 0.25);
 
-  const childLeaves: IAutoMovieContourLoftCurves64.Leaf[] = [
+  const childLeaves: IAutoMovieContourLoftCurves64.ILeaf[] = [
     ...restriction.before,
     ...restriction.after,
   ];
@@ -77,7 +77,7 @@ export function assertContourLoftBoundaryCore(): {
     "new child chords are repartitioned under the unchanged bound",
     childLeaves.length > 2 &&
       childLeaves.every(
-        (child: IAutoMovieContourLoftCurves64.Leaf): boolean => {
+        (child: IAutoMovieContourLoftCurves64.ILeaf): boolean => {
           const net: O.V[] = Curves.controls(child),
             first: O.V = net[0],
             last: O.V = net[net.length - 1];
@@ -119,7 +119,7 @@ export function assertContourLoftBoundaryCore(): {
       nclose(restriction.before[restriction.before.length - 1].end, 0.25, 0) &&
       nclose(restriction.after[0].start, 0.25, 0) &&
       childLeaves.every(
-        (child: IAutoMovieContourLoftCurves64.Leaf, i: number): boolean =>
+        (child: IAutoMovieContourLoftCurves64.ILeaf, i: number): boolean =>
           child.start < child.end &&
           (i === 0 || nclose(childLeaves[i - 1].end, child.start, 0)),
       ),
@@ -162,7 +162,7 @@ export function assertContourLoftBoundaryCore(): {
 
   TestValidator.predicate(
     "an unrepresentable compressed half path still refuses",
-    throwsError((): IAutoMovieContourLoftCurves64.Leaf[] =>
+    throwsError((): IAutoMovieContourLoftCurves64.ILeaf[] =>
       Curves.partition(
         {
           original: [straight[0], straight[1], straight[2], straight[3]],

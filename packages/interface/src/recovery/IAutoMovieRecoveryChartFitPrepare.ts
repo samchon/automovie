@@ -10,7 +10,7 @@ export namespace IAutoMovieRecoveryChartFitPrepare {
    * The prepared normalization, slot reduction and basis of one constrained
    * chart fit.
    */
-  export type IResult = {
+  export interface IResult {
     /** Original lower physical control bound in millimetres. */
     lower: Readonly<AutoMovieVector3Tuple>;
 
@@ -55,5 +55,5 @@ export namespace IAutoMovieRecoveryChartFitPrepare {
 
     /** Local cubic Bernstein basis evaluator used by residual measurement. */
     basis: (t: number) => number[];
-  };
+  }
 }

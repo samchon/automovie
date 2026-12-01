@@ -40,7 +40,7 @@ export namespace IAutoMovieMinimizeMeshClearance {
   export type IResult = IVertexTravel[];
 
   /** Solved forward-axis travel for one original front mesh vertex. */
-  export type IVertexTravel = {
+  export interface IVertexTravel {
     /**
      * Original front vertex ordinal in ascending order; entries cover vertices
      * of positive-deficit triangles, including any solved zero travel.
@@ -53,5 +53,5 @@ export namespace IAutoMovieMinimizeMeshClearance {
      * applies it and rechecks downstream geometry.
      */
     distance: number;
-  };
+  }
 }

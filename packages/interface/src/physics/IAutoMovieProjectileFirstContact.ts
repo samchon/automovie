@@ -184,13 +184,13 @@ export namespace IAutoMovieProjectileFirstContact {
    * intervals throw. Step sizing follows the declared projectile extent and
    * thickness, so a null result is limited by that sweep resolution.
    */
-  export type ISpan = {
+  export interface ISpan {
     /** Finite first second relative to this flight's launch. */
     from: number;
 
     /** Finite last second relative to launch, strictly greater than from. */
     to: number;
-  };
+  }
 
   /**
    * A placed shape's actual pose and optional continuous motion knowledge.

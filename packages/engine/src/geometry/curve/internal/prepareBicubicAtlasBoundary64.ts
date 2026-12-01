@@ -25,7 +25,7 @@ import { AutoMovieEngineCurveMath64 as V } from "../../AutoMovieEngineCurveMath6
  * immutable until the returned closures are released.
  */
 export function prepareBicubicAtlasBoundary64(
-  input: IAutoMovieBicubicAtlasTessellation64.Input,
+  input: IAutoMovieBicubicAtlasTessellation64.IInput,
   sides: readonly (readonly number[])[],
 ): IAutoMoviePrepareBicubicAtlasBoundary64.IResult {
   const authorities: Map<string, readonly number[]> = new Map();

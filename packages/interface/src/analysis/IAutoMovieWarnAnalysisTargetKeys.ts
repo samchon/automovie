@@ -25,7 +25,7 @@ export namespace IAutoMovieWarnAnalysisTargetKeys {
    * more than one run is the union across them: a moisture target is not
    * unmatched merely because the thermal run has no such metric.
    */
-  export type IProps = {
+  export interface IProps {
     /** Targets the production declared, already checked. */
     targets: readonly IAutoMovieAnalysisTarget[];
 
@@ -37,5 +37,5 @@ export namespace IAutoMovieWarnAnalysisTargetKeys {
      * order.
      */
     warnings: IAutoMovieAnalysisWarning[];
-  };
+  }
 }

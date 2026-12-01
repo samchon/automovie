@@ -20,7 +20,7 @@ export namespace IAutoMovieSampleProductionFilmEffects {
    * materializer writes, and `film-effect-runtime-stale` for one written under
    * a different production, film, compile or edit identity.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Current production, film and compile/edit fingerprints. Malformed
      * identity throws film-effect-input-invalid; disagreement with a runtime
@@ -44,5 +44,5 @@ export namespace IAutoMovieSampleProductionFilmEffects {
      * Omitted means zero; negative values throw.
      */
     cameraDistance?: number;
-  };
+  }
 }

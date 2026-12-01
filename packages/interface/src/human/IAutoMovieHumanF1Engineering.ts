@@ -55,18 +55,18 @@ export namespace IAutoMovieHumanF1Engineering {
   }
 
   /** The resolution object of {@link IResolvedCase}. */
-  export type IResolvedCaseResolution = {
+  export interface IResolvedCaseResolution {
     status: "resolved" | "infeasible" | "unavailable";
     target: number | null;
     actual: number | null;
     residual: number | null;
     reason: string | null;
-  };
+  }
 
   /** The rawDrivers object of {@link IResolvedCase}. */
-  export type IResolvedCaseRawDrivers = {
+  export interface IResolvedCaseRawDrivers {
     mode: "f1" | "bust-only" | "all-site" | "support" | "full-field";
     ratios: IRatios;
     hipJointCentreBreadth: number;
-  };
+  }
 }

@@ -28,7 +28,7 @@ import { prepareRecoveryMeshIncidence } from "./prepareRecoveryMeshIncidence";
  * immutable.
  */
 export function observeRecoveryOrderedCuts(
-  input: IAutoMovieRecoveryOrderedLineage.Input,
+  input: IAutoMovieRecoveryOrderedLineage.IInput,
 ): IAutoMovieRecoveryOrderedCuts {
   const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
     prepareRecoveryMeshIncidence(input, input.verticesMm);

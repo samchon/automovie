@@ -9,7 +9,7 @@ export namespace IAutoMovieApplyInteriorAcousticResponse {
    * most 32 taps and a 2-second tail). It does not limit peaks, so the delayed
    * sums can overflow Float32.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed interleaved PCM amplitudes in frame-major channel order. Must be
      * nonempty and divisible by channels; amplitudes are not restricted to
@@ -32,5 +32,5 @@ export namespace IAutoMovieApplyInteriorAcousticResponse {
      * checked by the response mixer.
      */
     response: IAutoMovieProductionAcousticResponse;
-  };
+  }
 }

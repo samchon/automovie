@@ -33,13 +33,7 @@ export namespace IAutoMovieHumanLimbSources {
     measures: IAutoMovieHumanBodyMeasures;
 
     /** Public arm and hand dimensions. */
-    arms: IAutoMovieHumanArmConstruction.IInputs & {
-      /**
-       * Requested full shoulder breadth across both deltoids, calibration
-       * millimetres.
-       */
-      bideltoid: number;
-    };
+    arms: IAutoMovieHumanArmConstruction.IShoulderInputs;
 
     /** Public foot dimensions. */
     feet: IAutoMovieHumanFootConstruction.IInputs;

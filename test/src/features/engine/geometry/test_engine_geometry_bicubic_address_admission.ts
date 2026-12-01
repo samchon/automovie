@@ -21,7 +21,7 @@ export function test_engine_geometry_bicubic_address_admission(): void {
   const plane = ids.map(
     (id): AutoMovieVector3Tuple => [id % 4, 0, Math.floor(id / 4)],
   );
-  const input: IAutoMovieBicubicAtlasTessellation64.Input = {
+  const input: IAutoMovieBicubicAtlasTessellation64.IInput = {
     topologyDomain: "direct-address-admission",
     controlsMm: [...plane, ...plane],
     patches: [
@@ -44,7 +44,7 @@ export function test_engine_geometry_bicubic_address_admission(): void {
     [1, 1, 15],
     [0, 1, 12],
   ] as const;
-  function summarize(value: IAutoMovieBicubicAtlasTessellation64.Input) {
+  function summarize(value: IAutoMovieBicubicAtlasTessellation64.IInput) {
     const stream = engine.tessellateBicubicAtlas64(value);
     const indicesByPatch = new Map<string, number>();
     let next = stream.next();
@@ -73,7 +73,7 @@ export function test_engine_geometry_bicubic_address_admission(): void {
     summarize(input).indexCounts,
     [6, 6],
   );
-  const invalidAddress: IAutoMovieBicubicAtlasTessellation64.Input = {
+  const invalidAddress: IAutoMovieBicubicAtlasTessellation64.IInput = {
     ...input,
     patches: [
       { id: "first", controlIds: [32, ...ids.slice(1)] },
@@ -88,7 +88,7 @@ export function test_engine_geometry_bicubic_address_admission(): void {
     ),
   );
   const authority = { id: "edge", controlIds: [0, 1, 2, 3] } as const;
-  const bound: IAutoMovieBicubicAtlasTessellation64.Input = {
+  const bound: IAutoMovieBicubicAtlasTessellation64.IInput = {
     ...input,
     boundaryAuthorities: [authority],
     boundaryBindings: [
@@ -107,7 +107,7 @@ export function test_engine_geometry_bicubic_address_admission(): void {
     engine.prepareBicubicAtlasBoundary64(bound, sides).bindings.size,
     1,
   );
-  const invalidAuthority: IAutoMovieBicubicAtlasTessellation64.Input = {
+  const invalidAuthority: IAutoMovieBicubicAtlasTessellation64.IInput = {
     ...bound,
     boundaryAuthorities: [{ ...authority, controlIds: [32, 1, 2, 3] }],
   };

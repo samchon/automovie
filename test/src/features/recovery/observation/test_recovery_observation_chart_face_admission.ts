@@ -56,7 +56,7 @@ export function test_recovery_observation_chart_face_admission(): void {
       nclose(validFeature.areas[0]!, 6) &&
       nclose(validFeature.normals[0]![2], 1),
   );
-  const disk: IAutoMovieRecoveryDiskChart.Input = {
+  const disk: IAutoMovieRecoveryDiskChart.IInput = {
     verticesMm: [
       [0, 0, 0],
       [4, 0, 0],
@@ -71,7 +71,7 @@ export function test_recovery_observation_chart_face_admission(): void {
     boundaryCycle: [0, 1, 2, 3],
     cornerDegrees: 45,
   };
-  const validDisk: IAutoMovieRecoveryDiskChart.Result =
+  const validDisk: IAutoMovieRecoveryDiskChart.IResult =
     AutoMovieRecoveryObservation.prepareDiskChart(disk);
   TestValidator.equals(
     "supplied disk retains its four sides",

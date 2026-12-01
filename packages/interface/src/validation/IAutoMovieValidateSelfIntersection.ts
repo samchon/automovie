@@ -14,7 +14,7 @@ export namespace IAutoMovieValidateSelfIntersection {
    * Sample valid capsule pairs through FK and warn when segment distance is
    * less than summed radii.
    */
-  export type IProps = {
+  export interface IProps {
     /** Motion clip to sample. */
     motion: IAutoMovieMotion;
 
@@ -42,5 +42,5 @@ export namespace IAutoMovieValidateSelfIntersection {
      * are suppressed.
      */
     physicsIntent?: string;
-  };
+  }
 }

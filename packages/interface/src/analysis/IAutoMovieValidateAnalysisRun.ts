@@ -21,11 +21,11 @@ export namespace IAutoMovieValidateAnalysisRun {
    * fields such as `solver.id` are read without a guard, so a JSON value
    * missing one throws a `TypeError` instead of producing a violation.
    */
-  export type IProps = {
+  export interface IProps {
     /** Run to check; it must already have the declared shape. */
     run: IAutoMovieAnalysisRun;
 
     /** Current design revision, when staleness is being checked. */
     revision?: string;
-  };
+  }
 }

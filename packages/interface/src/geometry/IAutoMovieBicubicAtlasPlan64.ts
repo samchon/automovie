@@ -11,7 +11,7 @@ export namespace IAutoMovieBicubicAtlasPlan64 {
    * structural refusal. An arithmetic omission still retains its patch's plan
    * slot.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Admitted canonical authority/control bindings shared by planning,
      * registry and emission. Retain their identity throughout this generator
@@ -23,7 +23,7 @@ export namespace IAutoMovieBicubicAtlasPlan64 {
      * to an emitted render vertex. Different normal fans can share a position
      * identity without sharing a render index.
      */
-    fanVertices: Map<string, Map<string, IAutoMovieBicubicAtlas64.Vertex>>;
+    fanVertices: Map<string, Map<string, IAutoMovieBicubicAtlas64.IVertex>>;
     /**
      * Euclidean norm of three components in their original unit. This
      * arithmetic helper assumes its caller owns numeric admission.
@@ -43,6 +43,6 @@ export namespace IAutoMovieBicubicAtlasPlan64 {
      * global cell budget. Empty or incomplete cells and diagnostics remain
      * visible for omitted work.
      */
-    plans: IAutoMovieBicubicAtlas64.Plan[];
-  };
+    plans: IAutoMovieBicubicAtlas64.IPlan[];
+  }
 }

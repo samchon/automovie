@@ -8,7 +8,7 @@ export namespace IAutoMovieAdmitContourEvents64 {
    * stay attached to events within valid brackets. Every occurrence of a
    * duplicate name receives a reason.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New records in input order, including locally unsupported events. The
      * reader deduplicates incidence and copies dense terminal triples. Supply
@@ -22,5 +22,5 @@ export namespace IAutoMovieAdmitContourEvents64 {
      * was omitted from events.
      */
     unsupported: (string | undefined)[];
-  };
+  }
 }

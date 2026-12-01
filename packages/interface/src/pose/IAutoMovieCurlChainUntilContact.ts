@@ -106,7 +106,7 @@ export namespace IAutoMovieCurlChainUntilContact {
   }
 
   /** The frame object of {@link ICollider}. */
-  export type IColliderFrame = {
+  export interface IColliderFrame {
     /**
      * Owner's world translation in metres; the shape's own transform is
      * composed after it.
@@ -114,7 +114,7 @@ export namespace IAutoMovieCurlChainUntilContact {
     position: IAutoMovieVector3;
     /** Unit rotation from owner-local coordinates to the pose's world frame. */
     rotation: IAutoMovieQuaternion;
-  };
+  }
 
   /** The curl. */
   export interface IResult {

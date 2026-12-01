@@ -58,12 +58,12 @@ export namespace IAutoMovieHumanTrunkViewLaws {
    * Actual local mass projections remain separately determined by their source
    * wall and anatomical AP apex.
    */
-  export type IOfAmplitudes = {
+  export interface IOfAmplitudes {
     /** Breast relief amplitude over the chest wall, millimetres. */
     breast: number;
     /** Gluteal relief amplitude over its trunk base, millimetres. */
     gluteal: number;
-  };
+  }
 
   /** One element of `backStations` of `ILaws`. */
   export interface ILawsBackStation {

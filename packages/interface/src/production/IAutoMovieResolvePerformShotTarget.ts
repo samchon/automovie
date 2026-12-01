@@ -27,7 +27,7 @@ export namespace IAutoMovieResolvePerformShotTarget {
    *    otherwise from the staged placements and opening formation points; a
    *    missing point is refused naming the id that failed.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Authored target. Unresolved membership or nonfinite resolved coordinates
      * append a violation and return null; the successful point can alias a
@@ -60,5 +60,5 @@ export namespace IAutoMovieResolvePerformShotTarget {
      * rejects any nonempty formation list before other target checks.
      */
     formationsFramed: boolean;
-  };
+  }
 }

@@ -100,7 +100,7 @@ export function reconstructRecoveryOpen(
           guides.add(phase);
         }
       }
-      const grid: IAutoMovieCurveGrid64.Result =
+      const grid: IAutoMovieCurveGrid64.IResult =
         AutoMovieEngineCurveGrid64.tessellate({
           name: id,
           topologyDomain: id,

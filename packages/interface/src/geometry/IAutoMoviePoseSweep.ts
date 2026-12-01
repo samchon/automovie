@@ -12,7 +12,7 @@ export namespace IAutoMoviePoseSweep {
    * endpoint bones. Pose compilation computes the rotated station planes, then
    * interpolates their turns relative to the posed spine.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Rest sweep in the resolved bones' model metre frame. The output can share
      * unchanged section, guide and feature records.
@@ -42,5 +42,5 @@ export namespace IAutoMoviePoseSweep {
      * volume for two-bone stations. Omission disables settlement.
      */
     preserveVolume?: boolean;
-  };
+  }
 }

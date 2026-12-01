@@ -10,7 +10,7 @@ export namespace IAutoMovieSplitContourLeaf64 {
    * ancestry. Already qualified explicit children can exceed the adaptive
    * recursion limit.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Fresh copy of the Bernstein split endpoint in the source millimetre
      * frame. Equal boundary coordinates in the child nets need not share this
@@ -22,13 +22,13 @@ export namespace IAutoMovieSplitContourLeaf64 {
      * Increasing source-phase leaves covering the original start through the
      * requested interior phase, repartitioned to the supplied chord tolerance.
      */
-    before: IAutoMovieContourLoftCurves64.Leaf[];
+    before: IAutoMovieContourLoftCurves64.ILeaf[];
 
     /**
      * Increasing source-phase leaves covering the requested phase through the
      * original end, with inherited ancestry and independent child-chord
      * qualification.
      */
-    after: IAutoMovieContourLoftCurves64.Leaf[];
-  };
+    after: IAutoMovieContourLoftCurves64.ILeaf[];
+  }
 }

@@ -9,8 +9,8 @@ export namespace IAutoMovieValidateProfileCapabilities {
    * Admit profile id/name uniqueness and mountable/destructible trait fields:
    * seats/payload, durability and impact-body coefficients.
    */
-  export type IProps = {
+  export interface IProps {
     /** Profiles attached to one runtime model or model group. */
     profiles: readonly IAutoMovieProfile[];
-  };
+  }
 }

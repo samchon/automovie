@@ -25,7 +25,7 @@ export namespace IAutoMovieHumanHeadBackProfile {
   }
 
   /** The ring object of {@link IProfile}. */
-  export type IProfileRing = {
+  export interface IProfileRing {
     /** Profile height in the registered head frame, millimetres. */
     y: number;
     /** Forward coordinate of the posterior head profile, millimetres. */
@@ -35,5 +35,5 @@ export namespace IAutoMovieHumanHeadBackProfile {
      * millimetre.
      */
     slope: number;
-  };
+  }
 }

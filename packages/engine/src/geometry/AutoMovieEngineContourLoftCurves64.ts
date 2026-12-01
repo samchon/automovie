@@ -24,7 +24,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
    */
   export function curve(
     points: AutoMovieVector3Tuple[],
-  ): IAutoMovieContourLoftCurves64.Curve {
+  ): IAutoMovieContourLoftCurves64.ICurve {
     const cumulative: number[] = [0];
     for (let i: number = 0; i < points.length; i++)
       cumulative.push(
@@ -35,7 +35,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
 
   /** Evaluates one periodic, normalized arclength phase on a closed polygon. */
   export function at(
-    c: IAutoMovieContourLoftCurves64.Curve,
+    c: IAutoMovieContourLoftCurves64.ICurve,
     phase: number,
   ): AutoMovieVector3Tuple {
     const target: number = (((phase % 1) + 1) % 1) * c.length;
@@ -65,7 +65,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
    * fitting.
    */
   export function sample(
-    c: IAutoMovieContourLoftCurves64.Curve,
+    c: IAutoMovieContourLoftCurves64.ICurve,
     count: number,
     offset: number = 0,
   ): AutoMovieVector3Tuple[] {
@@ -101,7 +101,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
    * path.
    */
   export function controls(
-    leaf: IAutoMovieContourLoftCurves64.Leaf,
+    leaf: IAutoMovieContourLoftCurves64.ILeaf,
   ): AutoMovieVector3Tuple[] {
     if (leaf.net !== undefined) return leaf.net;
     if (
@@ -131,9 +131,9 @@ export namespace AutoMovieEngineContourLoftCurves64 {
    * already satisfied bound.
    */
   export function partition(
-    leaf: IAutoMovieContourLoftCurves64.Leaf,
+    leaf: IAutoMovieContourLoftCurves64.ILeaf,
     toleranceMm: number,
-  ): IAutoMovieContourLoftCurves64.Leaf[] {
+  ): IAutoMovieContourLoftCurves64.ILeaf[] {
     if (
       toleranceMm <= 0 ||
       leaf.end <= leaf.start ||
@@ -148,8 +148,8 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       (leaf.path === undefined || leaf.path < 0 || leaf.path >= 2 ** leaf.depth)
     )
       throw new Error("Source half-path metadata is unresolved");
-    const result: IAutoMovieContourLoftCurves64.Leaf[] = [];
-    function visit(current: IAutoMovieContourLoftCurves64.Leaf): void {
+    const result: IAutoMovieContourLoftCurves64.ILeaf[] = [];
+    function visit(current: IAutoMovieContourLoftCurves64.ILeaf): void {
       const p: AutoMovieVector3Tuple[] = controls(current);
       const error: number = Math.max(
         AutoMovieContourLoftCurves64Data.closestPoint(p[1], p[0], p[3])
@@ -236,7 +236,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
   export function tessellate(
     primitive: IAutoMovieCubicBezierCurve64,
     toleranceMm: number,
-  ): IAutoMovieContourLoftCurves64.Knot[] {
+  ): IAutoMovieContourLoftCurves64.IKnot[] {
     assertCurve64(primitive);
     if (!primitive.closed || toleranceMm <= 0)
       throw new Error(
@@ -254,7 +254,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       throw new Error(
         "A closed contour requires exact C0-connected source spans",
       );
-    let leaves: IAutoMovieContourLoftCurves64.Leaf[] = [];
+    let leaves: IAutoMovieContourLoftCurves64.ILeaf[] = [];
     let phase: number = 0;
     primitive.spans.forEach(
       (span: AutoMovieCubicBezierControls3, i: number): void => {
@@ -278,7 +278,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       },
     );
     const moving: typeof leaves = leaves.filter(
-      (leaf: IAutoMovieContourLoftCurves64.Leaf): boolean =>
+      (leaf: IAutoMovieContourLoftCurves64.ILeaf): boolean =>
         !controls(leaf).every((p: AutoMovieVector3Tuple): boolean =>
           p.every(
             (x: number, k: number): boolean => x === controls(leaf)[0][k],
@@ -289,7 +289,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
     while (
       !hasArea(
         leaves.map(
-          (leaf: IAutoMovieContourLoftCurves64.Leaf): AutoMovieVector3Tuple =>
+          (leaf: IAutoMovieContourLoftCurves64.ILeaf): AutoMovieVector3Tuple =>
             controls(leaf)[0],
         ),
       )
@@ -297,7 +297,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       const origin: AutoMovieVector3Tuple = controls(leaves[0])[0];
       const endpoint: AutoMovieVector3Tuple | undefined = leaves
         .map(
-          (leaf: IAutoMovieContourLoftCurves64.Leaf): AutoMovieVector3Tuple =>
+          (leaf: IAutoMovieContourLoftCurves64.ILeaf): AutoMovieVector3Tuple =>
             controls(leaf)[0],
         )
         .find((p: AutoMovieVector3Tuple): boolean =>
@@ -308,7 +308,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
           ? undefined
           : AutoMovieContourLoftCurves64Data.sub(endpoint, origin);
       const at: number = leaves.findIndex(
-        (leaf: IAutoMovieContourLoftCurves64.Leaf): boolean =>
+        (leaf: IAutoMovieContourLoftCurves64.ILeaf): boolean =>
           controls(leaf).some((p: AutoMovieVector3Tuple): boolean => {
             if (axis === undefined)
               return p.some((x: number, k: number): boolean => x !== origin[k]);
@@ -332,7 +332,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
         AutoMovieBernsteinPolynomial64,
         AutoMovieBernsteinPolynomial64,
       ] = S.split(controls(leaf), 0.5);
-      const replacement: IAutoMovieContourLoftCurves64.Leaf[] = [
+      const replacement: IAutoMovieContourLoftCurves64.ILeaf[] = [
         ...partition(
           {
             net: halves[0],
@@ -366,8 +366,8 @@ export namespace AutoMovieEngineContourLoftCurves64 {
     }
     return leaves.map(
       (
-        leaf: IAutoMovieContourLoftCurves64.Leaf,
-      ): IAutoMovieContourLoftCurves64.Knot => ({
+        leaf: IAutoMovieContourLoftCurves64.ILeaf,
+      ): IAutoMovieContourLoftCurves64.IKnot => ({
         p: M.clone(controls(leaf)[0]),
         phase: leaf.start,
         leaf:

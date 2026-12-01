@@ -17,11 +17,11 @@ export namespace IAutoMovieGrammarDiagnosticsToReviewNotes {
    * `reviewVisualRead` puts these notes ahead of its own framing, contact and
    * silhouette notes.
    */
-  export type IProps = {
+  export interface IProps {
     /** Narrative beat that owns the review backlog. */
     beat: string;
 
     /** Mechanical grammar findings to file, in the order to file them. */
     diagnostics: readonly IAutoMovieGrammarDiagnostic[];
-  };
+  }
 }

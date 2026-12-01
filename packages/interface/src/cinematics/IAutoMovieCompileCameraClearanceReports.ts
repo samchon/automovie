@@ -35,7 +35,7 @@ export namespace IAutoMovieCompileCameraClearanceReports {
    * bounds and admitted interpolation, not rendered pixels, external asset
    * bytes or renderer-only deformation.
    */
-  export type IProps = {
+  export interface IProps {
     /** The staged scene whose cameras and nodes are read. */
     scene: IAutoMovieScene;
 
@@ -75,10 +75,10 @@ export namespace IAutoMovieCompileCameraClearanceReports {
 
     /** Collector that receives every refusal, after any items it already holds. */
     out: IAutoMovieViolationAppendItemsSink;
-  };
+  }
 
   /** The hero object of {@link IProps}. */
-  export type IPropsHero = {
+  export interface IPropsHero {
     /**
      * Camera whose id must occur in scene.cameras; this supplied object's
      * envelope and world transform are used.
@@ -90,5 +90,5 @@ export namespace IAutoMovieCompileCameraClearanceReports {
      * staged transform.
      */
     motion: IAutoMovieShot["cameraMotion"];
-  };
+  }
 }

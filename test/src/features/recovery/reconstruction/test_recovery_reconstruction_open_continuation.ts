@@ -192,7 +192,7 @@ export function test_recovery_reconstruction_open_continuation(): void {
         ),
     );
 
-  const source: IAutoMovieRecoveryOpenSlabGraph.Source = {
+  const source: IAutoMovieRecoveryOpenSlabGraph.ISource = {
     vertices: [
       [0, 0, 0],
       [1, 0, 0],
@@ -206,7 +206,7 @@ export function test_recovery_reconstruction_open_continuation(): void {
     canon: Int32Array.of(0, 1, 2, 3),
     heights: [0, 0, 2, 2],
   };
-  const query: IAutoMovieRecoveryOpenSlabGraph.Query = {
+  const query: IAutoMovieRecoveryOpenSlabGraph.IQuery = {
     beforeMm: 0.5,
     afterMm: 1.5,
     before: [],
@@ -214,7 +214,7 @@ export function test_recovery_reconstruction_open_continuation(): void {
     defects: [],
     candidates: [0, 1],
   };
-  const observed: IAutoMovieRecoveryOpenSlabGraph.Result =
+  const observed: IAutoMovieRecoveryOpenSlabGraph.IResult =
     AutoMovieRecoveryOpenSlabGraph.prepare(source)(query);
   TestValidator.equals(
     "no ordinary pair without classified endpoint arcs",

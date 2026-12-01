@@ -39,7 +39,7 @@ export interface IAutoMovieSweepSpine {
 /** Named inputs extending the authored spine. */
 export namespace IAutoMovieSweepSpine {
   /** Optional directions at the first and last spine points. */
-  export type IEndpointTangents = {
+  export interface IEndpointTangents {
     /**
      * Direction at the first point. Supply a finite nonzero direction, or omit
      * it to use the spline's own.
@@ -51,5 +51,5 @@ export namespace IAutoMovieSweepSpine {
      * it to use the spline's own.
      */
     end?: IAutoMovieVector3;
-  };
+  }
 }

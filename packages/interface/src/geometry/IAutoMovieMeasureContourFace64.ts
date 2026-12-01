@@ -9,7 +9,7 @@ export namespace IAutoMovieMeasureContourFace64 {
    * edges. Rounding and representability can differ between the two measures.
    * Callers decide whether to retain or omit a triangle.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Length of (q-p) cross (r-p) in mm squared for supplied millimetre
      * vertices; zero, Infinity or NaN remain observable.
@@ -21,5 +21,5 @@ export namespace IAutoMovieMeasureContourFace64 {
      * position by 0.001 before forming edges and their cross product.
      */
     metresSquared: number;
-  };
+  }
 }

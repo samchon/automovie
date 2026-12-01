@@ -8,7 +8,7 @@ export namespace IAutoMovieCompileSweepFeature {
    * scales establish the course fit. Use positive finite values whose scaled
    * chord differences remain representable.
    */
-  export type IScale = {
+  export interface IScale {
     /**
      * Spine control-polygon length in metres, multiplying normalized chord
      * differences for feature-knot spacing.
@@ -20,5 +20,5 @@ export namespace IAutoMovieCompileSweepFeature {
      * angle differences in radians during course compilation.
      */
     radius: number;
-  };
+  }
 }

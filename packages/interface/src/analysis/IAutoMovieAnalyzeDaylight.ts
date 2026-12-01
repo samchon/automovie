@@ -36,8 +36,8 @@ export namespace IAutoMovieAnalyzeDaylight {
    * reads as an infinity, while the means divide first when their sums would
    * overflow.
    */
-  export type IProps = {
+  export interface IProps {
     /** Study to measure; validated in full before any ray is cast. */
     request: IAutoMovieDaylightRequest;
-  };
+  }
 }

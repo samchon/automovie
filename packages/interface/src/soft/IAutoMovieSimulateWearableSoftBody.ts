@@ -24,7 +24,7 @@ export namespace IAutoMovieSimulateWearableSoftBody {
    * state arrays and budget measurements are fresh. This resolver has portable
    * test consumers and no production/viewer live host.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Caller-admitted cloth definition containing at least one bound anchor,
      * body capsule or skin; supplies the fixed seconds-per-step clock and
@@ -63,5 +63,5 @@ export namespace IAutoMovieSimulateWearableSoftBody {
      * their initial static targets.
      */
     state?: string | null | undefined;
-  };
+  }
 }

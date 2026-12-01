@@ -82,7 +82,7 @@ export namespace everydayCaseKit {
         ),
         at,
         yaw,
-        proficiency: { level: "trained" as const },
+        proficiency: { type: "level", level: "trained" as const },
       })),
       composition: chain.node,
     });

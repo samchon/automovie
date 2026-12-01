@@ -74,7 +74,7 @@ export namespace IAutoMovieDeliveryContentAudit {
   }
 
   /** The silence object of {@link IThresholds}. */
-  export type IThresholdsSilence = {
+  export interface IThresholdsSilence {
     /** The shortest silence reported. */
     minimumDuration: ITimestamp;
 
@@ -83,19 +83,19 @@ export namespace IAutoMovieDeliveryContentAudit {
      * channel.
      */
     maximumAmplitude: number;
-  };
+  }
 
   /** The frozen object of {@link IThresholds}. */
-  export type IThresholdsFrozen = {
+  export interface IThresholdsFrozen {
     /** The shortest freeze reported. */
     minimumDuration: ITimestamp;
 
     /** The largest mean picture change, in [0, 1], still counted as unchanged. */
     maximumMeanDifference: number;
-  };
+  }
 
   /** The black object of {@link IThresholds}. */
-  export type IThresholdsBlack = {
+  export interface IThresholdsBlack {
     /** The shortest black interval reported. */
     minimumDuration: ITimestamp;
 
@@ -104,7 +104,7 @@ export namespace IAutoMovieDeliveryContentAudit {
 
     /** The darkness level, in [0, 1]: a pixel at or below it counts as dark. */
     maximumPixelThreshold: number;
-  };
+  }
 
   /**
    * Evidence from the host for the chosen stream. Continuity must be
@@ -152,7 +152,7 @@ export namespace IAutoMovieDeliveryContentAudit {
   }
 
   /** The audio object of {@link IIntent}. */
-  export type IIntentAudio = {
+  export interface IIntentAudio {
     /**
      * The soundtrack's path relative to the production root, or null when none
      * is selected.
@@ -161,7 +161,7 @@ export namespace IAutoMovieDeliveryContentAudit {
 
     /** Whether the delivery must carry sound. */
     required: boolean;
-  };
+  }
 
   /** The complete evidence and commissioned presentation for a single audit. */
   export interface IProps {
@@ -190,7 +190,7 @@ export namespace IAutoMovieDeliveryContentAudit {
   }
 
   /** The expected object of {@link IProps}. */
-  export type IPropsExpected = {
+  export interface IPropsExpected {
     /** The commissioned number of frames. */
     frameCount: number;
 
@@ -219,7 +219,7 @@ export namespace IAutoMovieDeliveryContentAudit {
       IAutoMovieLoudnessIntent,
       "integratedLufs" | "toleranceLu" | "maximumTruePeakDbtp"
     >;
-  };
+  }
 
   /**
    * How a measured interval relates to authorship: inside an authored

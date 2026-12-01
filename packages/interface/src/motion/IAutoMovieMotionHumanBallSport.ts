@@ -12,8 +12,11 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  *
  * The court kinds (`dribbleRelease`, `chestPass`, `bouncePass`, `setShot`,
  * `handballThrow`, `highHandContest`) and the volleyball kinds keep the feet
- * planted. `ballSport` is not an overlay law: it is refused over a walk, a run
- * or a jump, and a planted contest follows a run cut by `until`, or a stand. It
+ * planted, except that a `chestPass` or `bouncePass` may ride a ground-level
+ * `walk` or `run` (`over`) and is released in stride: the gait carries the
+ * body and the legs, and the pass takes the arms and the head. Every other
+ * kind, and a pass over a jump or a raised or moving support, is refused over
+ * a carrier, so a planted contest follows a run cut by `until`, or a stand. It
  * is cut by `stand`, `walk` and another `ballSport`, and by a staged catch once
  * the ball has left the hands. A court release needs the held ball in `prop`
  * and a spherical collision shape, and a pass needs `at`. When both hands hold

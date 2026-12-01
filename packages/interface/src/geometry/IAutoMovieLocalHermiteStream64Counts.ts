@@ -3,7 +3,7 @@
  * record for each chunk; values describe actual emission, including work
  * preceding a local failure, rather than a certificate of surface regularity.
  */
-export type IAutoMovieLocalHermiteStream64Counts = {
+export interface IAutoMovieLocalHermiteStream64Counts {
   /**
    * Leaves whose first face range starts in this chunk. A leaf continued from
    * an earlier chunk contributes ranges but does not increment this count
@@ -42,4 +42,4 @@ export type IAutoMovieLocalHermiteStream64Counts = {
    * certificate.
    */
   maxErrorBoundMm: number;
-};
+}

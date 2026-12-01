@@ -42,15 +42,15 @@ import { triangulateParameterCell64 } from "./triangulateParameterCell64";
  * interpolation.
  */
 export function* tessellateLocalHermite64(
-  input: IAutoMovieLocalHermiteStream64.Input,
+  input: IAutoMovieLocalHermiteStream64.IInput,
 ): Generator<
-  IAutoMovieLocalHermiteStream64.Chunk,
-  IAutoMovieLocalHermiteStream64.Summary,
+  IAutoMovieLocalHermiteStream64.IChunk,
+  IAutoMovieLocalHermiteStream64.ISummary,
   void
 > {
   const prepared: IAutoMoviePlanLocalHermite64.IResult =
     planLocalHermite64(input);
-  const field: IAutoMovieLocalHermiteField64.Prepared = prepared.field;
+  const field: IAutoMovieLocalHermiteField64.IPrepared = prepared.field;
   const plan: (interval: number) => Plan = prepared.plan;
   function norm(p: AutoMovieVector3Tuple): number {
     return Math.hypot(...p);
@@ -83,7 +83,7 @@ export function* tessellateLocalHermite64(
   let current: Plan = plan(0),
     incoming: Map<number, Vertex> = new Map(),
     nextIndex: number = input.vertexOffset ?? 0;
-  const summary: IAutoMovieLocalHermiteStream64.Summary = {
+  const summary: IAutoMovieLocalHermiteStream64.ISummary = {
     intervals: input.courses.length - 1,
     omittedIntervals: 0,
     vertices: 0,
@@ -99,7 +99,7 @@ export function* tessellateLocalHermite64(
       ]),
     ].sort((a: number, b: number): number => a - b);
     const outgoing: Map<number, Vertex> = new Map();
-    function fresh(): IAutoMovieLocalHermiteStream64.Chunk {
+    function fresh(): IAutoMovieLocalHermiteStream64.IChunk {
       return {
         interval: j,
         vertexStart: nextIndex,
@@ -113,7 +113,7 @@ export function* tessellateLocalHermite64(
         faceRanges: [],
       };
     }
-    let chunk: IAutoMovieLocalHermiteStream64.Chunk = fresh();
+    let chunk: IAutoMovieLocalHermiteStream64.IChunk = fresh();
     function qualify(): void {
       chunk.diagnostics.push(
         input.stationInterpolation === "ruled"
@@ -188,7 +188,7 @@ export function* tessellateLocalHermite64(
         return out;
       }
       const vertices: Map<string, Vertex> = new Map();
-      function jet(u: number, t: number): IAutoMovieLocalHermiteField64.Jet {
+      function jet(u: number, t: number): IAutoMovieLocalHermiteField64.IJet {
         if (t === 0 || t === 1) return field.station(j + t, u);
         let lo: number = 0,
           hi: number = current.cells.length - 1;
@@ -197,7 +197,7 @@ export function* tessellateLocalHermite64(
           if (current.cells[m]!.u0 <= u) lo = m;
           else hi = m - 1;
         }
-        const cell: IAutoMovieLocalHermiteField64.Cell = current.cells[lo]!,
+        const cell: IAutoMovieLocalHermiteField64.ICell = current.cells[lo]!,
           x: number = (u - cell.u0) / (cell.u1 - cell.u0);
         const poly: AutoMovieBernsteinPolynomial64 = G.gridValue(cell.grid, t);
         return {
@@ -221,7 +221,7 @@ export function* tessellateLocalHermite64(
           vertices.get(key) ??
           (t === 0 ? incoming.get(u) : t === 1 ? outgoing.get(u) : undefined);
         if (existing) return existing;
-        const value: IAutoMovieLocalHermiteField64.Jet = jet(u, t),
+        const value: IAutoMovieLocalHermiteField64.IJet = jet(u, t),
           n: AutoMovieVector3Tuple = cross(
             value.coursePartial,
             value.stationPartial,
@@ -378,5 +378,5 @@ type Vertex = {
   normal: AutoMovieVector3Tuple;
   identity: string;
 };
-type Counts = IAutoMovieLocalHermiteStream64.Chunk["counts"];
-type FaceRange = IAutoMovieLocalHermiteStream64.Chunk["faceRanges"][number];
+type Counts = IAutoMovieLocalHermiteStream64.IChunk["counts"];
+type FaceRange = IAutoMovieLocalHermiteStream64.IChunk["faceRanges"][number];

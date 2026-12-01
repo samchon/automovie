@@ -391,7 +391,7 @@ function reached(
     }),
   );
   const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-    { p: 0 },
+    { type: "continuous", p: 0 },
     "variation",
   );
   const source: IAutoMovieMotionHumanVariation.ISource | undefined =

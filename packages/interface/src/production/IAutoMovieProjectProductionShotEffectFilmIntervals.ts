@@ -19,7 +19,7 @@ export namespace IAutoMovieProjectProductionShotEffectFilmIntervals {
    * `AutoMovieEngineFilmEffectRuntimeError` with `film-effect-input-invalid`,
    * as does an inconsistent clock.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed film clock and ordered edit segments. The same shot can
      * contribute once per occurrence, trimmed to each segment's source
@@ -32,7 +32,7 @@ export namespace IAutoMovieProjectProductionShotEffectFilmIntervals {
      * the result.
      */
     shots: ReadonlyMap<string, IPropsShotsEntry>;
-  };
+  }
 
   /** The `shots` of `IProps`. */
   export interface IPropsShotsEntry {

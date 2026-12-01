@@ -14,20 +14,20 @@ import { AutoMovieEngineCanonicalBoundary64 as Q } from "../../AutoMovieEngineCa
  * emission.
  */
 export function bicubicAtlasRegistry64(
-  input: IAutoMovieBicubicAtlasTessellation64.Input,
+  input: IAutoMovieBicubicAtlasTessellation64.IInput,
   prepared: IAutoMovieBicubicAtlasPlan64.IResult,
   SIDES: readonly (readonly number[])[],
   CORNERS: readonly (readonly [number, number, number])[],
 ): IAutoMovieBicubicAtlasRegistry64.IResult {
   const { plans, boundary }: IAutoMovieBicubicAtlasPlan64.IResult = prepared;
   const { authorities, bindings, root }: typeof boundary = boundary;
-  const edges: Map<string, IAutoMovieBicubicAtlas64.Edge> = new Map(),
-    corners: Map<string, IAutoMovieBicubicAtlas64.Corner> = new Map();
-  const patchEdges: (IAutoMovieBicubicAtlas64.Edge | undefined)[][] = plans.map(
-    (): (IAutoMovieBicubicAtlas64.Edge | undefined)[] => [],
+  const edges: Map<string, IAutoMovieBicubicAtlas64.IEdge> = new Map(),
+    corners: Map<string, IAutoMovieBicubicAtlas64.ICorner> = new Map();
+  const patchEdges: (IAutoMovieBicubicAtlas64.IEdge | undefined)[][] = plans.map(
+    (): (IAutoMovieBicubicAtlas64.IEdge | undefined)[] => [],
   );
-  const occurrences: (IAutoMovieBicubicAtlas64.Occurrence | undefined)[][] =
-    plans.map((): (IAutoMovieBicubicAtlas64.Occurrence | undefined)[] => []);
+  const occurrences: (IAutoMovieBicubicAtlas64.IOccurrence | undefined)[][] =
+    plans.map((): (IAutoMovieBicubicAtlas64.IOccurrence | undefined)[] => []);
   for (let p: number = 0; p < plans.length; p++) {
     const plan: Plan = plans[p]!,
       patch: Patch = input.patches[p]!;
@@ -40,7 +40,7 @@ export function bicubicAtlasRegistry64(
         )
       ) {
         const key: string = root(`control:${patch.controlIds[slot]}`),
-          corner: IAutoMovieBicubicAtlas64.Corner | undefined =
+          corner: IAutoMovieBicubicAtlas64.ICorner | undefined =
             corners.get(key);
         if (corner) corner.last = p;
         else
@@ -80,14 +80,14 @@ export function bicubicAtlasRegistry64(
         key: string = binding
           ? `authority:${binding.authority}`
           : canonical.join(","),
-        occurrence: IAutoMovieBicubicAtlas64.Occurrence = {
+        occurrence: IAutoMovieBicubicAtlas64.IOccurrence = {
           patch: p,
           side,
           reverse,
           requests: new Map(),
           binding,
         };
-      let edge: IAutoMovieBicubicAtlas64.Edge | undefined = edges.get(key);
+      let edge: IAutoMovieBicubicAtlas64.IEdge | undefined = edges.get(key);
       if (!edge) {
         edge = {
           key,
@@ -162,7 +162,7 @@ export function bicubicAtlasRegistry64(
       }[],
     ][0] = edge.incidents.map(
       (
-        occurrence: IAutoMovieBicubicAtlas64.Occurrence,
+        occurrence: IAutoMovieBicubicAtlas64.IOccurrence,
         i: number,
       ): [
         readonly {
@@ -196,7 +196,7 @@ export function bicubicAtlasRegistry64(
         .length,
     0,
   );
-  const summary: IAutoMovieBicubicAtlasTessellation64.Summary = {
+  const summary: IAutoMovieBicubicAtlasTessellation64.ISummary = {
     patches: plans.length,
     omittedPatches: plans.filter((p: Plan): boolean =>
       p.diagnostics.some(
@@ -233,9 +233,9 @@ export function bicubicAtlasRegistry64(
   };
 }
 
-type Patch = IAutoMovieBicubicAtlas64.Patch;
-type Cell = IAutoMovieBicubicAtlas64.Cell;
-type Plan = IAutoMovieBicubicAtlas64.Plan;
+type Patch = IAutoMovieBicubicAtlas64.IPatch;
+type Cell = IAutoMovieBicubicAtlas64.ICell;
+type Plan = IAutoMovieBicubicAtlas64.IPlan;
 type Binding = IAutoMovieBicubicAtlas64.Binding;
 
 interface IBicubicAtlasRegistry64Part {

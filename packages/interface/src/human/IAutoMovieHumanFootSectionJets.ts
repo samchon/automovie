@@ -38,12 +38,12 @@ export namespace IAutoMovieHumanFootSectionJets {
   }
 
   /** The heights object of {@link IInput}. */
-  export type IInputHeights = {
+  export interface IInputHeights {
     /** Lateral plantar contact edge's height above the floor, millimetres. */
     lateral: number;
     /** Medial plantar contact edge's height above the floor, millimetres. */
     medial: number;
-  };
+  }
 
   /** The five jets. */
   export interface IJets {

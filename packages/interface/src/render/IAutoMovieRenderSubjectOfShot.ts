@@ -16,7 +16,7 @@ export namespace IAutoMovieRenderSubjectOfShot {
    * and residency facts come from the capture host, rather than the compiled
    * artifact.
    */
-  export type IProps = {
+  export interface IProps {
     /** Fully builder-owned shot artifact. */
     compiled: IAutoMovieCompiledShotSource;
     /** Declared water bodies, if the production has any. */
@@ -29,5 +29,5 @@ export namespace IAutoMovieRenderSubjectOfShot {
     textures?: readonly IAutoMovieRenderTextureSource[];
     /** Other live scopes and context-retained texture storage, when not fresh. */
     textureResidency?: IAutoMovieRenderTextureResidency;
-  };
+  }
 }

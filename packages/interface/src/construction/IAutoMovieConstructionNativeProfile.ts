@@ -10,7 +10,7 @@ export namespace IAutoMovieConstructionNativeProfile {
    * direct native view part to an original profile. Rebuild the source when one
    * of those dependencies changes.
    */
-  export type IIdentity = {
+  export interface IIdentity {
     /** Material owner address assigned to the native profile's region. */
     material: string;
 
@@ -22,5 +22,5 @@ export namespace IAutoMovieConstructionNativeProfile {
      * returned definition.
      */
     revisions: IAutoMovieConstructionProfile["revisions"];
-  };
+  }
 }

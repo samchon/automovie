@@ -15,19 +15,19 @@ export namespace IAutoMovieProductionRenderLayersForPass {
    * reads. A guide pass over an empty layer list throws a `TypeError`; a
    * sampled film frame always has at least one.
    */
-  export type IFrame<
+  export interface IFrame<
     /**
      * Dimensionless sampled blend weight. Beauty preserves it; structural
      * passes select the greatest weight with the later layer winning ties, then
      * replace it with 1.
      */
     Layer extends IAutoMovieFilmBeautyLayer,
-  > = {
+  > {
     /**
      * Borrowed ordered layers. Beauty deep-clones every entry, including an
      * empty array; a structural pass requires at least one entry and
      * deep-clones only its selected layer.
      */
     layers: readonly Layer[];
-  };
+  }
 }

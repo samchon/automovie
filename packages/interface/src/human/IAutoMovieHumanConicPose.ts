@@ -95,7 +95,7 @@ export namespace IAutoMovieHumanConicPose {
    * keeps that roll on mapped knots; such a family whose joints also twist is
    * refused, since one roll would have to carry both.
    */
-  export type IReposeResult = {
+  export interface IReposeResult {
     /**
      * Family with the requested segment placement and unchanged section shape
      * fields.
@@ -106,5 +106,5 @@ export namespace IAutoMovieHumanConicPose {
      * rigidly and its station coordinate is unchanged.
      */
     station: ((station: number) => number) | null;
-  };
+  }
 }

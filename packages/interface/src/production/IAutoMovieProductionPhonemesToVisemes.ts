@@ -11,8 +11,8 @@ export namespace IAutoMovieProductionPhonemesToVisemes {
    * symbol outside the table, naming the chunk and the symbol. Chunk order and
    * nonoverlap are the receipt admission's checks.
    */
-  export type IProps = {
+  export interface IProps {
     /** Borrowed chunks in spoken order. */
     chunks: readonly IAutoMovieProductionPhonemeChunk[];
-  };
+  }
 }

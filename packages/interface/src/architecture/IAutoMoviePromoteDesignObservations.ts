@@ -29,7 +29,7 @@ export namespace IAutoMoviePromoteDesignObservations {
    * reference, refused by {@link validateDesignReference}, or a floor outside
    * [0, 1] throws an `Error` naming the first defect.
    */
-  export type IProps = {
+  export interface IProps {
     /** Observed reference whose candidates are judged; validated before use. */
     reference: IAutoMovieDesignReference;
 
@@ -38,5 +38,5 @@ export namespace IAutoMoviePromoteDesignObservations {
      * certain reading promotes unless the caller consciously lowers the bar.
      */
     minimumConfidence?: number;
-  };
+  }
 }

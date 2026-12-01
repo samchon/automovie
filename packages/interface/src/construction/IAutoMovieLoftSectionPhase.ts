@@ -1,10 +1,11 @@
 /**
- * Local section value and the first two phase partials at fixed physical
- * station. Each vector uses the section's u/v chart before frame, lift and
- * relief. Legacy sections use their periodic correspondence phase; native
- * sections use polar phase. Both angles are in radians.
+ * Local section value and its first two phase partials at a fixed station, in
+ * the section's u/v chart before frame, lift and relief.
+ *
+ * Spline-basis sections use their periodic correspondence phase. Native
+ * sections use polar phase. Both are in radians.
  */
-export type IAutoMovieLoftSectionPhase = {
+export interface IAutoMovieLoftSectionPhase {
   /** Position [u, v] in section-chart millimetres. */
   p: [number, number];
 
@@ -16,4 +17,4 @@ export type IAutoMovieLoftSectionPhase = {
    * G1 join can supply a sided value.
    */
   tt: [number, number];
-};
+}

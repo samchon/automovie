@@ -8,7 +8,7 @@
  * over it: the rest direction's antipode, where a direction has no azimuth and
  * a rotation no twist, lies outside.
  */
-export type IAutoMovieSwingTwistChartPosition = {
+export interface IAutoMovieSwingTwistChartPosition {
   /**
    * Dimensionless swing/radius ratio times cosine of azimuth; x_x + y_y <= 1
    * describes admitted swing, but chart does not clamp an outside rotation.
@@ -24,4 +24,4 @@ export type IAutoMovieSwingTwistChartPosition = {
    * interval; not normalized to [0, 1] or clamped.
    */
   twist: number;
-};
+}

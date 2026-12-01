@@ -25,7 +25,7 @@ export function motionVariationSource(
   } = {},
 ): IAutoMovieMotionHumanVariation.ISource {
   const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-    { p: props.skill ?? 0 },
+    { type: "continuous", p: props.skill ?? 0 },
     props.seed ?? "film",
   );
   return motionHumanVariation(

@@ -22,8 +22,8 @@ import type { IAutoMovieRecoveryChartLeafControls } from "@automovie/interface";
  * intervals without canonical interval sample ownership.
  */
 export function RecoveryChartLeafControls(
-  input: IAutoMovieRecoveryChartLeafControls.Input,
-): IAutoMovieRecoveryChartLeafControls.Result {
+  input: IAutoMovieRecoveryChartLeafControls.IInput,
+): IAutoMovieRecoveryChartLeafControls.IResult {
   if (input.leaves.length === 0 || input.maxControls < 1)
     throw new Error(
       "A nonempty leaf partition and a positive safe control budget are required",
@@ -166,7 +166,7 @@ export function RecoveryChartLeafControls(
   for (const leaf of input.leaves)
     for (const u of [leaf.bounds[0], leaf.bounds[1]])
       for (const v of [leaf.bounds[2], leaf.bounds[3]]) corner(u, v);
-  const edges: IAutoMovieRecoveryChartLeafControls.Result["edges"] = [];
+  const edges: IAutoMovieRecoveryChartLeafControls.IResult["edges"] = [];
   const masterEdges: Map<string, (typeof edges)[number]> = new Map();
   const relationMap: Map<
     number,
@@ -359,8 +359,8 @@ export function RecoveryChartLeafControls(
         register(target[k]!, matrix[k]!, edge.controlIds);
       intervalControls.set(fullKey, target);
     }
-  const patches: IAutoMovieRecoveryChartLeafControls.Result["patches"] = [],
-    bindings: IAutoMovieRecoveryChartLeafControls.Result["bindings"] = [];
+  const patches: IAutoMovieRecoveryChartLeafControls.IResult["patches"] = [],
+    bindings: IAutoMovieRecoveryChartLeafControls.IResult["bindings"] = [];
   const sideSlots: readonly (readonly number[])[] = [
     [0, 1, 2, 3],
     [3, 7, 11, 15],

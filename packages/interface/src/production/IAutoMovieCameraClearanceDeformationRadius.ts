@@ -24,7 +24,7 @@ export namespace IAutoMovieCameraClearanceDeformationRadius {
    * outside the resulting radius. The clearance compiler supplies a non-null
    * rest extent; this shape does not encode an empty model.
    */
-  export type IExtent = {
+  export interface IExtent {
     /**
      * Component-wise lower rest-geometry corner in model-space metres; read
      * without mutation.
@@ -36,5 +36,5 @@ export namespace IAutoMovieCameraClearanceDeformationRadius {
      * component is at least the corresponding minimum.
      */
     max: IAutoMovieVector3;
-  };
+  }
 }

@@ -21,12 +21,12 @@ export function sampleContourRing64(
 ): IAutoMovieSampleContourRing64.IResult {
   const name: string = curve.name;
   try {
-    const knots: IAutoMovieContourLoftCurves64.Knot[] = C.tessellate(
+    const knots: IAutoMovieContourLoftCurves64.IKnot[] = C.tessellate(
       curve,
       toleranceMm,
     );
     const points: AutoMovieVector3Tuple[] = knots.map(
-      (knot: IAutoMovieContourLoftCurves64.Knot): AutoMovieVector3Tuple =>
+      (knot: IAutoMovieContourLoftCurves64.IKnot): AutoMovieVector3Tuple =>
         knot.p,
     );
     const period: number = curve.phaseIntervals.reduce(
@@ -60,7 +60,7 @@ export function sampleContourRing64(
       curve.type === "cubicBezier" && curve.unit === "mm"
         ? curve.spans[0]?.[0]
         : undefined;
-    const knots: IAutoMovieContourLoftCurves64.Knot[] =
+    const knots: IAutoMovieContourLoftCurves64.IKnot[] =
       endpoint !== undefined && endpoint.length === 3
         ? [{ p: [endpoint[0], endpoint[1], endpoint[2]], phase: 0 }]
         : [];

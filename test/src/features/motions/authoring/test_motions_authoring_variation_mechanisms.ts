@@ -62,7 +62,7 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
     seed: string = "unit",
   ): IAutoMovieMotionHumanActionContext => ({
     ...motionActionContext(body, {}, { seed }),
-    skill: HumanSkill.resolve({ level }, seed),
+    skill: HumanSkill.resolve({ type: "level", level }, seed),
   });
 
   // The movement's progress as an effector path along one axis.

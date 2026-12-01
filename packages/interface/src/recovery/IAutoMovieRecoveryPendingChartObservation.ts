@@ -7,7 +7,7 @@ import type { IAutoMovieRecoveryChartBatch } from "..";
  * metadata remain private; outcomes is the same mutable array held by the
  * observation ledger.
  */
-export type IAutoMovieRecoveryPendingChartObservation = {
+export interface IAutoMovieRecoveryPendingChartObservation {
   /**
    * Prepared or fitted chart record whose source correspondence and coefficient
    * authority remain separately qualified.
@@ -64,4 +64,4 @@ export type IAutoMovieRecoveryPendingChartObservation = {
    * never interpreted as generated geometry.
    */
   outcomes: object[];
-};
+}

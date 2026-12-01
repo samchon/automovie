@@ -46,7 +46,7 @@ export namespace IAutoMovieHumanBodyLane {
   }
 
   /** The search object of {@link IFold}. */
-  export type IFoldSearch = {
+  export interface IFoldSearch {
     /**
      * Section phase in radians, increasing according to the source curve's
      * orientation.
@@ -62,7 +62,7 @@ export namespace IAutoMovieHumanBodyLane {
      * station span.
      */
     to: number;
-  };
+  }
 
   /** One side's limbs and extremities. */
   export interface ISide {
@@ -94,7 +94,7 @@ export namespace IAutoMovieHumanBodyLane {
   }
 
   /** The arm object of {@link ISide}. */
-  export type ISideArm = {
+  export interface ISideArm {
     /** Identical normalized original shared by this loft and hand attachments. */
     definition: IAutoMovieHumanSourceDefinition;
     /**
@@ -127,10 +127,10 @@ export namespace IAutoMovieHumanBodyLane {
      * trunk.
      */
     trunk: IFold;
-  };
+  }
 
   /** The leg object of {@link ISide}. */
-  export type ISideLeg = {
+  export interface ISideLeg {
     /**
      * Resolved joint centres for this limb in the registered body frame,
      * millimetres.
@@ -161,7 +161,7 @@ export namespace IAutoMovieHumanBodyLane {
     trunk: IFold;
     /** Physical station and phase interval of the shared leg-to-foot fold. */
     foot: IFold;
-  };
+  }
 
   /** A digit's input and its web's fold. */
   export interface IDigit {

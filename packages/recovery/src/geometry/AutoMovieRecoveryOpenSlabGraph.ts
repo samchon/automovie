@@ -21,10 +21,10 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
    * admission uses binary64 triangle tests and combinatorial incidence.
    */
   export function prepare(
-    source: IAutoMovieRecoveryOpenSlabGraph.Source,
+    source: IAutoMovieRecoveryOpenSlabGraph.ISource,
   ): (
-    input: IAutoMovieRecoveryOpenSlabGraph.Query,
-  ) => IAutoMovieRecoveryOpenSlabGraph.Result {
+    input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
+  ) => IAutoMovieRecoveryOpenSlabGraph.IResult {
     const size: number = source.vertices.length;
     if (source.canon.length !== size || source.heights.length !== size)
       throw new Error("Open slab source arrays must align");
@@ -150,8 +150,8 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
         boundary.push({ a: edge.a, b: edge.b, face, key });
       }
     return (
-      input: IAutoMovieRecoveryOpenSlabGraph.Query,
-    ): IAutoMovieRecoveryOpenSlabGraph.Result => {
+      input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
+    ): IAutoMovieRecoveryOpenSlabGraph.IResult => {
       if (input.beforeMm >= input.afterMm)
         throw new Error("Open slab bounds must be increasing");
       const active: number[] = [];
@@ -328,7 +328,7 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
             component.faces,
         ),
       });
-      const result: IAutoMovieRecoveryOpenSlabGraph.Result = {
+      const result: IAutoMovieRecoveryOpenSlabGraph.IResult = {
         pairs: [],
         unresolved: [],
         diagnostics: orientationWarnings
@@ -401,8 +401,8 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
       }
       result.pairs.sort(
         (
-          a: IAutoMovieRecoveryOpenSlabGraph.Result["pairs"][number],
-          b: IAutoMovieRecoveryOpenSlabGraph.Result["pairs"][number],
+          a: IAutoMovieRecoveryOpenSlabGraph.IResult["pairs"][number],
+          b: IAutoMovieRecoveryOpenSlabGraph.IResult["pairs"][number],
         ): number => a.before - b.before || a.after - b.after,
       );
       return result;

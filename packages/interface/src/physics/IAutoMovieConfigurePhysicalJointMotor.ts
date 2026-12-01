@@ -11,7 +11,7 @@ export namespace IAutoMovieConfigurePhysicalJointMotor {
    * describe the PD request, not observed motor impulse or successful
    * tracking.
    */
-  export type IResult = {
+  export interface IResult {
     /** Shortest-arc quaternion tracking error norm, radians, before integration. */
     error: number;
 
@@ -20,5 +20,5 @@ export namespace IAutoMovieConfigurePhysicalJointMotor {
      * cap; empty means no requested coordinate saturated.
      */
     saturated: ("x" | "y" | "z")[];
-  };
+  }
 }

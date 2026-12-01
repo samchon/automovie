@@ -18,7 +18,7 @@ export namespace IAutoMovieModelPartPoints {
    * part. `parts` is keyed by the part objects of `model.parts`, in part order,
    * and `all` holds every part's points concatenated in that order.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New mutable map keyed by the exact input part objects, in model.parts
      * order. Each value is a new point array; a vertexless part retains an
@@ -31,5 +31,5 @@ export namespace IAutoMovieModelPartPoints {
      * point are visible through both collections.
      */
     all: IAutoMovieVector3[];
-  };
+  }
 }

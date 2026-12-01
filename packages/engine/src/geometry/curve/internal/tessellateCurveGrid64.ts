@@ -35,8 +35,8 @@ import { compileNormalizedPhases64 } from "./compileNormalizedPhases64";
  * rejects.
  */
 export function tessellateCurveGrid64(
-  input: IAutoMovieCurveGrid64.Input,
-): IAutoMovieCurveGrid64.Result {
+  input: IAutoMovieCurveGrid64.IInput,
+): IAutoMovieCurveGrid64.IResult {
   const courses: readonly IAutoMovieCubicBezierCurve64[] = input.courses;
   const stations: readonly number[] = input.stations;
   const periodic: boolean = input.period !== undefined;
@@ -234,17 +234,17 @@ export function tessellateCurveGrid64(
   const incidences: Uint32Array = new Uint32Array(vertexCount);
   const overflowedNormalSums: Uint8Array = new Uint8Array(vertexCount);
   const indices: number[] = [];
-  const boundaries: IAutoMovieCurveGrid64.Result["boundaries"] = {
+  const boundaries: IAutoMovieCurveGrid64.IResult["boundaries"] = {
     courseStart: { positions: [], coursePartials: [], stationPartials: [] },
     courseEnd: { positions: [], coursePartials: [], stationPartials: [] },
     stationFirst: { positions: [], coursePartials: [], stationPartials: [] },
     stationLast: { positions: [], coursePartials: [], stationPartials: [] },
   };
-  const lines: IAutoMovieCurveGrid64.Result["construction"]["lines"] =
+  const lines: IAutoMovieCurveGrid64.IResult["construction"]["lines"] =
     courses.map(
       (
         course: IAutoMovieCubicBezierCurve64,
-      ): IAutoMovieCurveGrid64.Result["construction"]["lines"][number] => ({
+      ): IAutoMovieCurveGrid64.IResult["construction"]["lines"][number] => ({
         id: course.name,
         closed: false,
         points: [],
@@ -322,7 +322,7 @@ export function tessellateCurveGrid64(
     }
     const t: number = (u - common[span]!) / (common[span + 1]! - common[span]!);
     const guide:
-      | IAutoMovieCurveGrid64.Result["construction"]["lines"][number]
+      | IAutoMovieCurveGrid64.IResult["construction"]["lines"][number]
       | undefined = guides.has(u)
       ? { id: `${input.name}.guide.${u}`, closed: periodic, points: [] }
       : undefined;
@@ -365,7 +365,7 @@ export function tessellateCurveGrid64(
           ),
           0.001,
         );
-        const targets: IAutoMovieCurveGrid64.Result["boundaries"]["courseStart"][] =
+        const targets: IAutoMovieCurveGrid64.IResult["boundaries"]["courseStart"][] =
           [];
         if (i === 0) targets.push(boundaries.courseStart);
         if (i === us.length - 1) targets.push(boundaries.courseEnd);

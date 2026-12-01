@@ -35,8 +35,8 @@ export namespace IAutoMovieValidateDesignReference {
    * a supported type. Findings are returned with `$input` paths and nothing
    * throws; the asset bytes behind `digest` are not read here.
    */
-  export type IProps = {
+  export interface IProps {
     /** Observed design reference to validate. */
     reference: IAutoMovieDesignReference;
-  };
+  }
 }

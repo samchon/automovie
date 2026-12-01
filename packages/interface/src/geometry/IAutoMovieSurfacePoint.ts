@@ -29,7 +29,7 @@ export interface IAutoMovieSurfacePoint {
 /** Pose-dependent data attached to a resolved surface point. */
 export namespace IAutoMovieSurfacePoint {
   /** A registered sweep probe read by a point's downstream curve rig. */
-  export type ISweepProbe = {
+  export interface ISweepProbe {
     /**
      * Shared sweep rig, refreshed before curve update. Its probe uses the
      * finalized geometric sampling cell, or a zero cell for observation-only
@@ -42,5 +42,5 @@ export namespace IAutoMovieSurfacePoint {
      * normal XYZ followed by spine derivative XYZ in metres per normalized U.
      */
     slot: number;
-  };
+  }
 }

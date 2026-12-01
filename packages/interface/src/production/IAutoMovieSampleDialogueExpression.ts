@@ -12,7 +12,7 @@ export namespace IAutoMovieSampleDialogueExpression {
    * positive throws; the timeline is assumed to have passed the join and is not
    * revalidated. Any frame may be sampled in any order.
    */
-  export type IProps = {
+  export interface IProps {
     /** Borrowed joined actor mouth timeline. */
     timeline: IAutoMovieDialogueVisemeTimeline;
 
@@ -30,5 +30,5 @@ export namespace IAutoMovieSampleDialogueExpression {
      * returned layers; null preserves absence.
      */
     authored: IAutoMovieExpression | null;
-  };
+  }
 }

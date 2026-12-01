@@ -16,7 +16,7 @@ export namespace IAutoMovieDerivePhysicalActuators {
    * passiveRate; omitted passiveRate is zero. These are policy assumptions
    * rather than measured muscle strengths.
    */
-  export type IOptions = {
+  export interface IOptions {
     /**
      * Positive finite natural angular frequency, rad/s; used directly in I
      * times frequency squared without a 2 pi conversion.
@@ -37,5 +37,5 @@ export namespace IAutoMovieDerivePhysicalActuators {
      * Multiplies directional inertia without choosing a rest angle.
      */
     passiveRate?: number;
-  };
+  }
 }

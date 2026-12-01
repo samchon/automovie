@@ -10,7 +10,7 @@ export namespace IAutoMovieParameterizeSweepSection {
    * span. The evaluator is for superellipse, B-spline, B?zier and polygon
    * curves.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Evaluate a finite closed-curve parameter modulo one and return a new XY
      * point in section metres. Keep referenced curve data stable while
@@ -23,5 +23,5 @@ export namespace IAutoMovieParameterizeSweepSection {
      * angular inversion.
      */
     segments: number;
-  };
+  }
 }

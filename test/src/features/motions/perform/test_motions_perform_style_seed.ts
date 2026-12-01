@@ -70,7 +70,7 @@ export async function test_motions_perform_style_seed(): Promise<void> {
   });
   const style = { seed: "mara", effort: { weight: 1, flow: -1 } };
   const skills: IAutoMovieMotionHumanPerformer["skills"] = {
-    gesture: { level: "elite" },
+    gesture: { type: "level", level: "elite" },
   };
   function play(
     seed: string,
@@ -86,7 +86,7 @@ export async function test_motions_perform_style_seed(): Promise<void> {
           body,
           at: { x: 0, y: 0, z: 0 },
           yaw: 0,
-          proficiency: { level: "novice" },
+          proficiency: { type: "level", level: "novice" },
           skills: localSkill,
           style: profile,
         },

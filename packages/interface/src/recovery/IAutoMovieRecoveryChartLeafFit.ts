@@ -17,7 +17,7 @@ export namespace IAutoMovieRecoveryChartLeafFit {
    * physical tolerance and explicit limits for fitting and refinement.
    */
 
-  export type Input = {
+  export interface IInput {
     /** Stable chart identity used for local generated patch names. */
     name: string;
 
@@ -61,7 +61,7 @@ export namespace IAutoMovieRecoveryChartLeafFit {
      * fitting.
      */
     physicalGradientLengthMm?: number;
-  };
+  }
 
   /**
    * Fitted leaf coefficient registry, shared-boundary layout and sampled
@@ -69,7 +69,7 @@ export namespace IAutoMovieRecoveryChartLeafFit {
    * describe the attempted work.
    */
 
-  export type Result = {
+  export interface IResult {
     /** Fitted registered millimetre control registry. */
     controlsMm: Readonly<AutoMovieVector3Tuple>[];
 
@@ -83,7 +83,7 @@ export namespace IAutoMovieRecoveryChartLeafFit {
      * Complete joint fit and sampled qualification report of the returned
      * layout.
      */
-    joint: Omit<IAutoMovieRecoveryChartFit.Result, "controls">;
+    joint: Omit<IAutoMovieRecoveryChartFit.IResult, "controls">;
 
     /** Retained chart leaf identity and canonical edge topology. */
     leafLayout: IResultLeafLayout;
@@ -93,7 +93,7 @@ export namespace IAutoMovieRecoveryChartLeafFit {
 
     /** Measured refinement history and local stopping reason. */
     refinement: IResultRefinement;
-  };
+  }
 
   /** One element of `patches` of `Result`. */
   export interface IResultPatch {
@@ -109,10 +109,10 @@ export namespace IAutoMovieRecoveryChartLeafFit {
     leaves: IAutoMovieRecoveryChartCollar.IResult["leaves"];
 
     /** Master edge definitions used by the generated leaves. */
-    edges: IAutoMovieRecoveryChartLeafControls.Result["edges"];
+    edges: IAutoMovieRecoveryChartLeafControls.IResult["edges"];
 
     /** Mappings from leaf sides into master edge authority. */
-    bindings: IAutoMovieRecoveryChartLeafControls.Result["bindings"];
+    bindings: IAutoMovieRecoveryChartLeafControls.IResult["bindings"];
   }
 
   /** The `areaObservation` of `Result`. */

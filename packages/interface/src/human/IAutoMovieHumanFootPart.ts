@@ -75,7 +75,7 @@ export namespace IAutoMovieHumanFootPart {
   }
 
   /** The metatarsal object of {@link IInput}. */
-  export type IInputMetatarsal = {
+  export interface IInputMetatarsal {
     /** Fifth-to-first skin region along the foot axis, calibration mm. */
     span: [number, number];
 
@@ -90,9 +90,9 @@ export namespace IAutoMovieHumanFootPart {
 
     /** Calibration mm per retained dimensionless across observation. */
     transverseScale: number;
-  };
+  }
 
-  export type IInputMetatarsalSupports = {
+  export interface IInputMetatarsalSupports {
     /**
      * Lateral support magnitude of the bare host after the common group
      * scale, calibration millimetres.
@@ -103,7 +103,7 @@ export namespace IAutoMovieHumanFootPart {
      * scale, calibration millimetres.
      */
     medial: number;
-  };
+  }
 
   /** One site's law, calibration mm. */
   export interface ISiteLaw {

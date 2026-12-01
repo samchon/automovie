@@ -15,7 +15,7 @@ export namespace IAutoMovieGatherSoftBodyCorrections {
    * validates no dimensions, array lengths or arithmetic and retains no
    * buffers.
    */
-  export type IProps = {
+  export interface IProps {
     /** Positive integer lattice width; particle index is row * columns + column. */
     columns: number;
 
@@ -60,5 +60,5 @@ export namespace IAutoMovieGatherSoftBodyCorrections {
      * domain admission requires each in [0, 1].
      */
     stiffness: number[];
-  };
+  }
 }

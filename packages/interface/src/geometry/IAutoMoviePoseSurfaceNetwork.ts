@@ -16,7 +16,7 @@ export namespace IAutoMoviePoseSurfaceNetwork {
    * the rest cage's topology, UVs and coordinates with posed positions, which
    * is what a renderer swaps in for the skinned positions.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Rest network, only read. The returned posed record preserves patch
      * topology and shares unchanged components with this input.
@@ -45,5 +45,5 @@ export namespace IAutoMoviePoseSurfaceNetwork {
      * stations when true; omitted means false.
      */
     preserveVolume?: boolean;
-  };
+  }
 }

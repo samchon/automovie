@@ -17,7 +17,7 @@ export namespace IAutoMovieRecoveryEventRegion {
    * Borrowed registered source arrays and explicit incidence equivalence for
    * repeated region queries.
    */
-  export interface Source {
+  export interface ISource {
     /** Original registered Cartesian vertices in millimetres. */
     verticesMm: readonly Readonly<AutoMovieVector3Tuple>[];
 
@@ -44,7 +44,7 @@ export namespace IAutoMovieRecoveryEventRegion {
    * One closed physical scalar interval and the source and port populations to
    * observe.
    */
-  export interface Query {
+  export interface IQuery {
     /** Lower signed scalar plane in millimetres. */
     beforeMm: number;
 
@@ -68,9 +68,9 @@ export namespace IAutoMovieRecoveryEventRegion {
    * Clipped source incidence, contact, topology and port evidence for one
    * admitted physical query.
    */
-  export interface Result {
+  export interface IResult {
     /** Raw or canonical connectivity policy used to build this result. */
-    incidence: IAutoMovieRecoveryEventRegion.Source["incidence"];
+    incidence: IAutoMovieRecoveryEventRegion.ISource["incidence"];
 
     /** Lower and upper signed scalar bounds in millimetres. */
     boundsMm: [number, number];

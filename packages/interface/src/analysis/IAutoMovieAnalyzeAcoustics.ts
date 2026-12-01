@@ -39,8 +39,8 @@ export namespace IAutoMovieAnalyzeAcoustics {
    * validation; otherwise the run is always `solved`, with one sound-pressure
    * sample per receiver when a level exists.
    */
-  export type IProps = {
+  export interface IProps {
     /** Study to solve; validated in full before any arithmetic. */
     request: IAutoMovieAcousticRequest;
-  };
+  }
 }

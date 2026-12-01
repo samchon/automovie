@@ -53,7 +53,7 @@ export async function test_motions_everyday_directed_group_scene(): Promise<void
       body,
       at: point(x, 0, z),
       yaw,
-      proficiency: { level: "trained" },
+      proficiency: { type: "level", level: "trained" },
     };
   }
   const worker = actor("worker", -0.32, 0, 0);
@@ -245,14 +245,14 @@ function verifyPassage(body: IAutoMovieMotionHumanBody): void {
       body,
       at: at(0, -1.38),
       yaw: 0,
-      proficiency: { level: "trained" },
+      proficiency: { type: "level", level: "trained" },
     },
     {
       subject: "south",
       body,
       at: at(0, 1.38),
       yaw: 180,
-      proficiency: { level: "trained" },
+      proficiency: { type: "level", level: "trained" },
     },
   ];
   const subject = AutoMovieMotionHumanChain.subject;

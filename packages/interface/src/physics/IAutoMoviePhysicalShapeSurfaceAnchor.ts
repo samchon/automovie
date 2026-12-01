@@ -13,7 +13,7 @@ export namespace IAutoMoviePhysicalShapeSurfaceAnchor {
    * direction. Tied box coordinates use a face centre, capsule ties a segment
    * midpoint and hull ties a mean of extreme vertices.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * World point in metres on the selected extreme feature of the transformed
      * collider.
@@ -26,5 +26,5 @@ export namespace IAutoMoviePhysicalShapeSurfaceAnchor {
      * normal.
      */
     normal: IAutoMovieVector3;
-  };
+  }
 }

@@ -48,7 +48,7 @@ export namespace IAutoMovieHumanFootToeSpan {
   }
 
   /** The nail object of {@link IToe}. */
-  export type IToeNail = {
+  export interface IToeNail {
     /** Proximal nail-plate station along the digit's centre line, millimetres. */
     root: number;
     /**
@@ -58,7 +58,7 @@ export namespace IAutoMovieHumanFootToeSpan {
     edge: number;
     /** Nail plate's full transverse width, millimetres. */
     width: number;
-  };
+  }
 
   /** What a toe's span reads. */
   export interface IInput {

@@ -129,13 +129,13 @@ export namespace IAutoMovieHumanF1NativeLaw {
     tapeFamilies: (fields: ITapeFields) => ITapeFamilies;
   }
 
-  export type ITapeFamilies = {
+  export interface ITapeFamilies {
     trunk: IAutoMovieHumanConicLoft.IFamily;
     breast: IAutoMovieHumanConicLoft.IFamily;
-  };
+  }
 
   /** The calibration object of {@link IPrepared}. */
-  export type IPreparedCalibration = {
+  export interface IPreparedCalibration {
     /** Complete-source caliper read attempts during this preparation. */
     nativeSourceReadAttempts: number;
 
@@ -147,5 +147,5 @@ export namespace IAutoMovieHumanF1NativeLaw {
 
     /** Elapsed preparation interval measured by the existing caller, ms. */
     milliseconds: number;
-  };
+  }
 }

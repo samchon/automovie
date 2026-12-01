@@ -51,7 +51,7 @@ export namespace IAutoMovieRecoveryChartAreaObservations {
    */
   export interface IResult {
     /** Fitting observations indexed by their containing patch and local UV. */
-    observations: IAutoMovieRecoveryChartFit.Input["observations"][number][];
+    observations: IAutoMovieRecoveryChartFit.IInput["observations"][number][];
 
     /** Total original physical source-triangle area, in square millimetres. */
     sourceAreaMm2: number;

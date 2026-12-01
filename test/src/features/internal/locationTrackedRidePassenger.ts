@@ -60,7 +60,7 @@ export function locationTrackedRidePassenger(
           body,
           at: actor.position,
           yaw: actor.facingDeg,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       composition: AutoMovieMotionHumanChain.subject(actor.node)

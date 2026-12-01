@@ -35,7 +35,7 @@ export namespace IAutoMovieGenerateSurfacePattern {
    * returned as `findings` (sliver, unsupported-piece, module-overlap,
    * joint-deviation, grain-break).
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed planar-metre declarations and synchronous zone generators.
      * Validation refuses malformed geometry/budgets; generator exceptions
@@ -43,5 +43,5 @@ export namespace IAutoMovieGenerateSurfacePattern {
      * repeatable placement.
      */
     pattern: IAutoMovieSurfacePattern;
-  };
+  }
 }

@@ -168,7 +168,7 @@ export namespace IAutoMovieContourLoft64 {
   }
 
   /** Partition the loop ordinals that continue across one saved cut interval. */
-  export type IIncidenceGroup = {
+  export interface IIncidenceGroup {
     /**
      * Zero-based loop ordinals in the section at beforeMm; each loop occurs in
      * exactly one group across this interval.
@@ -189,10 +189,10 @@ export namespace IAutoMovieContourLoft64 {
      * supplied; the flag remains the support decision.
      */
     reason: string | null;
-  };
+  }
 
   /** An oriented cubic boundary in a saved section's millimetre chart. */
-  export type ISectionLoop = {
+  export interface ISectionLoop {
     /**
      * Complete generating cubic curve in the common section chart, millimetres;
      * ownership is independent of source mesh addresses.
@@ -203,13 +203,13 @@ export namespace IAutoMovieContourLoft64 {
      * declared cutting-plane frame.
      */
     winding: 1 | -1;
-  };
+  }
 
   /**
    * Attribute consecutive retained triangles to a cut interval and incidence
    * group.
    */
-  export type IPrimitiveRange = {
+  export interface IPrimitiveRange {
     /**
      * Zero-based first retained triangle in mesh.indices, measured in triangles
      * rather than scalar index entries.
@@ -239,13 +239,13 @@ export namespace IAutoMovieContourLoft64 {
      * triangles; empty means no named event attribution.
      */
     eventNames: string[];
-  };
+  }
 
   /**
    * Record one pass inspecting the lower or upper side of a boundary
    * interaction.
    */
-  export type IInteractionObservation = {
+  export interface IInteractionObservation {
     /** Lower saved cut coordinate for this interaction pass, millimetres. */
     beforeMm: number;
     /** Upper saved cut coordinate for this interaction pass, millimetres. */
@@ -280,10 +280,10 @@ export namespace IAutoMovieContourLoft64 {
      * means no diagnostics were published for the pass.
      */
     diagnostics: string[];
-  };
+  }
 
   /** Record the search work and qualification for one strip group. */
-  export type IStripObservation = {
+  export interface IStripObservation {
     /** Lower saved cut coordinate of the strip interval, millimetres. */
     beforeMm: number;
     /** Upper saved cut coordinate of the strip interval, millimetres. */
@@ -327,10 +327,10 @@ export namespace IAutoMovieContourLoft64 {
      * coexist with failed qualification.
      */
     diagnostics: string[];
-  };
+  }
 
   /** Publish a closed evaluated section boundary and its aligned source phases. */
-  export type IConstructionBoundary = {
+  export interface IConstructionBoundary {
     /**
      * Producer-assigned identity of this evaluated section boundary,
      * independent of source mesh vertex indices.
@@ -352,10 +352,10 @@ export namespace IAutoMovieContourLoft64 {
      * preserve phase gaps. These are not measured arc lengths.
      */
     phases?: number[];
-  };
+  }
 
   /** Describe an unsupported relationship between saved cuts. */
-  export type IUnresolvedRelationship = {
+  export interface IUnresolvedRelationship {
     /**
      * Lower saved cut coordinate bounding the unresolved relationship,
      * millimetres.
@@ -378,5 +378,5 @@ export namespace IAutoMovieContourLoft64 {
     outgoing: number;
     /** Explicit unsupported relationship or arithmetic reason, when available. */
     reason?: string;
-  };
+  }
 }

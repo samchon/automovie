@@ -16,7 +16,7 @@ export namespace IAutoMovieValidateMaterialLobes {
    * measured in that tangent frame and tessellated primitives emit no texture
    * coordinates.
    */
-  export type IProps = {
+  export interface IProps {
     /** The material whose lobes are admitted. */
     material: IAutoMovieMaterial;
 
@@ -31,5 +31,5 @@ export namespace IAutoMovieValidateMaterialLobes {
 
     /** Collector receiving findings. */
     collector: IAutoMovieViolationAppendRangeItemsSink;
-  };
+  }
 }

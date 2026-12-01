@@ -16,7 +16,7 @@ export namespace IAutoMovieSolveBoundedDisplacement {
    * already-selected system. Geometry, mass interpretation and numerical
    * scaling belong to the caller.
    */
-  export type IInput = {
+  export interface IInput {
     /**
      * Strictly positive finite objective weights, one per travel coordinate;
      * these are caller-supplied weights, not necessarily kilograms.
@@ -42,7 +42,7 @@ export namespace IAutoMovieSolveBoundedDisplacement {
      * at that count throws instead of returning partial travel.
      */
     maximumRounds: number;
-  };
+  }
   /**
    * Admitted displacement and the complete-row measurement that accepted it.
    *
@@ -51,7 +51,7 @@ export namespace IAutoMovieSolveBoundedDisplacement {
    * zero optimum. No result is returned for a failed numerical solve or an
    * exhausted work budget.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Caller-owned displacement vector in original coordinate order, with 0 <=
      * travel[i] <= upper[i] and every row within tolerance.
@@ -72,7 +72,7 @@ export namespace IAutoMovieSolveBoundedDisplacement {
      * zero start was accepted without calling the numerical solver.
      */
     status: number | null;
-  };
+  }
 
   /** One element of `constraints` of `IInput`. */
   export interface IInputConstraint {

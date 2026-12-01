@@ -65,7 +65,7 @@ export namespace IAutoMoviePropSupportFace {
    * {@link propAnchorFrame} does and for the same reason: contradicting ids are
    * {@link validatePropPlacements}'s own refusal, by name.
    */
-  export type IProps = {
+  export interface IProps {
     /** The `on-support` relation's target: a patch, or another prop's contact. */
     target:
       | IAutoMoviePropRelationTarget.ISurface
@@ -79,5 +79,5 @@ export namespace IAutoMoviePropSupportFace {
 
     /** The staged set that gives a cited host prop its world transform. */
     set?: readonly IAutoMovieStageSetPiece[];
-  };
+  }
 }

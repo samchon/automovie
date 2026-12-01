@@ -10,9 +10,9 @@ import type {
  * Clip one ordered candidate population into fresh private query cells.
  */
 export function RecoveryEventRegionCells(
-  source: IAutoMovieRecoveryEventRegion.Source,
+  source: IAutoMovieRecoveryEventRegion.ISource,
   prepared: IAutoMovieRecoveryEventRegionSource.IResult,
-  query: IAutoMovieRecoveryEventRegion.Query,
+  query: IAutoMovieRecoveryEventRegion.IQuery,
 ): IAutoMovieRecoveryEventRegionCells.IResult {
   const {
     address,
@@ -25,7 +25,7 @@ export function RecoveryEventRegionCells(
     upper: number = query.afterMm;
   if (lower >= upper)
     throw new Error("Increasing event-region bounds are required");
-  const result: IAutoMovieRecoveryEventRegion.Result = {
+  const result: IAutoMovieRecoveryEventRegion.IResult = {
     incidence: source.incidence,
     boundsMm: [lower, upper],
     coverage: {
@@ -181,7 +181,7 @@ export function RecoveryEventRegionCells(
     .map(
       (
         node: IAutoMovieRecoverySourceCellNode,
-      ): IAutoMovieRecoveryEventRegion.Result["aliases"][number] => ({
+      ): IAutoMovieRecoveryEventRegion.IResult["aliases"][number] => ({
         rawNode: node.id,
         incidenceId: node.incidenceId,
       }),
@@ -189,6 +189,6 @@ export function RecoveryEventRegionCells(
 
   return { result, lower, upper, nodeMap, cellNodes, faceCells, issue };
 }
-type Triangle = IAutoMovieRecoveryEventRegion.Source["triangles"][number];
+type Triangle = IAutoMovieRecoveryEventRegion.ISource["triangles"][number];
 
-type Cell = IAutoMovieRecoveryEventRegion.Result["cells"][number];
+type Cell = IAutoMovieRecoveryEventRegion.IResult["cells"][number];

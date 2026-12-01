@@ -27,7 +27,7 @@ export namespace IAutoMovieValidateGeneratedAcquisition {
    * collection assumes the declared acquisition/container and string shapes;
    * malformed runtime containers can throw before findings are returned.
    */
-  export type IProps = {
+  export interface IProps {
     /** Generation identity recorded for one set of returned bytes. */
     acquisition: IAutoMovieGeneratedAcquisition;
 
@@ -36,5 +36,5 @@ export namespace IAutoMovieValidateGeneratedAcquisition {
      * transformation.
      */
     digest: string | null;
-  };
+  }
 }

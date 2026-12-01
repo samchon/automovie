@@ -14,7 +14,7 @@ export namespace IAutoMovieRenderProductionSound {
    * `masterProductionSound` masters it. Analysis measures the mix, not isolated
    * event energy.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed admitted 48000 Hz stereo plan. Cue source/presentation spans are
      * revalidated and mapped to half-open sample intervals; other plan
@@ -44,5 +44,5 @@ export namespace IAutoMovieRenderProductionSound {
      * them and carries them to the master stage. A negative tolerance throws.
      */
     loudness?: IAutoMovieLoudnessIntent | undefined;
-  };
+  }
 }

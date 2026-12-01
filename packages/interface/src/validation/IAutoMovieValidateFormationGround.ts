@@ -23,7 +23,7 @@ export namespace IAutoMovieValidateFormationGround {
    * its data. Returned diagnostics are fresh and inputs are unchanged;
    * delegated geometry errors propagate.
    */
-  export type IValue = {
+  export interface IValue {
     /**
      * Authored support geometry; undefined/null space skips this gate rather
      * than inventing a ground plane.
@@ -50,5 +50,5 @@ export namespace IAutoMovieValidateFormationGround {
      * times.
      */
     formationSlotMotions?: readonly IAutoMovieFormationSlotMotion[];
-  };
+  }
 }

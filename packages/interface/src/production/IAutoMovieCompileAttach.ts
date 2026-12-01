@@ -43,7 +43,7 @@ export namespace IAutoMovieCompileAttach {
    * indexed loop. This representability gate is not a workload cap; callers
    * still own feasible memory use and representable distinct key times.
    */
-  export type IProps = {
+  export interface IProps {
     /** The coupled child's scene node: the clip's target. */
     child: string;
 
@@ -98,5 +98,5 @@ export namespace IAutoMovieCompileAttach {
 
     /** Per-rig clinical rest-frame remap for the parent's FK. */
     restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
-  };
+  }
 }

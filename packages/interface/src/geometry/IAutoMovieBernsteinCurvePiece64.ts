@@ -18,7 +18,7 @@ export type IAutoMovieBernsteinCurvePiece64 =
 /** Bernstein coefficient layouts selected by `primitive`. */
 export namespace IAutoMovieBernsteinCurvePiece64 {
   /** A polynomial position and derivative on all three axes. */
-  export interface IPolynomial extends IAutoMovieCurve64.PieceMetadata {
+  export interface IPolynomial extends IAutoMovieCurve64.IPieceMetadata {
     /** Selects polynomial evaluation. */
     primitive: "polynomialBezier";
 
@@ -36,7 +36,7 @@ export namespace IAutoMovieBernsteinCurvePiece64 {
    * derived cache describes the quotient of corresponding coefficient pairs.
    */
   export interface IRationalCoefficients
-    extends IAutoMovieCurve64.PieceMetadata {
+    extends IAutoMovieCurve64.IPieceMetadata {
     /** Shared nonnegative integer degree of the numerator and denominator. */
     degree: number;
 

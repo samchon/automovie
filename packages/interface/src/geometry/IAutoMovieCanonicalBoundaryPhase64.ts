@@ -10,7 +10,7 @@
  * distinct exact phases may have the same numeric view and must remain
  * distinct.
  */
-export type IAutoMovieCanonicalBoundaryPhase64 = {
+export interface IAutoMovieCanonicalBoundaryPhase64 {
   /**
    * Finite normalized coordinate in [0,1], rounded once to nearest with ties to
    * even; exact endpoints retain their original signed zero.
@@ -21,4 +21,4 @@ export type IAutoMovieCanonicalBoundaryPhase64 = {
    * preserve it across restrictions instead of reconstructing it from value.
    */
   key: string;
-};
+}

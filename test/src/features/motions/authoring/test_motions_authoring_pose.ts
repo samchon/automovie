@@ -259,7 +259,7 @@ export async function test_motions_authoring_pose(): Promise<void> {
   };
   const ranged = (level: "novice" | "elite") => {
     const part: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanPose.add(
-      { ...context, skill: HumanSkill.resolve({ level }, "unit") },
+      { ...context, skill: HumanSkill.resolve({ type: "level", level }, "unit") },
       { phases, from: "start", to: "end", angles: { neck: [NOD, 0, 0] } },
     );
     const written: IAutoMovieMotionHumanPosture = part.modifiers[0]!.write({

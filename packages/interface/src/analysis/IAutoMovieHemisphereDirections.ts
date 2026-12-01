@@ -20,11 +20,11 @@ export namespace IAutoMovieHemisphereDirections {
    * `count` is not a positive safe integer, or when `normal` is zero. Memory
    * grows with `count`, which has no upper bound here.
    */
-  export type IProps = {
+  export interface IProps {
     /** Axis of the hemisphere; any non-zero length. */
     normal: IAutoMovieVector3;
 
     /** Number of directions, a positive safe integer. */
     count: number;
-  };
+  }
 }

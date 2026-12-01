@@ -22,7 +22,7 @@ export function RecoveryAtlasObservationCreases(
     reason,
   }: {
     input: IAutoMovieRecoveryAtlasObservationInput;
-    observed: IAutoMovieRecoveryEventRegion.Result;
+    observed: IAutoMovieRecoveryEventRegion.IResult;
     component: IAutoMovieRecoverySourceComponent;
     sourceNormals: number[][];
     byRaw: Map<string, string>;

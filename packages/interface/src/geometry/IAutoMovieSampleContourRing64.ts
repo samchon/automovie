@@ -8,7 +8,7 @@ export namespace IAutoMovieSampleContourRing64 {
    * fallback copies a dense first endpoint of a millimetre cubic for
    * construction only, if one is available. Supply finite source coordinates.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Original string curve name, or the empty string when metadata supplies no
      * string. It is not generated from geometry.
@@ -20,7 +20,7 @@ export namespace IAutoMovieSampleContourRing64 {
      * returns one copied first endpoint at phase zero, or an empty array; these
      * are construction only. Rank refusal may retain the full sampled array.
      */
-    knots: IAutoMovieContourLoftCurves64.Knot[];
+    knots: IAutoMovieContourLoftCurves64.IKnot[];
 
     /**
      * Sum of admitted phaseIntervals in the curve's declared phase unit. Zero
@@ -34,5 +34,5 @@ export namespace IAutoMovieSampleContourRing64 {
      * boundary passed those checks. Embedding requires its own qualification.
      */
     unsupported?: string;
-  };
+  }
 }

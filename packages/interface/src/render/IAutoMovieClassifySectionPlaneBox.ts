@@ -27,7 +27,7 @@ export namespace IAutoMovieClassifySectionPlaneBox {
    * that is always empty there while making the acceptance of a sliced subject
    * a silent decision.
    */
-  export type IProps = {
+  export interface IProps {
     /** Cutting planes; a point any of them removes is removed. */
     planes: readonly IAutoMovieSectionPlane[];
 
@@ -36,5 +36,5 @@ export namespace IAutoMovieClassifySectionPlaneBox {
 
     /** Upper corner, world metres; finite. */
     max: IAutoMovieVector3;
-  };
+  }
 }

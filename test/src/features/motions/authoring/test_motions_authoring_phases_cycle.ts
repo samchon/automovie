@@ -85,7 +85,7 @@ export async function test_motions_authoring_phases_cycle(): Promise<void> {
     entity: boolean = true,
   ): IAutoMovieMotionHumanActionContext => ({
     ...motionActionContext(body, {}, { start: START }),
-    skill: HumanSkill.resolve({ level }, "unit"),
+    skill: HumanSkill.resolve({ type: "level", level }, "unit"),
     ...(entity ? { entity: (): IAutoMovieMotionEntityReader => reader } : {}),
   });
   const span = (

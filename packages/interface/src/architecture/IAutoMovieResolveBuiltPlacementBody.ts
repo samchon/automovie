@@ -23,7 +23,7 @@ export namespace IAutoMovieResolveBuiltPlacementBody {
    * lookups use them for undeclared or transform-only elements. An undeclared
    * population id also returns null.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed population definitions; element geometry is supplied by parts
      * instead.
@@ -45,5 +45,5 @@ export namespace IAutoMovieResolveBuiltPlacementBody {
     parts: (
       elementId: string,
     ) => readonly IAutoMovieSubjectBox[] | null | undefined;
-  };
+  }
 }

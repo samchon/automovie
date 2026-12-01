@@ -41,7 +41,7 @@ export namespace IAutoMovieCoupleObjects {
    * child's attach clips in start order and repeats suffixed
    * `attach:<child>:2`, ...; the handoff events; and the violations.
    */
-  export type IProps = {
+  export interface IProps {
     /** Validated `attachTo` jobs of this shot. */
     attachments: readonly IAutoMovieAttachJob[];
 
@@ -91,7 +91,7 @@ export namespace IAutoMovieCoupleObjects {
      * [0, duration]; explicit attachment ends are clipped to this boundary.
      */
     duration: number;
-  };
+  }
 
   /**
    * Caller-owned coupling artifacts and diagnostics. Parent clips precede their
@@ -99,7 +99,7 @@ export namespace IAutoMovieCoupleObjects {
    * input order breaking ties. Failed mounts and cycle members are omitted
    * while their violations remain.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New mutable follow-clip array in parent-before-child bake order, with
      * shot-local keys and scene-world child transforms. Repeated attachment ids
@@ -118,5 +118,5 @@ export namespace IAutoMovieCoupleObjects {
      * still be present.
      */
     violations: IAutoMovieConstraintViolation[];
-  };
+  }
 }

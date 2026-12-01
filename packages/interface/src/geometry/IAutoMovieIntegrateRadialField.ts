@@ -61,7 +61,7 @@ export namespace IAutoMovieIntegrateRadialField {
    * dense entries, radius arithmetic and the site cap; convexity and an
    * orthonormal frame are caller premises, not measured by this operation.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Convex finite footprint in the supplied orthonormal plane; either winding
      * is accepted.
@@ -86,10 +86,10 @@ export namespace IAutoMovieIntegrateRadialField {
      * exact interior quadrature rule.
      */
     power: 2 | 3;
-  };
+  }
 
   /** Equal-radius sphere centre in the integration plane's coordinate frame. */
-  export type ISite = {
+  export interface ISite {
     /**
      * Finite site centre along the plane's first axis, in the polygon's
      * coordinate unit.
@@ -107,5 +107,5 @@ export namespace IAutoMovieIntegrateRadialField {
      * coordinate unit; either sign gives the same sphere section.
      */
     z: number;
-  };
+  }
 }

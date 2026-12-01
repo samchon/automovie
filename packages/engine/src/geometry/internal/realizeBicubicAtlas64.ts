@@ -35,7 +35,7 @@ export function realizeBicubicAtlas64(
   input: IAutoMovieBicubicAtlasGeometry,
   options: IAutoMovieRealizeBicubicAtlas64.IOptions = {},
 ): IAutoMovieRealizeBicubicAtlas64.IResult {
-  let patchCoefficients: IAutoMovieBicubicAtlasTessellation64.Summary["patchCoefficients"] =
+  let patchCoefficients: IAutoMovieBicubicAtlasTessellation64.ISummary["patchCoefficients"] =
     options.retainPatchCoefficients ? [] : undefined;
   const admitted: IAutoMovieAdmitBicubicAtlas.IResult =
     admitBicubicAtlas(input);
@@ -75,8 +75,8 @@ export function realizeBicubicAtlas64(
     ]),
   );
   const iterator: Generator<
-    IAutoMovieBicubicAtlasTessellation64.Chunk,
-    IAutoMovieBicubicAtlasTessellation64.Summary,
+    IAutoMovieBicubicAtlasTessellation64.IChunk,
+    IAutoMovieBicubicAtlasTessellation64.ISummary,
     void
   > = AutoMovieEngineCurve.tessellateBicubicAtlas64({
     ...(options.retainPatchCoefficients
@@ -104,7 +104,7 @@ export function realizeBicubicAtlas64(
           IAutoMovieBicubicAtlasGeometry["boundaryAuthorities"]
         >[number],
       ): NonNullable<
-        IAutoMovieBicubicAtlasTessellation64.Input["boundaryAuthorities"]
+        IAutoMovieBicubicAtlasTessellation64.IInput["boundaryAuthorities"]
       >[number] => ({
         id: authority.id,
         controlIds: authority.controlIds.map(
@@ -126,7 +126,7 @@ export function realizeBicubicAtlas64(
   try {
     let result: ReturnType<typeof iterator.next> = iterator.next();
     while (!result.done) {
-      const chunk: IAutoMovieBicubicAtlasTessellation64.Chunk = result.value,
+      const chunk: IAutoMovieBicubicAtlasTessellation64.IChunk = result.value,
         vertexCount: number = mesh.positions.length / 3;
       if (vertexCount + chunk.positions.length / 3 > input.maxVertices) {
         complete = false;
@@ -157,7 +157,7 @@ export function realizeBicubicAtlas64(
         !patchCoefficients.some(
           (
             patch: NonNullable<
-              IAutoMovieBicubicAtlasTessellation64.Summary["patchCoefficients"]
+              IAutoMovieBicubicAtlasTessellation64.ISummary["patchCoefficients"]
             >[number],
           ): boolean => patch.patch === chunk.patch,
         )
@@ -218,7 +218,7 @@ export function realizeBicubicAtlas64(
         patchCoefficients = (result.value.patchCoefficients ?? []).filter(
           (
             patch: NonNullable<
-              IAutoMovieBicubicAtlasTessellation64.Summary["patchCoefficients"]
+              IAutoMovieBicubicAtlasTessellation64.ISummary["patchCoefficients"]
             >[number],
           ): boolean => retained.has(patch.patch),
         );

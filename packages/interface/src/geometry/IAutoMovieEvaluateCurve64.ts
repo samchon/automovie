@@ -9,11 +9,11 @@ export namespace IAutoMovieEvaluateCurve64 {
    * piece at t=1. Analytic ovals operate in turns. An unrepresentable point or
    * phase derivative causes evaluation to fail.
    */
-  export type IResult = {
+  export interface IResult {
     /** Position in the primitive's millimetre chart. */
     point: Readonly<AutoMovieVector3Tuple>;
 
     /** Millimetres per declared phase unit; no unit normalization is applied. */
     tangentPerParameter: Readonly<AutoMovieVector3Tuple>;
-  };
+  }
 }

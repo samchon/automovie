@@ -18,7 +18,7 @@ export namespace IAutoMovieMarkSkeleton {
    * empty body list returns no marks. Profiles provide topology, not a second
    * pose source.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed scene bodies in output order; each profile supplies the skeleton
      * topology.
@@ -30,7 +30,7 @@ export namespace IAutoMovieMarkSkeleton {
      * named segment must be present.
      */
     frame: IAutoMoviePhysicalFrame;
-  };
+  }
 
   /** One element of `bodies` of `IProps`. */
   export interface IPropsBody {

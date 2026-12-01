@@ -125,5 +125,5 @@ export namespace IAutoMovieConstructionSplitCompose {
   }
 
   /** The host object of {@link IDerived}. */
-  export type IDerivedHost = { max: number; mean: number };
+  export interface IDerivedHost { max: number; mean: number }
 }

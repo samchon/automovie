@@ -30,12 +30,12 @@ export namespace IAutoMovieHumanFootBones {
   }
 
   /** The malleoli object of {@link IBones}. */
-  export type IBonesMalleoli = {
+  export interface IBonesMalleoli {
     /** Lateral malleolus landmark in the registered frame, millimetres. */
     lateral: AutoMovieVector3Tuple;
     /** Medial malleolus landmark in the registered frame, millimetres. */
     medial: AutoMovieVector3Tuple;
-  };
+  }
 
   /** A foot's centres and the frame they stand in. */
   export interface ICentres {

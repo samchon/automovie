@@ -8,19 +8,22 @@ export interface IAutoMovieRecoveryOpenArcIncidence {
 
   /** Observed first and last point's source edge or vertex addresses. */
   ends: readonly [
-    {
-      /** First original edge-end vertex address of the observed start point. */
-      a: number;
-
-      /** Second original edge-end vertex address of the observed start point. */
-      b: number;
-    },
-    {
-      /** First original edge-end vertex address of the observed end point. */
-      a: number;
-
-      /** Second original edge-end vertex address of the observed end point. */
-      b: number;
-    },
+    IAutoMovieRecoveryOpenArcIncidence.IEnd,
+    IAutoMovieRecoveryOpenArcIncidence.IEnd,
   ];
+}
+
+/** The source address of an open arc's endpoint. */
+export namespace IAutoMovieRecoveryOpenArcIncidence {
+  /**
+   * The source edge, or vertex when `a` equals `b`, that an observed endpoint
+   * lies on.
+   */
+  export interface IEnd {
+    /** First original edge-end vertex address. */
+    a: number;
+
+    /** Second original edge-end vertex address. */
+    b: number;
+  }
 }

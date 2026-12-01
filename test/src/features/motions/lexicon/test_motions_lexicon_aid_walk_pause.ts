@@ -87,7 +87,7 @@ export async function test_motions_lexicon_aid_walk_pause(): Promise<void> {
             body,
             at: origin,
             yaw: 0,
-            proficiency: { level: "trained" },
+            proficiency: { type: "level", level: "trained" },
           },
         ],
         props: [{ ...aid, motion: law.track(aid.frame, params) }],

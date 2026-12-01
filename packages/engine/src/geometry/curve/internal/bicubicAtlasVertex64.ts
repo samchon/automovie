@@ -18,21 +18,21 @@ import { AutoMovieEngineCurveMath64 as V } from "../../AutoMovieEngineCurveMath6
  * for each allocation.
  */
 export function bicubicAtlasVertex64(
-  input: IAutoMovieBicubicAtlasTessellation64.Input,
+  input: IAutoMovieBicubicAtlasTessellation64.IInput,
   prepared: IAutoMovieBicubicAtlasPlan64.IResult,
   registered: IAutoMovieBicubicAtlasRegistry64.IResult,
   p: number,
-  patch: IAutoMovieBicubicAtlas64.Patch,
+  patch: IAutoMovieBicubicAtlas64.IPatch,
   phaseMaps: Map<number, IAutoMovieCanonicalBoundaryPhase64[]>[],
-  local: Map<string, IAutoMovieBicubicAtlas64.Vertex>,
+  local: Map<string, IAutoMovieBicubicAtlas64.IVertex>,
   cursor: IAutoMovieBicubicAtlasVertex64.ICursor,
-  currentChunk: () => IAutoMovieBicubicAtlasTessellation64.Chunk,
+  currentChunk: () => IAutoMovieBicubicAtlasTessellation64.IChunk,
   jet: IAutoMovieBicubicAtlasVertex64.IJet,
   edgeUV: (side: number, t: number) => [number, number],
   SIDES: readonly (readonly number[])[],
 ): (
-  sample: IAutoMovieBicubicAtlas64.Sample,
-) => IAutoMovieBicubicAtlas64.Vertex {
+  sample: IAutoMovieBicubicAtlas64.ISample,
+) => IAutoMovieBicubicAtlas64.IVertex {
   const { plans, boundary, fanVertices }: IAutoMovieBicubicAtlasPlan64.IResult =
     prepared;
   const { root, canonicalPoint }: typeof boundary = boundary;
@@ -43,12 +43,12 @@ export function bicubicAtlasVertex64(
     summary,
   }: IAutoMovieBicubicAtlasRegistry64.IResult = registered;
   function vertex(
-    sample: IAutoMovieBicubicAtlas64.Sample,
-  ): IAutoMovieBicubicAtlas64.Vertex {
-    const chunk: IAutoMovieBicubicAtlasTessellation64.Chunk = currentChunk();
-    const { u, v }: IAutoMovieBicubicAtlas64.Sample = sample;
+    sample: IAutoMovieBicubicAtlas64.ISample,
+  ): IAutoMovieBicubicAtlas64.IVertex {
+    const chunk: IAutoMovieBicubicAtlasTessellation64.IChunk = currentChunk();
+    const { u, v }: IAutoMovieBicubicAtlas64.ISample = sample;
     const key: string = `${u}:${v}:${sample.phase?.key ?? "interior"}`,
-      previous: IAutoMovieBicubicAtlas64.Vertex | undefined = local.get(key);
+      previous: IAutoMovieBicubicAtlas64.IVertex | undefined = local.get(key);
     if (previous) return previous;
     const isCorner: boolean = (u === 0 || u === 1) && (v === 0 || v === 1);
     const touchingSides: number[] = [
@@ -90,14 +90,14 @@ export function bicubicAtlasVertex64(
     if (declared && edge) {
       const phase: IAutoMovieCanonicalBoundaryPhase64 = requested!,
         identity: string = root(`authority:${declared.authority}:${phase.key}`);
-      const fans: Map<string, IAutoMovieBicubicAtlas64.Vertex> =
+      const fans: Map<string, IAutoMovieBicubicAtlas64.IVertex> =
         fanVertices.get(identity) ?? new Map();
       fanVertices.set(identity, fans);
       const fan: string =
         declared.legacy === undefined
           ? `explicit:${declared.normalFan}`
           : `legacy:${declared.legacy}`;
-      const shared: IAutoMovieBicubicAtlas64.Vertex | undefined = fans.get(fan);
+      const shared: IAutoMovieBicubicAtlas64.IVertex | undefined = fans.get(fan);
       if (shared) {
         local.set(key, shared);
         return shared;
@@ -113,7 +113,7 @@ export function bicubicAtlasVertex64(
         cursor.nextIndex + 1 > Number.MAX_SAFE_INTEGER
       )
         throw new Error("Unrepresentable canonical boundary vertex");
-      const result: IAutoMovieBicubicAtlas64.Vertex = {
+      const result: IAutoMovieBicubicAtlas64.IVertex = {
         index: cursor.nextIndex++,
         position: V.scale(position, 0.001),
       };
@@ -127,7 +127,7 @@ export function bicubicAtlasVertex64(
       local.set(key, result);
       return result;
     }
-    const shared: IAutoMovieBicubicAtlas64.Vertex | undefined =
+    const shared: IAutoMovieBicubicAtlas64.IVertex | undefined =
       corner?.vertex ?? (isCorner ? undefined : edge?.vertices.get(q));
     if (shared) {
       local.set(key, shared);
@@ -159,7 +159,7 @@ export function bicubicAtlasVertex64(
       throw new Error("overflowed generated position");
     if (cursor.nextIndex + 1 > Number.MAX_SAFE_INTEGER)
       throw new Error("resource-unprocessed: global vertex index exhausted");
-    const result: IAutoMovieBicubicAtlas64.Vertex = {
+    const result: IAutoMovieBicubicAtlas64.IVertex = {
       index: cursor.nextIndex++,
       position: V.scale(position, 0.001),
     };
@@ -178,9 +178,9 @@ export function bicubicAtlasVertex64(
   return vertex;
 }
 
-type Occurrence = IAutoMovieBicubicAtlas64.Occurrence;
-type Edge = IAutoMovieBicubicAtlas64.Edge;
-type Corner = IAutoMovieBicubicAtlas64.Corner;
+type Occurrence = IAutoMovieBicubicAtlas64.IOccurrence;
+type Edge = IAutoMovieBicubicAtlas64.IEdge;
+type Corner = IAutoMovieBicubicAtlas64.ICorner;
 
 interface IBicubicAtlasVertex64Owner {
   patch: number;

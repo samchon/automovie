@@ -56,14 +56,14 @@ export function test_motions_handling_receive_hook_continuity(): void {
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,
       body,
-      proficiency: { level: "trained" },
+      proficiency: { type: "level", level: "trained" },
     },
     {
       subject: "receiver",
       at: { x: 0.16, y: 0, z: spacing },
       yaw: 165,
       body,
-      proficiency: { level: "trained" },
+      proficiency: { type: "level", level: "trained" },
     },
   ];
   let firstMug:

@@ -7,7 +7,7 @@ import type { IAutoMovieCameraIntent } from "./IAutoMovieCameraIntent";
  */
 export namespace IAutoMovieResolveLensAt {
   /** The shot's lens intent and where its camera stands at the second. */
-  export type IProps = {
+  export interface IProps {
     /** The shot's `cameraIntent`, in any order. */
     intents: readonly IAutoMovieCameraIntent[];
 
@@ -22,5 +22,5 @@ export namespace IAutoMovieResolveLensAt {
      * non-zero length.
      */
     forward: IAutoMovieVector3;
-  };
+  }
 }

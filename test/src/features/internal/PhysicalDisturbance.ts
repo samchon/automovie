@@ -190,7 +190,7 @@ export namespace PhysicalDisturbance {
             body: human,
             at: { x: 0, y: 0, z: 0 },
             yaw: 0,
-            proficiency: { level: "trained" },
+            proficiency: { type: "level", level: "trained" },
           },
         ],
         composition: AutoMovieMotionHumanChain.subject("a").stand({

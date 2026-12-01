@@ -20,14 +20,14 @@ export namespace IAutoMoviePrepareContourBoundaries64 {
     IIntervalPlan<G>[];
 
   /** Borrowed incidence work for one adjacent pair of sections. */
-  export type IIntervalPlan<
+  export interface IIntervalPlan<
     G extends IAutoMoviePrepareContourBoundaries64Group,
-  > = {
+  > {
     /** Upper section index: the two sides are rings[k-1] and rings[k]. */
     k: number;
     /** Local incidence records in declared group order; no group is synthesized. */
     groups: G[];
-  };
+  }
 
   /**
    * Newly allocated qualification map and work observations for one
@@ -36,7 +36,7 @@ export namespace IAutoMoviePrepareContourBoundaries64 {
    * preserves prior passes. This record owns no native resource and requires no
    * release method.
    */
-  export type IResult<G extends IAutoMoviePrepareContourBoundaries64Group> = {
+  export interface IResult<G extends IAutoMoviePrepareContourBoundaries64Group> {
     /**
      * Latest lower-and-upper interaction qualification for each visited group.
      * Initially unsupported groups are skipped. A later slit failure may set
@@ -53,10 +53,10 @@ export namespace IAutoMoviePrepareContourBoundaries64 {
     observations: NonNullable<
       IAutoMovieContourLoft64.IResult["interactionObservations"]
     >;
-  };
+  }
 
   /** Latest qualification and diagnostic history for one visited group. */
-  export type IInteractionQualification = {
+  export interface IInteractionQualification {
     /**
      * True when both section sides qualified on the latest pass. A caught
      * arithmetic failure sets false.
@@ -69,5 +69,5 @@ export namespace IAutoMoviePrepareContourBoundaries64 {
      * nonempty successful-pass trace can accompany a true qualification.
      */
     diagnostics: string[];
-  };
+  }
 }

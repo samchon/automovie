@@ -183,7 +183,7 @@ async function verifyPlacedSearch(): Promise<void> {
             at: { x: 0, y: 0, z: 0 },
             yaw: 0,
             body,
-            proficiency: { level: "trained" },
+            proficiency: { type: "level", level: "trained" },
           },
         ],
         props: [bag("empty", -0.17), bag("second", at.x), bottle],

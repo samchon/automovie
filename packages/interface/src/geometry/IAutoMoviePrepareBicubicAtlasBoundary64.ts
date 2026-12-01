@@ -22,7 +22,7 @@ export namespace IAutoMoviePrepareBicubicAtlasBoundary64 {
    * original ordinals. Keep borrowed controls, bindings and all returned caches
    * stable while the atlas runs.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Authority ID to its four borrowed cubic control IDs in input.controlsMm;
      * the map is new, but control-ID arrays are not cloned.
@@ -72,5 +72,5 @@ export namespace IAutoMoviePrepareBicubicAtlasBoundary64 {
      * fields remain available, without inter-authority conformity assurance.
      */
     diagnostics: Map<string, string[]>;
-  };
+  }
 }

@@ -24,7 +24,7 @@ export namespace IAutoMovieValidateFormationOverlap {
    * formatted scalar observations, not body handles. Model/placement sampling
    * exceptions propagate.
    */
-  export type IValue = {
+  export interface IValue {
     /**
      * Compiled model population indexed by exact model.id; duplicate ids use
      * the last record and missing ids yield no columns, so model
@@ -36,18 +36,7 @@ export namespace IAutoMovieValidateFormationOverlap {
      * Staged units and all possible runtime tiers; rest placement must remain
      * unchanged while each object identity is reused by the member cache.
      */
-    formations: ReadonlyArray<
-      IAutoMovieFormationPlacement & {
-        /**
-         * Tier model references; an empty list or any unmeasurable tier skips
-         * the entire unit.
-         */
-        lod: ReadonlyArray<{
-          /** Exact id into models, not asset bytes or a native render handle. */
-          runtimeModel: string;
-        }>;
-      }
-    >;
+    formations: readonly IFormation[];
 
     /**
      * Optional unit cues in shot-relative seconds, default empty; all endpoints
@@ -61,5 +50,17 @@ export namespace IAutoMovieValidateFormationOverlap {
      * clock but their slots do not extend the first-4096 member prefix.
      */
     formationSlotMotions?: readonly IAutoMovieFormationSlotMotion[];
-  };
+  }
+
+  /** A staged unit with every runtime tier it may draw. */
+  export interface IFormation extends IAutoMovieFormationPlacement {
+    /** Tier models; an empty list or an unmeasurable tier skips the unit. */
+    lod: readonly ILevelOfDetail[];
+  }
+
+  /** One runtime tier of a formation. */
+  export interface ILevelOfDetail {
+    /** Exact id into `models`. */
+    runtimeModel: string;
+  }
 }

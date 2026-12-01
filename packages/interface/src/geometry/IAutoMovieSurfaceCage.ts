@@ -88,13 +88,13 @@ export namespace IAutoMovieSurfaceCage {
   }
 
   /** Quad faces and packed generating control positions. */
-  export type ICageControls = {
+  export interface ICageControls {
     /** Packed control positions `[x, y, z, ...]`, metres. */
     positions: number[];
 
     /** Quads as four vertex indices, counterclockwise seen from outside. */
     faces: number[][];
-  };
+  }
 
   /** Quad control cage with face-varying UV value and corner arrays. */
   export type ICage = Required<

@@ -10,7 +10,7 @@ import type {
  * Choose a private disk boundary anchor and exact physical quarter measures.
  */
 export function prepareRecoveryDiskBoundary(
-  input: IAutoMovieRecoveryDiskChart.Input,
+  input: IAutoMovieRecoveryDiskChart.IInput,
   fail: (reason: string) => never,
 ): IAutoMovieRecoveryDiskBoundaryPreparation.IResult {
   const turns: number[] = input.boundaryCycle.map(

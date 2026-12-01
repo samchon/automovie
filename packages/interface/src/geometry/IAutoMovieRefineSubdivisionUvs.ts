@@ -27,7 +27,7 @@ export namespace IAutoMovieRefineSubdivisionUvs {
    * Both arrays are newly allocated and mutable. Supply admitted per-corner
    * indices and UV ownership together with the matching geometry masks.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New packed [u,v] values in source chart units: parent values first, edge
      * values (one per continuous edge or boundary side), then face values.
@@ -39,5 +39,5 @@ export namespace IAutoMovieRefineSubdivisionUvs {
      * names vertex, outgoing edge, face, then incoming edge values.
      */
     cornerUvs: number[];
-  };
+  }
 }

@@ -60,7 +60,7 @@ export namespace IAutoMovieViewLoft {
    * station and phase because moving joins can change their second partials.
    * Ordinary sections and early refusals use the shared C2 labels.
    */
-  export type IResultContinuity = {
+  export interface IResultContinuity {
     /**
      * C2 for the ordinary representation. C1 marks a published conic chain
      * whose arc joins can have sided second phase derivatives.
@@ -72,7 +72,7 @@ export namespace IAutoMovieViewLoft {
      * move across physical stations in a published chain.
      */
     station: "C2" | "C1";
-  };
+  }
 
   /**
    * Admitted four-quarter section and its actual axis frame at one physical

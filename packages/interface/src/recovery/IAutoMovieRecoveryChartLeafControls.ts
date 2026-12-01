@@ -9,20 +9,20 @@ export namespace IAutoMovieRecoveryChartLeafControls {
    * coefficient registry.
    */
 
-  export type Input = {
+  export interface IInput {
     /** Identified rectangular leaves in the complete chart partition. */
     leaves: readonly IInputLeave[];
 
     /** Maximum generated coefficient slots for this leaf registry. */
     maxControls: number;
-  };
+  }
 
   /**
    * Shared control IDs, bicubic leaf patch nets and affine edge restrictions
    * for the given layout.
    */
 
-  export type Result = {
+  export interface IResult {
     /** Total registered control slots before fitting physical values. */
     controls: number;
 
@@ -40,7 +40,7 @@ export namespace IAutoMovieRecoveryChartLeafControls {
 
     /** Exterior master-control slots with their normalized chart locations. */
     boundary: IResultBoundaryItem[];
-  };
+  }
 
   /** One element of `leaves` of `Input`. */
   export interface IInputLeave {

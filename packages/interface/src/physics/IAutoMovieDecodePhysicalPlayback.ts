@@ -14,7 +14,7 @@ export namespace IAutoMovieDecodePhysicalPlayback {
    * records. Exceeding any bound rejects the decode promise; these are caller
    * limits, not defaults or declared archive sizes.
    */
-  export type IBudget = {
+  export interface IBudget {
     /**
      * Maximum complete archive size in bytes, including metadata, alignment and
      * digest.
@@ -32,7 +32,7 @@ export namespace IAutoMovieDecodePhysicalPlayback {
      * at least one.
      */
     maximumSegments: number;
-  };
+  }
 
   /**
    * Asynchronous admission result carrying an owned archive and its decoded

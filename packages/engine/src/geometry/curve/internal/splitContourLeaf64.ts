@@ -19,7 +19,7 @@ import { AutoMovieEngineCurveMath64 as M } from "../../AutoMovieEngineCurveMath6
  * beyond the adaptive depth limit.
  */
 export function splitContourLeaf64(
-  source: IAutoMovieContourLoftCurves64.Leaf,
+  source: IAutoMovieContourLoftCurves64.ILeaf,
   phase: number,
   toleranceMm: number,
 ): IAutoMovieSplitContourLeaf64.IResult {
@@ -34,11 +34,11 @@ export function splitContourLeaf64(
     parameter,
   );
   const depth: number = source.depth + 1;
-  const before: IAutoMovieContourLoftCurves64.Leaf[] = C.partition(
+  const before: IAutoMovieContourLoftCurves64.ILeaf[] = C.partition(
     { net: halves[0], start: source.start, end: phase, depth },
     toleranceMm,
   );
-  const after: IAutoMovieContourLoftCurves64.Leaf[] = C.partition(
+  const after: IAutoMovieContourLoftCurves64.ILeaf[] = C.partition(
     { net: halves[1], start: phase, end: source.end, depth },
     toleranceMm,
   );

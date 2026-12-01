@@ -36,11 +36,11 @@ export namespace IAutoMovieSubdivideSurface {
    * throw before refinement. Evaluation refuses a vanishing limit normal or an
    * overflowed represented surface.
    */
-  export type IProps = {
+  export interface IProps {
     /** The control cage, only read. */
     cage: IAutoMovieSubdivisionCage;
 
     /** Number of refinement steps, an integer from 1 to 6. */
     levels: number;
-  };
+  }
 }

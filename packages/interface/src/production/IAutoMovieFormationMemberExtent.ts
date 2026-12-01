@@ -22,7 +22,7 @@ export namespace IAutoMovieFormationMemberExtent {
    * not external bytes or renderer-only deformation. The result is caller-owned
    * and no result cache is retained.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Lowest measured model-space Y offset in metres relative to the slot; may
      * be negative. Zero in the stand-in result.
@@ -34,5 +34,5 @@ export namespace IAutoMovieFormationMemberExtent {
      * stand-in uses 1.7; this is not the interval's height unless min is zero.
      */
     max: number;
-  };
+  }
 }

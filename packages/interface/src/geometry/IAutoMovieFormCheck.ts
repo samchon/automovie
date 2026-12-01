@@ -53,7 +53,7 @@ export namespace IAutoMovieFormCheck {
     measured: number;
 
     /** The expected range in metres. */
-    expected: IAutoMovieFormExpectation.Range;
+    expected: IAutoMovieFormExpectation.IRange;
   }
 
   /** A piece count that differs from the expected one. */

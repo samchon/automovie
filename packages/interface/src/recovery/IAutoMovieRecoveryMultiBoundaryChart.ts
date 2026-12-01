@@ -16,7 +16,7 @@ export namespace IAutoMovieRecoveryMultiBoundaryChart {
    * admitted by RecoveryMultiBoundaryChart.
    */
 
-  export type Input = {
+  export interface IInput {
     /**
      * Private physical positions in millimetres; returned positions include fan
      * duplicates.
@@ -37,14 +37,14 @@ export namespace IAutoMovieRecoveryMultiBoundaryChart {
 
     /** Complete coherent boundary cycles of one orientable genus-zero component. */
     cycles: readonly (readonly number[])[];
-  };
+  }
 
   /**
    * The cut observation disk, its physical source identities and independent
    * area-preservation measurement from RecoveryMultiBoundaryChart.
    */
 
-  export type Result = {
+  export interface IResult {
     /**
      * Private physical positions in millimetres; returned positions include fan
      * duplicates.
@@ -74,5 +74,5 @@ export namespace IAutoMovieRecoveryMultiBoundaryChart {
 
     /** Measured returned minus input triangle area in square millimetres. */
     sourceAreaDifferenceMm2: number;
-  };
+  }
 }

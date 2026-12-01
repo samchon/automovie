@@ -25,7 +25,7 @@ export namespace IAutoMovieAppendServiceInsideSpace {
    * existing. Neither is accused a second time of standing in the wrong place,
    * which would send an author looking for a second mistake at one address.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed building whose logical-space geometry supplies containment; it
      * must agree with spaceIds.
@@ -61,5 +61,5 @@ export namespace IAutoMovieAppendServiceInsideSpace {
      * exceptions propagate.
      */
     out: IAutoMovieViolationAppendSink;
-  };
+  }
 }

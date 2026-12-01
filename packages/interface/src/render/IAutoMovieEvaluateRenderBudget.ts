@@ -36,7 +36,7 @@ export namespace IAutoMovieEvaluateRenderBudget {
    * name first in every production that lights nothing, and that name is a
    * guide pass no production declares.
    */
-  export type IProps = {
+  export interface IProps {
     /** Measured cost of the artifact. */
     inventory: IAutoMovieRenderInventory;
     /** Declared limits, or `null` for a production that declares none. */
@@ -47,5 +47,5 @@ export namespace IAutoMovieEvaluateRenderBudget {
     target: IAutoMovieRenderTarget;
     /** Dominant-owner bound; defaults to the exported maximum. */
     maxContributors?: number;
-  };
+  }
 }

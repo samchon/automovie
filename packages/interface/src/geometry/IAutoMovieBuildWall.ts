@@ -33,7 +33,7 @@ export namespace IAutoMovieBuildWall {
    * boolean this kernel does not have; and openings that remove the whole wall.
    * Opening records are only read.
    */
-  export type IProps = {
+  export interface IProps {
     /** Wall width along X, in metres. */
     width: number;
 
@@ -45,5 +45,5 @@ export namespace IAutoMovieBuildWall {
 
     /** Rectangles to cut, from the wall's bottom-left corner. */
     openings: readonly IAutoMovieWallOpening[];
-  };
+  }
 }

@@ -51,7 +51,7 @@ export namespace IAutoMovieHumanTrunkBuild {
   }
 
   /** The tapes object of {@link IInput}. */
-  export type IInputTapes = {
+  export interface IInputTapes {
     /**
      * Closed merged-skin chest tape over the breasts, calibration
      * millimetres.
@@ -62,7 +62,7 @@ export namespace IAutoMovieHumanTrunkBuild {
      * millimetres.
      */
     hip: number;
-  };
+  }
 
   /** A mass's law on the left side, in calibration mm. */
   export interface IMassLaw {

@@ -10,7 +10,7 @@ export namespace IAutoMovieRecoveryChartFitSolve {
    * The box-constrained solution of a prepared fit and its reconstructed
    * millimetre controls.
    */
-  export type IResult = {
+  export interface IResult {
     /** Lower componentwise bounds in normalized independent-control coordinates. */
     lo: [number, number, number];
 
@@ -43,5 +43,5 @@ export namespace IAutoMovieRecoveryChartFitSolve {
      * enclosure, in millimetres.
      */
     dependentEnclosureViolationMm: number;
-  };
+  }
 }

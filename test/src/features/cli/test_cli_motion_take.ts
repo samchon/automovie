@@ -47,7 +47,7 @@ export async function test_cli_motion_take(): Promise<void> {
       subject: "actor",
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,
-      proficiency: { level: "trained" },
+      proficiency: { type: "level", level: "trained" },
     };
     await Promise.all(
       [motionPackage, enginePackage, esbuildPackage, authoring].map((folder) =>

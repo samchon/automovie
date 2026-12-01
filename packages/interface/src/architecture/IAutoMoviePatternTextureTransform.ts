@@ -24,16 +24,16 @@ export interface IAutoMoviePatternTextureTransform {
 
 export namespace IAutoMoviePatternTextureTransform {
   /** Normalized UV offset, in turns of the texture sheet. */
-  export type IOffset = {
+  export interface IOffset {
     /** Offset along the texture's own U axis. */
     x: number;
 
     /** Offset along the texture's own V axis. */
     y: number;
-  };
+  }
 
   /** Normalized UV scale per texture axis; a negative `x` mirrors the piece. */
-  export type IScale = {
+  export interface IScale {
     /** Scale along the texture's own U axis. */
     x: number;
 
@@ -42,5 +42,5 @@ export namespace IAutoMoviePatternTextureTransform {
      * numerical premises.
      */
     y: number;
-  };
+  }
 }

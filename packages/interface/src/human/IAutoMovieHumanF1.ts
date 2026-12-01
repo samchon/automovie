@@ -184,7 +184,7 @@ export namespace IAutoMovieHumanF1 {
   }
 
   /** The families the sewn body is built from. */
-  export type IBody = {
+  export interface IBody {
     /**
      * Original conic family for the trunk, in the registered reference frame
      * and calibration millimetres.
@@ -220,7 +220,7 @@ export namespace IAutoMovieHumanF1 {
      * and calibration millimetres.
      */
     breast: IAutoMovieHumanConicLoft.IFamily;
-  };
+  }
 
   /**
    * Every stored cutter of the figure: each ear's bowl and each nostril are
@@ -240,14 +240,14 @@ export namespace IAutoMovieHumanF1 {
    * 25 mm, so its ring 10 mm on lies beside the plane. The nose's band lands on
    * a curve (`NOSE_RAILS_MM`).
    */
-  export type IRailMm = {
+  export interface IRailMm {
     /** Physical connection-band rail reach for the arm, millimetres. */
     arm: number;
     /** Physical connection-band rail reach for the leg, millimetres. */
     leg: number;
     /** Physical connection-band rail reach for the breast, millimetres. */
     breast: number;
-  };
+  }
 
   /**
    * The joints argument of AutoMovieHumanF1.valley. Where the plane between two
@@ -298,7 +298,7 @@ export namespace IAutoMovieHumanF1 {
    * @param which The limb.
    * @param placed The figure's families at a pose; absent, the reference pose.
    */
-  export type IFanSeamsResult = {
+  export interface IFanSeamsResult {
     /** Physical station along this part's declared source axis, millimetres. */
     station: number;
     /**
@@ -321,17 +321,17 @@ export namespace IAutoMovieHumanF1 {
      * frame; geometric consumers apply the documented normalization rule.
      */
     up: number[];
-  };
+  }
 
-  export type IFanRoot = {
+  export interface IFanRoot {
     name: string;
     root: IRootSection;
-  };
+  }
 
-  export type ICrotchKnot = {
+  export interface ICrotchKnot {
     alongM: number;
     depthM: number;
-  };
+  }
 
   /** The crotch seam's shared chord-plane and fairing controls. */
   export interface ICrotchProfile {
@@ -379,12 +379,12 @@ export namespace IAutoMovieHumanF1 {
   }
 
   /** The plane object of {@link IRootSection}. */
-  export type IRootSectionPlane = {
+  export interface IRootSectionPlane {
     origin: [number, number, number];
     u: [number, number, number];
     v: [number, number, number];
     normal: [number, number, number];
-  };
+  }
 
   /** One element of `Cutters`. */
   export interface ICuttersItem {

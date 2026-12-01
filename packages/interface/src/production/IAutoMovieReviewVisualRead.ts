@@ -34,7 +34,7 @@ export namespace IAutoMovieReviewVisualRead {
    * is a point, so a subject whose body is in frame while its root is not is
    * reported; that approximation holds for all three metrics.
    */
-  export type IProps = {
+  export interface IProps {
     /** Beat id the notes are filed against. */
     beat: string;
 
@@ -64,5 +64,5 @@ export namespace IAutoMovieReviewVisualRead {
      * visual-read notes.
      */
     grammarDiagnostics?: readonly IAutoMovieGrammarDiagnostic[];
-  };
+  }
 }

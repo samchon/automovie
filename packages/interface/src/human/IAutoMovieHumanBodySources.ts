@@ -130,7 +130,7 @@ export namespace IAutoMovieHumanBodySources {
   }
 
   /** The production object of {@link IOriginal}. */
-  export type IOriginalProduction = {
+  export interface IOriginalProduction {
     /** Actual requested head source, never a nominal stand-in. */
     head: IAutoMovieHumanHeadLane.IPrepared;
 
@@ -145,7 +145,7 @@ export namespace IAutoMovieHumanBodySources {
 
     /** Identical solved trunk and placement metadata. */
     trunkPlacement: IAutoMovieHumanTrunkConstruction.IPlacement;
-  };
+  }
 
   /** Already resolved production inputs; their calibration units are unchanged. */
   export interface IInput {
@@ -189,7 +189,7 @@ export namespace IAutoMovieHumanBodySources {
   }
 
   /** The upperSupport object of {@link ICommon}. */
-  export type ICommonUpperSupport = {
+  export interface ICommonUpperSupport {
     /**
      * Geometric part with its original axis and section laws; its
      * declared source frame and units apply.
@@ -200,5 +200,5 @@ export namespace IAutoMovieHumanBodySources {
      * place upper trunk support.
      */
     crown: AutoMovieVector3Tuple;
-  };
+  }
 }

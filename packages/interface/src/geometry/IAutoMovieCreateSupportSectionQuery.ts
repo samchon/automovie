@@ -11,7 +11,7 @@ export namespace IAutoMovieCreateSupportSectionQuery {
    * the prepared pairs. Scale admission can avoid precomputing every
    * coordinate, while uncertain arithmetic receives full preflight.
    */
-  export type IInput = {
+  export interface IInput {
     /**
      * Ordered dense finite unit XZ normals surrounding a bounded chart.
      * Preparation copies them. Supply a bounded plane population.
@@ -23,7 +23,7 @@ export namespace IAutoMovieCreateSupportSectionQuery {
      * tight pair with smaller absolute determinant refuses.
      */
     minimumDirectionSine: number;
-  };
+  }
 
   /**
    * Synchronous fixed-normal query taking one finite metre offset per normal

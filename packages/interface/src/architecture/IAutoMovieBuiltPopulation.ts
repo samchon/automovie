@@ -64,11 +64,11 @@ export namespace IAutoMovieBuiltPopulation {
    * Each `min` component must not exceed the matching `max` component; equal
    * components describe flat or degenerate geometry.
    */
-  export type IPrototypeBounds = {
+  export interface IPrototypeBounds {
     /** Inclusive model-local minimum corner, in metres. */
     min: IAutoMovieVector3;
 
     /** Inclusive model-local maximum corner, in metres. */
     max: IAutoMovieVector3;
-  };
+  }
 }

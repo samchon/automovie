@@ -25,15 +25,15 @@ import { RecoveryEventRegionTopology } from "./RecoveryEventRegionTopology";
  * unsupported evidence retained.
  */
 export function RecoveryEventRegion(
-  source: IAutoMovieRecoveryEventRegion.Source,
+  source: IAutoMovieRecoveryEventRegion.ISource,
 ): (
-  query: IAutoMovieRecoveryEventRegion.Query,
-) => IAutoMovieRecoveryEventRegion.Result {
+  query: IAutoMovieRecoveryEventRegion.IQuery,
+) => IAutoMovieRecoveryEventRegion.IResult {
   const prepared: IAutoMovieRecoveryEventRegionSource.IResult =
     RecoveryEventRegionSource(source);
   return (
-    query: IAutoMovieRecoveryEventRegion.Query,
-  ): IAutoMovieRecoveryEventRegion.Result => {
+    query: IAutoMovieRecoveryEventRegion.IQuery,
+  ): IAutoMovieRecoveryEventRegion.IResult => {
     const work: IAutoMovieRecoveryEventRegionCells.IResult =
       RecoveryEventRegionCells(source, prepared, query);
     const topology: IAutoMovieRecoveryEventRegionTopology.IResult =

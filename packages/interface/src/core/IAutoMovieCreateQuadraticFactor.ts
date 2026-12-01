@@ -11,7 +11,7 @@ export namespace IAutoMovieCreateQuadraticFactor {
    * Signed pivot stabilization changes factors only; solve refines against the
    * unregularized matrix. Finite refinement is not a convergence certificate.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Borrow m diagonal values and refactor. Returns false for a zero or
      * overflowing pivot, invalidating solve; no explicit length or sign gate
@@ -34,5 +34,5 @@ export namespace IAutoMovieCreateQuadraticFactor {
      * at construction even though this property is writable in the type.
      */
     nonzeros: number;
-  };
+  }
 }

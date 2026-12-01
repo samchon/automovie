@@ -45,7 +45,7 @@ export namespace IAutoMovieMeshExtract {
    * finite values and a finite nonnegative tolerance. The reducer checks that
    * at least two samples remain after exclusions.
    */
-  export type IReduceResult = {
+  export interface IReduceResult {
     /**
      * Owns copied retained knots in input order, including both endpoints. Each
      * knot index still addresses the original input.
@@ -58,7 +58,7 @@ export namespace IAutoMovieMeshExtract {
      * measurement.
      */
     error: number;
-  };
+  }
 
   /**
    * Periodic Hermite knots, their closed chord parameter period and sampled
@@ -75,7 +75,7 @@ export namespace IAutoMovieMeshExtract {
    * between successive included points. The reducer checks that at least four
    * samples remain after exclusions.
    */
-  export type IReduceLoopResult = {
+  export interface IReduceLoopResult {
     /**
      * Owns points and tangent tuples in loop order, with at least four knots
      * and no repeated closing point.
@@ -97,5 +97,5 @@ export namespace IAutoMovieMeshExtract {
      * measurement.
      */
     error: number;
-  };
+  }
 }

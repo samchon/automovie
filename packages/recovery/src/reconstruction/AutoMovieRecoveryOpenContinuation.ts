@@ -81,8 +81,8 @@ export namespace AutoMovieRecoveryOpenContinuation {
       select?: (triangle: number) => boolean,
     ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(mesh, heights);
     const open: (
-      input: IAutoMovieRecoveryOpenSlabGraph.Query,
-    ) => IAutoMovieRecoveryOpenSlabGraph.Result = O.prepare({
+      input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
+    ) => IAutoMovieRecoveryOpenSlabGraph.IResult = O.prepare({
       vertices,
       triangles: mesh.triangles,
       canon,
@@ -259,7 +259,7 @@ export namespace AutoMovieRecoveryOpenContinuation {
           j++
         )
           defects.push(vertexFaces.get(events[j]!.vertex) ?? new Set());
-        const observed: IAutoMovieRecoveryOpenSlabGraph.Result = open({
+        const observed: IAutoMovieRecoveryOpenSlabGraph.IResult = open({
           beforeMm,
           afterMm: level,
           before: previous.arcs,
@@ -273,8 +273,8 @@ export namespace AutoMovieRecoveryOpenContinuation {
             afterSection: i,
             pairs: observed.pairs.map(
               (
-                pair: IAutoMovieRecoveryOpenSlabGraph.Result["pairs"][number],
-              ): IAutoMovieRecoveryOpenSlabGraph.Result["pairs"][number] => ({
+                pair: IAutoMovieRecoveryOpenSlabGraph.IResult["pairs"][number],
+              ): IAutoMovieRecoveryOpenSlabGraph.IResult["pairs"][number] => ({
                 before: previous!.ordinals[pair.before]!,
                 after: row.ordinals[pair.after]!,
                 reverseAfter: pair.reverseAfter,
@@ -282,8 +282,8 @@ export namespace AutoMovieRecoveryOpenContinuation {
             ),
             unresolved: observed.unresolved.map(
               (
-                group: IAutoMovieRecoveryOpenSlabGraph.Result["unresolved"][number],
-              ): IAutoMovieRecoveryOpenSlabGraph.Result["unresolved"][number] => ({
+                group: IAutoMovieRecoveryOpenSlabGraph.IResult["unresolved"][number],
+              ): IAutoMovieRecoveryOpenSlabGraph.IResult["unresolved"][number] => ({
                 before: group.before.map(
                   (j: number): number => previous!.ordinals[j]!,
                 ),
@@ -314,10 +314,10 @@ export namespace AutoMovieRecoveryOpenContinuation {
    * observation.
    */
   export function prepareSlabGraph(
-    source: IAutoMovieRecoveryOpenSlabGraph.Source,
+    source: IAutoMovieRecoveryOpenSlabGraph.ISource,
   ): (
-    input: IAutoMovieRecoveryOpenSlabGraph.Query,
-  ) => IAutoMovieRecoveryOpenSlabGraph.Result {
+    input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
+  ) => IAutoMovieRecoveryOpenSlabGraph.IResult {
     return O.prepare(source);
   }
 }

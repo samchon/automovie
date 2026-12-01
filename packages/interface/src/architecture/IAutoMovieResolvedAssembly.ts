@@ -38,11 +38,11 @@ export namespace IAutoMovieResolvedAssembly {
    * Ordered interval on the signed measuring line, in metres; `min` never
    * exceeds `max`.
    */
-  export type ISignedSpan = {
+  export interface ISignedSpan {
     /** Lowest signed coordinate the build-up occupies. */
     min: number;
 
     /** Highest signed coordinate the build-up occupies. */
     max: number;
-  };
+  }
 }

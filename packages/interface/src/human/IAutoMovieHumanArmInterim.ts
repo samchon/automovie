@@ -18,7 +18,7 @@ export namespace IAutoMovieHumanArmInterim {
    *   u, mm; zero for a caller without the source hand record.
    * @returns The site laws.
    */
-  export type ISitesPlacement = {
+  export interface ISitesPlacement {
     /**
      * Glenohumeral centre's lateral projection from the body's median plane,
      * calibration millimetres.
@@ -26,5 +26,5 @@ export namespace IAutoMovieHumanArmInterim {
     projection: number;
     /** Rigid shoulder-to-elbow centre distance, calibration millimetres. */
     humerus: number;
-  };
+  }
 }

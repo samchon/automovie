@@ -34,7 +34,7 @@ export async function test_motions_authoring_phases_at(): Promise<void> {
   for (const level of ["novice", "elite"] as const) {
     const context = {
       ...motionActionContext(body, {}),
-      skill: HumanSkill.resolve({ level }, "unit"),
+      skill: HumanSkill.resolve({ type: "level", level }, "unit"),
     };
     const caught: IAutoMovieMotionHumanPhases<
       "track" | "close" | "absorb" | "start" | "end"

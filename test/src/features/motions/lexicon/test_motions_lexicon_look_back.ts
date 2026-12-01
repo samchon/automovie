@@ -122,7 +122,7 @@ export async function test_motions_lexicon_look_back(): Promise<void> {
           body,
           at: origin,
           yaw: 0,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       props: [carton],

@@ -14,7 +14,7 @@ export namespace IAutoMovieRefineContourInteractions64 {
    * than two selected rings returns qualified:true, empty diagnostics and zero
    * counters; requested timing can still report that invocation's duration.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * No unresolved chord contact remained in the chosen projection. The trace
      * can still record contact that was subsequently separated.
@@ -39,5 +39,5 @@ export namespace IAutoMovieRefineContourInteractions64 {
      * null otherwise. Timing never influences refinement or qualification.
      */
     elapsedMs: number | null;
-  };
+  }
 }

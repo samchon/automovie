@@ -9,13 +9,13 @@ export namespace IAutoMoviePlanLocalHermite64 {
    * closures retain the input and prepared field; keep stations, courses and
    * policy unchanged until both closures are released.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Prepared field closures borrowing admitted courses and physical stations;
      * field interval/station query errors propagate directly from those
      * operations.
      */
-    field: IAutoMovieLocalHermiteField64.Prepared;
+    field: IAutoMovieLocalHermiteField64.IPrepared;
 
     /**
      * Recomputes an owned plan for a zero-based interval on each call. Indices
@@ -24,5 +24,5 @@ export namespace IAutoMoviePlanLocalHermite64 {
      * exhaustion discards all leaves for that interval.
      */
     plan: (interval: number) => IAutoMoviePlanLocalHermite64Plan;
-  };
+  }
 }

@@ -16,13 +16,13 @@ export type IAutoMovieExternalModelResource =
 
 export namespace IAutoMovieExternalModelResource {
   /** The sidecar URI every resource row carries, whatever its role. */
-  export type IUri = {
+  export interface IUri {
     /** URI exactly as the glTF declares it, unresolved and undecoded. */
     uri: string;
-  };
+  }
 
   /** The role of a URI that a glTF `buffers` entry declares. */
-  export type IBuffer = {
+  export interface IBuffer {
     /** A buffers entry declares this URI and its required extent. */
     kind: "buffer";
 
@@ -31,10 +31,10 @@ export namespace IAutoMovieExternalModelResource {
      * this count.
      */
     byteLength: number;
-  };
+  }
 
   /** The role of a URI that a glTF `images` entry declares. */
-  export type IImage = {
+  export interface IImage {
     /** An images entry declares this URI without a byte-length field. */
     kind: "image";
 
@@ -43,5 +43,5 @@ export namespace IAutoMovieExternalModelResource {
      * nonempty resident bytes.
      */
     byteLength: null;
-  };
+  }
 }

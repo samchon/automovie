@@ -38,7 +38,7 @@ export namespace IAutoMovieFitPhysicalWholeBodyTarget {
    * approach is declared, the weighted difference between the endpoint's local
    * direction carried to world and the approach direction.
    */
-  export type IInput = {
+  export interface IInput {
     /** Admitted fixed-pivot tree. */ profile: IAutoMoviePhysicalProfile;
     /** Current world pose of every segment. */ targets: Readonly<
       Record<string, IAutoMovieRigidTransform>
@@ -51,10 +51,10 @@ export namespace IAutoMovieFitPhysicalWholeBodyTarget {
     /** The endpoint goal. */ goal: IInputGoal;
     /** Positive update budget, at most 64. */ iterations: number;
     /** Positive residual early-out, metres. */ tolerance: number;
-  };
+  }
 
   /** The goal object of {@link IInput}. */
-  export type IInputGoal = {
+  export interface IInputGoal {
     /** Segment carrying the endpoint. */ bone: string;
     /** Endpoint in that segment's frame, metres. */ localPoint: IAutoMovieVector3;
     /** World goal point, metres. */ point: IAutoMovieVector3;
@@ -62,24 +62,24 @@ export namespace IAutoMovieFitPhysicalWholeBodyTarget {
      * Optional arrival direction: the segment's local direction should point
      * along it.
      */ approach?: IInputGoalApproach;
-  };
+  }
 
   /**
    * An arrival direction: the segment's local direction should point along a
    * world direction, priced as residual metres.
    */
-  export type IInputGoalApproach = {
+  export interface IInputGoalApproach {
     /** Unit direction in the segment's frame. */ localDirection: IAutoMovieVector3;
     /** Unit world direction. */ direction: IAutoMovieVector3;
     /** Metres of residual per unit of direction difference; positive. */ weight: number;
-  };
+  }
 
   /** The support object of {@link IInput}. */
-  export type IInputSupport = {
+  export interface IInputSupport {
     /** Held segment. */ bone: string;
     /** World contact point, metres. */ point: IAutoMovieVector3;
     /** Unit world contact normal the support may turn about. */ normal: IAutoMovieVector3;
     /** Lower turn, radians. */ minimum: number;
     /** Upper turn, radians. */ maximum: number;
-  };
+  }
 }

@@ -53,7 +53,7 @@ export function test_motions_sport_swim_supine_clearance(): void {
               body,
               yaw,
               at: { x: 0.5, y: 0, z: -0.2 },
-              proficiency: { level: "trained" },
+              proficiency: { type: "level", level: "trained" },
             },
           ],
           composition: AutoMovieMotionHumanChain.subject(ACTOR).swim({

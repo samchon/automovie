@@ -32,7 +32,7 @@ export namespace IAutoMovieValidateEnvironmentContext {
    * planes follow `validateSolidPlanes`. The horizon rule is skipped while the
    * sun or the ground up has an unusable measured length.
    */
-  export type IProps = {
+  export interface IProps {
     /** Context to check. */
     context: IAutoMovieEnvironmentContext;
 
@@ -41,5 +41,5 @@ export namespace IAutoMovieValidateEnvironmentContext {
      * colliding with one of these is refused; omitted reserves nothing.
      */
     reserved?: readonly string[];
-  };
+  }
 }

@@ -27,7 +27,7 @@ export namespace IAutoMovieMaterializeCompiledInstanceSet {
    * canonical JSON v2 computed without a Node built-in, equal to the Node
    * builder's digest of the same canonical bytes.
    */
-  export type IProps = {
+  export interface IProps {
     /** Instance set design to compile. */
     instanceSet: IAutoMovieInstanceSetDesign;
     /** World routes a route layout resolves its route from. */
@@ -43,5 +43,5 @@ export namespace IAutoMovieMaterializeCompiledInstanceSet {
      * a metre.
      */
     projectionRadii?: ReadonlyMap<string, number>;
-  };
+  }
 }

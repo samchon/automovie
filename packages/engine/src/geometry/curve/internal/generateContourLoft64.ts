@@ -88,10 +88,10 @@ export function generateContourLoft64(
   const owners: Map<V3, Ring> = new Map();
   const keys: Map<V3, string> = new Map();
   const phases: Map<Readonly<AutoMovieVector3Tuple>, number> = new Map();
-  const leaves: Map<V3, IAutoMovieContourLoftCurves64.Leaf> = new Map();
+  const leaves: Map<V3, IAutoMovieContourLoftCurves64.ILeaf> = new Map();
   function register(
     ring: Ring,
-    knot: IAutoMovieContourLoftCurves64.Knot,
+    knot: IAutoMovieContourLoftCurves64.IKnot,
   ): void {
     owners.set(knot.p, ring);
     phases.set(knot.p, knot.phase);
@@ -106,7 +106,7 @@ export function generateContourLoft64(
           sampleContourRing64(loop.curve, sampleToleranceMm);
         const { knots, unsupported }: typeof sampled = sampled;
         const points: V3[] = knots.map(
-          (knot: IAutoMovieContourLoftCurves64.Knot): V3 => knot.p,
+          (knot: IAutoMovieContourLoftCurves64.IKnot): V3 => knot.p,
         );
         const ring: Ring = {
           id: `${sampled.name || "unresolved"}.section.${si}.loop.${li}`,
@@ -115,7 +115,7 @@ export function generateContourLoft64(
           period: sampled.period,
           ...(unsupported === undefined ? {} : { unsupported }),
         };
-        knots.forEach((k: IAutoMovieContourLoftCurves64.Knot): void =>
+        knots.forEach((k: IAutoMovieContourLoftCurves64.IKnot): void =>
           register(ring, k),
         );
         return ring;
@@ -150,7 +150,7 @@ export function generateContourLoft64(
         "A branch slit selected an artificial bridge instead of a generating contour",
       );
     const positiveStart: V3 = owner.winding > 0 ? a : b;
-    const source: IAutoMovieContourLoftCurves64.Leaf | undefined =
+    const source: IAutoMovieContourLoftCurves64.ILeaf | undefined =
       leaves.get(positiveStart);
     const start: number =
       source === undefined
@@ -214,14 +214,14 @@ export function generateContourLoft64(
       // join owns this fresh point. Its chord fraction chooses a phase, while
       // the source restriction owns the physical point used by every incident walk.
       for (let axis: number = 0; axis < 3; axis++) p[axis] = split.point[axis];
-      const children: IAutoMovieContourLoftCurves64.Leaf[] = [
+      const children: IAutoMovieContourLoftCurves64.ILeaf[] = [
         ...split.before,
         ...split.after,
       ];
-      const knots: IAutoMovieContourLoftCurves64.Knot[] = children.slice(1).map(
+      const knots: IAutoMovieContourLoftCurves64.IKnot[] = children.slice(1).map(
         (
-          child: IAutoMovieContourLoftCurves64.Leaf,
-        ): IAutoMovieContourLoftCurves64.Knot => ({
+          child: IAutoMovieContourLoftCurves64.ILeaf,
+        ): IAutoMovieContourLoftCurves64.IKnot => ({
           p: child.start === unwrapped ? p : M.clone(curves.controls(child)[0]),
           phase: child.start,
           leaf: child,
@@ -243,7 +243,7 @@ export function generateContourLoft64(
         at + 1,
         0,
         ...(owner.winding > 0 ? knots : [...knots].reverse()).map(
-          (knot: IAutoMovieContourLoftCurves64.Knot): V3 => knot.p,
+          (knot: IAutoMovieContourLoftCurves64.IKnot): V3 => knot.p,
         ),
       );
     } else {
@@ -277,7 +277,7 @@ export function generateContourLoft64(
       plans,
       allRings,
       document.slices.map((slice: Slice): number => slice.y),
-      (p: V3): IAutoMovieContourLoftCurves64.Leaf | undefined => leaves.get(p),
+      (p: V3): IAutoMovieContourLoftCurves64.ILeaf | undefined => leaves.get(p),
       register,
       walks.prepare,
       sampleToleranceMm,
@@ -495,9 +495,9 @@ type Document = IAutoMoviePrepareContourDocument64Document;
 type Slice = Document["slices"][number];
 type Observation = Slice["loops"][number];
 type Critical = Document["events"][number];
-type Ring = IAutoMovieContourLoftWork64.Ring;
-type Group = IAutoMovieContourLoftWork64.Group;
-type Slab = IAutoMovieContourLoftWork64.Slab;
+type Ring = IAutoMovieContourLoftWork64.IRing;
+type Group = IAutoMovieContourLoftWork64.IGroup;
+type Slab = IAutoMovieContourLoftWork64.ISlab;
 
 interface IGenerateContourLoft64PendingEdgesEntry {
   uses: number;

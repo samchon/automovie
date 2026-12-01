@@ -28,7 +28,7 @@ export namespace IAutoMovieCompileLaunch {
    * `RangeError` when `onHit` has no non-blank `targetNode`, because no actor
    * can perform that requested reaction.
    */
-  export type IProps = {
+  export interface IProps {
     /** The launch to compile: its `projectile`, `speed`, `onHit` and `start`. */
     action: IAutoMovieLaunchAction;
 
@@ -67,5 +67,5 @@ export namespace IAutoMovieCompileLaunch {
 
     /** Samples per second of the baked flight clip; defaults to 30. */
     fps?: number;
-  };
+  }
 }

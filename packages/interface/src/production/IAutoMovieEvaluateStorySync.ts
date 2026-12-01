@@ -20,7 +20,7 @@ export namespace IAutoMovieEvaluateStorySync {
    * later-listed event so a simultaneous claim quotes two distinct events.
    * Every point is reported in declared order either way.
    */
-  export type IProps = {
+  export interface IProps {
     /** Addressed shot-and-event pairs in their declared order. */
     events: ReadonlyArray<IPropsEvent>;
 
@@ -41,7 +41,7 @@ export namespace IAutoMovieEvaluateStorySync {
      * negative values are not rejected here. Exceptions propagate.
      */
     realized: (shot: string, event: string) => number | null;
-  };
+  }
 
   /** The `events` of `IProps`. */
   export interface IPropsEvent {

@@ -11,7 +11,7 @@ import type {
 
 export namespace IAutoMovieReconstructRecovery {
   /** Controls of one reconstruction call. */
-  export type IOptions = {
+  export interface IOptions {
     /**
      * Collect available execution timing observations when true. Omission
      * leaves timing disabled.
@@ -23,7 +23,7 @@ export namespace IAutoMovieReconstructRecovery {
      * call.
      */
     analytic?: IAutoMovieRecoveryAnalyticRealization;
-  };
+  }
 
   /**
    * A saved cubic bundle to reconstruct: Bernstein tensor families, or the same

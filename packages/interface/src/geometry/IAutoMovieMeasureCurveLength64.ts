@@ -22,10 +22,10 @@ export namespace IAutoMovieMeasureCurveLength64 {
   export type IPieces = readonly IPiece[];
 
   /** Derivative and parameter bounds of one physical source curve segment. */
-  export type IPiece = {
+  export interface IPiece {
     /** Finite increasing bounds in this derivative's own parameter chart. */
     domain: IAutoMovieCurveDomain;
     /** Original world derivative in mm per domain-parameter unit. */
     derivative: (parameter: number) => readonly [number, number, number];
-  };
+  }
 }

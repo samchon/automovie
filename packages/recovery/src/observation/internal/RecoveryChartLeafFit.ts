@@ -33,17 +33,17 @@ import { RecoveryChartRefinementClosure as E } from "./RecoveryChartRefinementCl
  * fallback supplies no gradient fit.
  */
 export function RecoveryChartLeafFit(
-  input: IAutoMovieRecoveryChartLeafFit.Input,
-): IAutoMovieRecoveryChartLeafFit.Result {
+  input: IAutoMovieRecoveryChartLeafFit.IInput,
+): IAutoMovieRecoveryChartLeafFit.IResult {
   const splits: NonNullable<
       IAutoMovieRecoveryChartCollar.IInput["splits"]
     >[number][] = [],
     residualsMm: number[] = [],
     areaRmsMm: (number | null)[] = [],
     attemptedPatches: number[] = [];
-  let previous: IAutoMovieRecoveryChartLeafFit.Result | undefined,
+  let previous: IAutoMovieRecoveryChartLeafFit.IResult | undefined,
     retainedEnclosureMm:
-      | IAutoMovieRecoveryChartFit.Input["enclosureMm"]
+      | IAutoMovieRecoveryChartFit.IInput["enclosureMm"]
       | undefined;
   for (let round: number = 0; ; round++)
     try {
@@ -52,13 +52,13 @@ export function RecoveryChartLeafFit(
         maxLeaves: input.maxPatches,
         splits,
       });
-      const registry: IAutoMovieRecoveryChartLeafControls.Result = K({
+      const registry: IAutoMovieRecoveryChartLeafControls.IResult = K({
         leaves: layout.leaves,
         maxControls: 16 * input.maxPatches,
       });
       const patches: IRecoveryChartLeafFitPatch[] = registry.patches.map(
         (
-          patch: IAutoMovieRecoveryChartLeafControls.Result["patches"][number],
+          patch: IAutoMovieRecoveryChartLeafControls.IResult["patches"][number],
         ): { id: string; controlIds: number[] } => ({
           id: `${input.name}.${patch.id}`,
           controlIds: patch.controlIds,
@@ -169,7 +169,7 @@ export function RecoveryChartLeafFit(
           );
         return found;
       }
-      const observations: IAutoMovieRecoveryChartFit.Input["observations"][number][] =
+      const observations: IAutoMovieRecoveryChartFit.IInput["observations"][number][] =
         [];
       function add(
         uv: readonly number[],
@@ -281,13 +281,13 @@ export function RecoveryChartLeafFit(
       } catch (failure: unknown) {
         reason = failure instanceof Error ? failure.message : String(failure);
       }
-      const joint: IAutoMovieRecoveryChartFit.Result = J.fit({
+      const joint: IAutoMovieRecoveryChartFit.IResult = J.fit({
         controls,
         patches: patches.map(
           (
             patch: (typeof patches)[number],
             index: number,
-          ): IAutoMovieRecoveryChartFit.Input["patches"][number] => ({
+          ): IAutoMovieRecoveryChartFit.IInput["patches"][number] => ({
             ...patch,
             parameterBounds: layout.leaves[index]!.bounds,
           }),
@@ -318,8 +318,8 @@ export function RecoveryChartLeafFit(
       const {
         controls: controlsMm,
         ...report
-      }: IAutoMovieRecoveryChartFit.Result = joint;
-      const candidate: IAutoMovieRecoveryChartLeafFit.Result = {
+      }: IAutoMovieRecoveryChartFit.IResult = joint;
+      const candidate: IAutoMovieRecoveryChartLeafFit.IResult = {
         controlsMm,
         patches,
         qualified:
@@ -332,8 +332,8 @@ export function RecoveryChartLeafFit(
           edges: registry.edges,
           bindings: registry.bindings.map(
             (
-              binding: IAutoMovieRecoveryChartLeafControls.Result["bindings"][number],
-            ): IAutoMovieRecoveryChartLeafControls.Result["bindings"][number] => ({
+              binding: IAutoMovieRecoveryChartLeafControls.IResult["bindings"][number],
+            ): IAutoMovieRecoveryChartLeafControls.IResult["bindings"][number] => ({
               ...binding,
               patch: `${input.name}.${binding.patch}`,
             }),

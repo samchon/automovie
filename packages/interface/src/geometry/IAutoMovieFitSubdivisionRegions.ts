@@ -34,7 +34,7 @@ export namespace IAutoMovieFitSubdivisionRegions {
    * cage admission and propagates each domain fitter's refusal; it retains no
    * caller collections.
    */
-  export type IProps = {
+  export interface IProps {
     /** Joined original controls and indexed face-varying UV topology, metres. */
     cage: IAutoMovieSubdivisionCage;
 
@@ -47,14 +47,14 @@ export namespace IAutoMovieFitSubdivisionRegions {
      * residual.
      */
     regions: ReadonlyArray<IRegion>;
-  };
+  }
 
   /**
    * The globally joined fitted generating level and the largest local solve
    * residual. All output level arrays are generated for this call; zero regions
    * still refine the original cage to the requested level.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New joined generating level at the requested refinement depth, with
      * globally refined UV identities and source-face parameters; cage-local
@@ -68,10 +68,10 @@ export namespace IAutoMovieFitSubdivisionRegions {
      * pose validation.
      */
     maximumEqualityError: number;
-  };
+  }
 
   /** Source faces and their borrowed constraints for one local fit. */
-  export type IRegion = {
+  export interface IRegion {
     /**
      * Source face identities permitted to change; regions may share only
      * boundaries.
@@ -96,5 +96,5 @@ export namespace IAutoMovieFitSubdivisionRegions {
      * additionally anchors the support collar and shared region boundaries.
      */
     anchors: ReadonlySet<number>;
-  };
+  }
 }

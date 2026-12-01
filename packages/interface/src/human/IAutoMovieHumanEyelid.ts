@@ -91,7 +91,7 @@ export namespace IAutoMovieHumanEyelid {
    * - `gap`: clearance of the posterior edge off the globe surface.
    * - `clearance`: least lid thickness over the globe across the band.
    */
-  export type IRule = {
+  export interface IRule {
     /**
      * Projected width of rebuilt lid skin outside the contact line,
      * millimetres.
@@ -120,5 +120,5 @@ export namespace IAutoMovieHumanEyelid {
      * millimetres.
      */
     clearance: number;
-  };
+  }
 }

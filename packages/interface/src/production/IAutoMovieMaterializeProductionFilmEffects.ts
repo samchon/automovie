@@ -28,7 +28,7 @@ export namespace IAutoMovieMaterializeProductionFilmEffects {
    * interval, overlapping on one zone are `film-effect-owner-conflict`, naming
    * both cues and the shared frames.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Current production, film, compile and edit identity, validated before
      * materialization and copied into each runtime for later stale-runtime
@@ -60,5 +60,5 @@ export namespace IAutoMovieMaterializeProductionFilmEffects {
      * interval is validated.
      */
     shotEffects?: readonly IAutoMovieShotEffectFilmInterval[];
-  };
+  }
 }

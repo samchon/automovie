@@ -34,7 +34,7 @@ export namespace IAutoMovieMeasureRenderTextureClosure {
    * Driver overhead and encoded/CPU source bytes are outside these uncompressed
    * storage bounds.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Current scope's used PBR records; iterable is consumed once into a
      * temporary array.
@@ -68,5 +68,5 @@ export namespace IAutoMovieMeasureRenderTextureClosure {
      * the closure.
      */
     residency?: IAutoMovieRenderTextureResidency;
-  };
+  }
 }

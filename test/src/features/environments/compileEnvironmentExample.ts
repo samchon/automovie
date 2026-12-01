@@ -58,7 +58,7 @@ export function compileEnvironmentExample(
           ),
           at: { x: 0, y: 0, z: 0 },
           yaw: 0,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       composition: AutoMovieMotionHumanChain.subject(subject).stand({ hold: 1, sway: 0 }).node,

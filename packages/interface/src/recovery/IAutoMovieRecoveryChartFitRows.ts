@@ -2,7 +2,7 @@
 
 export namespace IAutoMovieRecoveryChartFitRows {
   /** One weighted chart observation: a position and optional tangents. */
-  export type ISample = {
+  export interface ISample {
     /** Local normalized U parameter of this observation. */
     u: number;
 
@@ -17,16 +17,16 @@ export namespace IAutoMovieRecoveryChartFitRows {
      * triangle.
      */
     physicalJet?: IPhysicalJet;
-  };
+  }
 
   /** A two-direction physical tangent observation from a source triangle. */
-  export type IPhysicalJet = {
+  export interface IPhysicalJet {
     /** Two signed chart derivative operators with their millimetre targets. */
     directions: readonly IDirection[];
-  };
+  }
 
   /** One signed chart derivative operator and its millimetre target. */
-  export type IDirection = {
+  export interface IDirection {
     /** U derivative contribution in the scaled local tangent operator. */
     du: number;
 
@@ -38,10 +38,10 @@ export namespace IAutoMovieRecoveryChartFitRows {
      * exchange scale.
      */
     targetMm: readonly [number, number, number];
-  };
+  }
 
   /** One assembled least-squares row: a position or a physical gradient. */
-  export type IRow = {
+  export interface IRow {
     /**
      * Closed representation discriminator selecting the corresponding
      * observation or result arm.
@@ -65,5 +65,5 @@ export namespace IAutoMovieRecoveryChartFitRows {
      * normalization origin.
      */
     mass: number;
-  };
+  }
 }

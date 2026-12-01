@@ -131,7 +131,7 @@ export function test_archetype_box_side_handles(): void {
           body,
           at: { x: sign * 0.57, y: 0, z: 0 },
           yaw: 0,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       props: [prop],

@@ -4,7 +4,7 @@
  * vectors. At a collapsed tip, the point is the retained pole and the phase
  * derivative is zero. Physical-station derivatives use a separate contract.
  */
-export type IAutoMovieLoftPhaseReading = {
+export interface IAutoMovieLoftPhaseReading {
   /**
    * Surface point [x, y, z] in world millimetres, after frame placement and
    * admitted relief.
@@ -16,4 +16,4 @@ export type IAutoMovieLoftPhaseReading = {
    * per radian. Its magnitude belongs to the derivative.
    */
   t: [number, number, number];
-};
+}

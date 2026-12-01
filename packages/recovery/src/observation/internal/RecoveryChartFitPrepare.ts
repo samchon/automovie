@@ -11,7 +11,7 @@ import { RecoveryChartControlRelations as R } from "./RecoveryChartControlRelati
  * Admit and normalize one chart before sparse observation assembly.
  */
 export function RecoveryChartFitPrepare(
-  input: IAutoMovieRecoveryChartFit.Input,
+  input: IAutoMovieRecoveryChartFit.IInput,
 ): IAutoMovieRecoveryChartFitPrepare.IResult {
   const lower: Readonly<AutoMovieVector3Tuple> = input.enclosureMm.lower,
     upper: Readonly<AutoMovieVector3Tuple> = input.enclosureMm.upper;
@@ -83,8 +83,8 @@ export function RecoveryChartFitPrepare(
   }
   function validSample(
     sample:
-      | IAutoMovieRecoveryChartFit.Input["observations"][number]
-      | NonNullable<IAutoMovieRecoveryChartFit.Input["validation"]>[number],
+      | IAutoMovieRecoveryChartFit.IInput["observations"][number]
+      | NonNullable<IAutoMovieRecoveryChartFit.IInput["validation"]>[number],
   ): boolean {
     return (
       sample.patch >= 0 &&

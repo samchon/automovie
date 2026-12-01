@@ -52,23 +52,23 @@ export interface IAutoMovieSurfacePatternZone {
 
 export namespace IAutoMovieSurfacePatternZone {
   /** Lattice pitch along the face's U and V axes, in metres. */
-  export type IPeriod = {
+  export interface IPeriod {
     /** Cell pitch along U, strictly above zero. */
     u: number;
 
     /** Cell pitch along V, strictly above zero. */
     v: number;
-  };
+  }
 
   /**
    * Greatest distance a generated module's corner may lie from its cell origin
    * along the face's U and V axes, in metres.
    */
-  export type IReach = {
+  export interface IReach {
     /** Greatest reach along U, strictly above zero. */
     u: number;
 
     /** Greatest reach along V, strictly above zero. */
     v: number;
-  };
+  }
 }

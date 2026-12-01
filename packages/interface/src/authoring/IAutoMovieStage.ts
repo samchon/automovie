@@ -88,7 +88,7 @@ export namespace IAutoMovieStage {
    * Staging solves the FogExp2 law for the scene density that retains
    * `transmittance` of the subject color at `cameraDepthM`.
    */
-  export type IFogVisibility = {
+  export interface IFogVisibility {
     /** Positive finite reference camera-axis depth in metres. */
     cameraDepthM: number;
 
@@ -100,5 +100,5 @@ export namespace IAutoMovieStage {
 
     /** Linear fog color approached as transmittance decreases. */
     color: IAutoMovieColor;
-  };
+  }
 }

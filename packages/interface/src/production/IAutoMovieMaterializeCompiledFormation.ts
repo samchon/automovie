@@ -31,7 +31,7 @@ export namespace IAutoMovieMaterializeCompiledFormation {
    * without a Node built-in, equal to the Node builder's digest of the same
    * canonical bytes.
    */
-  export type IProps = {
+  export interface IProps {
     /** Formation design to compile. */
     formation: IAutoMovieFormationDesign;
     /**
@@ -46,5 +46,5 @@ export namespace IAutoMovieMaterializeCompiledFormation {
     projectionRadii?: ReadonlyMap<string, number>;
     /** World terrain in declared order; empty when the world has none. */
     surfaces?: readonly IAutoMovieWorldSurface[];
-  };
+  }
 }

@@ -351,7 +351,7 @@ export namespace AutoMovieHumanHeadTape {
    */
   function solve(
     plan: IAutoMovieHumanHeadLayout,
-    factory: (power: number) => IAutoMovieHumanHeadTape.Member,
+    factory: (power: number) => IAutoMovieHumanHeadTape.IMember,
     attachments: readonly IAutoMovieHumanHeadTape.P2[],
     allowance: number,
     mode: IAutoMovieHumanHeadTapeBrow.Mode,
@@ -361,7 +361,7 @@ export namespace AutoMovieHumanHeadTape {
     function trial(power: number): Trial {
       const previous: Trial | undefined = trials.get(power);
       if (previous !== undefined) return previous;
-      const member: IAutoMovieHumanHeadTape.Member = factory(power);
+      const member: IAutoMovieHumanHeadTape.IMember = factory(power);
       const reader: IAutoMovieHumanHeadTapeSource.IReader =
         AutoMovieHumanHeadTapeSource.of(member.part);
       const current: Trial = {
@@ -434,7 +434,7 @@ export namespace AutoMovieHumanHeadTape {
 /*
  * One accepted trial and its numerical course maximum.
  */
-type Trial = IAutoMovieHumanHeadTape.Member & {
+type Trial = IAutoMovieHumanHeadTape.IMember & {
   power: number;
   course: IAutoMovieHumanHeadTape.ICourse;
 };

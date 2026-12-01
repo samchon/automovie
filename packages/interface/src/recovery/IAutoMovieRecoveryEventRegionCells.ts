@@ -14,7 +14,7 @@ export namespace IAutoMovieRecoveryEventRegionCells {
      * Mutable per-query result populated by subsequent topology and port
      * stages.
      */
-    result: IAutoMovieRecoveryEventRegion.Result;
+    result: IAutoMovieRecoveryEventRegion.IResult;
 
     /** Admitted lower scalar level in millimetres. */
     lower: number;

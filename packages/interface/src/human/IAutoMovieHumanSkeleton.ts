@@ -71,7 +71,7 @@ export namespace IAutoMovieHumanSkeleton {
    * @returns Reusable clinical evaluator with independent output arrays and
    *   optional neck snapshots.
    */
-  export type IPrepareOptions = {
+  export interface IPrepareOptions {
     /**
      * Include the independent exterior-display descriptor; omitted or false
      * skips its admission and materialization.
@@ -84,5 +84,5 @@ export namespace IAutoMovieHumanSkeleton {
      * The body already calibrated from these same `params`; omission
      * recalibrates, while a supplied value must describe the same body.
      */ calibration?: IAutoMovieHumanBodyCalibration;
-  };
+  }
 }

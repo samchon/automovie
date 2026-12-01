@@ -28,7 +28,7 @@ export namespace IAutoMoviePlantPerformShotStanceFeet {
    * host's own plant measurements are not shadowed. Actors are processed in
    * code-unit order of their ids, which is the order of the returned entries.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed validated stage. Actor placement must use unit scale and
      * yaw-only rotation for the world/model ground conversion; absent scene
@@ -77,5 +77,5 @@ export namespace IAutoMoviePlantPerformShotStanceFeet {
           | Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
           | undefined)
       | undefined;
-  };
+  }
 }

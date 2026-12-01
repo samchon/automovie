@@ -27,8 +27,8 @@ import { prepareRecoveryDiskBoundary } from "../../geometry/internal/prepareReco
  * field/consumer publication belong elsewhere.
  */
 export function RecoveryDiskChart(
-  input: IAutoMovieRecoveryDiskChart.Input,
-): IAutoMovieRecoveryDiskChart.Result {
+  input: IAutoMovieRecoveryDiskChart.IInput,
+): IAutoMovieRecoveryDiskChart.IResult {
   function fail(reason: string): never {
     throw new Error(`Unsupported disk chart: ${reason}`);
   }
@@ -198,7 +198,7 @@ export function RecoveryDiskChart(
       ],
     ),
     vertexKeys: string[] = [...input.vertexKeys];
-  const insertedBoundaryVertices: IAutoMovieRecoveryDiskChart.Result["insertedBoundaryVertices"] =
+  const insertedBoundaryVertices: IAutoMovieRecoveryDiskChart.IResult["insertedBoundaryVertices"] =
       [],
     cuts: Map<string, IRecoveryDiskChartCutsEntryItem[]> = new Map();
   const corners: number[] = [cycle[0]!];

@@ -34,10 +34,7 @@ export interface IAutoMovieHumanHeadNeck {
    * Base tape and resolved heights in calibration mm, scaled once by
    * HeadLayout; absent on retired layout readers.
    */
-  base?: IAutoMovieHumanHeadInputs["neckBase"] & {
-    /** Original local-prior posterior X before registration, calibration mm. */
-    priorCervicaleOrigin: number;
-  };
+  base?: IAutoMovieHumanHeadNeck.IBase;
 
   /**
    * One explicit AP rigid registration from local harmonic prior to the common
@@ -67,5 +64,11 @@ export namespace IAutoMovieHumanHeadNeck {
 
     /** Exact authored rigid-frame translation. */
     translationX: number;
+  }
+
+  /** The neck-base tape with the cervicale's position before registration. */
+  export interface IBase extends IAutoMovieHumanHeadInputs.INeckBase {
+    /** Posterior X of the local prior before registration, calibration mm. */
+    priorCervicaleOrigin: number;
   }
 }

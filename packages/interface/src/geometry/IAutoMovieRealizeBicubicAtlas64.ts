@@ -11,7 +11,7 @@ export namespace IAutoMovieRealizeBicubicAtlas64 {
    * returned corners in their charts. Request patch coefficients to read the
    * bound millimetre grids for patches with retained triangles.
    */
-  export type IOptions = {
+  export interface IOptions {
     /**
      * Retain actual patch-local triangle-corner parameters for downstream
      * surface consumers; omitted allocates none.
@@ -22,7 +22,7 @@ export namespace IAutoMovieRealizeBicubicAtlas64 {
      * consumers; omitted allocates none.
      */
     retainPatchCoefficients?: boolean;
-  };
+  }
 
   /**
    * Return the retained atlas mesh and its processing results.
@@ -33,7 +33,7 @@ export namespace IAutoMovieRealizeBicubicAtlas64 {
    * approximation. The returned triangle order and its per-corner data persist
    * through vertex compaction.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Caller-owned indexed mesh in model metres; unreferenced render vertices
      * may be compacted after streaming ends while triangle order and physical
@@ -51,7 +51,7 @@ export namespace IAutoMovieRealizeBicubicAtlas64 {
      * triangles are included.
      */
     patchCoefficients?: NonNullable<
-      IAutoMovieBicubicAtlasTessellation64.Summary["patchCoefficients"]
+      IAutoMovieBicubicAtlasTessellation64.ISummary["patchCoefficients"]
     >;
     /**
      * Whether the retained output covers the generator's patch domain without a
@@ -76,7 +76,7 @@ export namespace IAutoMovieRealizeBicubicAtlas64 {
      * triangle ordinals remain stable through render-vertex compaction.
      */
     primitiveRanges: IPrimitiveRange[];
-  };
+  }
 
   /**
    * Work totals and maximum cell estimate across retained atlas chunks, shared

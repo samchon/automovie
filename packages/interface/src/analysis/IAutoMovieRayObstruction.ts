@@ -11,7 +11,7 @@ export namespace IAutoMovieRayObstruction {
    * obstructed at once, and one leaving a point exactly on a face is not (see
    * `solidBlocks`).
    */
-  export type IProps = {
+  export interface IProps {
     /** World-space ray origin in metres. */
     origin: IAutoMovieVector3;
 
@@ -23,5 +23,5 @@ export namespace IAutoMovieRayObstruction {
 
     /** Furthest distance that counts as a hit; `Infinity` for a sky ray. */
     maxDistance: number;
-  };
+  }
 }

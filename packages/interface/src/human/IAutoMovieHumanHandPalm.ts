@@ -102,7 +102,7 @@ export namespace IAutoMovieHumanHandPalm {
   }
 
   /** The maximum object of {@link IFixedTerminal}. */
-  export type IFixedTerminalMaximum = {
+  export interface IFixedTerminalMaximum {
     /**
      * Physical coordinate of this section or event along the original source
      * axis, millimetres.
@@ -113,13 +113,13 @@ export namespace IAutoMovieHumanHandPalm {
      * millimetres.
      */
     pointsMm: AutoMovieVector3Tuple[];
-  };
+  }
 
   /**
    * The value argument of AutoMovieHumanHandPalm.fixedSection. Restore the
    * unchanged absolute frame and cubic loops of an authored section.
    */
-  export type IFixedSectionValue = {
+  export interface IFixedSectionValue {
     /**
      * Archived source row address, including fractional labels for inserted
      * cuts; the physical station is stationMm.
@@ -143,13 +143,13 @@ export namespace IAutoMovieHumanHandPalm {
      * correspondence and orientation.
      */
     loops: IFixedSectionValueLoop[];
-  };
+  }
 
   /**
    * Result of AutoMovieHumanHandPalm.openTerminal. Read the actual open capture
    * edge and verify every directed mesh edge.
    */
-  export type IOpenTerminalResult = {
+  export interface IOpenTerminalResult {
     /**
      * Index of the first vertex in the actual open terminal ring within the
      * archived mesh position array.
@@ -160,7 +160,7 @@ export namespace IAutoMovieHumanHandPalm {
      * registered millimetres.
      */
     boundary: AutoMovieVector3Tuple[];
-  };
+  }
 
   /**
    * The map argument of AutoMovieHumanHandPalm.palmOf. The palm's chain, its

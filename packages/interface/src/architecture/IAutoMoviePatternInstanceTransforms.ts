@@ -37,7 +37,7 @@ export namespace IAutoMoviePatternInstanceTransforms {
    * perpendicular within `1e-6`, a facet names a zone the run did not lay or
    * repeats one, or a whole occurrence's variant has no entry in `prototypes`.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed generated placements and zone quantities; cut pieces are
      * reported separately.
@@ -58,5 +58,5 @@ export namespace IAutoMoviePatternInstanceTransforms {
 
     /** Prototype ids indexed by variant; omitted leaves the set default. */
     prototypes?: readonly string[];
-  };
+  }
 }

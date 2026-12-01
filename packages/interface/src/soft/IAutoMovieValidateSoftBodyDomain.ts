@@ -25,11 +25,11 @@ export namespace IAutoMovieValidateSoftBodyDomain {
    * containers may throw; direct-square magnitude tests retain
    * overflow/underflow limitations. No integration runs as part of admission.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Structurally present world-space cloth/cord definition to inspect;
      * semantic failures become violations without changing authored values.
      */
     domain: IAutoMovieSoftBodyDomain;
-  };
+  }
 }

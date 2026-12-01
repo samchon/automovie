@@ -21,7 +21,7 @@ export namespace IAutoMovieResolveShadowProfile {
    * legacy PCF; callers with a renderer target supply that target's effective
    * fallback.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed lights in source order; only explicitly true castShadow
      * participates.
@@ -32,7 +32,7 @@ export namespace IAutoMovieResolveShadowProfile {
      * retained.
      */
     shadows?: IAutoMovieSceneEnvironment["shadows"] | null;
-  };
+  }
 
   /**
    * Resolve supported shadow allocation and submission multiplicity together.

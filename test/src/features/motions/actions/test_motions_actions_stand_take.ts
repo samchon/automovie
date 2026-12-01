@@ -31,7 +31,7 @@ export async function test_motions_actions_stand_take(): Promise<void> {
           body,
           at: { x: 0, y: 0, z: 0 },
           yaw: 0,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       props: [],

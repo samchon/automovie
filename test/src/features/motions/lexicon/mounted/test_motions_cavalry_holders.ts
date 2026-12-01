@@ -71,7 +71,7 @@ export function test_motions_cavalry_holders(): void {
           body,
           at: { x: lead(0).x, y: 0, z: lead(0).z - 0.35 },
           yaw: 0,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
       ],
       laws: [AutoMovieMotionHumanMount.leadHorse],

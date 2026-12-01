@@ -74,7 +74,7 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
   // The trained performer's own times for the grip and the release.
   const trained = {
     ...motionActionContext(body, {}),
-    skill: HumanSkill.resolve({ level: "trained" }, "unit"),
+    skill: HumanSkill.resolve({ type: "level", level: "trained" }, "unit"),
   };
   const grip: number = AutoMovieMotionHumanVariation.accuracy(trained, {
     distance: GRIP.reach,
@@ -91,7 +91,7 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
     AutoMovieMotionHumanPhases.sequence(
       {
         ...motionActionContext(body, {}),
-        skill: HumanSkill.resolve({ level }, "unit"),
+        skill: HumanSkill.resolve({ type: "level", level }, "unit"),
       },
       {
         phases: [
@@ -124,7 +124,7 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
     const phases = lay(level, false);
     const own = {
       ...motionActionContext(body, {}),
-      skill: HumanSkill.resolve({ level }, "unit"),
+      skill: HumanSkill.resolve({ type: "level", level }, "unit"),
     };
     const ownGrip: number = AutoMovieMotionHumanVariation.accuracy(own, {
       distance: GRIP.reach,

@@ -17,7 +17,7 @@ export namespace IAutoMovieSamplePhysicalRecoverySupport {
    * future completed landing cannot modify an earlier sample; active does not
    * assert actual floor contact.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * True while the latest started recovery step remains unresolved at the
      * requested second; this is controller ownership, not observed support
@@ -31,5 +31,5 @@ export namespace IAutoMovieSamplePhysicalRecoverySupport {
      * landing exists.
      */
     offset: IAutoMovieVector3;
-  };
+  }
 }

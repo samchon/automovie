@@ -1,7 +1,7 @@
 /** Authored footprint and constant world height for flat terrain construction. */
 export namespace IAutoMovieWorldTerrain {
   /** Construct a flat world surface from an authored XZ footprint and height. */
-  export type IInput = {
+  export interface IInput {
     /**
      * Authored surface identity, copied verbatim. This constructor does not
      * reject blank or duplicate IDs; downstream world validation owns that
@@ -23,7 +23,7 @@ export namespace IAutoMovieWorldTerrain {
      * footprint's shape.
      */
     walkable: boolean;
-  };
+  }
 
   /** One element of `polygon` of `IInput`. */
   export interface IInputPolygonItem {

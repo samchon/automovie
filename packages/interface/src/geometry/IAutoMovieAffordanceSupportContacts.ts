@@ -27,11 +27,11 @@ export namespace IAutoMovieAffordanceSupportContacts {
    * the support judgment is a mis-wired pipeline, not a skippable frame
    * ({@link validateModel} rejects such data before it gets here).
    */
-  export type IProps = {
+  export interface IProps {
     /** The declared contact face. Must be a `"stack-top"` with an extent. */
     affordance: IAutoMovieAffordance;
 
     /** The owning model's root in world space. */
     parentWorld: IAutoMovieTransform;
-  };
+  }
 }

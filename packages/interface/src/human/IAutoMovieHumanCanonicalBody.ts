@@ -94,7 +94,7 @@ export namespace IAutoMovieHumanCanonicalBody {
     posed(pose: IAutoMoviePose): IAutoMovieHumanBonePlacement[];
   }
   /** Required mass and identity for canonical body preparation. */
-  export type IPrepareOptions = {
+  export interface IPrepareOptions {
     /**
      * Required body mass in kilograms, forwarded to canonical physical-profile
      * construction; this preparation supplies no default.
@@ -105,5 +105,5 @@ export namespace IAutoMovieHumanCanonicalBody {
      * consumers; this preparation supplies no default.
      */
     id: string;
-  };
+  }
 }

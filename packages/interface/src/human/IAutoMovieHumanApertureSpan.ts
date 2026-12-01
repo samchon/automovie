@@ -23,7 +23,7 @@ export namespace IAutoMovieHumanApertureSpan {
   }
 
   /** The also object of {@link IPoint}. */
-  export type IPointAlso = {
+  export interface IPointAlso {
     /** Skin chain whose surface carries this aperture point. */
     chain: string;
     /** Physical station along that chain, calibration millimetres. */
@@ -33,7 +33,7 @@ export namespace IAutoMovieHumanApertureSpan {
      * orientation.
      */
     t: number;
-  };
+  }
 
   /** An opening's trim on one or two chains. */
   export interface ISpan {

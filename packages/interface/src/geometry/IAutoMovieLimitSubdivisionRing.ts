@@ -50,7 +50,7 @@ export namespace IAutoMovieLimitSubdivisionRing {
    * aligned ring arrays are input premises; the result carries no indication
    * that an approximate wide-sector tangent mask was used.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New xyz limit point in the ring's local metre frame; a corner with at
      * least three sharp edges stays at its centre.
@@ -68,5 +68,5 @@ export namespace IAutoMovieLimitSubdivisionRing {
      * normals; smooth and dart fans contain only zero.
      */
     sectors: number[];
-  };
+  }
 }

@@ -24,7 +24,7 @@ export namespace IAutoMovieServiceSystemReach {
    * system id throws. Nodes, ports and segment references must already be
    * structurally admitted; the queue walk is not an arbitrary-JSON gate.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed graph; dangling segment endpoints are skipped and a missing
      * selected-system root returns no reached nodes.
@@ -43,5 +43,5 @@ export namespace IAutoMovieServiceSystemReach {
      * remains reached.
      */
     closedValvesBlock?: boolean | undefined;
-  };
+  }
 }

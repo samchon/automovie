@@ -7,7 +7,7 @@ export namespace IAutoMovieContourSlit64 {
    * Coincident endpoints give that endpoint. Supply coordinates whose
    * differences, dot products and distances stay representable.
    */
-  export type IClosestResult = {
+  export interface IClosestResult {
     /**
      * Newly allocated projected point a + t*(b-a), in the supplied frame and
      * length unit.
@@ -25,5 +25,5 @@ export namespace IAutoMovieContourSlit64 {
      * length unit.
      */
     distance: number;
-  };
+  }
 }

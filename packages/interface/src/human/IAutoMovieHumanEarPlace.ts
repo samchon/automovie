@@ -1,23 +1,14 @@
 import type { AutoMovieHumanSexPair } from "./AutoMovieHumanSexPair";
+import type { IAutoMovieHumanAffineFit } from "./IAutoMovieHumanAffineFit";
 
 /**
- * Ear placement regressions and fore-aft offsets, distinguishing head-length
- * fractions from millimetre results.
- *
- * The interface package owns these declarations; AutoMovieHumanEarPlace in
- * Human supplies their runtime values.
+ * Ear placement regressions and fore-aft offsets, as head-length fractions or
+ * millimetres.
  */
 export namespace IAutoMovieHumanEarPlace {
   /** The line on the ear length, women and men, mm. */
-  export type AboveTragionOnLength = AutoMovieHumanSexPair<{
-    /**
-     * Intercept of the table's affine predictor, in the response quantity's
-     * documented unit.
-     */
-    readonly a: number;
-    /** Slope of the table's affine predictor, response units per predictor unit. */
-    readonly b: number;
-  }>;
+  export type AboveTragionOnLength =
+    AutoMovieHumanSexPair<IAutoMovieHumanAffineFit>;
 
   /**
    * The ear's fore-aft place at the tragion's height, forward of the skull's
@@ -27,7 +18,7 @@ export namespace IAutoMovieHumanEarPlace {
    * source found: `test_human_estimate_nasion_ear` reads -0.0996 (SD 0.0068)
    * and -0.1406 (SD 0.0215) on eight ears of four people.
    */
-  export type IForward = {
+  export interface IForward {
     /**
      * Rim's most anterior position relative to the skull's centre; positive is
      * forward. IForward stores a dimensionless fraction of head length;
@@ -40,7 +31,7 @@ export namespace IAutoMovieHumanEarPlace {
      * stores millimetres.
      */
     readonly centre: number;
-  };
+  }
 
   /**
    * Result of AutoMovieHumanEarPlace.forward. The ear's fore-aft place at the
@@ -50,7 +41,7 @@ export namespace IAutoMovieHumanEarPlace {
    * @returns The rim's front and centre forward of the skull's centre, mm
    *   (negative behind it).
    */
-  export type IForwardResult = {
+  export interface IForwardResult {
     /**
      * Rim's most anterior position relative to the skull's centre; positive is
      * forward. IForward stores a dimensionless fraction of head length;
@@ -63,5 +54,5 @@ export namespace IAutoMovieHumanEarPlace {
      * stores millimetres.
      */
     centre: number;
-  };
+  }
 }

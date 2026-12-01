@@ -134,7 +134,7 @@ export function test_motions_compose_manner_pace(): void {
     AutoMovieEngineRandom.createRandom("manner-axes");
   const context: Parameters<typeof motionManner>[0] = {
     skill: HumanSkill.resolve(
-      { level: "trained", axes: { timing: 1, path: 0 } },
+      { type: "level", level: "trained", axes: { timing: 1, path: 0 } },
       "manner-axes",
     ),
     random: (): IAutoMovieRandom => random,

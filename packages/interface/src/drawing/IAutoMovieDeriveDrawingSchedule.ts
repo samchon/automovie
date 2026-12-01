@@ -35,11 +35,11 @@ export namespace IAutoMovieDeriveDrawingSchedule {
    * prefix, while occurrences and grouping still process the full selected
    * subject population.
    */
-  export type IProps = {
+  export interface IProps {
     /** Design the schedule is derived from. */
     environment: IAutoMovieBuiltEnvironment;
 
     /** What to count. */
     subject: AutoMovieDrawingScheduleSubject;
-  };
+  }
 }

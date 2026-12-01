@@ -84,7 +84,7 @@ export namespace IAutoMovieHumanDigitProfile {
    *
    * @param input The digit's base and loci.
    */
-  export type INailResult = {
+  export interface INailResult {
     /** Proximal nail-plate station along the digit's centre line, millimetres. */
     root: number;
     /**
@@ -94,7 +94,7 @@ export namespace IAutoMovieHumanDigitProfile {
     edge: number;
     /** Nail plate's full transverse width, millimetres. */
     width: number;
-  };
+  }
 
   /**
    * Result of AutoMovieHumanDigitProfile.of. The section shape at every arc

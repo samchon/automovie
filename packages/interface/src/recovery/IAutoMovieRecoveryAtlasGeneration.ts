@@ -16,7 +16,7 @@ export interface IAutoMovieRecoveryAtlasGeneration extends IAutoMovieRecoveryAtl
 
   /** Requested actual bound coefficient grids in millimetres. */
   patchCoefficients?: NonNullable<
-    IAutoMovieBicubicAtlasTessellation64.Summary["patchCoefficients"]
+    IAutoMovieBicubicAtlasTessellation64.ISummary["patchCoefficients"]
   >;
 
   /** Retained triangle intervals with generating chart bounds. */

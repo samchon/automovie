@@ -24,7 +24,7 @@ export namespace IAutoMovieRecoveryAtlasObservationCreases {
      * Query-local source-cell and topology observation, borrowed unchanged for
      * this chart pass.
      */
-    observed: IAutoMovieRecoveryEventRegion.Result;
+    observed: IAutoMovieRecoveryEventRegion.IResult;
 
     /**
      * One observed source-cell component with independent topology

@@ -1,23 +1,16 @@
-import type { IAutoMovieActionCall } from "../harness/IAutoMovieActionCall";
+import type { IAutoMovieAttachAction } from "../harness/IAutoMovieAttachAction";
 
 /**
  * One validated `attachTo` job: the coupling and its source action index.
  *
- * `performShot` creates one only after the action's parent is a staged scene
- * node with a rig carrying the named bone and the supplied offset has a finite
- * position and unit rotation. `coupleObjects` then bakes the child's follow
- * clip from it, ordering a child's jobs by `action.start` and, for equal
- * starts, by their creation order, which is ascending `index`.
+ * A job exists only when the parent is a staged node whose rig has the named
+ * bone, and the offset has a finite position and unit rotation. Coupling bakes
+ * the child's follow clip from its jobs, ordered by `action.start`, then by
+ * ascending `index`.
  */
 export interface IAutoMovieAttachJob {
   /** Validated attachment action; the same object as in the shot's actions. */
-  action: IAutoMovieActionCall & {
-    /**
-     * Attachment discriminant retained after action admission; the remaining
-     * fields are the attachTo branch of IAutoMovieActionCall.
-     */
-    verb: "attachTo";
-  };
+  action: IAutoMovieAttachAction;
 
   /**
    * Position of the action in the shot's `actions` list, stamped on its handoff

@@ -11,7 +11,7 @@ export namespace IAutoMovieValidateGroundContact {
    * Sample FK and compare configured foot points and valid capsule endpoints to
    * scalar/height-source ground minus tolerance.
    */
-  export type IProps = {
+  export interface IProps {
     /** Motion clip to sample. */
     motion: IAutoMovieMotion;
 
@@ -57,5 +57,5 @@ export namespace IAutoMovieValidateGroundContact {
      * the matching warnings are suppressed.
      */
     physicsIntent?: string;
-  };
+  }
 }

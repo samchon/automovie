@@ -542,8 +542,8 @@ export namespace AutoMovieRecoveryObservation {
    * throw with the disk diagnostic.
    */
   export function prepareDiskChart(
-    input: IAutoMovieRecoveryDiskChart.Input,
-  ): IAutoMovieRecoveryDiskChart.Result {
+    input: IAutoMovieRecoveryDiskChart.IInput,
+  ): IAutoMovieRecoveryDiskChart.IResult {
     return RecoveryDiskChartImplementation(input);
   }
 
@@ -555,8 +555,8 @@ export namespace AutoMovieRecoveryObservation {
    * through the supplied diagnostic policy.
    */
   export function analyzeMultiBoundaryChart(
-    input: IAutoMovieRecoveryMultiBoundaryChart.Input,
-  ): IAutoMovieRecoveryMultiBoundaryChart.Result {
+    input: IAutoMovieRecoveryMultiBoundaryChart.IInput,
+  ): IAutoMovieRecoveryMultiBoundaryChart.IResult {
     return RecoveryMultiBoundaryChartImplementation(input);
   }
 
@@ -714,7 +714,7 @@ export namespace AutoMovieRecoveryObservation {
    * An unordered box, bad identities or nonpositive weights throw.
    */
   export function prepareChartFit(
-    input: IAutoMovieRecoveryChartFit.Input,
+    input: IAutoMovieRecoveryChartFit.IInput,
   ): IAutoMovieRecoveryChartFitPrepare.IResult {
     return RecoveryChartFitPrepareImplementation(input);
   }
@@ -726,11 +726,11 @@ export namespace AutoMovieRecoveryObservation {
    * present.
    */
   export function createChartFitReport(
-    input: IAutoMovieRecoveryChartFit.Input,
+    input: IAutoMovieRecoveryChartFit.IInput,
     prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
     system: IAutoMovieRecoveryChartFitSystem.IResult,
     solution: IAutoMovieRecoveryChartFitSolve.IResult,
-  ): IAutoMovieRecoveryChartFit.Result {
+  ): IAutoMovieRecoveryChartFit.IResult {
     return RecoveryChartFitReportImplementation(
       input,
       prepared,
@@ -759,7 +759,7 @@ export namespace AutoMovieRecoveryObservation {
    * unqualified reconstruction throws.
    */
   export function solveChartFit(
-    input: IAutoMovieRecoveryChartFit.Input,
+    input: IAutoMovieRecoveryChartFit.IInput,
     prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
     system: IAutoMovieRecoveryChartFitSystem.IResult,
   ): IAutoMovieRecoveryChartFitSolve.IResult {
@@ -773,7 +773,7 @@ export namespace AutoMovieRecoveryObservation {
    * separate from the numerical system. Malformed chart-local rows throw.
    */
   export function createChartFitSystem(
-    input: IAutoMovieRecoveryChartFit.Input,
+    input: IAutoMovieRecoveryChartFit.IInput,
     prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
   ): IAutoMovieRecoveryChartFitSystem.IResult {
     return RecoveryChartFitSystemImplementation(input, prepared);
@@ -799,8 +799,8 @@ export namespace AutoMovieRecoveryObservation {
    * throw.
    */
   export function createChartLeafControls(
-    input: IAutoMovieRecoveryChartLeafControls.Input,
-  ): IAutoMovieRecoveryChartLeafControls.Result {
+    input: IAutoMovieRecoveryChartLeafControls.IInput,
+  ): IAutoMovieRecoveryChartLeafControls.IResult {
     return RecoveryChartLeafControlsImplementation(input);
   }
 
@@ -812,8 +812,8 @@ export namespace AutoMovieRecoveryObservation {
    * unless the objective improves without increasing original position RMS.
    */
   export function fitChartLeaf(
-    input: IAutoMovieRecoveryChartLeafFit.Input,
-  ): IAutoMovieRecoveryChartLeafFit.Result {
+    input: IAutoMovieRecoveryChartLeafFit.IInput,
+  ): IAutoMovieRecoveryChartLeafFit.IResult {
     return RecoveryChartLeafFitImplementation(input);
   }
 
@@ -850,10 +850,10 @@ export namespace AutoMovieRecoveryObservation {
    * contact evidence.
    */
   export function createEventRegion(
-    source: IAutoMovieRecoveryEventRegion.Source,
+    source: IAutoMovieRecoveryEventRegion.ISource,
   ): (
-    query: IAutoMovieRecoveryEventRegion.Query,
-  ) => IAutoMovieRecoveryEventRegion.Result {
+    query: IAutoMovieRecoveryEventRegion.IQuery,
+  ) => IAutoMovieRecoveryEventRegion.IResult {
     return RecoveryEventRegionImplementation(source);
   }
 
@@ -864,9 +864,9 @@ export namespace AutoMovieRecoveryObservation {
    * addresses or lost source-edge support throw.
    */
   export function createEventRegionCells(
-    source: IAutoMovieRecoveryEventRegion.Source,
+    source: IAutoMovieRecoveryEventRegion.ISource,
     prepared: IAutoMovieRecoveryEventRegionSource.IResult,
-    query: IAutoMovieRecoveryEventRegion.Query,
+    query: IAutoMovieRecoveryEventRegion.IQuery,
   ): IAutoMovieRecoveryEventRegionCells.IResult {
     return RecoveryEventRegionCellsImplementation(source, prepared, query);
   }
@@ -878,12 +878,12 @@ export namespace AutoMovieRecoveryObservation {
    * fitted chart.
    */
   export function createEventRegionPorts(
-    source: IAutoMovieRecoveryEventRegion.Source,
+    source: IAutoMovieRecoveryEventRegion.ISource,
     prepared: IAutoMovieRecoveryEventRegionSource.IResult,
     work: IAutoMovieRecoveryEventRegionCells.IResult,
     topology: IAutoMovieRecoveryEventRegionTopology.IResult,
-    query: IAutoMovieRecoveryEventRegion.Query,
-  ): IAutoMovieRecoveryEventRegion.Result {
+    query: IAutoMovieRecoveryEventRegion.IQuery,
+  ): IAutoMovieRecoveryEventRegion.IResult {
     return RecoveryEventRegionPortsImplementation(
       source,
       prepared,
@@ -900,7 +900,7 @@ export namespace AutoMovieRecoveryObservation {
    * inconsistent scalar data throw.
    */
   export function createEventRegionSource(
-    source: IAutoMovieRecoveryEventRegion.Source,
+    source: IAutoMovieRecoveryEventRegion.ISource,
   ): IAutoMovieRecoveryEventRegionSource.IResult {
     return RecoveryEventRegionSourceImplementation(source);
   }
@@ -912,7 +912,7 @@ export namespace AutoMovieRecoveryObservation {
    * qualification separate.
    */
   export function createEventRegionTopology(
-    _source: IAutoMovieRecoveryEventRegion.Source,
+    _source: IAutoMovieRecoveryEventRegion.ISource,
     prepared: IAutoMovieRecoveryEventRegionSource.IResult,
     work: IAutoMovieRecoveryEventRegionCells.IResult,
   ): IAutoMovieRecoveryEventRegionTopology.IResult {

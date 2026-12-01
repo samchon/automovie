@@ -15,11 +15,11 @@ import { RecoveryChartReachableBox as W } from "./RecoveryChartReachableBox";
  * solved chart.
  */
 export function RecoveryChartFitReport(
-  input: IAutoMovieRecoveryChartFit.Input,
+  input: IAutoMovieRecoveryChartFit.IInput,
   prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
   system: IAutoMovieRecoveryChartFitSystem.IResult,
   solution: IAutoMovieRecoveryChartFitSolve.IResult,
-): IAutoMovieRecoveryChartFit.Result {
+): IAutoMovieRecoveryChartFit.IResult {
   const {
     lower,
     upper,
@@ -60,19 +60,19 @@ export function RecoveryChartFitReport(
     maximumMm: number = 0,
     fixedSupportMaximumMm: number = 0,
     freeSupportMaximumMm: number = 0;
-  let maximumLocation: IAutoMovieRecoveryChartFit.Result["maximumLocation"] =
+  let maximumLocation: IAutoMovieRecoveryChartFit.IResult["maximumLocation"] =
     null;
   let maximumSample:
-    | NonNullable<IAutoMovieRecoveryChartFit.Input["validation"]>[number]
+    | NonNullable<IAutoMovieRecoveryChartFit.IInput["validation"]>[number]
     | null = null;
   const patchMaximumMm: number[] = input.patches.map((): number => 0);
-  const patchMaximumLocations: IAutoMovieRecoveryChartFit.Result["patchMaximumLocations"] =
+  const patchMaximumLocations: IAutoMovieRecoveryChartFit.IResult["patchMaximumLocations"] =
     input.patches.map((): null => null);
   const patchFreeSupportMaximumMm: number[] = input.patches.map(
     (): number => 0,
   );
   function residual(
-    sample: NonNullable<IAutoMovieRecoveryChartFit.Input["validation"]>[number],
+    sample: NonNullable<IAutoMovieRecoveryChartFit.IInput["validation"]>[number],
   ): number {
     if (
       sample.patch < 0 ||
@@ -165,13 +165,13 @@ export function RecoveryChartFitReport(
           x[3 * i + k] === lo[k] || x[3 * i + k] === hi[k],
       ),
   ).filter(Boolean).length;
-  let maximumWitness: IAutoMovieRecoveryChartFit.Result["maximumWitness"] =
+  let maximumWitness: IAutoMovieRecoveryChartFit.IResult["maximumWitness"] =
     null;
   if (maximumSample) {
     const sample: NonNullable<
-      IAutoMovieRecoveryChartFit.Input["validation"]
+      IAutoMovieRecoveryChartFit.IInput["validation"]
     >[number] = maximumSample;
-    const patch: IAutoMovieRecoveryChartFit.Input["patches"][number] =
+    const patch: IAutoMovieRecoveryChartFit.IInput["patches"][number] =
       input.patches[sample.patch]!;
     const u: number[] = basis(sample.u),
       v: number[] = basis(sample.v);
@@ -212,23 +212,23 @@ export function RecoveryChartFitReport(
     );
     const bounds: readonly [number, number, number, number] | null =
       patch.parameterBounds ?? null;
-    const patchRows: IAutoMovieRecoveryChartFit.Input["observations"][number][] =
+    const patchRows: IAutoMovieRecoveryChartFit.IInput["observations"][number][] =
       input.observations.filter(
         (
-          row: IAutoMovieRecoveryChartFit.Input["observations"][number],
+          row: IAutoMovieRecoveryChartFit.IInput["observations"][number],
         ): boolean => row.patch === sample.patch,
       );
     const sampledRows: NonNullable<
-      IAutoMovieRecoveryChartFit.Result["maximumWitness"]
+      IAutoMovieRecoveryChartFit.IResult["maximumWitness"]
     >["sampledRows"] = Array.from(
       { length: Math.min(17, patchRows.length) },
       (
         _: unknown,
         i: number,
       ): NonNullable<
-        IAutoMovieRecoveryChartFit.Result["maximumWitness"]
+        IAutoMovieRecoveryChartFit.IResult["maximumWitness"]
       >["sampledRows"][number] => {
-        const row: IAutoMovieRecoveryChartFit.Input["observations"][number] =
+        const row: IAutoMovieRecoveryChartFit.IInput["observations"][number] =
           patchRows[
             Math.floor((i * patchRows.length) / Math.min(17, patchRows.length))
           ]!;
@@ -241,12 +241,12 @@ export function RecoveryChartFitReport(
       },
     );
     const coefficientExpressions: NonNullable<
-      IAutoMovieRecoveryChartFit.Result["maximumWitness"]
+      IAutoMovieRecoveryChartFit.IResult["maximumWitness"]
     >["coefficientExpressions"] = patch.controlIds.map(
       (
         id: number,
       ): NonNullable<
-        IAutoMovieRecoveryChartFit.Result["maximumWitness"]
+        IAutoMovieRecoveryChartFit.IResult["maximumWitness"]
       >["coefficientExpressions"][number] => ({
         constant: [...reduced.expressions[id]!.constant],
         terms: reduced.expressions[id]!.terms.map(
@@ -308,7 +308,7 @@ export function RecoveryChartFitReport(
         gradient * (hi[k]! - value),
       );
     }
-  const optimality: IAutoMovieRecoveryChartFit.Result["optimality"] = {
+  const optimality: IAutoMovieRecoveryChartFit.IResult["optimality"] = {
     objective: solved.objective,
     leastSquaresConstant,
     boxSupportGap,

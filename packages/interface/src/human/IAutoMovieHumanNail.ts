@@ -227,7 +227,7 @@ export namespace IAutoMovieHumanNail {
   }
 
   /** The outline object of {@link INail}. */
-  export type INailOutline = { centre: [number, number]; semi: [number, number] };
+  export interface INailOutline { centre: [number, number]; semi: [number, number] }
 
   /** The outline of the plate in its own distal and transverse axes. */
   export interface IPlan {

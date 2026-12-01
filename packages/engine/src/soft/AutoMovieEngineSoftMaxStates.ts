@@ -1,2 +1,2 @@
 /** Named anchor states one panel may declare. */
-export const AutoMovieEngineSoftMaxStates = 32;
+export const AutoMovieEngineSoftMaxStates: number = 32;

@@ -34,7 +34,7 @@ export async function test_motions_sport_salto(): Promise<void> {
     body,
     at: { x: 0, y: 0, z: 0 },
     yaw: 0,
-    proficiency: { level: "elite" as const },
+    proficiency: { type: "level", level: "elite" as const },
   };
   const take: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({

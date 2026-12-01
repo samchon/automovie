@@ -5,7 +5,7 @@ export namespace IAutoMovieStoryInterval {
    * event window; the mapping preserves its declared endpoints without deciding
    * whether a consuming criterion includes either boundary.
    */
-  export type IWindow = {
+  export interface IWindow {
     /**
      * Declared beginning in shot-local seconds; the mapper does not clamp it to
      * zero or validate finiteness.
@@ -16,14 +16,14 @@ export namespace IAutoMovieStoryInterval {
      * endpoint inclusion; equal endpoints can represent one instant.
      */
     readonly to: number;
-  };
+  }
 
   /**
    * New caller-owned story-clock endpoint pair in seconds. Positive finite rate
    * preserves order when mapped arithmetic remains finite; invalid values are
    * not refused or reordered by storyInterval.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Story seconds mapped from window.from, which can be negative relative to
      * the production story origin.
@@ -34,5 +34,5 @@ export namespace IAutoMovieStoryInterval {
      * overflow/nonfinite inputs can leave a nonfinite result.
      */
     to: number;
-  };
+  }
 }

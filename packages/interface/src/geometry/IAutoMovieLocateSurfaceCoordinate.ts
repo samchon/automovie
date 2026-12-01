@@ -12,7 +12,7 @@ export namespace IAutoMovieLocateSurfaceCoordinate {
    * terminal row or column owns its upper edge. Transition inversion is
    * numerical and depends on valid bilinear charts.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Sampled tier with valid patch grids and quad corner charts. Supply
      * nondegenerate transition charts that give a reliable bilinear inverse.
@@ -24,5 +24,5 @@ export namespace IAutoMovieLocateSurfaceCoordinate {
      * one use the last face in that dimension.
      */
     coordinate: IAutoMovieSurfaceCoordinate;
-  };
+  }
 }

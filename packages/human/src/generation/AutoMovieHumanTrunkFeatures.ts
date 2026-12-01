@@ -83,7 +83,7 @@ export namespace AutoMovieHumanTrunkFeatures {
    */
   export function baseSurface(
     col: IAutoMovieHumanTrunkColumn.IColumn,
-  ): IAutoMovieHumanTrunkReliefNet.Base {
+  ): IAutoMovieHumanTrunkReliefNet.IBase {
     const rings: Map<number, number[]> = new Map();
     function at(y: number, t: number): [number, number, number] {
       let controls: number[] | undefined = rings.get(y);
@@ -298,7 +298,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     function rate(y: number, index: number): number {
       return AutoMovieHumanTrunkRing.speeds(col.at(y))[index]!;
     }
-    const base: IAutoMovieHumanTrunkReliefNet.Base = baseSurface(col);
+    const base: IAutoMovieHumanTrunkReliefNet.IBase = baseSurface(col);
     const to: number = sites.axilla - 1;
     const middle: number = (sites.furrowFrom + to) / 2;
     const notch: IAutoMovieHumanTrunkFeatureFrame.IFrame =

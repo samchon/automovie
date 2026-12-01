@@ -18,10 +18,8 @@ export namespace IAutoMovieDeriveProductionSoundPlan {
    *
    * @see https://www.oscars.org/sites/oscars/files/complete_sound_and_music_activities_guide.pdf
    */
-  export type IEventCue = Omit<
-    IAutoMovieFilmTimeline["tracks"]["audio"][number],
-    "startFrame"
-  > & {
+  export interface IEventCue
+    extends Omit<IAutoMovieFilmTimeline.ITracksAudioItem, "startFrame"> {
     /** Shot id in the current contract and compiled-source maps. */
     shot: string;
 
@@ -30,7 +28,7 @@ export namespace IAutoMovieDeriveProductionSoundPlan {
 
     /** Signed safe-integer film frames from the event to the start of the cue. */
     offsetFrames: number;
-  };
+  }
 
   /**
    * Lower semantic shot events and authored cues/dialogue onto one
@@ -41,7 +39,7 @@ export namespace IAutoMovieDeriveProductionSoundPlan {
    * timeline's reference. acousticProfile is recorded as provenance; this
    * function does not derive per-event room-response receipts.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed normalized film timeline with admitted fps/frameRate, source
      * trims and audio/caption tracks. Each shot occurrence contributes events
@@ -110,5 +108,5 @@ export namespace IAutoMovieDeriveProductionSoundPlan {
      * speech and keeps its caption window.
      */
     speechSamples?: ReadonlyMap<string, number> | undefined;
-  };
+  }
 }

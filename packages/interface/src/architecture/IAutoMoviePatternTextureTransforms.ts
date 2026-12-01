@@ -42,7 +42,7 @@ export namespace IAutoMoviePatternTextureTransforms {
    * Every placement of the run lands in exactly one of the two lists, in
    * placement order. Throws when a tile length is not above zero.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed placements in planar metres and degrees; one material sheet is
      * applied to all supplied rows.
@@ -54,14 +54,14 @@ export namespace IAutoMoviePatternTextureTransforms {
 
     /** Where the sheet is pinned. */
     sheet: IAutoMoviePatternTextureSheet;
-  };
+  }
 
   /** The tile object of {@link IProps}. */
-  export type IPropsTile = {
+  export interface IPropsTile {
     /** Metres one turn covers along the sheet's own U axis. */
     u: number;
 
     /** Metres one turn covers along the sheet's own V axis. */
     v: number;
-  };
+  }
 }

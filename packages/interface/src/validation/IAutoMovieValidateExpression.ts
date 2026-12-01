@@ -2,7 +2,7 @@ import type { IAutoMovieExpression } from "../expression/IAutoMovieExpression";
 import type { IAutoMovieViolationAppendRangeSink } from "./IAutoMovieViolationAppendRangeSink";
 import type { IAutoMovieViolationCollector } from "./IAutoMovieViolationCollector";
 
-/** Data and callback contracts shared by the ValidateExpression operations. */
+/** Inputs of expression admission, with an optional violation sink. */
 export namespace IAutoMovieValidateExpression {
   /**
    * Admit preset/channel membership, intensity/weight ranges and duplicate
@@ -11,22 +11,25 @@ export namespace IAutoMovieValidateExpression {
    * A supplied sink is advanced and returned unchanged. Omission creates a full
    * collector; a narrower supplied sink is required because it is returned.
    */
-  export type IInjectedProps<
+  export interface IInjectedProps<
     Sink extends IAutoMovieViolationAppendRangeSink =
       IAutoMovieViolationCollector,
-  > = IInput & { collector: Sink };
+  > extends IInput {
+    /** Borrowed sink, advanced and returned unchanged. */
+    collector: Sink;
+  }
 
   /** Inputs for expression admission with an optional violation sink. */
-  export type IProps<
+  export interface IProps<
     Sink extends IAutoMovieViolationAppendRangeSink =
       IAutoMovieViolationCollector,
-  > = IInput & {
+  > extends IInput {
     /**
-     * Borrowed sink advanced and returned unchanged, or omitted for a fresh
-     * full collector.
+     * Borrowed sink, advanced and returned unchanged; omitted, a fresh full
+     * collector.
      */
     collector?: Sink;
-  };
+  }
 
   /** The expression to admit and the diagnostic address it reports under. */
   export interface IInput {

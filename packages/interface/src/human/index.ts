@@ -15,6 +15,7 @@ export type * from "./IAutoMovieHumanGenerated";
 export type * from "./IAutoMovieHumanPair";
 export type * from "./IAutoMovieHumanParameters";
 export type * from "./IAutoMovieHumanAcne";
+export type * from "./IAutoMovieHumanAffineFit";
 export type * from "./IAutoMovieHumanAppearance";
 export type * from "./IAutoMovieHumanBrowAppearance";
 export type * from "./IAutoMovieHumanEyelash";

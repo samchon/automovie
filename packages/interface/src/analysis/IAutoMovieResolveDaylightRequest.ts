@@ -18,7 +18,7 @@ export namespace IAutoMovieResolveDaylightRequest {
    * The instant is the context's own record, or `null` when the request names
    * none.
    */
-  export type IResult = {
+  export interface IResult {
     /** Instant the study reads, or `null` for an artificial-light-only study. */
     instant: IAutoMovieEnvironmentInstant | null;
 
@@ -30,5 +30,5 @@ export namespace IAutoMovieResolveDaylightRequest {
 
     /** Unit direction of the workplane's second axis. */
     axisV: IAutoMovieVector3;
-  };
+  }
 }

@@ -31,7 +31,7 @@ export namespace IAutoMovieCreateMeshDepthSampler {
   export type IResult = (u: number, v: number) => IDepthRange | null;
 
   /** Min and max surface depth at one covered plane coordinate. */
-  export type IDepthRange = {
+  export interface IDepthRange {
     /**
      * Smallest axial surface depth in mesh-local metres among covering
      * projected triangles; may equal maximum on an open sheet.
@@ -43,5 +43,5 @@ export namespace IAutoMovieCreateMeshDepthSampler {
      * is an envelope, not proof of occupied volume.
      */
     maximum: number;
-  };
+  }
 }

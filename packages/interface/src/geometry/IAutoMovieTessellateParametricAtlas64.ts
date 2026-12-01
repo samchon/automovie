@@ -27,7 +27,7 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
    * parameter sample or certify that the caller derived a unique continuous
    * surface normal.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Nonempty physical-vertex identity domain shared by the supplied charts
      * and their declared boundary owners.
@@ -43,7 +43,7 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      * remain unchanged until this synchronous call returns.
      */
     patches: readonly IPatch[];
-  };
+  }
 
   /**
    * Sample finite parametric charts with declared boundary incidence. Fields
@@ -65,7 +65,7 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
    * parameter sample or certify that the caller derived a unique continuous
    * surface normal.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New indexed metre mesh; shared physical positions can have separate
      * render vertices for different chart normal fans.
@@ -86,10 +86,10 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      * accuracy or surface embedding.
      */
     counts: IResultCounts;
-  };
+  }
 
   /** The counts object of {@link IResult}. */
-  export type IResultCounts = {
+  export interface IResultCounts {
     /** Number of charts retained after boundary planning and emission admission. */
     patches: number;
     /** Number of charts omitted after local planning or emission failure. */
@@ -113,13 +113,13 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
     limitingNormals: number;
     /** Proposed faces omitted for a zero or nonfinite cross-product magnitude. */
     zeroAreaTriangles: number;
-  };
+  }
 
   /**
    * A callback chart with a sampled lattice and four ordered boundary
    * restrictions.
    */
-  export type IPatch = {
+  export interface IPatch {
     /**
      * Nonblank chart identity, unique within patches and retained in omission
      * diagnostics.
@@ -140,10 +140,10 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      * uses its increasing local chart coordinate.
      */
     edges: readonly IEdge[];
-  };
+  }
 
   /** A chart's millimetre position, first partials and optional limiting normal. */
-  export type IChartSample = {
+  export interface IChartSample {
     /**
      * Cartesian chart point in millimetres; boundary publication uses the
      * declared boundary owner's agreeing position.
@@ -165,10 +165,10 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      * do not certify a unique continuous limit.
      */
     normalLimit?: AutoMovieVector3Tuple;
-  };
+  }
 
   /** A directed restriction of a chart edge on its named boundary authority. */
-  export type IEdge = {
+  export interface IEdge {
     /**
      * Nonblank boundary authority identity used to union exact phase requests
      * across all incident restrictions.
@@ -200,13 +200,13 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      * conflict omits every implicated chart.
      */
     sample: (phase: IAutoMovieCanonicalBoundaryPhase64) => IBoundarySample;
-  };
+  }
 
   /**
    * The boundary owner's stable sample identity and canonical millimetre
    * position.
    */
-  export type IBoundarySample = {
+  export interface IBoundarySample {
     /**
      * Nonblank physical sample identity supplied by the boundary owner,
      * independent of rounded-coordinate coincidence.
@@ -217,5 +217,5 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      * the call's identity registry.
      */
     point: AutoMovieVector3Tuple;
-  };
+  }
 }

@@ -20,7 +20,7 @@ export namespace IAutoMovieCurveMath64 {
    * Supply dense finite controls and positive finite chart width. Binary64
    * representability and endpoint rounding limit reversibility.
    */
-  export type IToHermiteResult = {
+  export interface IToHermiteResult {
     /**
      * Fresh first Bernstein endpoint triple in the input chart and coefficient
      * units.
@@ -44,5 +44,5 @@ export namespace IAutoMovieCurveMath64 {
      * (P3 ? P2) divided by chart width.
      */
     endDerivative: AutoMovieVector3Tuple;
-  };
+  }
 }
