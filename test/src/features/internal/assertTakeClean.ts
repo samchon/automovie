@@ -1,12 +1,10 @@
 import type {
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanVerdicts,
 } from "@automovie/interface";
-import {
-  type AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanVerdicts,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 /** One film window the verdicts read. */
@@ -44,7 +42,7 @@ const MARGIN: number = 0.1;
  */
 export function assertTakeClean(
   label: string,
-  take: AutoMovieMotionHumanPerformance.IView,
+  take: IAutoMovieMotionHumanPerformance.IView,
 ): void {
   const acting: IWindow[] = take.performers
     .flatMap(

@@ -3,10 +3,9 @@ import type {
   AutoMovieHumanoidSocket,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
 
 /*
  * A body socket's displayed world point in a capture: the socket's bone-local
@@ -20,7 +19,7 @@ import type { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovie
  */
 export function motionCaseSocket(
   body: Pick<IAutoMovieMotionHumanBody, "surfaces">,
-  performance: Pick<AutoMovieMotionHumanPerformance.IView, "bones">,
+  performance: Pick<IAutoMovieMotionHumanPerformance.IView, "bones">,
   subject: string,
   seconds: number,
   name: AutoMovieHumanoidSocket,

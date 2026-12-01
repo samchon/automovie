@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -84,7 +85,7 @@ function read(played: checkSceneTakes.IPlayed): void {
 
 /** A placed prop's affordance origin in the world at a film second, metres. */
 function mounted(
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   composition: IPlaygroundComposition,
   subject: string,
   id: string,

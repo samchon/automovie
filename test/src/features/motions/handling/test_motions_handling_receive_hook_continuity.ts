@@ -12,7 +12,6 @@ import type {
 import {
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanHandover,
   AutoMovieMotionHumanMutual,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
@@ -24,6 +23,7 @@ import people from "../../internal/MOTION_HUMAN_PEOPLE.json";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
+import { handshake } from "../../../../../packages/motions/src/handling/internal/handshake";
 
 /**
  * A recipient reaches from a chin rest to a mug's hook grip and carries it into
@@ -47,8 +47,8 @@ export function test_motions_handling_receive_hook_continuity(): void {
     canonical.anthropometry,
   );
   const spacing =
-    AutoMovieMotionHumanHandover.handshake.gap(body, body) +
-    2 * AutoMovieMotionHumanHandover.handshake.stance(body).sternum;
+    handshake.gap(body, body) +
+    2 * handshake.stance(body).sternum;
   const shoulder = body.rest.get("rightUpperArm")!;
   const performers: IAutoMovieMotionHumanPerformer[] = [
     {

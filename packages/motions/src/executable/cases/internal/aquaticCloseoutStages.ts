@@ -24,6 +24,7 @@ import { AutoMovieMotionHumanRide } from "../../../next/AutoMovieMotionHumanRide
 import { AutoMovieMotionHumanSwim } from "../../../next/AutoMovieMotionHumanSwim";
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
+import { HumanRide } from "../../../lexicon/internal/HumanRide";
 
 /*
  * The integrated aquatic closeout stagings of #3803, each one take through
@@ -538,7 +539,7 @@ export namespace aquaticCloseoutStages {
           AutoMovieMotionHumanSwim.aquatic,
           AutoMovieMotionHumanRide.bikeGuide,
           AutoMovieMotionHumanRide.bikeTransfer,
-          AutoMovieMotionHumanRide.rideVehicle.ride,
+          HumanRide.ride,
         ],
         performers: [
           {

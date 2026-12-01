@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -62,7 +63,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
       handshake.gap(a, b) +
       handshake.stance(a).sternum +
       handshake.stance(b).sternum;
-    const performance: AutoMovieMotionHumanPerformance.IView =
+    const performance: IAutoMovieMotionHumanPerformance.IView =
       new AutoMovieMotionHumanPerformance({
         seed: `handling-handshake-${first}-${second}`,
         performers: [

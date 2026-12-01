@@ -5,6 +5,13 @@ import { compressions as compressionsLaw } from "../touch/care/compressions";
 import { kneelBeside as kneelBesideLaw } from "../touch/care/kneelBeside";
 import { pressWound as pressWoundLaw } from "../touch/care/pressWound";
 import { pulse as pulseLaw } from "../touch/care/pulse";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanCare,
+  IAutoMovieMotionHumanHoldInfant,
+} from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
 
 /**
  * Caring for another person: first aid on a lying or seated partner and holding
@@ -43,8 +50,8 @@ import { pulse as pulseLaw } from "../touch/care/pulse";
  * - `PULSE_HOLD`: Seconds a pulse is felt for (the 10 s check of AHA 2020 basic
  *   life support).
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanCare} in
  * `@automovie/interface`.
@@ -73,7 +80,8 @@ export namespace AutoMovieMotionHumanCare {
    * Not yet: carrying while walking (the hold as an overlay on a walk) and a
    * handover, which `handOver` owns.
    */
-  export import holdInfant = holdInfantLaw;
+  export const holdInfant: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHoldInfant.IParams> =
+    holdInfantLaw;
 
   /**
    * Kneel on both knees beside the partner and stay down for the care that
@@ -86,7 +94,10 @@ export namespace AutoMovieMotionHumanCare {
    *   down on.
    * @returns The chain with the kneel appended.
    */
-  export const kneelBeside: typeof kneelBesideLaw = kneelBesideLaw;
+  export const kneelBeside: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    params: IAutoMovieMotionHumanCare.IKneelBeside,
+  ) => Chain = kneelBesideLaw;
 
   /**
    * One cycle of chest compressions: both palms press the partner's sternum.
@@ -95,7 +106,10 @@ export namespace AutoMovieMotionHumanCare {
    * @param params The `partner`, whose subject is pressed.
    * @returns The chain with the compressions appended.
    */
-  export const compressions: typeof compressionsLaw = compressionsLaw;
+  export const compressions: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    params: IAutoMovieMotionHumanCare.ICompressions,
+  ) => Chain = compressionsLaw;
 
   /**
    * Feel the partner's pulse with the fingertips for `PULSE_HOLD` seconds.
@@ -105,7 +119,10 @@ export namespace AutoMovieMotionHumanCare {
    *   right hand when absent.
    * @returns The chain with the check appended.
    */
-  export const pulse: typeof pulseLaw = pulseLaw;
+  export const pulse: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    params: IAutoMovieMotionHumanCare.IPulse,
+  ) => Chain = pulseLaw;
 
   /**
    * Press a wound with both palms and hold.
@@ -115,15 +132,17 @@ export namespace AutoMovieMotionHumanCare {
    *   the pressure is held.
    * @returns The chain with the pressure appended.
    */
-  export const pressWound: typeof pressWoundLaw = pressWoundLaw;
+  export const pressWound: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    params: IAutoMovieMotionHumanCare.IPressWound,
+  ) => Chain = pressWoundLaw;
 
   /** Compressions in one cycle (AHA 2020: 30 compressions to 2 breaths). */
-  export const COMPRESSION_CYCLE: typeof COMPRESSION_CYCLESource =
-    COMPRESSION_CYCLESource;
+  export const COMPRESSION_CYCLE: number = COMPRESSION_CYCLESource;
 
   /**
    * Seconds a pulse is felt for (the 10 s check of AHA 2020 basic life
    * support).
    */
-  export const PULSE_HOLD: typeof PULSE_HOLDSource = PULSE_HOLDSource;
+  export const PULSE_HOLD: number = PULSE_HOLDSource;
 }

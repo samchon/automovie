@@ -7,6 +7,11 @@ import { sceneLookBack } from "../scene/internal/sceneLookBack";
 import { sceneMobility } from "../scene/internal/sceneMobility";
 import { sceneSocial } from "../scene/internal/sceneSocial";
 import { sceneWinter } from "../scene/internal/sceneWinter";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanScene,
+} from "@automovie/interface";
+
 
 /**
  * Stock scene templates: short, recognizable beats composed from shipped
@@ -32,7 +37,10 @@ export namespace AutoMovieMotionHumanScene {
    *   choice cannot bring the target into view, the carrier cannot yield the
    *   head, or the turn's path is blocked; choose the other explicit option.
    */
-  export const lookBack: typeof sceneLookBack = sceneLookBack;
+  export const lookBack: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    look: IAutoMovieMotionHumanScene.ILookBack,
+  ) => Chain = sceneLookBack;
 
   /**
    * Reach for one prop and correct to another during the approach. The first
@@ -45,7 +53,10 @@ export namespace AutoMovieMotionHumanScene {
    * @throws {AutoMovieMotionHumanRefusal} When `change` is not strictly between
    *   0 and 1.
    */
-  export const retarget: typeof sceneAttempt.retarget = sceneAttempt.retarget;
+  export const retarget: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    reach: IAutoMovieMotionHumanScene.IRetarget,
+  ) => Chain = sceneAttempt.retarget;
 
   /**
    * An empty-air rehearsal swing at a scripted cue with no target contact: a
@@ -56,8 +67,10 @@ export namespace AutoMovieMotionHumanScene {
    * @param swing The style, air point, hand, carry side, cue and settle.
    * @returns The chain ending in the settled stand.
    */
-  export const rehearsalSwing: typeof sceneAttempt.rehearsal =
-    sceneAttempt.rehearsal;
+  export const rehearsalSwing: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    swing: IAutoMovieMotionHumanScene.IRehearsalSwing,
+  ) => Chain = sceneAttempt.rehearsal;
 
   /**
    * Two actors at a restricted passage with an authored right of way: the
@@ -69,7 +82,9 @@ export namespace AutoMovieMotionHumanScene {
    * @param passage Both roles, the priority, the wait and the nod.
    * @returns The first role's chain, then the second's, from film zero.
    */
-  export const passage: typeof sceneSocial.passage = sceneSocial.passage;
+  export const passage: (
+    passage: IAutoMovieMotionHumanScene.IPassage,
+  ) => AutoMovieMotionHumanScene.IPair = sceneSocial.passage;
 
   /**
    * A listener's cue-locked answer to a speaker: a head-only `look`, a look and
@@ -81,7 +96,10 @@ export namespace AutoMovieMotionHumanScene {
    * @param address The speaker, cue and response.
    * @returns The chain with the answer appended.
    */
-  export const respond: typeof sceneSocial.respond = sceneSocial.respond;
+  export const respond: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    address: IAutoMovieMotionHumanScene.IAddress,
+  ) => Chain = sceneSocial.respond;
 
   /**
    * The registered law of a wheelchair route's first stroke. It refuses an
@@ -89,7 +107,7 @@ export namespace AutoMovieMotionHumanScene {
    * (0.04 m by default) on each side, and a pushing hand that holds a prop,
    * then plans one handrim stroke.
    */
-  export const wheelchairDoorway: typeof sceneMobility.wheelchairDoorway =
+  export const wheelchairDoorway: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanScene.IWheelchairDoorway> =
     sceneMobility.wheelchairDoorway;
 
   /**
@@ -104,7 +122,10 @@ export namespace AutoMovieMotionHumanScene {
    * @param route The doorway stroke, further strokes and leaf handling.
    * @returns The rider's chain and, for a held leaf, the helper's chain.
    */
-  export const wheelchairRoute: typeof sceneMobility.wheelchairRoute =
+  export const wheelchairRoute: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    route: IAutoMovieMotionHumanScene.IWheelchairRoute,
+  ) => AutoMovieMotionHumanScene.IAssisted<Chain> =
     sceneMobility.wheelchairRoute;
 
   /**
@@ -117,7 +138,10 @@ export namespace AutoMovieMotionHumanScene {
    * @param route The legs, the pause and the optional helper.
    * @returns The actor's chain and, with help, the helper's chain.
    */
-  export const aidRoute: typeof sceneMobility.aidRoute = sceneMobility.aidRoute;
+  export const aidRoute: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    route: IAutoMovieMotionHumanScene.IAidRoute,
+  ) => AutoMovieMotionHumanScene.IAssisted<Chain> = sceneMobility.aidRoute;
 
   /**
    * The registered law of a snowboard ride. It refuses an `edgeAt` not strictly
@@ -125,7 +149,7 @@ export namespace AutoMovieMotionHumanScene {
    * `frontBinding` or `rearBinding`, and an edge that is not below the other
    * edge and on the snow plane at `edgeAt`; it publishes `edge` then.
    */
-  export const snowboardRide: typeof sceneWinter.snowboardRide =
+  export const snowboardRide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanScene.ISnowboardRide> =
     sceneWinter.snowboardRide;
 
   /**
@@ -134,7 +158,8 @@ export namespace AutoMovieMotionHumanScene {
    * deck narrower than the seated hips and a gripping hand that holds a prop or
    * has no `leftRail` or `rightRail` to hold.
    */
-  export const sledRide: typeof sceneWinter.sledRide = sceneWinter.sledRide;
+  export const sledRide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanScene.ISledRide> =
+    sceneWinter.sledRide;
 
   /**
    * A snowboard run: step onto the staged board, ride it with the chosen edge
@@ -145,8 +170,10 @@ export namespace AutoMovieMotionHumanScene {
    * @param run The mount point, the ride and the optional dismount.
    * @returns The chain ending bound on the board or standing beside it.
    */
-  export const snowboardRun: typeof sceneWinter.snowboardRun =
-    sceneWinter.snowboardRun;
+  export const snowboardRun: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    run: IAutoMovieMotionHumanScene.ISnowboardRun,
+  ) => Chain = sceneWinter.snowboardRun;
 
   /**
    * A sled run: sit on the stationary sled, ride its authored descent within
@@ -156,7 +183,10 @@ export namespace AutoMovieMotionHumanScene {
    * @param run The ride and the side to stand up to.
    * @returns The chain ending standing beside the sled.
    */
-  export const sledRun: typeof sceneWinter.sledRun = sceneWinter.sledRun;
+  export const sledRun: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    run: IAutoMovieMotionHumanScene.ISledRun,
+  ) => Chain = sceneWinter.sledRun;
 
   /**
    * Sit, open a closed laptop by its `lid` grasp through its `hinge`, let go
@@ -166,8 +196,10 @@ export namespace AutoMovieMotionHumanScene {
    * @param session The seat, laptop, staged closing travel, text and hand.
    * @returns The chain ending seated after the last key.
    */
-  export const laptopSession: typeof sceneHousehold.laptopSession =
-    sceneHousehold.laptopSession;
+  export const laptopSession: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    session: IAutoMovieMotionHumanScene.ILaptopSession,
+  ) => Chain = sceneHousehold.laptopSession;
 
   /**
    * Clear a mug: take it by its grip, optionally walk, and set it into a
@@ -179,8 +211,10 @@ export namespace AutoMovieMotionHumanScene {
    * @throws {AutoMovieMotionHumanRefusal} When performed, if the deposit does
    *   not fit the receptacle or lies out of reach.
    */
-  export const clearMug: typeof sceneHousehold.clearMug =
-    sceneHousehold.clearMug;
+  export const clearMug: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    clear: IAutoMovieMotionHumanScene.IClearMug,
+  ) => Chain = sceneHousehold.clearMug;
 
   /**
    * Take a cleaning item, wipe a surface with it and set it down.
@@ -189,8 +223,10 @@ export namespace AutoMovieMotionHumanScene {
    * @param wipe The item, grip, surface, circles, hand and stow.
    * @returns The chain ending with the hand free.
    */
-  export const wipeAndStow: typeof sceneHousehold.wipeAndStow =
-    sceneHousehold.wipeAndStow;
+  export const wipeAndStow: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    wipe: IAutoMovieMotionHumanScene.IWipeAndStow,
+  ) => Chain = sceneHousehold.wipeAndStow;
 
   /**
    * A human partner's half of a cued dog beat: approach the dog's named site at
@@ -201,7 +237,10 @@ export namespace AutoMovieMotionHumanScene {
    * @param partner The dog, cue, site, hand and whether to touch.
    * @returns The chain ending at the dog.
    */
-  export const dogPartner: typeof sceneCanine = sceneCanine;
+  export const dogPartner: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    partner: IAutoMovieMotionHumanScene.IDogPartner,
+  ) => Chain = sceneCanine;
 
   /** An actor's chain and, when the template names one, a helper's chain. */
   export interface IAssisted<Chain extends AutoMovieMotionHumanChainCore> {

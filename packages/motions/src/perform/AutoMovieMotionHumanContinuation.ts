@@ -1,6 +1,7 @@
 import type {
   IAutoMovieComposition,
   IAutoMovieInteractionEvent,
+  IAutoMovieMotionHumanContinuation,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
@@ -14,18 +15,6 @@ import { AutoMovieMotionHumanPerformance } from "./AutoMovieMotionHumanPerforman
 
 /** Compile replacement motion while preserving the prepared source prefix. */
 export namespace AutoMovieMotionHumanContinuation {
-  /** Prepared performers on both sides of the continuation boundary. */
-  export interface IResult {
-    /** Reader that owns the source take before the join. */
-    source: AutoMovieMotionHumanPerformance;
-
-    /** Reader for the replacement from the join onward. */
-    branch: AutoMovieMotionHumanPerformance;
-
-    /** Second of the join on the source take's clock. */
-    branchStart: number;
-  }
-
   /**
    * Rebuild an authored take with a replacement after complete action groups.
    * The provider supplies the same immutable input and deterministic registered
@@ -48,7 +37,7 @@ export namespace AutoMovieMotionHumanContinuation {
     sourceSeconds: number,
     retainedParts: number,
     suffix: IAutoMovieComposition,
-  ): IResult {
+  ): IAutoMovieMotionHumanContinuation.IResult {
     if (
       input.composition.type !== "sequence" ||
       retainedParts < 1 ||

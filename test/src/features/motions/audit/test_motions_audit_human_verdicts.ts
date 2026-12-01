@@ -22,7 +22,7 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  *
  * Scenarios, the average man holding a quiet stance for 1 s at the origin, his
  * planted feet the declared contacts, read at 4 Hz on a typed minimal
- * performance (`AutoMovieMotionHumanVerdicts.IPerformance`) that displays the
+ * performance (`IAutoMovieMotionHumanVerdicts.IPerformance`) that displays the
  * stance:
  *
  * 1. Displayed still, the report is clean.
@@ -67,7 +67,7 @@ export async function test_motions_audit_human_verdicts(): Promise<void> {
   );
   function performance(
     shift: (seconds: number) => IAutoMovieVector3,
-  ): AutoMovieMotionHumanVerdicts.IPerformance {
+  ): IAutoMovieMotionHumanVerdicts.IPerformance {
     return {
       duration: 1,
       performers: [{ subject: "a", body }],

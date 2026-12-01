@@ -1,12 +1,15 @@
 import type {
+  IAutoMovieChain,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBladeExchange,
   IAutoMovieMotionHumanStageBladeFootwork,
+  IAutoMovieMotionHumanStageFight,
   IAutoMovieMotionHumanStageProp,
+  IAutoMovieSchedule,
+  IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
-import { HumanStageFight as HumanStageFightSource } from "../lexicon/internal/HumanStageFight";
-import { HumanStagePiste as HumanStagePisteSource } from "../lexicon/internal/HumanStagePiste";
 import { HumanStageProp as HumanStagePropSource } from "../lexicon/internal/HumanStageProp";
 import { composeHumanBladeExchange as composeHumanBladeExchangeLaw } from "../lexicon/internal/composeHumanBladeExchange";
 import { composeHumanStageProp as composeHumanStagePropLaw } from "../lexicon/internal/composeHumanStageProp";
@@ -35,6 +38,7 @@ import { HUMAN_STAGE_FIGHT_STAGE_HEADBUTT } from "../lexicon/presets/HUMAN_STAGE
 import { HUMAN_STAGE_FIGHT_STAGE_PALM_STRIKE } from "../lexicon/presets/HUMAN_STAGE_FIGHT_STAGE_PALM_STRIKE";
 import { HUMAN_STAGE_FIGHT_STAGE_SLAP } from "../lexicon/presets/HUMAN_STAGE_FIGHT_STAGE_SLAP";
 import { HUMAN_STAGE_FIGHT_STRUGGLE } from "../lexicon/presets/HUMAN_STAGE_FIGHT_STRUGGLE";
+import { HumanStageFight as HumanStageFightSource } from "../lexicon/internal/HumanStageFight";
 
 /**
  * Stage fighting: a staged blade exchange between two performers, a visual prop
@@ -105,29 +109,15 @@ import { HUMAN_STAGE_FIGHT_STRUGGLE } from "../lexicon/presets/HUMAN_STAGE_FIGHT
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `Lexicon`: Stage fighting short of a strike: slaps, grabs and holds, each a
- *   row of a shipped action on a partner the composition names (the row leaves
- *   the target or the partner open).
  * - `propDisplay`: A held digital prop display law.
- * - `StagePiste`: A two-performer bout on a piste or a kendo court.
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanStageFight} in
  * `@automovie/interface`.
  */
 export namespace AutoMovieMotionHumanStageFight {
-  /**
-   * Stage fighting short of a strike: slaps, grabs and holds, each a row of a
-   * shipped action on a partner the composition names (the row leaves the
-   * target or the partner open). The receiver's response is its own row
-   * (`slapped`, `shoved`, `grabbed`, `pushed`), whose start the composition
-   * syncs to the attacker's contact: `b.registered("slapped", { from }).sync({
-   * of: "slap" })`. Register the ones a film uses.
-   */
-  export import Lexicon = HumanStageFightSource;
-
   /**
    * A held digital prop display law. `stroke` is the authored screen beat,
    * available to another performance chain as a synchronization anchor. The
@@ -135,35 +125,6 @@ export namespace AutoMovieMotionHumanStageFight {
    */
   export const propDisplay: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStageProp> =
     HumanStagePropSource;
-
-  /**
-   * A two-performer bout on a piste or a kendo court. The opening distance is
-   * authored by the marks; each advance of the approach covers at most 0.3 m
-   * (`StagePiste.ADVANCE`, about a foot, provisional) in the `duration` the
-   * take gives it, so the approach lasts the advances' count times that. The
-   * epee scores a double touch when the two touches fall within 0.04 s
-   * (`StagePiste.DOUBLE`, FIE). The attack is the weapon's own blade timing
-   * (`IAutoMovieMotionHumanSword`): a lunge's point at 2.6 to 3.2 m/s for foil
-   * and epee, a cut at 6 to 10 m/s for sabre and kendo. From their opening
-   * marks both close the distance in advances of the weapon's own footwork,
-   * then the first attacks and the screenplay's result decides the exchange. A
-   * touch for the first lands its attack; one for the second has the attack
-   * parried and the second riposte; the epee's double touch lands both attacks
-   * at one instant, each blade following the other performer as it lunges; no
-   * touch has the attack parried and left there. The result is announced at the
-   * decisive instant of the touch that scores, or of the parry that closes the
-   * attack.
-   *
-   * The rules are checked before anything is placed. A touch must aim at the
-   * weapon's valid target (FIE Technical Rules): the foil's trunk, every region
-   * for the epee, and for the sabre every region above the waist. A kendo
-   * strike must aim at a struck region of the opponent's armour (FIK, The
-   * Regulations of Kendo Shiai and Shinpan, Articles 12 and 14): the men, the
-   * kote, either side of the do or the tsuki. Only the epee scores a double
-   * touch. Register stageBladeFootwork and the HumanBlade rows when playing the
-   * take; the blade actions refuse a target out of reach.
-   */
-  export import StagePiste = HumanStagePisteSource;
 
   /**
    * Shift a performer's stance between two floor marks on a blade set. A fenced
@@ -208,8 +169,10 @@ export namespace AutoMovieMotionHumanStageFight {
    *   tie.
    * @throws {Error} When either of the exchange's required phases is absent.
    */
-  export const readHumanBladeExchangeCues: typeof readHumanBladeExchangeCuesLaw =
-    readHumanBladeExchangeCuesLaw;
+  export const readHumanBladeExchangeCues: (
+    schedule: IAutoMovieSchedule,
+    cue: string,
+  ) => IAutoMovieScheduleCue[] = readHumanBladeExchangeCuesLaw;
 
   /**
    * Compose a blocked opening and an optional reply for a staged blade
@@ -231,8 +194,11 @@ export namespace AutoMovieMotionHumanStageFight {
    * @throws {Error} When cast or props coincide, an id is blank, or the lead is
    *   invalid.
    */
-  export const bladeExchange: typeof composeHumanBladeExchangeLaw =
-    composeHumanBladeExchangeLaw;
+  export const bladeExchange: (
+    opening: AutoMovieMotionHumanChainCore,
+    responding: AutoMovieMotionHumanChainCore,
+    exchange: IAutoMovieMotionHumanBladeExchange,
+  ) => IAutoMovieChain = composeHumanBladeExchangeLaw;
 
   /**
    * Append a visual prop beat and, when authored, a second performer's
@@ -249,8 +215,12 @@ export namespace AutoMovieMotionHumanStageFight {
    * @returns The composed performance chains.
    * @throws {Error} For a blank cue, a self-response or an invalid delay.
    */
-  export const stageProp: typeof composeHumanStagePropLaw =
-    composeHumanStagePropLaw;
+  export const stageProp: (
+    performer: AutoMovieMotionHumanChainCore,
+    beat: IAutoMovieMotionHumanStageProp,
+    cue: string,
+    response?: AutoMovieMotionHumanStageFight.IResponse,
+  ) => IAutoMovieChain = composeHumanStagePropLaw;
 
   /**
    * The stage palm strike preset: the rear palm heel driven at the target and
@@ -258,7 +228,7 @@ export namespace AutoMovieMotionHumanStageFight {
    * declared. The `stagePalmStrike` row of `Lexicon` reads it, so the row and
    * the preset share one value.
    */
-  export const STAGE_PALM_STRIKE: typeof HUMAN_STAGE_FIGHT_STAGE_PALM_STRIKE =
+  export const STAGE_PALM_STRIKE: IAutoMovieMotionHumanStageFight.IStagePunchPreset =
     HUMAN_STAGE_FIGHT_STAGE_PALM_STRIKE;
 
   /**
@@ -267,7 +237,7 @@ export namespace AutoMovieMotionHumanStageFight {
    * `stageHeadbutt` row of `Lexicon` reads it, so the row and the preset share
    * one value.
    */
-  export const STAGE_HEADBUTT: typeof HUMAN_STAGE_FIGHT_STAGE_HEADBUTT =
+  export const STAGE_HEADBUTT: IAutoMovieMotionHumanStageFight.IStageHeadbuttPreset =
     HUMAN_STAGE_FIGHT_STAGE_HEADBUTT;
 
   /**
@@ -275,7 +245,8 @@ export namespace AutoMovieMotionHumanStageFight {
    * `slap` row of `Lexicon` reads it, so the row and the preset share one
    * value.
    */
-  export const SLAP: typeof HUMAN_STAGE_FIGHT_SLAP = HUMAN_STAGE_FIGHT_SLAP;
+  export const SLAP: IAutoMovieMotionHumanStageFight.ITapPreset =
+    HUMAN_STAGE_FIGHT_SLAP;
 
   /**
    * The stage slap preset: one tap of the open palm swept across the target,
@@ -283,7 +254,7 @@ export namespace AutoMovieMotionHumanStageFight {
    * The `stageSlap` row of `Lexicon` reads it, so the row and the preset share
    * one value.
    */
-  export const STAGE_SLAP: typeof HUMAN_STAGE_FIGHT_STAGE_SLAP =
+  export const STAGE_SLAP: IAutoMovieMotionHumanStageFight.IStageSlapPreset =
     HUMAN_STAGE_FIGHT_STAGE_SLAP;
 
   /**
@@ -291,53 +262,56 @@ export namespace AutoMovieMotionHumanStageFight {
    * The `backhand` row of `Lexicon` reads it, so the row and the preset share
    * one value.
    */
-  export const BACKHAND: typeof HUMAN_STAGE_FIGHT_BACKHAND =
+  export const BACKHAND: IAutoMovieMotionHumanStageFight.ITapPreset =
     HUMAN_STAGE_FIGHT_BACKHAND;
 
   /**
    * The shove preset: one press of the palm. The `shove` row of `Lexicon` reads
    * it, so the row and the preset share one value.
    */
-  export const SHOVE: typeof HUMAN_STAGE_FIGHT_SHOVE = HUMAN_STAGE_FIGHT_SHOVE;
+  export const SHOVE: IAutoMovieMotionHumanStageFight.IPressPreset =
+    HUMAN_STAGE_FIGHT_SHOVE;
 
   /**
    * The grab preset: one squeeze of the palm. The `grab` row of `Lexicon` reads
    * it, so the row and the preset share one value.
    */
-  export const GRAB: typeof HUMAN_STAGE_FIGHT_GRAB = HUMAN_STAGE_FIGHT_GRAB;
+  export const GRAB: IAutoMovieMotionHumanStageFight.IPressPreset =
+    HUMAN_STAGE_FIGHT_GRAB;
 
   /**
    * The poke preset: a tap of the fingertips. The `poke` row of `Lexicon` reads
    * it, so the row and the preset share one value.
    */
-  export const POKE: typeof HUMAN_STAGE_FIGHT_POKE = HUMAN_STAGE_FIGHT_POKE;
+  export const POKE: IAutoMovieMotionHumanStageFight.IPokePreset =
+    HUMAN_STAGE_FIGHT_POKE;
 
   /**
    * The restrain preset: a clinch held for 3 s. The `restrain` row of `Lexicon`
    * reads it, so the row and the preset share one value.
    */
-  export const RESTRAIN: typeof HUMAN_STAGE_FIGHT_RESTRAIN =
+  export const RESTRAIN: IAutoMovieMotionHumanStageFight.IClinchPreset =
     HUMAN_STAGE_FIGHT_RESTRAIN;
 
   /**
    * The headlock preset: a clinch held for 2 s. The `headlock` row of `Lexicon`
    * reads it, so the row and the preset share one value.
    */
-  export const HEADLOCK: typeof HUMAN_STAGE_FIGHT_HEADLOCK =
+  export const HEADLOCK: IAutoMovieMotionHumanStageFight.IClinchPreset =
     HUMAN_STAGE_FIGHT_HEADLOCK;
 
   /**
    * The slapped preset: the head giving way from the blow. The `slapped` row of
    * `Lexicon` reads it, so the row and the preset share one value.
    */
-  export const SLAPPED: typeof HUMAN_STAGE_FIGHT_SLAPPED =
+  export const SLAPPED: IAutoMovieMotionHumanStageFight.IGivePreset =
     HUMAN_STAGE_FIGHT_SLAPPED;
 
   /**
    * The grabbed preset: the trunk giving way toward the grip. The `grabbed` row
    * of `Lexicon` reads it, so the row and the preset share one value.
    */
-  export const GRABBED: typeof HUMAN_STAGE_FIGHT_GRABBED =
+  export const GRABBED: IAutoMovieMotionHumanStageFight.IGivePreset =
     HUMAN_STAGE_FIGHT_GRABBED;
 
   /**
@@ -345,7 +319,7 @@ export namespace AutoMovieMotionHumanStageFight {
    * `leanBack` row of `Lexicon` reads it, so the row and the preset share one
    * value.
    */
-  export const LEAN_BACK: typeof HUMAN_STAGE_FIGHT_LEAN_BACK =
+  export const LEAN_BACK: IAutoMovieMotionHumanStageFight.IGivePreset =
     HUMAN_STAGE_FIGHT_LEAN_BACK;
 
   /**
@@ -353,35 +327,36 @@ export namespace AutoMovieMotionHumanStageFight {
    * `pushed` row of `Lexicon` reads it, so the row and the preset share one
    * value.
    */
-  export const PUSHED: typeof HUMAN_STAGE_FIGHT_PUSHED =
+  export const PUSHED: IAutoMovieMotionHumanStageFight.IPushedPreset =
     HUMAN_STAGE_FIGHT_PUSHED;
 
   /**
    * The shoved preset: a stagger at a speed of 0.8. The `shoved` row of
    * `Lexicon` reads it, so the row and the preset share one value.
    */
-  export const SHOVED: typeof HUMAN_STAGE_FIGHT_SHOVED =
+  export const SHOVED: IAutoMovieMotionHumanStageFight.IShovedPreset =
     HUMAN_STAGE_FIGHT_SHOVED;
 
   /**
    * The choke preset: one squeeze of the palm held for 2 s. The `choke` row of
    * `Lexicon` reads it, so the row and the preset share one value.
    */
-  export const CHOKE: typeof HUMAN_STAGE_FIGHT_CHOKE = HUMAN_STAGE_FIGHT_CHOKE;
+  export const CHOKE: IAutoMovieMotionHumanStageFight.IHoldPreset =
+    HUMAN_STAGE_FIGHT_CHOKE;
 
   /**
    * The hair pull preset: one squeeze of the palm held for 1.5 s. The
    * `hairPull` row of `Lexicon` reads it, so the row and the preset share one
    * value.
    */
-  export const HAIR_PULL: typeof HUMAN_STAGE_FIGHT_HAIR_PULL =
+  export const HAIR_PULL: IAutoMovieMotionHumanStageFight.IHoldPreset =
     HUMAN_STAGE_FIGHT_HAIR_PULL;
 
   /**
    * The struggle preset: one squeeze of the palm held for 1.5 s. The `struggle`
    * row of `Lexicon` reads it, so the row and the preset share one value.
    */
-  export const STRUGGLE: typeof HUMAN_STAGE_FIGHT_STRUGGLE =
+  export const STRUGGLE: IAutoMovieMotionHumanStageFight.IHoldPreset =
     HUMAN_STAGE_FIGHT_STRUGGLE;
 
   /**
@@ -389,27 +364,29 @@ export namespace AutoMovieMotionHumanStageFight {
    * `diveForCover` row of `Lexicon` reads it, so the row and the preset share
    * one value.
    */
-  export const DIVE_FOR_COVER: typeof HUMAN_STAGE_FIGHT_DIVE_FOR_COVER =
+  export const DIVE_FOR_COVER: IAutoMovieMotionHumanStageFight.IDivePreset =
     HUMAN_STAGE_FIGHT_DIVE_FOR_COVER;
 
   /**
    * The duck preset: a partial crouch held for 0.3 s. The `duck` row of
    * `Lexicon` reads it, so the row and the preset share one value.
    */
-  export const DUCK: typeof HUMAN_STAGE_FIGHT_DUCK = HUMAN_STAGE_FIGHT_DUCK;
+  export const DUCK: IAutoMovieMotionHumanStageFight.ICrouchPreset =
+    HUMAN_STAGE_FIGHT_DUCK;
 
   /**
    * The esquiva preset: a full crouch held for 0.6 s. The `esquiva` row of
    * `Lexicon` reads it, so the row and the preset share one value.
    */
-  export const ESQUIVA: typeof HUMAN_STAGE_FIGHT_ESQUIVA =
+  export const ESQUIVA: IAutoMovieMotionHumanStageFight.ICrouchPreset =
     HUMAN_STAGE_FIGHT_ESQUIVA;
 
   /**
    * The dodge preset: one step to the right. The `dodge` row of `Lexicon` reads
    * it, so the row and the preset share one value.
    */
-  export const DODGE: typeof HUMAN_STAGE_FIGHT_DODGE = HUMAN_STAGE_FIGHT_DODGE;
+  export const DODGE: IAutoMovieMotionHumanStageFight.IFootworkPreset =
+    HUMAN_STAGE_FIGHT_DODGE;
 
   /** The optional authored partner response of a prop beat. */
   export interface IResponse {
@@ -419,4 +396,14 @@ export namespace AutoMovieMotionHumanStageFight {
     /** Seconds after the visual cue. Defaults to zero. */
     delay?: number;
   }
+
+  /**
+   * Stage fighting short of a strike: slaps, grabs and holds, each a row of a
+   * shipped action on a partner the composition names (the row leaves the
+   * target or the partner open). The receiver's response is its own row
+   * (`slapped`, `shoved`, `grabbed`, `pushed`), whose start the composition
+   * syncs to the attacker's contact: `b.registered("slapped", { from }).sync({
+   * of: "slap" })`. Register the ones a film uses.
+   */
+  export import Lexicon = HumanStageFightSource;
 }

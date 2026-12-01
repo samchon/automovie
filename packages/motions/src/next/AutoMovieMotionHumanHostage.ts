@@ -2,6 +2,11 @@ import { disarm as disarmLaw } from "../grappling/internal/disarm";
 import { disarmed as disarmedLaw } from "../grappling/internal/disarmed";
 import { heldHostage as heldHostageLaw } from "../grappling/internal/heldHostage";
 import { hostageHold as hostageHoldLaw } from "../grappling/internal/hostageHold";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanDisarm,
+  IAutoMovieMotionHumanHostageHold,
+} from "@automovie/interface";
 
 /**
  * A hostage scene: a hostage held by an arm and a disarm of a knife or a
@@ -39,7 +44,8 @@ export namespace AutoMovieMotionHumanHostage {
    * not hold the weapon is refused; a wrist out of reach is refused by the
    * grab, with the distance named.
    */
-  export import disarm = disarmLaw;
+  export const disarm: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDisarm.IParams> =
+    disarmLaw;
 
   /**
    * A hostage hold from behind (`IAutoMovieMotionHumanHostageHold`). The free
@@ -51,7 +57,8 @@ export namespace AutoMovieMotionHumanHostage {
    * hands travel with it, so they stay on the hostage, who performs
    * `heldHostage` and steps the same way.
    */
-  export import hostageHold = hostageHoldLaw;
+  export const hostageHold: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHostageHold.IParams> =
+    hostageHoldLaw;
 
   /**
    * The hostage of a hold (`IAutoMovieMotionHumanHostageHold.IHeld`): the body
@@ -60,7 +67,8 @@ export namespace AutoMovieMotionHumanHostage {
    * stepping the same displacement, so the pair keeps its order. The holder is
    * composed before the hostage, so its root is placed to be read.
    */
-  export import heldHostage = heldHostageLaw;
+  export const heldHostage: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHostageHold.IHeld> =
+    heldHostageLaw;
 
   /**
    * The armed partner of a disarm (`IAutoMovieMotionHumanDisarm.IYield`). The
@@ -70,5 +78,6 @@ export namespace AutoMovieMotionHumanHostage {
    * its grip on the weapon ends, so the weapon passes to the defender's hand
    * with one owner at every instant.
    */
-  export import disarmed = disarmedLaw;
+  export const disarmed: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDisarm.IYield> =
+    disarmedLaw;
 }

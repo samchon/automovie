@@ -22,11 +22,12 @@ import type {
   IAutoMovieProjectileFirstContact,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanThrowCatch } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
+import { HumanBallPlay } from "../../../../../packages/motions/src/sport/internal/HumanBallPlay";
 
 /**
  * A hoop's scoring gate comes from its published opening, not its grasp site.
@@ -43,7 +44,7 @@ import { vclose } from "../../internal/vclose";
  *    collision and its time unchanged in either sweep order.
  */
 export function test_motions_sport_ball_play_opening(): void {
-  const { crossing, opening } = AutoMovieMotionHumanThrowCatch.BallPlay;
+  const { crossing, opening } = HumanBallPlay;
   const hoop: ReturnType<typeof AutoMovieArchetypeBasketballHoop.create> =
     AutoMovieArchetypeBasketballHoop.create({ ring: 0.45, bar: 0.016 }, 0);
   const frame: IAutoMovieRigidTransform = {

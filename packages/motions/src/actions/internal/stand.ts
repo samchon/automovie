@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanActionName,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -8,11 +9,11 @@ import type {
   IAutoMovieMotionHumanStand,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { stand as geometry } from "../compose/locomotion/stand";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { stand as geometry } from "../../compose/locomotion/stand";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Quiet standing for `hold` seconds (1.5 when absent): both feet planted where
@@ -52,7 +53,7 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
  */
 export namespace stand {
   /** The registered action name. */
-  export const name = "stand" as const;
+  export const name: AutoMovieMotionHumanActionName = "stand";
 
   /** Every action can cut into the stand at any point in its duration. */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
@@ -87,48 +88,6 @@ export namespace stand {
       ? quietStand.plan(context)
       : AutoMovieMotionHumanAuthoring.act(context, act(context, side));
   }
-
-  /** The stand's entry posture and each foot's entry and settled placements. */
-  export type IFootprints = geometry.IFootprints;
-  /** Prepares fixed standing geometry before choosing the duration. */
-  export import prepare = geometry.prepare;
-  /** Default duration in seconds. */
-  export import SECONDS = geometry.SECONDS;
-  /** The settling duration in seconds, limited by the hold. */
-  export import SETTLE = geometry.SETTLE;
-  /** Elite sway amplitude in RMS metres along each horizontal axis. */
-  export import SWAY = geometry.SWAY;
-  /** Upper frequency of sway in hertz. */
-  export import SWAY_FREQUENCY = geometry.SWAY_FREQUENCY;
-  /** Relaxed elbow flexion in clinical degrees. */
-  export import ELBOW = geometry.ELBOW;
-  /** Foot progression angle in degrees outward from the heading. */
-  export import TOE_OUT = geometry.TOE_OUT;
-  /** Pelvis drop below full extension, in metres. */
-  export import DROP = geometry.DROP;
-  /** Relaxed angles for the body's arms and hands in clinical degrees. */
-  export import relaxed = geometry.relaxed;
-  /** Relaxed shoulder abduction in degrees for this body. */
-  export import abduction = geometry.abduction;
-  /** Generic relaxed arm angles in clinical degrees when a body is unavailable. */
-  export import RELAXED = geometry.RELAXED;
-  /** Steady ankle targets in world metres, at the entry plants when present. */
-  export import feet = geometry.feet;
-  /** Places a standing pelvis in world metres for the given ankle targets. */
-  export import root = geometry.root;
-  /** Gives planted leg goals for the supplied root, heading and ankle targets. */
-  export import legs = geometry.legs;
-  /** Prepares leg goals for repeated evaluation at one heading in degrees. */
-  export import prepareLegs = geometry.prepareLegs;
-  /**
-   * Gives a relaxed stance at a floor point in world metres and heading in
-   * degrees.
-   */
-  export import posture = geometry.posture;
-  /** Gives a stance at a floor point and heading using the supplied arm angles. */
-  export import stance = geometry.stance;
-  /** Reads foot placements at the start and end of quiet standing. */
-  export import footprints = geometry.footprints;
 }
 
 const quietStand: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStand.IParams> =
@@ -147,9 +106,9 @@ function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
   side: AutoMovieHumanSide = "right",
 ): IAutoMovieMotionHumanAuthoring.IAct {
-  const { hold = stand.SECONDS, sway, on } = context.params;
+  const { hold = geometry.SECONDS, sway, on } = context.params;
   AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s");
-  const settle: number = Math.min(stand.SETTLE, hold);
+  const settle: number = Math.min(geometry.SETTLE, hold);
   const phases: IAutoMovieMotionHumanPhases<StandInstant> =
     AutoMovieMotionHumanPhases.sequence<StandPhase>(context, {
       phases: [

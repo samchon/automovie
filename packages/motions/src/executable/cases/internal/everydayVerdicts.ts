@@ -7,11 +7,10 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import { FootSlip } from "../FootSlip";
@@ -35,7 +34,7 @@ export namespace everydayVerdicts {
    * slip.
    */
   export function slip(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
   ): ISlipResult {
@@ -72,7 +71,7 @@ export namespace everydayVerdicts {
    * height.
    */
   export function grounded(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
   ): IGroundedResult {
@@ -106,7 +105,7 @@ export namespace everydayVerdicts {
    * Returns: Metres per 1/24 s.
    */
   export function travel(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     bone: AutoMovieHumanoidBone,
     from: number,
@@ -132,7 +131,7 @@ export namespace everydayVerdicts {
    * Returns: Degrees; zero when every joint stays inside its range.
    */
   export function overshoot(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
   ): number {
     let worst: number = 0;
@@ -162,7 +161,7 @@ export namespace everydayVerdicts {
    * Returns: Metres.
    */
   export function stability(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     seconds: number,
@@ -235,7 +234,7 @@ export namespace everydayVerdicts {
    * Returns: The verdicts.
    */
   export function standard(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
   ): IMotionCaptureCase.IVerdict[] {
@@ -303,7 +302,7 @@ interface IPlant {
  * Every foot plant window of a person's performance.
  */
 function plants(
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   subject: string,
 ): IPlant[] {
   const out: IPlant[] = [];

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBowViolinParams,
   IAutoMovieMotionHumanConduct,
   IAutoMovieMotionHumanCymbalStrike,
   IAutoMovieMotionHumanGuitarChord,
@@ -7,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPianoPedal,
   IAutoMovieMotionHumanPianoPerformance,
   IAutoMovieMotionHumanPianoScore,
+  IAutoMovieMotionHumanPlayWindInstrument,
   IAutoMovieMotionHumanSideDrumStrike,
 } from "@automovie/interface";
 
@@ -47,8 +49,8 @@ import { sideDrumStrike as sideDrumStrikeLaw } from "../tasks/internal/sideDrumS
  * - `cymbalStrike`: Strike the near edge of a mounted cymbal with the held
  *   stick's working point, then lift the stick from the surface.
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanInstrument} in
  * `@automovie/interface`.
@@ -63,7 +65,7 @@ export namespace AutoMovieMotionHumanInstrument {
    * Register this law explicitly to use it. Events are lift, atMouth and
    * playEnd. The last two mark the sustained playing pose.
    */
-  export const playWindInstrument: typeof playWindInstrumentLaw =
+  export const playWindInstrument: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPlayWindInstrument.IParams> =
     playWindInstrumentLaw;
 
   /**
@@ -116,7 +118,8 @@ export namespace AutoMovieMotionHumanInstrument {
    *   clear of the player, or give the stroke more time if the refusal names
    *   the duration.
    */
-  export const bowViolin: typeof bowViolinLaw = bowViolinLaw;
+  export const bowViolin: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBowViolinParams> & { name: "bowViolin" } =
+    bowViolinLaw;
 
   /**
    * A left index stops one string while the right index crosses it on a

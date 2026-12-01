@@ -1,20 +1,24 @@
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanHandToBody,
+  IAutoMovieMotionHumanHandToFace,
+  IAutoMovieMotionHumanHandToFaceArm,
   IAutoMovieMotionHumanHeadTilt,
+  IAutoMovieMotionHumanSelfAction,
 } from "@automovie/interface";
 
 import { coverFace as coverFaceLaw } from "../daily/internal/coverFace";
 import { handToFace as handToFaceLaw } from "../daily/internal/handToFace";
 import { handToFaceArm as handToFaceArmLaw } from "../daily/internal/handToFaceArm";
 import { handToFaceHeldPhone } from "../daily/internal/handToFaceHeldPhone";
-import { handToFaceSheet as handToFaceSheetLaw } from "../daily/internal/handToFaceSheet";
 import { wipeTears as wipeTearsLaw } from "../daily/internal/wipeTears";
 import { HUMAN_HAND_TO_BODY_COVER_FACE } from "../daily/presets/HUMAN_HAND_TO_BODY_COVER_FACE";
 import { HUMAN_HAND_TO_BODY_WIPE_TEARS } from "../daily/presets/HUMAN_HAND_TO_BODY_WIPE_TEARS";
 import { headTilt as headTiltLaw } from "../everyday/internal/headTilt";
-import { HumanHandToFaceRows as HumanHandToFaceRowsSource } from "../lexicon/internal/HumanHandToFaceRows";
-import { HumanSelfActionRows as HumanSelfActionRowsSource } from "../lexicon/internal/HumanSelfActionRows";
 import { tuckHair as tuckHairLaw } from "../lexicon/internal/tuckHair";
 import { HUMAN_HAND_TO_BODY_TUCK_HAIR } from "../lexicon/presets/HUMAN_HAND_TO_BODY_TUCK_HAIR";
 import { selfAction as selfActionLaw } from "../touch/internal/selfAction";
@@ -42,9 +46,6 @@ import { selfAction as selfActionLaw } from "../touch/internal/selfAction";
  *   (`handToFace`): how the effector lies, the elbow's hint and the reference
  *   every second's fit is held to, and, for a held vessel, its lean toward the
  *   lips and the way it faces.
- * - `handToFaceSheet`: Where a hand-to-face task holds a sheet to be read: the
- *   one task whose place is not a region of the face but a point before the
- *   eyes, split from `handToFace` so each file holds one responsibility.
  *
  * Presets, named parameter values spread into a law's parameters beside the
  * hold; a preset adds no method:
@@ -61,17 +62,8 @@ import { selfAction as selfActionLaw } from "../touch/internal/selfAction";
  *   forward of the ear to 0.018 up, 0.055 behind and 0.035 out of it, in shares
  *   of the arm's length.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `HandToFaceRows`: The tasks that bring a hand, or what it holds, to the face
- *   as rows: each task of `handToFace` under a name of its own, the side, the
- *   count, the time and the held prop open.
- * - `SelfActionRows`: The actions on one's own body as rows: each kind of
- *   `selfAction` under a name of its own, the side, the count and the manner
- *   open.
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanHandToBody} in
  * `@automovie/interface`.
@@ -117,7 +109,8 @@ export namespace AutoMovieMotionHumanHandToBody {
    * chosen for; with `other` as well, the other hand takes the prop's other
    * handle where the first carries it, as a camera is held in both hands.
    */
-  export import handToFace = handToFaceLaw;
+  export const handToFace: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHandToFace.IParams> =
+    handToFaceLaw;
 
   /**
    * Prepare displayed verification for a held phone's rigid screen contact.
@@ -130,8 +123,12 @@ export namespace AutoMovieMotionHumanHandToBody {
    * contact interval, in film seconds. It refuses when the screen misses or
    * faces away from the ear, or when the case or arm crosses the head.
    */
-  export const prepareHeldPhone: typeof handToFaceHeldPhone =
-    handToFaceHeldPhone;
+  export const prepareHeldPhone: (
+    context: IAutoMovieMotionHumanActionContext,
+    side: AutoMovieHumanSide,
+    subject: string,
+    clock: IAutoMovieMotionClock,
+  ) => IAutoMovieMotionHumanActionPlan["verifyDisplayed"] = handToFaceHeldPhone;
 
   /**
    * A whole-body self action while standing: the yawn-and-stretch with both
@@ -162,7 +159,8 @@ export namespace AutoMovieMotionHumanHandToBody {
    *
    * Events: the phrase instants.
    */
-  export import selfAction = selfActionLaw;
+  export const selfAction: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSelfAction.IParams> =
+    selfActionLaw;
 
   /**
    * Tilt toward one shoulder, hold, then return over the entry posture or a
@@ -226,35 +224,9 @@ export namespace AutoMovieMotionHumanHandToBody {
    * held to, and, for a held vessel, its lean toward the lips and the way it
    * faces.
    */
-  export const handToFaceArm: typeof handToFaceArmLaw = handToFaceArmLaw;
-
-  /**
-   * Where a hand-to-face task holds a sheet to be read: the one task whose
-   * place is not a region of the face but a point before the eyes, split from
-   * `handToFace` so each file holds one responsibility.
-   */
-  export import handToFaceSheet = handToFaceSheetLaw;
-
-  /**
-   * The tasks that bring a hand, or what it holds, to the face as rows: each
-   * task of `handToFace` under a name of its own, the side, the count, the time
-   * and the held prop open.
-   *
-   * Each row writes no motion: its law plans it, so it fits any body, refuses
-   * and is checked as the law is, and its draws are keyed by its own name. The
-   * rows over the arm's phrases themselves are `HumanUpperRows`.
-   */
-  export import HandToFaceRows = HumanHandToFaceRowsSource;
-
-  /**
-   * The actions on one's own body as rows: each kind of `selfAction` under a
-   * name of its own, the side, the count and the manner open.
-   *
-   * Each row writes no motion: its law plans it, so it fits any body, refuses
-   * and is checked as the law is, and its draws are keyed by its own name. The
-   * rows over the arm's phrases themselves are `HumanUpperRows`.
-   */
-  export import SelfActionRows = HumanSelfActionRowsSource;
+  export const handToFaceArm: (
+    props: IAutoMovieMotionHumanHandToFaceArm.IProps,
+  ) => IAutoMovieMotionHumanHandToFaceArm.IArm = handToFaceArmLaw;
 
   /**
    * The cover-face preset: the right hand, one cover, no prop, no grasp and no
@@ -266,7 +238,7 @@ export namespace AutoMovieMotionHumanHandToBody {
    * https://doi.org/10.3758/s13428-025-02766-4); the bilateral pose, the bow
    * and the hold are authored choices.
    */
-  export const COVER_FACE: typeof HUMAN_HAND_TO_BODY_COVER_FACE =
+  export const COVER_FACE: IAutoMovieMotionHumanHandToBody.ICoverFacePreset =
     HUMAN_HAND_TO_BODY_COVER_FACE;
 
   /**
@@ -278,7 +250,7 @@ export namespace AutoMovieMotionHumanHandToBody {
    * 2025, https://doi.org/10.3758/s13428-025-02766-4); the path, the palm shape
    * and the timing are authored choices.
    */
-  export const WIPE_TEARS: typeof HUMAN_HAND_TO_BODY_WIPE_TEARS =
+  export const WIPE_TEARS: IAutoMovieMotionHumanHandToBody.IWipeTearsPreset =
     HUMAN_HAND_TO_BODY_WIPE_TEARS;
 
   /**
@@ -291,6 +263,6 @@ export namespace AutoMovieMotionHumanHandToBody {
    * provisional, and the slightly outward end offset clears the head as the
    * fingertip passes the ear landmark.
    */
-  export const TUCK_HAIR: typeof HUMAN_HAND_TO_BODY_TUCK_HAIR =
+  export const TUCK_HAIR: IAutoMovieMotionHumanHandToBody.ITuckHairPreset =
     HUMAN_HAND_TO_BODY_TUCK_HAIR;
 }

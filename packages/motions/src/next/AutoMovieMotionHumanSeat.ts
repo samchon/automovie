@@ -1,18 +1,23 @@
 import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanCrossAnkleOverKnee,
+  IAutoMovieMotionHumanKneel,
+  IAutoMovieMotionHumanRise,
+  IAutoMovieMotionHumanSeat,
+  IAutoMovieMotionHumanSeatedHeelBounce,
+  IAutoMovieMotionHumanSit,
 } from "@automovie/interface";
 
 import { bedsidePerch as bedsidePerchLaw } from "../everyday/internal/bedsidePerch";
 import { crossAnkleOverKnee as crossAnkleOverKneeLaw } from "../everyday/internal/crossAnkleOverKnee";
 import { kneel as kneelLaw } from "../everyday/internal/kneel";
 import { rise as riseLaw } from "../everyday/internal/rise";
-import { seated as seatedLaw } from "../everyday/internal/seated";
 import { seatedHeelBounce as seatedHeelBounceLaw } from "../everyday/internal/seatedHeelBounce";
 import { sit as sitLaw } from "../everyday/internal/sit";
 import { HUMAN_SEAT_KNEEL_BRIEFLY } from "../lexicon/presets/HUMAN_SEAT_KNEEL_BRIEFLY";
 import { HUMAN_SEAT_KNEEL_SIT } from "../lexicon/presets/HUMAN_SEAT_KNEEL_SIT";
 import { HUMAN_SEAT_TAKE_A_KNEE } from "../lexicon/presets/HUMAN_SEAT_TAKE_A_KNEE";
+import { seated as seatedLaw } from "../everyday/internal/seated";
 
 /**
  * The seated postures and their transitions: sitting down, rising and kneeling.
@@ -36,9 +41,6 @@ import { HUMAN_SEAT_TAKE_A_KNEE } from "../lexicon/presets/HUMAN_SEAT_TAKE_A_KNE
  * - `seatedHeelBounce`: Repeated seated heel raises, with the moving foot rocking
  *   about its ball.
  * - `bedsidePerch`: Sit on a fixed bed's long edge, pause, then stand.
- * - `seated`: The geometry every seat law shares: where on a seat the body's seat
- *   socket rests, the root that puts it there under a trunk pitch, whether a
- *   seat suits the body, and the hands resting on the thighs.
  *
  * Presets, named parameter values spread into a law's parameters beside the
  * hold; a preset adds no method:
@@ -50,8 +52,8 @@ import { HUMAN_SEAT_TAKE_A_KNEE } from "../lexicon/presets/HUMAN_SEAT_TAKE_A_KNE
  * - `KNEEL_SIT`: The kneelSit preset of `kneel`: Sitting back on the heels from
  *   both knees and staying three seconds (provisional).
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanSeat} in
  * `@automovie/interface`.
@@ -99,7 +101,8 @@ export namespace AutoMovieMotionHumanSeat {
    * instead ({@link HumanMountOn}): the feet leave the floor for the seat's
    * rests or hang, under the same parameters, events and cancel table.
    */
-  export import sit = sitLaw;
+  export const sit: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSit.IParams> =
+    sitLaw;
 
   /**
    * Standing up from a seat, in the four phases of sit-to-stand (Schenkman,
@@ -150,7 +153,8 @@ export namespace AutoMovieMotionHumanSeat {
    * bar stool or a saddle is sat on, is got off instead ({@link HumanMountOff}),
    * ahead of the seat or to the side `to` names, with the same events.
    */
-  export import rise = riseLaw;
+  export const rise: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRise.IParams> =
+    riseLaw;
 
   /**
    * Kneeling from standing: on one knee (half kneel), on both knees upright, or
@@ -185,7 +189,8 @@ export namespace AutoMovieMotionHumanSeat {
    * knees, `seatOnHeels` for sitting back, `settled`, and when it rises
    * `kneeOff` and `stood`.
    */
-  export import kneel = kneelLaw;
+  export const kneel: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanKneel.IParams> =
+    kneelLaw;
 
   /**
    * Cross one ankle over the other knee while seated, hold, and put the foot
@@ -229,7 +234,8 @@ export namespace AutoMovieMotionHumanSeat {
    * opposite foot retain their entry contacts. When they share a prop with the
    * moving foot, the whole posture rides that prop.
    */
-  export import seatedHeelBounce = seatedHeelBounceLaw;
+  export const seatedHeelBounce: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSeatedHeelBounce> =
+    seatedHeelBounceLaw;
 
   /**
    * Sit on a fixed bed's long edge, pause, then stand. Enter facing away from
@@ -251,6 +257,30 @@ export namespace AutoMovieMotionHumanSeat {
    *   planning time.
    */
   export const bedsidePerch: typeof bedsidePerchLaw = bedsidePerchLaw;
+
+  /**
+   * The takeAKnee preset of `kneel`: Kneeling on one knee and staying three
+   * seconds without rising (provisional). Spread into `kneel`'s parameters; the
+   * `takeAKnee` row reads it.
+   */
+  export const TAKE_A_KNEE: IAutoMovieMotionHumanSeat.IKneelPreset =
+    HUMAN_SEAT_TAKE_A_KNEE;
+
+  /**
+   * The kneelBriefly preset of `kneel`: Kneeling, staying one second and rising
+   * again (provisional). Spread into `kneel`'s parameters; the `kneelBriefly`
+   * row reads it.
+   */
+  export const KNEEL_BRIEFLY: IAutoMovieMotionHumanSeat.IKneelPreset =
+    HUMAN_SEAT_KNEEL_BRIEFLY;
+
+  /**
+   * The kneelSit preset of `kneel`: Sitting back on the heels from both knees
+   * and staying three seconds (provisional). Spread into `kneel`'s parameters;
+   * the `kneelSit` row reads it.
+   */
+  export const KNEEL_SIT: IAutoMovieMotionHumanSeat.IKneelPreset =
+    HUMAN_SEAT_KNEEL_SIT;
 
   /**
    * The geometry every seat law shares: where on a seat the body's seat socket
@@ -282,27 +312,4 @@ export namespace AutoMovieMotionHumanSeat {
    * thigh's radius, where the thigh's underside meets a level seat.
    */
   export import seated = seatedLaw;
-
-  /**
-   * The takeAKnee preset of `kneel`: Kneeling on one knee and staying three
-   * seconds without rising (provisional). Spread into `kneel`'s parameters; the
-   * `takeAKnee` row reads it.
-   */
-  export const TAKE_A_KNEE: typeof HUMAN_SEAT_TAKE_A_KNEE =
-    HUMAN_SEAT_TAKE_A_KNEE;
-
-  /**
-   * The kneelBriefly preset of `kneel`: Kneeling, staying one second and rising
-   * again (provisional). Spread into `kneel`'s parameters; the `kneelBriefly`
-   * row reads it.
-   */
-  export const KNEEL_BRIEFLY: typeof HUMAN_SEAT_KNEEL_BRIEFLY =
-    HUMAN_SEAT_KNEEL_BRIEFLY;
-
-  /**
-   * The kneelSit preset of `kneel`: Sitting back on the heels from both knees
-   * and staying three seconds (provisional). Spread into `kneel`'s parameters;
-   * the `kneelSit` row reads it.
-   */
-  export const KNEEL_SIT: typeof HUMAN_SEAT_KNEEL_SIT = HUMAN_SEAT_KNEEL_SIT;
 }

@@ -4,12 +4,12 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanGestureStroke,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { gestureStrokeTables } from "../../everyday/internal/gestureStrokeTables";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayGestureVerdicts } from "./everydayGestureVerdicts";
@@ -32,7 +32,7 @@ export function everydayGestureCases(
   const { figure, event, angle } = everydayCaseKit;
   function one(
     chain: AutoMovieMotionHumanChain,
-  ): AutoMovieMotionHumanPerformance.IView {
+  ): IAutoMovieMotionHumanPerformance.IView {
     return everydayCaseKit.one(c, chain);
   }
   const goal: IAutoMovieVector3 = { x: 1.5, y: 2.2, z: 3 };
@@ -58,7 +58,7 @@ export function everydayGestureCases(
     "slump",
   ];
   for (const kind of kinds) {
-    const performance: AutoMovieMotionHumanPerformance.IView = one(
+    const performance: IAutoMovieMotionHumanPerformance.IView = one(
       AutoMovieMotionHumanChain.subject("a").gesture({
         kind,
         ...(kind === "point"

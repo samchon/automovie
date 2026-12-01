@@ -18,6 +18,7 @@ import { TestValidator } from "@nestia/e2e";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { carryHang } from "../../../../../packages/motions/src/handling/internal/carryHang";
 
 /**
  * A farmer's walk: a kettlebell in each hand from the film's start, carried
@@ -86,7 +87,7 @@ export async function test_motions_handling_carry_hang(): Promise<void> {
     settled !== undefined &&
       nclose(
         settled.share * carry.plan.duration,
-        AutoMovieMotionHumanPrehension.carryHang.SETTLE,
+        carryHang.SETTLE,
         1e-9,
       ),
   );

@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanClimbStairs,
   IAutoMovieMotionHumanClimbStairsFlight,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { climbStairsFlight } from "../../compose/stairs/climbStairsFlight";
@@ -46,7 +46,7 @@ export function stairsCases(
       ["up-step-by-step", { count: 4, direction: "up", pattern: "stepByStep" }],
     ];
     for (const [label, params] of flights) {
-      const performance: AutoMovieMotionHumanPerformance.IView =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "stairs",
           [{ subject: "a", body: who.body }],

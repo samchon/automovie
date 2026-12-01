@@ -13,10 +13,11 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
-  AutoMovieMotionHumanRide,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { HumanTravelLeaf } from "../../../../../packages/motions/src/lexicon/internal/HumanTravelLeaf";
 
 /**
  * `HumanTravelLeaf.openDoor` walks round with a leaf the standing arm would
@@ -71,7 +72,7 @@ export async function test_motions_lexicon_travel_leaf(): Promise<void> {
   function film(to: number): AutoMovieMotionHumanPerformance {
     return new AutoMovieMotionHumanPerformance({
       seed: "travel-leaf",
-      laws: [AutoMovieMotionHumanRide.travelLeaf.openDoor],
+      laws: [HumanTravelLeaf.openDoor],
       props: [
         AutoMovieMotionHumanObject.prop(
           "door",

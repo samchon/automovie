@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanTangle,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -129,7 +130,7 @@ export namespace AutoMovieMotionHumanTangle {
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     i: number,
     j: number,
-  ): IMargin {
+  ): IAutoMovieMotionHumanTangle.IMargin {
     return AutoMovieMotionHumanAuditTangleMargin.own(model, placed, i, j, []);
   }
 
@@ -180,14 +181,5 @@ export namespace AutoMovieMotionHumanTangle {
       probes: readonly IAutoMovieVector3[],
       from: IAutoMovieMotionHumanColliders.IPlaced,
     ): Float64Array => read(probes, from);
-  }
-
-  /** A pair's excess and the travel that keeps it. */
-  export interface IMargin {
-    /** How deep beyond the reference the pair lies, metres; zero or more. */
-    excess: number;
-
-    /** The travel margin, metres ({@link margin}). */
-    base: number;
   }
 }

@@ -3,12 +3,12 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanClimbLadder,
   IAutoMovieMotionHumanLadder,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { climbLadder } from "../../climbing/internal/climbLadder";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -43,7 +43,7 @@ export function climbCases(
       ladder: "ladder",
       rungs: 3,
     };
-    const performance: AutoMovieMotionHumanPerformance.IView =
+    const performance: IAutoMovieMotionHumanPerformance.IView =
       FamilyCaseKit.perform(
         "climb",
         [{ subject: "a", body: who.body }],

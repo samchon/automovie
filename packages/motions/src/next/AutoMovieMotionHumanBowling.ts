@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBowlingSlide,
+  IAutoMovieMotionHumanThrowCatch,
 } from "@automovie/interface";
 
 import { HUMAN_BOWLING_DELIVERY } from "../lexicon/presets/HUMAN_BOWLING_DELIVERY";
@@ -28,8 +29,8 @@ import { bowlingSlide as bowlingSlideLaw } from "../sport/internal/bowlingSlide"
  *   bowling style, release 1 degree below the horizontal after a 0.58 s windup,
  *   along the lane.
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanBowling} in
  * `@automovie/interface`.
@@ -57,7 +58,8 @@ export namespace AutoMovieMotionHumanBowling {
    * style, release 1 degree below the horizontal after a 0.58 s windup, along
    * the lane. Spread into `throwObject`'s parameters with the target.
    */
-  export const DELIVERY: typeof HUMAN_BOWLING_DELIVERY = HUMAN_BOWLING_DELIVERY;
+  export const DELIVERY: IAutoMovieMotionHumanThrowCatch.IStylePreset =
+    HUMAN_BOWLING_DELIVERY;
 
   /**
    * Credit the pinfall of a baked bowling delivery: the pins down at the end of

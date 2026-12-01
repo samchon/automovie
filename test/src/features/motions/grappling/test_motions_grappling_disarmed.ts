@@ -1,7 +1,6 @@
-import { AutoMovieMotionHumanHostage } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import disarmed = AutoMovieMotionHumanHostage.disarmed;
+import { disarmed } from "../../../../../packages/motions/src/grappling/internal/disarmed";
 
 /**
  * Check how a disarm plan exposes event seconds on the film clock.

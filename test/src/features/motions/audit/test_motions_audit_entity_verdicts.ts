@@ -13,6 +13,7 @@ import {
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionEntityVerdicts,
   IAutoMovieMotionHumanVerdicts,
   IAutoMovieMotionLegged,
   IAutoMovieMotionPose,
@@ -75,11 +76,11 @@ export function test_motions_audit_entity_verdicts(): void {
   });
   if (!moved.success) throw new Error(moved.reason);
   const { plan, footfalls } = moved;
-  const stances: AutoMovieMotionEntityVerdicts.IStance[] =
+  const stances: IAutoMovieMotionEntityVerdicts.IStance[] =
     footfalls.stances.map(
       (
         stance: IAutoMovieMotionLegged.IStance,
-      ): AutoMovieMotionEntityVerdicts.IStance => ({
+      ): IAutoMovieMotionEntityVerdicts.IStance => ({
         effector: stance.effector,
         start: stance.start,
         end: stance.end,

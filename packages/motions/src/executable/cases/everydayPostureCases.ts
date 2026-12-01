@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
   IAutoMovieVector3,
@@ -10,7 +11,6 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { seated } from "../../everyday/internal/seated";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -37,7 +37,7 @@ export function everydayPostureCases(
   function one(
     chain: AutoMovieMotionHumanChain,
     props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): AutoMovieMotionHumanPerformance.IView {
+  ): IAutoMovieMotionHumanPerformance.IView {
     return everydayCaseKit.one(c, chain, props);
   }
   if (wants("seat")) {
@@ -50,7 +50,7 @@ export function everydayPostureCases(
       yaw: 0,
       depth: 0.45,
     };
-    const performance: AutoMovieMotionHumanPerformance.IView = one(
+    const performance: IAutoMovieMotionHumanPerformance.IView = one(
       AutoMovieMotionHumanChain.subject("a")
         .sit({ seat, hold: 0.5 })
         .shift({ by: 0.12 })
@@ -167,7 +167,7 @@ export function everydayPostureCases(
         target: { kind: "point", at: points[strategy], frame: "world" },
         strategy,
       });
-    const performance: AutoMovieMotionHumanPerformance.IView = one(chain);
+    const performance: IAutoMovieMotionHumanPerformance.IView = one(chain);
     const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(
       performance,
       "a",
@@ -224,7 +224,7 @@ export function everydayPostureCases(
 
   if (wants("step")) {
     const box = { at: { x: 0, y: 0, z: 0.35 }, height: 0.3, depth: 0.25 };
-    const performance: AutoMovieMotionHumanPerformance.IView = one(
+    const performance: IAutoMovieMotionHumanPerformance.IView = one(
       AutoMovieMotionHumanChain.subject("a").stepOver({ obstacle: "box" }),
       [everydayPostureCaseObstacle(box)],
     );

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/stand";
+import { stand } from "../../actions/internal/stand";
 import { run } from "../../compose/locomotion/run";
 import { exercise } from "../../exercise/internal/exercise";
 import { workout } from "../../exercise/internal/workout";

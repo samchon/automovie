@@ -8,6 +8,7 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanSegment,
@@ -25,7 +26,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { AutoMovieMotionHumanPerformance } from "../AutoMovieMotionHumanPerformance";
 import { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
 import { coupleHumanSimulationGrips } from "./coupleHumanSimulationGrips";
 import { placeHumanSimulationColliders } from "./placeHumanSimulationColliders";
@@ -117,7 +117,7 @@ export namespace HumanPerformanceSimulation {
    * than one interval, or names a performer the performance does not have.
    */
   export async function bake(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     state: IAutoMovieMotionHumanPerformanceState,
     window: IAutoMovieMotionHumanSimulationWindow,
     mode: IAutoMoviePerformanceMode,

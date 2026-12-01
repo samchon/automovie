@@ -1,5 +1,19 @@
 import { AutoMovieMotionHumanGaitLaws } from "./internal/AutoMovieMotionHumanGaitLaws";
 import { AutoMovieMotionHumanGaitRows } from "./internal/AutoMovieMotionHumanGaitRows";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanAidWalk,
+  IAutoMovieMotionHumanApproach,
+  IAutoMovieMotionHumanCaneSweep,
+  IAutoMovieMotionHumanCarry,
+  IAutoMovieMotionHumanCrutchSit,
+  IAutoMovieMotionHumanCrutchStairs,
+  IAutoMovieMotionHumanCrutchWalk,
+  IAutoMovieMotionHumanGait,
+  IAutoMovieMotionHumanRun,
+  IAutoMovieMotionHumanWalkParams,
+  IAutoMovieProfile,
+} from "@automovie/interface";
 
 /**
  * The gaits: walking and running to a floor point, travel relative to a person,
@@ -44,21 +58,8 @@ import { AutoMovieMotionHumanGaitRows } from "./internal/AutoMovieMotionHumanGai
  * - `crutchWalk`: Walking on two crutches: a crutch gait on the support law, the
  *   crutches advancing on their own track and the body swinging on the hands.
  * - `caneSweep`: Sweep a long cane while walking, performed over the walk.
- * - `walkCadence`: Heel strikes entrained to a beat track: which beat each strike
- *   answers and when it lands, by the linear phase-correction model of
- *   sensorimotor synchronisation (Vorberg and Wing 1996, reviewed by Repp 2005,
- *   Psychon Bull Rev 12:969).
- * - `walkLegClearance`: How far two legs of one body pass into each other, read
- *   as the tangle audit reads them: each leg posed as the posture shows it (its
- *   hip, knee and ankle and its thigh's and shank's rotations, `HumanLegChain`,
- *   and its foot's rotation), and the deepest probe of either leg's thigh,
- *   shank, foot or toes in a segment of the other beyond the probe's own
- *   reference depth there (`AutoMovieMotionHumanAuditTangleModel.excess`).
  * - `walkStation`: A stepping plan walked to keep station on a moving point: a
  *   formation's slot, a steered trajectory, or a person followed.
- * - `walkSteps`: The footstep plan of a walk: footprints, their heel-strike and
- *   toe-off times, each foot's scheduled stance, and the pelvis path, all as
- *   closed functions of seconds.
  *
  * Presets, named parameter values spread into a law's parameters beside the
  * hold; a preset adds no method:
@@ -88,23 +89,10 @@ import { AutoMovieMotionHumanGaitRows } from "./internal/AutoMovieMotionHumanGai
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `Lexicon`: Named ways of going somewhere on foot; the composition gives the
- *   destination.
- * - `Pursuit`: Travel relative to another person, each a row of `approach`: the
- *   composition gives the person as the target.
- * - `TravelDoor`: Going through a doorway: travel that squares up before a named
- *   opening of one of the performance's obstacles, passes through its middle
- *   and comes out beyond it.
- * - `FrailWalk`: The walk of a frail older person, graded by `severity` from the
- *   ordinary walk (0) to a shuffle (1): each feature is the ordinary walk's own
- *   value carried linearly toward its frail end.
- * - `RaceGait`: The race walk: a walk driven to a run's speed without a flight.
  * - `crutchSit`: Sit down onto a chair with two crutches, or rise from it, in the
  *   prescribed order (Cornell Health and HealthLinkBC, Using crutches).
  * - `crutchStairs`: Climbing stairs on two crutches: "up with the good, down with
  *   the bad" (HealthLinkBC, Using crutches).
- * - `Proxemics`: Interpersonal distance: the gaps people keep, by relationship
- *   and purpose, as the chest-to-target gap an approach stops at.
  * - `HUMANOID_GAITS`: The five canonical humanoid gaits, the locomotion the
  *   `locomote` verb's `gait` enum names
  *   (`walk`/`run`/`sprint`/`sneak`/`march`), as ready {@link IAutoMovieGait}
@@ -114,8 +102,8 @@ import { AutoMovieMotionHumanGaitRows } from "./internal/AutoMovieMotionHumanGai
  *   profile data so a host can bind it onto any humanoid skeleton without
  *   hand-authored TypeScript clips.
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanGait} in
  * `@automovie/interface`.
@@ -131,7 +119,8 @@ export namespace AutoMovieMotionHumanGait {
    * % swing, the pelvis sways about 2 cm toward the stance foot, and the arms
    * swing opposite the legs.
    */
-  export import walk = AutoMovieMotionHumanGaitLaws.walk;
+  export const walk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWalkParams> =
+    AutoMovieMotionHumanGaitLaws.walk;
 
   /**
    * Running to a floor point at a jog, a run or a sprint: the walk's footstep
@@ -142,7 +131,8 @@ export namespace AutoMovieMotionHumanGait {
    * 0.25 at a sprint. The speeds are about 2.3, 3.4 and 6.8 m/s at a 0.93 m
    * hip.
    */
-  export import run = AutoMovieMotionHumanGaitLaws.run;
+  export const run: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRun.IParams> =
+    AutoMovieMotionHumanGaitLaws.run;
 
   /**
    * Walking up to a person, a prop or a point and stopping at an interpersonal
@@ -153,7 +143,8 @@ export namespace AutoMovieMotionHumanGait {
    * walk places whole steps to that stop, so the body faces the target. The
    * target is read once, at the start.
    */
-  export import approach = AutoMovieMotionHumanGaitLaws.approach;
+  export const approach: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanApproach.IParams> =
+    AutoMovieMotionHumanGaitLaws.approach;
 
   /**
    * Walking to a floor point while carrying a load or pushing a wheeled one: a
@@ -164,7 +155,8 @@ export namespace AutoMovieMotionHumanGait {
    * stop swinging, and the load, a share of the body's mass in [0, 0.25], slows
    * a held load's walk and leans the trunk.
    */
-  export import carryLoad = AutoMovieMotionHumanGaitLaws.carryLoad;
+  export const carryLoad: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCarry.IParams> =
+    AutoMovieMotionHumanGaitLaws.carryLoad;
 
   /**
    * A walk with a floor aid (a walker, a cane or a crutch), the aid's path and
@@ -175,7 +167,8 @@ export namespace AutoMovieMotionHumanGait {
    * `seconds` is the author's, so the speed is its distance over them; choose
    * 0.6 m/s or slower for a frail walker.
    */
-  export import aidWalk = AutoMovieMotionHumanGaitLaws.aidWalk;
+  export const aidWalk: IAutoMovieMotionHumanAidWalk.ILaw =
+    AutoMovieMotionHumanGaitLaws.aidWalk;
 
   /**
    * Walking on two crutches.
@@ -186,7 +179,8 @@ export namespace AutoMovieMotionHumanGait {
    * swing-to gait both feet land level with the tips, and in a swing-through
    * gait past them. The crutch props move on the walk's clock.
    */
-  export import crutchWalk = AutoMovieMotionHumanGaitLaws.crutchWalk;
+  export const crutchWalk: IAutoMovieMotionHumanCrutchWalk.ILaw =
+    AutoMovieMotionHumanGaitLaws.crutchWalk;
 
   /**
    * Sweeping a long cane while walking, performed over a walk with `over`.
@@ -196,62 +190,8 @@ export namespace AutoMovieMotionHumanGait {
    * outside the body's widest part. Between touches the tip crosses lifted (a
    * two-point touch) or sliding on the floor (constant contact).
    */
-  export import caneSweep = AutoMovieMotionHumanGaitLaws.caneSweep;
-
-  /**
-   * Named ways of going somewhere on foot, as laws to register in the
-   * performance's `laws`; the composition gives the destination.
-   *
-   * `stroll`, `hurry`, `trudge` and `swagger` are walks with the presets of the
-   * same names, and `jog` and `sprint` fix the run's pace. Styles whose speed
-   * no pace has, such as `march` (120 steps a minute of 0.762 m), run the
-   * walk's stepping plan in a gait of their own.
-   */
-  export import Lexicon = AutoMovieMotionHumanGaitRows.HumanGait;
-
-  /**
-   * Travel relative to another person, as laws to register in the performance's
-   * `laws`; the composition gives the person as the target.
-   *
-   * `follow` and `escort` stop where the person comes to rest, `confront` steps
-   * up to where they stand, `intercept` heads a moving person off and `chase`
-   * runs to do it, and `flee` runs straight away. Compose the person pursued
-   * before the pursuer (`leader.with(follower)`); the other order is refused.
-   */
-  export import Pursuit = AutoMovieMotionHumanGaitRows.HumanPursuit;
-
-  /**
-   * Going through a doorway: register its `passThrough` law to square up before
-   * a named opening of one of the performance's obstacles, pass through its
-   * middle and come out beyond it.
-   *
-   * An opening narrower than the walker's chest or lower than the walker's
-   * height is refused with the measure it would need. A door's leaf is not
-   * opened; the opening is treated as a hole.
-   */
-  export import TravelDoor = AutoMovieMotionHumanGaitRows.HumanTravelDoor;
-
-  /**
-   * The walk of a frail older person, graded by `severity` from the ordinary
-   * walk (0) to a shuffle (1).
-   *
-   * Each feature moves linearly from the ordinary walk's value toward its frail
-   * end. At a full shuffle the speed is 0.6 m/s at a 0.93 m hip, the step is
-   * the shortest the walk admits, the foot barely clears the floor, the trunk
-   * stoops and the arms barely swing.
-   */
-  export import FrailWalk = AutoMovieMotionHumanGaitRows.HumanFrailWalk;
-
-  /**
-   * The race walk: a walk driven to a run's speed with one foot always on the
-   * ground and the advancing leg straight from contact until it passes under
-   * the body (World Athletics rule TR54.2).
-   *
-   * The double support is very short, the pelvis barely rises and the arms pump
-   * with the elbows near a right angle. The speed is about 2.9 m/s at a 0.93 m
-   * hip.
-   */
-  export import RaceGait = AutoMovieMotionHumanGaitRows.HumanRaceGait;
+  export const caneSweep: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCaneSweep> =
+    AutoMovieMotionHumanGaitLaws.caneSweep;
 
   /**
    * Sit down onto a chair with two crutches, or rise from it, in the prescribed
@@ -263,7 +203,8 @@ export namespace AutoMovieMotionHumanGait {
    * the chair, takes its crutch back (`taken`) and both crutches are planted
    * (`planted`). The injured leg stays off the floor throughout.
    */
-  export import crutchSit = AutoMovieMotionHumanGaitRows.HumanCrutchSit;
+  export const crutchSit: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCrutchSit> =
+    AutoMovieMotionHumanGaitRows.HumanCrutchSit;
 
   /**
    * Climbing stairs on two crutches, up with the sound leg and down with the
@@ -273,15 +214,8 @@ export namespace AutoMovieMotionHumanGait {
    * then lifts both crutches onto it (`crutchUp<n>`). Going down, the crutches
    * go first (`crutchDown<n>`) and the sound foot follows (`footDown<n>`).
    */
-  export import crutchStairs = AutoMovieMotionHumanGaitRows.HumanCrutchStairs;
-
-  /**
-   * Interpersonal distances: the named chest-to-target gaps an approach stops
-   * at, by relationship and purpose, after Hall's zones (The Hidden Dimension,
-   * 1966). Among them `intimate` is 0.3 m, `faceToFace` 0.6 m, `personal` 1.0 m
-   * and `fighting` 1.5 m.
-   */
-  export import Proxemics = AutoMovieMotionHumanGaitRows.HumanProxemics;
+  export const crutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw =
+    AutoMovieMotionHumanGaitRows.HumanCrutchStairs;
 
   /**
    * The five canonical humanoid gaits (`walk`, `run`, `sprint`, `sneak` and
@@ -296,26 +230,6 @@ export namespace AutoMovieMotionHumanGait {
   export import HUMANOID_GAITS = AutoMovieMotionHumanGaitRows.HUMANOID_GAITS;
 
   /**
-   * Heel strikes kept to a beat track: which beat each heel strike answers and
-   * when it lands, by the linear phase-correction model of sensorimotor
-   * synchronisation (Vorberg and Wing 1996).
-   *
-   * The walk's `cadence` parameter uses it. Each strike corrects a share of the
-   * previous strike's offset from its beat, with the walker's own timing
-   * variability.
-   */
-  export import walkCadence = AutoMovieMotionHumanGaitLaws.walkCadence;
-
-  /**
-   * How deep two legs of one body pass into each other, measured as the verdict
-   * report's tangle check measures them.
-   *
-   * A planner that keeps it within the check's tolerance keeps crossing legs,
-   * such as a sideways recovery's, clear of each other.
-   */
-  export import walkLegClearance = AutoMovieMotionHumanGaitLaws.walkLegClearance;
-
-  /**
    * A stepping plan that keeps station on a moving point: a formation slot, a
    * steered trajectory or a person followed.
    *
@@ -327,23 +241,13 @@ export namespace AutoMovieMotionHumanGait {
   export import walkStation = AutoMovieMotionHumanGaitLaws.walkStation;
 
   /**
-   * The footstep plan of a walk: footprints, their heel-strike and toe-off
-   * times, each foot's stance and the pelvis path, all as closed functions of
-   * seconds.
-   *
-   * Footprints follow the path through the `via` points to the destination, one
-   * even step apart in full stride and closer while the pelvis speeds up and
-   * slows down.
-   */
-  export import walkSteps = AutoMovieMotionHumanGaitLaws.walkSteps;
-
-  /**
    * The stroll preset for `walk`: the `slow` pace (about 0.82 m/s at a 0.93 m
    * hip) on steps 0.9 times the pace's, about 94 steps a minute, with an arm
    * swing of 0.8; leisure, waiting about, a quiet street. Spread it into the
    * walk's parameters beside `to`.
    */
-  export import STROLL = AutoMovieMotionHumanGaitRows.STROLL;
+  export const STROLL: IAutoMovieMotionHumanGait.IStridePreset =
+    AutoMovieMotionHumanGaitRows.STROLL;
 
   /**
    * The hurry preset for `walk`: the `fast` pace (about 1.72 m/s at a 0.93 m
@@ -351,7 +255,8 @@ export namespace AutoMovieMotionHumanGait {
    * swing of 1.3; late for something, an errand that is not a run. Spread it
    * into the walk's parameters beside `to`.
    */
-  export import HURRY = AutoMovieMotionHumanGaitRows.HURRY;
+  export const HURRY: IAutoMovieMotionHumanGait.IStridePreset =
+    AutoMovieMotionHumanGaitRows.HURRY;
 
   /**
    * The trudge preset for `walk`: the `slow` pace (about 0.82 m/s at a 0.93 m
@@ -359,7 +264,8 @@ export namespace AutoMovieMotionHumanGait {
    * swing of 0.4; exhaustion, defeat, a long march home. Spread it into the
    * walk's parameters beside `to`.
    */
-  export import TRUDGE = AutoMovieMotionHumanGaitRows.TRUDGE;
+  export const TRUDGE: IAutoMovieMotionHumanGait.IStridePreset =
+    AutoMovieMotionHumanGaitRows.TRUDGE;
 
   /**
    * The swagger preset for `walk`: the `normal` pace (about 1.5 m/s at a 0.93 m
@@ -367,7 +273,8 @@ export namespace AutoMovieMotionHumanGait {
    * confidence, a challenge, showing off. Spread it into the walk's parameters
    * beside `to`.
    */
-  export import SWAGGER = AutoMovieMotionHumanGaitRows.SWAGGER;
+  export const SWAGGER: IAutoMovieMotionHumanGait.ICarriagePreset =
+    AutoMovieMotionHumanGaitRows.SWAGGER;
 
   /**
    * The follow preset for `approach`: come up behind the person (`from:
@@ -375,7 +282,8 @@ export namespace AutoMovieMotionHumanGait {
    * the way (`track: "pace"`). Spread it into the approach's parameters beside
    * the person as `target`.
    */
-  export import FOLLOW = AutoMovieMotionHumanGaitRows.FOLLOW;
+  export const FOLLOW: IAutoMovieMotionHumanGait.ITrackingApproachPreset =
+    AutoMovieMotionHumanGaitRows.FOLLOW;
 
   /**
    * The escort preset for `approach`: come to the person's left side (`from:
@@ -383,14 +291,16 @@ export namespace AutoMovieMotionHumanGait {
    * on the way (`track: "pace"`). Spread it into the approach's parameters
    * beside the person as `target`.
    */
-  export import ESCORT = AutoMovieMotionHumanGaitRows.ESCORT;
+  export const ESCORT: IAutoMovieMotionHumanGait.ITrackingApproachPreset =
+    AutoMovieMotionHumanGaitRows.ESCORT;
 
   /**
    * The confront preset for `approach`: step up in front of the person (`from:
    * "front"`) face to face (`at: "faceToFace"`). Spread it into the approach's
    * parameters beside the person as `target`.
    */
-  export import CONFRONT = AutoMovieMotionHumanGaitRows.CONFRONT;
+  export const CONFRONT: IAutoMovieMotionHumanGait.IFacingApproachPreset =
+    AutoMovieMotionHumanGaitRows.CONFRONT;
 
   /**
    * The canonical humanoid profile: the same five gaits as `HUMANOID_GAITS`,
@@ -399,5 +309,6 @@ export namespace AutoMovieMotionHumanGait {
    * It adds no drivers and no range-of-motion limits. Its rows are shared, so
    * do not mutate them.
    */
-  export import HUMANOID_PROFILE = AutoMovieMotionHumanGaitRows.HUMANOID_PROFILE;
+  export const HUMANOID_PROFILE: IAutoMovieProfile =
+    AutoMovieMotionHumanGaitRows.HUMANOID_PROFILE;
 }

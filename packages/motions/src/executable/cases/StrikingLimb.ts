@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -15,7 +16,6 @@ import type {
 
 import { HumanStrikeRecord } from "../../compose/internal/HumanStrikeRecord";
 import { HumanWeapon } from "../../compose/internal/HumanWeapon";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 
 /*
@@ -119,7 +119,7 @@ export namespace StrikingLimb {
    * Returns: The end joint.
    */
   export function end(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     segment: IAutoMovieMotionHumanSegment,
     until: number,

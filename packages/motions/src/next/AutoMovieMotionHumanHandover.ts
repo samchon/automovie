@@ -1,8 +1,14 @@
-import { HumanHandover as HumanHandoverSource } from "../handling/internal/HumanHandover";
 import { handOver as handOverLaw } from "../handling/internal/handOver";
 import { handshake as handshakeLaw } from "../handling/internal/handshake";
 import { receive as receiveLaw } from "../handling/internal/receive";
 import { relayPass as relayPassLaw } from "../handling/internal/relayPass";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanHandoverAction,
+  IAutoMovieMotionHumanHandshake,
+  IAutoMovieMotionHumanReceive,
+  IAutoMovieMotionHumanRelayPass,
+} from "@automovie/interface";
 
 /**
  * Passing an object between two people: giving, receiving, relaying and the
@@ -22,14 +28,8 @@ import { relayPass as relayPassLaw } from "../handling/internal/relayPass";
  * - `handshake`: Shaking hands with a partner: both bring the same hand's palm to
  *   one shared point, clasp, pump together and let go.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `Model`: The shared plan of one object passing from a giver's hand to a
- *   receiver's: where it is handed over, when each hand moves, when the
- *   receiver's grip closes and when the giver lets go.
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanHandover} in
  * `@automovie/interface`.
@@ -68,49 +68,8 @@ export namespace AutoMovieMotionHumanHandover {
    * law leaves. The finger opening (0.2 s) is the put down's provisional
    * value.
    */
-  export import handOver = handOverLaw;
-
-  /**
-   * The shared plan of one object passing from a giver's hand to a receiver's:
-   * where it is handed over, when each hand moves, when the receiver's grip
-   * closes and when the giver lets go.
-   *
-   * Both the giver's and the receiver's laws compute this same plan from the
-   * same inputs (both bodies, both people's displayed bones at the start and
-   * the prop's frame there), so the two hands agree without either reading the
-   * other's moving plan, and the giver's release follows the receiver's grip by
-   * construction.
-   *
-   * - Where: the object's receiving grip lands on the mutual goal of the giver's
-   *   and the receiver's acting shoulders (`resolveMutualGoal` with the
-   *   handshake's comfortable reach): handovers take place midway between the
-   *   partners (Hansen et al. 2017, reviewed by Kopnarski et al. 2023), with
-   *   the object's middle at {@link EXCHANGE} of the partners' mean sternum
-   *   height, moved only as far as both arms' reach demands
-   *   (`HumanHandoverMeeting.goal`). Both laws read the place from the one
-   *   meeting record (`HumanHandoverMeeting`, `meet`), where a seated pair
-   *   leans its trunks when the arms alone fall short. The object keeps the
-   *   orientation the giver holds it in, so the receiver grasps the grip its
-   *   author named as the one offered.
-   * - When: the giver's transport takes the loaded-carry time over its travel
-   *   (`HumanPrehension.carry`); the receiver's reach, timed for its travel and
-   *   the grasped width, starts so it ends no earlier than the giver's (the
-   *   receiver begins reaching during the giver's transport, Kopnarski 2023),
-   *   and its grip closes at `gripClosed`. Both hands then hold the object for
-   *   the transfer time, 0.5 s for 90 g (Mason and MacKenzie 2005, Exp. Brain
-   *   Res. 163:173) to 0.64 s for 1.8 kg (Doehring et al. 2020), linear in mass
-   *   between and held at the ends outside, and only then does the giver open:
-   *   the giver releases as the receiver takes the load (Mason and MacKenzie
-   *   2005; Controzzi et al. 2018), never before `gripClosed`.
-   *
-   * Outcomes other than a transfer reuse the same where and when: `withdraw`
-   * pulls the offer back as the receiver's hand comes within its approach
-   * setback, so the receiver's hand stops short and returns; `decline` leaves
-   * the receiver's hand where it is and the giver withdraws after the transfer
-   * time. A drop needs the physics layer to carry the falling object and is not
-   * offered.
-   */
-  export import Model = HumanHandoverSource;
+  export const handOver: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHandoverAction.IParams> =
+    handOverLaw;
 
   /**
    * Taking a prop a giver holds out: the receiver's half of a handover.
@@ -143,7 +102,8 @@ export namespace AutoMovieMotionHumanHandover {
    * offer's receiver publishes `stopped` when its hand stops short, a declined
    * one nothing.
    */
-  export import receive = receiveLaw;
+  export const receive: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanReceive.IParams> =
+    receiveLaw;
 
   /**
    * A relay baton pass, one role of it, performed over a run
@@ -171,7 +131,8 @@ export namespace AutoMovieMotionHumanHandover {
    * lies beyond its arm, so the baton never changes hands where the hands do
    * not meet.
    */
-  export import relayPass = relayPassLaw;
+  export const relayPass: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRelayPass.IParams> =
+    relayPassLaw;
 
   /**
    * Shaking hands with a partner: both bring the same hand's palm to one shared
@@ -249,5 +210,6 @@ export namespace AutoMovieMotionHumanHandover {
    * shoulder is read at the start, so the partner's earlier actions must be
    * placed first, which `AutoMovieMotionHumanChain.pair` arranges.
    */
-  export import handshake = handshakeLaw;
+  export const handshake: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHandshake.IParams> =
+    handshakeLaw;
 }

@@ -13,12 +13,9 @@ import { HumanBikeGuide as HumanBikeGuideLaw } from "../lexicon/internal/HumanBi
 import { HumanBikeTransfer as HumanBikeTransferLaw } from "../lexicon/internal/HumanBikeTransfer";
 import { HumanBoard as HumanBoardLaw } from "../lexicon/internal/HumanBoard";
 import { HumanHandrimStroke as HumanHandrimStrokeLaw } from "../lexicon/internal/HumanHandrimStroke";
-import { HumanRide as HumanRideLaw } from "../lexicon/internal/HumanRide";
-import { HumanSurface as HumanSurfaceSource } from "../lexicon/internal/HumanSurface";
-import { HumanTravelCar as HumanTravelCarLaw } from "../lexicon/internal/HumanTravelCar";
-import { HumanTravelCarExit as HumanTravelCarExitLaw } from "../lexicon/internal/HumanTravelCarExit";
-import { HumanTravelLeaf as HumanTravelLeafLaw } from "../lexicon/internal/HumanTravelLeaf";
 import { spacecraftGlide as spacecraftGlideLaw } from "../spacecraft/internal/spacecraftGlide";
+import { HumanTravelLeaf as HumanTravelLeafLaw } from "../lexicon/internal/HumanTravelLeaf";
+import { HumanRide as HumanRideLaw } from "../lexicon/internal/HumanRide";
 
 /**
  * Riding a vehicle or travelling by one: a car, its exit and a leaf, a bicycle,
@@ -28,18 +25,6 @@ import { spacecraftGlide as spacecraftGlideLaw } from "../spacecraft/internal/sp
  *
  * Laws and helpers, each the shipped function under the family name:
  *
- * - `travelCar`: Getting into a car through its door: the person stands in the
- *   doorway with the back to the seat, sits down onto it sideways with the legs
- *   still outside, then swings round on the seat to face the way the seat
- *   faces, and the head is ducked under the door's top throughout.
- * - `travelCarExit`: Static rear-seat egress via the adjacent, already-open door.
- * - `travelLeaf`: Opening a door by its handle and holding it: the hand reaches
- *   the handle, closes on it and goes with it while the leaf swings, the person
- *   standing, and walking round with the leaf when the arm alone would lose the
- *   handle.
- * - `rideVehicle`: Riding: a seated person carried by a support that moves by
- *   itself, such as a car, a bicycle or a horse given to the performance as a
- *   moving prop (`AutoMovieMotionHumanObject.prop` with a motion).
  * - `board`: Board a moving carrier's seat (`IAutoMovieMotionHumanBoard`): in the
  *   seat contact's moving frame the root travels from where it takes off to its
  *   seated place on the seat by a minimum-jerk share, so it leaves and lands
@@ -58,109 +43,13 @@ import { spacecraftGlide as spacecraftGlideLaw } from "../spacecraft/internal/sp
  * - `spacecraftGlide`: An opt-in law for one coast inside a stationary
  *   spacecraft.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `Surface`: Surface travel under the performer.
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanRide} in
  * `@automovie/interface`.
  */
 export namespace AutoMovieMotionHumanRide {
-  /**
-   * Getting into a car through its door: the person stands in the doorway with
-   * the back to the seat, sits down onto it sideways with the legs still
-   * outside, then swings round on the seat to face the way the seat faces, and
-   * the head is ducked under the door's top throughout. Register
-   * `HumanTravelCar.getIn` to use it.
-   *
-   * People get into a car seat by sitting first and bringing the legs in after,
-   * and lower the head under the roof's edge as they go (the "sit-then-swing"
-   * entry of the ergonomics of vehicle ingress; Giacomin and Quattrocolo 1997,
-   * Appl Ergon 28:261, describe it; the timing and the angles here are
-   * provisional, not read from them). The sitting is `sit` onto the seat turned
-   * to face out of the door; the swing turns the seated body about the seat's
-   * middle by the minimum-jerk profile (Flash and Hogan 1985) over `SWING`
-   * seconds. The duck bows the trunk, the neck and the head (`BOW`), each by
-   * one share of the flexion its range leaves, wherever the crown, inside the
-   * door's plane or within `HEAD` of it, would come nearer than `CLEAR` to the
-   * opening's top; it is solved at `SAMPLES` instants at plan time and grows
-   * and fades over `LEAD` seconds around each, so the head goes down before it
-   * reaches the edge.
-   *
-   * Refused: an opening narrower than the body's chest (`reach` on `aperture`,
-   * with the width needed), and one so low that the crown stays above its top
-   * even with the bowing joints flexed to the end of their range (`reach` on
-   * `aperture`, with the height needed). First pass: the legs are carried round
-   * with the body and are not lifted over the sill, and the door's leaf is
-   * taken as open.
-   *
-   * The crown is read by one reader prepared for the entry
-   * (`HumanTrunk.preparePoint`). Each sampled instant's search resolves the
-   * sitting posture there once and bisects the duck's share, each trial
-   * changing the bowing joints' flexion alone; a refusal reports the excess the
-   * full duck leaves.
-   */
-  export import travelCar = HumanTravelCarLaw;
-
-  /**
-   * Static rear-seat egress via the adjacent, already-open door. Shippen (2012,
-   * IJTTE 2:107–117) studied occupants leaving the rear seat through the
-   * nearest door and measured lumbar flexion, lateral bending and axial
-   * rotation. This provisional staging uses a seated turn and staggered ground
-   * placements followed by the existing sit-to-stand law.
-   * https://pure.coventry.ac.uk/ws/portalfiles/portal/4013131/shippen2comb.pdf
-   */
-  export import travelCarExit = HumanTravelCarExitLaw;
-
-  /**
-   * Opening a door by its handle and holding it while the leaf swings: the hand
-   * reaches the handle, closes on it and goes with it, the person standing
-   * while the arm alone keeps the handle and walking round with the leaf when
-   * it would not. Register `HumanTravelLeaf.openDoor` to use it.
-   *
-   * The leaf's swing is the scene's: the door is a prop whose handle moves
-   * within it, and the hand follows the handle at every second through
-   * `AutoMovieMotionHumanGrip.on`, one planned arm clear of the body. The reach
-   * is an aimed movement onto the handle, timed at the performer's skill; a
-   * handle below the standing reach, such as a car door's, is taken leaning
-   * toward it, the shoulder carried forward over the handle. Once the leaf
-   * turns farther than the standing arm can follow, the body keeps the place
-   * relative to the leaf it took the handle from, walking backward and round
-   * with it, facing it, at the handle's pace; a leaf swung faster than the
-   * walk's fastest cadence follows is refused on `handle` with the largest
-   * swing followed. Parameters: `IAutoMovieMotionHumanTravelLeaf.IParams`.
-   */
-  export import travelLeaf = HumanTravelLeafLaw;
-
-  /**
-   * Riding: a seated person carried by a support that moves by itself, such as
-   * a car, a bicycle or a horse given to the performance as a moving prop
-   * (`AutoMovieMotionHumanObject.prop` with a motion).
-   *
-   * The rider sits down on the support first (`sit` on its seat where it stands
-   * at that second; `AutoMovieMotionHumanObject.seat` reads a saddle with its
-   * pedals or stirrups) and then rides it: the seated posture is carried
-   * rigidly with the support, turning, leaning and pitching as it does, the
-   * seat and each foot that rested on it bearing on it, so nothing slides in
-   * the support's frame. The arms, the hands, the head and the trunk's turn are
-   * yielded, so steering, holding on, waving, looking and aiming from the
-   * saddle are actions performed over the ride. Register `HumanRide.ride` to
-   * use it.
-   *
-   * With `rising` the rider posts to a trot, by a stride time or on the strides
-   * of a cue track; with `feet` each foot stays on a part that moves within the
-   * support, a pedal on its crank or a stirrup; with `hands` each hand holds a
-   * grip, a rein or a wheel's rim and follows it the same way, the trunk
-   * leaning to keep the grips in reach. With `equestrian` the rider can
-   * articulate relative to the saddle on the horse's touchdown clock, ride an
-   * authored jump, or turn over one shoulder on a film cue. The ride passes its
-   * original seat on as its base for dismounting.
-   */
-  export import rideVehicle = HumanRideLaw;
-
   /**
    * Board a moving carrier's seat (`IAutoMovieMotionHumanBoard`): in the seat
    * contact's moving frame the root travels from where it takes off to its
@@ -269,9 +158,48 @@ export namespace AutoMovieMotionHumanRide {
     spacecraftGlideLaw;
 
   /**
-   * Surface travel under the performer. The ice and snow laws own their paths.
-   * A board ride reads an animated prop and keeps the entered stance on it.
-   * Upper-body overlays can work during any of the three actions.
+   * Opening a door by its handle and holding it while the leaf swings: the hand
+   * reaches the handle, closes on it and goes with it, the person standing
+   * while the arm alone keeps the handle and walking round with the leaf when
+   * it would not. Register `HumanTravelLeaf.openDoor` to use it.
+   *
+   * The leaf's swing is the scene's: the door is a prop whose handle moves
+   * within it, and the hand follows the handle at every second through
+   * `AutoMovieMotionHumanGrip.on`, one planned arm clear of the body. The reach
+   * is an aimed movement onto the handle, timed at the performer's skill; a
+   * handle below the standing reach, such as a car door's, is taken leaning
+   * toward it, the shoulder carried forward over the handle. Once the leaf
+   * turns farther than the standing arm can follow, the body keeps the place
+   * relative to the leaf it took the handle from, walking backward and round
+   * with it, facing it, at the handle's pace; a leaf swung faster than the
+   * walk's fastest cadence follows is refused on `handle` with the largest
+   * swing followed. Parameters: `IAutoMovieMotionHumanTravelLeaf.IParams`.
    */
-  export import Surface = HumanSurfaceSource;
+  export import travelLeaf = HumanTravelLeafLaw;
+
+  /**
+   * Riding: a seated person carried by a support that moves by itself, such as
+   * a car, a bicycle or a horse given to the performance as a moving prop
+   * (`AutoMovieMotionHumanObject.prop` with a motion).
+   *
+   * The rider sits down on the support first (`sit` on its seat where it stands
+   * at that second; `AutoMovieMotionHumanObject.seat` reads a saddle with its
+   * pedals or stirrups) and then rides it: the seated posture is carried
+   * rigidly with the support, turning, leaning and pitching as it does, the
+   * seat and each foot that rested on it bearing on it, so nothing slides in
+   * the support's frame. The arms, the hands, the head and the trunk's turn are
+   * yielded, so steering, holding on, waving, looking and aiming from the
+   * saddle are actions performed over the ride. Register `HumanRide.ride` to
+   * use it.
+   *
+   * With `rising` the rider posts to a trot, by a stride time or on the strides
+   * of a cue track; with `feet` each foot stays on a part that moves within the
+   * support, a pedal on its crank or a stirrup; with `hands` each hand holds a
+   * grip, a rein or a wheel's rim and follows it the same way, the trunk
+   * leaning to keep the grips in reach. With `equestrian` the rider can
+   * articulate relative to the saddle on the horse's touchdown clock, ride an
+   * authored jump, or turn over one shoulder on a film cue. The ride passes its
+   * original seat on as its base for dismounting.
+   */
+  export import rideVehicle = HumanRideLaw;
 }

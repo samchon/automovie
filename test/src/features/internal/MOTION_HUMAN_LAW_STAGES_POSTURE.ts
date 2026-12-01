@@ -9,12 +9,12 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 import {
-  type AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanSeat,
+  type AutoMovieMotionHumanChain,
 } from "@automovie/motions";
 
 import { motionHumanLawSweep } from "./motionHumanLawSweep";
+import { seated } from "../../../../packages/motions/src/everyday/internal/seated";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 
@@ -55,7 +55,7 @@ function seat(a: IAutoMovieMotionHumanBody): object {
   return {
     at: {
       x: 0,
-      y: AutoMovieMotionHumanSeat.seated.popliteal(a),
+      y: seated.popliteal(a),
       z: a.rest.get("leftFoot")!.z - 0.1,
     },
     yaw: 0,

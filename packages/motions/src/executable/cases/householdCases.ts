@@ -1,12 +1,12 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanOperate,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanWipe,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -64,7 +64,7 @@ export function householdCases(
       ],
     ];
     for (const [label, chain] of chains) {
-      const performance: AutoMovieMotionHumanPerformance.IView =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "household",
           [{ subject: "a", body: who.body }],

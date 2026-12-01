@@ -1,5 +1,10 @@
 import type {
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanCrawl,
+  IAutoMovieMotionHumanDive,
+  IAutoMovieMotionHumanFloor,
+  IAutoMovieMotionHumanGetUp,
+  IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanLieOnSurface,
   IAutoMovieMotionHumanLogRoll,
   IAutoMovieMotionHumanTurnOver,
@@ -14,7 +19,6 @@ import { lieOnSurface as lieOnSurfaceLaw } from "../floor/internal/lieOnSurface"
 import { logRoll as logRollLaw } from "../floor/internal/logRoll";
 import { roll as rollLaw } from "../floor/internal/roll";
 import { turnOver as turnOverLaw } from "../floor/internal/turnOver";
-import { HumanFloorRoll as HumanFloorRollSource } from "../lexicon/internal/HumanFloorRoll";
 import { HUMAN_FLOOR_LIE_STILL } from "../lexicon/presets/HUMAN_FLOOR_LIE_STILL";
 import { HUMAN_FLOOR_SIT_CROSS_LEGGED } from "../lexicon/presets/HUMAN_FLOOR_SIT_CROSS_LEGGED";
 import { HUMAN_FLOOR_SIT_ON_FLOOR } from "../lexicon/presets/HUMAN_FLOOR_SIT_ON_FLOOR";
@@ -58,12 +62,8 @@ import { HUMAN_FLOOR_SIT_SIDEWAYS } from "../lexicon/presets/HUMAN_FLOOR_SIT_SID
  * - `LIE_STILL`: The lieStill preset of `lieDown`: Lying down and staying three
  *   seconds (provisional), as to sleep or to play dead.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `Roll`: Rolls on the floor, each a row of the roll law.
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanFloor} in
  * `@automovie/interface`.
@@ -87,7 +87,8 @@ export namespace AutoMovieMotionHumanFloor {
    * on the route (`seatContact`, `kneeContact`, `handsDown`, `supine`, `prone`,
    * `lateral`, `seated`) and `settled`.
    */
-  export const lieDown: typeof lieDownLaw = lieDownLaw;
+  export const lieDown: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLieDown.IParams> =
+    lieDownLaw;
 
   /**
    * Getting up from the floor to standing: from lying on the back or the front,
@@ -123,7 +124,8 @@ export namespace AutoMovieMotionHumanFloor {
    * Not yet: a partial rotation (one hand pushing from the side) and the half
    * kneel out of the symmetric squat, VanSant's other adult variants.
    */
-  export const getUp: typeof getUpLaw = getUpLaw;
+  export const getUp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGetUp.IParams> =
+    getUpLaw;
 
   /**
    * Tucks, rolls once over the back and rises onto both feet.
@@ -188,7 +190,8 @@ export namespace AutoMovieMotionHumanFloor {
    * hands-and-feet crawling; the knees' cycle is kept), the belly crawl,
    * turning and rising from the crawl.
    */
-  export import crawl = crawlLaw;
+  export const crawl: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCrawl.IParams> =
+    crawlLaw;
 
   /**
    * A supine quadrupedal crawl, the crab walk
@@ -255,7 +258,8 @@ export namespace AutoMovieMotionHumanFloor {
    * not absorb the fall through the arm, and a slide from a run starts from the
    * run's posture at rest, not its speed.
    */
-  export import dive = diveLaw;
+  export const dive: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDive.IParams> =
+    diveLaw;
 
   /**
    * Lies on a bed or sofa from its edge seat, or rises onto the edge seat.
@@ -311,17 +315,11 @@ export namespace AutoMovieMotionHumanFloor {
     logRollLaw;
 
   /**
-   * Rolls on the floor, each a row of the roll law. Register the rows a film
-   * uses.
-   */
-  export import Roll = HumanFloorRollSource;
-
-  /**
    * The sitOnFloor preset of `lieDown`: Sitting down on the floor, the legs
    * long, and staying three seconds (provisional). Spread into `lieDown`'s
    * parameters; the `sitOnFloor` row reads it.
    */
-  export const SIT_ON_FLOOR: typeof HUMAN_FLOOR_SIT_ON_FLOOR =
+  export const SIT_ON_FLOOR: IAutoMovieMotionHumanFloor.ILieDownPreset =
     HUMAN_FLOOR_SIT_ON_FLOOR;
 
   /**
@@ -329,7 +327,7 @@ export namespace AutoMovieMotionHumanFloor {
    * cross-legged and staying three seconds (provisional). Spread into
    * `lieDown`'s parameters; the `sitCrossLegged` row reads it.
    */
-  export const SIT_CROSS_LEGGED: typeof HUMAN_FLOOR_SIT_CROSS_LEGGED =
+  export const SIT_CROSS_LEGGED: IAutoMovieMotionHumanFloor.ILieDownPreset =
     HUMAN_FLOOR_SIT_CROSS_LEGGED;
 
   /**
@@ -337,7 +335,7 @@ export namespace AutoMovieMotionHumanFloor {
    * legs folded to one side and staying three seconds (provisional). Spread
    * into `lieDown`'s parameters; the `sitSideways` row reads it.
    */
-  export const SIT_SIDEWAYS: typeof HUMAN_FLOOR_SIT_SIDEWAYS =
+  export const SIT_SIDEWAYS: IAutoMovieMotionHumanFloor.ILieDownPreset =
     HUMAN_FLOOR_SIT_SIDEWAYS;
 
   /**
@@ -345,5 +343,6 @@ export namespace AutoMovieMotionHumanFloor {
    * (provisional), as to sleep or to play dead. Spread into `lieDown`'s
    * parameters; the `lieStill` row reads it.
    */
-  export const LIE_STILL: typeof HUMAN_FLOOR_LIE_STILL = HUMAN_FLOOR_LIE_STILL;
+  export const LIE_STILL: IAutoMovieMotionHumanFloor.ILieDownPreset =
+    HUMAN_FLOOR_LIE_STILL;
 }

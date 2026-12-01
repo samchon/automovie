@@ -7,7 +7,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanStance } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanLeg } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLeg";
@@ -20,6 +19,7 @@ import { resolveHumanPosture } from "../../../../../packages/motions/src/posture
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * How near a written foot lands on its goal, metres: five millimetres, the leg
@@ -69,7 +69,7 @@ const CLOCK: IAutoMovieMotionClock = motionClock(2, [
 export async function test_motions_compose_human_leg(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const base: IAutoMovieMotionHumanPosture =
-    AutoMovieMotionHumanStance.stand.posture(body, { x: 1, y: 0, z: 2 }, 90);
+    stand.posture(body, { x: 1, y: 0, z: 2 }, 90);
   const stance: IAutoMovieMotionHumanFoot.IPlacement = {
     ankle: base.limbs.leftLeg!.point,
     rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },

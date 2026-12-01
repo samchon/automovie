@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import assert from "node:assert/strict";
 
 import { motionHumanFrame } from "../../internal/motionHumanFrame";
@@ -161,7 +161,7 @@ function filmAdmission(): void {
   const q: IAutoMovieQuaternion = { ...p, w: 1 };
   const reads: number[] = [];
   const source = film(p, q, 1, (seconds) => reads.push(seconds));
-  const performance = source as AutoMovieMotionHumanPerformance.IView;
+  const performance = source as IAutoMovieMotionHumanPerformance.IView;
   const checked = motionHumanLaw.film(performance);
   assert.equal(checked.duration, 1);
   const first = checked.bones("a", 0);

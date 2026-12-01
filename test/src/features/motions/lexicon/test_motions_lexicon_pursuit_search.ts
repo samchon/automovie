@@ -2,10 +2,9 @@ import type {
   IAutoMovieMotionHumanLayer,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanGait } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import HumanPursuit = AutoMovieMotionHumanGait.Pursuit;
+import { HumanPursuit } from "../../../../../packages/motions/src/lexicon/internal/HumanPursuit";
 
 /** A chain that records the walks and stands it is given. */
 class Recorder {

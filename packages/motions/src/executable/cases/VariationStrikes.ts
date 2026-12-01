@@ -7,6 +7,7 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanStrikingRecord,
@@ -18,7 +19,6 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { HumanStrikeRecord } from "../../compose/internal/HumanStrikeRecord";
 import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -230,7 +230,7 @@ function strikes(
   struck: IAutoMovieMotionHumanBody,
   proficiency: number,
 ): IStruck[] {
-  const performance: AutoMovieMotionHumanPerformance.IView =
+  const performance: IAutoMovieMotionHumanPerformance.IView =
     VariationSeries.perform(body, ready().with(waits(0.8)), {
       body: struck,
       gap: range(body),
@@ -332,7 +332,7 @@ function defended(
     manner: { variation: 1, consistency: 0 },
   } as const;
   function read(manner: boolean): IDefendedReadResult {
-    const standing: AutoMovieMotionHumanPerformance.IView =
+    const standing: IAutoMovieMotionHumanPerformance.IView =
       VariationSeries.perform(
         body,
         ready(2)
@@ -377,7 +377,7 @@ function defended(
       AutoMovieEngineVector3.subtract(moved.point, plain.point),
     ),
   );
-  const covered: AutoMovieMotionHumanPerformance.IView =
+  const covered: IAutoMovieMotionHumanPerformance.IView =
     VariationSeries.perform(
       body,
       ready()

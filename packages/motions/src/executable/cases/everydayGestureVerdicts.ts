@@ -9,11 +9,10 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGestureStroke,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -60,7 +59,7 @@ import { everydayGestureSwings } from "./internal/everydayGestureSwings";
  */
 export function everydayGestureVerdicts(
   kind: IAutoMovieMotionHumanGestureStroke.Kind,
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   body: IAutoMovieMotionHumanBody,
   from: number,
   to: number,

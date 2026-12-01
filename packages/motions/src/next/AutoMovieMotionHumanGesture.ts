@@ -2,6 +2,14 @@ import { AutoMovieMotionHumanGestureBeats } from "./internal/AutoMovieMotionHuma
 import { AutoMovieMotionHumanGestureEmblems } from "./internal/AutoMovieMotionHumanGestureEmblems";
 import { AutoMovieMotionHumanGestureLaws } from "./internal/AutoMovieMotionHumanGestureLaws";
 import { AutoMovieMotionHumanGesturePhrases } from "./internal/AutoMovieMotionHumanGesturePhrases";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanArmPhrase,
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGesture,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /**
  * Gestures of the hands and arms: emblems, beats and pointing, as arm phrases.
@@ -34,12 +42,6 @@ import { AutoMovieMotionHumanGesturePhrases } from "./internal/AutoMovieMotionHu
  *   along a path or oscillates about a pose, on the standard instants of a
  *   phrase (Kendon 1980's preparation, stroke, hold and retraction as BML's
  *   `ready`, `strokeStart`, `stroke`, `strokeEnd` and `relax`).
- * - `gestureSignal`: The signals a gesture's stroke rides, each a function of the
- *   stroke's share in [0, 1] that starts at rest: a windowed oscillation for
- *   the repeated strokes, a single rise and fall, and a rise held to the end.
- * - `gestureStroke`: The stroke of each gesture: where each hand surface goes,
- *   turned which way and in which shape, as a function of the stroke's
- *   progress, and which joints a gesture moves directly.
  * - `handGoals`: Arm goals that put hand surfaces on their points, the contact
  *   first and the hand's turn as close as the arm allows.
  *
@@ -51,23 +53,8 @@ import { AutoMovieMotionHumanGesturePhrases } from "./internal/AutoMovieMotionHu
  * `AutoMovieMotionHumanGesturePhrases` (the arm phrases read by the rows of
  * `HumanUpperRows`).
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `Rows`: The gestures as rows: each kind of `gesture` (emblems, self-adaptors
- *   and displays, Ekman and Friesen 1969) under a name of its own, with every
- *   other axis of the law open (the side, the target, the count, the hold, the
- *   effort), so a production composes a gesture by its name on any base and
- *   carrier the law admits.
- * - `Emblem`: Emblems: gestures with a fixed meaning, each a row of a shipped
- *   action.
- * - `UpperRows`: The upper-body acts re-expressed as rows over the arm's phrases:
- *   each row is `armPhrase` with its phrase, its hand and the shape of its
- *   target fixed, so a gesture, a touch, a hand at rest, a hand to the face and
- *   a wipe share one plan, one timing and one set of refusals, and each accepts
- *   any base, carrier, side and manner the phrase law does.
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanGesture} in
  * `@automovie/interface`.
@@ -82,7 +69,8 @@ export namespace AutoMovieMotionHumanGesture {
    * The feet stay planted. Performed over a walk, a seat or a ride with `over`,
    * the gesture moves only the parts it needs.
    */
-  export import gesture = AutoMovieMotionHumanGestureLaws.gesture;
+  export const gesture: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGesture.IParams> =
+    AutoMovieMotionHumanGestureLaws.gesture;
 
   /**
    * One arm phrase on a target: the hand visits a place, strokes along a path
@@ -91,37 +79,331 @@ export namespace AutoMovieMotionHumanGesture {
    * and a wipe across a table are each this law with its phrase, target and
    * hand fixed (see `UpperRows`).
    */
-  export import armPhrase = AutoMovieMotionHumanGestureLaws.armPhrase;
-
-  /**
-   * The signals a gesture's stroke follows, each a function of the stroke's
-   * share in [0, 1] that starts at rest: a windowed oscillation for repeated
-   * strokes, a single rise and fall, and a rise held to the end.
-   */
-  export import gestureSignal = AutoMovieMotionHumanGestureLaws.gestureSignal;
-
-  /**
-   * The stroke of each gesture: where each hand surface goes, how it is turned
-   * and in which shape, as a function of the stroke's progress, and which
-   * joints the gesture moves directly. Points are in the performer's own frame:
-   * `x` to the left, `y` up and `z` forward from the root.
-   */
-  export import gestureStroke = AutoMovieMotionHumanGestureLaws.gestureStroke;
+  export const armPhrase: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanArmPhrase.IParams> =
+    AutoMovieMotionHumanGestureLaws.armPhrase;
 
   /**
    * Arm goals that put hand surfaces on their points: the contact comes first,
    * and the hand's turn comes as close to the asked rotation as the arm
    * allows.
    */
-  export import handGoals = AutoMovieMotionHumanGestureLaws.handGoals;
+  export const handGoals: (
+    body: IAutoMovieMotionHumanBody,
+    posture: IAutoMovieMotionHumanPosture,
+    requests: readonly IAutoMovieMotionHumanArmTarget.ISided[],
+  ) => IAutoMovieMotionHumanPosture = AutoMovieMotionHumanGestureLaws.handGoals;
 
-  /**
-   * The gestures under names of their own (emblems, self-adaptors and displays,
-   * after Ekman and Friesen 1969), as laws to register in the performance's
-   * `laws`. Each fixes the kind of `gesture` and leaves the side, target,
-   * count, hold and effort open.
-   */
-  export import Rows = AutoMovieMotionHumanGestureLaws.HumanGestureRows;
+  /** The `gestureWave` row of `HumanGestureRows`, as a preset. */
+  export const WAVE: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.WAVE;
+
+  /** The `gestureRaiseHand` row of `HumanGestureRows`, as a preset. */
+  export const RAISE_HAND: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.RAISE_HAND;
+
+  /** The `gestureCheer` row of `HumanGestureRows`, as a preset. */
+  export const CHEER: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.CHEER;
+
+  /** The `gestureStopPalm` row of `HumanGestureRows`, as a preset. */
+  export const STOP_PALM: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.STOP_PALM;
+
+  /** The `gesturePoint` row of `HumanGestureRows`, as a preset. */
+  export const POINT: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.POINT;
+
+  /** The `gesturePalmsUp` row of `HumanGestureRows`, as a preset. */
+  export const PALMS_UP: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.PALMS_UP;
+
+  /** The `gestureBeckon` row of `HumanGestureRows`, as a preset. */
+  export const BECKON: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.BECKON;
+
+  /** The `gestureClap` row of `HumanGestureRows`, as a preset. */
+  export const CLAP: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.CLAP;
+
+  /** The `gestureRubHands` row of `HumanGestureRows`, as a preset. */
+  export const RUB_HANDS: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.RUB_HANDS;
+
+  /** The `gesturePalmsTogether` row of `HumanGestureRows`, as a preset. */
+  export const PALMS_TOGETHER: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.PALMS_TOGETHER;
+
+  /** The `gestureThumbsDown` row of `HumanGestureRows`, as a preset. */
+  export const THUMBS_DOWN: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.THUMBS_DOWN;
+
+  /** The `gestureTouchFace` row of `HumanGestureRows`, as a preset. */
+  export const TOUCH_FACE: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.TOUCH_FACE;
+
+  /** The `gesturePushGlasses` row of `HumanGestureRows`, as a preset. */
+  export const PUSH_GLASSES: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.PUSH_GLASSES;
+
+  /** The `gestureScratchHead` row of `HumanGestureRows`, as a preset. */
+  export const SCRATCH_HEAD: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.SCRATCH_HEAD;
+
+  /** The `gestureShrug` row of `HumanGestureRows`, as a preset. */
+  export const SHRUG: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.SHRUG;
+
+  /** The `gestureNod` row of `HumanGestureRows`, as a preset. */
+  export const NOD: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.NOD;
+
+  /** The `gestureShakeHead` row of `HumanGestureRows`, as a preset. */
+  export const SHAKE_HEAD: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.SHAKE_HEAD;
+
+  /** The `gestureBow` row of `HumanGestureRows`, as a preset. */
+  export const BOW: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.BOW;
+
+  /** The `gestureChinLift` row of `HumanGestureRows`, as a preset. */
+  export const CHIN_LIFT: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.CHIN_LIFT;
+
+  /** The `gestureSquareShoulders` row of `HumanGestureRows`, as a preset. */
+  export const SQUARE_SHOULDERS: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.SQUARE_SHOULDERS;
+
+  /** The `gestureSlump` row of `HumanGestureRows`, as a preset. */
+  export const SLUMP: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureBeats.SLUMP;
+
+  /** The `palmsTogether` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_PALMS_TOGETHER: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_PALMS_TOGETHER;
+
+  /** The `handsUp` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_HANDS_UP: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_HANDS_UP;
+
+  /** The `halt` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_HALT: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_HALT;
+
+  /** The `comeHere` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_COME_HERE: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_COME_HERE;
+
+  /** The `dontKnow` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_DONT_KNOW: IAutoMovieMotionHumanGesture.IGestureKindPreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_DONT_KNOW;
+
+  /** The `thumbsUp` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_THUMBS_UP: IAutoMovieMotionHumanGesture.IGestureKindShapeTurnAimPreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_THUMBS_UP;
+
+  /** The `thumbsDown` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_THUMBS_DOWN: IAutoMovieMotionHumanGesture.IGestureKindShapeAimPreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_THUMBS_DOWN;
+
+  /** The `okSign` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_OK_SIGN: IAutoMovieMotionHumanGesture.IGestureKindShapePreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_OK_SIGN;
+
+  /** The `victorySign` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_VICTORY_SIGN: IAutoMovieMotionHumanGesture.IGestureKindShapePreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_VICTORY_SIGN;
+
+  /** The `crossedFingers` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_CROSSED_FINGERS: IAutoMovieMotionHumanGesture.IGestureKindShapePreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_CROSSED_FINGERS;
+
+  /** The `countOne` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_COUNT_ONE: IAutoMovieMotionHumanGesture.IGestureKindShapePreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_COUNT_ONE;
+
+  /** The `countTwo` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_COUNT_TWO: IAutoMovieMotionHumanGesture.IGestureKindShapePreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_COUNT_TWO;
+
+  /** The `countThree` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_COUNT_THREE: IAutoMovieMotionHumanGesture.IGestureKindShapePreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_COUNT_THREE;
+
+  /** The `countFour` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_COUNT_FOUR: IAutoMovieMotionHumanGesture.IGestureKindShapePreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_COUNT_FOUR;
+
+  /** The `countFive` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_COUNT_FIVE: IAutoMovieMotionHumanGesture.IGestureKindShapePreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_COUNT_FIVE;
+
+  /** The `shakeFist` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_SHAKE_FIST: IAutoMovieMotionHumanGesture.IGestureKindShapePreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_SHAKE_FIST;
+
+  /** The `fingerSnap` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_FINGER_SNAP: IAutoMovieMotionHumanGesture.IGestureKindShapePreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_FINGER_SNAP;
+
+  /** The `airQuotes` row of `HumanEmblem`, as a preset. */
+  export const EMBLEM_AIR_QUOTES: IAutoMovieMotionHumanGesture.IGestureKindShapePreset =
+    AutoMovieMotionHumanGestureEmblems.EMBLEM_AIR_QUOTES;
+
+  /** The `waveHand` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_WAVE_HAND: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetMirrorOffsetSwingCountFacingPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_WAVE_HAND;
+
+  /** The `raiseHandHigh` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_RAISE_HAND_HIGH: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetMirrorOffsetFacingHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_RAISE_HAND_HIGH;
+
+  /** The `stopHand` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_STOP_HAND: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetMirrorOffsetFacingHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_STOP_HAND;
+
+  /** The `pointAt` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_POINT_AT: IAutoMovieMotionHumanGesture.IArmPhrasePhraseSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_POINT_AT;
+
+  /** The `tapOn` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_TAP_ON: IAutoMovieMotionHumanGesture.IArmPhrasePhraseSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_TAP_ON;
+
+  /** The `pressOn` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_PRESS_ON: IAutoMovieMotionHumanGesture.IArmPhrasePhraseSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_PRESS_ON;
+
+  /** The `rubOn` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_RUB_ON: IAutoMovieMotionHumanGesture.IArmPhrasePhraseSurfaceShapeSwingCountPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_RUB_ON;
+
+  /** The `strokeDown` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_STROKE_DOWN: IAutoMovieMotionHumanGesture.IArmPhrasePhraseSurfaceShapeFromPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_STROKE_DOWN;
+
+  /** The `handOnHip` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_HAND_ON_HIP: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetMirrorSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_HAND_ON_HIP;
+
+  /** The `chinOnFist` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_CHIN_ON_FIST: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_CHIN_ON_FIST;
+
+  /** The `wipeMouthAcross` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_WIPE_MOUTH_ACROSS: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetSurfaceShapeFromPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_WIPE_MOUTH_ACROSS;
+
+  /** The `wipeAcross` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_WIPE_ACROSS: IAutoMovieMotionHumanGesture.IArmPhrasePhraseSurfaceShapeSwingCountPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_WIPE_ACROSS;
+
+  /** The `hammerStrokes` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_HAMMER_STROKES: IAutoMovieMotionHumanGesture.IArmPhrasePhraseSurfaceShapeSwingCountPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_HAMMER_STROKES;
+
+  /** The `sawStrokes` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_SAW_STROKES: IAutoMovieMotionHumanGesture.IArmPhrasePhraseSurfaceShapeSwingCountPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_SAW_STROKES;
+
+  /** The `stirStrokes` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_STIR_STROKES: IAutoMovieMotionHumanGesture.IArmPhrasePhraseSurfaceShapeSwingCountPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_STIR_STROKES;
+
+  /** The `hatOnHead` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_HAT_ON_HEAD: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_HAT_ON_HEAD;
+
+  /** The `palmUp` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_PALM_UP: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetMirrorOffsetFacingHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_PALM_UP;
+
+  /** The `glassesUp` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_GLASSES_UP: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_GLASSES_UP;
+
+  /** The `headScratch` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_HEAD_SCRATCH: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetSurfaceShapeSwingCountPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_HEAD_SCRATCH;
+
+  /** The `cheekInHand` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_CHEEK_IN_HAND: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetMirrorSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_CHEEK_IN_HAND;
+
+  /** The `handInPocket` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_HAND_IN_POCKET: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetMirrorSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_HAND_IN_POCKET;
+
+  /** The `handBehindHead` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_HAND_BEHIND_HEAD: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_HAND_BEHIND_HEAD;
+
+  /** The `phoneToEar` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_PHONE_TO_EAR: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetMirrorSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_PHONE_TO_EAR;
+
+  /** The `teethBrushing` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_TEETH_BRUSHING: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetSurfaceShapeSwingCountPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_TEETH_BRUSHING;
+
+  /** The `hairCombing` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_HAIR_COMBING: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetSurfaceShapeFromPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_HAIR_COMBING;
+
+  /** The `clapHands` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_CLAP_HANDS: IAutoMovieMotionHumanGesture.IArmPhrasePhraseHandTargetOffsetSwingCountFacingPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_CLAP_HANDS;
+
+  /** The `rubPalms` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_RUB_PALMS: IAutoMovieMotionHumanGesture.IArmPhrasePhraseHandTargetOffsetSwingCountFacingPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_RUB_PALMS;
+
+  /** The `handsTogetherFront` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_HANDS_TOGETHER_FRONT: IAutoMovieMotionHumanGesture.IArmPhrasePhraseHandTargetOffsetFacingHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_HANDS_TOGETHER_FRONT;
+
+  /** The `cheerHands` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_CHEER_HANDS: IAutoMovieMotionHumanGesture.IArmPhrasePhraseHandTargetOffsetFacingHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_CHEER_HANDS;
+
+  /** The `beckonHand` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_BECKON_HAND: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetMirrorOffsetSwingCountFacingPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_BECKON_HAND;
+
+  /** The `foldArms` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_FOLD_ARMS: IAutoMovieMotionHumanGesture.IArmPhrasePhraseHandTargetOffsetShapeFacingHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_FOLD_ARMS;
+
+  /** The `handsClaspedBehind` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_HANDS_CLASPED_BEHIND: IAutoMovieMotionHumanGesture.IArmPhrasePhraseHandTargetOffsetFacingHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_HANDS_CLASPED_BEHIND;
+
+  /** The `armAtSide` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_ARM_AT_SIDE: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetMirrorOffsetShapeFacingHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_ARM_AT_SIDE;
+
+  /** The `patOn` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_PAT_ON: IAutoMovieMotionHumanGesture.IArmPhrasePhraseSurfaceShapeSwingCountPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_PAT_ON;
+
+  /** The `squeezeOn` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_SQUEEZE_ON: IAutoMovieMotionHumanGesture.IArmPhrasePhraseSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_SQUEEZE_ON;
+
+  /** The `holdOn` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_HOLD_ON: IAutoMovieMotionHumanGesture.IArmPhrasePhraseSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_HOLD_ON;
+
+  /** The `drinkFrom` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_DRINK_FROM: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetSurfaceShapePointHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_DRINK_FROM;
+
+  /** The `eatWith` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_EAT_WITH: IAutoMovieMotionHumanGesture.IArmPhrasePhraseTargetSurfaceShapeHoldPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_EAT_WITH;
+
+  /** The `scratchOn` row of `HumanUpperRows`, as a preset. */
+  export const PHRASE_SCRATCH_ON: IAutoMovieMotionHumanGesture.IArmPhrasePhraseSurfaceShapeSwingCountPreset =
+    AutoMovieMotionHumanGesturePhrases.PHRASE_SCRATCH_ON;
 
   /**
    * Emblems: gestures with a fixed meaning, such as a salute or a hand on the
@@ -129,246 +411,4 @@ export namespace AutoMovieMotionHumanGesture {
    * methods with `AutoMovieMotionHumanChain.extend`.
    */
   export import Emblem = AutoMovieMotionHumanGestureLaws.HumanEmblem;
-
-  /**
-   * Upper-body acts expressed over `armPhrase`, as laws to register: each fixes
-   * the phrase, the hand and the target's shape, so a gesture, a touch, a hand
-   * at rest, a hand to the face and a wipe share one plan, one timing and one
-   * set of refusals.
-   */
-  export import UpperRows = AutoMovieMotionHumanGestureLaws.HumanUpperRows;
-
-  /** The `gestureWave` row of `HumanGestureRows`, as a preset. */
-  export import WAVE = AutoMovieMotionHumanGestureBeats.WAVE;
-
-  /** The `gestureRaiseHand` row of `HumanGestureRows`, as a preset. */
-  export import RAISE_HAND = AutoMovieMotionHumanGestureBeats.RAISE_HAND;
-
-  /** The `gestureCheer` row of `HumanGestureRows`, as a preset. */
-  export import CHEER = AutoMovieMotionHumanGestureBeats.CHEER;
-
-  /** The `gestureStopPalm` row of `HumanGestureRows`, as a preset. */
-  export import STOP_PALM = AutoMovieMotionHumanGestureBeats.STOP_PALM;
-
-  /** The `gesturePoint` row of `HumanGestureRows`, as a preset. */
-  export import POINT = AutoMovieMotionHumanGestureBeats.POINT;
-
-  /** The `gesturePalmsUp` row of `HumanGestureRows`, as a preset. */
-  export import PALMS_UP = AutoMovieMotionHumanGestureBeats.PALMS_UP;
-
-  /** The `gestureBeckon` row of `HumanGestureRows`, as a preset. */
-  export import BECKON = AutoMovieMotionHumanGestureBeats.BECKON;
-
-  /** The `gestureClap` row of `HumanGestureRows`, as a preset. */
-  export import CLAP = AutoMovieMotionHumanGestureBeats.CLAP;
-
-  /** The `gestureRubHands` row of `HumanGestureRows`, as a preset. */
-  export import RUB_HANDS = AutoMovieMotionHumanGestureBeats.RUB_HANDS;
-
-  /** The `gesturePalmsTogether` row of `HumanGestureRows`, as a preset. */
-  export import PALMS_TOGETHER = AutoMovieMotionHumanGestureBeats.PALMS_TOGETHER;
-
-  /** The `gestureThumbsDown` row of `HumanGestureRows`, as a preset. */
-  export import THUMBS_DOWN = AutoMovieMotionHumanGestureBeats.THUMBS_DOWN;
-
-  /** The `gestureTouchFace` row of `HumanGestureRows`, as a preset. */
-  export import TOUCH_FACE = AutoMovieMotionHumanGestureBeats.TOUCH_FACE;
-
-  /** The `gesturePushGlasses` row of `HumanGestureRows`, as a preset. */
-  export import PUSH_GLASSES = AutoMovieMotionHumanGestureBeats.PUSH_GLASSES;
-
-  /** The `gestureScratchHead` row of `HumanGestureRows`, as a preset. */
-  export import SCRATCH_HEAD = AutoMovieMotionHumanGestureBeats.SCRATCH_HEAD;
-
-  /** The `gestureShrug` row of `HumanGestureRows`, as a preset. */
-  export import SHRUG = AutoMovieMotionHumanGestureBeats.SHRUG;
-
-  /** The `gestureNod` row of `HumanGestureRows`, as a preset. */
-  export import NOD = AutoMovieMotionHumanGestureBeats.NOD;
-
-  /** The `gestureShakeHead` row of `HumanGestureRows`, as a preset. */
-  export import SHAKE_HEAD = AutoMovieMotionHumanGestureBeats.SHAKE_HEAD;
-
-  /** The `gestureBow` row of `HumanGestureRows`, as a preset. */
-  export import BOW = AutoMovieMotionHumanGestureBeats.BOW;
-
-  /** The `gestureChinLift` row of `HumanGestureRows`, as a preset. */
-  export import CHIN_LIFT = AutoMovieMotionHumanGestureBeats.CHIN_LIFT;
-
-  /** The `gestureSquareShoulders` row of `HumanGestureRows`, as a preset. */
-  export import SQUARE_SHOULDERS = AutoMovieMotionHumanGestureBeats.SQUARE_SHOULDERS;
-
-  /** The `gestureSlump` row of `HumanGestureRows`, as a preset. */
-  export import SLUMP = AutoMovieMotionHumanGestureBeats.SLUMP;
-
-  /** The `palmsTogether` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_PALMS_TOGETHER = AutoMovieMotionHumanGestureEmblems.EMBLEM_PALMS_TOGETHER;
-
-  /** The `handsUp` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_HANDS_UP = AutoMovieMotionHumanGestureEmblems.EMBLEM_HANDS_UP;
-
-  /** The `halt` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_HALT = AutoMovieMotionHumanGestureEmblems.EMBLEM_HALT;
-
-  /** The `comeHere` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_COME_HERE = AutoMovieMotionHumanGestureEmblems.EMBLEM_COME_HERE;
-
-  /** The `dontKnow` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_DONT_KNOW = AutoMovieMotionHumanGestureEmblems.EMBLEM_DONT_KNOW;
-
-  /** The `thumbsUp` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_THUMBS_UP = AutoMovieMotionHumanGestureEmblems.EMBLEM_THUMBS_UP;
-
-  /** The `thumbsDown` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_THUMBS_DOWN = AutoMovieMotionHumanGestureEmblems.EMBLEM_THUMBS_DOWN;
-
-  /** The `okSign` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_OK_SIGN = AutoMovieMotionHumanGestureEmblems.EMBLEM_OK_SIGN;
-
-  /** The `victorySign` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_VICTORY_SIGN = AutoMovieMotionHumanGestureEmblems.EMBLEM_VICTORY_SIGN;
-
-  /** The `crossedFingers` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_CROSSED_FINGERS = AutoMovieMotionHumanGestureEmblems.EMBLEM_CROSSED_FINGERS;
-
-  /** The `countOne` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_COUNT_ONE = AutoMovieMotionHumanGestureEmblems.EMBLEM_COUNT_ONE;
-
-  /** The `countTwo` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_COUNT_TWO = AutoMovieMotionHumanGestureEmblems.EMBLEM_COUNT_TWO;
-
-  /** The `countThree` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_COUNT_THREE = AutoMovieMotionHumanGestureEmblems.EMBLEM_COUNT_THREE;
-
-  /** The `countFour` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_COUNT_FOUR = AutoMovieMotionHumanGestureEmblems.EMBLEM_COUNT_FOUR;
-
-  /** The `countFive` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_COUNT_FIVE = AutoMovieMotionHumanGestureEmblems.EMBLEM_COUNT_FIVE;
-
-  /** The `shakeFist` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_SHAKE_FIST = AutoMovieMotionHumanGestureEmblems.EMBLEM_SHAKE_FIST;
-
-  /** The `fingerSnap` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_FINGER_SNAP = AutoMovieMotionHumanGestureEmblems.EMBLEM_FINGER_SNAP;
-
-  /** The `airQuotes` row of `HumanEmblem`, as a preset. */
-  export import EMBLEM_AIR_QUOTES = AutoMovieMotionHumanGestureEmblems.EMBLEM_AIR_QUOTES;
-
-  /** The `waveHand` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_WAVE_HAND = AutoMovieMotionHumanGesturePhrases.PHRASE_WAVE_HAND;
-
-  /** The `raiseHandHigh` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_RAISE_HAND_HIGH = AutoMovieMotionHumanGesturePhrases.PHRASE_RAISE_HAND_HIGH;
-
-  /** The `stopHand` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_STOP_HAND = AutoMovieMotionHumanGesturePhrases.PHRASE_STOP_HAND;
-
-  /** The `pointAt` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_POINT_AT = AutoMovieMotionHumanGesturePhrases.PHRASE_POINT_AT;
-
-  /** The `tapOn` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_TAP_ON = AutoMovieMotionHumanGesturePhrases.PHRASE_TAP_ON;
-
-  /** The `pressOn` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_PRESS_ON = AutoMovieMotionHumanGesturePhrases.PHRASE_PRESS_ON;
-
-  /** The `rubOn` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_RUB_ON = AutoMovieMotionHumanGesturePhrases.PHRASE_RUB_ON;
-
-  /** The `strokeDown` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_STROKE_DOWN = AutoMovieMotionHumanGesturePhrases.PHRASE_STROKE_DOWN;
-
-  /** The `handOnHip` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_HAND_ON_HIP = AutoMovieMotionHumanGesturePhrases.PHRASE_HAND_ON_HIP;
-
-  /** The `chinOnFist` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_CHIN_ON_FIST = AutoMovieMotionHumanGesturePhrases.PHRASE_CHIN_ON_FIST;
-
-  /** The `wipeMouthAcross` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_WIPE_MOUTH_ACROSS = AutoMovieMotionHumanGesturePhrases.PHRASE_WIPE_MOUTH_ACROSS;
-
-  /** The `wipeAcross` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_WIPE_ACROSS = AutoMovieMotionHumanGesturePhrases.PHRASE_WIPE_ACROSS;
-
-  /** The `hammerStrokes` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_HAMMER_STROKES = AutoMovieMotionHumanGesturePhrases.PHRASE_HAMMER_STROKES;
-
-  /** The `sawStrokes` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_SAW_STROKES = AutoMovieMotionHumanGesturePhrases.PHRASE_SAW_STROKES;
-
-  /** The `stirStrokes` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_STIR_STROKES = AutoMovieMotionHumanGesturePhrases.PHRASE_STIR_STROKES;
-
-  /** The `hatOnHead` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_HAT_ON_HEAD = AutoMovieMotionHumanGesturePhrases.PHRASE_HAT_ON_HEAD;
-
-  /** The `palmUp` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_PALM_UP = AutoMovieMotionHumanGesturePhrases.PHRASE_PALM_UP;
-
-  /** The `glassesUp` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_GLASSES_UP = AutoMovieMotionHumanGesturePhrases.PHRASE_GLASSES_UP;
-
-  /** The `headScratch` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_HEAD_SCRATCH = AutoMovieMotionHumanGesturePhrases.PHRASE_HEAD_SCRATCH;
-
-  /** The `cheekInHand` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_CHEEK_IN_HAND = AutoMovieMotionHumanGesturePhrases.PHRASE_CHEEK_IN_HAND;
-
-  /** The `handInPocket` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_HAND_IN_POCKET = AutoMovieMotionHumanGesturePhrases.PHRASE_HAND_IN_POCKET;
-
-  /** The `handBehindHead` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_HAND_BEHIND_HEAD = AutoMovieMotionHumanGesturePhrases.PHRASE_HAND_BEHIND_HEAD;
-
-  /** The `phoneToEar` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_PHONE_TO_EAR = AutoMovieMotionHumanGesturePhrases.PHRASE_PHONE_TO_EAR;
-
-  /** The `teethBrushing` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_TEETH_BRUSHING = AutoMovieMotionHumanGesturePhrases.PHRASE_TEETH_BRUSHING;
-
-  /** The `hairCombing` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_HAIR_COMBING = AutoMovieMotionHumanGesturePhrases.PHRASE_HAIR_COMBING;
-
-  /** The `clapHands` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_CLAP_HANDS = AutoMovieMotionHumanGesturePhrases.PHRASE_CLAP_HANDS;
-
-  /** The `rubPalms` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_RUB_PALMS = AutoMovieMotionHumanGesturePhrases.PHRASE_RUB_PALMS;
-
-  /** The `handsTogetherFront` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_HANDS_TOGETHER_FRONT = AutoMovieMotionHumanGesturePhrases.PHRASE_HANDS_TOGETHER_FRONT;
-
-  /** The `cheerHands` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_CHEER_HANDS = AutoMovieMotionHumanGesturePhrases.PHRASE_CHEER_HANDS;
-
-  /** The `beckonHand` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_BECKON_HAND = AutoMovieMotionHumanGesturePhrases.PHRASE_BECKON_HAND;
-
-  /** The `foldArms` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_FOLD_ARMS = AutoMovieMotionHumanGesturePhrases.PHRASE_FOLD_ARMS;
-
-  /** The `handsClaspedBehind` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_HANDS_CLASPED_BEHIND = AutoMovieMotionHumanGesturePhrases.PHRASE_HANDS_CLASPED_BEHIND;
-
-  /** The `armAtSide` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_ARM_AT_SIDE = AutoMovieMotionHumanGesturePhrases.PHRASE_ARM_AT_SIDE;
-
-  /** The `patOn` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_PAT_ON = AutoMovieMotionHumanGesturePhrases.PHRASE_PAT_ON;
-
-  /** The `squeezeOn` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_SQUEEZE_ON = AutoMovieMotionHumanGesturePhrases.PHRASE_SQUEEZE_ON;
-
-  /** The `holdOn` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_HOLD_ON = AutoMovieMotionHumanGesturePhrases.PHRASE_HOLD_ON;
-
-  /** The `drinkFrom` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_DRINK_FROM = AutoMovieMotionHumanGesturePhrases.PHRASE_DRINK_FROM;
-
-  /** The `eatWith` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_EAT_WITH = AutoMovieMotionHumanGesturePhrases.PHRASE_EAT_WITH;
-
-  /** The `scratchOn` row of `HumanUpperRows`, as a preset. */
-  export import PHRASE_SCRATCH_ON = AutoMovieMotionHumanGesturePhrases.PHRASE_SCRATCH_ON;
 }

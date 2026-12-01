@@ -91,4 +91,31 @@ export namespace IAutoMovieMotionHumanSignature {
     /** Foot whose heel made the observed strike. */
     side: "left" | "right";
   }
+
+  /**
+   * What a reading of displayed joints reads of a reader: the motion and the
+   * performer, not the body.
+   */
+  export type IBones = Pick<
+    IAutoMovieMotionHumanSignature.IReader,
+    "motion" | "subject"
+  >;
+
+  /**
+   * What placing a body region reads of a reader: the motion, the performer and
+   * the body's surface frames.
+   */
+  export interface IRegion extends IAutoMovieMotionHumanSignature.IBones {
+    /** The body's surface frames, the only part of the body a region reads. */
+    body: Pick<IAutoMovieMotionHumanBody, "surfaces">;
+  }
+
+  /**
+   * What a reading along the performer's heading reads of a reader: the motion,
+   * the performer and the heading, not the body.
+   */
+  export type IHeading = Pick<
+    IAutoMovieMotionHumanSignature.IReader,
+    "motion" | "subject" | "yaw"
+  >;
 }

@@ -1,4 +1,3 @@
-import { HumanDefence as HumanDefenceSource } from "../lexicon/internal/HumanDefence";
 import { HUMAN_DEFENCE_CHECK_KICK } from "../lexicon/presets/HUMAN_DEFENCE_CHECK_KICK";
 import { HUMAN_DEFENCE_COVER } from "../lexicon/presets/HUMAN_DEFENCE_COVER";
 import { HUMAN_DEFENCE_ELBOW_BLOCK } from "../lexicon/presets/HUMAN_DEFENCE_ELBOW_BLOCK";
@@ -9,6 +8,12 @@ import { HUMAN_DEFENCE_SLIP } from "../lexicon/presets/HUMAN_DEFENCE_SLIP";
 import { HUMAN_DEFENCE_SWAY_BACK } from "../lexicon/presets/HUMAN_DEFENCE_SWAY_BACK";
 import { defend as defendLaw } from "../striking/internal/defend";
 import { guard as guardLaw } from "../striking/internal/guard";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanDefence,
+  IAutoMovieMotionHumanDefend,
+  IAutoMovieMotionHumanGuard,
+} from "@automovie/interface";
 
 /**
  * Defending against a strike: blocking, parrying and the guard.
@@ -38,15 +43,8 @@ import { guard as guardLaw } from "../striking/internal/guard";
  * - `SLIP`: The slip preset: the head moved off the line of a straight punch.
  * - `SWAY_BACK`: The swayBack preset: the trunk swayed back from a strike.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `Lexicon`: The defences as rows on the grammar: each named defence is a row
- *   of `defend`, the law that owns the defender's role and the outcome shared
- *   with the strike it answers, and the brace a row of `brace`, a base
- *   adaptation.
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanDefence} in
  * `@automovie/interface`.
@@ -94,7 +92,8 @@ export namespace AutoMovieMotionHumanDefence {
    * guard over one hand recovery. The geometry itself is built by
    * {@link defendGeometry} on the first posture after the read.
    */
-  export import defend = defendLaw;
+  export const defend: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDefend.IParams> =
+    defendLaw;
 
   /**
    * The fighting stance taken and held (`AutoMovieMotionHumanGuard.take`): from
@@ -110,40 +109,8 @@ export namespace AutoMovieMotionHumanDefence {
    * start), otherwise it keeps the entry's line: a performer already in a
    * stance keeps its line, and one standing square faces straight ahead.
    */
-  export const guard: typeof guardLaw = guardLaw;
-
-  /**
-   * The defences as rows on the grammar: each named defence is a row of
-   * `defend`, the law that owns the defender's role and the outcome shared with
-   * the strike it answers, and the brace a row of `brace`, a base adaptation.
-   * The composition gives the strike answered (`against`) and, where the scene
-   * decides it, the outcome.
-   *
-   * | Row                                                          | Law      | Fixed              |
-   * | ------------------------------------------------------------ | -------- | ------------------ |
-   * | `cover`, `handParry`, `elbowBlock`, `highBlock`, `checkKick` | `defend` | the block          |
-   * | `slip`, `rollUnder`, `swayBack`                              | `defend` | the evasion        |
-   * | `braceImpact`, `bracePush`                                   | `brace`  | what is braced for |
-   *
-   * Every `defend` row shares one timing ({@link IAutoMovieMotionHumanDefend}):
-   * the defender starts after a reaction time of about 0.3 s less the
-   * anticipation the strike's preparation shows, and its limb or head takes
-   * 0.30 s at novice to 0.20 s at elite to move, so against a rear straight of
-   * 0.310 s a defence is in time only when it anticipates, and a kick or a fast
-   * strike is met late by a novice. `slip`, `rollUnder` and `swayBack` fit a
-   * punch; `cover`, `elbowBlock` and `highBlock` fit a punch or a kick to the
-   * guarded region; `checkKick` fits a kick to the leg. The `brace` rows set
-   * the stance for an impact or a push and state no time.
-   *
-   * `handParry`, `rollUnder` and `swayBack` are named apart from the blade's
-   * `parry`, the regrasp's `roll` and the drill's `sway`, so a name a
-   * performance registers is one row.
-   *
-   * Each `defend` row fixes the kind of the preset of the same name in
-   * `AutoMovieMotionHumanDefence` (`COVER`, `SLIP` and the rest), so the values
-   * are written once.
-   */
-  export import Lexicon = HumanDefenceSource;
+  export const guard: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGuard.IParams> =
+    guardLaw;
 
   /**
    * The checkKick preset: a kick checked with the raised shin. Spread into
@@ -151,7 +118,7 @@ export namespace AutoMovieMotionHumanDefence {
    * value means what the law's member of the same name does. The `checkKick`
    * row of `HumanDefence` fixes these values.
    */
-  export const CHECK_KICK: typeof HUMAN_DEFENCE_CHECK_KICK =
+  export const CHECK_KICK: IAutoMovieMotionHumanDefence.IDefendPreset =
     HUMAN_DEFENCE_CHECK_KICK;
 
   /**
@@ -160,7 +127,8 @@ export namespace AutoMovieMotionHumanDefence {
    * value means what the law's member of the same name does. The `cover` row of
    * `HumanDefence` fixes these values.
    */
-  export const COVER: typeof HUMAN_DEFENCE_COVER = HUMAN_DEFENCE_COVER;
+  export const COVER: IAutoMovieMotionHumanDefence.IDefendPreset =
+    HUMAN_DEFENCE_COVER;
 
   /**
    * The elbowBlock preset: a body strike taken on the elbow. Spread into
@@ -168,7 +136,7 @@ export namespace AutoMovieMotionHumanDefence {
    * value means what the law's member of the same name does. The `elbowBlock`
    * row of `HumanDefence` fixes these values.
    */
-  export const ELBOW_BLOCK: typeof HUMAN_DEFENCE_ELBOW_BLOCK =
+  export const ELBOW_BLOCK: IAutoMovieMotionHumanDefence.IDefendPreset =
     HUMAN_DEFENCE_ELBOW_BLOCK;
 
   /**
@@ -177,7 +145,7 @@ export namespace AutoMovieMotionHumanDefence {
    * value means what the law's member of the same name does. The `handParry`
    * row of `HumanDefence` fixes these values.
    */
-  export const HAND_PARRY: typeof HUMAN_DEFENCE_HAND_PARRY =
+  export const HAND_PARRY: IAutoMovieMotionHumanDefence.IDefendPreset =
     HUMAN_DEFENCE_HAND_PARRY;
 
   /**
@@ -186,7 +154,7 @@ export namespace AutoMovieMotionHumanDefence {
    * value means what the law's member of the same name does. The `highBlock`
    * row of `HumanDefence` fixes these values.
    */
-  export const HIGH_BLOCK: typeof HUMAN_DEFENCE_HIGH_BLOCK =
+  export const HIGH_BLOCK: IAutoMovieMotionHumanDefence.IDefendPreset =
     HUMAN_DEFENCE_HIGH_BLOCK;
 
   /**
@@ -195,7 +163,7 @@ export namespace AutoMovieMotionHumanDefence {
    * what the law's member of the same name does. The `rollUnder` row of
    * `HumanDefence` fixes these values.
    */
-  export const ROLL_UNDER: typeof HUMAN_DEFENCE_ROLL_UNDER =
+  export const ROLL_UNDER: IAutoMovieMotionHumanDefence.IDefendPreset =
     HUMAN_DEFENCE_ROLL_UNDER;
 
   /**
@@ -204,7 +172,8 @@ export namespace AutoMovieMotionHumanDefence {
    * value means what the law's member of the same name does. The `slip` row of
    * `HumanDefence` fixes these values.
    */
-  export const SLIP: typeof HUMAN_DEFENCE_SLIP = HUMAN_DEFENCE_SLIP;
+  export const SLIP: IAutoMovieMotionHumanDefence.IDefendPreset =
+    HUMAN_DEFENCE_SLIP;
 
   /**
    * The swayBack preset: the trunk swayed back from a strike. Spread into
@@ -212,6 +181,6 @@ export namespace AutoMovieMotionHumanDefence {
    * value means what the law's member of the same name does. The `swayBack` row
    * of `HumanDefence` fixes these values.
    */
-  export const SWAY_BACK: typeof HUMAN_DEFENCE_SWAY_BACK =
+  export const SWAY_BACK: IAutoMovieMotionHumanDefence.IDefendPreset =
     HUMAN_DEFENCE_SWAY_BACK;
 }

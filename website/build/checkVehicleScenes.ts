@@ -9,6 +9,7 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanRide,
   IAutoMovieMotionHumanSegment,
@@ -131,7 +132,7 @@ function read(played: checkSceneTakes.IPlayed): void {
 
 /** Seat, foot rests and grips of one rider on the displayed vehicle. */
 function checkRide(
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   model: SceneArchetype.Model,
   subject: string,
   actor: IAutoMovieMotionHumanPerformer,
@@ -225,7 +226,7 @@ function checkRide(
 
 /** Both wrists stay on the trolley's two handle rods through the push. */
 function checkPush(
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   model: SceneArchetype.Model,
   subject: string,
   actor: IAutoMovieMotionHumanPerformer,
@@ -273,7 +274,7 @@ function checkPush(
  * the trip.
  */
 function checkTravel(
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   subject: string,
   label: string,
 ): void {

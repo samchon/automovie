@@ -1,7 +1,10 @@
-import { HumanReaction as HumanReactionSource } from "../reaction/internal/HumanReaction";
-import { ReactionSource as ReactionSourceSource } from "../reaction/internal/ReactionSource";
 import { flinch as flinchLaw } from "../reaction/internal/flinch";
 import { give as giveLaw } from "../reaction/internal/give";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanFlinch,
+  IAutoMovieMotionHumanGive,
+} from "@automovie/interface";
 
 /**
  * The small involuntary reactions that share one size-and-time model: an
@@ -19,17 +22,8 @@ import { give as giveLaw } from "../reaction/internal/give";
  *   trunk carried by a hand that pushes or pulls, then a return to what the
  *   body held.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `Model`: What a person reacts to without being touched: a gunshot's or a
- *   cannon's report reaches a listener when its sound has crossed the distance
- *   between them, so a startle synced to it begins that much after the shot.
- * - `ReactionSource`: Where the blow a reaction answers comes from: a person's
- *   region read where that person is at the second, not where the performer saw
- *   them a reaction time earlier (`HumanPerception.REACTION`).
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanReaction} in
  * `@automovie/interface`.
@@ -62,7 +56,8 @@ export namespace AutoMovieMotionHumanReaction {
    * envelope. A guard or a defence may cancel it from the peak on, a stagger or
    * a knockdown at any time.
    */
-  export const flinch: typeof flinchLaw = flinchLaw;
+  export const flinch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFlinch.IParams> =
+    flinchLaw;
 
   /**
    * Giving way to a contact: the head turned aside by a slap, or the trunk
@@ -87,32 +82,6 @@ export namespace AutoMovieMotionHumanReaction {
    * slapped head's rotation, and the stage-combat convention (the receiver
    * turns the head with the hand's passage) gives the direction only.
    */
-  export const give: typeof giveLaw = giveLaw;
-
-  /**
-   * What a person reacts to without being touched: a gunshot's or a cannon's
-   * report reaches a listener when its sound has crossed the distance between
-   * them, so a startle synced to it begins that much after the shot.
-   *
-   * The delay is the distance over the speed of sound of the engine's one air
-   * (`AutoMovieEngineAir.SOUND`, the ICAO Standard Atmosphere at sea level).
-   * The report is a cue instant, not a hit: it delivers no impulse, and the
-   * reaction's own latency is the sync's to add (`latency: "reaction"`).
-   */
-  export import Model = HumanReactionSource;
-
-  /**
-   * Where the blow a reaction answers comes from: a person's region read where
-   * that person is at the second, not where the performer saw them a reaction
-   * time earlier (`HumanPerception.REACTION`).
-   *
-   * A reaction is the delay itself. Its start is synced to the stimulus (the
-   * contact of a slap, a shove or a grab, a blow's arrival) and its own curve
-   * holds its latency (a startle's head at 60 ms), so the stimulus is read
-   * where it is then. Read through the perceived aim, a shove's palm was taken
-   * from where it had been 0.29 s before the contact, still on its way out from
-   * the pusher's side, and the receiver of a shove on the sternum was sent 0.13
-   * m sideways and 61 mm back instead of 0.20 m straight back.
-   */
-  export import ReactionSource = ReactionSourceSource;
+  export const give: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGive.IParams> =
+    giveLaw;
 }

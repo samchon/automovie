@@ -1,6 +1,8 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanDrawFromCarrier,
+  IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanTipHat,
   IAutoMovieMotionHumanWardrobe,
@@ -10,10 +12,10 @@ import { composeHumanStraightenTie as composeHumanStraightenTieLaw } from "../dr
 import { dress as dressLaw } from "../dressing/internal/dress";
 import { tipHat as tipHatLaw } from "../dressing/internal/tipHat";
 import { wardrobe as wardrobeLaw } from "../dressing/internal/wardrobe";
-import { HumanSheath as HumanSheathSource } from "../handling/internal/HumanSheath";
 import { drawFromCarrier as drawFromCarrierLaw } from "../handling/internal/drawFromCarrier";
 import { HumanCarrierCustody as HumanCarrierCustodySource } from "../lexicon/internal/HumanCarrierCustody";
-import { HumanDressRows as HumanDressRowsSource } from "../lexicon/internal/HumanDressRows";
+import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
+import { HumanSheath as HumanSheathSource } from "../handling/internal/HumanSheath";
 
 /**
  * Putting on, taking off and fastening clothing.
@@ -35,15 +37,11 @@ import { HumanDressRows as HumanDressRowsSource } from "../lexicon/internal/Huma
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `Sheath`: Stage a blade seated in its carrier, draw it out on screen and
- *   return it.
- * - `Rows`: Putting on a worn item as rows: each item of `dress` under a name of
- *   its own, the prop, the hand and the manner open.
  * - `carrierCustody`: Take a mounted display object from its carrier with the
  *   ordinary pickup grip and lift.
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanDress} in
  * `@automovie/interface`.
@@ -62,7 +60,8 @@ export namespace AutoMovieMotionHumanDress {
    * briefly and return. Events: `ready` and `strokeStart` as the item arrives
    * before the head, `stroke` as it is worn, `relax` as the hands leave.
    */
-  export const dress: typeof dressLaw = dressLaw;
+  export const dress: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDress.IParams> =
+    dressLaw;
 
   /**
    * Put coarse stage wearables onto or take them off a real performer.
@@ -114,8 +113,11 @@ export namespace AutoMovieMotionHumanDress {
    * @param anchor A stable cue id for the smoothing action.
    * @returns The same kind of chain with one touch appended.
    */
-  export const composeHumanStraightenTie: typeof composeHumanStraightenTieLaw =
-    composeHumanStraightenTieLaw;
+  export const composeHumanStraightenTie: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    side: AutoMovieHumanSide,
+    anchor?: string,
+  ) => Chain = composeHumanStraightenTieLaw;
 
   /**
    * Draw a gripped object out of its carrier along a straight line, the inverse
@@ -152,6 +154,21 @@ export namespace AutoMovieMotionHumanDress {
     drawFromCarrierLaw;
 
   /**
+   * Take a mounted display object from its carrier with the ordinary pickup
+   * grip and lift. Register this law in the composition that stages the
+   * carrier. A cut to stand from grip closure through lift retains the hand's
+   * grip and the last displayed pose, and a cut to `drawFromCarrier` from grip
+   * closure starts the draw before the body straightens. The authored carrier
+   * and lift must allow that pose to remain clear.
+   *
+   * The reach is the pick-up's, about 0.5 s for a 0.4 m reach, then a 0.15 s
+   * load and a 0.1 m lift (`IAutoMovieMotionHumanPickUp`); taking a held item
+   * from its carrier, a tray or a mannequin.
+   */
+  export const carrierCustody: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPickUp.IParams> =
+    HumanCarrierCustodySource;
+
+  /**
    * Stage a blade seated in its carrier, draw it out on screen and return it.
    *
    * `of` derives, on the carrier's mouth axis, the seat where the blade's frame
@@ -170,30 +187,4 @@ export namespace AutoMovieMotionHumanDress {
    * never binds or cuts the throat.
    */
   export import Sheath = HumanSheathSource;
-
-  /**
-   * Putting on a worn item as rows: each item of `dress` under a name of its
-   * own, the prop, the hand and the manner open.
-   *
-   * Each row writes no motion: its law plans it, so it fits any body, refuses
-   * and is checked as the law is, and its draws are keyed by its own name. The
-   * rows over the arm's phrases themselves are
-   * `AutoMovieMotionHumanGesture.UpperRows`.
-   */
-  export import Rows = HumanDressRowsSource;
-
-  /**
-   * Take a mounted display object from its carrier with the ordinary pickup
-   * grip and lift. Register this law in the composition that stages the
-   * carrier. A cut to stand from grip closure through lift retains the hand's
-   * grip and the last displayed pose, and a cut to `drawFromCarrier` from grip
-   * closure starts the draw before the body straightens. The authored carrier
-   * and lift must allow that pose to remain clear.
-   *
-   * The reach is the pick-up's, about 0.5 s for a 0.4 m reach, then a 0.15 s
-   * load and a 0.1 m lift (`IAutoMovieMotionHumanPickUp`); taking a held item
-   * from its carrier, a tray or a mannequin.
-   */
-  export const carrierCustody: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPickUp.IParams> =
-    HumanCarrierCustodySource;
 }

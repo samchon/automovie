@@ -69,7 +69,7 @@ import { selfAction } from "../touch/internal/selfAction";
 import { touch } from "../touch/internal/touch";
 import { jump } from "../compose/airborne/jump";
 import { run } from "../compose/locomotion/run";
-import { stand } from "./stand";
+import { stand } from "./internal/stand";
 import { support } from "../compose/locomotion/support";
 import { walk } from "../compose/locomotion/walk";
 

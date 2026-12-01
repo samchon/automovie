@@ -1,10 +1,10 @@
 import type {
   IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanKneel,
+  IAutoMovieMotionHumanPerformance,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -41,7 +41,7 @@ export function crouchCases(
 
     for (const depth of ["partial", "full"] as const) {
       const params: IAutoMovieMotionHumanCrouch.IParams = { depth };
-      const performance: AutoMovieMotionHumanPerformance.IView =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "crouch",
           [{ subject: "a", body: who.body }],
@@ -88,7 +88,7 @@ export function crouchCases(
         kind,
         knee: "right",
       };
-      const performance: AutoMovieMotionHumanPerformance.IView =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "kneel",
           [{ subject: "a", body: who.body }],
@@ -174,7 +174,7 @@ export function crouchCases(
  * Slip, ROM and the planted feet's height off the floor.
  */
 function common(
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   who: FamilyCaseKit.IBody,
 ): IMotionCaptureCase.IVerdict[] {
   const off = everydayVerdicts.grounded(performance, "a", who.body);

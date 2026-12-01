@@ -82,7 +82,7 @@ export async function test_motions_audit_human_verdict_inspection_window(): Prom
       z: 0,
     };
   }
-  const performance: AutoMovieMotionHumanVerdicts.IPerformance = {
+  const performance: IAutoMovieMotionHumanVerdicts.IPerformance = {
     duration: 2,
     performers: [{ subject: "a", body }],
     pose: () => context.entry.pose,

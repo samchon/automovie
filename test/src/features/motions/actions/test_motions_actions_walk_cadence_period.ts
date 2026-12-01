@@ -1,7 +1,7 @@
-import { AutoMovieMotionHumanGait } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import { walkCadence } from "../../../../../packages/motions/src/compose/locomotion/walkCadence";
 
 /** Rounding of one subtraction of film seconds, seconds. */
 const ROUNDING: number = 1e-12;
@@ -27,7 +27,7 @@ const ROUNDING: number = 1e-12;
  */
 export function test_motions_actions_walk_cadence_period(): void {
   const period: (beats: readonly number[]) => number =
-    AutoMovieMotionHumanGait.walkCadence.period;
+    walkCadence.period;
 
   TestValidator.predicate(
     "a regular 120 BPM track",

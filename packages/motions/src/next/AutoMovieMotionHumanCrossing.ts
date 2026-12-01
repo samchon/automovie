@@ -1,9 +1,15 @@
 import { stepOver as stepOverLaw } from "../everyday/internal/stepOver";
-import { HumanTraversal as HumanTraversalSource } from "../lexicon/internal/HumanTraversal";
-import { HumanWallRun as HumanWallRunSource } from "../lexicon/internal/HumanWallRun";
 import { squatVault as squatVaultLaw } from "../sport/internal/squatVault";
 import { vault as vaultLaw } from "../sport/internal/vault";
 import { stepVaultSupport as stepVaultSupportLaw } from "../terrain/internal/stepVaultSupport";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanSquatVault,
+  IAutoMovieMotionHumanStepOver,
+  IAutoMovieMotionHumanStepVault,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieMotionHumanVault,
+} from "@automovie/interface";
 
 /**
  * Crossing an obstacle: stepping over it and the vaults.
@@ -23,17 +29,8 @@ import { stepVaultSupport as stepVaultSupportLaw } from "../terrain/internal/ste
  * - `stepVaultSupport`: Compose the supports for a grounded step vault through
  *   `AutoMovieMotionHumanChain.support`.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `Traversal`: Crossing named stage geometry: a step over, a hand-supported
- *   vault or a jump over an obstacle, or a jump across the gap between two
- *   decks, each planned by the existing step, support or jump law against the
- *   named props' shapes and surfaces (`planNamedCrossing`).
- * - `WallRun`: Using a wall's face as a brief foot support: a wall step, or a run
- *   up the face to a cat hang from its top (`planWallRun`).
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanCrossing} in
  * `@automovie/interface`.
@@ -101,7 +98,8 @@ export namespace AutoMovieMotionHumanCrossing {
    * limits. Events: `leadToeOff`, `leadContact`, `trailToeOff`,
    * `trailContact`.
    */
-  export import stepOver = stepOverLaw;
+  export const stepOver: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStepOver.IParams> =
+    stepOverLaw;
 
   /**
    * A handspring vault: a front handspring whose hands land on a prop's top, a
@@ -122,7 +120,8 @@ export namespace AutoMovieMotionHumanCrossing {
    * body is entered standing before the prop and lunges onto it, and whether
    * the legs clear the prop's edge is not checked.
    */
-  export import vault = vaultLaw;
+  export const vault: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanVault.IParams> =
+    vaultLaw;
 
   /**
    * A squat vault over a box: the hands set on the near edge of the box's top,
@@ -148,25 +147,8 @@ export namespace AutoMovieMotionHumanCrossing {
    * than the push-off is refused: no flight carries the body over the box to
    * it. Events: `handsDown`, `tucked` (the push-off), `touchdown`.
    */
-  export import squatVault = squatVaultLaw;
-
-  /**
-   * Crossing named stage geometry: a step over, a hand-supported vault or a
-   * jump over an obstacle, or a jump across the gap between two decks, each
-   * planned by the existing step, support or jump law against the named props'
-   * shapes and surfaces (`planNamedCrossing`). Register
-   * `HumanTraversal.crossObstacle` to use it.
-   */
-  export import Traversal = HumanTraversalSource;
-
-  /**
-   * Using a wall's face as a brief foot support: a wall step, or a run up the
-   * face to a cat hang from its top (`planWallRun`). A tic-tac composes a wall
-   * step and a `jump` to the redirected landing, and a wall flip a wall step
-   * and a `jump` with a backward somersault. Register `HumanWallRun.wallRun` to
-   * use it.
-   */
-  export import WallRun = HumanWallRunSource;
+  export const squatVault: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSquatVault.IParams> =
+    squatVaultLaw;
 
   /**
    * Compose the supports for a grounded step vault through
@@ -185,6 +167,7 @@ export namespace AutoMovieMotionHumanCrossing {
    * @see https://londonparkour.com/tutorials/ground-step-vaults/
    * @see https://londonparkour.com/tutorials/step-vault-02/
    */
-  export const stepVaultSupport: typeof stepVaultSupportLaw =
-    stepVaultSupportLaw;
+  export const stepVaultSupport: (
+    route: IAutoMovieMotionHumanStepVault,
+  ) => IAutoMovieMotionHumanSupport.IParams = stepVaultSupportLaw;
 }

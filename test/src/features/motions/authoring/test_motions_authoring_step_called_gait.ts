@@ -4,13 +4,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGait,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanGait } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { HumanGait } from "../../../../../packages/motions/src/lexicon/internal/HumanGait";
 
 /**
  * A called march keeps its drill count across independent take seeds.
@@ -67,7 +67,7 @@ export async function test_motions_authoring_step_called_gait(): Promise<void> {
   );
 
   function march(seed: string): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanGait.Lexicon.march.plan(
+    return HumanGait.march.plan(
       motionActionContext(body, params, { seed }),
     );
   }

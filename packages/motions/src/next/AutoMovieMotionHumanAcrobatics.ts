@@ -1,20 +1,21 @@
 import type {
+  IAutoMovieMotionHumanAcrobatics,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanCartwheel,
+  IAutoMovieMotionHumanGymnastics,
+  IAutoMovieMotionHumanHandspring,
   IAutoMovieMotionHumanRoman,
+  IAutoMovieMotionHumanRoundOff,
+  IAutoMovieMotionHumanSalto,
+  IAutoMovieMotionHumanTrampoline,
   IAutoMovieMotionHumanTrick,
 } from "@automovie/interface";
 
 import { trampolineBounce as trampolineBounceLaw } from "../exercise/internal/trampolineBounce";
-import { HumanGymnastics as HumanGymnasticsSource } from "../lexicon/internal/HumanGymnastics";
 import { HumanRoman as HumanRomanLaw } from "../lexicon/internal/HumanRoman";
-import { HumanSkydive as HumanSkydiveLaw } from "../lexicon/internal/HumanSkydive";
 import { HumanTrick as HumanTrickLaw } from "../lexicon/internal/HumanTrick";
 import { HUMAN_ACROBATICS_ROUND_OFF_LEFT } from "../lexicon/presets/HUMAN_ACROBATICS_ROUND_OFF_LEFT";
 import { HUMAN_ACROBATICS_ROUND_OFF_RIGHT } from "../lexicon/presets/HUMAN_ACROBATICS_ROUND_OFF_RIGHT";
-import { GymnasticsFlight as GymnasticsFlightSource } from "../sport/internal/GymnasticsFlight";
-import { GymnasticsMat as GymnasticsMatSource } from "../sport/internal/GymnasticsMat";
-import { GymnasticsTakeoff as GymnasticsTakeoffSource } from "../sport/internal/GymnasticsTakeoff";
-import { GymnasticsWheel as GymnasticsWheelSource } from "../sport/internal/GymnasticsWheel";
 import { cartwheel as cartwheelLaw } from "../sport/internal/cartwheel";
 import { gymnastics as gymnasticsLaw } from "../sport/internal/gymnastics";
 import { handspring as handspringLaw } from "../sport/internal/handspring";
@@ -48,9 +49,6 @@ import { salto as saltoLaw } from "../sport/internal/salto";
  *   into a lunge, turns head over heels in pitch over its hands, leaves them
  *   and flies to its feet, landing arched and rising to stand.
  * - `trampoline`: Bouncing on a trampoline.
- * - `skydive`: A parachute jump: the exit, the arched freefall, the canopy
- *   steered by its toggles, the flare and the parachute landing fall or a
- *   stand-up landing (`planSkydive`).
  * - `trick`: Trick-riding figures (`IAutoMovieMotionHumanTrick`): each figure is
  *   a key posture in the seat contact's moving frame whose feet and hands are
  *   bound to the trick saddle's own straps, horn and handholds (or a pickup's
@@ -69,28 +67,8 @@ import { salto as saltoLaw } from "../sport/internal/salto";
  * - `ROUND_OFF_RIGHT`: The round-off led with the right hand: the right hand goes
  *   down first.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `Gymnastics`: The airborne acrobatics and jumps of gymnastics and athletics
- *   under their names, each a row of the law that plans it: a round-off and a
- *   handspring that roll over the hands, a handspring vault and a box vault
- *   over a prop's top, the Fosbury flop over a bar and a vault on a pole.
- * - `GymnasticsFlight`: The airborne kernel of the gymnastic and jumping laws: a
- *   body in flight is a set of joint angles, a heading and a tip, placed where
- *   its centre of mass lies on the drag-free parabola its take-off speed
- *   gives.
- * - `GymnasticsWheel`: The supported phase of a gymnastic turn: the body, a shape
- *   that changes with the angle of its turn, rolls over its spokes (a foot,
- *   both feet, a hand, both hands) as a wheel rolls without slipping, the
- *   lowest spoke bearing at every angle.
- * - `GymnasticsTakeoff`: A take-off at a chosen launch velocity: the jump's own
- *   push-off (`jump`), from the planted foot of the entry, aimed so the centre
- *   of mass leaves the floor at the velocity the law asks for.
- * - `GymnasticsMat`: Coming down lying on a landing surface after a jump over a
- *   bar: the high jump's and the pole vault's landing on the mat.
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanAcrobatics} in
  * `@automovie/interface`.
@@ -122,7 +100,8 @@ export namespace AutoMovieMotionHumanAcrobatics {
    * the vault (`vault`). Not drafted: bars and rings, which need swings about a
    * bar support.
    */
-  export import gymnastics = gymnasticsLaw;
+  export const gymnastics: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGymnastics.IParams> =
+    gymnasticsLaw;
 
   /**
    * A salto: a jump whose flight turns the whole body head over heels about its
@@ -142,7 +121,8 @@ export namespace AutoMovieMotionHumanAcrobatics {
    * the search must meet its turns within that ceiling. `RATE`, the provisional
    * rate other gymnastics laws still read, is not read here.
    */
-  export import salto = saltoLaw;
+  export const salto: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSalto.IParams> =
+    saltoLaw;
 
   /**
    * A cartwheel: the body turns once about its front-to-back axis, sideways,
@@ -171,7 +151,8 @@ export namespace AutoMovieMotionHumanAcrobatics {
    * not this law: they bend the body between their supports or fly between
    * them.
    */
-  export import cartwheel = cartwheelLaw;
+  export const cartwheel: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCartwheel.IParams> =
+    cartwheelLaw;
 
   /**
    * A round-off: a cartwheel that travels along the way the body faced, turns
@@ -199,7 +180,8 @@ export namespace AutoMovieMotionHumanAcrobatics {
    * Events: `handsDown` (the first hand bears), `inverted` (half the wheel),
    * `feetDown` (the feet bear again), `relax` (the end).
    */
-  export import roundOff = roundOffLaw;
+  export const roundOff: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRoundOff.IParams> =
+    roundOffLaw;
 
   /**
    * A front handspring: from standing, the body reaches forward into a lunge,
@@ -239,7 +221,8 @@ export namespace AutoMovieMotionHumanAcrobatics {
    * Events: `handsDown`, `release` (the hands leave), `touchdown`, `settled`
    * and `relax`.
    */
-  export import handspring = handspringLaw;
+  export const handspring: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHandspring.IParams> =
+    handspringLaw;
 
   /**
    * Bouncing on a trampoline.
@@ -264,14 +247,8 @@ export namespace AutoMovieMotionHumanAcrobatics {
    *
    * Events: `takeoff{k}`, `apex{k}`, `touchdown{k}`, `relax`.
    */
-  export import trampoline = trampolineBounceLaw;
-
-  /**
-   * A parachute jump: the exit, the arched freefall, the canopy steered by its
-   * toggles, the flare and the parachute landing fall or a stand-up landing
-   * (`planSkydive`). Register `HumanSkydive.skydive` to use it.
-   */
-  export import skydive = HumanSkydiveLaw;
+  export const trampoline: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTrampoline.IParams> =
+    trampolineBounceLaw;
 
   /**
    * Trick-riding figures (`IAutoMovieMotionHumanTrick`): each figure is a key
@@ -297,101 +274,11 @@ export namespace AutoMovieMotionHumanAcrobatics {
     HumanRomanLaw;
 
   /**
-   * The airborne acrobatics and jumps of gymnastics and athletics under their
-   * names, each a row of the law that plans it: a round-off and a handspring
-   * that roll over the hands, a handspring vault and a box vault over a prop's
-   * top, the Fosbury flop over a bar and a vault on a pole. The composition
-   * gives what the law leaves open: the prop vaulted over, the bar's height and
-   * the landing place, the pole the hand holds.
-   *
-   * The laws own the physics a row inherits: each phase turns the body about
-   * one axis, flights are ballistic in the centre of mass with their times from
-   * the take-off speed, and a turn in the air is its kept rate times the flight
-   * time. The multi-axis case (a twisting salto, a round-off's overlapping
-   * twist) is not planned.
-   */
-  export import Gymnastics = HumanGymnasticsSource;
-
-  /**
-   * The airborne kernel of the gymnastic and jumping laws: a body in flight is
-   * a set of joint angles, a heading and a tip, placed where its centre of mass
-   * lies on the drag-free parabola its take-off speed gives.
-   *
-   * A flight posture is written by its joints alone, with no limb goal, so
-   * placing it by its centre moves only its root and the centre read from it is
-   * the one the film shows; a posture a law wrote with limb goals is first
-   * frozen into the joints its own resolution gives. A rigid turn carries
-   * either kind, its world goals going round with its root.
-   *
-   * The physics is the drag-free projectile's closed form, as the jump's flight
-   * uses it: the centre rises and falls under gravity alone, so a take-off's
-   * vertical speed fixes the flight time to any height, and a body that keeps
-   * its shape turns at the constant mean rate of its kept angular momentum, so
-   * a turn's angle is that rate times the time. A turn about the centre of mass
-   * leaves that point on its parabola.
-   */
-  export import GymnasticsFlight = GymnasticsFlightSource;
-
-  /**
-   * The supported phase of a gymnastic turn: the body, a shape that changes
-   * with the angle of its turn, rolls over its spokes (a foot, both feet, a
-   * hand, both hands) as a wheel rolls without slipping, the lowest spoke
-   * bearing at every angle.
-   *
-   * The table is built once per plan, a row every few degrees: the shape at
-   * that angle is posed at the origin, the spoke whose joints reach lowest
-   * above their bearing height bears, the root's height sets that spoke at its
-   * height and the root's place keeps it where it came down. When the bearing
-   * spoke changes, both are down, and the new one takes its place from where
-   * the old one holds the root, so the root is continuous. A spoke of two
-   * joints (both feet, both hands) bears at their middle.
-   *
-   * This is the cartwheel's rolling rule for any shape, axis and set of spokes,
-   * and the cartwheel, the round-off and the handspring all roll on it. Nothing
-   * is integrated: how fast the angle grows is the law's.
-   */
-  export import GymnasticsWheel = GymnasticsWheelSource;
-
-  /**
-   * A take-off at a chosen launch velocity: the jump's own push-off (`jump`),
-   * from the planted foot of the entry, aimed so the centre of mass leaves the
-   * floor at the velocity the law asks for.
-   *
-   * The jump takes a landing place and an apex, not a velocity: its vertical
-   * launch speed is `sqrt(2 g apex)`, and its horizontal one is the distance
-   * from its take-off centre to its landing centre over its flight time. The
-   * flight time depends only on the apex and the heights, so moving the landing
-   * place by the velocity still missing times that time gives the asked
-   * velocity on the next plan; the heading moves with the place, so the
-   * correction is made three times. The jump's plan is used up to its
-   * `takeoff`; what the body does in the air is the caller's.
-   */
-  export import GymnasticsTakeoff = GymnasticsTakeoffSource;
-
-  /**
-   * Coming down lying on a landing surface after a jump over a bar: the high
-   * jump's and the pole vault's landing on the mat.
-   *
-   * From the touchdown, the body turns on to lie over `SETTLE` seconds: its tip
-   * goes to the lying tip nearest the one it landed at, on the back or on the
-   * front, as its turn in the air brought it, its joints to `lieDown`'s posture
-   * for that side, and it keeps resting on the surface, the root's height
-   * putting the lowest of its collision shapes on it at every instant. Its
-   * centre carries the touchdown's horizontal velocity out over the same
-   * seconds and stops. It then lies still.
-   *
-   * First pass: the surface does not give, so the fall's vertical speed stops
-   * at the touchdown (a mat's give over a few tenths of a second is not shown);
-   * the body slides on the surface as its centre slows.
-   */
-  export import GymnasticsMat = GymnasticsMatSource;
-
-  /**
    * The round-off led with the left hand: the left hand goes down first. Spread
    * into `roundOff`'s parameters; the `roundOffLeft` row of `HumanGymnastics`
    * fixes this value.
    */
-  export const ROUND_OFF_LEFT: typeof HUMAN_ACROBATICS_ROUND_OFF_LEFT =
+  export const ROUND_OFF_LEFT: IAutoMovieMotionHumanAcrobatics.IRoundOffPreset =
     HUMAN_ACROBATICS_ROUND_OFF_LEFT;
 
   /**
@@ -399,6 +286,6 @@ export namespace AutoMovieMotionHumanAcrobatics {
    * Spread into `roundOff`'s parameters; the `roundOffRight` row of
    * `HumanGymnastics` fixes this value.
    */
-  export const ROUND_OFF_RIGHT: typeof HUMAN_ACROBATICS_ROUND_OFF_RIGHT =
+  export const ROUND_OFF_RIGHT: IAutoMovieMotionHumanAcrobatics.IRoundOffPreset =
     HUMAN_ACROBATICS_ROUND_OFF_RIGHT;
 }

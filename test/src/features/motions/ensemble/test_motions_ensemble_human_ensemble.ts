@@ -2,16 +2,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEnsemble,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanEnsemble,
-  AutoMovieMotionHumanRefusal,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
-import HumanEnsemble = AutoMovieMotionHumanEnsemble.Model;
+import { HumanEnsemble } from "../../../../../packages/motions/src/ensemble/internal/HumanEnsemble";
 
 /**
  * Check ensemble identities, placements and stable seeded attributes.

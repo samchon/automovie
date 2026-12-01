@@ -6,24 +6,20 @@ import type {
   IAutoMovieMotionHumanPopulation,
   IAutoMoviePose,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanEnsemble,
-  AutoMovieMotionHumanRefusal,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-
-const { Population } = AutoMovieMotionHumanEnsemble;
+import { HumanPopulation } from "../../../../../packages/motions/src/ensemble/internal/HumanPopulation";
 
 /** A take's placed action. */
-type ISegment = AutoMovieMotionHumanEnsemble.Population.ISegment;
+type ISegment = HumanPopulation.ISegment;
 
 /** A take's performance. */
-type IPerformance = AutoMovieMotionHumanEnsemble.Population.IPerformance;
+type IPerformance = HumanPopulation.IPerformance;
 
 /** Rounding of a quarter turn taken out, metres and quaternion units. */
 const ROUNDING: number = 1e-12;
@@ -116,7 +112,7 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
   const stand: IPerformance = performance([
     segment({ start: 1, end: 3 }, settled, 2),
   ]);
-  const held: IAutoMovieMotionHumanPopulation.ICycle = Population.standing(
+  const held: IAutoMovieMotionHumanPopulation.ICycle = HumanPopulation.standing(
     stand,
     "t",
     1.2,
@@ -137,7 +133,7 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
   );
   TestValidator.equals(
     "settled at a short final stand's end",
-    Population.standing(
+    HumanPopulation.standing(
       performance([
         segment({ start: 0, end: 0.25 }, [{ name: "settled", share: 1 }], 0.25),
       ]),
@@ -154,7 +150,7 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
     take: "standing" | "cycle" = "standing",
   ): string | undefined {
     try {
-      Population[take](of, "t", from, samples);
+      HumanPopulation[take](of, "t", from, samples);
     } catch (error: unknown) {
       if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
     }
@@ -197,7 +193,7 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
       2,
     ),
   ]);
-  const cycle: IAutoMovieMotionHumanPopulation.ICycle = Population.cycle(
+  const cycle: IAutoMovieMotionHumanPopulation.ICycle = HumanPopulation.cycle(
     walk,
     "t",
     0.1,

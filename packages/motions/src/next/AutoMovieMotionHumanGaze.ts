@@ -1,8 +1,16 @@
 import { GAZE_RECRUITS } from "../compose/internal/GAZE_RECRUITS";
 import { glance as glanceLaw } from "../compose/internal/glance";
 import { lookPrimitive as lookPrimitiveLaw } from "../compose/internal/lookPrimitive";
-import { HumanGaze as HumanGazeSource } from "../compose/internal/HumanGaze";
 import { look as lookLaw } from "../everyday/internal/look";
+import type {
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGaze,
+  IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanPrimitive,
+} from "@automovie/interface";
+import { HumanGaze as HumanGazeSource } from "../compose/internal/HumanGaze";
 
 /**
  * An overlay: where the eyes and head look. It layers on any whole-body action.
@@ -24,14 +32,8 @@ import { look as lookLaw } from "../everyday/internal/look";
  * - `RECRUITS`: The segments a gaze primitive may recruit, as data: the eyes
  *   alone, or the eyes and the head.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `Model`: Gaze as a goal: the eyes' lines brought onto a target, with the
- *   eyes, the head and neck and the trunk recruited in that order as the target
- *   lies farther from where the body faces.
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanGaze} in
  * `@automovie/interface`.
@@ -60,7 +62,58 @@ export namespace AutoMovieMotionHumanGaze {
    * the head and trunk timing. Both fit within the authored duration. A target
    * outside the joint ranges can remain out of sight.
    */
-  export const look: typeof lookLaw = lookLaw;
+  export const look: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLook.IParams> =
+    lookLaw;
+
+  /**
+   * The eyes and the head brought toward a target by a weight: the gaze
+   * primitive, on the head channel only.
+   *
+   * The split between eyes and head and the exact solution of each eye belong
+   * to {@link Model.aim}; this primitive gives it the target as a frame of the
+   * action and a weight, and claims the head channel only. The trunk's share of
+   * a far gaze is the trunk channel's to write, so a gaze here never recruits
+   * it, and a target too far to the side stays visibly short. Re-exported as
+   * `AutoMovieMotionHumanGaze.lookPrimitive`, apart from the family's own
+   * `look` law.
+   *
+   * @param props The body, the target, the window and the weight.
+   * @returns The primitive, on the head.
+   */
+  export const lookPrimitive: (
+    props: IAutoMovieMotionHumanGaze.ILook,
+  ) => IAutoMovieMotionHumanPrimitive = lookPrimitiveLaw;
+
+  /**
+   * A glance: the gaze goes to a target and comes back, its weight rising over
+   * one window and falling over another on the clock's envelope, and the head
+   * is written from the first instant to the last. Re-exported as
+   * `AutoMovieMotionHumanGaze.glance`.
+   *
+   * @param body The body.
+   * @param clock The action's clock.
+   * @param rise The instants the gaze leaves and arrives at.
+   * @param fall The instants the gaze starts returning and is back at.
+   * @param target What is looked at.
+   * @param recruit Which segments may join; the head too by default.
+   * @returns The primitive.
+   */
+  export const glance: (
+    body: IAutoMovieMotionHumanBody,
+    clock: IAutoMovieMotionClock,
+    rise: readonly [string, string],
+    fall: readonly [string, string],
+    target: IAutoMovieMotionHumanGaze.Frame,
+    recruit?: IAutoMovieMotionHumanGaze.HeadRecruit,
+  ) => IAutoMovieMotionHumanPrimitive = glanceLaw;
+
+  /**
+   * The segments a gaze primitive may recruit, as data: the eyes alone, or the
+   * eyes and the head. The trunk is not a member because the gaze primitive
+   * claims the head channel only; the trunk's share of a far gaze is the trunk
+   * channel's to write. Re-exported as `AutoMovieMotionHumanGaze.RECRUITS`.
+   */
+  export const RECRUITS: typeof GAZE_RECRUITS = GAZE_RECRUITS;
 
   /**
    * Gaze as a goal: the eyes' lines brought onto a target, with the eyes, the
@@ -103,45 +156,4 @@ export namespace AutoMovieMotionHumanGaze {
    * a moving target is pursued.
    */
   export import Model = HumanGazeSource;
-
-  /**
-   * The eyes and the head brought toward a target by a weight: the gaze
-   * primitive, on the head channel only.
-   *
-   * The split between eyes and head and the exact solution of each eye belong
-   * to {@link Model.aim}; this primitive gives it the target as a frame of the
-   * action and a weight, and claims the head channel only. The trunk's share of
-   * a far gaze is the trunk channel's to write, so a gaze here never recruits
-   * it, and a target too far to the side stays visibly short. Re-exported as
-   * `AutoMovieMotionHumanGaze.lookPrimitive`, apart from the family's own
-   * `look` law.
-   *
-   * @param props The body, the target, the window and the weight.
-   * @returns The primitive, on the head.
-   */
-  export const lookPrimitive: typeof lookPrimitiveLaw = lookPrimitiveLaw;
-
-  /**
-   * A glance: the gaze goes to a target and comes back, its weight rising over
-   * one window and falling over another on the clock's envelope, and the head
-   * is written from the first instant to the last. Re-exported as
-   * `AutoMovieMotionHumanGaze.glance`.
-   *
-   * @param body The body.
-   * @param clock The action's clock.
-   * @param rise The instants the gaze leaves and arrives at.
-   * @param fall The instants the gaze starts returning and is back at.
-   * @param target What is looked at.
-   * @param recruit Which segments may join; the head too by default.
-   * @returns The primitive.
-   */
-  export const glance: typeof glanceLaw = glanceLaw;
-
-  /**
-   * The segments a gaze primitive may recruit, as data: the eyes alone, or the
-   * eyes and the head. The trunk is not a member because the gaze primitive
-   * claims the head channel only; the trunk's share of a far gaze is the trunk
-   * channel's to write. Re-exported as `AutoMovieMotionHumanGaze.RECRUITS`.
-   */
-  export const RECRUITS: typeof GAZE_RECRUITS = GAZE_RECRUITS;
 }

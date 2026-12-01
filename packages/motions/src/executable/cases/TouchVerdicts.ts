@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMoviePhysicalShape,
@@ -17,7 +18,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -57,7 +57,7 @@ export namespace TouchVerdicts {
    * Returns: The point and normal.
    */
   export function place(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     region: IRegion,
     seconds: number,
   ): IPlaceResult {
@@ -84,7 +84,7 @@ export namespace TouchVerdicts {
    * Returns: Metres.
    */
   export function miss(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
@@ -129,7 +129,7 @@ export namespace TouchVerdicts {
    * Returns: Metres.
    */
   export function off(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
@@ -204,7 +204,7 @@ export namespace TouchVerdicts {
    * Returns: The least gap, metres, and its second.
    */
   export function entry(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
@@ -307,7 +307,7 @@ export namespace TouchVerdicts {
    * Returns: The figure.
    */
   export function figure(
-    performance: Pick<AutoMovieMotionHumanPerformance.IView, "pose">,
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "pose">,
     subject: string,
     man: Pick<humanPolygonMan.IPolygonMan, "body">,
     color?: number,

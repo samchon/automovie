@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -57,7 +58,7 @@ export function ballSportCases(
       "throwIn",
     ] as const satisfies readonly IAutoMovieMotionHumanBallSport.Kind[]) {
       const name: string = `team-ball-${kind}${suffix}`;
-      let performance: AutoMovieMotionHumanPerformance.IView;
+      let performance: IAutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {

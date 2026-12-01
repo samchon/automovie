@@ -1,4 +1,6 @@
 import { inspectRefrigerator as inspectRefrigeratorLaw } from "../lexicon/internal/inspectRefrigerator";
+import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
+import type { IAutoMovieMotionHumanDining } from "@automovie/interface";
 
 /**
  * Eating and kitchen behaviours at a table: opening a refrigerator and looking
@@ -13,8 +15,8 @@ import { inspectRefrigerator as inspectRefrigeratorLaw } from "../lexicon/intern
  * - `inspectRefrigerator`: Open a refrigerator's fresh-food door by its handle,
  *   let go and look at one of its shelves.
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanDining} in
  * `@automovie/interface`.
@@ -34,6 +36,8 @@ export namespace AutoMovieMotionHumanDining {
    * @throws {AutoMovieMotionHumanRefusal} If the requested additional opening
    *   is nonpositive.
    */
-  export const inspectRefrigerator: typeof inspectRefrigeratorLaw =
-    inspectRefrigeratorLaw;
+  export const inspectRefrigerator: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    scene: IAutoMovieMotionHumanDining.IInspectRefrigerator,
+  ) => Chain = inspectRefrigeratorLaw;
 }

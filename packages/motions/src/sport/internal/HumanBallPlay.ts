@@ -9,13 +9,12 @@ import type {
   IAutoMovieMotionHumanBallPlayContact,
   IAutoMovieMotionHumanBallPlayDisc,
   IAutoMovieMotionHumanBallPlayHold,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
 import { HumanPropFlight } from "../../perform/internal/HumanPropFlight";
 
@@ -191,7 +190,7 @@ export namespace HumanBallPlay {
    * rectangle whose up is not in its plane.
    */
   export function crossing(
-    performance: Pick<AutoMovieMotionHumanPerformance.IView, "prop">,
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "prop">,
     ball: string,
     gate: IAutoMovieMotionHumanBallPlay.IGate,
     from: number,

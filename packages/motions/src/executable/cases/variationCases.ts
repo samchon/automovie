@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanTarget,
@@ -15,7 +16,6 @@ import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMoti
 import { AutoMovieMotionHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
@@ -163,7 +163,7 @@ function build(name: string, who: string): IMotionCaptureCase {
   const verdicts: IMotionCaptureCase.IVerdict[] = [];
   const targets: IBuildTargetsItem[] = [];
   const metrics: Record<string, unknown> = { partner };
-  let drawn: AutoMovieMotionHumanPerformance.IView | undefined;
+  let drawn: IAutoMovieMotionHumanPerformance.IView | undefined;
   const times: IMotionCaptureCase.ITime[] = [];
 
   for (const kind of ["wave", "stopPalm"] as const) {
@@ -265,7 +265,7 @@ function build(name: string, who: string): IMotionCaptureCase {
   metrics.strike = strike.metrics;
 
   if (drawn === undefined) throw new Error("The wave was not performed");
-  const performance: AutoMovieMotionHumanPerformance.IView = drawn;
+  const performance: IAutoMovieMotionHumanPerformance.IView = drawn;
   return {
     name,
     times,
@@ -285,7 +285,7 @@ function build(name: string, who: string): IMotionCaptureCase {
  * The record of `IGesturesResult`'s site.
  */
 type IGesturesResult = {
-  performance: AutoMovieMotionHumanPerformance.IView;
+  performance: IAutoMovieMotionHumanPerformance.IView;
   repeats: IRepeat[];
   middles: number[];
 };
@@ -314,7 +314,7 @@ function gestures(
       kind,
       ...(manner === undefined ? {} : { manner }),
     });
-  let performance: AutoMovieMotionHumanPerformance.IView;
+  let performance: IAutoMovieMotionHumanPerformance.IView;
   try {
     performance = VariationSeries.perform(body, chain);
   } catch (cause: unknown) {

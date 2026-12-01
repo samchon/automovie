@@ -6,6 +6,7 @@ import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanActionPlanCaught,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanThrowObjectForm,
   IAutoMovieMotionHumanThrowObjectLaunch,
@@ -13,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { catchObject } from "../../throwing/internal/catchObject";
 import { readThrowObjectLaunch } from "../../throwing/internal/readThrowObjectLaunch";
 import { throwObject } from "../../throwing/internal/throwObject";
@@ -96,7 +96,7 @@ export function throwCases(
           }).node,
         ],
       };
-      const performance: AutoMovieMotionHumanPerformance.IView =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "throw",
           [

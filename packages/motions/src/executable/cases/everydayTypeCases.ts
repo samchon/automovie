@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanTypeText,
@@ -9,7 +10,6 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { seated } from "../../everyday/internal/seated";
 import { typeText } from "../../everyday/internal/typeText";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
@@ -32,7 +32,7 @@ export function everydayTypeCases(
   function one(
     chain: AutoMovieMotionHumanChain,
     props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): AutoMovieMotionHumanPerformance.IView {
+  ): IAutoMovieMotionHumanPerformance.IView {
     return everydayCaseKit.one(c, chain, props);
   }
   // Seated at a desk: the keyboard at seated elbow height ahead of the
@@ -47,7 +47,7 @@ export function everydayTypeCases(
     yaw: 0,
     depth: 0.45,
   };
-  const sitting: AutoMovieMotionHumanPerformance.IView = one(
+  const sitting: IAutoMovieMotionHumanPerformance.IView = one(
     AutoMovieMotionHumanChain.subject("a").sit({ seat, hold: 0.2 }),
   );
   const held = sitting.posture("a", sitting.duration);
@@ -75,7 +75,7 @@ export function everydayTypeCases(
   for (const [label, start, at] of setups) {
     const keyboard: IAutoMovieMotionHumanTypeText.IBoard = { at, yaw: 0 };
     const text: string = "hello world";
-    const performance: AutoMovieMotionHumanPerformance.IView = one(
+    const performance: IAutoMovieMotionHumanPerformance.IView = one(
       start.typeText({ keyboard: "keyboard", text }),
       [everydayTypeCaseBoard(at)],
     );

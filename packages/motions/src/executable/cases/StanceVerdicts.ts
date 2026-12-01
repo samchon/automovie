@@ -4,11 +4,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditBalance } from "../../audit/internal/AutoMovieMotionHumanAuditBalance";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 
 /*
@@ -31,7 +31,7 @@ export namespace StanceVerdicts {
    * Returns: Metres.
    */
   export function outside(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
@@ -84,7 +84,7 @@ export namespace StanceVerdicts {
    * Returns: Metres and the second.
    */
   export function worstOutside(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
@@ -108,7 +108,7 @@ export namespace StanceVerdicts {
    * Returns: Flexion, abduction and twist; zeros when the pose omits the joint.
    */
   export function joint(
-    performance: Pick<AutoMovieMotionHumanPerformance.IView, "pose">,
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "pose">,
     subject: string,
     bone: AutoMovieHumanoidBone,
     seconds: number,
@@ -132,7 +132,7 @@ export namespace StanceVerdicts {
    * Returns: Degrees.
    */
   export function included(
-    performance: Pick<AutoMovieMotionHumanPerformance.IView, "bones">,
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "bones">,
     subject: string,
     a: AutoMovieHumanoidBone,
     b: AutoMovieHumanoidBone,

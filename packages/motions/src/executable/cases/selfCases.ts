@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSelfAction,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchEffector,
@@ -106,7 +107,7 @@ export function selfCases(
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
     for (const [label, params] of rows) {
       const name: string = `self-${label}${suffix}`;
-      const attempted: AutoMovieMotionHumanPerformance.IView | null =
+      const attempted: IAutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, () =>
           perform(
             body,
@@ -115,7 +116,7 @@ export function selfCases(
         );
       // A refused case is already recorded in its place.
       if (attempted === null) continue;
-      const performance: AutoMovieMotionHumanPerformance.IView = attempted;
+      const performance: IAutoMovieMotionHumanPerformance.IView = attempted;
       const kind: IAutoMovieMotionHumanTouchForm.Kind = params.kind ?? "pat";
       const form: IAutoMovieMotionHumanTouchForm.IForm =
         AutoMovieMotionHumanTouchForm.FORMS[kind];
@@ -251,7 +252,7 @@ export function selfCases(
       "shoulderRoll",
     ] satisfies IAutoMovieMotionHumanSelfAction.Kind[]) {
       const name: string = `self-${kind}${suffix}`;
-      const performance: AutoMovieMotionHumanPerformance.IView | null =
+      const performance: IAutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, () =>
           perform(
             body,
@@ -316,7 +317,7 @@ export function selfCases(
 function perform(
   body: IAutoMovieMotionHumanBody,
   chain: AutoMovieMotionHumanChain,
-): AutoMovieMotionHumanPerformance.IView {
+): IAutoMovieMotionHumanPerformance.IView {
   return new AutoMovieMotionHumanPerformance({
     seed: "self",
     performers: [

@@ -2,14 +2,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanSwing } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
-import HumanPrecisionSport = AutoMovieMotionHumanSwing.PrecisionSport;
-import PrecisionStrokeForms = AutoMovieMotionHumanSwing.PrecisionStrokeForms;
+import { HumanPrecisionSport } from "../../../../../packages/motions/src/lexicon/internal/HumanPrecisionSport";
+import { PrecisionStrokeForms } from "../../../../../packages/motions/src/lexicon/internal/PrecisionStrokeForms";
 
 /**
  * A precision stroke's feed is its address read the other way: the ball's

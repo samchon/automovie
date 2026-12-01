@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanStretch,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -61,7 +62,7 @@ export function stretchCases(
       "tree",
     ] as IAutoMovieMotionHumanStretch.Kind[]) {
       const name: string = `stretch-${kind}${suffix}`;
-      let performance: AutoMovieMotionHumanPerformance.IView;
+      let performance: IAutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {

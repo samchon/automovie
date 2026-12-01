@@ -4,6 +4,8 @@ import { TOUCH_HOLD as TOUCH_HOLDSource } from "../ritual/internal/TOUCH_HOLD";
 import { genuflect as genuflectLaw } from "../ritual/internal/genuflect";
 import { kneelingPrayer as kneelingPrayerLaw } from "../ritual/internal/kneelingPrayer";
 import { signOfCross as signOfCrossLaw } from "../ritual/internal/signOfCross";
+import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
+import type { IAutoMovieMotionHumanRitual } from "@automovie/interface";
 
 /**
  * Devotional acts composed from shipped actions: the sign of the cross, a
@@ -43,8 +45,8 @@ import { signOfCross as signOfCrossLaw } from "../ritual/internal/signOfCross";
  * - `GENUFLECT_HOLD`: How long a genuflection rests on the knee, seconds
  *   (provisional).
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanRitual} in
  * `@automovie/interface`.
@@ -59,7 +61,10 @@ export namespace AutoMovieMotionHumanRitual {
    *   (the Latin rite when absent).
    * @returns The chain with four touches appended.
    */
-  export const signOfCross: typeof signOfCrossLaw = signOfCrossLaw;
+  export const signOfCross: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    params: IAutoMovieMotionHumanRitual.ISignOfCross,
+  ) => Chain = signOfCrossLaw;
 
   /**
    * Append a genuflection: the right knee to the floor beside the left heel, a
@@ -70,7 +75,10 @@ export namespace AutoMovieMotionHumanRitual {
    *   absent.
    * @returns The chain with the genuflection appended.
    */
-  export const genuflect: typeof genuflectLaw = genuflectLaw;
+  export const genuflect: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    params: IAutoMovieMotionHumanRitual.IGenuflect,
+  ) => Chain = genuflectLaw;
 
   /**
    * Append a kneeling prayer: both knees down with the palms together before
@@ -87,18 +95,21 @@ export namespace AutoMovieMotionHumanRitual {
    *   own.
    * @returns The chain with the prayer appended.
    */
-  export const kneelingPrayer: typeof kneelingPrayerLaw = kneelingPrayerLaw;
+  export const kneelingPrayer: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    params: IAutoMovieMotionHumanRitual.IKneelingPrayer,
+    anchor?: string,
+  ) => Chain = kneelingPrayerLaw;
 
   /** How long each touch of the sign of the cross rests, seconds (provisional). */
-  export const TOUCH_HOLD: typeof TOUCH_HOLDSource = TOUCH_HOLDSource;
+  export const TOUCH_HOLD: number = TOUCH_HOLDSource;
 
   /**
    * How far from a region's centre the sign of the cross may land, metres: the
    * patch a fingertip touch reaches (provisional).
    */
-  export const SITE: typeof SITESource = SITESource;
+  export const SITE: number = SITESource;
 
   /** How long a genuflection rests on the knee, seconds (provisional). */
-  export const GENUFLECT_HOLD: typeof GENUFLECT_HOLDSource =
-    GENUFLECT_HOLDSource;
+  export const GENUFLECT_HOLD: number = GENUFLECT_HOLDSource;
 }

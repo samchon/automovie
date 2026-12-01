@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion as IAutoMovieMotionHumanAuditMotionType,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
   IAutoMovieResolvedBone,
@@ -51,7 +52,7 @@ export namespace motionHumanLaw {
    */
   export interface IFilm extends IAutoMovieMotionHumanAuditMotionType {
     /** The performance itself. */
-    performance: AutoMovieMotionHumanPerformance.IView;
+    performance: IAutoMovieMotionHumanPerformance.IView;
   }
 
   /**
@@ -111,7 +112,7 @@ export namespace motionHumanLaw {
    * @evidence contracts/development/implementation.md#efficient-algorithms A distinct subject/second requires one FK read and O(B) validation over its bone map. Repeating the key returns the same map. The closure owns one map per distinct successful key until film release.
    */
   export function film(
-    performance: AutoMovieMotionHumanPerformance.IView,
+    performance: IAutoMovieMotionHumanPerformance.IView,
   ): IFilm {
     const duration: number = performance.duration;
     if (!Number.isFinite(duration) || duration < 0)

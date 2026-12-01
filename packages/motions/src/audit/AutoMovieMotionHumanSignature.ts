@@ -94,36 +94,9 @@ export namespace AutoMovieMotionHumanSignature {
    */
   export const HELD: number = 10;
 
-  /**
-   * What a reading of displayed joints reads of a reader: the motion and the
-   * performer, not the body.
-   */
-  export type IBones = Pick<
-    IAutoMovieMotionHumanSignature.IReader,
-    "motion" | "subject"
-  >;
-
-  /**
-   * What placing a body region reads of a reader: the motion, the performer and
-   * the body's surface frames.
-   */
-  export interface IRegion extends AutoMovieMotionHumanSignature.IBones {
-    /** The body's surface frames, the only part of the body a region reads. */
-    body: Pick<IAutoMovieMotionHumanBody, "surfaces">;
-  }
-
-  /**
-   * What a reading along the performer's heading reads of a reader: the motion,
-   * the performer and the heading, not the body.
-   */
-  export type IHeading = Pick<
-    IAutoMovieMotionHumanSignature.IReader,
-    "motion" | "subject" | "yaw"
-  >;
-
   /** The performer's bones at a second. */
   export function bones(
-    reader: AutoMovieMotionHumanSignature.IBones,
+    reader: IAutoMovieMotionHumanSignature.IBones,
     seconds: number,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     return reader.motion.bones(reader.subject, seconds);
@@ -139,7 +112,7 @@ export namespace AutoMovieMotionHumanSignature {
    * @throws {Error} When the rig lacks the bone.
    */
   export function joint(
-    reader: AutoMovieMotionHumanSignature.IBones,
+    reader: IAutoMovieMotionHumanSignature.IBones,
     seconds: number,
     bone: AutoMovieHumanoidBone,
   ): IAutoMovieVector3 {
@@ -168,7 +141,7 @@ export namespace AutoMovieMotionHumanSignature {
    * ed.).
    */
   export function trunk(
-    reader: AutoMovieMotionHumanSignature.IHeading,
+    reader: IAutoMovieMotionHumanSignature.IHeading,
     seconds: number,
   ): number {
     const l: IAutoMovieVector3 = joint(reader, seconds, "leftUpperLeg");
@@ -211,7 +184,7 @@ export namespace AutoMovieMotionHumanSignature {
 
   /** A knee's flexion, degrees. */
   export function knee(
-    reader: AutoMovieMotionHumanSignature.IBones,
+    reader: IAutoMovieMotionHumanSignature.IBones,
     seconds: number,
     side: AutoMovieHumanSide,
   ): number {
@@ -224,7 +197,7 @@ export namespace AutoMovieMotionHumanSignature {
 
   /** A hip's flexion: the thigh's turn from the trunk's line, degrees. */
   export function hip(
-    reader: AutoMovieMotionHumanSignature.IBones,
+    reader: IAutoMovieMotionHumanSignature.IBones,
     seconds: number,
     side: AutoMovieHumanSide,
   ): number {
@@ -238,7 +211,7 @@ export namespace AutoMovieMotionHumanSignature {
 
   /** An elbow's flexion, degrees. */
   export function elbow(
-    reader: AutoMovieMotionHumanSignature.IBones,
+    reader: IAutoMovieMotionHumanSignature.IBones,
     seconds: number,
     side: AutoMovieHumanSide,
   ): number {
@@ -254,7 +227,7 @@ export namespace AutoMovieMotionHumanSignature {
    * degrees.
    */
   export function head(
-    reader: AutoMovieMotionHumanSignature.IBones,
+    reader: IAutoMovieMotionHumanSignature.IBones,
     seconds: number,
   ): number {
     const b: IAutoMovieResolvedBone | undefined = bones(reader, seconds).get(
@@ -405,7 +378,7 @@ export namespace AutoMovieMotionHumanSignature {
    * @returns The peak speed.
    */
   export function speed(
-    reader: AutoMovieMotionHumanSignature.IBones,
+    reader: IAutoMovieMotionHumanSignature.IBones,
     bone: AutoMovieHumanoidBone,
     from: number,
     to: number,
@@ -449,7 +422,7 @@ export namespace AutoMovieMotionHumanSignature {
    * @throws {Error} When the rig lacks the region's bone.
    */
   export function region(
-    reader: AutoMovieMotionHumanSignature.IRegion,
+    reader: IAutoMovieMotionHumanSignature.IRegion,
     name: AutoMovieHumanoidRegion,
     seconds: number,
   ): IAutoMovieVector3 {

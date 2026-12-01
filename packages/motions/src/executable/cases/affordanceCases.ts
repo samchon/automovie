@@ -5,13 +5,13 @@ import {
 import type {
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { operate } from "../../affordance/internal/operate";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -83,7 +83,7 @@ export function affordanceCases(
       ],
     ];
     for (const [label, mechanism] of mechanisms) {
-      const performance: AutoMovieMotionHumanPerformance.IView =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "affordance",
           [{ subject: "a", body: who.body }],

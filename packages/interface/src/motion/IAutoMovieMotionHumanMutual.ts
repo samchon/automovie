@@ -1,4 +1,10 @@
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
+import type { IAutoMovieMotionHumanHandshake } from "./IAutoMovieMotionHumanHandshake";
+import type { IAutoMovieMotionHumanHighFive } from "./IAutoMovieMotionHumanHighFive";
+import type { IAutoMovieMotionHumanHandoverAction } from "./IAutoMovieMotionHumanHandoverAction";
+import type { IAutoMovieMotionHumanKiss } from "./IAutoMovieMotionHumanKiss";
+import type { IAutoMovieMotionHumanCatchObject } from "./IAutoMovieMotionHumanCatchObject";
+import type { IAutoMovieMotionHumanThrowObjectParams } from "./IAutoMovieMotionHumanThrowObjectParams";
 
 /**
  * A mutual action: one thing two or more people do together, such as a
@@ -53,4 +59,65 @@ export namespace IAutoMovieMotionHumanMutual {
     /** Its parameters. */
     params: object;
   }
+
+  /** The roles of a handshake: the first partner and the other. */
+  export type HandshakeRole = "one" | "other";
+
+  /**
+   * A handshake's parameters: those of `handshake` without the `partner`, which
+   * the cast names.
+   */
+  export type IHandshakeParams = Omit<
+    IAutoMovieMotionHumanHandshake.IParams,
+    "partner"
+  >;
+
+  /** The roles of a high five: the first partner and the other. */
+  export type HighFiveRole = "one" | "other";
+
+  /**
+   * A high five's parameters: those of `highFive` without the `partner`, which
+   * the cast names.
+   */
+  export type IHighFiveParams = Omit<
+    IAutoMovieMotionHumanHighFive.IParams,
+    "partner"
+  >;
+
+  /** The roles of a hand-over: the giver and the receiver. */
+  export type HandOverRole = "giver" | "receiver";
+
+  /**
+   * A hand-over's parameters: those of `handOver` without the receiver `to`,
+   * which the cast names.
+   */
+  export type IHandOverParams = Omit<
+    IAutoMovieMotionHumanHandoverAction.IParams,
+    "to"
+  >;
+
+  /** The roles of a kiss: the kisser and the kissed. */
+  export type KissRole = "kisser" | "kissed";
+
+  /**
+   * A kiss's parameters: those of `kiss` without the `partner` and the
+   * `handRole`, which the cast and the role set.
+   */
+  export type IKissParams = Omit<
+    IAutoMovieMotionHumanKiss.IParams,
+    "partner" | "handRole"
+  >;
+
+  /** The roles of a pass: the thrower and the catcher. */
+  export type PassRole = "thrower" | "catcher";
+
+  /**
+   * A pass's parameters: the catch's, without the `partner` the anchor names,
+   * and the throw's `style` and `manner`.
+   */
+  export type IPassParams = Omit<
+    IAutoMovieMotionHumanCatchObject.IParams,
+    "partner"
+  > &
+    Pick<IAutoMovieMotionHumanThrowObjectParams, "style" | "manner">;
 }

@@ -5,6 +5,7 @@ import type {
   IAutoMovieBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
@@ -14,7 +15,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { personContactSupport } from "../../law/internal/personContactSupport";
-import type { AutoMovieMotionHumanPerformance } from "../AutoMovieMotionHumanPerformance";
 import { weldHumanSimulationProfile } from "./weldHumanSimulationProfile";
 
 /*
@@ -41,7 +41,7 @@ import { weldHumanSimulationProfile } from "./weldHumanSimulationProfile";
  * profile.
  */
 export function bindHumanSimulationGrips(
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   bodies: ReadonlyMap<string, IAutoMovieMotionHumanBody>,
   profiles: ReadonlyMap<string, IAutoMoviePhysicalProfile>,
   targets: ReadonlyMap<

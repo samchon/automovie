@@ -1,8 +1,7 @@
 import type { IAutoMoviePose } from "@automovie/interface";
-import { AutoMovieMotionHumanPrehension } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import HumanGrip = AutoMovieMotionHumanPrehension.Grip;
+import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";
 
 /**
  * Pin the clinical finger angles that a performed hold forwards at a cut.

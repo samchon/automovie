@@ -1,11 +1,14 @@
 import type {
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanHighJump,
+  IAutoMovieMotionHumanHorizontalJump,
+  IAutoMovieMotionHumanHurdleClear,
   IAutoMovieMotionHumanJump,
+  IAutoMovieMotionHumanPoleVault,
 } from "@automovie/interface";
 
 import { jump as jumpLaw } from "../compose/airborne/jump";
 import { jumpTwoFootVertical as jumpTwoFootVerticalLaw } from "../compose/airborne/jumpTwoFootVertical";
-import { HumanAirborneShape as HumanAirborneShapeSource } from "../lexicon/internal/HumanAirborneShape";
 import { AutoMovieMotionHumanHighJump as highJumpLaw } from "../sport/internal/AutoMovieMotionHumanHighJump";
 import { horizontalJump as horizontalJumpLaw } from "../sport/internal/horizontalJump";
 import { hurdleClear as hurdleClearLaw } from "../sport/internal/hurdleClear";
@@ -35,16 +38,8 @@ import { AutoMovieMotionHumanPoleVault as poleVaultLaw } from "../sport/poleVaul
  *   to come down lying on the landing surface.
  * - `hurdleClear`: A hurdle clearance out of a run.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `AirborneShape`: The body shapes held in flight: tuck, pike, layout, straddle
- *   and the twisting arm sets, each a layer laid over a jump's flight window,
- *   so the flight pass (`HumanPerformanceFlight`) reads the composed shape and
- *   turns the body by it: a tuck turns faster than a layout by the ratio of
- *   their moments about the somersault axis.
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanJump} in
  * `@automovie/interface`.
@@ -112,7 +107,8 @@ export namespace AutoMovieMotionHumanJump {
    * planner](https://dspace.mit.edu/entities/publication/8cfc87cf-d85a-466e-9471-66ca6923035d)
    * likewise prepares distinct approach and push-off phases.
    */
-  export import jump = jumpLaw;
+  export const jump: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanJump.IParams> =
+    jumpLaw;
 
   /**
    * Spring vertically into a high-hands contest and land on the same real
@@ -150,7 +146,8 @@ export namespace AutoMovieMotionHumanJump {
    *
    * Events: the jump's, `takeoff` and `touchdown` among them.
    */
-  export import horizontalJump = horizontalJumpLaw;
+  export const horizontalJump: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHorizontalJump.IParams> =
+    horizontalJumpLaw;
 
   /**
    * A high jump in the Fosbury flop: a one-foot take-off, a half turn that puts
@@ -205,7 +202,8 @@ export namespace AutoMovieMotionHumanJump {
    * Events: `takeoff`, `apex`, optional `barCrossing`, `touchdown`, `settled`,
    * `relax`.
    */
-  export import highJump = highJumpLaw;
+  export const highJump: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHighJump.IParams> =
+    highJumpLaw;
 
   /**
    * A pole vault: out of a run, the hand that holds the pole plants its end on
@@ -252,7 +250,8 @@ export namespace AutoMovieMotionHumanJump {
    *
    * Events: `takeoff` (the plant), `release`, `touchdown`, `settled`, `relax`.
    */
-  export import poleVault = poleVaultLaw;
+  export const poleVault: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPoleVault.IParams> =
+    poleVaultLaw;
 
   /**
    * A hurdle clearance out of a run. The run is cut at the take-off foot's
@@ -280,28 +279,6 @@ export namespace AutoMovieMotionHumanJump {
    *
    * Events: `takeoff`, `clear` (the hips over the bar's plane), `touchdown`.
    */
-  export import hurdleClear = hurdleClearLaw;
-
-  /**
-   * The body shapes held in flight: tuck, pike, layout, straddle and the
-   * twisting arm sets, each a layer laid over a jump's flight window, so the
-   * flight pass (`HumanPerformanceFlight`) reads the composed shape and turns
-   * the body by it: a tuck turns faster than a layout by the ratio of their
-   * moments about the somersault axis.
-   *
-   * Each shape holds clinical joint angles for the channels it claims, set over
-   * what the flight holds there; a goal the flight holds on a limb the shape
-   * claims is moved to where the shape's joints put that limb's end joint,
-   * since a held tuck is a joint shape and not a foot placed somewhere, and a
-   * layer's weight moves a goal both postures hold but keeps one only the base
-   * holds until the full weight drops it at once, which would snap the limb
-   * mid-air. The positions are the gymnastic and diving position names (tuck:
-   * hips and knees bent; pike: hips bent, knees straight; layout: straight;
-   * straddle: legs apart), with angles that are provisional: no rulebook or
-   * kinematic study was read for them.
-   *
-   * Schedule a shape over the flight as a windowed layer, from the jump's
-   * `takeoff` to its `touchdown`.
-   */
-  export import AirborneShape = HumanAirborneShapeSource;
+  export const hurdleClear: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHurdleClear.IParams> =
+    hurdleClearLaw;
 }

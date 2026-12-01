@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -48,7 +49,7 @@ export function athleticsCases(
       man.body.profile,
     );
     const name: string = `athletics-set${bodies.length === 1 ? "" : `-${id}`}`;
-    let performance: AutoMovieMotionHumanPerformance.IView;
+    let performance: IAutoMovieMotionHumanPerformance.IView;
 
     // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
     try {

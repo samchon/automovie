@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
@@ -57,7 +58,7 @@ export namespace everydayCaseKit {
     c: IContext,
     chain: AutoMovieMotionHumanChain,
     props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): AutoMovieMotionHumanPerformance.IView {
+  ): IAutoMovieMotionHumanPerformance.IView {
     return perform([[c.man, { x: 0, y: 0, z: 0 }, 0]], chain, props);
   }
 
@@ -69,7 +70,7 @@ export namespace everydayCaseKit {
     people: [humanPolygonMan.IPolygonMan, IAutoMovieVector3, number][],
     chain: AutoMovieMotionHumanChain,
     props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): AutoMovieMotionHumanPerformance.IView {
+  ): IAutoMovieMotionHumanPerformance.IView {
     return new AutoMovieMotionHumanPerformance({
       seed: "everyday",
       props: [...props],
@@ -92,7 +93,7 @@ export namespace everydayCaseKit {
    * A drawn performer.
    */
   export function figure(
-    performance: Pick<AutoMovieMotionHumanPerformance.IView, "pose">,
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "pose">,
     subject: string,
     man: Pick<humanPolygonMan.IPolygonMan, "body">,
     color?: number,
@@ -151,7 +152,7 @@ export namespace everydayCaseKit {
    */
   export function frame(
     body: IAutoMovieMotionHumanBody,
-  ): Parameters<AutoMovieMotionHumanPerformance.IView["aim"]>[2] {
+  ): Parameters<IAutoMovieMotionHumanPerformance.IView["aim"]>[2] {
     return {
       root: { x: 0, y: 0, z: 0 },
       yaw: 0,

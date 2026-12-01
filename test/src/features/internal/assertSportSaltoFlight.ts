@@ -1,11 +1,11 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
 /**
  * Read an admitted salto from its displayed root: its complete somersaults and
@@ -24,7 +24,7 @@ import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
  * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Only diagnostic strings escape; no process or cache is owned here.
  */
 export function assertSportSaltoFlight(
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   subject: string,
   turns: number,
 ): string[] {

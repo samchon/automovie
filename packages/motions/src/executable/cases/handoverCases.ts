@@ -8,6 +8,7 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -104,7 +105,7 @@ export function handoverCases(): IMotionCaptureCase[] {
       handshake.gap(a, b) +
       handshake.stance(a).sternum +
       handshake.stance(b).sternum;
-    const performance: AutoMovieMotionHumanPerformance.IView =
+    const performance: IAutoMovieMotionHumanPerformance.IView =
       new AutoMovieMotionHumanPerformance({
         seed: `handling-handover-${first}-${second}`,
         performers: [

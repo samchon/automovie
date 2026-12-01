@@ -1,13 +1,21 @@
 import type {
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanCatchObject,
   IAutoMovieMotionHumanDunk,
+  IAutoMovieMotionHumanFieldThrow,
+  IAutoMovieMotionHumanJuggle,
+  IAutoMovieMotionHumanKickBall,
+  IAutoMovieMotionHumanRelease,
+  IAutoMovieMotionHumanStickBall,
+  IAutoMovieMotionHumanThrowCatch,
+  IAutoMovieMotionHumanThrowObjectLaunch,
+  IAutoMovieMotionHumanThrowObjectParams,
 } from "@automovie/interface";
 
 import { kickBall as kickBallLaw } from "../ballStrike/internal/kickBall";
 import { juggle as juggleLaw } from "../exercise/internal/juggle";
-import { HumanSportThrow as HumanSportThrowSource } from "../lexicon/internal/HumanSportThrow";
 import { HUMAN_THROWCATCH_CRICKET_BOWL } from "../lexicon/presets/HUMAN_THROWCATCH_CRICKET_BOWL";
 import { HUMAN_THROWCATCH_GLOVE_CATCH } from "../lexicon/presets/HUMAN_THROWCATCH_GLOVE_CATCH";
 import { HUMAN_THROWCATCH_GRIDIRON_PASS } from "../lexicon/presets/HUMAN_THROWCATCH_GRIDIRON_PASS";
@@ -20,7 +28,6 @@ import { HUMAN_THROWCATCH_RUGBY_PASS } from "../lexicon/presets/HUMAN_THROWCATCH
 import { HUMAN_THROWCATCH_SOFTBALL_WINDMILL } from "../lexicon/presets/HUMAN_THROWCATCH_SOFTBALL_WINDMILL";
 import { HUMAN_THROWCATCH_TWO_HAND_CATCH } from "../lexicon/presets/HUMAN_THROWCATCH_TWO_HAND_CATCH";
 import { HUMAN_THROWCATCH_UNDERARM_PITCH } from "../lexicon/presets/HUMAN_THROWCATCH_UNDERARM_PITCH";
-import { HumanBallPlay as HumanBallPlaySource } from "../sport/internal/HumanBallPlay";
 import { ballSport as ballSportLaw } from "../sport/internal/ballSport";
 import { dribble as dribbleLaw } from "../sport/internal/dribble";
 import { dunk as dunkLaw } from "../sport/internal/dunk";
@@ -32,6 +39,7 @@ import { release as releaseLaw } from "../throwing/internal/release";
 import { stageCatch as stageCatchLaw } from "../throwing/internal/stageCatch";
 import { stageDeflect as stageDeflectLaw } from "../throwing/internal/stageDeflect";
 import { throwObject as throwObjectLaw } from "../throwing/internal/throwObject";
+import { HumanBallPlay as HumanBallPlaySource } from "../sport/internal/HumanBallPlay";
 
 /**
  * Throwing, catching and kicking an object or a ball, and juggling.
@@ -89,15 +97,8 @@ import { throwObject as throwObjectLaw } from "../throwing/internal/throwObject"
  * - `KICK_RIGHT`: A football pass, shot, cross or punt with the right foot.
  * - `KICK_LEFT`: The same kick with the left foot.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `BallPlay`: Read one ball's play from a placed performance and test it
- *   against the gates a sport credits (a hoop, a goal mouth, a cup).
- * - `SportThrow`: Throws, catches, kicks, jumps and runs of sport under their
- *   names, each a row of the shipped law that plans it.
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanThrowCatch} in
  * `@automovie/interface`.
@@ -148,10 +149,13 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * can hold a prop), the release-timing scatter of the endpoint-error model
    * (Hore et al. 1995), and feints.
    */
-  export import throwObject = throwObjectLaw;
+  export const throwObject: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanThrowObjectParams> =
+    throwObjectLaw;
 
   /** The launch a throw's plan carries, undefined for any other plan. */
-  export const readThrowObjectLaunch: typeof readThrowObjectLaunchReader =
+  export const readThrowObjectLaunch: (
+    plan: IAutoMovieMotionHumanActionPlan,
+  ) => IAutoMovieMotionHumanThrowObjectLaunch.ILaunch | undefined =
     readThrowObjectLaunchReader;
 
   /**
@@ -189,7 +193,8 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * a running catch (McLeod and Dienes 1996), a fumble, the catch against the
    * chest, and a held prop handed from the throw.
    */
-  export import catchObject = catchObjectLaw;
+  export const catchObject: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCatchObject.IParams> =
+    catchObjectLaw;
 
   /**
    * Letting go: a hand opens on what it holds, and the held prop leaves it.
@@ -214,7 +219,8 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * It is performed over a carrier and claims only that hand's arm. A hand that
    * holds nothing is refused.
    */
-  export const release: typeof releaseLaw = releaseLaw;
+  export const release: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRelease.IParams> =
+    releaseLaw;
 
   /**
    * Kicking the ball prop lying beside the support foot with the instep, from
@@ -243,7 +249,8 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * publishes the authored outgoing velocity for that same prop. Both uses
    * retain the planted support foot.
    */
-  export import kickBall = kickBallLaw;
+  export const kickBall: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanKickBall.IParams> =
+    kickBallLaw;
 
   /**
    * Toss juggling standing still.
@@ -270,7 +277,8 @@ export namespace AutoMovieMotionHumanThrowCatch {
    *
    * Events: `throw{n}`, `catch{n}` for each throw's catch, `relax`.
    */
-  export import juggle = juggleLaw;
+  export const juggle: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanJuggle.IParams> =
+    juggleLaw;
 
   /**
    * A field event's throw. In a circle the feet stand in the power position
@@ -294,7 +302,8 @@ export namespace AutoMovieMotionHumanThrowCatch {
    *
    * Events: `windup`, `release`, `recover`.
    */
-  export import fieldThrow = fieldThrowLaw;
+  export const fieldThrow: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFieldThrow.IParams> =
+    fieldThrowLaw;
 
   /**
    * A hockey blade push or a lacrosse pocket exchange. The carrier owns the
@@ -313,7 +322,8 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * the Basics. Phase shares, shaft inclination and default speed are
    * provisional film-staging values.
    */
-  export import stickBall = stickBallLaw;
+  export const stickBall: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStickBall.IParams> =
+    stickBallLaw;
 
   /**
    * Team ball skills. The original stationary dribble, volleyball dig and set,
@@ -347,28 +357,30 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * court and volleyball families define their own phase durations and use the
    * same action clock and composing primitives.
    */
-  export import ballSport = ballSportLaw;
+  export const ballSport: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBallSport.IParams> =
+    ballSportLaw;
 
   /**
    * A baseball pitch, a crow-hop throw or a javelin throw: the overarm style,
    * release 20 degrees above the horizontal after a 0.5 s windup. Spread into
    * `throwObject`'s parameters with the target.
    */
-  export const PITCH: typeof HUMAN_THROWCATCH_PITCH = HUMAN_THROWCATCH_PITCH;
+  export const PITCH: IAutoMovieMotionHumanThrowCatch.IStylePreset =
+    HUMAN_THROWCATCH_PITCH;
 
   /**
    * A softball pitch or a bowling-style lob: the underarm style, release 40
    * degrees after a 0.45 s windup. Spread into `throwObject`'s parameters with
    * the target.
    */
-  export const UNDERARM_PITCH: typeof HUMAN_THROWCATCH_UNDERARM_PITCH =
+  export const UNDERARM_PITCH: IAutoMovieMotionHumanThrowCatch.IStylePreset =
     HUMAN_THROWCATCH_UNDERARM_PITCH;
 
   /**
    * A fastpitch softball delivery: the windmill style, release 2 degrees after
    * a 0.64 s windup. Spread into `throwObject`'s parameters with the target.
    */
-  export const SOFTBALL_WINDMILL: typeof HUMAN_THROWCATCH_SOFTBALL_WINDMILL =
+  export const SOFTBALL_WINDMILL: IAutoMovieMotionHumanThrowCatch.IStylePreset =
     HUMAN_THROWCATCH_SOFTBALL_WINDMILL;
 
   /**
@@ -376,7 +388,7 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * release 4 degrees below the horizontal after a 0.42 s windup. Spread into
    * `throwObject`'s parameters with the target.
    */
-  export const CRICKET_BOWL: typeof HUMAN_THROWCATCH_CRICKET_BOWL =
+  export const CRICKET_BOWL: IAutoMovieMotionHumanThrowCatch.IStylePreset =
     HUMAN_THROWCATCH_CRICKET_BOWL;
 
   /**
@@ -385,7 +397,7 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * style, release 50 degrees after a 0.35 s windup. Spread into
    * `throwObject`'s parameters with the target.
    */
-  export const PUSH_PASS: typeof HUMAN_THROWCATCH_PUSH_PASS =
+  export const PUSH_PASS: IAutoMovieMotionHumanThrowCatch.IStylePreset =
     HUMAN_THROWCATCH_PUSH_PASS;
 
   /**
@@ -393,14 +405,14 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * after a 0.3 s windup. Spread into `throwObject`'s parameters with the
    * target.
    */
-  export const RUGBY_PASS: typeof HUMAN_THROWCATCH_RUGBY_PASS =
+  export const RUGBY_PASS: IAutoMovieMotionHumanThrowCatch.IStylePreset =
     HUMAN_THROWCATCH_RUGBY_PASS;
 
   /**
    * An overarm gridiron pass: the gridironPass style, release 17 degrees after
    * a 0.45 s windup. Spread into `throwObject`'s parameters with the target.
    */
-  export const GRIDIRON_PASS: typeof HUMAN_THROWCATCH_GRIDIRON_PASS =
+  export const GRIDIRON_PASS: IAutoMovieMotionHumanThrowCatch.IStylePreset =
     HUMAN_THROWCATCH_GRIDIRON_PASS;
 
   /**
@@ -408,35 +420,35 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * degrees after a 0.24 s windup. Spread into `throwObject`'s parameters with
    * the target.
    */
-  export const GRIDIRON_SNAP: typeof HUMAN_THROWCATCH_GRIDIRON_SNAP =
+  export const GRIDIRON_SNAP: IAutoMovieMotionHumanThrowCatch.IStylePreset =
     HUMAN_THROWCATCH_GRIDIRON_SNAP;
 
   /**
    * A catch of a fly ball or a thrown ball in one hand. Spread into
    * `catchObject`'s parameters with the anchor of the throw caught.
    */
-  export const GLOVE_CATCH: typeof HUMAN_THROWCATCH_GLOVE_CATCH =
+  export const GLOVE_CATCH: IAutoMovieMotionHumanThrowCatch.IHandsPreset =
     HUMAN_THROWCATCH_GLOVE_CATCH;
 
   /**
    * A goalkeeper's or a receiver's catch in both hands. Spread into
    * `catchObject`'s parameters with the anchor of the throw caught.
    */
-  export const TWO_HAND_CATCH: typeof HUMAN_THROWCATCH_TWO_HAND_CATCH =
+  export const TWO_HAND_CATCH: IAutoMovieMotionHumanThrowCatch.IHandsPreset =
     HUMAN_THROWCATCH_TWO_HAND_CATCH;
 
   /**
    * A football pass, shot, cross or punt with the right foot. Spread into
    * `kickBall`'s parameters with the ball.
    */
-  export const KICK_RIGHT: typeof HUMAN_THROWCATCH_KICK_RIGHT =
+  export const KICK_RIGHT: IAutoMovieMotionHumanThrowCatch.IFootPreset =
     HUMAN_THROWCATCH_KICK_RIGHT;
 
   /**
    * The same kick with the left foot. Spread into `kickBall`'s parameters with
    * the ball.
    */
-  export const KICK_LEFT: typeof HUMAN_THROWCATCH_KICK_LEFT =
+  export const KICK_LEFT: IAutoMovieMotionHumanThrowCatch.IFootPreset =
     HUMAN_THROWCATCH_KICK_LEFT;
 
   /**
@@ -451,7 +463,8 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * after the thrower's action has ended. Final flight admission checks that
    * the launch survives and its frame matches the grip.
    */
-  export const stageCatch: typeof stageCatchLaw = stageCatchLaw;
+  export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw =
+    stageCatchLaw;
 
   /**
    * A deliberate deflection of an incoming ball: the staged interception of
@@ -529,20 +542,4 @@ export namespace AutoMovieMotionHumanThrowCatch {
    *   );
    */
   export import BallPlay = HumanBallPlaySource;
-
-  /**
-   * Throws, catches, kicks, jumps and runs of sport under their names, each a
-   * row of the shipped law that plans it. The composition gives what the law
-   * leaves open: the ball the hand holds and what it is thrown at, the ball
-   * kicked and where, the thrower caught from, the place jumped or run to.
-   *
-   * The laws own the physics a row inherits: a throw's kinetic chain and the
-   * ball's ballistic flight from its release, a catch's interception, a kick's
-   * ball flight, a jump's flight from its take-off speed. First pass: a row
-   * fixes only the style its name means; an event's own technique (a pitcher's
-   * windup, a jump shot's leap before the release, a hurdle's trail leg) is not
-   * planned, and the row says so; a high jump's arch over the bar is
-   * `AutoMovieMotionHumanAcrobatics.Gymnastics.fosburyFlop`.
-   */
-  export import SportThrow = HumanSportThrowSource;
 }

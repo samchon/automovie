@@ -9,13 +9,13 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanMount,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 
 import { locationTrackedRideFixture } from "./locationTrackedRideFixture";
 import { motionHumanBody } from "./motionHumanBody";
+import { HumanRide } from "../../../../packages/motions/src/lexicon/internal/HumanRide";
 
 /**
  * The existing seated ride law consumes the same baked carrier transform as
@@ -52,7 +52,7 @@ export function locationTrackedRidePassenger(
   const film: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
       seed: "tracked-ride",
-      laws: [AutoMovieMotionHumanMount.rideHorse.ride],
+      laws: [HumanRide.ride],
       props: [AutoMovieMotionHumanObject.prop(carrier, car, placed(0), placed)],
       performers: [
         {

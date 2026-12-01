@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanHandover,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -17,6 +16,7 @@ import { TestValidator } from "@nestia/e2e";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { handshake } from "../../../../../packages/motions/src/handling/internal/handshake";
 
 /**
  * A declined handshake signals no clasp: one partner offers the hand and takes
@@ -123,9 +123,9 @@ function stage(
   outcome: IAutoMovieMotionHumanHandshake.Outcome,
 ): AutoMovieMotionHumanPerformance {
   const stance: IAutoMovieMotionHumanHandshake.IStance =
-    AutoMovieMotionHumanHandover.handshake.stance(body);
+    handshake.stance(body);
   const apart: number =
-    AutoMovieMotionHumanHandover.handshake.gap(body, body) +
+    handshake.gap(body, body) +
     2 * stance.sternum;
   return new AutoMovieMotionHumanPerformance({
     seed: `handshake-${outcome}`,

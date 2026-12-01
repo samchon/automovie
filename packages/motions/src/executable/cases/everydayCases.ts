@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanRest,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
@@ -13,7 +14,6 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { HumanProxemics } from "../../everyday/internal/HumanProxemics";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -88,7 +88,7 @@ export function everydayCases(
     const c: everydayCaseKit.IContext = { id, man, body, suffix };
     function one(
       chain: AutoMovieMotionHumanChain,
-    ): AutoMovieMotionHumanPerformance.IView {
+    ): IAutoMovieMotionHumanPerformance.IView {
       return everydayCaseKit.one(c, chain);
     }
 
@@ -96,7 +96,7 @@ export function everydayCases(
       const partner: humanPolygonMan.IPolygonMan = MotionBodies.population(
         id === "f-small" ? "m-tall" : "f-small",
       );
-      const performance: AutoMovieMotionHumanPerformance.IView = perform(
+      const performance: IAutoMovieMotionHumanPerformance.IView = perform(
         [
           [man, { x: 0, y: 0, z: 0 }, 0],
           [partner, { x: 0.4, y: 0, z: 3.2 }, 180],
@@ -172,7 +172,7 @@ export function everydayCases(
           frame: "world",
         }),
       );
-      const performance: AutoMovieMotionHumanPerformance.IView = one(
+      const performance: IAutoMovieMotionHumanPerformance.IView = one(
         AutoMovieMotionHumanChain.subject("a")
           .look({ target: targets[0]!, duration: 1.2 })
           .look({ target: targets[1]!, duration: 1.2 }),
@@ -242,7 +242,7 @@ export function everydayCases(
         AutoMovieMotionHumanChain.subject("a");
       for (const [left, right] of places)
         chain = chain.rest({ left, right, hold: 1.5 });
-      const performance: AutoMovieMotionHumanPerformance.IView = one(chain);
+      const performance: IAutoMovieMotionHumanPerformance.IView = one(chain);
       const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(
         performance,
         "a",
@@ -263,7 +263,7 @@ export function everydayCases(
     out.push(...everydayPostureCases(c, wants));
 
     if (wants("brace")) {
-      const performance: AutoMovieMotionHumanPerformance.IView = one(
+      const performance: IAutoMovieMotionHumanPerformance.IView = one(
         AutoMovieMotionHumanChain.subject("a").brace({
           target: { kind: "point", at: { x: 0, y: 1.2, z: 2 }, frame: "world" },
           kind: "push",

@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -51,7 +52,7 @@ export function standCases(
     });
     chain = chain === undefined ? one : chain.with(one);
   });
-  const performance: AutoMovieMotionHumanPerformance.IView =
+  const performance: IAutoMovieMotionHumanPerformance.IView =
     new AutoMovieMotionHumanPerformance({
       seed: "stand",
       performers: bodies.map((body: IAutoMovieMotionHumanBody, i: number) => ({

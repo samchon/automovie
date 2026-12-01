@@ -1,16 +1,21 @@
 import { HUMAN_ATTRIBUTE_EFFECTS as HUMAN_ATTRIBUTE_EFFECTSSource } from "../ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
 import { HUMAN_ENSEMBLE_PRESETS as HUMAN_ENSEMBLE_PRESETSSource } from "../ensemble/internal/HUMAN_ENSEMBLE_PRESETS";
 import { HUMAN_MANOEUVRES as HUMAN_MANOEUVRESSource } from "../ensemble/internal/HUMAN_MANOEUVRES";
-import { HumanAttribute as HumanAttributeSource } from "../ensemble/internal/HumanAttribute";
-import { HumanCrowd as HumanCrowdSource } from "../ensemble/internal/HumanCrowd";
-import { HumanEnsemble as HumanEnsembleSource } from "../ensemble/internal/HumanEnsemble";
-import { HumanFormation as HumanFormationSource } from "../ensemble/internal/HumanFormation";
-import { HumanManoeuvre as HumanManoeuvreSource } from "../ensemble/internal/HumanManoeuvre";
-import { HumanPopulation as HumanPopulationSource } from "../ensemble/internal/HumanPopulation";
 import { humanCrowdGroupFormation as humanCrowdGroupFormationLaw } from "../ensemble/internal/humanCrowdGroupFormation";
 import { humanQueueAdvance as humanQueueAdvanceLaw } from "../ensemble/internal/humanQueueAdvance";
 import { instance as instanceLaw } from "../ensemble/internal/instance";
 import { manoeuvreWheel as manoeuvreWheelLaw } from "../ensemble/internal/manoeuvreWheel";
+import type {
+  IAutoMovieComposition,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanAttributeEffects,
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanEnsemblePreset,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanInstance,
+  IAutoMovieMotionHumanManoeuvre,
+  IAutoMovieMotionHumanQueueAdvance,
+} from "@automovie/interface";
 
 /**
  * Groups of people: a formation, a crowd and a manoeuvre.
@@ -38,28 +43,9 @@ import { manoeuvreWheel as manoeuvreWheelLaw } from "../ensemble/internal/manoeu
  *   composition under two names.
  * - `HUMAN_MANOEUVRES`: The drills as rows over the four choices of a manoeuvre,
  *   so a new drill (deploying on the head, by the rear) is a row, not code.
- * - `Attribute`: A group member's attributes: the named qualities a group's
- *   distribution gives each member a number of, and the keyed draws that give
- *   them.
- * - `Model`: A group of people as one subject: its members resolved from the
- *   group's input, handed to a performance as performers and chains, and the
- *   seeded choices an author makes over them.
- * - `Formation`: Formations: validating one, and reading where each member's slot
- *   stands at a film second, the way it travels between two seconds, and which
- *   member takes which slot.
- * - `Manoeuvre`: Manoeuvres planned as each member's own travel, and appended to
- *   the members' chains.
- * - `Population`: Background members handed to the instanced population layer:
- *   their places as one formation design, and their motion as a cycle of a
- *   performed template member's own displayed poses, so a background soldier
- *   marches the march the foreground marches.
- * - `Crowd`: A crowd that keeps no formation, steered: each member (or each
- *   walking group, as one agent) heads for its goals at its own drawn speed and
- *   avoids the others and the obstacles, by one plan-time pass of the engine's
- *   `steerCrowd`.
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanEnsemble} in
  * `@automovie/interface`.
@@ -90,7 +76,8 @@ export namespace AutoMovieMotionHumanEnsemble {
    * Its contact windows are none: a planted goal it carries is the template's,
    * moved, and the slip of an instance is the template's own.
    */
-  export import instance = instanceLaw;
+  export const instance: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanInstance.IParams> =
+    instanceLaw;
 
   /**
    * What each group attribute moves, as one table every reader takes its
@@ -141,7 +128,7 @@ export namespace AutoMovieMotionHumanEnsemble {
    *   nervousness. The review leaves `eta_max / eta_0` to calibration; 2 at
    *   broken morale is provisional.
    */
-  export const HUMAN_ATTRIBUTE_EFFECTS: typeof HUMAN_ATTRIBUTE_EFFECTSSource =
+  export const HUMAN_ATTRIBUTE_EFFECTS: IAutoMovieMotionHumanAttributeEffects =
     HUMAN_ATTRIBUTE_EFFECTSSource;
 
   /**
@@ -156,7 +143,7 @@ export namespace AutoMovieMotionHumanEnsemble {
    * scene tests assert relations between the rows (elite narrower than militia,
    * rabble wider than civilians), never the rows' own numbers.
    */
-  export const HUMAN_ENSEMBLE_PRESETS: typeof HUMAN_ENSEMBLE_PRESETSSource =
+  export const HUMAN_ENSEMBLE_PRESETS: Readonly< Record< IAutoMovieMotionHumanEnsemblePreset.Name, IAutoMovieMotionHumanEnsemblePreset > > =
     HUMAN_ENSEMBLE_PRESETSSource;
 
   /**
@@ -180,23 +167,8 @@ export namespace AutoMovieMotionHumanEnsemble {
    * - `free`: the least total distance (Kuhn 1955), straight, and steered where
    *   ways cross; each by its own latency.
    */
-  export const HUMAN_MANOEUVRES: typeof HUMAN_MANOEUVRESSource =
+  export const HUMAN_MANOEUVRES: Readonly< Record< IAutoMovieMotionHumanManoeuvre.Row, IAutoMovieMotionHumanManoeuvre.IRule > > =
     HUMAN_MANOEUVRESSource;
-
-  /**
-   * A group member's attributes: the named qualities a group's distribution
-   * gives each member a number of, and the keyed draws that give them.
-   *
-   * An attribute is a value in [0, 1]: `discipline` (drill and steadiness, 1
-   * the best drilled), `fatigue` (0 fresh, 1 spent) and `morale` (0 broken, 1
-   * steady). A group states each as a distribution (`IDistribution`); each
-   * member draws its own value from a stream keyed by the chain seed, the
-   * ensemble's id, the member's index and the name drawn, so adding a member or
-   * an attribute leaves every other draw bit-identical (the keyed streams of
-   * `HumanSkill.stream`, Salmon et al. 2011). What an attribute moves is
-   * `HUMAN_ATTRIBUTE_EFFECTS`'s; an attribute never decides an outcome.
-   */
-  export import Attribute = HumanAttributeSource;
 
   /**
    * Compose density-sensitive walking slots around the centre of a pedestrian
@@ -223,78 +195,11 @@ export namespace AutoMovieMotionHumanEnsemble {
    * @throws {AutoMovieMotionHumanRefusal} When the member count, half breadths
    *   or density are invalid.
    */
-  export const humanCrowdGroupFormation: typeof humanCrowdGroupFormationLaw =
-    humanCrowdGroupFormationLaw;
-
-  /**
-   * A group of people as one subject: its members resolved from the group's
-   * input, handed to a performance as performers and chains, and the seeded
-   * choices an author makes over them.
-   *
-   * Nothing here writes motion: each member performs the vocabulary's actions
-   * the author's `build` appends. Attributes shape how and when, never what: an
-   * outcome such as five misfires is the author's count, and `pick` only
-   * chooses which members it falls on. Every draw is keyed by the chain seed,
-   * the ensemble, the member's index and the quantity, so adding a member
-   * leaves the others' bodies, attributes and roles bit-identical; discipline
-   * replaces the drawn proficiency on the axes `HUMAN_ATTRIBUTE_EFFECTS`
-   * names.
-   */
-  export import Model = HumanEnsembleSource;
-
-  /**
-   * Formations: validating one, and reading where each member's slot stands at
-   * a film second, the way it travels between two seconds, and which member
-   * takes which slot.
-   *
-   * A slot is laid by the engine's `formationSlotPosition` in its block's own
-   * frame (the layout's geometry and dressing have that one owner), its depth
-   * turned to run from the front rank to the rear, then turned by the block's
-   * facing, moved by its offset and placed in the formation's frame at that
-   * second. A member keeps its slot by its own travel: a cadenced march walks
-   * the slot's way (`path`) and lets its step give, a free walk follows the
-   * slot by speed matching (`walkStation`).
-   */
-  export import Formation = HumanFormationSource;
-
-  /**
-   * Manoeuvres planned as each member's own travel, and appended to the
-   * members' chains.
-   *
-   * A plan decides, per member, which new slot it takes, when after the word it
-   * steps off, the way it goes and how it stands on arrival; it writes no
-   * motion. File order is kept by every drill rule; only `nearest` reassigns,
-   * because a formed unit's men keep their files and a crowd does not. Before
-   * any member is planned, the ways are checked in time: two members whose ways
-   * bring them closer than their summed shoulder half breadths, and closer than
-   * they stand in either formation, at any 1/24 s instant refuse the manoeuvre,
-   * unless its rule leaves crossings to the crowd's steering or wheels the
-   * formation rigidly, each member keeping its slot of the turning formation
-   * (`manoeuvreWheel`). A unit keeps together: a straight or slanting way is
-   * marched at the slowest member's pace, each member keeping its place on it
-   * as a station, so the ways are checked, and walked, as those places move. A
-   * member's step-off is the drill order's delay here plus its own response
-   * latency, drawn when the sync places it.
-   */
-  export import Manoeuvre = HumanManoeuvreSource;
-
-  /**
-   * Background members handed to the instanced population layer: their places
-   * as one formation design, and their motion as a cycle of a performed
-   * template member's own displayed poses, so a background soldier marches the
-   * march the foreground marches.
-   *
-   * A population is a detail the author declares (`IHumanEnsemble.detail`),
-   * never a camera's choice. A population uses steady motion because a
-   * population member cannot be synced, cut or reached, so `cycle` refuses a
-   * template whose window is not inside one stepping action. `standing` holds
-   * the pose of one settled stand at every phase. The design lays the
-   * formation's blocks for the engine's own `formationSlotPosition`, whose
-   * placement with the facing turned about is the formation's (`Formation`), so
-   * a population member stands on the slot it would have had as a performer;
-   * the performed members are its hero overrides.
-   */
-  export import Population = HumanPopulationSource;
+  export const humanCrowdGroupFormation: (
+    frame: IAutoMovieMotionHumanFormation.IFrame,
+    halfBreadths: readonly number[],
+    density: number,
+  ) => IAutoMovieMotionHumanFormation = humanCrowdGroupFormationLaw;
 
   /**
    * Advance a stationary single-file service queue by one position. Order the
@@ -323,8 +228,10 @@ export namespace AutoMovieMotionHumanEnsemble {
    *   rank lacks a fully performed body, or the marks fail line, order or
    *   shoulder-disc clearance checks.
    */
-  export const humanQueueAdvance: typeof humanQueueAdvanceLaw =
-    humanQueueAdvanceLaw;
+  export const humanQueueAdvance: (
+    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
+    request: IAutoMovieMotionHumanQueueAdvance,
+  ) => IAutoMovieComposition = humanQueueAdvanceLaw;
 
   /**
    * A wheel on a fixed pivot: the formation turned rigidly about its pivot
@@ -359,25 +266,4 @@ export namespace AutoMovieMotionHumanEnsemble {
    *   the pivot, naming the member whose slot lies elsewhere and how far.
    */
   export const manoeuvreWheel: typeof manoeuvreWheelLaw = manoeuvreWheelLaw;
-
-  /**
-   * A crowd that keeps no formation, steered: each member (or each walking
-   * group, as one agent) heads for its goals at its own drawn speed and avoids
-   * the others and the obstacles, by one plan-time pass of the engine's
-   * `steerCrowd`. The pass gives each member a trajectory; the member's own walk or
-   * run then keeps station on it (`walkStation`), so its feet are still whole
-   * steps.
-   *
-   * A member's agent is a disc of its shoulders' half breadth (the shoulder
-   * joint's half width plus the upper arm's radius) at its desired speed: its
-   * gait's speed at its leg length by dynamic similarity (the walk's normal
-   * Froude number, or the run's), scaled by a normal draw with the coefficient
-   * of variation of pedestrians' desired speeds, 0.26 over 1.34 m/s (Helbing
-   * and Molnar 1995), by fatigue, and in flight by morale
-   * (`HUMAN_ATTRIBUTE_EFFECTS`). Its start is the cue plus its latency
-   * (`HumanResponse`), and in flight its herding share is morale's. Every draw
-   * is keyed by the member; adding a member changes the others' trajectories (they
-   * avoid it) but never their draws.
-   */
-  export import Crowd = HumanCrowdSource;
 }

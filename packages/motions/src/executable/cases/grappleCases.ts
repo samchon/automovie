@@ -6,11 +6,11 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidSocket,
   IAutoMovieComposition,
+  IAutoMovieMotionHumanPerformance,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { clinch } from "../../grappling/internal/clinch";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -46,7 +46,7 @@ export function grappleCases(
           AutoMovieMotionHumanChain.subject("b").act("stand", { hold: 4 }).node,
         ],
       };
-      const performance: AutoMovieMotionHumanPerformance.IView =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "grapple",
           [

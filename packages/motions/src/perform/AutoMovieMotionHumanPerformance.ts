@@ -68,7 +68,9 @@ import { fractureHumanPerformanceProp } from "./internal/fractureHumanPerformanc
  * apply transitions and additive layers and can occur in any order. Use
  * {@link simulate} to bake an overlapping window of solved body motion.
  */
-export class AutoMovieMotionHumanPerformance {
+export class AutoMovieMotionHumanPerformance
+  implements IAutoMovieMotionHumanPerformance.IView
+{
   /** The resolved schedule. Use {@link instant} to resolve a played action cue. */
   public readonly schedule: IAutoMovieSchedule;
 
@@ -552,33 +554,4 @@ export namespace AutoMovieMotionHumanPerformance {
   ): boolean {
     return HumanSegment.drives(plan, side);
   }
-
-  /**
-   * What a reader of a placed performance reads: the performance's public
-   * schedule, film length, performers and film-second reads, without its
-   * construction. A performance is one; audits and presentations also accept a
-   * typed minimal film exposing these reads. A film need not pose prop points
-   * (`site`) or bake simulations (`simulations`).
-   */
-  export type IView = Pick<
-    AutoMovieMotionHumanPerformance,
-    | "schedule"
-    | "duration"
-    | "performers"
-    | "pose"
-    | "posture"
-    | "bones"
-    | "prop"
-    | "state"
-    | "flights"
-    | "hits"
-    | "fracture"
-    | "soft"
-    | "softLoad"
-    | "instant"
-    | "segments"
-    | "overlays"
-    | "aim"
-  > &
-    Partial<Pick<AutoMovieMotionHumanPerformance, "site" | "simulations">>;
 }

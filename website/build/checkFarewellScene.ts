@@ -9,12 +9,12 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
 import { AutoMovieMotionHumanAuditPartner } from "../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
@@ -113,7 +113,7 @@ export namespace checkFarewellScene {
 
 /** Check one take's kisses, hand meetings, clearances and continuity. */
 function checkTake(
-  film: AutoMovieMotionHumanPerformance.IView,
+  film: IAutoMovieMotionHumanPerformance.IView,
   composition: IPlaygroundComposition,
 ): void {
   const tia: readonly IAutoMovieMotionHumanSegment[] = film.segments("tia");
@@ -184,7 +184,7 @@ function checkTake(
 
 /** Check the pat's actual palm, shoulder and toe positions at arrival. */
 function checkShoulder(
-  film: AutoMovieMotionHumanPerformance.IView,
+  film: IAutoMovieMotionHumanPerformance.IView,
   pat: IAutoMovieMotionHumanSegment,
   heart: IAutoMovieMotionHumanSegment,
 ): void {
@@ -246,7 +246,7 @@ function checkShoulder(
  * @returns The film second the lips part.
  */
 function kiss(
-  film: AutoMovieMotionHumanPerformance.IView,
+  film: IAutoMovieMotionHumanPerformance.IView,
   actor: string,
   target: string,
   name: string,
@@ -302,7 +302,7 @@ function at(segment: IAutoMovieMotionHumanSegment, name: string): number {
 
 /** A performer's body. */
 function body(
-  film: AutoMovieMotionHumanPerformance.IView,
+  film: IAutoMovieMotionHumanPerformance.IView,
   subject: string,
 ): IAutoMovieMotionHumanBody {
   return film.segments(subject)[0]!.context.body;
@@ -310,7 +310,7 @@ function body(
 
 /** A named facial skin point in the displayed pose. */
 function skin(
-  film: AutoMovieMotionHumanPerformance.IView,
+  film: IAutoMovieMotionHumanPerformance.IView,
   subject: string,
   region: AutoMovieHumanoidRegion,
   seconds: number,
@@ -325,7 +325,7 @@ function skin(
 
 /** The contact surface of the closed right hand. */
 function fist(
-  film: AutoMovieMotionHumanPerformance.IView,
+  film: IAutoMovieMotionHumanPerformance.IView,
   subject: string,
   seconds: number,
 ): IAutoMovieVector3 {
@@ -340,7 +340,7 @@ function fist(
 
 /** No landmark jumps across a segment boundary inside the film. */
 function continuous(
-  film: AutoMovieMotionHumanPerformance.IView,
+  film: IAutoMovieMotionHumanPerformance.IView,
   subject: string,
   entry: number,
   exit: number,

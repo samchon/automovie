@@ -10,7 +10,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanStance } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanJacobian } from "../../../../../packages/motions/src/posture/internal/HumanJacobian";
@@ -18,6 +17,7 @@ import { poseBones } from "../../../../../packages/motions/src/posture/internal/
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** The half step of a central difference, clinical degrees. */
 const H: number = 1e-3;
@@ -55,7 +55,7 @@ const LOCAL: IAutoMovieVector3 = { x: 0.03, y: -0.04, z: 0.07 };
 export async function test_motions_posture_human_jacobian(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const standing: IAutoMovieMotionHumanPosture =
-    AutoMovieMotionHumanStance.stand.posture(body, { x: 0, y: 0, z: 0 }, 0);
+    stand.posture(body, { x: 0, y: 0, z: 0 }, 0);
   function posed(
     bone: AutoMovieHumanoidBone,
     angles: readonly [number, number, number],

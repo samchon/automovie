@@ -3,6 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { prepareSupportLiftTrajectory } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftTrajectory";
 import { nclose } from "../../internal/nclose";
+import { HumanSupportRows } from "../../../../../packages/motions/src/lexicon/internal/HumanSupportRows";
 
 namespace part_prepare_support_lift_trajectory {
   /** Rounding of a quintic's evaluation, metres. */
@@ -79,7 +80,7 @@ namespace part_scramble {
   export function verify(): void {
     TestValidator.predicate(
       "a support row",
-      AutoMovieMotionHumanSupport.rows.scramble.family === "support",
+      HumanSupportRows.scramble.family === "support",
     );
     TestValidator.equals(
       "the stances",

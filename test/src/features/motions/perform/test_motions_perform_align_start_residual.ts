@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPerformance,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanPerformance,
@@ -32,7 +33,7 @@ export async function test_motions_perform_align_start_residual(): Promise<void>
   function play(
     lead: (start: number) => number,
     target: number = 2,
-  ): AutoMovieMotionHumanPerformance.IView {
+  ): IAutoMovieMotionHumanPerformance.IView {
     const law: IAutoMovieMotionHumanActionLaw = {
       name: "measureLead",
       interrupts: {},

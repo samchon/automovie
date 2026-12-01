@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanBindPartner,
   IAutoMovieMotionHumanCoatPartner,
   IAutoMovieMotionHumanDressPartner,
+  IAutoMovieMotionHumanGetDressed,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPresentHand,
   IAutoMovieMotionHumanSlipRing,
@@ -16,6 +17,7 @@ import { dressPartner as dressPartnerLaw } from "../dressing/internal/dressPartn
 import { placeOverHead as placeOverHeadLaw } from "../dressing/internal/placeOverHead";
 import { presentHand as presentHandLaw } from "../dressing/internal/presentHand";
 import { slipRing as slipRingLaw } from "../dressing/internal/slipRing";
+import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
 
 /**
  * Dressing another person, or being dressed by one: binding, coating, ring and
@@ -45,8 +47,8 @@ import { slipRing as slipRingLaw } from "../dressing/internal/slipRing";
  *   the waist and bringing the opposite hand's curled fingertips to the cuff
  *   for a brief hold.
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanGetDressed} in
  * `@automovie/interface`.
@@ -185,8 +187,11 @@ export namespace AutoMovieMotionHumanGetDressed {
    * @param anchor A stable cue id for the smoothing action.
    * @returns The same kind of chain with one touch appended.
    */
-  export const straightenPartnerTie: typeof composeHumanStraightenPartnerTieLaw =
-    composeHumanStraightenPartnerTieLaw;
+  export const straightenPartnerTie: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    params: IAutoMovieMotionHumanGetDressed.IStraightenPartnerTie,
+    anchor?: string,
+  ) => Chain = composeHumanStraightenPartnerTieLaw;
 
   /**
    * Stage a cuff adjustment by presenting the sleeved wrist across the waist
@@ -198,6 +203,9 @@ export namespace AutoMovieMotionHumanGetDressed {
    * @param anchor A stable cue id for the adjustment.
    * @returns The same kind of chain with one touch appended.
    */
-  export const adjustCuff: typeof composeHumanAdjustCuffLaw =
-    composeHumanAdjustCuffLaw;
+  export const adjustCuff: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    params: IAutoMovieMotionHumanGetDressed.IAdjustCuff,
+    anchor?: string,
+  ) => Chain = composeHumanAdjustCuffLaw;
 }

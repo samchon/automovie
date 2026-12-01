@@ -1,16 +1,33 @@
+import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
+import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieCheckLegality } from "./IAutoMovieCheckLegality";
 import type { IAutoMovieComposition } from "./IAutoMovieComposition";
-import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
+import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanBlast } from "./IAutoMovieMotionHumanBlast";
 import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
 import type { IAutoMovieMotionHumanLayer } from "./IAutoMovieMotionHumanLayer";
+import type { IAutoMovieMotionHumanObject } from "./IAutoMovieMotionHumanObject";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
+import type { IAutoMovieMotionHumanPerformanceAim } from "./IAutoMovieMotionHumanPerformanceAim";
 import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
+import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPropFlight";
+import type { IAutoMovieMotionHumanPropFracture } from "./IAutoMovieMotionHumanPropFracture";
+import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
+import type { IAutoMovieMotionHumanSimulation } from "./IAutoMovieMotionHumanSimulation";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
+import type { IAutoMovieSchedule } from "./IAutoMovieSchedule";
 import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
 
 /**
@@ -173,4 +190,232 @@ export namespace IAutoMovieMotionHumanPerformance {
      */
     entity(id: string): IAutoMovieMotionEntityReader;
   }
+
+  /**
+   * What a reader of a placed performance reads: the performance's schedule,
+   * film length, performers and film-second reads, without its construction.
+   * `AutoMovieMotionHumanPerformance` in `@automovie/motions` implements it, and
+   * audits and presentations also accept a typed minimal film exposing these
+   * reads. A film need not pose prop points (`site`) or bake simulations
+   * (`simulations`).
+   */
+  export interface IView {
+    /** The resolved schedule. Use {@link instant} to resolve a played action cue. */
+    readonly schedule: IAutoMovieSchedule;
+
+    /** Seconds from 0 to the last action's end. */
+    readonly duration: number;
+
+    /** The people, as the performance was given them. */
+    readonly performers: readonly IAutoMovieMotionHumanPerformer[];
+
+    /**
+     * A person's displayed canonical pose at a film second.
+     *
+     * @param subject The person.
+     * @param seconds Film seconds.
+     * @returns The pose.
+     */
+    pose(subject: string, seconds: number): IAutoMoviePose;
+
+    /**
+     * A person's active posture at a film second, before layers: the posture the
+     * active action writes, or the standing posture before the first.
+     *
+     * @param subject The person.
+     * @param seconds Film seconds.
+     * @returns The posture.
+     */
+    posture(subject: string, seconds: number): IAutoMovieMotionHumanPosture;
+
+    /**
+     * A person's world bones at a film second.
+     *
+     * @param subject The person.
+     * @param seconds Film seconds.
+     * @returns Resolved bones by rig bone.
+     */
+    bones(
+      subject: string,
+      seconds: number,
+    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+
+    /**
+     * A prop's world frame at a film second: its rest frame until a hand grips
+     * it, then carried by the gripping hand with the offset it had when the grip
+     * closed, and left where the last grip released it.
+     *
+     * A grip is any action's contact window of kind `grip` on a hand whose
+     * support is this prop. The hand's grip socket rides the hand bone, so the
+     * prop is a child of the hand while held: the rigid coupling of the engine's
+     * `IAutoMovieAttachment`, a bone plus an offset, with the offset captured at
+     * the grip's start instead of authored. When grips overlap (a handover), the
+     * one that closed last carries the prop. A hold an action leaves
+     * (`IHumanActionPlan.holds`) is a grip lasting until a later action takes
+     * that hand over. A released prop stays where the last grip to end released
+     * it, unless an action launched it: then it flies from the launch and rests
+     * where it struck (`HumanPropFlight`) until a later grip takes it.
+     *
+     * @param subject The prop.
+     * @param seconds Film seconds.
+     * @returns Its frame.
+     */
+    prop(subject: string, seconds: number): IAutoMovieRigidTransform;
+
+    /**
+     * A prop's named point as a world frame at a film second
+     * (`HumanPerformanceSite`).
+     *
+     * @param subject The prop.
+     * @param point The point's name.
+     * @param seconds Film seconds.
+     * @returns The point's world frame, metres.
+     * @throws {AutoMovieMotionHumanRefusal} When the prop or its point is
+     *   unknown.
+     */
+    site?(
+      subject: string,
+      point: string,
+      seconds: number,
+    ): IAutoMovieRigidTransform;
+
+    /**
+     * One input per coupled degree of freedom a prop's acts or tracks have moved
+     * by a film second (`HumanPerformanceObject.state`), in the latest begun
+     * writer's coordinate. A later writer of another coordinate of the same
+     * degree replaces the old one; after its end its last travel holds. A degree
+     * absent from the record starts at its leader's zero.
+     *
+     * @param subject The prop.
+     * @param seconds Film seconds.
+     * @returns Travel by articulation id, in each articulation's own unit.
+     */
+    state(subject: string, seconds: number): Record<string, number>;
+
+    /**
+     * A prop's flights in film order (`HumanPropFlight`): each launch an action
+     * published, its engine flight and its first contact, for audits and the hit
+     * record.
+     *
+     * @param subject The prop.
+     * @returns The flights; none for a prop never launched.
+     */
+    flights(
+      subject: string,
+    ): readonly IAutoMovieMotionHumanPropFlight.IFlight[];
+
+    /**
+     * Every hit of the performance in time order, or those on one person or prop
+     * (`HumanPerformanceHits`): melee stops, blasts and flight contacts, each as
+     * the one shared interaction record.
+     *
+     * @param subject The struck person or prop; every hit when absent.
+     * @returns The hits.
+     */
+    hits(subject?: string): readonly IAutoMovieInteractionEvent[];
+
+    /**
+     * Stage the model's replacement at a recorded hit on the placed prop.
+     *
+     * @param request The recorded hit, placed prop, its model and the authored
+     *   split budget.
+     * @returns The replacement plan, or null for a missing hit or an intact
+     *   model.
+     */
+    fracture<Piece extends IAutoMovieMotionHumanObject.IModel>(
+      request: IAutoMovieMotionHumanPropFracture.IRequest<Piece>,
+    ): IAutoMovieMotionHumanPropFracture.IPlan<Piece> | null;
+
+    /**
+     * A soft prop's particle positions at a film second: its lattice solved once
+     * over the performance from the displayed poses at its domain's fixed step,
+     * and read between the two steps around the second, so a seek costs no solve
+     * and every frame rate reads the same state (`HumanPerformanceSoft`).
+     *
+     * @param subject The soft prop.
+     * @param seconds Film seconds.
+     * @returns World metres, row-major `[x, y, z, ...]`.
+     * @throws {AutoMovieMotionHumanRefusal} When the prop is not soft or the
+     *   performance outlasts its domain's step budget.
+     */
+    soft(subject: string, seconds: number): number[];
+
+    /**
+     * The force a soft prop pulls a gripping hand with at a film second
+     * (`HumanPerformanceSoft.load`): the compliant solver's force on the particle
+     * the hand holds, held over its step.
+     *
+     * @param subject The soft prop.
+     * @param person The gripping person.
+     * @param side The hand.
+     * @param seconds Film seconds.
+     * @returns Newtons on the hand, world frame; zero when the hand does not hold
+     *   the prop or its domain declares no compliance.
+     */
+    softLoad(
+      subject: string,
+      person: string,
+      side: AutoMovieHumanSide,
+      seconds: number,
+    ): IAutoMovieVector3;
+
+    /**
+     * Resolve a film second from an absolute time, a played action event, a cue
+     * track, or an anchored layer's window instant (`onset`, `full`, `offset` or
+     * `end`).
+     *
+     * An action contributes events within its realized span, including an event
+     * at the exact cut. Without an event name, use its played contact or entry
+     * second. A declared cue track keeps its own film seconds. A named occurrence
+     * counts matching played events in declaration order. An offset applies to
+     * the selected second.
+     *
+     * @param at The instant.
+     * @returns The film second.
+     * @throws {AutoMovieMotionHumanRefusal} For an unknown anchor or cue track,
+     *   or an absent event occurrence.
+     */
+    instant(at: AutoMovieMotionHumanScheduledInstant): number;
+
+    /**
+     * A person's placed actions, in order.
+     *
+     * @param subject The person.
+     * @returns The segments.
+     */
+    segments(subject: string): readonly IAutoMovieMotionHumanSegment[];
+
+    /**
+     * The actions a person performs over their placed actions, in placement
+     * order: each rides a carrier and takes only its claimed channels.
+     *
+     * @param subject The person.
+     * @returns The overlays.
+     */
+    overlays(subject: string): readonly IAutoMovieMotionHumanSegment.IOverlay[];
+
+    /**
+     * A target's world point and outward normal at a film second.
+     *
+     * @param target The target.
+     * @param seconds Film seconds.
+     * @param frame The aiming person's own frame and body, including their
+     *   optional subject id so a carried or mounted prop is read on the supplied
+     *   bones, as a self target is.
+     * @returns The aim.
+     */
+    aim(
+      target: IAutoMovieMotionTarget,
+      seconds: number,
+      frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
+    ): IAutoMovieMotionHumanPerformanceAim.IResult;
+
+    /**
+     * The windows baked into this performance, in bake order.
+     *
+     * @returns Each window, its mode and the engine's simulation of it.
+     */
+    simulations?(): readonly IAutoMovieMotionHumanSimulation[];
+  }
+
 }

@@ -5,12 +5,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanGaze } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { HumanGaze } from "../../../../../packages/motions/src/compose/internal/HumanGaze";
 
 /**
  * A conversation's gaze track keeps its previous active target while taking
@@ -31,7 +31,7 @@ export async function test_motions_everyday_gaze_timeline(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const base = motionActionContext(body, {});
   const posture: IAutoMovieMotionHumanPosture = base.entry.posture;
-  const model = AutoMovieMotionHumanGaze.Model;
+  const model = HumanGaze;
   const requests: IAutoMovieMotionHumanGaze.ILayer[] = [
     {
       target: { kind: "person", subject: "one", region: "face" },

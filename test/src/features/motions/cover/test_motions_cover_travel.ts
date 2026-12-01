@@ -8,14 +8,13 @@ import type {
   IAutoMovieMotionHumanCoverWindow,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanCover,
-  AutoMovieMotionHumanRefusal,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { HumanCover } from "../../../../../packages/motions/src/lexicon/internal/HumanCover";
 
 /**
  * A fixed wall's own axes determine the sidle and window lanes.
@@ -78,7 +77,7 @@ export async function test_motions_cover_travel(): Promise<void> {
         yaw: sidle ? 0 : 90,
         props: [wall(sill)],
       });
-    return AutoMovieMotionHumanCover.cover.moveInCover.plan(context);
+    return HumanCover.moveInCover.plan(context);
   }
   const sidle: IAutoMovieMotionHumanCoverSidle = {
     kind: "sidle",

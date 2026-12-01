@@ -1,8 +1,13 @@
 import { climbLadder as climbLadderLaw } from "../climbing/internal/climbLadder";
 import { wallClimbSupport as wallClimbSupportLaw } from "../climbing/internal/wallClimbSupport";
-import { HumanRope as HumanRopeLaw } from "../lexicon/internal/HumanRope";
-import { HumanTreeClimb as HumanTreeClimbLaw } from "../lexicon/internal/HumanTreeClimb";
 import { climbStairs as climbStairsLaw } from "../terrain/internal/climbStairs";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanClimbLadder,
+  IAutoMovieMotionHumanClimbStairs,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieMotionHumanWallClimb,
+} from "@automovie/interface";
 
 /**
  * Climbing with the support law: the ladder, the stairs, the rope, the tree and
@@ -18,11 +23,6 @@ import { climbStairs as climbStairsLaw } from "../terrain/internal/climbStairs";
  * - `climbStairs`: Climbing a flight of stairs up or down from standing before
  *   its first nosing, step over step (one foot per tread) or step by step (both
  *   feet on each tread), ending with both feet on the last tread.
- * - `rope`: Crossings on an anchored rope: a hand-over-hand climb with a foot
- *   lock, a rappel or fast-rope descent, a hanging or monkey-crawl traverse and
- *   a swing to a named landing (`planRope`).
- * - `treeClimb`: Climbing a tree by its lower branches, sitting astride one and
- *   climbing down or dropping from the lowest (`planTreeClimb`).
  * - `wallClimbSupport`: Build the stances for `AutoMovieMotionHumanChain.support`
  *   from a route on fixed wall holds.
  *
@@ -68,7 +68,8 @@ export namespace AutoMovieMotionHumanClimb {
    * Not yet: the two-beat patterns, and hanging, traversing, mantling and
    * vaulting (not yet staged).
    */
-  export import climbLadder = climbLadderLaw;
+  export const climbLadder: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanClimbLadder.IParams> =
+    climbLadderLaw;
 
   /**
    * Climbing a flight of stairs up or down from standing before its first
@@ -92,32 +93,8 @@ export namespace AutoMovieMotionHumanClimb {
    * then releases before the final stance. A following walk can turn on the
    * landing.
    */
-  export const climbStairs: typeof climbStairsLaw = climbStairsLaw;
-
-  /**
-   * Registers `rope.rope` to climb, descend, traverse, or swing on a fixed
-   * rope's named `bar` affordance. Use `IAutoMovieMotionHumanRope.IParams` from
-   * `@automovie/interface` to select the motion.
-   *
-   * Climbing and traversing use `rope.beat` seconds per move, scaled by the
-   * performer's manner while keeping the holds on the rope. Traversing measures
-   * `along` in metres along the bar. A monkey crawl reports `turn` before the
-   * two foot hooks. A swing uses the pendulum and flight clock, which holds
-   * `release` and `touchdown` fixed at every skill and seed.
-   *
-   * The rope must reach the declared climb or track. Correct `rise` or `along`,
-   * or stage a longer fixed `line` affordance, if those parameters are refused.
-   * A swing whose tangent flight cannot reach the named landing is refused on
-   * `landing`. Move its fixed surface within reach.
-   */
-  export import rope = HumanRopeLaw;
-
-  /**
-   * Climbing a tree by its lower branches, sitting astride one and climbing
-   * down or dropping from the lowest (`planTreeClimb`). Register
-   * `HumanTreeClimb.climbTree` to use it.
-   */
-  export import treeClimb = HumanTreeClimbLaw;
+  export const climbStairs: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanClimbStairs.IParams> =
+    climbStairsLaw;
 
   /**
    * Build the stances for `AutoMovieMotionHumanChain.support` from a route on
@@ -135,6 +112,7 @@ export namespace AutoMovieMotionHumanClimb {
    * @throws {AutoMovieMotionHumanRefusal} If two limbs claim one hold or an
    *   explicit release would leave fewer than three assignments.
    */
-  export const wallClimbSupport: typeof wallClimbSupportLaw =
-    wallClimbSupportLaw;
+  export const wallClimbSupport: (
+    route: IAutoMovieMotionHumanWallClimb,
+  ) => IAutoMovieMotionHumanSupport.IParams = wallClimbSupportLaw;
 }

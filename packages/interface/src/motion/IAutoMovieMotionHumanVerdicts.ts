@@ -1,3 +1,8 @@
+import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
+import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
+import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
+import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
+
 /**
  * The verdict report of a performance: every physical bound that holds for any
  * human motion whatever it means to do, read on the film a composition gives,
@@ -138,5 +143,67 @@ export namespace IAutoMovieMotionHumanVerdicts {
      * balance bounds were left unread for them.
      */
     airborne: boolean;
+  }
+
+  /**
+   * What the verdicts read of a performance: its length, its performers'
+   * bodies, their displayed poses and bones, the props' frames and flights, the
+   * solved windows and each performer's placed actions.
+   */
+  export interface IPerformance extends Pick<
+    IAutoMovieMotionHumanPerformance.IView,
+    "duration" | "pose" | "bones" | "prop" | "site" | "flights" | "simulations"
+  > {
+    /** The performers, by subject, with their bodies. */
+    readonly performers: readonly Pick<
+      IAutoMovieMotionHumanPerformer,
+      "subject" | "body"
+    >[];
+
+    /**
+     * A performer's placed actions, in film order.
+     *
+     * @param subject The performer.
+     * @returns The actions.
+     */
+    segments(subject: string): readonly ISegment[];
+  }
+
+  /**
+   * What the verdicts read of a placed action: its identity, its film span, its
+   * params (for the water it names), its plan, and its law's family and
+   * physical flag.
+   */
+  export interface ISegment extends Pick<
+    IAutoMovieMotionHumanSegment,
+    "id" | "index" | "name" | "start" | "entryTime" | "end" | "params" | "plan"
+  > {
+    /** The action's law, as far as its family and physics are read. */
+    law: Pick<IAutoMovieMotionHumanActionLaw<never>, "family" | "physical">;
+  }
+
+  /**
+   * A performance a film offers to be read, with the entity path of each of its
+   * performers.
+   */
+  export interface ISource {
+    /** The film's human performance. */
+    performance: IAutoMovieMotionHumanPerformance.IView;
+
+    /** The film's canonical entity path of each performer, by subject. */
+    paths: Readonly<Record<string, string>>;
+
+    /**
+     * The performance second the film's first frame shows, as when a film
+     * opens on a performance after a lead-in; 0 when absent. Nothing before it
+     * is judged, and verdict times read on the film's clock.
+     */
+    start?: number;
+
+    /**
+     * The last performance second the film shows; the performance's end when
+     * absent. Nothing after it is judged.
+     */
+    end?: number;
   }
 }

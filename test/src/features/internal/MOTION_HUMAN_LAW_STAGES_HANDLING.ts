@@ -13,13 +13,13 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanHandover,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanThrowCatch,
 } from "@automovie/motions";
 
 import { HumanFoot } from "../../../../packages/motions/src/posture/internal/HumanFoot";
 import { motionHumanLawSweep } from "./motionHumanLawSweep";
+import { handshake } from "../../../../packages/motions/src/handling/internal/handshake";
+import { catchObject } from "../../../../packages/motions/src/throwing/internal/catchObject";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 
@@ -103,9 +103,9 @@ function meeting(
   b: IAutoMovieMotionHumanBody,
 ): number {
   return (
-    AutoMovieMotionHumanHandover.handshake.gap(a, b) +
-    AutoMovieMotionHumanHandover.handshake.stance(a).sternum +
-    AutoMovieMotionHumanHandover.handshake.stance(b).sternum
+    handshake.gap(a, b) +
+    handshake.stance(a).sternum +
+    handshake.stance(b).sternum
   );
 }
 
@@ -168,7 +168,7 @@ function throwing(
             0,
             b.measure.chestHeight,
             distance -
-              AutoMovieMotionHumanThrowCatch.catchObject.REACH *
+              catchObject.REACH *
                 (b.measure.upperArm + b.measure.forearm),
           ),
           style,

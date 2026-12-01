@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanWalkParams,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -52,7 +53,7 @@ export function locomotionCase(
           });
     chain = chain === undefined ? one : chain.with(one);
   });
-  const performance: AutoMovieMotionHumanPerformance.IView =
+  const performance: IAutoMovieMotionHumanPerformance.IView =
     new AutoMovieMotionHumanPerformance({
       seed: "walk",
       performers: bodies.map((body: IAutoMovieMotionHumanBody, i: number) => ({

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanBallPlay,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSegment,
@@ -7,15 +8,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  type AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanThrowCatch,
-} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
+import { HumanBallPlay } from "../../../../../packages/motions/src/sport/internal/HumanBallPlay";
 
 /**
  * How near the crossing's second comes to the true one, seconds: the 1/240 s
@@ -26,7 +25,7 @@ const BISECTION: number = 1 / 240 / 2 ** 40;
 /** A ball flying along +Z at 2 m/s, 1 m up, `x` metres aside. */
 function flying(
   x: number,
-): Pick<AutoMovieMotionHumanPerformance.IView, "prop"> {
+): Pick<IAutoMovieMotionHumanPerformance.IView, "prop"> {
   return {
     prop: (_subject: string, seconds: number): IAutoMovieRigidTransform => ({
       position: { x, y: 1, z: 2 * seconds },
@@ -58,7 +57,7 @@ function flying(
  * @evidence contracts/development/testing.md#independent-expectations The center path crosses at 0.5 s. Lateral 0.3 m exceeds the disc radius but lies within the rectangle. Touching intervals [1.4, 2] and [2, 3] give one two-hand possession from interception until the launch at 3.
  */
 export async function test_motions_sport_human_ball_play(): Promise<void> {
-  const { crossing, read } = AutoMovieMotionHumanThrowCatch.BallPlay;
+  const { crossing, read } = HumanBallPlay;
   const disc: IAutoMovieMotionHumanBallPlay.IGate = {
     kind: "disc",
     centre: { x: 0, y: 1, z: 1 },

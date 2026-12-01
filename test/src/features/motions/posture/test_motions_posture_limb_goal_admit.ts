@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanStance } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
@@ -12,6 +11,7 @@ import { applyHumanLimbFit } from "../../../../../packages/motions/src/posture/i
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * A limb goal that misses a required field, or places the limb by a number that
@@ -36,7 +36,7 @@ export async function test_motions_posture_limb_goal_admit(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const pose: IAutoMoviePose = resolveHumanPosture(
     body,
-    AutoMovieMotionHumanStance.stand.posture(body, { x: 0, y: 0, z: 0 }, 0),
+    stand.posture(body, { x: 0, y: 0, z: 0 }, 0),
   );
   const bones = poseBones(body, pose);
   const resting: IAutoMovieHumanLimbGoal = {

@@ -71,7 +71,7 @@ export async function test_motions_audit_human_signature(): Promise<void> {
   function reader(
     points: readonly (readonly [AutoMovieHumanoidBone, IAutoMovieVector3])[],
     yaw: number = 0,
-  ): AutoMovieMotionHumanSignature.IHeading {
+  ): IAutoMovieMotionHumanSignature.IHeading {
     return {
       motion: { duration: 1, bones: () => resolvedBones(points) },
       subject: "a",
@@ -80,7 +80,7 @@ export async function test_motions_audit_human_signature(): Promise<void> {
   }
 
   // 2. Joints.
-  const rising: AutoMovieMotionHumanSignature.IBones = {
+  const rising: IAutoMovieMotionHumanSignature.IBones = {
     motion: {
       duration: 1,
       bones: (_subject: string, t: number) =>

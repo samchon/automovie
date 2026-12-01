@@ -1,5 +1,29 @@
 import { AutoMovieMotionHumanOperateHelpers } from "./internal/AutoMovieMotionHumanOperateHelpers";
 import { AutoMovieMotionHumanOperateLaws } from "./internal/AutoMovieMotionHumanOperateLaws";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanButton,
+  IAutoMovieMotionHumanHeldWork,
+  IAutoMovieMotionHumanHoldHandles,
+  IAutoMovieMotionHumanHookSet,
+  IAutoMovieMotionHumanLongTool,
+  IAutoMovieMotionHumanManipulate,
+  IAutoMovieMotionHumanManipulateFacing,
+  IAutoMovieMotionHumanOperate,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPushPull,
+  IAutoMovieMotionHumanSwipeTouchscreen,
+  IAutoMovieMotionHumanThrowPottery,
+  IAutoMovieMotionHumanTypeText,
+  IAutoMovieMotionHumanUseTool,
+  IAutoMovieMotionHumanWipe,
+  IAutoMovieMotionHumanWrite,
+  IAutoMovieMotionHumanZip,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Working an object or a device by hand: a control, a pour, a tool, writing or
@@ -56,16 +80,6 @@ import { AutoMovieMotionHumanOperateLaws } from "./internal/AutoMovieMotionHuman
  * - `hookSet`: Set the hook.
  * - `holdHandles`: Keep both of a walker's hands on a moving implement's two
  *   handles, as a ploughman holds a walking plough.
- * - `pushPullLean`: How far the trunk leans when a load is pushed, pulled or
- *   dragged by its handles, by the load's declared level and the handles'
- *   height.
- * - `operateDrive`: The part an operation moves on a prop that articulates, and
- *   the drive the operation publishes for it: the hand and the part follow one
- *   function of the stroke's progress, the prop posed at the articulation's
- *   travel there.
- * - `operateInsert`: Inserting a held prop along a socket's axis: a rammer down a
- *   bore, a sword into its scabbard, a magazine into its well, an arrow back
- *   into a quiver, a key into a lock.
  * - `manipulateFacing`: The rotation one hand keeps through a keyed contact
  *   sequence (`manipulate`): the fingers toward the hand's first site from the
  *   body's root, laid across the site's normal, and the palm against the
@@ -82,9 +96,6 @@ import { AutoMovieMotionHumanOperateLaws } from "./internal/AutoMovieMotionHuman
  * - `manipulateShape`: The hand's shape while one digit presses in a keyed
  *   contact sequence (`manipulate`): that digit straight, as the flat hand
  *   holds it, for its inverse kinematics to take down to its key.
- * - `composeHumanToolWork`: One-handed tool work from a working base composed
- *   from shipped actions: kneeling or crouching at floor level, seated at a
- *   bench, or standing.
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
@@ -93,14 +104,9 @@ import { AutoMovieMotionHumanOperateLaws } from "./internal/AutoMovieMotionHuman
  *   toward its face, the face's facing, the lead hand's slide along the line
  *   from the trailing grip, and how far the stroke reaches toward the work (for
  *   the trunk's bow).
- * - `Manipulate`: Keyed contact sequences: the digits pressing the sites of a
- *   prop one after another, each a row of `manipulate`.
- * - `ToolRows`: The tool strokes as rows: each tool of `useTool` under a name of
- *   its own, the held prop, the work site, the hand, the cycles and the manner
- *   open.
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanOperate} in
  * `@automovie/interface`.
@@ -115,7 +121,8 @@ export namespace AutoMovieMotionHumanOperate {
    * The hand stays on the thing's moving part, and the part moves as its
    * mechanism allows.
    */
-  export import operate = AutoMovieMotionHumanOperateLaws.operate;
+  export const operate: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanOperate.IParams> =
+    AutoMovieMotionHumanOperateLaws.operate;
 
   /**
    * Transfers liquid from a held vessel into a fixed recipient while standing.
@@ -154,7 +161,8 @@ export namespace AutoMovieMotionHumanOperate {
    * normal. A contact names its digit or leaves the choice of finger to the
    * law.
    */
-  export import manipulate = AutoMovieMotionHumanOperateLaws.manipulate;
+  export const manipulate: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanManipulate.IParams> =
+    AutoMovieMotionHumanOperateLaws.manipulate;
 
   /**
    * Work a prop the hand already holds without letting go: the fingers drive
@@ -163,7 +171,8 @@ export namespace AutoMovieMotionHumanOperate {
    * to a place, such as a tray at shoulder height or an umbrella over the head,
    * and the prop may take another prop onto one of its sockets at the end.
    */
-  export import workHeld = AutoMovieMotionHumanOperateLaws.workHeld;
+  export const workHeld: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHeldWork.IParams> =
+    AutoMovieMotionHumanOperateLaws.workHeld;
 
   /**
    * Working with a one-handed tool in cycles over a work point while standing:
@@ -174,7 +183,8 @@ export namespace AutoMovieMotionHumanOperate {
    * working point, and its line runs from its `grip` to its `face`. Use
    * `AutoMovieMotionHumanTool.cycles` to plan this work in a new law.
    */
-  export import useTool = AutoMovieMotionHumanOperateLaws.useTool;
+  export const useTool: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanUseTool.IParams> =
+    AutoMovieMotionHumanOperateLaws.useTool;
 
   /**
    * Working with a long tool in two hands, standing, in cycles at a work point
@@ -183,7 +193,8 @@ export namespace AutoMovieMotionHumanOperate {
    * swung stroke (a chop, a side swing) or a straight one meets the work. Use
    * `AutoMovieMotionHumanTool.twoHanded` to plan this work in a new law.
    */
-  export import longTool = AutoMovieMotionHumanOperateLaws.longTool;
+  export const longTool: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLongTool.IParams> =
+    AutoMovieMotionHumanOperateLaws.longTool;
 
   /**
    * Typing a text on a keyboard from the posture the performer is in (seated at
@@ -193,7 +204,8 @@ export namespace AutoMovieMotionHumanOperate {
    * The keyboard's `homeRow` contact places the keys, its `keys` contact must
    * span the letter rows, and the typist faces it from its `+Z` side.
    */
-  export import typeText = AutoMovieMotionHumanOperateLaws.typeText;
+  export const typeText: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTypeText.IParams> =
+    AutoMovieMotionHumanOperateLaws.typeText;
 
   /**
    * Wipes a level surface with the flat palm in circles while standing.
@@ -212,7 +224,7 @@ export namespace AutoMovieMotionHumanOperate {
    * nearer. The preferred working height is 200 to 250 mm below the elbow (Li,
    * Chang and Zhang 2024, Sensors 24:7056).
    */
-  export const wipe: typeof AutoMovieMotionHumanOperateLaws.wipe =
+  export const wipe: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWipe.IParams> =
     AutoMovieMotionHumanOperateLaws.wipe;
 
   /**
@@ -221,7 +233,8 @@ export namespace AutoMovieMotionHumanOperate {
    * dragged behind; or pushed and pulled without moving it, a scene where force
    * is shown and nothing moves. It is the law behind the chain's `pushPull`.
    */
-  export import pushPull = AutoMovieMotionHumanOperateLaws.pushPull;
+  export const pushPull: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPushPull.IParams> =
+    AutoMovieMotionHumanOperateLaws.pushPull;
 
   /**
    * A pushed load's handles held in both hands through a walk, as in a sled
@@ -237,7 +250,8 @@ export namespace AutoMovieMotionHumanOperate {
    * with the wall as the wheel's `raise` slider lifts by `rise` over `seconds`.
    * Register it in the performance's `laws` as `throwPottery`.
    */
-  export import throwPottery = AutoMovieMotionHumanOperateHelpers.throwPottery;
+  export const throwPottery: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanThrowPottery.IParams> =
+    AutoMovieMotionHumanOperateHelpers.throwPottery;
 
   /**
    * One fingertip reaches a named touchscreen, swipes along the screen's local
@@ -245,7 +259,8 @@ export namespace AutoMovieMotionHumanOperate {
    * `relax`) touch-out. The stroke takes 285.1 ms by default, the measured mean
    * of Jeong and Liu (2017).
    */
-  export import swipeTouchscreen = AutoMovieMotionHumanOperateHelpers.swipeTouchscreen;
+  export const swipeTouchscreen: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSwipeTouchscreen> =
+    AutoMovieMotionHumanOperateHelpers.swipeTouchscreen;
 
   /**
    * Move the working point of a held tool along an authored planar stroke, such
@@ -253,7 +268,8 @@ export namespace AutoMovieMotionHumanOperate {
    * register the law and append it with `registered("write", params)`. The
    * surface must belong to a fixed rigid prop.
    */
-  export import write = AutoMovieMotionHumanOperateHelpers.write;
+  export const write: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWrite> =
+    AutoMovieMotionHumanOperateHelpers.write;
 
   /**
    * Fastening a button: the index finger braces a fixed garment's edge while
@@ -261,13 +277,15 @@ export namespace AutoMovieMotionHumanOperate {
    * the performance's `laws` as `button`. The closure is modelled as a rigid
    * slider, without cloth.
    */
-  export import button = AutoMovieMotionHumanOperateHelpers.button;
+  export const button: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanButton> =
+    AutoMovieMotionHumanOperateHelpers.button;
 
   /**
    * Closing a zip: one hand braces a supported pouch while the other pinches
    * the slider tab and draws it in one straight stroke along the chain.
    */
-  export import zip = AutoMovieMotionHumanOperateHelpers.zip;
+  export const zip: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanZip> =
+    AutoMovieMotionHumanOperateHelpers.zip;
 
   /**
    * Sets a fishing hook by turning the held rod about the holding arm's elbow.
@@ -276,7 +294,8 @@ export namespace AutoMovieMotionHumanOperate {
    * Skill and seed do not change the lift. Take the rod first for a `prop`
    * refusal, or reduce the angle for a `reach` refusal.
    */
-  export import hookSet = AutoMovieMotionHumanOperateHelpers.hookSet;
+  export const hookSet: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHookSet> =
+    AutoMovieMotionHumanOperateHelpers.hookSet;
 
   /**
    * Keeping both of a walker's hands on a moving implement's two handles, as a
@@ -284,32 +303,8 @@ export namespace AutoMovieMotionHumanOperate {
    * steps, and each hand grips its moving handle over the first `transition`
    * seconds and lets go over the last.
    */
-  export import holdHandles = AutoMovieMotionHumanOperateHelpers.holdHandles;
-
-  /**
-   * How far the trunk leans when a load is pushed, pulled or dragged by its
-   * handles, by the load's declared level and the handles' height, after Lett
-   * and McGill (2006). The levels `light` and `moderate` are 45.5 N and 222.5 N
-   * of resistance.
-   */
-  export import pushPullLean = AutoMovieMotionHumanOperateHelpers.pushPullLean;
-
-  /**
-   * The part an operation moves on an articulated prop, and the drive the
-   * operation publishes for it: the hand and the part follow one function of
-   * the stroke's progress, whether the operated contact is the articulation
-   * itself (a trigger, a button, a knob) or rides one (a door's lever on its
-   * latch on its hinge).
-   */
-  export import operateDrive = AutoMovieMotionHumanOperateHelpers.operateDrive;
-
-  /**
-   * Inserting a held prop along a socket's axis: a rammer down a bore, a sword
-   * into its scabbard, a magazine into its well, an arrow into a quiver, a key
-   * into a lock. The prop's `tip` starts at the socket's mouth and is pushed in
-   * along the axis by `depth`.
-   */
-  export import operateInsert = AutoMovieMotionHumanOperateHelpers.operateInsert;
+  export const holdHandles: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHoldHandles> =
+    AutoMovieMotionHumanOperateHelpers.holdHandles;
 
   /**
    * The path of a long tool through one stroke, as a function of the stroke's
@@ -325,14 +320,25 @@ export namespace AutoMovieMotionHumanOperate {
    * toward the first site, laid across the site's normal, and the palm against
    * it.
    */
-  export import manipulateFacing = AutoMovieMotionHumanOperateHelpers.manipulateFacing;
+  export const manipulateFacing: (
+    hold: IAutoMovieMotionHumanPosture,
+    presses: readonly IAutoMovieMotionHumanManipulateFacing.ISite[],
+    side: AutoMovieHumanSide,
+  ) => IAutoMovieQuaternion =
+    AutoMovieMotionHumanOperateHelpers.manipulateFacing;
 
   /**
    * The digits of a keyed contact sequence: each contact's named digit, or the
    * assignment over the hand's five digits that minimises the wrist's travel
    * between presses.
    */
-  export import manipulateFingering = AutoMovieMotionHumanOperateHelpers.manipulateFingering;
+  export const manipulateFingering: (
+    body: IAutoMovieMotionHumanBody,
+    contacts: readonly IAutoMovieMotionHumanManipulate.IContactAt[],
+    sides: readonly AutoMovieHumanSide[],
+    rotation: Readonly<Record<AutoMovieHumanSide, IAutoMovieQuaternion>>,
+  ) => IAutoMovieMotionHumanManipulate.Finger[] =
+    AutoMovieMotionHumanOperateHelpers.manipulateFingering;
 
   /**
    * Where the wrist stands for one press of a keyed contact sequence: the hand
@@ -340,7 +346,15 @@ export namespace AutoMovieMotionHumanOperate {
    * over the site at typing's hover height, advanced so the digit's swing down
    * reaches the key's bottom.
    */
-  export import manipulateReach = AutoMovieMotionHumanOperateHelpers.manipulateReach;
+  export const manipulateReach: (
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    digit: string,
+    site: IAutoMovieVector3,
+    normal: IAutoMovieVector3,
+    depth: number,
+    rotation: IAutoMovieQuaternion,
+  ) => IAutoMovieVector3 = AutoMovieMotionHumanOperateHelpers.manipulateReach;
 
   /**
    * The hand's shape while one digit presses in a keyed contact sequence: the
@@ -348,29 +362,4 @@ export namespace AutoMovieMotionHumanOperate {
    * key plane, or lifted where it does not.
    */
   export import manipulateShape = AutoMovieMotionHumanOperateHelpers.manipulateShape;
-
-  /**
-   * Keyed contact sequences under names of their own (typing, a piano, a
-   * guitar, a keypad, a dial), as laws to register in the performance's `laws`
-   * together with `manipulate` itself. Register the separate `write` law to
-   * trace a planar stroke with a held tool.
-   */
-  export import Manipulate = AutoMovieMotionHumanOperateHelpers.HumanManipulate;
-
-  /**
-   * The tool strokes under names of their own, as laws to register in the
-   * performance's `laws`. Each fixes the tool of `useTool` and leaves the held
-   * prop, the work site, the hand, the cycles and the manner open, so it fits
-   * any body and is refused and checked as `useTool` is.
-   */
-  export import ToolRows = AutoMovieMotionHumanOperateHelpers.HumanToolRows;
-
-  /**
-   * One-handed tool work from a working base composed of built-in actions:
-   * kneeling or crouching at floor level, seated at a bench, or standing. The
-   * base comes first, then the pick-up, then `useTool` cycles, and each is
-   * checked as its own action. When the author names no base, the work point's
-   * height chooses one.
-   */
-  export import composeHumanToolWork = AutoMovieMotionHumanOperateHelpers.composeHumanToolWork;
 }

@@ -13,7 +13,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
-import HumanBreath = AutoMovieMotionHumanExpression.Breath;
+import { HumanBreath } from "../../../../../packages/motions/src/perform/expression/HumanBreath";
 
 namespace part_human_breath_add {
   /** Rounding of one product and sum per angle, degrees. */

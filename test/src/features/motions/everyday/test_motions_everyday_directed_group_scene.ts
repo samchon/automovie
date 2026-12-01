@@ -13,7 +13,6 @@ import type {
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanConversation,
-  AutoMovieMotionHumanGaze,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
@@ -21,6 +20,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
+import { HumanGaze } from "../../../../../packages/motions/src/compose/internal/HumanGaze";
 
 /**
  * A worker redirects their attention while carrying a carton. The newly
@@ -110,7 +110,7 @@ export async function test_motions_everyday_directed_group_scene(): Promise<void
     const offer = start + 0.07;
     const redirect = (start + end) / 2;
     const finish = end - 0.02;
-    const workerGaze = AutoMovieMotionHumanGaze.Model.layer(
+    const workerGaze = HumanGaze.layer(
       AutoMovieMotionHumanConversation.groupGaze({
         subject: worker.subject,
         participants: [worker.subject, visitor.subject, observer.subject],
@@ -155,7 +155,7 @@ export async function test_motions_everyday_directed_group_scene(): Promise<void
                     anchor: "ack",
                     fade: 0.035,
                     layer: ({ from, to }) =>
-                      AutoMovieMotionHumanGaze.Model.layer([
+                      HumanGaze.layer([
                         {
                           from,
                           to,

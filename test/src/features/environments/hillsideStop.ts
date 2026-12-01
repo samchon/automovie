@@ -21,7 +21,6 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRide,
 } from "@automovie/motions";
 
 import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
@@ -29,6 +28,7 @@ import { AutoMovieArchetypeEnvironmentFurnishing } from "../../../../packages/ar
 import { bakeEnvironmentPerformance } from "./bakeEnvironmentPerformance";
 import type { compileEnvironmentExample } from "./compileEnvironmentExample";
 import { environmentExampleBody } from "./environmentExampleBody";
+import { HumanTravelLeaf } from "../../../../packages/motions/src/lexicon/internal/HumanTravelLeaf";
 
 /** An outdoor arrival across a graded sill into a furnished stop. */
 export function hillsideStop(): compileEnvironmentExample.IInput {
@@ -252,7 +252,7 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
   const opening: IAutoMovieMotion = bakeEnvironmentPerformance(
     new AutoMovieMotionHumanPerformance({
       seed: "hillside-door",
-      laws: [AutoMovieMotionHumanRide.travelLeaf.openDoor],
+      laws: [HumanTravelLeaf.openDoor],
       props: [AutoMovieMotionHumanObject.prop(doorId, door, doorAt(0), doorAt)],
       performers: [
         {

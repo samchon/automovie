@@ -5,7 +5,7 @@ import type {
   IAutoMovieRandom,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanGait } from "@automovie/motions";
+
 import {
   HumanSkill
 } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
@@ -13,6 +13,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
+import { walkCadence } from "../../../../../packages/motions/src/compose/locomotion/walkCadence";
 
 /**
  * The closed-form recurrence and two log-normal transformations stay below 16
@@ -42,7 +43,7 @@ export function test_motions_actions_walk_cadence_strikes(): void {
     ...random,
     float: (index: number): number => (index === 0 ? 0.5 : 0.25),
   };
-  const context: AutoMovieMotionHumanGait.walkCadence.IContext = {
+  const context: walkCadence.IContext = {
     attributes: { discipline: 1 },
     start: 10.1,
     skill: HumanSkill.resolve({ type: "level", level: "elite" }, "pace"),
@@ -65,7 +66,7 @@ export function test_motions_actions_walk_cadence_strikes(): void {
     foot: "left",
     index: 1,
   };
-  const actual: number[] | null = AutoMovieMotionHumanGait.walkCadence.strikes(
+  const actual: number[] | null = walkCadence.strikes(
     context,
     cadence,
     strikes,
@@ -90,7 +91,7 @@ export function test_motions_actions_walk_cadence_strikes(): void {
     "a beat every second exceeds the gait's allowed stretch",
     throwsError(
       (): unknown =>
-        AutoMovieMotionHumanGait.walkCadence.strikes(
+        walkCadence.strikes(
           {
             ...context,
             cue: (): readonly IAutoMovieScheduleCue[] => [

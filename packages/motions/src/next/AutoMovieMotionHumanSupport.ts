@@ -1,10 +1,11 @@
 import { support as supportLaw } from "../compose/locomotion/support";
-import { HumanSupportCarry as HumanSupportCarryLaw } from "../carrier/internal/HumanSupportCarry";
-import { HumanSupportFrame as HumanSupportFrameLaw } from "../carrier/internal/HumanSupportFrame";
 import { supportTransfer as supportTransferLaw } from "../carrier/internal/supportTransfer";
-import { HumanSupportRows as HumanSupportRowsLaw } from "../lexicon/internal/HumanSupportRows";
 import { HUMAN_SUPPORT_SCRAMBLE } from "../lexicon/presets/HUMAN_SUPPORT_SCRAMBLE";
 import { HUMAN_SUPPORT_SLIDE_OFF } from "../lexicon/presets/HUMAN_SUPPORT_SLIDE_OFF";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanSupport,
+} from "@automovie/interface";
 
 /**
  * A body support: a hand or foot taking the body's weight on a place.
@@ -16,18 +17,6 @@ import { HUMAN_SUPPORT_SLIDE_OFF } from "../lexicon/presets/HUMAN_SUPPORT_SLIDE_
  *   posture, and the body carried from key to key with every new contact placed
  *   and bearing before any contact the next stance lacks lets go.
  * - `supportTransfer`: Plan one staged, level boarding transfer.
- * - `carry`: The one owner of goals in a moving support's frame: a posture
- *   planned in the world at an action's start, expressed in the support's frame
- *   there and carried back to the world at every second by the support's rigid
- *   motion since then.
- * - `frame`: The one reader of the frame a body's base rests on: the ground, a
- *   prop it sits or stands on (a saddle, a cart's bed, a deck), or a
- *   performer's region it is borne on, with that frame's velocity and
- *   acceleration at a second.
- * - `rows`: Movements over a surface as rows of the support planner (`support`):
- *   each a list of stances, the composition giving the surface (`on`), so a
- *   movement across several supports is data over the one planner that fits the
- *   body, refuses and is checked.
  *
  * Presets, named parameter values spread into a law's parameters beside the
  * hold; a preset adds no method:
@@ -40,8 +29,8 @@ import { HUMAN_SUPPORT_SLIDE_OFF } from "../lexicon/presets/HUMAN_SUPPORT_SLIDE_
  *   seat and the hands beside it half a forearm and hand's length back from the
  *   edge, the feet down to the floor, standing.
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanSupport} in
  * `@automovie/interface`.
@@ -98,7 +87,8 @@ export namespace AutoMovieMotionHumanSupport {
    * plan lets overlays move the head and any arm and hand that have no contact
    * window in the sequence.
    */
-  export import support = supportLaw;
+  export const support: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSupport.IParams> =
+    supportLaw;
 
   /**
    * Plan one staged, level boarding transfer. LA Metro asks passengers to wait
@@ -126,65 +116,6 @@ export namespace AutoMovieMotionHumanSupport {
   export const supportTransfer: typeof supportTransferLaw = supportTransferLaw;
 
   /**
-   * The one owner of goals in a moving support's frame: a posture planned in
-   * the world at an action's start, expressed in the support's frame there and
-   * carried back to the world at every second by the support's rigid motion
-   * since then. A stance on a cart's bed, a bow held on its target from a
-   * cantering horse and a carbine presented from a moving car all plan once at
-   * their start and are carried this way, so a goal on the support stays on it
-   * and the plan stays a pure function of its seconds.
-   *
-   * The carry is the rigid transform `D(t) = F(t) F(start)^-1` of the support's
-   * frame `F`: a point `p` goes to `F(t) F(start)^-1 p`, a rotation is turned
-   * by the support's turn, and the heading by that turn's yaw about the
-   * vertical. A goal attached to a bone (`HumanPosture.IGoal.on`) rides its
-   * bone already and is left alone. On the ground the carry is the identity, so
-   * nothing changes there.
-   */
-  export import carry = HumanSupportCarryLaw;
-
-  /**
-   * The one reader of the frame a body's base rests on: the ground, a prop it
-   * sits or stands on (a saddle, a cart's bed, a deck), or a performer's region
-   * it is borne on, with that frame's velocity and acceleration at a second.
-   * Every consumer reads it here: a presented weapon aimed in the support's
-   * frame, a launch inheriting the support's velocity, the rider's inertial
-   * load, a borne person.
-   *
-   * The support is the bearing contact the action is entered on
-   * (`IHumanEntryState.supports`): the seat or the feet, not a gripping hand,
-   * the first one on a prop or a person, the ground when every one is on the
-   * ground. The velocity and the acceleration are the central differences of
-   * the support's origin at the engine's plan-time step
-   * (`AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep()`). A
-   * performer's region is read only at and before the second evaluated
-   * (contract), so its differences are backward ones over the same step.
-   */
-  export import frame = HumanSupportFrameLaw;
-
-  /**
-   * Movements over a surface as rows of the support planner (`support`): each a
-   * list of stances, the composition giving the surface (`on`), so a movement
-   * across several supports is data over the one planner that fits the body,
-   * refuses and is checked. The stances follow the movements as coaching and
-   * parkour practice describe them (a vault over a box flies from its hands to
-   * its feet, which no support sequence holds, so it is a law of its own):
-   *
-   * - A scramble onto a ledge, its supports moved in stages: the palms laid flat
-   *   on the top half a forearm and hand's length in from the edge, one knee
-   *   brought up onto the edge, the other foot set on the top beside it while
-   *   the hands still bear, then standing up on the top, the knee's foot
-   *   stepping up beside the other;
-   * - A slide off a table's edge: seated upright on it with the seat and the
-   *   hands beside it half a forearm and hand's length back from the edge (the
-   *   table behind the body), the feet down to the floor, standing. No timing
-   *   study was read, so each move takes the planner's provisional time, and
-   *   the insets are provisional. The standing posture is the floor laws' own
-   *   key (`getUp.POSES`), the seated one the seated reference posture.
-   */
-  export import rows = HumanSupportRowsLaw;
-
-  /**
    * The scramble preset: up onto a ledge in four stances, the palms on its top
    * half a forearm and hand's length in from the edge, a knee up onto the edge,
    * the other foot up beside it while the hands still bear, then standing. Each
@@ -192,7 +123,8 @@ export namespace AutoMovieMotionHumanSupport {
    * timing study). Passed as `support`'s `stances`; the `scramble` row of
    * `HumanSupportRows` reads it.
    */
-  export const SCRAMBLE: typeof HUMAN_SUPPORT_SCRAMBLE = HUMAN_SUPPORT_SCRAMBLE;
+  export const SCRAMBLE: IAutoMovieMotionHumanSupport.IPreset =
+    HUMAN_SUPPORT_SCRAMBLE;
 
   /**
    * The slide-off preset: seated upright on a table's edge with the seat and
@@ -202,6 +134,6 @@ export namespace AutoMovieMotionHumanSupport {
    * Passed as `support`'s `stances`; the `slideOff` row of `HumanSupportRows`
    * reads it.
    */
-  export const SLIDE_OFF: typeof HUMAN_SUPPORT_SLIDE_OFF =
+  export const SLIDE_OFF: IAutoMovieMotionHumanSupport.IPreset =
     HUMAN_SUPPORT_SLIDE_OFF;
 }

@@ -6,6 +6,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHandToFaceRows,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -60,7 +61,7 @@ export function handToFaceCases(
     ) as IAutoMovieMotionHumanHandToFaceRows.Task[]) {
       const row: IAutoMovieMotionHumanHandToFaceRows.IRow =
         handToFace.ROWS[task];
-      let performance: AutoMovieMotionHumanPerformance.IView;
+      let performance: IAutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -236,7 +237,7 @@ export function handToFaceCases(
 function perform(
   body: IAutoMovieMotionHumanBody,
   chain: AutoMovieMotionHumanChain,
-): AutoMovieMotionHumanPerformance.IView {
+): IAutoMovieMotionHumanPerformance.IView {
   return new AutoMovieMotionHumanPerformance({
     seed: "hand-face",
     performers: [

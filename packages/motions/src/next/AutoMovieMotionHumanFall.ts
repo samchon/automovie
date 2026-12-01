@@ -1,7 +1,3 @@
-import { HumanEnvironmentRecovery as HumanEnvironmentRecoverySource } from "../lexicon/internal/HumanEnvironmentRecovery";
-import { HumanFloorFall as HumanFloorFallSource } from "../lexicon/internal/HumanFloorFall";
-import { HumanStuntFall as HumanStuntFallSource } from "../lexicon/internal/HumanStuntFall";
-import { HumanVehicleHit as HumanVehicleHitLaw } from "../lexicon/internal/HumanVehicleHit";
 import { HUMAN_FALL_GOALKEEPER_DIVE_LEFT } from "../lexicon/presets/HUMAN_FALL_GOALKEEPER_DIVE_LEFT";
 import { HUMAN_FALL_GOALKEEPER_DIVE_RIGHT } from "../lexicon/presets/HUMAN_FALL_GOALKEEPER_DIVE_RIGHT";
 import { collapse as collapseLaw } from "../reaction/internal/collapse";
@@ -11,6 +7,16 @@ import { stagger as staggerLaw } from "../reaction/internal/stagger";
 import { thrown as thrownLaw } from "../reaction/internal/thrown";
 import { wireArrest as wireArrestLaw } from "../reaction/internal/wireArrest";
 import { wireFlight as wireFlightLaw } from "../reaction/internal/wireFlight";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanCollapse,
+  IAutoMovieMotionHumanFall,
+  IAutoMovieMotionHumanKnockdown,
+  IAutoMovieMotionHumanPerturb,
+  IAutoMovieMotionHumanStagger,
+  IAutoMovieMotionHumanThrown,
+  IAutoMovieMotionHumanWireFlight,
+} from "@automovie/interface";
 
 /**
  * The falls and the balance reactions: a collapse, a stagger, a knockdown, a
@@ -41,9 +47,6 @@ import { wireFlight as wireFlightLaw } from "../reaction/internal/wireFlight";
  *   the author fixes the outcome.
  * - `wireFlight`: A wire flight along an authored path
  *   (`IAutoMovieMotionHumanWireFlight`).
- * - `vehicleHit`: A pedestrian and a moving car: struck and thrown along one of
- *   the frontal impact trajectories (`planVehicleHit`), or diving clear of it
- *   at the last moment (`planVehicleDive`).
  * - `wireArrest`: An arrested fall on a wire
  *   (`IAutoMovieMotionHumanWireFlight.IArrest`).
  *
@@ -55,17 +58,8 @@ import { wireFlight as wireFlightLaw } from "../reaction/internal/wireFlight";
  * - `GOALKEEPER_DIVE_RIGHT`: The goalkeeper's dive to the right: the body dives
  *   to its own right side.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `StuntFall`: Staged stunt falls: a tumble or seat slide down a staircase and
- *   a high fall onto a pad or the ground (`planStuntFall`).
- * - `EnvironmentRecovery`: Resolving a walk's staged trip or slip: the walk is
- *   cut at the measured cue and continues into a capture step, a fall or a
- *   braced rail catch (`planEnvironmentRecovery`).
- * - `FloorFall`: Falls onto the floor on purpose, each a row of the dive law.
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanFall} in
  * `@automovie/interface`.
@@ -81,7 +75,8 @@ export namespace AutoMovieMotionHumanFall {
    * knees with the trunk over them. A protective body brings its arms toward
    * the floor ahead of the trunk.
    */
-  export const collapse: typeof collapseLaw = collapseLaw;
+  export const collapse: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCollapse.IParams> =
+    collapseLaw;
 
   /**
    * A stagger: a blow pushes the centre of mass past the base of support and
@@ -179,7 +174,8 @@ export namespace AutoMovieMotionHumanFall {
    * A performer standing on one foot, a kicker mid-kick, catches no push: the
    * stagger is refused, naming the speed it can catch.
    */
-  export import stagger = staggerLaw;
+  export const stagger: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStagger.IParams> =
+    staggerLaw;
 
   /**
    * A knockdown: the legs give way and the body goes down backward, sitting
@@ -193,7 +189,8 @@ export namespace AutoMovieMotionHumanFall {
    * seat lands, every pose rests its lowest collider on the floor, and the
    * plan ends lying. The body then lies `hold` seconds.
    */
-  export const knockdown: typeof knockdownLaw = knockdownLaw;
+  export const knockdown: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanKnockdown.IParams> =
+    knockdownLaw;
 
   /**
    * Throws a performer clear of the floor as a staged blast or cable pull.
@@ -211,7 +208,8 @@ export namespace AutoMovieMotionHumanFall {
    * flight dimensions or a nonnegative hold. A source directly above or
    * below the root gives a backward blast or a forward pull.
    */
-  export const thrown: typeof thrownLaw = thrownLaw;
+  export const thrown: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanThrown.IParams> =
+    thrownLaw;
 
   /**
    * One perturbation law whose response follows from the forces on its
@@ -247,7 +245,8 @@ export namespace AutoMovieMotionHumanFall {
    * step). The absorb shows no trunk motion beyond the hips' travel; the ankle
    * and hip strategies (Horak and Nashner 1986) are not yet split.
    */
-  export import perturb = perturbLaw;
+  export const perturb: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPerturb.IParams> =
+    perturbLaw;
 
   /**
    * Fly a body on wires along an authored route
@@ -286,15 +285,8 @@ export namespace AutoMovieMotionHumanFall {
    *     })
    *     .registered("wireArrest", { drop: 0.4, stop: 1 });
    */
-  export import wireFlight = wireFlightLaw;
-
-  /**
-   * A pedestrian and a moving car: struck and thrown along one of the frontal
-   * impact trajectories (`planVehicleHit`), or diving clear of it at the last
-   * moment (`planVehicleDive`). Register `HumanVehicleHit.vehicleHit` and
-   * `HumanVehicleHit.vehicleDive` to use them.
-   */
-  export import vehicleHit = HumanVehicleHitLaw;
+  export const wireFlight: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWireFlight.IParams> =
+    wireFlightLaw;
 
   /**
    * An arrested fall on a wire (`IAutoMovieMotionHumanWireFlight.IArrest`).
@@ -307,41 +299,15 @@ export namespace AutoMovieMotionHumanFall {
    * exceed the authored bound, or which has no room left above the stop, is
    * refused.
    */
-  export import wireArrest = wireArrestLaw;
-
-  /**
-   * Staged stunt falls: a tumble or seat slide down a staircase and a high fall
-   * onto a pad or the ground (`planStuntFall`). Register `StuntFall.stuntFall`
-   * to use it.
-   */
-  export import StuntFall = HumanStuntFallSource;
-
-  /**
-   * Resolving a walk's staged trip or slip: the walk is cut at the measured cue
-   * and continues into a capture step, a fall or a braced rail catch
-   * (`planEnvironmentRecovery`). Register
-   * `EnvironmentRecovery.environmentalRecovery` to use it.
-   *
-   * Timing: the walk keeps its own speed
-   * (`IAutoMovieMotionHumanWalkParams.pace`) up to the cue; the lost foot is
-   * released over at most 0.14 s (provisional) and the capture step, rail catch
-   * or fall take the perturbation law's own times, on the same clock. A trip or
-   * a slip on an ordinary walk; a stumble over a kerb, a slip on a wet floor.
-   */
-  export import EnvironmentRecovery = HumanEnvironmentRecoverySource;
-
-  /**
-   * Falls onto the floor on purpose, each a row of the dive law. Register the
-   * rows a film uses.
-   */
-  export import FloorFall = HumanFloorFallSource;
+  export const wireArrest: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWireFlight.IArrest> =
+    wireArrestLaw;
 
   /**
    * The goalkeeper's dive to the left: the body dives to its own left side.
    * Spread into the dive law's parameters with the kind of fall; the
    * `goalkeeperDiveLeft` row of `FloorFall` fixes this value.
    */
-  export const GOALKEEPER_DIVE_LEFT: typeof HUMAN_FALL_GOALKEEPER_DIVE_LEFT =
+  export const GOALKEEPER_DIVE_LEFT: IAutoMovieMotionHumanFall.IDivePreset =
     HUMAN_FALL_GOALKEEPER_DIVE_LEFT;
 
   /**
@@ -349,6 +315,6 @@ export namespace AutoMovieMotionHumanFall {
    * Spread into the dive law's parameters with the kind of fall; the
    * `goalkeeperDiveRight` row of `FloorFall` fixes this value.
    */
-  export const GOALKEEPER_DIVE_RIGHT: typeof HUMAN_FALL_GOALKEEPER_DIVE_RIGHT =
+  export const GOALKEEPER_DIVE_RIGHT: IAutoMovieMotionHumanFall.IDivePreset =
     HUMAN_FALL_GOALKEEPER_DIVE_RIGHT;
 }

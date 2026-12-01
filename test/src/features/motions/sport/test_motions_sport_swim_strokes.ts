@@ -7,11 +7,11 @@ import type {
   IAutoMovieMotionHumanSwim,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanSwim } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { swim } from "../../../../../packages/motions/src/sport/internal/swim";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -33,8 +33,6 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations At period 1.4, lag 0.3 gives 0.42 s and breathing share 0.8 gives 1.12 s. A third one-second tread cycle begins at 2 s.
  */
 export async function test_motions_sport_swim_strokes(): Promise<void> {
-  const swim: typeof AutoMovieMotionHumanSwim.swim =
-    AutoMovieMotionHumanSwim.swim;
   const crawl: IAutoMovieMotionClock = swim.strokes(true, 2, 1.4, 0.3);
   TestValidator.predicate(
     "the crawl",

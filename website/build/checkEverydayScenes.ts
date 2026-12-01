@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanStrike } from "@automovie/motions";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 import { Group, type Object3D, PointLight } from "three";
 
@@ -159,7 +159,7 @@ function checkOffice(played: checkSceneTakes.IPlayed): void {
 
 /** Dee is caught by her recovery steps and stands again on both soles. */
 function checkRecovery(
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   label: string,
 ): void {
   const dee: readonly IAutoMovieMotionHumanSegment[] =
@@ -185,7 +185,7 @@ function checkRecovery(
 
 /** Eve's right palm stays on her own hip from the touch's ready to its relax. */
 function checkHipHold(
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   label: string,
 ): void {
   const eve: readonly IAutoMovieMotionHumanSegment[] =

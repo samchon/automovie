@@ -12,10 +12,11 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRide,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { HumanTravelLeaf } from "../../../../../packages/motions/src/lexicon/internal/HumanTravelLeaf";
 
 /**
  * A standing actor holds a real plate handle through its full reachable turn.
@@ -63,7 +64,7 @@ export async function test_motions_authoring_moving_door_grip(): Promise<void> {
   );
   const film = new AutoMovieMotionHumanPerformance({
     seed: "hillside-door",
-    laws: [AutoMovieMotionHumanRide.travelLeaf.openDoor],
+    laws: [HumanTravelLeaf.openDoor],
     props: [
       AutoMovieMotionHumanObject.prop(
         "door",

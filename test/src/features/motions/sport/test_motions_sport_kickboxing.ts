@@ -9,16 +9,15 @@ import type {
   IAutoMovieScheduleEntry,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanKickboxing } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
-import KickboxingRing = AutoMovieMotionHumanKickboxing.Ring;
-import KickboxingRules = AutoMovieMotionHumanKickboxing.Rules;
-import KnockdownCount = AutoMovieMotionHumanKickboxing.KnockdownCount;
+import { KickboxingRing } from "../../../../../packages/motions/src/sport/kickboxing/KickboxingRing";
+import { KickboxingRules } from "../../../../../packages/motions/src/sport/kickboxing/KickboxingRules";
+import { KnockdownCount } from "../../../../../packages/motions/src/sport/kickboxing/KnockdownCount";
 
 /** A contact point of a ring prop, in its own frame. */
 function point(id: string, at: IAutoMovieVector3): IAutoMovieAffordance {

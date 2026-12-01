@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchForm,
@@ -100,7 +101,7 @@ export function affectionCases(
     ];
     for (const [label, params, facing] of rows) {
       const name: string = `affection-${label}${suffix}`;
-      function run(): AutoMovieMotionHumanPerformance.IView {
+      function run(): IAutoMovieMotionHumanPerformance.IView {
         return pair(
           body,
           facing,
@@ -108,11 +109,11 @@ export function affectionCases(
           AutoMovieMotionHumanChain.subject("b").stand({ hold: 8 }),
         );
       }
-      const attempted: AutoMovieMotionHumanPerformance.IView | null =
+      const attempted: IAutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, run);
       // A refused case is already recorded in its place.
       if (attempted === null) continue;
-      const performance: AutoMovieMotionHumanPerformance.IView = attempted;
+      const performance: IAutoMovieMotionHumanPerformance.IView = attempted;
       const kind: IAutoMovieMotionHumanTouchForm.Kind = params.kind ?? "pat";
       const effector: IAutoMovieMotionHumanTouchEffector.IEffector =
         touch.EFFECTORS[params.effector ?? "palm"];
@@ -236,11 +237,11 @@ export function affectionCases(
 
     for (const region of ["cheekLeft", "forehead"] as const) {
       const name: string = `affection-kiss-${region === "cheekLeft" ? "cheek" : "forehead"}${suffix}`;
-      const performance: AutoMovieMotionHumanPerformance.IView | null =
+      const performance: IAutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(
           out,
           name,
-          (): AutoMovieMotionHumanPerformance.IView =>
+          (): IAutoMovieMotionHumanPerformance.IView =>
             pair(
               body,
               true,
@@ -293,11 +294,11 @@ export function affectionCases(
 
     {
       const name: string = `affection-high-five${suffix}`;
-      const attempted: AutoMovieMotionHumanPerformance.IView | null =
+      const attempted: IAutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(
           out,
           name,
-          (): AutoMovieMotionHumanPerformance.IView =>
+          (): IAutoMovieMotionHumanPerformance.IView =>
             new AutoMovieMotionHumanPerformance({
               seed: "affection",
               performers: affectionCasePerformers(body, true, 0.7),
@@ -316,7 +317,7 @@ export function affectionCases(
         );
       // A refused case is already recorded in its place.
       if (attempted !== null) {
-        const performance: AutoMovieMotionHumanPerformance.IView = attempted;
+        const performance: IAutoMovieMotionHumanPerformance.IView = attempted;
         const meet: number = TouchVerdicts.event(performance, "a", "meet");
         const palm: IAutoMovieMotionHumanTouchEffector.IEffector = {
           surface: "palm",
@@ -376,7 +377,7 @@ function pair(
   a: AutoMovieMotionHumanChain,
   b: AutoMovieMotionHumanChain,
   gap: number = facing ? 0.55 : 0.45,
-): AutoMovieMotionHumanPerformance.IView {
+): IAutoMovieMotionHumanPerformance.IView {
   return new AutoMovieMotionHumanPerformance({
     seed: "affection",
     performers: affectionCasePerformers(body, facing, gap),

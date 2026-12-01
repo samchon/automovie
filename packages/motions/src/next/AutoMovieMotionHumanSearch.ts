@@ -1,5 +1,7 @@
 import { RUMMAGE as RUMMAGESource } from "../search/internal/RUMMAGE";
 import { searchBag as searchBagLaw } from "../search/internal/searchBag";
+import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
+import type { IAutoMovieMotionHumanSearch } from "@automovie/interface";
 
 /** Compose fingertip searches through the opening of a bag. */
 export namespace AutoMovieMotionHumanSearch {
@@ -15,8 +17,11 @@ export namespace AutoMovieMotionHumanSearch {
    *   right.
    * @returns The chain with the search appended.
    */
-  export const searchBag: typeof searchBagLaw = searchBagLaw;
+  export const searchBag: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    params: IAutoMovieMotionHumanSearch.IBagSearch,
+  ) => Chain = searchBagLaw;
 
   /** Number of fingertip rubbing strokes during a bag search. */
-  export const RUMMAGE: typeof RUMMAGESource = RUMMAGESource;
+  export const RUMMAGE: number = RUMMAGESource;
 }

@@ -3,12 +3,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-
-import type { AutoMovieMotionHumanPerformance } from "../perform/AutoMovieMotionHumanPerformance";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { poseBones } from "../posture/internal/poseBones";
 
@@ -96,7 +95,7 @@ export namespace AutoMovieMotionHumanHandFrame {
    */
   export function at(
     performance: Pick<
-      AutoMovieMotionHumanPerformance.IView,
+      IAutoMovieMotionHumanPerformance.IView,
       "performers" | "bones"
     >,
     subject: string,

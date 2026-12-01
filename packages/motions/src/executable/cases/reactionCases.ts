@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -66,7 +67,7 @@ export function reactionCases(
         at,
         frame: "world",
       };
-      const performance: AutoMovieMotionHumanPerformance.IView = perform(
+      const performance: IAutoMovieMotionHumanPerformance.IView = perform(
         body,
         AutoMovieMotionHumanChain.subject("a").flinch({ target: from }),
       );
@@ -132,7 +133,7 @@ export function reactionCases(
     }
 
     for (const [label, at] of threats) {
-      const performance: AutoMovieMotionHumanPerformance.IView = perform(
+      const performance: IAutoMovieMotionHumanPerformance.IView = perform(
         body,
         AutoMovieMotionHumanChain.subject("a").stagger({
           target: { kind: "point", at, frame: "world" },
@@ -168,7 +169,7 @@ export function reactionCases(
 
     {
       const at: IAutoMovieVector3 = threats[0]![1];
-      const performance: AutoMovieMotionHumanPerformance.IView = perform(
+      const performance: IAutoMovieMotionHumanPerformance.IView = perform(
         body,
         AutoMovieMotionHumanChain.subject("a").knockdown({
           target: { kind: "point", at, frame: "world" },
@@ -252,7 +253,7 @@ const FLINCH_SHIFT: number = 0.018 * 1.6;
  * A planted foot stays on the floor: within 5 mm in its plant windows.
  */
 function planted(
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   body: IAutoMovieMotionHumanBody,
 ): IMotionCaptureCase.IVerdict {
   const off = everydayVerdicts.grounded(performance, "a", body);
@@ -271,7 +272,7 @@ function planted(
 function perform(
   body: IAutoMovieMotionHumanBody,
   chain: AutoMovieMotionHumanChain,
-): AutoMovieMotionHumanPerformance.IView {
+): IAutoMovieMotionHumanPerformance.IView {
   return new AutoMovieMotionHumanPerformance({
     seed: "reaction",
     performers: [

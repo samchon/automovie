@@ -1,5 +1,22 @@
 import { AutoMovieMotionHumanStanceLaws } from "./internal/AutoMovieMotionHumanStanceLaws";
 import { AutoMovieMotionHumanStanceRows } from "./internal/AutoMovieMotionHumanStanceRows";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanBrace,
+  IAutoMovieMotionHumanCrouch,
+  IAutoMovieMotionHumanCurtsy,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanRest,
+  IAutoMovieMotionHumanShift,
+  IAutoMovieMotionHumanShiftStandingWeight,
+  IAutoMovieMotionHumanStance,
+  IAutoMovieMotionHumanStand,
+} from "@automovie/interface";
 
 /**
  * The standing postures: quiet standing, shifting weight, bending, crouching,
@@ -38,8 +55,6 @@ import { AutoMovieMotionHumanStanceRows } from "./internal/AutoMovieMotionHumanS
  *   hips, arms crossed, clasped in front or behind, behind the head, or the
  *   chin on a fist, each hand moved there and held.
  * - `curtsy`: A small ceremonial curtsy.
- * - `standUpright`: The upright alignment of a body's quiet stance, solved from
- *   the body's own joints by forward kinematics, once per body.
  * - `shiftStandingWeight`: An intentional lateral pelvis shift with both feet
  *   planted on the ground.
  * - `braceOnThigh`: A palm carried from the angles the arm held onto its own
@@ -75,20 +90,8 @@ import { AutoMovieMotionHumanStanceRows } from "./internal/AutoMovieMotionHumanS
  * - `ELBOW_SUPPORT`: The restElbowSupport preset of `rest`: Both hands at the
  *   elbow support.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `Habit`: Habits: the small things people do with their hands, each a row of a
- *   shipped action.
- * - `Lexicon`: Named ways of standing and what a body does by itself, each a row
- *   of `rest` or `selfAction`.
- * - `Pose`: Whole-body postures and reactions under film names, each a row of a
- *   shipped action.
- * - `RestRows`: The rest places as rows: both hands of `rest` at one place under
- *   a name of its own, the time held left open; a production gives the two
- *   hands different places through `rest` itself.
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanStance} in
  * `@automovie/interface`.
@@ -110,7 +113,8 @@ export namespace AutoMovieMotionHumanStance {
    * the stand. A `base` refusal on `base` means the entry needs a rise to
    * standing or a landing closer to the floor.
    */
-  export import stand = AutoMovieMotionHumanStanceLaws.stand;
+  export const stand: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStand.IParams> =
+    AutoMovieMotionHumanStanceLaws.stand;
 
   /**
    * Shifting along a bench while seated: the seat slides sideways along the
@@ -118,7 +122,8 @@ export namespace AutoMovieMotionHumanStance {
    * stay on the thighs. It is the law behind the chain's `shift`. The seat
    * bears the body throughout, as when a seated person edges along.
    */
-  export import shift = AutoMovieMotionHumanStanceLaws.shift;
+  export const shift: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanShift.IParams> =
+    AutoMovieMotionHumanStanceLaws.shift;
 
   /**
    * Bending down to bring a hand to a low point (the floor, a low shelf, a note
@@ -129,7 +134,8 @@ export namespace AutoMovieMotionHumanStance {
    * knee flexion: a stoop keeps the knees nearly straight, a semi-squat bends
    * them 90 degrees and a squat 135.
    */
-  export import bend = AutoMovieMotionHumanStanceLaws.bend;
+  export const bend: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBend.IParams> =
+    AutoMovieMotionHumanStanceLaws.bend;
 
   /**
    * A crouch or a squat held in place: the hips sink over the planted feet, the
@@ -139,7 +145,8 @@ export namespace AutoMovieMotionHumanStance {
    * The depth is a knee flexion, so one depth fits every body: `partial` is
    * about 100 degrees and `full` 150 degrees.
    */
-  export import crouch = AutoMovieMotionHumanStanceLaws.crouch;
+  export const crouch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCrouch.IParams> =
+    AutoMovieMotionHumanStanceLaws.crouch;
 
   /**
    * Bracing for an expected impact, push or falling body: the stance widens and
@@ -147,7 +154,8 @@ export namespace AutoMovieMotionHumanStance {
    * it, and the hands come up in front, all set before the force arrives. It is
    * the law behind the chain's `brace`.
    */
-  export import brace = AutoMovieMotionHumanStanceLaws.brace;
+  export const brace: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBrace.IParams> =
+    AutoMovieMotionHumanStanceLaws.brace;
 
   /**
    * Standing with the hands at rest places: in the front pockets, on the hips,
@@ -157,76 +165,77 @@ export namespace AutoMovieMotionHumanStance {
    * Each hand is laid on the body's own surface, so it touches the region
    * instead of sinking into it.
    */
-  export import rest = AutoMovieMotionHumanStanceLaws.rest;
+  export const rest: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRest.IParams> =
+    AutoMovieMotionHumanStanceLaws.rest;
 
   /**
    * A small ceremonial curtsy: the right foot steps behind the left heel and
    * the knees bend slightly in a flat-footed dip, as a traditional greeting.
    */
-  export import curtsy = AutoMovieMotionHumanStanceLaws.curtsy;
+  export const curtsy: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCurtsy> =
+    AutoMovieMotionHumanStanceLaws.curtsy;
 
   /**
    * The `armsCrossed` preset for `rest`: arms crossed on the chest, each hand
    * on the front of the other upper arm. Spread it into the chain's `rest`
    * parameters beside the `hold`.
    */
-  export import ARMS_CROSSED = AutoMovieMotionHumanStanceRows.ARMS_CROSSED;
+  export const ARMS_CROSSED: IAutoMovieMotionHumanStance.IRestPreset =
+    AutoMovieMotionHumanStanceRows.ARMS_CROSSED;
 
   /**
    * The `handsOnHips` preset for `rest`: each palm on the side of its own
    * pelvis, the elbows out. Spread it into the chain's `rest` parameters beside
    * the `hold`.
    */
-  export import HANDS_ON_HIPS = AutoMovieMotionHumanStanceRows.HANDS_ON_HIPS;
+  export const HANDS_ON_HIPS: IAutoMovieMotionHumanStance.IRestPreset =
+    AutoMovieMotionHumanStanceRows.HANDS_ON_HIPS;
 
   /**
    * The `handsInPockets` preset for `rest`: each palm on the front pocket
    * region of its own thigh. Spread it into the chain's `rest` parameters
    * beside the `hold`.
    */
-  export import HANDS_IN_POCKETS = AutoMovieMotionHumanStanceRows.HANDS_IN_POCKETS;
+  export const HANDS_IN_POCKETS: IAutoMovieMotionHumanStance.IRestPreset =
+    AutoMovieMotionHumanStanceRows.HANDS_IN_POCKETS;
 
   /**
    * The `paradeRest` preset for `rest`: parade rest, the hands clasped behind
    * the back on the sacrum. Spread it into the chain's `rest` parameters beside
    * the `hold`.
    */
-  export import PARADE_REST = AutoMovieMotionHumanStanceRows.PARADE_REST;
+  export const PARADE_REST: IAutoMovieMotionHumanStance.IRestPreset =
+    AutoMovieMotionHumanStanceRows.PARADE_REST;
 
   /**
    * The `handsClasped` preset for `rest`: the hands clasped in front of the
    * pelvis. Spread it into the chain's `rest` parameters beside the `hold`.
    */
-  export import HANDS_CLASPED = AutoMovieMotionHumanStanceRows.HANDS_CLASPED;
+  export const HANDS_CLASPED: IAutoMovieMotionHumanStance.IRestPreset =
+    AutoMovieMotionHumanStanceRows.HANDS_CLASPED;
 
   /**
    * The `handsBehindHead` preset for `rest`: the hands behind the head, the
    * elbows wide. Spread it into the chain's `rest` parameters beside the
    * `hold`.
    */
-  export import HANDS_BEHIND_HEAD = AutoMovieMotionHumanStanceRows.HANDS_BEHIND_HEAD;
+  export const HANDS_BEHIND_HEAD: IAutoMovieMotionHumanStance.IRestPreset =
+    AutoMovieMotionHumanStanceRows.HANDS_BEHIND_HEAD;
 
   /**
    * The `thinking` preset for `rest`: the thinker, the left hand supporting the
    * other elbow and the right fist under the chin. Spread it into the chain's
    * `rest` parameters beside the `hold`.
    */
-  export import THINKING = AutoMovieMotionHumanStanceRows.THINKING;
+  export const THINKING: IAutoMovieMotionHumanStance.IRestPreset =
+    AutoMovieMotionHumanStanceRows.THINKING;
 
   /**
    * The mountain pose preset for `stand`: standing still for ten seconds, the
    * yoga pose held. Spread it into the chain's `stand` parameters.
    */
-  export import MOUNTAIN_POSE = AutoMovieMotionHumanStanceRows.MOUNTAIN_POSE;
-
-  /**
-   * The upright alignment of a body's quiet stance, solved once per body from
-   * its own joints: the ear, the shoulder joint and the hip joint on one
-   * vertical line with the head level, and the whole body inclined slightly
-   * forward at the ankles so the centre of mass lies a few centimetres ahead of
-   * them.
-   */
-  export import standUpright = AutoMovieMotionHumanStanceLaws.standUpright;
+  export const MOUNTAIN_POSE: IAutoMovieMotionHumanStance.IStandPreset =
+    AutoMovieMotionHumanStanceRows.MOUNTAIN_POSE;
 
   /**
    * A deliberate sideways shift of the pelvis with both feet on the ground. The
@@ -234,68 +243,60 @@ export namespace AutoMovieMotionHumanStance {
    * the events are `shifted`, then `release` and `returned` when the shift
    * returns.
    */
-  export import shiftStandingWeight = AutoMovieMotionHumanStanceLaws.shiftStandingWeight;
+  export const shiftStandingWeight: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanShiftStandingWeight> =
+    AutoMovieMotionHumanStanceLaws.shiftStandingWeight;
 
   /**
    * A palm carried from the arm's held angles onto its own thigh just above the
    * knee: the hand support of a low posture, read on the legs the action has
    * placed.
    */
-  export import braceOnThigh = AutoMovieMotionHumanStanceLaws.braceOnThigh;
-
-  /**
-   * Habits: the small things people do with their hands, as laws to register in
-   * the performance's `laws`.
-   */
-  export import Habit = AutoMovieMotionHumanStanceRows.HumanHabit;
-
-  /**
-   * Named ways of standing and things a body does by itself, as laws to
-   * register in the performance's `laws`. Each fixes some parameters of `rest`
-   * or `selfAction`.
-   */
-  export import Lexicon = AutoMovieMotionHumanStanceRows.HumanStance;
-
-  /**
-   * Whole-body postures and reactions under film names, as laws to register in
-   * the performance's `laws`. Each fixes some parameters of a built-in action.
-   */
-  export import Pose = AutoMovieMotionHumanStanceRows.HumanPose;
-
-  /**
-   * The rest places under names of their own, both hands at one place with the
-   * time held open, as laws to register in the performance's `laws`. Give the
-   * two hands different places through `rest` itself.
-   */
-  export import RestRows = AutoMovieMotionHumanStanceRows.HumanRestRows;
+  export const braceOnThigh: (
+    context: IAutoMovieMotionHumanActionContext,
+    side: AutoMovieHumanSide,
+    rest: IAutoMovieMotionHumanArmAngles.IAngles,
+    duration: number,
+    weight: (seconds: number) => number,
+    span?: IAutoMovieMotionHumanArmPlanned.ISpan,
+    group?: IAutoMovieMotionHumanArmPlanned.ITogether,
+    apart?: boolean,
+    normal?: "surface" | "up",
+    segmentShare?: number,
+  ) => IAutoMovieMotionHumanPrimitive =
+    AutoMovieMotionHumanStanceLaws.braceOnThigh;
 
   /**
    * The squatSit preset for `crouch`: a full squat with the heels up, held
    * three seconds. Spread it into the chain's `crouch` parameters.
    */
-  export import SQUAT_SIT = AutoMovieMotionHumanStanceRows.SQUAT_SIT;
+  export const SQUAT_SIT: IAutoMovieMotionHumanStance.ICrouchPreset =
+    AutoMovieMotionHumanStanceRows.SQUAT_SIT;
 
   /**
    * The takeCover preset for `crouch`: a crouch held two seconds. Spread it
    * into the chain's `crouch` parameters.
    */
-  export import TAKE_COVER = AutoMovieMotionHumanStanceRows.TAKE_COVER;
+  export const TAKE_COVER: IAutoMovieMotionHumanStance.ICrouchPreset =
+    AutoMovieMotionHumanStanceRows.TAKE_COVER;
 
   /**
    * The `restSide` preset for `rest`: both hands at the sides, the arms
    * hanging. Spread it into the chain's `rest` parameters beside the `hold`.
    */
-  export import REST_SIDE = AutoMovieMotionHumanStanceRows.REST_SIDE;
+  export const REST_SIDE: IAutoMovieMotionHumanStance.IRestPreset =
+    AutoMovieMotionHumanStanceRows.REST_SIDE;
 
   /**
    * The `restChinRest` preset for `rest`: both hands at the chin. Spread it
    * into the chain's `rest` parameters beside the `hold`.
    */
-  export import CHIN_REST = AutoMovieMotionHumanStanceRows.CHIN_REST;
+  export const CHIN_REST: IAutoMovieMotionHumanStance.IRestPreset =
+    AutoMovieMotionHumanStanceRows.CHIN_REST;
 
   /**
    * The `restElbowSupport` preset for `rest`: both hands at the elbow support.
    * Spread it into the chain's `rest` parameters beside the `hold`.
    */
-  export import ELBOW_SUPPORT = AutoMovieMotionHumanStanceRows.ELBOW_SUPPORT;
+  export const ELBOW_SUPPORT: IAutoMovieMotionHumanStance.IRestPreset =
+    AutoMovieMotionHumanStanceRows.ELBOW_SUPPORT;
 }

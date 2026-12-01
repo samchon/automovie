@@ -7,13 +7,13 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanStance } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanTrunkPose } from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** Rounding of the hips' placed shift, metres. */
 const ROUNDING: number = 1e-6;
@@ -60,7 +60,7 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
     return bones(posture).get("hips")!.worldPosition;
   }
   const standing: IAutoMovieMotionHumanPosture =
-    AutoMovieMotionHumanStance.stand.posture(body, { x: 0, y: 0, z: 0 }, 0);
+    stand.posture(body, { x: 0, y: 0, z: 0 }, 0);
 
   // 1. Claims and reads.
   const asked: number[] = [];
@@ -122,7 +122,7 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
 
   // 4. The performer's frame.
   const facing: IAutoMovieMotionHumanPosture =
-    AutoMovieMotionHumanStance.stand.posture(body, { x: 0, y: 0, z: 0 }, 90);
+    stand.posture(body, { x: 0, y: 0, z: 0 }, 90);
   const ahead: IAutoMovieMotionHumanPosture = HumanTrunkPose.sway({
     body,
     from: 0,

@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDance,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -51,7 +52,7 @@ export function danceCases(
       "boxStep",
     ] as IAutoMovieMotionHumanDance.Kind[]) {
       const name: string = `dance-${kind}${suffix}`;
-      let performance: AutoMovieMotionHumanPerformance.IView;
+      let performance: IAutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {

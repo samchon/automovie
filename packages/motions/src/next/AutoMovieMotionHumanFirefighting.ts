@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanFirefight,
+  IAutoMovieMotionHumanFirefighting,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -36,8 +37,8 @@ import { hoseTeam as hoseTeamLaw } from "../tasks/internal/hoseTeam";
  *   carries the line by its nozzle grip, the backup grips without carrying it,
  *   each walks the advance, then works the line in their role (`hoseLine`).
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanFirefighting} in
  * `@automovie/interface`.
@@ -145,7 +146,8 @@ export namespace AutoMovieMotionHumanFirefighting {
    * than about a fixed line. The hands stay on the face, carried by the head,
    * throughout.
    */
-  export import stopDropRoll = stopDropRollLaw;
+  export const stopDropRoll: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFirefight.IStopDropRoll> =
+    stopDropRollLaw;
 
   /**
    * Advance a two-member hose team and work the line: the operator carries the
@@ -157,7 +159,11 @@ export namespace AutoMovieMotionHumanFirefighting {
    * @param params The line, the advance, the target and the sweeps.
    * @returns Both chains after the drill, the operator's first.
    */
-  export const hoseTeam: typeof hoseTeamLaw = hoseTeamLaw;
+  export const hoseTeam: (
+    nozzle: AutoMovieMotionHumanFirefighting.ITeamMember,
+    backup: AutoMovieMotionHumanFirefighting.ITeamMember,
+    params: IAutoMovieMotionHumanFirefighting.IHoseTeam,
+  ) => AutoMovieMotionHumanFirefighting.Team = hoseTeamLaw;
 
   /** A hose team member's chain and standing place. */
   export interface ITeamMember {

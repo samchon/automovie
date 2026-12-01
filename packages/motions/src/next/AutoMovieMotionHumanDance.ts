@@ -1,11 +1,19 @@
-import { balletPositions as balletPositionsLaw } from "../exercise/internal/balletPositions";
 import { balletStep as balletStepLaw } from "../exercise/internal/balletStep";
 import { dance as danceLaw } from "../exercise/internal/dance";
 import { groupDance as groupDanceLaw } from "../exercise/internal/groupDance";
 import { streetDance as streetDanceLaw } from "../exercise/internal/streetDance";
 import { tapDance as tapDanceLaw } from "../exercise/internal/tapDance";
-import { HumanDanceStyles as HumanDanceStylesSource } from "../lexicon/internal/HumanDanceStyles";
 import { composeHumanSlowDanceSway as composeHumanSlowDanceSwayLaw } from "../touch/internal/composeHumanSlowDanceSway";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBallet,
+  IAutoMovieMotionHumanDance,
+  IAutoMovieMotionHumanGroupDance,
+  IAutoMovieMotionHumanStreetDance,
+  IAutoMovieMotionHumanTapDance,
+} from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
 
 /**
  * Footwork and body movement on a beat: social, ballet, tap, street and group
@@ -30,17 +38,9 @@ import { composeHumanSlowDanceSway as composeHumanSlowDanceSwayLaw } from "../to
  *   over one foot and back, then over the other and back, `count` times, each
  *   half of a sway a beat long, as a couple in a slow dance hold sways to the
  *   music.
- * - `balletPositions`: Ballet's five positions of the feet and what the legs do
- *   in them.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `Styles`: Dance styles beyond the social steps: tap, classical ballet, street
- *   grooves and social group dances, each a row of its law on the dance law's
- *   beat clock, the step left open.
- *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanDance} in
  * `@automovie/interface`.
@@ -82,7 +82,8 @@ export namespace AutoMovieMotionHumanDance {
    * around an authored floor pivot. A second dancer can share the pivot and cue
    * track and start back on beat one. Held partner contacts are separate.
    */
-  export import dance = danceLaw;
+  export const dance: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDance.IParams> =
+    danceLaw;
 
   /**
    * Classical ballet on the dance law's beat clock: a position of the feet with
@@ -98,7 +99,8 @@ export namespace AutoMovieMotionHumanDance {
    * Not yet: the battement tendu, the développé and the attitude, and a jeté
    * prepared by its own run.
    */
-  export import ballet = balletStepLaw;
+  export const ballet: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBallet.IParams> =
+    balletStepLaw;
 
   /**
    * Tap dance on the dance law's beat clock. Each step is a table of strikes in
@@ -126,7 +128,8 @@ export namespace AutoMovieMotionHumanDance {
    *
    * Events: `beat{k}`, each sounding strike's `strike{n}{Side}{Part}`, `relax`.
    */
-  export import tapDance = tapDanceLaw;
+  export const tapDance: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTapDance.IParams> =
+    tapDanceLaw;
 
   /**
    * Street grooves on the dance law's beat clock.
@@ -158,7 +161,8 @@ export namespace AutoMovieMotionHumanDance {
    * nonnegative `vary`. A refused lock needs more matching cues at or after the
    * start, with distinct times in exact mode.
    */
-  export import streetDance = streetDanceLaw;
+  export const streetDance: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStreetDance.IParams> =
+    streetDanceLaw;
 
   /**
    * Social group dances on one shared beat: the line dance (`groupDanceLine`),
@@ -172,7 +176,8 @@ export namespace AutoMovieMotionHumanDance {
    *
    * Events: `beat{k}` on the member's own beats, `relax`.
    */
-  export import groupDance = groupDanceLaw;
+  export const groupDance: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGroupDance.IParams> =
+    groupDanceLaw;
 
   /**
    * Stage a slow dance's sway on planted feet: the weight goes over one foot
@@ -189,37 +194,8 @@ export namespace AutoMovieMotionHumanDance {
    * @throws {AutoMovieMotionHumanRefusal} When the count is not a whole number
    *   of one or more.
    */
-  export const slowDanceSway: typeof composeHumanSlowDanceSwayLaw =
-    composeHumanSlowDanceSwayLaw;
-
-  /**
-   * Ballet's five positions of the feet and what the legs do in them. Each foot
-   * turns out by the turnout from the dancer's heading; the heels stand, in
-   * foot lengths (provisional readings of Vaganova's Basic Principles of
-   * Classical Ballet):
-   *
-   * - First: together, `HEEL` apart;
-   * - Second: `SECOND` apart side by side;
-   * - Third: the working foot's heel against the middle of the other's inner
-   *   edge, a foot's width (`WIDTH`) ahead;
-   * - Fourth: the working heel in line with the other's toes, `FOURTH` ahead;
-   * - Fifth: the working heel at the other's toes, a foot's width ahead.
-   *
-   * A plié bends the knees `PLIE` degrees over the toes, the heels down; a
-   * relevé rises onto the balls of the feet, the heels up `RELEVE` degrees, the
-   * metatarsal heads staying where they stand. The feet move into the position
-   * before the first beat, the working foot first; the legs then go down or up
-   * on even beats and back on odd ones.
-   */
-  export import balletPositions = balletPositionsLaw;
-
-  /**
-   * Dance styles beyond the social steps: tap, classical ballet, street grooves
-   * and social group dances, each a row of its law on the dance law's beat
-   * clock, the step left open. The clock keeps 120 beats a minute, 0.5 s a beat
-   * (`dance.BPM`), unless `bpm` or a cue track sets it; `beats` counts the
-   * beats of a street groove and of ballet's position. No tempo by style (a
-   * waltz, a hip-hop groove) is defined: choose `bpm` (provisional, missing).
-   */
-  export import Styles = HumanDanceStylesSource;
+  export const slowDanceSway: <Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    params: IAutoMovieMotionHumanDance.ISlowDanceSway,
+  ) => Chain = composeHumanSlowDanceSwayLaw;
 }

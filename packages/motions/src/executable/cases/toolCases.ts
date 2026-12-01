@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanActionPlanTooled,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanToolWork,
@@ -15,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -71,7 +71,7 @@ export function toolCases(
             ? { kind: "prop", subject: "pot", point: "inside" }
             : { kind: "point", at: point, frame: "world" },
       };
-      const attempted: AutoMovieMotionHumanPerformance.IView | null =
+      const attempted: IAutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, () =>
           FamilyCaseKit.perform(
             "tool",
@@ -95,7 +95,7 @@ export function toolCases(
         );
       // A refused case is already recorded in its place.
       if (attempted === null) continue;
-      const performance: AutoMovieMotionHumanPerformance.IView = attempted;
+      const performance: IAutoMovieMotionHumanPerformance.IView = attempted;
       const used: IAutoMovieMotionHumanSegment | undefined = performance
         .segments("a")
         .find(
@@ -111,7 +111,7 @@ export function toolCases(
       const at: IAutoMovieVector3 = tooled.tool.on;
       function tip(t: number): IAutoMovieVector3 {
         const bones: ReturnType<
-          AutoMovieMotionHumanPerformance.IView["bones"]
+          IAutoMovieMotionHumanPerformance.IView["bones"]
         > = performance.bones("a", t);
         const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripRight"] =
           who.body.surfaces.sockets.gripRight;

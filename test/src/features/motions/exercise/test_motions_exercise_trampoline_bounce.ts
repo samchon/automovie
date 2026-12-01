@@ -9,11 +9,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanTrampoline,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAcrobatics } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { trampolineBounce } from "../../../../../packages/motions/src/exercise/internal/trampolineBounce";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -32,18 +32,16 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations Checks the spring energy equation and uses ballistic flight time and the authored apex to locate the transition samples.
  */
 export async function test_motions_exercise_trampoline_bounce(): Promise<void> {
-  const trampoline: typeof AutoMovieMotionHumanAcrobatics.trampoline =
-    AutoMovieMotionHumanAcrobatics.trampoline;
   const g: number = AutoMovieEngineGravity.STANDARD;
   function balance(fall: number, x: number): number {
     return (
-      (trampoline.K1 * x * x) / 2 +
-      (trampoline.K3 * x ** 4) / 4 -
+      (trampolineBounce.K1 * x * x) / 2 +
+      (trampolineBounce.K3 * x ** 4) / 4 -
       70 * g * (fall + x)
     );
   }
-  const one: number = trampoline.deflection(70, 1);
-  const two: number = trampoline.deflection(70, 2);
+  const one: number = trampolineBounce.deflection(70, 1);
+  const two: number = trampolineBounce.deflection(70, 2);
   TestValidator.predicate(
     "the energy balance",
     one > 0 &&
@@ -79,9 +77,9 @@ export async function test_motions_exercise_trampoline_bounce(): Promise<void> {
         ],
       },
     );
-  const plan: IAutoMovieMotionHumanActionPlan = trampoline.plan(context);
+  const plan: IAutoMovieMotionHumanActionPlan = trampolineBounce.plan(context);
   const speed: number = Math.sqrt(2 * g * apex);
-  const takeoff: number = 0.3 + (Math.PI / 2) * (trampoline.SINK / speed);
+  const takeoff: number = 0.3 + (Math.PI / 2) * (trampolineBounce.SINK / speed);
   const touchdown: number = takeoff + (2 * speed) / g;
   TestValidator.equals(
     "the preceding span owns each exact flight boundary",

@@ -1,5 +1,6 @@
 import { bakePrecisionDeck as bakePrecisionDeckLaw } from "../sport/internal/bakePrecisionDeck";
 import { pocketedBalls as pocketedBallsLaw } from "../sport/internal/pocketedBalls";
+import type { IAutoMovieMotionHumanPrecisionDeck } from "@automovie/interface";
 
 /**
  * Cue sports and putting greens: the credit of the balls a baked precision shot
@@ -15,8 +16,8 @@ import { pocketedBalls as pocketedBallsLaw } from "../sport/internal/pocketedBal
  * - `readPocketed`: Credit the balls a baked precision shot drops into a pocket
  *   or a cup, in the order they drop.
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanBilliards} in
  * `@automovie/interface`.
@@ -39,7 +40,9 @@ export namespace AutoMovieMotionHumanBilliards {
    * @throws {RangeError} For invalid duration, release time or a non-rigid
    *   input. Engine admission owns profiles, coordinates and solver bounds.
    */
-  export const bakePrecisionDeck: typeof bakePrecisionDeckLaw =
+  export const bakePrecisionDeck: (
+    input: IAutoMovieMotionHumanPrecisionDeck,
+  ) => Promise<IAutoMovieMotionHumanPrecisionDeck.IResult> =
     bakePrecisionDeckLaw;
 
   /**

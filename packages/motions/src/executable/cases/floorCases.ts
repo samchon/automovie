@@ -3,11 +3,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -43,7 +43,7 @@ export function floorCases(
 
     for (const position of ["supine", "prone", "lateralLeft"] as const) {
       const params: IAutoMovieMotionHumanLieDown.IParams = { kind: position };
-      const performance: AutoMovieMotionHumanPerformance.IView =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "floor",
           [{ subject: "a", body: who.body }],
@@ -86,7 +86,7 @@ export function floorCases(
 
     {
       const params: IAutoMovieMotionHumanCrawl.IParams = { count: 3 };
-      const performance: AutoMovieMotionHumanPerformance.IView =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "floor",
           [{ subject: "a", body: who.body }],

@@ -1,16 +1,13 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAudit,
   IAutoMovieMotionHumanAuditContact,
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditRange,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPropOutcome,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSimulation,
   IAutoMovieMotionHumanVerdicts,
   IAutoMovieMotionHumanWater,
@@ -19,7 +16,6 @@ import type {
 
 import { HumanBound } from "../law/internal/HumanBound";
 import { personContactSupport } from "../law/internal/personContactSupport";
-import type { AutoMovieMotionHumanPerformance } from "../perform/AutoMovieMotionHumanPerformance";
 import { HumanPropFrame } from "../perform/internal/HumanPropFrame";
 import { AutoMovieMotionHumanAudit } from "./internal/AutoMovieMotionHumanAudit";
 import { AutoMovieMotionHumanAuditContact } from "./internal/AutoMovieMotionHumanAuditContact";
@@ -113,7 +109,7 @@ export namespace AutoMovieMotionHumanVerdicts {
    *   film or ends before it starts.
    */
   export function read(
-    performance: AutoMovieMotionHumanVerdicts.IPerformance,
+    performance: IAutoMovieMotionHumanVerdicts.IPerformance,
     rate: number = 24,
     span?: IAutoMovieMotionHumanVerdicts.IOfSpan,
   ): IAutoMovieMotionHumanVerdicts.IReport {
@@ -150,7 +146,7 @@ export namespace AutoMovieMotionHumanVerdicts {
         return pose;
       },
     };
-    const people: AutoMovieMotionHumanVerdicts.IPerformance["performers"] =
+    const people: IAutoMovieMotionHumanVerdicts.IPerformance["performers"] =
       performance.performers;
     const findings: IAutoMovieMotionHumanVerdicts.IFinding[] = [];
     const place = (
@@ -319,43 +315,6 @@ export namespace AutoMovieMotionHumanVerdicts {
       }
     return { clean: findings.length === 0, findings, unended };
   }
-
-  /**
-   * What the verdicts read of a performance: its length, its performers'
-   * bodies, their displayed poses and bones, the props' frames and flights, the
-   * solved windows and each performer's placed actions.
-   */
-  export interface IPerformance extends Pick<
-    AutoMovieMotionHumanPerformance.IView,
-    "duration" | "pose" | "bones" | "prop" | "site" | "flights" | "simulations"
-  > {
-    /** The performers, by subject, with their bodies. */
-    readonly performers: readonly Pick<
-      IAutoMovieMotionHumanPerformer,
-      "subject" | "body"
-    >[];
-
-    /**
-     * A performer's placed actions, in film order.
-     *
-     * @param subject The performer.
-     * @returns The actions.
-     */
-    segments(subject: string): readonly ISegment[];
-  }
-
-  /**
-   * What the verdicts read of a placed action: its identity, its film span, its
-   * params (for the water it names), its plan, and its law's family and
-   * physical flag.
-   */
-  export interface ISegment extends Pick<
-    IAutoMovieMotionHumanSegment,
-    "id" | "index" | "name" | "start" | "entryTime" | "end" | "params" | "plan"
-  > {
-    /** The action's law, as far as its family and physics are read. */
-    law: Pick<IAutoMovieMotionHumanActionLaw<never>, "family" | "physical">;
-  }
   /**
    * The depth a pressed skin gives, metres: how far two bodies may enter each
    * other, the tangle audit's own skin (`AutoMovieMotionHumanAuditSkin.BUILT`),
@@ -383,7 +342,7 @@ export namespace AutoMovieMotionHumanVerdicts {
    * @returns Whether the performer swims or climbs a ladder.
    */
   export function airborne(
-    performance: AutoMovieMotionHumanVerdicts.IPerformance,
+    performance: IAutoMovieMotionHumanVerdicts.IPerformance,
     subject: string,
   ): boolean {
     return isAirborne(performance.segments(subject));
@@ -410,31 +369,6 @@ export namespace AutoMovieMotionHumanVerdicts {
       })
       .join("; ");
   }
-
-  /**
-   * A performance a film offers to be read, with the entity path of each of its
-   * performers.
-   */
-  export interface ISource {
-    /** The film's human performance. */
-    performance: AutoMovieMotionHumanPerformance.IView;
-
-    /** The film's canonical entity path of each performer, by subject. */
-    paths: Readonly<Record<string, string>>;
-
-    /**
-     * The performance second the film's first frame shows, as when a film
-     * opens on a performance after a lead-in; 0 when absent. Nothing before it
-     * is judged, and verdict times read on the film's clock.
-     */
-    start?: number;
-
-    /**
-     * The last performance second the film shows; the performance's end when
-     * absent. Nothing after it is judged.
-     */
-    end?: number;
-  }
 }
 
 /*
@@ -446,7 +380,7 @@ type OfPlaceResult = "act" | "instance";
  * Whether any action of a chain is one the floor does not carry.
  */
 function isAirborne(
-  spans: readonly AutoMovieMotionHumanVerdicts.ISegment[],
+  spans: readonly IAutoMovieMotionHumanVerdicts.ISegment[],
 ): boolean {
   return spans.some((s): boolean =>
     AutoMovieMotionHumanVerdicts.AIRBORNE.includes(s.law.family ?? s.name),
@@ -461,7 +395,7 @@ function isAirborne(
  * floor, bears the body.
  */
 function inWater(
-  performance: AutoMovieMotionHumanVerdicts.IPerformance,
+  performance: IAutoMovieMotionHumanVerdicts.IPerformance,
   subject: string,
   seconds: number,
 ): boolean {
@@ -509,7 +443,7 @@ function instant(subject: string, seconds: number): string {
  * span of one report.
  */
 function remember(
-  performance: AutoMovieMotionHumanVerdicts.IPerformance,
+  performance: IAutoMovieMotionHumanVerdicts.IPerformance,
 ): IAutoMovieMotionHumanAuditMotion {
   const known: Map<
     string,
@@ -543,7 +477,7 @@ function remember(
             subject,
             performance.performers.find(
               (
-                p: AutoMovieMotionHumanVerdicts.IPerformance["performers"][number],
+                p: IAutoMovieMotionHumanVerdicts.IPerformance["performers"][number],
               ): boolean => p.subject === subject,
             )!.body,
             simulations,
@@ -569,7 +503,7 @@ function remember(
           ? destination.bone
           : performance.performers.find(
               (
-                p: AutoMovieMotionHumanVerdicts.IPerformance["performers"][number],
+                p: IAutoMovieMotionHumanVerdicts.IPerformance["performers"][number],
               ): boolean => p.subject === support.subject,
             )!.body.surfaces.regions[destination.region].bone;
       return HumanPropFrame.bone(bones(support.subject, seconds).get(bone)!);

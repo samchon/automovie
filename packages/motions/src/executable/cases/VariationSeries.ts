@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -32,7 +33,7 @@ export namespace VariationSeries {
     body: IAutoMovieMotionHumanBody,
     chain: AutoMovieMotionHumanChain,
     partner?: IPerformPartner,
-  ): AutoMovieMotionHumanPerformance.IView {
+  ): IAutoMovieMotionHumanPerformance.IView {
     const performers: IAutoMovieMotionHumanPerformer[] = [
       {
         subject: "a",

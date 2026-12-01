@@ -1,7 +1,10 @@
-import { HumanPrecisionSport as HumanPrecisionSportSource } from "../lexicon/internal/HumanPrecisionSport";
-import { PrecisionStrokeForms as PrecisionStrokeFormsSource } from "../lexicon/internal/PrecisionStrokeForms";
 import { AutoMovieMotionHumanBaseball as baseballLaw } from "../sport/internal/AutoMovieMotionHumanBaseball";
 import { AutoMovieMotionHumanRacket as racketLaw } from "../sport/internal/AutoMovieMotionHumanRacket";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBaseball,
+  IAutoMovieMotionHumanRacket,
+} from "@automovie/interface";
 
 /**
  * Swinging an implement at a ball: every bat, racket, club, stick, cue and
@@ -16,17 +19,8 @@ import { AutoMovieMotionHumanRacket as racketLaw } from "../sport/internal/AutoM
  * - `racket`: Racket stroke dispatch and the original solo racket or golf
  *   positions.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `PrecisionSport`: Bound sporting strokes for baseball (the hit, the checked
- *   swing and the bunt), cricket, tennis (forehand, both backhands, volley and
- *   smash), golf, pool and volleyball.
- * - `PrecisionStrokeForms`: The precision stroke families: each row's fixed
- *   geometry, registered as the row is made (`createPrecisionSportStroke`), and
- *   the address each one is played from.
- *
- * A member here is the shipped law or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. Each stroke's parameters are declared by
  * {@link IAutoMovieMotionHumanLexiconPrecisionSportParams} in
  * `@automovie/interface`.
@@ -63,7 +57,8 @@ export namespace AutoMovieMotionHumanSwing {
    * `baseballBunt`); the pitch is a row of the throw law. Not drafted: the
    * catcher's throw and base running slides.
    */
-  export import baseball = baseballLaw;
+  export const baseball: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBaseball.IParams> =
+    baseballLaw;
 
   /**
    * Racket stroke dispatch and the original solo racket or golf positions. The
@@ -88,40 +83,6 @@ export namespace AutoMovieMotionHumanSwing {
    * Court strokes delegate to `courtStroke`, which can read a previously held
    * racket's frame and targets a timed contact.
    */
-  export import racket = racketLaw;
-
-  /**
-   * Bound sporting strokes for baseball, cricket, tennis, golf, pool and
-   * volleyball. A row uses the implement's named contact, or the bare palm for
-   * volleyball, with the ball participating in the shared prop timeline.
-   * Studies inform the distinction between full swings and short smooth
-   * strokes: Welch et al. 1995 (PMID 8580946), Stuelcken et al. 2005 (PMID
-   * 15807374), Walsh et al. 2024 (ISBS 42.265), Robbins et al. 2025
-   * (doi:10.3390/bioengineering12010069) and Haar et al. 2020
-   * (doi:10.1038/s41598-020-76805-9). Neutral lengths, angles and timing in
-   * this first pass are provisional. Stance and approach are composed
-   * separately.
-   */
-  export import PrecisionSport = HumanPrecisionSportSource;
-
-  /**
-   * The precision stroke families: each row's fixed geometry, registered as the
-   * row is made (`createPrecisionSportStroke`), and the address each one is
-   * played from.
-   *
-   * The address is where the striker stands for a stroke to meet its ball: the
-   * grip lies where the implement, as the hand holds it, puts its working point
-   * on the contact with its face toward the shot (the bare hand's palm on the
-   * contact itself), and the striking shoulder (both shoulders' middle for a
-   * two-handed grip) lies within the arm's reach of the grip, on the line the
-   * implement continues, so the arm and the implement meet the ball as one
-   * lever, the arm-and-club model of the swing (Cochran and Stobbs 1968, The
-   * Search for the Perfect Swing). From there the stance moves to the nearest
-   * place where the arm planner finds the stroke's contact pose clear of the
-   * body (`fitClearArmPose`). The family's stance is the facing the caller
-   * stands the striker at. A take or a staging places its striker there; a
-   * scene that needs an approach walks to it first. The stroke itself never
-   * steps.
-   */
-  export import PrecisionStrokeForms = PrecisionStrokeFormsSource;
+  export const racket: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRacket.IParams> =
+    racketLaw;
 }

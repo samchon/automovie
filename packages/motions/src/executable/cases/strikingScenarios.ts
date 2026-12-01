@@ -1,6 +1,7 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
@@ -328,7 +329,7 @@ function touching(
   b: AutoMovieMotionHumanChain,
 ): number {
   const apart: number = 2;
-  const performance: AutoMovieMotionHumanPerformance.IView =
+  const performance: IAutoMovieMotionHumanPerformance.IView =
     new AutoMovieMotionHumanPerformance({
       seed: "touching",
       performers: [

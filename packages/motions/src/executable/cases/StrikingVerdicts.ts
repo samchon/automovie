@@ -8,6 +8,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanStrikingRecord,
   IAutoMoviePose,
@@ -15,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanContact } from "../../compose/internal/motionHumanContact";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingLimb } from "./StrikingLimb";
 import { StrikingVerdictsGap } from "./StrikingVerdictsGap";
@@ -106,7 +106,7 @@ export namespace StrikingVerdicts {
     /*
      * The performance it was shown in.
      */
-    performance: AutoMovieMotionHumanPerformance.IView;
+    performance: IAutoMovieMotionHumanPerformance.IView;
 
     /*
      * The striker's subject id.

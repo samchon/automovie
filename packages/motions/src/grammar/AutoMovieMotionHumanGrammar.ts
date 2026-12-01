@@ -6,7 +6,7 @@ import type { IAutoMovieMotionHumanGrammar } from "@automovie/interface";
  * test generator and documentation read this, so they name the grammar as the
  * package does.
  */
-export const AutoMovieMotionHumanGrammar = {
+export const AutoMovieMotionHumanGrammar: IAutoMovieMotionHumanGrammar = {
   axes: [
     {
       name: "base",
@@ -107,4 +107,4 @@ export const AutoMovieMotionHumanGrammar = {
       says: "an action timed to another instant",
     },
   ],
-} as const satisfies IAutoMovieMotionHumanGrammar;
+};

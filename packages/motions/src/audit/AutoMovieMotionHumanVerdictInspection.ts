@@ -80,7 +80,7 @@ export namespace AutoMovieMotionHumanVerdictInspection {
    * @throws {AutoMovieMotionHumanRefusal} When the window does not lie within
    *   the performance or ends before it starts.
    */
-  export function read(source: AutoMovieMotionHumanVerdicts.ISource): Packet {
+  export function read(source: IAutoMovieMotionHumanVerdicts.ISource): Packet {
     const start: number = source.start ?? 0;
     return fromReport(
       AutoMovieMotionHumanVerdicts.read(

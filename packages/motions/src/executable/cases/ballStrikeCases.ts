@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanKickBall,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -40,7 +40,7 @@ export function ballStrikeCases(
       z: toe + 0.15 + radius,
     };
     const params: IAutoMovieMotionHumanKickBall.IParams = { ball: "ball" };
-    const performance: AutoMovieMotionHumanPerformance.IView =
+    const performance: IAutoMovieMotionHumanPerformance.IView =
       FamilyCaseKit.perform(
         "ball",
         [{ subject: "a", body: who.body }],

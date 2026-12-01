@@ -9,14 +9,7 @@ import type {
 
 import { HumanLeadHorse as HumanLeadHorseLaw } from "../lexicon/internal/HumanLeadHorse";
 import { HumanLunge as HumanLungeLaw } from "../lexicon/internal/HumanLunge";
-import { HumanLungeChange as HumanLungeChangeSource } from "../lexicon/internal/HumanLungeChange";
-import { HumanLungeHands as HumanLungeHandsSource } from "../lexicon/internal/HumanLungeHands";
-import { HumanLungePivot as HumanLungePivotSource } from "../lexicon/internal/HumanLungePivot";
-import { HumanMountReach as HumanMountReachSource } from "../lexicon/internal/HumanMountReach";
-import { HumanMountRider as HumanMountRiderSource } from "../lexicon/internal/HumanMountRider";
 import { HumanMounted as HumanMountedLaw } from "../lexicon/internal/HumanMounted";
-import { HumanMountedPresentation as HumanMountedPresentationSource } from "../lexicon/internal/HumanMountedPresentation";
-import { HumanRide as HumanRideLaw } from "../lexicon/internal/HumanRide";
 import { HumanTendHorse as HumanTendHorseLaw } from "../lexicon/internal/HumanTendHorse";
 import { HumanUnseat as HumanUnseatLaw } from "../lexicon/internal/HumanUnseat";
 
@@ -27,9 +20,6 @@ import { HumanUnseat as HumanUnseatLaw } from "../lexicon/internal/HumanUnseat";
  *
  * Laws and helpers, each the shipped function under the family name:
  *
- * - `rideHorse`: Riding: a seated person carried by a support that moves by
- *   itself, such as a car, a bicycle or a horse given to the performance as a
- *   moving prop (`AutoMovieMotionHumanObject.prop` with a motion).
  * - `leadHorse`: Keep one handler's hand on the horse's actual moving lead frame.
  * - `tendHorse`: A handler's hand on a horse's actual moving contact while the
  *   handler stands: brushing, headgear, lead, saddle and a held hoof.
@@ -52,62 +42,12 @@ import { HumanUnseat as HumanUnseatLaw } from "../lexicon/internal/HumanUnseat";
  *   named support acquired, held and released on the figures' clock and the
  *   whole carried by the carrier's moving contact.
  *
- * Lexicon rows and tables, the shipped data the laws and the chain read:
- *
- * - `LungeChange`: The lunge's hands over time (`HumanLunge`): which hand holds
- *   the line and which the whip, and how they change over at a change of rein.
- * - `LungeHands`: The lunge's hands and feet records (`HumanLunge`): the feet's
- *   plant windows between their pivot swings, the whip hand's grip and the line
- *   hand's contact check.
- * - `LungePivot`: A handler's feet turning on the spot to follow a moving
- *   bearing: pivot steps, each the foot on the side of the turn swinging round
- *   the centre first and the other following, taken whenever the bearing has
- *   moved `TRIGGER` from the feet.
- * - `MountedPresentation`: A mounted presentation: a rider seated in the saddle
- *   turns the trunk toward a target before the arms present to it, since the
- *   seat and the legs keep the pelvis facing the horse's travel.
- * - `Reach`: How far a seated rider leans the trunk forward to reach what the
- *   hands hold (`Rider.lean`), in closed form: flexing the spine turns
- *   everything above it about the spine joint's flexion axis, so each shoulder
- *   runs on a circle read from three forward-kinematics passes, and the least
- *   flexion bringing both points within reach is found on the intersection of
- *   the reachable arcs.
- * - `Rider`: What a seated rider's own body gives to stay on a mount's parts: the
- *   ankle that points a foot down to a pedal the leg would not reach, and the
- *   trunk that leans forward to a bar the arms would not reach.
- *
  * Use `IAutoMovieMotionHumanRide.IParams` for the ride. Ground handling uses
  * `IAutoMovieMotionHumanLeadHorse`, `IAutoMovieMotionHumanTendHorse`, or
  * `IAutoMovieMotionHumanLunge`. Use `IAutoMovieMotionHumanUnseat` for leaving
  * the saddle and `IAutoMovieMotionHumanMounted` for mounted figures.
  */
 export namespace AutoMovieMotionHumanMount {
-  /**
-   * Riding: a seated person carried by a support that moves by itself, such as
-   * a car, a bicycle or a horse given to the performance as a moving prop
-   * (`AutoMovieMotionHumanObject.prop` with a motion).
-   *
-   * The rider sits down on the support first (`sit` on its seat where it stands
-   * at that second; `AutoMovieMotionHumanObject.seat` reads a saddle with its
-   * pedals or stirrups) and then rides it: the seated posture is carried
-   * rigidly with the support, turning, leaning and pitching as it does, the
-   * seat and each foot that rested on it bearing on it, so nothing slides in
-   * the support's frame. The arms, the hands, the head and the trunk's turn are
-   * yielded, so steering, holding on, waving, looking and aiming from the
-   * saddle are actions performed over the ride. Register `HumanRide.ride` to
-   * use it.
-   *
-   * With `rising` the rider posts to a trot, by a stride time or on the strides
-   * of a cue track; with `feet` each foot stays on a part that moves within the
-   * support, a pedal on its crank or a stirrup; with `hands` each hand holds a
-   * grip, a rein or a wheel's rim and follows it the same way, the trunk
-   * leaning to keep the grips in reach. With `equestrian` the rider can
-   * articulate relative to the saddle on the horse's touchdown clock, ride an
-   * authored jump, or turn over one shoulder on a film cue. The ride passes its
-   * original seat on as its base for dismounting.
-   */
-  export import rideHorse = HumanRideLaw;
-
   /**
    * Keep one handler's hand on the horse's actual moving lead frame.
    *
@@ -183,78 +123,4 @@ export namespace AutoMovieMotionHumanMount {
    */
   export const mounted: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanMounted> =
     HumanMountedLaw;
-
-  /**
-   * The lunge's hands over time (`HumanLunge`): which hand holds the line and
-   * which the whip, and how they change over at a change of rein.
-   *
-   * Before the change the first hand holds the line and the other the whip.
-   * Over the change's first `transition` the line hand brings the line in to
-   * the middle (the horse's ride moves the line there) while the whip hand
-   * comes to it and closes on the line `GAP` nearer the horse, the whip still
-   * in it; through the second both hold the line, and halfway through it the
-   * first hand, its palm on the line where the whip's handle runs back from the
-   * other fist, closes on the whip too, the other letting it go at the phase's
-   * end, so both hold it between and it is never unheld; over the third the
-   * first hand goes out with the whip to its side and the other keeps the line
-   * as the ride carries it out to that side.
-   */
-  export import LungeChange = HumanLungeChangeSource;
-
-  /**
-   * The lunge's hands and feet records (`HumanLunge`): the feet's plant windows
-   * between their pivot swings, the whip hand's grip and the line hand's
-   * contact check.
-   */
-  export import LungeHands = HumanLungeHandsSource;
-
-  /**
-   * A handler's feet turning on the spot to follow a moving bearing: pivot
-   * steps, each the foot on the side of the turn swinging round the centre
-   * first and the other following, taken whenever the bearing has moved
-   * `TRIGGER` from the feet.
-   *
-   * A step lays the feet `TRIGGER` past where the bearing will be when it ends,
-   * so the pelvis, which faces the bearing, runs from that lead back through
-   * the feet's heading to the same lag behind before the next step; between
-   * steps the feet stand. The heading the pelvis keeps from the feet is the
-   * hip's own rotation, bounded by `walkReach.TWIST`; a bearing that outruns
-   * the steps beyond it is refused.
-   */
-  export import LungePivot = HumanLungePivotSource;
-
-  /**
-   * A mounted presentation: a rider seated in the saddle turns the trunk toward
-   * a target before the arms present to it, since the seat and the legs keep
-   * the pelvis facing the horse's travel.
-   *
-   * A standing presentation reaches
-   * `AutoMovieMotionHumanFirearm.WeaponPresent.TURN` off the heading by the
-   * arms alone. In the saddle the trunk adds its own axial rotation, which
-   * `StrikingBlade.turned` splits `AutoMovieMotionHumanTrunk.CHEST` to the
-   * chest and the rest to the lumbar spine, so a rider presents as far off the
-   * horse's heading as the chest's and the spine's axial ranges
-   * (`AutoMovieEngineDefaultHumanoidRom`, the bound `HumanSupportAim` keeps a
-   * moving support's aim within) allow plus the arms' own `TURN`, which reaches
-   * behind the rider's shoulders, short of dead astern: there the horse must
-   * turn.
-   */
-  export import MountedPresentation = HumanMountedPresentationSource;
-
-  /**
-   * How far a seated rider leans the trunk forward to reach what the hands hold
-   * (`Rider.lean`), in closed form: flexing the spine turns everything above it
-   * about the spine joint's flexion axis, so each shoulder runs on a circle
-   * read from three forward-kinematics passes, and the least flexion bringing
-   * both points within reach is found on the intersection of the reachable
-   * arcs.
-   */
-  export import Reach = HumanMountReachSource;
-
-  /**
-   * What a seated rider's own body gives to stay on a mount's parts: the ankle
-   * that points a foot down to a pedal the leg would not reach, and the trunk
-   * that leans forward to a bar the arms would not reach.
-   */
-  export import Rider = HumanMountRiderSource;
 }

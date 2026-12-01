@@ -12,7 +12,6 @@ import type {
 import {
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanHandover,
   AutoMovieMotionHumanMutual,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
@@ -22,6 +21,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import people from "../../internal/MOTION_HUMAN_PEOPLE.json";
+import { handshake } from "../../../../../packages/motions/src/handling/internal/handshake";
 
 /**
  * A withdrawn or declined offer keeps the mug with the giver and signals no
@@ -54,8 +54,8 @@ export function test_motions_handling_receive_kept_offer(): void {
     canonical.anthropometry,
   );
   const spacing =
-    AutoMovieMotionHumanHandover.handshake.gap(body, body) +
-    2 * AutoMovieMotionHumanHandover.handshake.stance(body).sternum;
+    handshake.gap(body, body) +
+    2 * handshake.stance(body).sternum;
   const shoulder = body.rest.get("rightUpperArm")!;
 
   const outcomes: readonly IAutoMovieMotionHumanHandover.Outcome[] = [

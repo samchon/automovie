@@ -9,10 +9,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal,
-  AutoMovieMotionHumanRide,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareGlideSlope } from "../../../../../packages/motions/src/carrier/internal/prepareGlideSlope";
@@ -20,6 +17,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
+import { HumanSurface } from "../../../../../packages/motions/src/lexicon/internal/HumanSurface";
 
 /**
  * Check public snow-glide edge changes and the material plane used for travel.
@@ -53,7 +51,7 @@ export async function test_motions_carrier_human_snow_glide(): Promise<void> {
       type: "alpine",
       edgeTransfer: transfer,
     });
-  const law = AutoMovieMotionHumanRide.Surface.snowGlide;
+  const law = HumanSurface.snowGlide;
   const edgeChange: IAutoMovieMotionEvent | undefined = law
     .plan(context)
     .events.find(

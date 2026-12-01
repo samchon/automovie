@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPerformance,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -57,7 +58,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
   const goal: IAutoMovieVector3 = { x: 0, y: 0, z: 6 };
   function perform(
     chain: AutoMovieMotionHumanChain,
-  ): AutoMovieMotionHumanPerformance.IView {
+  ): IAutoMovieMotionHumanPerformance.IView {
     return new AutoMovieMotionHumanPerformance({
       seed: "jump",
       performers: [
@@ -72,7 +73,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       composition: chain.node,
     });
   }
-  const walking: AutoMovieMotionHumanPerformance.IView = perform(
+  const walking: IAutoMovieMotionHumanPerformance.IView = perform(
     AutoMovieMotionHumanChain.subject("a").walk({ to: goal }),
   );
   const walk = walking.segments("a")[0]!;
@@ -107,14 +108,14 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
   let sink: IJumpCasesSink = { value: 0, where: "none" };
   const tuck: string[] = [];
   let tuckOk: boolean = true;
-  let drawn: AutoMovieMotionHumanPerformance.IView | undefined;
+  let drawn: IAutoMovieMotionHumanPerformance.IView | undefined;
   for (let k: number = 0; k <= 20; k++) {
     const cut: number = s0 + ((s1 - s0) * k) / 20;
     const at: number = walk.start + cut * walk.plan.duration;
     const hips: IAutoMovieVector3 = walking
       .bones("a", at)
       .get("hips")!.worldPosition;
-    let performance: AutoMovieMotionHumanPerformance.IView;
+    let performance: IAutoMovieMotionHumanPerformance.IView;
 
     // Process boundary: a jump the law refuses at this k is recorded as illegal with its message, and the scan goes on to the next k.
     try {
@@ -359,7 +360,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       label: `${(n * 0.1).toFixed(1)} s`,
     }),
   ).filter((g) => g.seconds >= leap.entryTime - 0.6);
-  const performance: AutoMovieMotionHumanPerformance.IView = drawn;
+  const performance: IAutoMovieMotionHumanPerformance.IView = drawn;
   return [
     {
       name: `jump-e1-${who}`,

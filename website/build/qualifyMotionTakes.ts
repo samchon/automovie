@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanVerdicts,
   IAutoMovieResolvedBone,
@@ -81,7 +82,7 @@ function job(id: string): IBakeJob {
  * performance that produced the baked track. The motion law tests check the
  * physical limits of specific supports, strikes and joins.
  */
-function seek(built: AutoMovieMotionHumanPerformance.IView): number {
+function seek(built: IAutoMovieMotionHumanPerformance.IView): number {
   const start: number = performance.now();
   const boundary: number | undefined = built.performers
     .flatMap(({ subject }): readonly IAutoMovieMotionHumanSegment[] =>
@@ -135,7 +136,7 @@ const JOIN_HALF: number = 0.0001;
  * blends between actions: a join keeps the body where it was. Returns the joins
  * read.
  */
-function joins(built: AutoMovieMotionHumanPerformance.IView): number {
+function joins(built: IAutoMovieMotionHumanPerformance.IView): number {
   let read: number = 0;
   for (const { subject } of built.performers)
     for (const { entryTime, name } of built.segments(subject).slice(1)) {
@@ -170,7 +171,7 @@ function joins(built: AutoMovieMotionHumanPerformance.IView): number {
  * milliseconds.
  */
 function latency(
-  built: AutoMovieMotionHumanPerformance.IView,
+  built: IAutoMovieMotionHumanPerformance.IView,
   fps: number,
 ): { p95: number; max: number } {
   const count: number = 24;
@@ -195,7 +196,7 @@ function latency(
 }
 
 /** The athlete's hands release while the knee and foot still bear on the table. */
-function checkScramble(built: AutoMovieMotionHumanPerformance.IView): void {
+function checkScramble(built: IAutoMovieMotionHumanPerformance.IView): void {
   const scramble: IAutoMovieMotionHumanSegment | undefined = built
     .segments("ath")
     .find(({ name }): boolean => name === "scramble");

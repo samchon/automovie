@@ -1,12 +1,15 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanAquatic,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFloatBeside,
+  IAutoMovieMotionHumanSwim,
   IAutoMovieMotionHumanSwimImmersed,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanFloatBeside as HumanFloatBesideSource } from "../lexicon/internal/HumanFloatBeside";
-import { AquaticDistress as AquaticDistressSource } from "../sport/internal/AquaticDistress";
-import { SwimStroke as SwimStrokeSource } from "../sport/internal/SwimStroke";
 import { aquatic as aquaticLaw } from "../sport/internal/aquatic";
 import { surfaceSwimReview } from "../sport/internal/surfaceSwimReview";
 import { swim as swimLaw } from "../sport/internal/swim";
@@ -29,18 +32,11 @@ import { swimImmersed as swimImmersedLaw } from "../sport/internal/swimImmersed"
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `SwimStroke`: The swimming strokes written as keyed postures on the water
- *   plane: the breaststroke, the backstroke and floating on the back.
- * - `AquaticDistress`: The instinctive drowning response (Pia 1974, as summarised
- *   by Vittone and Pia, "It Doesn't Look Like They're Drowning", US Coast Guard
- *   On Scene, Fall 2006): upright in the water, head tilted back with the mouth
- *   at the surface, the arms extended to the sides pressing down on the water,
- *   and no supportive kick.
  * - `floatBeside`: Slide off a swimming horse to its upstream side and float
  *   beside it, one hand on its mane.
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
- * `typeof` and never wrapped, so its parameters, units, frames and refusals are
+ * A member here is the shipped law, preset or row itself, typed by its public
+ * contract and never wrapped, so its parameters, units, frames and refusals are
  * those its own comment states. The family's shared model and each law's
  * parameters are declared by {@link IAutoMovieMotionHumanSwim} in
  * `@automovie/interface`.
@@ -111,14 +107,16 @@ export namespace AutoMovieMotionHumanSwim {
    *
    * @see https://doi.org/10.1055/s-2000-8855
    */
-  export import swim = swimLaw;
+  export const swim: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSwim.IParams> =
+    swimLaw;
 
   /**
    * Sequences in a pool or on a small craft. The planner owns the actor's
    * clock; every moving hull or grip is sampled from the performance at that
    * same second.
    */
-  export import aquatic = aquaticLaw;
+  export const aquatic: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanAquatic.IParams> =
+    aquaticLaw;
 
   /**
    * Register this immersed action with `AutoMovieMotionHumanChain.extend` and
@@ -140,50 +138,6 @@ export namespace AutoMovieMotionHumanSwim {
    */
   export const swimImmersed: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSwimImmersed> =
     swimImmersedLaw;
-
-  /**
-   * The swimming strokes written as keyed postures on the water plane : the
-   * breaststroke, the backstroke and floating on the back.
-   *
-   * There is no fluid, as in the crawl: the hip joints are kept half a chest's
-   * depth under the plane the author declares and carried along at the stroke's
-   * speed, and the body passes through the stroke's keys in joint space, a
-   * cycle after a cycle. The breaststroke is prone and travels the way the
-   * swimmer faced; the backstroke and the float are supine, the head where the
-   * back of the standing body was, so the backstroke travels that way, head
-   * first.
-   *
-   * - Breaststroke: glide (arms ahead, legs long), pull (the arms swept out and
-   *   back to the shoulders' line with the head lifted to breathe), recovery
-   *   (the hands under the chin, the heels drawn to the seat), kick (the arms
-   *   shot ahead as the legs whip out and close). The order and the one breath
-   *   a stroke are the stroke's rule (World Aquatics, Swimming Rules, the
-   *   breaststroke: one arm stroke and one leg kick a cycle, in that order);
-   *   the angles and the times are provisional.
-   * - Backstroke: the arms alternate half a cycle apart, each recovering straight
-   *   over the water and pulling out to the side and down to the hip, with one
-   *   leg beat an arm (provisional; a six-beat kick is not written).
-   * - Floating: one posture held, the arms and the legs a little apart.
-   *
-   * Events: `stroke{i}` at each cycle's start, and `relax`.
-   *
-   * First pass: no body roll in the backstroke, no undulation, no glide speed
-   * that falls between kicks (the hips travel at a constant speed), no start,
-   * turn or finish, and the mouth's clearance for the breaststroke's breath is
-   * the key's head lift, not solved against the plane.
-   */
-  export import SwimStroke = SwimStrokeSource;
-
-  /**
-   * The instinctive drowning response (Pia 1974, as summarised by Vittone and
-   * Pia, "It Doesn't Look Like They're Drowning", US Coast Guard On Scene, Fall
-   * 2006): upright in the water, head tilted back with the mouth at the
-   * surface, the arms extended to the sides pressing down on the water, and no
-   * supportive kick. The mouth bobs within `BAND` of the surface, going under
-   * at each press's low, for the authored seconds; then the head goes under
-   * (`submerge`, `under`). The root stays where the swimmer entered.
-   */
-  export import AquaticDistress = AquaticDistressSource;
 
   /**
    * Slide off a swimming horse to its upstream side and float beside it, one
@@ -223,5 +177,10 @@ export namespace AutoMovieMotionHumanSwim {
    * @param seconds The film seconds to sample.
    * @returns One sample per second, in order.
    */
-  export const waterline: typeof surfaceSwimReview = surfaceSwimReview;
+  export const waterline: (
+    body: IAutoMovieMotionHumanBody,
+    bones: ( seconds: number, ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    water: number,
+    seconds: readonly number[],
+  ) => IAutoMovieMotionHumanSwim.IWaterline[] = surfaceSwimReview;
 }

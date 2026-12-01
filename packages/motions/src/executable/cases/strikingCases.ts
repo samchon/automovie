@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanStrikingRecord,
   IAutoMovieVector3,
@@ -193,7 +194,7 @@ function build(
   ]!();
   function perform(
     a: AutoMovieMotionHumanChain,
-  ): AutoMovieMotionHumanPerformance.IView {
+  ): IAutoMovieMotionHumanPerformance.IView {
     return new AutoMovieMotionHumanPerformance({
       seed: s.coverAfterContact?.seed ?? scenario,
       performers: [
@@ -219,7 +220,7 @@ function build(
       composition: (s.b === undefined ? a : a.with(s.b)).node,
     });
   }
-  const performance: AutoMovieMotionHumanPerformance.IView = perform(s.a);
+  const performance: IAutoMovieMotionHumanPerformance.IView = perform(s.a);
   const people: Omit<IThrown, "segment">[] = [
     {
       id: "a",
@@ -329,7 +330,7 @@ function build(
     const late: AutoMovieMotionHumanChain = s.late;
     verdicts.push(
       StrikingEventVerdicts.refusal(
-        (): AutoMovieMotionHumanPerformance.IView => perform(late),
+        (): IAutoMovieMotionHumanPerformance.IView => perform(late),
       ),
     );
   }
@@ -339,7 +340,7 @@ function build(
   );
   const ghosts: IMotionCaptureCase.IGhost[] = [];
   if (s.ghost !== undefined) {
-    const source: AutoMovieMotionHumanPerformance.IView = perform(s.ghost);
+    const source: IAutoMovieMotionHumanPerformance.IView = perform(s.ghost);
     ghosts.push({
       id: "uninterrupted",
       body: A.man.body,
@@ -383,7 +384,7 @@ function build(
  * Check the visible response against first physical contact and both clocks.
  */
 function observeCover(
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   strike: string,
   times: IMotionCaptureCase.ITime[],
   verdicts: IMotionCaptureCase.IVerdict[],

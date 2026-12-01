@@ -10,6 +10,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -77,7 +78,7 @@ export function handlingCases(
       );
       // The shoulders the pick up and the put down start from: the same stand
       // and walk performed without the bottle, read at each action's entry.
-      const rehearsal: AutoMovieMotionHumanPerformance.IView =
+      const rehearsal: IAutoMovieMotionHumanPerformance.IView =
         new AutoMovieMotionHumanPerformance({
           seed: `handling-grasp-${name}`,
           performers: [
@@ -163,7 +164,7 @@ export function handlingCases(
           },
         ],
       };
-      const performance: AutoMovieMotionHumanPerformance.IView =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         new AutoMovieMotionHumanPerformance({
           seed: `handling-grasp-${name}`,
           performers: [

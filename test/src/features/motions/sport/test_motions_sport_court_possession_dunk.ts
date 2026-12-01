@@ -18,9 +18,11 @@ import {
   AutoMovieMotionHumanThrowCatch,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { ballPossessions } from "../../internal/ballPossessions";
 import { motionHumanBody } from "../../internal/motionHumanBody";
+import { HumanBallPlay } from "../../../../../packages/motions/src/sport/internal/HumanBallPlay";
 
 /**
  * Seconds from the chest pass's release to the catch: the court pass
@@ -198,9 +200,9 @@ export function test_motions_sport_court_possession_dunk(): void {
 
   // 3.
   const gate: IAutoMovieMotionHumanBallPlayDisc =
-    AutoMovieMotionHumanThrowCatch.BallPlay.opening(opening, hoop.frame, radius);
+    HumanBallPlay.opening(opening, hoop.frame, radius);
   const scored: IAutoMovieMotionHumanBallPlay.ICrossing | undefined =
-    AutoMovieMotionHumanThrowCatch.BallPlay.crossing(
+    HumanBallPlay.crossing(
       take,
       "ball",
       gate,

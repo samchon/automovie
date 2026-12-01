@@ -1,10 +1,10 @@
 import { AutoMovieArchetypeFrame } from "@automovie/archetypes";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
 import type { SceneArchetype } from "../src/scenes/package/SceneArchetype";
 
@@ -21,7 +21,7 @@ import type { SceneArchetype } from "../src/scenes/package/SceneArchetype";
  * @returns The articulated affordance and its world frame in metres.
  */
 export function sceneAffordanceFrame(
-  performance: AutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   model: SceneArchetype.Model,
   subject: string,
   id: string,

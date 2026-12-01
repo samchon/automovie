@@ -12,10 +12,11 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRide,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { HumanTravelLeaf } from "../../../../../packages/motions/src/lexicon/internal/HumanTravelLeaf";
 
 /**
  * A hand that holds a door's handle does not carry the door: `openDoor` on a
@@ -64,7 +65,7 @@ export async function test_motions_lexicon_travel_leaf_parked_door(): Promise<vo
   const film: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
       seed: "parked-door",
-      laws: [AutoMovieMotionHumanRide.travelLeaf.openDoor],
+      laws: [HumanTravelLeaf.openDoor],
       props: [
         AutoMovieMotionHumanObject.prop(
           "door",
