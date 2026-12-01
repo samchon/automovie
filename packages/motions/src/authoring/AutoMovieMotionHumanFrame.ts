@@ -1,18 +1,13 @@
 import {
   AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
   AutoMovieEngineMotionFrame,
-  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
-  AutoMovieEngineRomTolerance,
   AutoMovieEngineSweepRotation,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
@@ -23,43 +18,36 @@ import type {
   IAutoMovieMotionFrameTargetSegment,
   IAutoMovieMotionFrameTargetWorn,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTarget,
-  IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../body/internal/readHumanBone";
 import { HUMAN_TARGET_DEFAULTS } from "../compose/internal/HUMAN_TARGET_DEFAULTS";
 import { humanTargetFallback } from "../compose/internal/humanTargetFallback";
 import { resolveHumanTarget } from "../compose/internal/resolveHumanTarget";
-import { prepareHumanTrunkReading } from "../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../compose/internal/readHumanTrunkRegion";
-import { handReach } from "../everyday/internal/handReach";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../posture/internal/HumanHand";
-import { poseBones } from "../posture/internal/poseBones";
-import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import type { IHumanBehindHeadRay } from "./internal/IHumanBehindHeadRay";
+import type { IHumanFrameSolves } from "./internal/IHumanFrameSolves";
+import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./internal/HUMAN_BEHIND_HEAD_OUTSIDE";
+import { fingersHumanBehindHead } from "./internal/fingersHumanBehindHead";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { standPosture } from "../compose/locomotion/stand";
-import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
+import { rayHumanBehindHead } from "./internal/rayHumanBehindHead";
+import { solveHumanFramePlaces } from "./internal/solveHumanFramePlaces";
+import { squareHumanFrameVector } from "./internal/squareHumanFrameVector";
 import { humanFrameForward } from "../posture/internal/humanFrameForward";
 import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
 import { humanFramePrepare } from "../posture/internal/HumanFrame";
 import type { IHumanFramePrepared } from "../posture/internal/HumanFrame";
 import { humanFrameTurn } from "../posture/internal/HumanFrame";
-import { humanCollidersCast } from "../posture/internal/humanCollidersCast";
 import type { IHumanMaterialContactFace } from "../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../posture/internal/IHumanMaterialContactSite";
 import { humanMaterialContactPrepare } from "../posture/internal/humanMaterialContactPrepare";
