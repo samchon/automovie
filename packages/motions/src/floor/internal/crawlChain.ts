@@ -26,6 +26,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { CrawlChainData } from "./CrawlChainData";
 import { crawlFrame } from "./crawlFrame";
+import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Build the chain for a body.
@@ -73,7 +75,7 @@ export function crawlChain(
   function ball(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const from: IAutoMovieHumanLimbGoal = standing.limbs[`${side}Leg`]!;
     return floor.local(
-      HumanFoot.point(body, side, "mtp", {
+      prepareHumanFootPoint(body, side, "mtp")({
         ankle: from.point,
         rotation: from.rotation ?? HumanFrame.turn(yaw),
       }),
@@ -98,8 +100,8 @@ export function crawlChain(
 
   // The leg at an elevation over the foot pivoted on its ball, the heel
   // lifted as far as the shank leans forward.
-  const pivot: ReturnType<typeof HumanFoot.preparePivot> =
-    HumanFoot.preparePivot(body, "left", "mtp", { x: 0, y: 0, z: 0 }, yaw);
+  const pivot: ReturnType<typeof prepareHumanFootPivot> =
+    prepareHumanFootPivot(body, "left", "mtp", { x: 0, y: 0, z: 0 }, yaw);
   const unturned: ReturnType<typeof HumanFrame.prepare> = HumanFrame.prepare({
     origin: { x: 0, y: 0, z: 0 },
     yaw,

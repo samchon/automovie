@@ -10,6 +10,7 @@ import { AutoMovieMotionHumanToesOnFloor } from "../../../../../packages/motions
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 
 /** Rounding of an arcsine and a smoothstep, degrees. */
 const ROUNDING: number = 1e-9;
@@ -70,8 +71,8 @@ export async function test_motions_compose_toes_on_floor(): Promise<void> {
   // 3. Half the touch above.
   const half: number = AutoMovieMotionHumanToesOnFloor.TOUCH / 2;
   const foot: IAutoMovieMotionHumanFoot.IPlacement = at(half, -20);
-  const ball: IAutoMovieVector3 = HumanFoot.point(body, "left", "ball", foot);
-  const toe: IAutoMovieVector3 = HumanFoot.point(body, "left", "toe", foot);
+  const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "ball")(foot);
+  const toe: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "toe")(foot);
   const length: number = AutoMovieEngineVector3.distance(ball, toe);
   function down(drop: number): number {
     return (Math.asin(drop / length) * 180) / Math.PI;

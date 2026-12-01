@@ -5,6 +5,7 @@ import { TestValidator } from "@nestia/e2e";
 import { walkReach } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { nclose } from "../../internal/nclose";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 
 /** Rounding of a few angle sums, degrees. */
 const ROUNDING: number = 1e-9;
@@ -39,7 +40,7 @@ export function test_motions_actions_walk_reach_turn(): void {
     return {
       placement: {
         ankle: { x: 0, y: 0.08, z: 0 },
-        rotation: HumanFoot.rotation(0, pitch),
+        rotation: HumanFootRotation(0, pitch),
       },
       toes: 0,
       ...(swing === undefined ? {} : { swing: { u: swing, off: 0, on: 1 } }),

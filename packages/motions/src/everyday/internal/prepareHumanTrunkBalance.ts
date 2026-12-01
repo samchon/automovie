@@ -7,6 +7,8 @@ import { HumanJacobian } from "../../posture/internal/HumanJacobian";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanFootBones } from "../../posture/internal/humanFootBones";
+import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 
 /*
  * Tilt a supported trunk only enough to put its centre over its actual foot
@@ -29,7 +31,7 @@ export function prepareHumanTrunkBalance(
   const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
   const names: ReadonlySet<AutoMovieHumanoidBone> = new Set([
     "spine",
-    ...HumanFoot.bones(body),
+    ...humanFootBones(body),
     ...(support?.bones ?? []),
     ...model.segments.map(
       (
@@ -66,7 +68,7 @@ export function prepareHumanTrunkBalance(
     );
     const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
       support === undefined
-        ? HumanFoot.base(body, bones, sides)
+        ? readHumanFoot(body, bones).base(sides)
         : support.points(bones, share),
     );
     if (hull.length < 3) return posture;

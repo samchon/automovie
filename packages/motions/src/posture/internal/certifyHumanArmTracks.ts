@@ -4,6 +4,7 @@ import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmTrajectoryKnots as Knots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
 /*
  * Read independently prepared arms as one trajectory on its original frame
@@ -36,7 +37,7 @@ export function certifyHumanArmTracks(
   );
   if (
     HumanArmTrajectoryModel.evaluate(context, coordinates).worst.value >
-    HumanArmTrajectoryModel.TOLERANCE
+    HumanArmTrajectoryTerms.TOLERANCE
   )
     return undefined;
   const rates: Knots.IRates = Knots.bounded(context, coordinates);

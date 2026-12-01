@@ -28,6 +28,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ExerciseKey } from "./ExerciseKey";
 import { balletPositions } from "./balletPositions";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * A pirouette from fourth. The dancer takes fourth in plié by the first beat,
@@ -158,12 +160,7 @@ export namespace balletPirouette {
       context.entry.feet.right.ankle,
       0.5,
     );
-    const ball: IAutoMovieVector3 = HumanFoot.point(
-      body,
-      supporting,
-      "ball",
-      fourth[supporting],
-    );
+    const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, supporting, "ball")(fourth[supporting]);
     const rise: number = support(risen).ankle.y - fourth[supporting].ankle.y;
     const over: IAutoMovieVector3 = {
       x: ball.x,
@@ -338,14 +335,14 @@ export namespace balletPirouette {
           point: AutoMovieEngineVector3.subtract(
             target,
             AutoMovieEngineVector3.subtract(
-              HumanFoot.point(body, working, "toe", first),
+              prepareHumanFootPoint(body, working, "toe")(first),
               first.ankle,
             ),
           ),
           rotation: first.rotation,
           // Where the ankle's range keeps the turn from being met, the foot
           // turns about its toe, which stays on the point.
-          contact: HumanFoot.offset(body, working, "toe"),
+          contact: humanFootOffset(body, working, "toe"),
           bend: pole,
         }); // Held in the hips' frame on the risen stance.
         return {

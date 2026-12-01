@@ -44,6 +44,7 @@ import { HumanHandoverUpright } from "./HumanHandoverUpright";
 import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
 import { handshake } from "./handshake";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * Handing a held prop to a receiver: the giver's half of a handover.
@@ -280,11 +281,11 @@ export namespace handOver {
     // solved once on its own. The offer at a small giver's shoulder height
     // needs another elbow than the carry, so a reference of the carry alone
     // left the wrist to make up the forearm's pitch and tilted the prop.
-    const carried: IAutoMovieHumanLimbReference = HumanLimbFit.reference(
+    const carried: IAutoMovieHumanLimbReference = humanLimbReference(
       context.entry.pose,
       limb,
     );
-    const offered: IAutoMovieHumanLimbReference = HumanLimbFit.reference(
+    const offered: IAutoMovieHumanLimbReference = humanLimbReference(
       resolveHumanPosture(body, {
         ...leaned(1),
         limbs: {

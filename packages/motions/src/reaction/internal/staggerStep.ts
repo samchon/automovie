@@ -10,6 +10,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
 import type { staggerRecover } from "./staggerRecover";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * One recovery step of a stagger (`staggerRecover`): the weight shifts onto the
@@ -124,12 +125,12 @@ export namespace staggerStep {
       centre,
       pendulum.loaded(motionHumanTiming.seconds(TRANSFER)),
     );
-    const ball: IAutoMovieVector3 = HumanFoot.point(body, side, "ball", from);
-    const heel: IAutoMovieVector3 = HumanFoot.point(body, side, "heel", from);
+    const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")(from);
+    const heel: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "heel")(from);
     const toes: IAutoMovieVector3 = flat(
       AutoMovieEngineVector3.subtract(ball, heel),
     );
-    const sole: IAutoMovieVector3 = HumanFoot.point(body, side, "sole", from);
+    const sole: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "sole")(from);
     const aim: IAutoMovieVector3 = flat(
       AutoMovieEngineVector3.subtract(goal, sole),
     );

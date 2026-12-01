@@ -17,6 +17,7 @@ import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
 /*
  * Trace each feasible endpoint swivel component towards an admitted hold in
@@ -88,7 +89,7 @@ export function HumanArmTrajectoryContactContinuation(
       (before === undefined || before.length === 0
         ? 0
         : turned(c, a, k, site, before)) +
-        HumanArmTrajectoryTerms.TURN
+        AutoMovieEngineRomTolerance
     );
   }
   const canonical: HumanArmTrajectory.IProblem = trajectory.read.problem;
@@ -187,7 +188,7 @@ export function HumanArmTrajectoryContactContinuation(
         q,
         point.back[a]!,
       ]);
-      if (M.evaluate(point, at).worst.value > M.TOLERANCE) continue;
+      if (M.evaluate(point, at).worst.value > HumanArmTrajectoryTerms.TOLERANCE) continue;
       // Try a Hermite span with the original adjoining physical rates.
       // Exact frame sites and swept intervals decide how much can be taken
       // directly; only the remainder needs scored swivels or a local solve.
@@ -238,7 +239,7 @@ export function HumanArmTrajectoryContactContinuation(
           );
           if (direction * (k - boundary) >= 0) {
             const meeting: M.IEvaluation = M.evaluate(local, joined);
-            if (meeting.worst.value <= M.TOLERANCE) {
+            if (meeting.worst.value <= HumanArmTrajectoryTerms.TOLERANCE) {
               const speed: number = fastest(c, from, k, meeting.placed);
               if (speed < best) {
                 best = speed;
@@ -310,10 +311,10 @@ export function HumanArmTrajectoryContactContinuation(
           if (unpinned) break;
           let tracked: number[][][] = seed;
           let measured: M.IEvaluation = M.evaluate(local, seed);
-          if (measured.worst.value > M.TOLERANCE) {
+          if (measured.worst.value > HumanArmTrajectoryTerms.TOLERANCE) {
             const fit: ReturnType<typeof HumanArmOptimiser.optimise> =
               HumanArmOptimiser.optimise(local, seed);
-            if (fit.evaluation.worst.value > M.TOLERANCE) break;
+            if (fit.evaluation.worst.value > HumanArmTrajectoryTerms.TOLERANCE) break;
             tracked = fit.x;
             measured = fit.evaluation;
           }

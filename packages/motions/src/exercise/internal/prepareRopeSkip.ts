@@ -20,6 +20,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
 
 /*
  * Drive a visible rope on the clock of a placed two-foot skip.
@@ -110,7 +111,7 @@ export function prepareRopeSkip(
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
   const outlines = sides.map((side) => ({
     side,
-    frames: HumanFoot.outline(body, side),
+    frames: HumanFootOutline(body, side),
   }));
   const opened: ReturnType<typeof performance.bones> = performance.bones(
     performer,

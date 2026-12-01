@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Where a wearable sits once worn: its `wear` socket on the body region it goes
@@ -168,8 +169,8 @@ function alignment(
     },
   );
   const along: boolean = Math.abs(into.z) > 0.9;
-  const align: ReturnType<typeof HumanHand.prepareAlignment> =
-    HumanHand.prepareAlignment({
+  const align: ReturnType<typeof alignHumanHandSurface.prepare> =
+    alignHumanHandSurface.prepare({
       normal: into,
       forward: along ? { x: 0, y: 1, z: 0 } : { x: 0, y: 0, z: 1 },
     });

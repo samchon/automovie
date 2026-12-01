@@ -7,12 +7,14 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * A kneel's foot turned toes down by a share of any excess of its ankle's
@@ -136,20 +138,8 @@ export function kneelLiftedFoot(
       AutoMovieEngineQuaternion.fromAxisAngle(axis, angle),
       foot.rotation!,
     );
-    const held: IAutoMovieVector3 = HumanFoot.point(
-      body,
-      side,
-      pivot,
-      { ankle: foot.point, rotation: foot.rotation! },
-      bent,
-    );
-    const moved: IAutoMovieVector3 = HumanFoot.point(
-      body,
-      side,
-      pivot,
-      { ankle: foot.point, rotation },
-      bent,
-    );
+    const held: IAutoMovieVector3 = prepareHumanFootPoint(body, side, pivot, bent)({ ankle: foot.point, rotation: foot.rotation! });
+    const moved: IAutoMovieVector3 = prepareHumanFootPoint(body, side, pivot, bent)({ ankle: foot.point, rotation });
     return {
       ...foot,
       point: AutoMovieEngineVector3.add(
@@ -191,7 +181,7 @@ export namespace kneelLiftedFoot {
   /*
    * A foot point the turn keeps in place.
    */
-  export type Pivot = Parameters<typeof HumanFoot.point>[2];
+  export type Pivot = IAutoMovieMotionHumanFoot.Point;
 }
 
 /*

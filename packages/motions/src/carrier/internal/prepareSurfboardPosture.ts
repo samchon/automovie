@@ -21,6 +21,8 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
 import type { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The posture of a staged surfboard phrase (`prepareSurfboardPhrase`) at a
@@ -164,11 +166,11 @@ export function prepareSurfboardPosture(
       const settledRotation: IAutoMovieQuaternion =
         AutoMovieEngineQuaternion.multiply(
           frame.rotation,
-          HumanFoot.rotation(heading, 0),
+          HumanFootRotation(heading, 0),
         );
       const ankle: IAutoMovieResolvedBone = proneBones.get(`${side}Foot`)!;
       const free: IAutoMovieVector3 = fromProne(
-        HumanFoot.point(body, side, "sole", {
+        prepareHumanFootPoint(body, side, "sole")({
           ankle: ankle.worldPosition,
           rotation: ankle.worldRotation,
         }),

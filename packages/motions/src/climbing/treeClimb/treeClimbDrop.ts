@@ -23,6 +23,8 @@ import { stand } from "../../compose/locomotion/stand";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Append a hang's release and drop to a plan that ends hanging: the body keeps
@@ -98,7 +100,7 @@ export function treeClimbDrop(
         socket,
         anchor: { ...point, y: ground },
         rotation,
-        flat: HumanFoot.rotation(HumanFoot.heading(rotation), 0),
+        flat: HumanFootRotation(HumanFoot.heading(rotation), 0),
         bend,
         remaining,
         after: remaining <= 1e-8 ? 0 : SECOND_FOOT,
@@ -172,7 +174,7 @@ export function treeClimbDrop(
         foot.flat,
         w,
       );
-      const offset: IAutoMovieVector3 = HumanFoot.offset(
+      const offset: IAutoMovieVector3 = humanFootOffset(
         body,
         side,
         foot.socket,

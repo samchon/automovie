@@ -50,6 +50,7 @@ import { knockdown } from "./knockdown";
 import { stagger } from "./stagger";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecovery } from "./staggerRecovery";
+import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 
 /*
  * One perturbation law whose response follows from the forces on its performer:
@@ -226,7 +227,7 @@ export namespace perturb {
     );
     const bearing: readonly AutoMovieHumanSide[] =
       planted.length === 0 ? ["left", "right"] : planted;
-    const support: IAutoMovieVector3[] = HumanFoot.base(body, bones, bearing);
+    const support: IAutoMovieVector3[] = readHumanFoot(body, bones).base(bearing);
     // The steps' times are `stagger`'s: each later one after the swing of a
     // recovery step in the push's direction from the heading, the first at
     // the landing of the step `stagger` itself takes, read from its plan.

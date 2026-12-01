@@ -17,6 +17,7 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayPostureCaseObstacle } from "./internal/everydayPostureCaseObstacle";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 
 /*
  * The seat, bend and step cases of `everydayCases` (`everyday-seat`,
@@ -232,7 +233,7 @@ export function everydayPostureCases(
     const span: number = crossing.end - crossing.start;
     let clearance: number = Infinity;
     for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 96)
-      for (const p of HumanFoot.base(body, performance.bones("a", t)))
+      for (const p of readHumanFoot(body, performance.bones("a", t)).base())
         if (p.z > box.at.z && p.z < box.at.z + box.depth)
           clearance = Math.min(clearance, p.y - box.height);
     out.push({

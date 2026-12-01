@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * A foot goal turned toes-down about its contact until its ankle is within the
@@ -130,7 +131,7 @@ export namespace ankleRidePedalFoot {
     // A foot on a pedal bears on its ball, whether or not its goal says what
     // it turns about.
     const contact: IAutoMovieVector3 =
-      goal.contact ?? HumanFoot.offset(body, side, "ball");
+      goal.contact ?? humanFootOffset(body, side, "ball");
     const w: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       rotation,
       contact,

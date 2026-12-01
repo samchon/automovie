@@ -39,6 +39,7 @@ import { ReactionFeet } from "./ReactionFeet";
 import { wireFlightRoute } from "./wireFlightRoute";
 import { wireFlightTouches } from "./wireFlightTouches";
 import { wrapReactionDegrees } from "./wrapReactionDegrees";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * A wire flight along an authored route (`IAutoMovieMotionHumanWireFlight`).
@@ -671,7 +672,7 @@ export namespace wireFlight {
           { origin: { x: root.x, y: 0, z: root.z }, yaw },
           body.rest.get(`${side}Foot`)!,
         ),
-        rotation: HumanFoot.rotation(
+        rotation: HumanFootRotation(
           yaw + (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT),
           0,
         ),

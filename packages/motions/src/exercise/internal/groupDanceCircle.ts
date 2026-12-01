@@ -19,6 +19,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { ExerciseKey } from "./ExerciseKey";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * A circle dance: the members stand evenly round a centre facing it, hands
@@ -163,7 +164,7 @@ export namespace groupDanceCircle {
       );
       return {
         ankle: { ...point, y: floor },
-        rotation: HumanFoot.rotation(yaw, 0),
+        rotation: HumanFootRotation(yaw, 0),
       };
     }
     const end: number = beats.at(beats.count) + beats.period;

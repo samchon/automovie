@@ -11,6 +11,8 @@ import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMo
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { minimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
 import type { staggerRecover } from "./staggerRecover";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The lateral bow that keeps a stagger's swinging foot clear of its standing
@@ -45,11 +47,7 @@ export function staggerSwingBow(
   ) => IAutoMovieMotionHumanWalkFoot.IScheduled,
 ): number {
   const stance: AutoMovieHumanSide = step.side === "left" ? "right" : "left";
-  const fixed: readonly IAutoMovieVector3[] = HumanFoot.sole(
-    body,
-    stance,
-    standing,
-  );
+  const fixed: readonly IAutoMovieVector3[] = prepareHumanFootSole(body, stance)(standing);
   // The least bow on each side over the swing, the largest of each second's
   // need found by Brent's method (`minimizeHumanBrent`) to the display's
   // frame (`STEP`).
@@ -62,7 +60,7 @@ export function staggerSwingBow(
         );
         return -staggerSwingBow.need(
           fixed,
-          HumanFoot.sole(body, step.side, foot.placement),
+          prepareHumanFootSole(body, step.side)(foot.placement),
           normal,
           foot.swing?.u ?? 0,
         )[side];
@@ -77,8 +75,8 @@ export function staggerSwingBow(
     largest(1),
     2 *
       AutoMovieEngineVector3.distance(
-        HumanFoot.point(body, step.side, "toe", step.from),
-        HumanFoot.point(body, step.side, "heel", step.from),
+        prepareHumanFootPoint(body, step.side, "toe")(step.from),
+        prepareHumanFootPoint(body, step.side, "heel")(step.from),
       ),
   );
 }

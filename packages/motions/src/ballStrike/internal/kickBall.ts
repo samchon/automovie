@@ -32,12 +32,12 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanBall } from "./HumanBall";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * Kicking the ball prop lying beside the support foot with the instep, from
@@ -171,8 +171,8 @@ export namespace kickBall {
     const speed: number | undefined = context.params.speed;
     const lift: number = context.params.lift ?? 0.3;
     if (speed !== undefined) {
-      HumanBound.least("speed", speed, 0, "m/s");
-      HumanBound.least("lift", lift, 0, "m/s");
+      AutoMovieMotionHumanRefusal.Bound.least("speed", speed, 0, "m/s");
+      AutoMovieMotionHumanRefusal.Bound.least("lift", lift, 0, "m/s");
     }
     const strikeAt: number = clock.at("stroke");
     const sampleAt: number =
@@ -248,7 +248,7 @@ export namespace kickBall {
       // strike to the chamber, tilting by atan2(back, 1 - up); the foot turns
       // with it, so the ankle keeps the strike's pointed plantarflexion
       // instead of dorsiflexing an unloaded foot on the backswing.
-      rotation: HumanFoot.rotation(
+      rotation: HumanFootRotation(
         HumanFoot.heading(hit.rotation),
         HumanFoot.pitch(hit.rotation) -
           (Math.atan2(CHAMBER.back, 1 - CHAMBER.up) * 180) / Math.PI,

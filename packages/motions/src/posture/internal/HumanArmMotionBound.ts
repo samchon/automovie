@@ -10,6 +10,7 @@ import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 import { HumanShapeFraming } from "./HumanShapeFraming";
+import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 
 /*
  * How far the points an arm's validity reads can move between two of its
@@ -232,7 +233,7 @@ export namespace HumanArmMotionBound {
       HumanArmTrajectoryExcess.create();
     if (
       !(
-        M.invalid(c, state.k, state.q, false, state.tasks, excess).value <=
+        HumanArmTrajectoryInvalid(c, state.k, state.q, false, state.tasks, excess).value <=
         T.TOLERANCE
       )
     )
@@ -304,7 +305,7 @@ export namespace HumanArmMotionBound {
     if (to.ranged === undefined) {
       let worst: number = -Infinity;
       to.q.forEach((v: readonly number[], a: number): void =>
-        M.invalid.coordinates(c, a, v, (value: number): void => {
+        HumanArmTrajectoryInvalid.coordinates(c, a, v, (value: number): void => {
           if (value > worst) worst = value;
         }),
       );

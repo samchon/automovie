@@ -20,13 +20,13 @@ import type {
 
 import { HumanBalanceReading } from "../../everyday/internal/HumanBalanceReading";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { walk } from "../locomotion/walk";
 import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
 import { motionHumanChannel } from "./motionHumanChannel";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * The stepping solvers behind `AutoMovieMotionHumanStep`: a walk to a root
@@ -250,7 +250,7 @@ export namespace motionHumanStepping {
     const current: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
       { ...start };
     const sole = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-      HumanFoot.offset(body, side, "sole");
+      humanFootOffset(body, side, "sole");
     const nearer = (point: IAutoMovieVector3): AutoMovieHumanSide =>
       horizontal(current.left.ankle, point) <=
       horizontal(current.right.ankle, point)

@@ -15,11 +15,12 @@ import type {
 
 import { stand } from "../../compose/locomotion/stand";
 import { standUpright } from "../../compose/locomotion/standUpright";
-import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
+import { StandData } from "../../compose/locomotion/StandData";
 import { walk } from "../../compose/locomotion/walk";
+import { walkFootStance } from "../../compose/locomotion/walkFootStance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -28,6 +29,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { HumanTrunk } from "./HumanTrunk";
 import { stepOverPath } from "./stepOverPath";
 import { stepOverSwing } from "./stepOverSwing";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Stepping over a low obstacle placed in the scene, a kerb or a hurdle
@@ -57,7 +59,7 @@ import { stepOverSwing } from "./stepOverSwing";
  * foot lands beside it at the body's rest separation, stepping down onto its
  * ball where its unloaded ankle cannot hold it level under the shank, and its
  * plant sets the heel down about that ball over a walk's settle
- * (`walkFoot.RISE`).
+ * (`walkFootStance.RISE`).
  *
  * While the lead foot swings, the trail foot rises on its ball by `PUSH`, the
  * forefoot rocker of a stance foot the body passes over (Perry and Burnfield),
@@ -187,7 +189,7 @@ export namespace stepOver {
     );
     const endMid: IAutoMovieVector3 = {
       x: (end.left.x + end.right.x) / 2 - centre.x,
-      y: (end.left.y + end.right.y) / 2 - body.measure.ankleHeight - stand.DROP,
+      y: (end.left.y + end.right.y) / 2 - body.measure.ankleHeight - StandData.DROP,
       z: (end.left.z + end.right.z) / 2 - centre.z,
     };
     // The trail foot's heel rise lifts the pelvis as far as it lifts that
@@ -251,8 +253,8 @@ export namespace stepOver {
       }),
     };
     const contacts: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: HumanFoot.offset(body, "left", "mtp"),
-      right: HumanFoot.offset(body, "right", "mtp"),
+      left: humanFootOffset(body, "left", "mtp"),
+      right: humanFootOffset(body, "right", "mtp"),
     };
     function sockets(
       side: AutoMovieHumanSide,
@@ -287,11 +289,11 @@ export namespace stepOver {
     // The pitch the trail foot meets the floor with on its ball, read once
     // from the plan's own posture at the trail's contact; its plant then
     // sets the heel down over a walk's settle onto a flat stop
-    // (`walkFoot.RISE`), turning about the same ball.
+    // (`walkFootStance.RISE`), turning about the same ball.
     const trailLimb: AutoMovieHumanLimb =
       trail === "left" ? "leftLeg" : "rightLeg";
     const settle: number = Math.min(
-      walkFoot.RISE,
+      walkFootStance.RISE,
       duration - windows[trail][1],
     );
     const swing: stepOverSwing.Swing = stepOverSwing({

@@ -2,6 +2,7 @@ import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
 import type { HumanArmTrajectoryKnots as Knots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 
 /*
  * A knotted iterate's rates projected onto the ranges its positions keep: a
@@ -61,7 +62,7 @@ export function HumanArmTrajectoryRateProjection(
         acc[d] = acc[d]! * scale;
       });
       if (c.bounds[a]![0] !== null || c.bounds[a]![1] !== null) return;
-      const radius: number = M.swing(c, a);
+      const radius: number = HumanArmTrajectoryInvalid.swing(c, a);
       let scale: number = 1;
       for (const span of spans) {
         const dx: [number, number] = controls(span, v[0]!, acc[0]!);

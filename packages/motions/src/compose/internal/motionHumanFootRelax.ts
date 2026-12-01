@@ -18,6 +18,8 @@ import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { AutoMovieMotionHumanFootRelaxData } from "./AutoMovieMotionHumanFootRelaxData";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The placement a foot bearing a share of the weight can hold.
@@ -71,16 +73,11 @@ export function motionHumanFootRelax(
       ? placement
       : {
           ankle: placement.ankle,
-          rotation: HumanFoot.rotation(direction.heading, most),
+          rotation: HumanFootRotation(direction.heading, most),
         };
   }
-  const pivot: Parameters<typeof HumanFoot.point>[2] = ball ? "ball" : "mtp";
-  const forefoot: IAutoMovieVector3 = HumanFoot.point(
-    body,
-    side,
-    pivot,
-    placement,
-  );
+  const pivot: IAutoMovieMotionHumanFoot.Point = ball ? "ball" : "mtp";
+  const forefoot: IAutoMovieVector3 = prepareHumanFootPoint(body, side, pivot)(placement);
   const dorsal: number = walkLeg.dorsal(share);
   // The ankle's room at the shank's lean is closed form; raising the heel
   // about the toes' joint moves the ankle and so the lean, so the excess

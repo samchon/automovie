@@ -22,6 +22,7 @@ import { AquaticCrew } from "./AquaticCrew";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
 import { AquaticSailBounds } from "./AquaticSailBounds";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * The tack's posture by time: the crew crouched below the boom or standing back
@@ -199,10 +200,10 @@ export function AquaticSailPosture(
                   window.to < 1 ? near((window.to - u) * duration) : 0,
                   window.from > 0 ? near((u - window.from) * duration) : 0,
                 );
-          const mtp: IAutoMovieVector3 = HumanFoot.offset(body, side, "mtp");
+          const mtp: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
           const goal: IAutoMovieHumanLimbGoal = {
             ...posture.limbs[leg]!,
-            contact: HumanFoot.offset(body, side, "ball"),
+            contact: humanFootOffset(body, side, "ball"),
             planted: window !== undefined,
           };
           if (weight === 0 || goal.rotation === undefined) {

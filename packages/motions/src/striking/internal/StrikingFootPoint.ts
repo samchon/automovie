@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * A stepping foot pointed in the air: its toes turned down by `POINT` degrees
@@ -33,7 +34,7 @@ export function StrikingFootPoint(
     bump,
   );
   function toe(attitude: IAutoMovieQuaternion): number {
-    return HumanFoot.point(body, side, "toe", {
+    return prepareHumanFootPoint(body, side, "toe")({
       ankle: { x: 0, y: 0, z: 0 },
       rotation: attitude,
     }).y;

@@ -16,6 +16,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import { HumanSegmentPose } from "./HumanSegmentPose";
 import { HumanSegmentPoseSeeds } from "./HumanSegmentPoseSeeds";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * The final planted-limb refit of a displayed pose after its range clamp. The
@@ -53,7 +54,7 @@ export namespace HumanSegmentPlant {
         continue;
       const authored = before.joints.find((joint) => joint.bone === bone);
       if (authored === undefined) continue;
-      const toe = HumanFoot.offset(body, side, "toe", authored.flexion ?? 0);
+      const toe = humanFootOffset(body, side, "toe", authored.flexion ?? 0);
       const error = Math.hypot(
         toe.x - goal.contact.x,
         toe.y - goal.contact.y,

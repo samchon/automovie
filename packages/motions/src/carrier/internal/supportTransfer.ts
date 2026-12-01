@@ -28,6 +28,8 @@ import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSupportFrame } from "./HumanSupportFrame";
 import { checkSupportTransferDock } from "./checkSupportTransferDock";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Plan one staged, level boarding transfer. LA Metro asks passengers to wait
@@ -189,7 +191,7 @@ export function supportTransfer(
     if (
       HumanFoot.SOCKETS.some(
         (socket): boolean =>
-          !contains(to, HumanFoot.point(body, side, socket, goal)),
+          !contains(to, prepareHumanFootPoint(body, side, socket)(goal)),
       )
     )
       refuse(
@@ -288,7 +290,7 @@ export function supportTransfer(
         ...(planted
           ? {
               planted,
-              contact: HumanFoot.offset(
+              contact: humanFootOffset(
                 body,
                 side,
                 share <= off ? anchors[side]!.socket : "sole",

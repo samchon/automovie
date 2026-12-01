@@ -21,6 +21,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The primitives of fighting-stance steps (`AutoMovieMotionHumanStep.shuffle`).
@@ -182,7 +183,7 @@ export function motionHumanShuffle<Instant extends string>(
     const centre: IAutoMovieVector3 =
       props.pivot === undefined
         ? AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(left.ankle, right.ankle), 0.5)
-        : HumanFoot.point(context.body, props.pivot, "ball", props.pivot === "left" ? left : right);
+        : prepareHumanFootPoint(context.body, props.pivot, "ball")(props.pivot === "left" ? left : right);
     centres.push(centre);
     const mirrored: boolean = swap && k === count - 1;
     const facingK: IAutoMovieVector3 = heading(context.entry.posture.yaw + turn * k);
@@ -236,7 +237,7 @@ export function motionHumanShuffle<Instant extends string>(
                 context.body,
                 side,
                 { type: "socket", socket: "ball" },
-                HumanFoot.point(context.body, side, "ball", places[side][k]!),
+                prepareHumanFootPoint(context.body, side, "ball")(places[side][k]!),
                 HumanFoot.heading(places[side][k]!.rotation) + turn * progress,
                 HumanFoot.pitch(places[side][k]!.rotation),
               )

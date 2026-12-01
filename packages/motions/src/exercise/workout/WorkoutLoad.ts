@@ -32,6 +32,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The load of a workout.
@@ -145,11 +146,11 @@ export function WorkoutLoad(
             AutoMovieEngineVector3.add(
               sum,
               AutoMovieEngineVector3.add(
-                HumanFoot.point(body, foot, "heel", {
+                prepareHumanFootPoint(body, foot, "heel")({
                   ankle: context.entry.feet[foot].ankle,
                   rotation: context.entry.feet[foot].rotation,
                 }),
-                HumanFoot.point(body, foot, "toe", {
+                prepareHumanFootPoint(body, foot, "toe")({
                   ankle: context.entry.feet[foot].ankle,
                   rotation: context.entry.feet[foot].rotation,
                 }),

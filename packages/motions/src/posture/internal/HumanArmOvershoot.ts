@@ -1,4 +1,8 @@
-import { AutoMovieEngineMath, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -6,7 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { HumanArmOvershootRoom } from "./HumanArmOvershootRoom";
 import { HumanShapeFraming } from "./HumanShapeFraming";
 
@@ -214,11 +217,16 @@ function evaluate(
     if (
       goal &&
       shape.rest &&
-      !HumanShapeFraming.beyond(wrist, shape.framed, radius - TISSUE + MARGIN)
+      !HumanShapeFraming.beyond(
+        wrist,
+        shape.framed,
+        radius - AutoMovieEngineFilmTolerance.SELF + MARGIN,
+      )
     )
       resting = Math.min(
         resting,
-        distance(shape, wrist, queries) - (radius - TISSUE),
+        distance(shape, wrist, queries) -
+          (radius - AutoMovieEngineFilmTolerance.SELF),
       );
   }
 
@@ -230,9 +238,13 @@ function evaluate(
       z: elbow.z + (wrist.z - elbow.z) * s,
     };
 
-    // The skin may press `TISSUE` into a surface anywhere along the
-    // forearm, as the contact verdicts allow, and no deeper.
-    const needed: number = Math.max(radius * (1 - s), radius - TISSUE);
+    // The skin may press its depth (`AutoMovieEngineFilmTolerance.SELF`) into
+    // a surface anywhere along the forearm, as the contact verdicts allow,
+    // and no deeper.
+    const needed: number = Math.max(
+      radius * (1 - s),
+      radius - AutoMovieEngineFilmTolerance.SELF,
+    );
     for (let n: number = 0; n < count; n++) {
       const shape: HumanArmOvershootRoom.IShape = near[n]!;
       // A shape that cannot ask more than the depth already found leaves
@@ -331,12 +343,6 @@ function along(
  * anything a forearm's room reads.
  */
 const MARGIN: number = 1e-9;
-
-/*
- * How far a forearm's skin may press into a surface, metres: the skin the
- * tangle audit allows (`AutoMovieMotionHumanAuditSkin.BUILT`), its one owner.
- */
-const TISSUE: number = AutoMovieMotionHumanAuditSkin.BUILT;
 
 /*
  * The intervals a forearm's axis is sampled in, from the elbow to short of the

@@ -20,6 +20,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { ExerciseKey } from "./ExerciseKey";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Ballet's five positions of the feet and what the legs do in them. Each foot
@@ -102,8 +103,8 @@ export namespace balletPositions {
       0.5,
     );
     const floor: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      HumanFoot.point(body, "left", "heel", context.entry.feet.left),
-      HumanFoot.point(body, "right", "heel", context.entry.feet.right),
+      prepareHumanFootPoint(body, "left", "heel")(context.entry.feet.left),
+      prepareHumanFootPoint(body, "right", "heel")(context.entry.feet.right),
       0.5,
     );
     function placed(
@@ -145,7 +146,7 @@ export namespace balletPositions {
       body,
       side,
       { type: "socket", socket: "ball" },
-      HumanFoot.point(body, side, "ball", flat),
+      prepareHumanFootPoint(body, side, "ball")(flat),
       HumanFoot.heading(flat.rotation) + turn,
       -RELEVE * share,
       RELEVE * share,

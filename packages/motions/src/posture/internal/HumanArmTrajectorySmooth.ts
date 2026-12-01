@@ -64,7 +64,7 @@ export function HumanArmTrajectorySmooth(
       for (let k: number = 1; k + 1 < n; ++k)
         free.forEach((d: number, f: number): void => {
           terms.push({
-            weight: T.ANCHOR,
+            weight: T.ACCELERATION,
             index: [variable(a, k, f)],
             coef: [1],
             arm: a,

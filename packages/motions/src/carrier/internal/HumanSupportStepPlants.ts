@@ -19,6 +19,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 
 /*
  * The footprints of a support step (`HumanSupportStep`): which support each of
@@ -297,10 +298,10 @@ export namespace HumanSupportStepPlants {
       context.params;
     const soles: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof HumanFoot.prepareSole>
+      ReturnType<typeof prepareHumanFootSole>
     > = {
-      left: HumanFoot.prepareSole(context.body, "left"),
-      right: HumanFoot.prepareSole(context.body, "right"),
+      left: prepareHumanFootSole(context.body, "left"),
+      right: prepareHumanFootSole(context.body, "right"),
     };
     const leftSurfaces: ISurface[] =
       from === undefined ? [] : surfaces(context, from, 0);

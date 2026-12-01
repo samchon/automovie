@@ -14,6 +14,9 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { kneelPlace } from "./kneelPlace";
 import { kneelTrailingFoot } from "./kneelTrailingFoot";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The key states of a kneel, solved from the body: standing, the kneeling leg
@@ -157,8 +160,8 @@ export namespace kneelKeys {
     const extension: number = required(`${side}Toes`, "flexion");
     const toe: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
-        HumanFoot.offset(body, side, "toe"),
-        HumanFoot.offset(body, side, "mtp"),
+        humanFootOffset(body, side, "toe"),
+        humanFootOffset(body, side, "mtp"),
       ),
     );
     function atPitch(pitch: number): (d: number) => IAutoMovieVector3 {
@@ -194,7 +197,7 @@ export namespace kneelKeys {
     }
     function back(pitch: number): number {
       const at: (d: number) => IAutoMovieVector3 = atPitch(pitch);
-      const pivot: ReturnType<typeof HumanFoot.prepareAt> = HumanFoot.prepareAt(
+      const pivot: ReturnType<typeof prepareHumanFootAt> = prepareHumanFootAt(
         body,
         side,
         "mtp",
@@ -366,7 +369,7 @@ export namespace kneelKeys {
     };
     function stood(side: AutoMovieHumanSide): IFoot {
       return {
-        at: HumanFoot.point(body, side, "mtp", standingFeet[side]),
+        at: prepareHumanFootPoint(body, side, "mtp")(standingFeet[side]),
         heading: HumanFoot.heading(standingFeet[side].rotation),
         pitch: 0,
         toes: 0,

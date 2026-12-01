@@ -9,6 +9,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
 import { staggerCaptureDistance } from "./staggerCaptureDistance";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 
 /*
  * The N-step capture distance of a pushed body in closed form (Koolen et al.
@@ -50,7 +51,7 @@ export function staggerCapture(
   const reach: number = Math.max(
     ...(["left", "right"] as const).flatMap(
       (side: AutoMovieHumanSide): number[] =>
-        HumanFoot.sole(body, side, pendulum.entered[side]).map(
+        prepareHumanFootSole(body, side)(pendulum.entered[side]).map(
           (q: IAutoMovieVector3): number =>
             Math.hypot(
               q.x - pendulum.entered[side].ankle.x,

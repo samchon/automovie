@@ -24,6 +24,7 @@ import { TestValidator } from "@nestia/e2e";
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
 import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
 /**
  * A pick up of a round rail whose untilted grasp the arm can only take with
@@ -120,7 +121,7 @@ export function test_motions_handling_pick_up_round_rail_reach(): void {
     Math.PI;
   TestValidator.predicate(
     `the rail lies in the palm's plane (${off.toFixed(4)} degrees off)`,
-    off <= HumanArmTrajectoryTerms.TURN,
+    off <= AutoMovieEngineRomTolerance,
   );
   const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     palm.point,

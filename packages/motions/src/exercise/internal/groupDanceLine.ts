@@ -15,6 +15,8 @@ import type {
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { ExerciseKey } from "./ExerciseKey";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * A line dance's eight counts: a grapevine right (side, behind, side, close)
@@ -103,7 +105,7 @@ export namespace groupDanceLine {
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return {
         ankle: HumanFrame.point(f, { x, y: 0, z }),
-        rotation: HumanFoot.rotation(f.yaw, 0),
+        rotation: HumanFootRotation(f.yaw, 0),
       };
     }
     function step(
@@ -140,12 +142,7 @@ export namespace groupDanceLine {
       const from: number = beats.at(c + 7);
       const to: number = beats.at(c + 8);
       turns.push({ from, to, yaw: f.yaw });
-      const ball: IAutoMovieVector3 = HumanFoot.point(
-        body,
-        "left",
-        "ball",
-        home,
-      );
+      const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "ball")(home);
       step(
         "left",
         c + 7,

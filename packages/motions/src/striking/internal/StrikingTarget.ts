@@ -17,6 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * The relations every striking law reads from its entry state and its target:
@@ -181,16 +183,16 @@ export namespace StrikingTarget {
     raise: number,
   ): IAutoMovieMotionHumanFoot.IPlacement {
     if (turn === 0 && raise === 0) return { ...foot };
-    const local: IAutoMovieVector3 = HumanFoot.offset(body, side, "ball");
+    const local: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
     const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       foot.ankle,
       AutoMovieEngineQuaternion.rotateVector(foot.rotation, local),
     );
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      HumanFoot.rotation(turn, 0),
+      HumanFootRotation(turn, 0),
       AutoMovieEngineQuaternion.multiply(
         foot.rotation,
-        HumanFoot.rotation(0, -raise),
+        HumanFootRotation(0, -raise),
       ),
     );
     return {

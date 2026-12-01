@@ -35,7 +35,6 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -43,6 +42,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { fieldThrowKeys } from "./fieldThrowKeys";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * A field event's throw. In a circle the feet stand in the power position
@@ -177,7 +177,7 @@ export namespace fieldThrow {
     const p: IAutoMovieMotionHumanFieldThrow.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const spec: IEvent = EVENTS[p.event];
-    HumanBound.above("distance", p.distance, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("distance", p.distance, 0, "m");
     const side: AutoMovieHumanSide | undefined =
       context.entry.holds.right === p.implement
         ? "right"
@@ -251,11 +251,11 @@ export namespace fieldThrow {
     // still in the air at the block, comes down on the ground beneath it.
     const ball: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: {
-        ...HumanFoot.point(body, "left", "ball", context.entry.feet.left),
+        ...prepareHumanFootPoint(body, "left", "ball")(context.entry.feet.left),
         y: centre.y,
       },
       right: {
-        ...HumanFoot.point(body, "right", "ball", context.entry.feet.right),
+        ...prepareHumanFootPoint(body, "right", "ball")(context.entry.feet.right),
         y: centre.y,
       },
     };
@@ -307,7 +307,7 @@ export namespace fieldThrow {
     for (const s of ["left", "right"] as const)
       for (const foot of [context.entry.feet[s], footAt(s, yaw)])
         for (const point of ["heel", "toe"] as const) {
-          const at: IAutoMovieVector3 = HumanFoot.point(body, s, point, foot);
+          const at: IAutoMovieVector3 = prepareHumanFootPoint(body, s, point)(foot);
           const out: number =
             Math.hypot(at.x - middleOfArc.x, at.z - middleOfArc.z) - radius;
           const beyond: boolean =

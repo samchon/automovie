@@ -10,6 +10,7 @@ import type {
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * The shapes of getting onto and off a high seat (`HumanMountOn`,
@@ -205,7 +206,7 @@ export namespace HumanMount {
       bend: foot.bend,
       rotation: HumanFrame.turn(foot.yaw),
       planted,
-      ...(planted ? { contact: HumanFoot.offset(body, side, "ball") } : {}),
+      ...(planted ? { contact: humanFootOffset(body, side, "ball") } : {}),
     };
   }
 

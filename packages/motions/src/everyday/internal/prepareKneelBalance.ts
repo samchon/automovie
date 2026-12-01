@@ -11,6 +11,7 @@ import { AutoMovieMotionHumanTrajectory } from "../../compose/internal/AutoMovie
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanBalance } from "./HumanBalance";
 import type { kneelKeys } from "./kneelKeys";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Resolve the fixed heading's initial centre and the middle of the planted
@@ -46,20 +47,14 @@ export function prepareKneelBalance(props: IInputs): Solver {
       .map((side: AutoMovieHumanSide): number => {
         const foot: kneelKeys.IFoot = feet[side];
         return AutoMovieEngineVector3.dot(
-          HumanFoot.point(
-            body,
-            side,
-            "sole",
-            HumanFoot.pivot(
+          prepareHumanFootPoint(body, side, "sole", foot.toes)(HumanFoot.pivot(
               body,
               side,
               { type: "socket", socket: "mtp" },
               foot.at,
               foot.heading,
               foot.pitch,
-            ),
-            foot.toes,
-          ),
+            )),
           forward,
         );
       })

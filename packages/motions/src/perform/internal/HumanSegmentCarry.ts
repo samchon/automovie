@@ -23,6 +23,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { HumanSegment } from "./HumanSegment";
 import { HumanSegmentPose } from "./HumanSegmentPose";
 import type { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * The carry of a prop an earlier action left held: the holding arm's place in
@@ -293,7 +294,7 @@ export namespace HumanSegmentCarry {
         AutoMovieEngineQuaternion.multiply(inverse, hand.worldRotation),
       ),
       elbow: local(map.get(`${held.side}LowerArm`)!.worldPosition),
-      reference: HumanLimbFit.reference(
+      reference: humanLimbReference(
         pose,
         held.side === "left" ? "leftArm" : "rightArm",
       ),

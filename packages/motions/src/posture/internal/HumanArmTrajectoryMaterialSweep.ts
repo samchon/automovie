@@ -58,7 +58,7 @@ export function HumanArmTrajectoryMaterialSweep(
     for (const [key, pair] of contacts[j]?.deepest ?? []) {
       if (
         frame.shapes[pair.shape]!.part !== support ||
-        pair.short < -P.CUT ||
+        pair.short < -T.CHECK ||
         frame.owners[pair.probe - G.SURFACE] !== "hand"
       )
         continue;

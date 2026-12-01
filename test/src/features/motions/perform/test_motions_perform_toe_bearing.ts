@@ -11,6 +11,7 @@ import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 
 /**
  * Keep the active distal toe socket on its authored pivot while a completed
@@ -102,11 +103,11 @@ export async function test_motions_perform_toe_bearing(): Promise<void> {
     { ...plant, contact: undefined },
     {
       ...plant,
-      contact: HumanFoot.offset(body, "right", "heel", toe.flexion ?? 0),
+      contact: humanFootOffset(body, "right", "heel", toe.flexion ?? 0),
     },
     {
       ...plant,
-      contact: HumanFoot.offset(body, "right", "ball", toe.flexion ?? 0),
+      contact: humanFootOffset(body, "right", "ball", toe.flexion ?? 0),
     },
   ])
     assert.equal(

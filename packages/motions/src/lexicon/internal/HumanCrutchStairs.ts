@@ -30,6 +30,7 @@ import { carryCrutchHands } from "./carryCrutchHands";
 import { crutchHeldLeg } from "./crutchHeldLeg";
 import { crutchStairsFlight } from "./crutchStairsFlight";
 import { readCrutchToePositions } from "./readCrutchToePositions";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Climbing stairs on two crutches: "up with the good, down with the bad"
@@ -90,7 +91,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     // its own sole.
     const standing: IAutoMovieMotionHumanEntryState["feet"][AutoMovieHumanSide] =
       context.entry.feet[sound];
-    const ground: number = HumanFoot.point(body, sound, "sole", {
+    const ground: number = prepareHumanFootPoint(body, sound, "sole")({
       ankle: standing.ankle,
       rotation: standing.rotation,
     }).y;

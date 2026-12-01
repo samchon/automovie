@@ -20,7 +20,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -37,6 +36,7 @@ import { humanRideReach } from "./humanRideReach";
 import { humanRideWindows } from "./humanRideWindows";
 import { placeRideFeet } from "./placeRideFeet";
 import { prepareHumanEquestrianRide } from "./prepareHumanEquestrianRide";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Riding: a seated person carried by a support that moves by itself, such as a
@@ -96,9 +96,9 @@ export namespace HumanRide {
     ): WorkingSeatRidePlan.IPlan => {
       const { on, duration: seconds }: IAutoMovieMotionHumanRide.IParams =
         context.params;
-      HumanBound.above("duration", seconds, 0, "s");
+      AutoMovieMotionHumanRefusal.Bound.above("duration", seconds, 0, "s");
       const placeFeet: boolean = context.params.placeFeet === true;
-      if (placeFeet) HumanBound.least("duration", seconds, TAKE, "s");
+      if (placeFeet) AutoMovieMotionHumanRefusal.Bound.least("duration", seconds, TAKE, "s");
 
       // Any seated entry rides: straight from sitting down, from another ride, or from an act taken seated, which keeps the seated base.
       const entered: IAutoMovieMotionHumanBase = context.entry.base;
@@ -422,7 +422,7 @@ export namespace HumanRide {
                 ...goal,
                 contact:
                   goal.contact ??
-                  HumanFoot.offset(context.body, pedal.side, "ball"),
+                  humanFootOffset(context.body, pedal.side, "ball"),
                 bend: AutoMovieEngineVector3.add(
                   hips[pedal.side],
                   AutoMovieEngineQuaternion.rotateVector(

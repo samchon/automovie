@@ -4,10 +4,12 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWorkoutKind,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The feet of a workout that stands: a foot the kind never moves is held by the
@@ -70,7 +72,7 @@ export namespace WorkoutFeet {
           : {
               side,
               kind: "pivot",
-              at: HumanFoot.point(context.body, side, "mtp", stance),
+              at: prepareHumanFootPoint(context.body, side, "mtp")(stance),
               heading: HumanFoot.heading(stance.rotation),
             };
       },
@@ -126,7 +128,7 @@ interface IPlan4 {
   /*
    * The fixed contact in world metres.
    */
-  at: ReturnType<typeof HumanFoot.point>;
+  at: IAutoMovieVector3;
   /*
    * The entry heading in degrees.
    */

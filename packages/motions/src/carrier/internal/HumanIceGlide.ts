@@ -21,10 +21,11 @@ import type {
 
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanSurfaceGlide } from "./HumanSurfaceGlide";
 import { pivotSurfaceFoot } from "./pivotSurfaceFoot";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * One ice glide with fitted runner edges, an optional step, or a low curling
@@ -56,10 +57,10 @@ export namespace HumanIceGlide {
   ): void {
     const { edge, step } = params;
     if (edge !== undefined)
-      HumanBound.within("edge.degrees", edge.degrees, -90, 90, "deg");
+      AutoMovieMotionHumanRefusal.Bound.within("edge.degrees", edge.degrees, -90, 90, "deg");
     if (step === undefined) return;
-    HumanBound.least("step.window.start", step.window.start, 0, "s");
-    HumanBound.within(
+    AutoMovieMotionHumanRefusal.Bound.least("step.window.start", step.window.start, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.within(
       "step.window.end",
       step.window.end,
       step.window.start,
@@ -68,9 +69,9 @@ export namespace HumanIceGlide {
       "minimum",
     );
     const span: number = measure.thigh + measure.shank;
-    HumanBound.within("step.offset.x", step.offset.x, -span, span, "m");
-    HumanBound.within("step.offset.z", step.offset.z, -span, span, "m");
-    HumanBound.within(
+    AutoMovieMotionHumanRefusal.Bound.within("step.offset.x", step.offset.x, -span, span, "m");
+    AutoMovieMotionHumanRefusal.Bound.within("step.offset.z", step.offset.z, -span, span, "m");
+    AutoMovieMotionHumanRefusal.Bound.within(
       "step.clearance",
       step.clearance,
       0,
@@ -225,11 +226,11 @@ export namespace HumanIceGlide {
     const base: IAutoMovieMotionHumanActionPlan =
       HumanSurfaceGlide.plan(context);
     const leg: number = body.measure.thigh + body.measure.shank;
-    HumanBound.within("drop", params.drop, 0, leg, "m", "minimum");
-    HumanBound.within("trail", params.trail, 0, leg, "m", "minimum");
+    AutoMovieMotionHumanRefusal.Bound.within("drop", params.drop, 0, leg, "m", "minimum");
+    AutoMovieMotionHumanRefusal.Bound.within("trail", params.trail, 0, leg, "m", "minimum");
     // The toes extend by the heel's rise to stay on the ice, so the rise is
     // bounded by the toes' own extension.
-    HumanBound.within(
+    AutoMovieMotionHumanRefusal.Bound.within(
       "heel",
       params.heel,
       0,
@@ -241,7 +242,7 @@ export namespace HumanIceGlide {
       "minimum",
     );
     const side: AutoMovieHumanSide = params.lead === "left" ? "right" : "left";
-    const ball: IAutoMovieVector3 = HumanFoot.offset(body, side, "ball");
+    const ball: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
     const trailing: AutoMovieHumanLimb = `${side}Leg`;
     const leading: AutoMovieHumanLimb = `${params.lead}Leg`;
     return {

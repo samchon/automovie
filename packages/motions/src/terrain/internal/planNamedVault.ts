@@ -36,6 +36,7 @@ import { crossingClearance } from "./crossingClearance";
 import { crossingSurface } from "./crossingSurface";
 import { prepareVaultArmFrames } from "./prepareVaultArmFrames";
 import { stepVaultSupport } from "./stepVaultSupport";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Cross a raised fixed top with one palm and the opposite foot bearing on it:
@@ -82,7 +83,7 @@ export function planNamedVault(
   function exitToe(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const leg: IAutoMovieHumanLimbGoal =
       exit.limbs[side === "left" ? "leftLeg" : "rightLeg"]!;
-    return HumanFoot.point(body, side, "mtp", {
+    return prepareHumanFootPoint(body, side, "mtp")({
       ankle: leg.point,
       rotation: leg.rotation!,
     });

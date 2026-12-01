@@ -29,6 +29,7 @@ import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPo
 import { bendLower } from "./bendLower";
 import { braceOnThigh } from "./braceOnThigh";
 import { seatedPairDepth } from "./seatedPairDepth";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Recover a supported, unilateral squat when the nominal sagittal trajectory folds
@@ -121,13 +122,7 @@ export function prepareBendSquat(
   const targets = SIDES.map((s) => {
     const g = nominal.limbs[`${s}Leg`]!;
     return HumanFoot.sockets(body, upright, s).map(({ socket }) =>
-      HumanFoot.point(
-        body,
-        s,
-        socket,
-        { ankle: g.point, rotation: g.rotation! },
-        nominal.joints[`${s}Toes`]?.[0] ?? 0,
-      ),
+      prepareHumanFootPoint(body, s, socket, nominal.joints[`${s}Toes`]?.[0] ?? 0)({ ankle: g.point, rotation: g.rotation! }),
     );
   });
   function meanStanding(

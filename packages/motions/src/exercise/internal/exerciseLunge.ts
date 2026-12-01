@@ -13,6 +13,8 @@ import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionH
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The forward lunge of `exercise`: the hips come down until the lead thigh is
@@ -85,12 +87,12 @@ export namespace exerciseLunge {
     const sink: number = Math.max(0, hip.y - low) * extent;
     const heel: number =
       90 - (AutoMovieMotionHumanRange.limit(`${trail}Foot`, "flexion") ?? 0);
-    const pivot: ReturnType<typeof HumanFoot.preparePivot> =
-      HumanFoot.preparePivot(
+    const pivot: ReturnType<typeof prepareHumanFootPivot> =
+      prepareHumanFootPivot(
         body,
         trail,
         "mtp",
-        HumanFoot.point(body, trail, "mtp", stance[trail]),
+        prepareHumanFootPoint(body, trail, "mtp")(stance[trail]),
         HumanFoot.heading(stance[trail].rotation),
       );
     function tiptoe(share: number): IAutoMovieMotionHumanFoot.IPlacement {

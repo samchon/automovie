@@ -21,6 +21,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { HumanBikeTransferData } from "./HumanBikeTransferData";
 import { HumanMountOff } from "./HumanMountOff";
 import { humanBikeTransferLine } from "./humanBikeTransferLine";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 
 /*
  * Enter or leave the same stopped bicycle at a race boundary, using the
@@ -173,7 +174,7 @@ function planHumanBikeTransfer(
     bone: IAutoMovieResolvedBone,
   ): boolean {
     return beyond(
-      HumanFoot.sole(body, side, {
+      prepareHumanFootSole(body, side)({
         ankle: bone.worldPosition,
         rotation: bone.worldRotation,
       }),

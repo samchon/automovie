@@ -9,6 +9,7 @@ import type {
 import { walkLeg } from "../../compose/locomotion/walkLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { staggerNearest } from "./staggerNearest";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 
 /*
  * Each planted foot's ankle dorsal limit in a stagger by the share of the
@@ -45,7 +46,7 @@ export function staggerDorsal(
   const p: IAutoMovieVector3 = { x: pressure.x, y: 0, z: pressure.z };
   function away(side: AutoMovieHumanSide): number {
     const outline: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
-      HumanFoot.sole(body, side, feet[side].placement).map(
+      prepareHumanFootSole(body, side)(feet[side].placement).map(
         (q: IAutoMovieVector3): IAutoMovieVector3 => ({ x: q.x, y: 0, z: q.z }),
       ),
     );

@@ -355,7 +355,7 @@ export function HumanArmFrame(
   const around: number =
     length +
     Math.max(bounds.upper.radius, bounds.lower.radius, bounds.hand.radius) +
-    NEAR;
+    HumanArmTrajectoryTerms.REACH;
 
   // Every probe of a segment lies within its extent of the segment's
   // origin (`IAutoMovieMotionHumanAuditTangleModel.IPart.extent`), so a
@@ -468,12 +468,6 @@ type BuiltOwnersItem = "upper" | "lower" | "hand";
  * The alternatives of `BuiltByOwnerEntry`'s site.
  */
 type BuiltByOwnerEntry = "upper" | "lower" | "hand";
-
-/*
- * How near a body's corner must come to a segment of the arm to be read against
- * it, metres: the pairs' reach (`HumanArmTrajectoryTerms.REACH`).
- */
-const NEAR: number = HumanArmTrajectoryTerms.REACH;
 
 /*
  * The slack a segment's sphere test keeps over the corner filter, metres: far

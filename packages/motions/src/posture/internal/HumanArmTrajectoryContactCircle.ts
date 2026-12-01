@@ -26,6 +26,7 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 import { HumanContactFreedom } from "./HumanContactFreedom";
 import { placeHumanArmGeometry } from "./placeHumanArmGeometry";
+import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 
 /*
  * Step a hand contact along a world-space site. Keeping the distal angles fixed
@@ -123,7 +124,7 @@ export function HumanArmTrajectoryContactCircle(
   // asked to hold to the rounding of the fit.
   // A touch is met exactly (`HumanArmTrajectoryTerms.TOUCH`).
   const reach: number =
-    site.touch === true ? T.TOUCH / 1000 : site.disc + M.TOLERANCE / 1000;
+    site.touch === true ? T.TOUCH / 1000 : site.disc + T.TOLERANCE / 1000;
   const branches: IBranch[] = [];
   function add(
     offset: IAutoMovieVector3,
@@ -179,10 +180,10 @@ export function HumanArmTrajectoryContactCircle(
   // The pairs' cut (`HumanArmTrajectoryPairs.deepest`) that leaves unread
   // only pairs whose bounding spheres show them shallower than a refusal,
   // the skin and the tolerance: the candidate's verdict reads no other.
-  const refuses: number = -(T.SKIN + M.TOLERANCE);
+  const refuses: number = -(T.SKIN + T.TOLERANCE);
   // A probe's step past this refuses the candidate, millimetres.
   const limit: number =
-    prior === undefined ? Infinity : M.stepLimit(c, interval) + M.TOLERANCE;
+    prior === undefined ? Infinity : M.stepLimit(c, interval) + T.TOLERANCE;
   // The arm's coordinates at a swivel of a branch, before its ranges.
   function raw(branch: IBranch, swivel: number): number[] {
     const arm: IAutoMovieMotionHumanArmClearance.IArm = G.arm(
@@ -306,7 +307,7 @@ export function HumanArmTrajectoryContactCircle(
       P.angle(
         chain.hand,
         HumanContactFreedom.held(site.rotation, site.freedom, chain.hand),
-      ) > T.TURN
+      ) > AutoMovieEngineRomTolerance
     )
       return undefined;
     const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
@@ -343,7 +344,7 @@ export function HumanArmTrajectoryContactCircle(
       rejectsPair,
     ).values())
       if (rejectsPair(pair.short)) return undefined;
-    for (const pair of P.embedded(c, a, k, placed, refuses).values())
+    for (const pair of HumanArmTrajectoryOverlap.embedded(c, a, k, placed, refuses).values())
       if (rejectsPair(pair.short)) return undefined;
     // One frame step, its colliders' cast, as the frame grid reads it.
     if (start !== undefined && end !== undefined) {
@@ -355,7 +356,7 @@ export function HumanArmTrajectoryContactCircle(
         placed: end,
         path: [{ at: interval + 1, placed: end }],
       }))
-        if (1000 * (sweep.lower - sweep.clear) > M.TOLERANCE) return undefined;
+        if (1000 * (sweep.lower - sweep.clear) > T.TOLERANCE) return undefined;
     }
     return q;
   }
@@ -458,7 +459,7 @@ export namespace HumanArmTrajectoryContactCircle {
       P.angle(
         hand,
         HumanContactFreedom.held(site.rotation, site.freedom, hand),
-      ) <= T.TURN
+      ) <= AutoMovieEngineRomTolerance
     );
   }
 }
@@ -507,7 +508,7 @@ interface ICircle {
  * Whether an established pair's depth exceeds the same admission slack.
  */
 function rejectsPair(short: number): boolean {
-  return short - T.SKIN > M.TOLERANCE;
+  return short - T.SKIN > T.TOLERANCE;
 }
 
 /*

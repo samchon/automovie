@@ -22,6 +22,7 @@ import { HumanArmTrajectoryShapeOwners } from "./HumanArmTrajectoryShapeOwners";
 import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 import { HumanAuditModel } from "./HumanAuditModel";
 import { HumanShapeFraming } from "./HumanShapeFraming";
+import { HumanLinkCertificate } from "./HumanLinkCertificate";
 
 /*
  * Collision pairs against moving arm colliders: the two solved arms against
@@ -243,7 +244,7 @@ export namespace HumanArmTrajectoryOverlap {
             // The link pair's certificate: every allowance is no more than
             // zero, so a bound past the cut leaves every probe beyond it.
             if (certifies && !rested && link.solids.length !== 0) {
-              const least: number = HumanAuditModel.certify(
+              const least: number = HumanLinkCertificate.certify(
                 link.solids,
                 link.offset,
                 solids[i]!,
@@ -708,7 +709,7 @@ export namespace HumanArmTrajectoryOverlap {
             if (body.length !== 0)
               certificates[j] = Math.min(
                 ...body.map((solid) =>
-                  HumanAuditModel.certify(
+                  HumanLinkCertificate.certify(
                     [solids[j]!],
                     model.parts[part]!.offset,
                     solid,

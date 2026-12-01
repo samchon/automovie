@@ -36,6 +36,7 @@ import { ladderAccessRails } from "./ladderAccessRails";
 import { ladderAccessSurface } from "./ladderAccessSurface";
 import { planLadderAccessBounds } from "./planLadderAccessBounds";
 import { seatLadderAccessGrips } from "./seatLadderAccessGrips";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Connect a fixed rung ladder's floor and upper surface in either direction.
@@ -237,7 +238,7 @@ export function planLadderAccess(
   function neutralToe(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const leg: IAutoMovieHumanLimbGoal =
       floor.limbs[side === "left" ? "leftLeg" : "rightLeg"]!;
-    return HumanFoot.point(body, side, "mtp", {
+    return prepareHumanFootPoint(body, side, "mtp")({
       ankle: leg.point,
       rotation: leg.rotation!,
     });

@@ -21,6 +21,8 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanTrunk } from "./HumanTrunk";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * A standing body lowered toward a low target by a strategy, and the trunk
@@ -332,7 +334,7 @@ export namespace bendLower {
           body,
           side,
           { type: "socket", socket: "mtp" },
-          HumanFoot.point(body, side, "mtp", flat),
+          prepareHumanFootPoint(body, side, "mtp")(flat),
           HumanFoot.heading(goal0.rotation),
           -heel,
         );
@@ -340,7 +342,7 @@ export namespace bendLower {
           ...goal0,
           point: lifted.ankle,
           rotation: lifted.rotation,
-          contact: HumanFoot.offset(body, side, "mtp"),
+          contact: humanFootOffset(body, side, "mtp"),
         };
       }
 

@@ -8,6 +8,8 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanBalanceCentre } from "./prepareHumanBalanceCentre";
+import { humanFootBones } from "../../posture/internal/humanFootBones";
+import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 
 /*
  * The dynamic margin at one instant of a movement given by a one-argument
@@ -55,7 +57,7 @@ export namespace HumanBalanceExtrapolated {
     const requested: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([
         ...HumanColliders.bones(body),
-        ...HumanFoot.bones(body),
+        ...humanFootBones(body),
       ]);
     const frames: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
       body,
@@ -142,5 +144,5 @@ function observed(
     velocity,
     AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(body.measure.hipHeight),
   );
-  return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(xcom, HumanFoot.base(body, bones));
+  return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(xcom, readHumanFoot(body, bones).base());
 }

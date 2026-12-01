@@ -21,6 +21,8 @@ import { climbStairsToes } from "../../../../../packages/motions/src/compose/sta
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 
 namespace part_climb_stairs_pelvis {
   /** Rounding of a few minimum-jerk products, metres. */
@@ -177,7 +179,7 @@ namespace part_climb_stairs_toes {
     // 1. The placement.
     const scheduled: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: { x: 0.1, y: 0.25, z: 0.4 },
-      rotation: HumanFoot.rotation(0, 0),
+      rotation: HumanFootRotation(0, 0),
     };
     const raised: IAutoMovieMotionHumanFoot.IPlacement = climbStairsToes.place(
       body,
@@ -193,8 +195,8 @@ namespace part_climb_stairs_toes {
       "about the ball",
       nclose(HumanFoot.headingPitch(raised.rotation).pitch, -25, ROUNDING) &&
         vclose(
-          HumanFoot.point(body, "left", "mtp", raised),
-          HumanFoot.point(body, "left", "mtp", scheduled),
+          prepareHumanFootPoint(body, "left", "mtp")(raised),
+          prepareHumanFootPoint(body, "left", "mtp")(scheduled),
           ROUNDING,
         ),
     );

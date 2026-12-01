@@ -28,11 +28,11 @@ import { prepareHumanSegmentPose } from "../../perform/internal/prepareHumanSegm
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import type { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryMirror } from "../../posture/internal/HumanArmTrajectoryMirror";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { inspectHumanArmFaceTrajectory } from "../../posture/internal/inspectHumanArmFaceTrajectory";
+import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 
 /*
  * Prepare a placed stirring arm from its actual work poses and a free approach
@@ -266,7 +266,7 @@ function trajectory(
         clock.progress("reaching", "ready", seconds) -
         clock.progress("recover", "end", seconds),
     };
-    const laid = HumanArmTrajectory.admitted(problem, [
+    const laid = HumanArmTrajectoryLaid.admitted(problem, [
       knots.map(({ pose, site }) =>
         site === undefined
           ? undefined

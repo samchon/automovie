@@ -12,6 +12,8 @@ import { humanFootOffset } from "../../../../../packages/motions/src/posture/int
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 
 /** Rounding of a pivot's rotation and its read-back, degrees. */
 const DEGREES: number = 1e-9;
@@ -55,7 +57,7 @@ export async function test_motions_actions_walk_foot_stance(): Promise<void> {
   };
   const flat: IAutoMovieMotionHumanFoot.IPlacement = {
     ankle: { x: 0.1, y: 0.08, z: 0.3 },
-    rotation: HumanFoot.rotation(0, 0),
+    rotation: HumanFootRotation(0, 0),
   };
   const foot: (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot =
     walkFootStance(body, "left", flat, 0, 1, 2, -40, 1);
@@ -85,12 +87,12 @@ export async function test_motions_actions_walk_foot_stance(): Promise<void> {
   );
 
   // 4. No slide.
-  const heel: IAutoMovieVector3 = HumanFoot.point(body, "left", "heel", flat);
-  const ball: IAutoMovieVector3 = HumanFoot.point(body, "left", "mtp", flat);
+  const heel: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "heel")(flat);
+  const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "mtp")(flat);
   TestValidator.predicate(
     "the heel holds over the heel rocker",
     vclose(
-      HumanFoot.point(body, "left", "heel", foot(1.05).placement),
+      prepareHumanFootPoint(body, "left", "heel")(foot(1.05).placement),
       heel,
       METRES,
     ),
@@ -98,7 +100,7 @@ export async function test_motions_actions_walk_foot_stance(): Promise<void> {
   TestValidator.predicate(
     "the ball holds over the forefoot rocker",
     vclose(
-      HumanFoot.point(body, "left", "mtp", foot(1.8).placement),
+      prepareHumanFootPoint(body, "left", "mtp")(foot(1.8).placement),
       ball,
       METRES,
     ),

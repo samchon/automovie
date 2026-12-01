@@ -26,6 +26,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { AquaticEdge } from "./AquaticEdge";
 import { AquaticPosture } from "./AquaticPosture";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 
 /*
  * Climb out over a pool's edge unaided, as a swimmer does at a deck a forearm
@@ -244,7 +245,7 @@ export namespace AquaticEdgeExit {
         AquaticEdge.admit(
           edge,
           end,
-          HumanFoot.sole(body, side, {
+          prepareHumanFootSole(body, side)({
             ankle: ankle.worldPosition,
             rotation: ankle.worldRotation,
           }),

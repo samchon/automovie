@@ -18,6 +18,7 @@ import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectorySweepBound } from "./HumanArmTrajectorySweepBound";
 import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 import { HumanAuditModel } from "./HumanAuditModel";
+import { HumanLinkCertificate } from "./HumanLinkCertificate";
 
 /*
  * The arm's collider probes swept between two read waypoints of its trajectory
@@ -229,7 +230,7 @@ export namespace HumanArmTrajectorySweep {
         ): number {
           return solid === undefined
             ? -Infinity
-            : HumanAuditModel.certify(
+            : HumanLinkCertificate.certify(
                 HumanArmTrajectoryLinks.cast(c, a, k, link.part, over, shape),
                 link.offset,
                 solid,

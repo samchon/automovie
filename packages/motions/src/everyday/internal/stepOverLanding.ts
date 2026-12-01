@@ -8,6 +8,7 @@ import type {
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { crossingSurface } from "../../terrain/internal/crossingSurface";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Where a step over's feet land: on the floor the step leaves at the stride's
@@ -40,8 +41,8 @@ export function stepOverLanding(
     onto,
   );
   const reach: number = Math.max(
-    HumanFoot.offset(context.body, "left", "toe").z,
-    HumanFoot.offset(context.body, "right", "toe").z,
+    humanFootOffset(context.body, "left", "toe").z,
+    humanFootOffset(context.body, "right", "toe").z,
   );
   const landing: number = Math.max(
     nearest,
@@ -49,8 +50,8 @@ export function stepOverLanding(
   );
   for (const side of ["left", "right"] as const) {
     const heel: number =
-      landing + HumanFoot.offset(context.body, side, "heel").z;
-    const toe: number = landing + HumanFoot.offset(context.body, side, "toe").z;
+      landing + humanFootOffset(context.body, side, "heel").z;
+    const toe: number = landing + humanFootOffset(context.body, side, "toe").z;
     if (
       heel < extent.near ||
       toe > extent.far ||

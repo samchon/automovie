@@ -18,7 +18,9 @@ import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotio
 import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * The feet of a crawl on the knees: each tucked on its toes behind its knee
@@ -84,10 +86,10 @@ export namespace crawlFeet {
       lift,
       AutoMovieMotionHumanRange.limit(`${side}Toes`, "flexion") ?? lift,
     );
-    const mtpAt: ReturnType<typeof HumanFoot.preparePoint> =
-      HumanFoot.preparePoint(body, side, "mtp");
-    const offset: ReturnType<typeof HumanFoot.prepareOffset> =
-      HumanFoot.prepareOffset(body, side, "toe");
+    const mtpAt: ReturnType<typeof prepareHumanFootPoint> =
+      prepareHumanFootPoint(body, side, "mtp");
+    const offset: ReturnType<typeof humanFootOffset.prepare> =
+      humanFootOffset.prepare(body, side, "toe");
 
     // The standing heading is read off the foot in (-180, 180] while the
     // tucked heading is the body's yaw as written, so the turn is taken the
@@ -100,17 +102,11 @@ export namespace crawlFeet {
     // they reach their range the foot turns on it. The heading's turn is
     // taken about that tip too; taken about the toes' joint, it would sweep
     // the flat toes across the floor.
-    const tip: IAutoMovieVector3 = HumanFoot.point(
-      body,
-      side,
-      "toe",
-      standing,
-      0,
-    );
+    const tip: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "toe", 0)(standing);
     return (share: number): IPrepareRollResult2 => {
       const q: number = lift * share;
       const toes: number = Math.min(q, extension);
-      const rotation: IAutoMovieQuaternion = HumanFoot.rotation(
+      const rotation: IAutoMovieQuaternion = HumanFootRotation(
         from + (turn * q) / lift,
         -q,
       );
@@ -159,7 +155,7 @@ export namespace crawlFeet {
         side,
         at,
         measured.yaw,
-        HumanFoot.point(body, side, "mtp", placement).y,
+        prepareHumanFootPoint(body, side, "mtp")(placement).y,
       );
       const toes: IAutoMovieVector3 = rolled(
         body,

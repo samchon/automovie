@@ -21,6 +21,8 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { BowlingSlideData } from "./BowlingSlideData";
 import { bowlingSlideSchedule } from "./bowlingSlideSchedule";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Carry the body on the sliding foot opposite the delivery hand.
@@ -146,7 +148,7 @@ function plan(
     return Math.min(
       ...HumanFoot.SOCKETS.map(
         (point: IAutoMovieMotionHumanFoot.Socket): number =>
-          HumanFoot.point(body, trail, point, foot).y,
+          prepareHumanFootPoint(body, trail, point)(foot).y,
       ),
     );
   }
@@ -239,7 +241,7 @@ function plan(
       function turn(share: number): IAutoMovieMotionHumanFoot.IPlacement {
         return {
           ankle: trailingAnkle,
-          rotation: HumanFoot.rotation(
+          rotation: HumanFootRotation(
             HumanFoot.heading(feet[trail].rotation),
             HumanFoot.pitch(feet[trail].rotation) -
               (lean(reached, trailingAnkle) +
@@ -266,8 +268,8 @@ function plan(
       const flat: IAutoMovieMotionHumanFoot.IPlacement = turn(0);
       const flattened: IAutoMovieMotionHumanFoot.IPlacement = turn(1 - landing);
       const toe: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        HumanFoot.point(body, trail, "toe", flat),
-        HumanFoot.point(body, trail, "toe", flattened),
+        prepareHumanFootPoint(body, trail, "toe")(flat),
+        prepareHumanFootPoint(body, trail, "toe")(flattened),
       );
       const pitched: IAutoMovieMotionHumanFoot.IPlacement = {
         ankle: AutoMovieEngineVector3.add(trailingAnkle, {

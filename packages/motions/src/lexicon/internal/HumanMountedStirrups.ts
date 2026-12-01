@@ -18,6 +18,7 @@ import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
 import type { HumanMountedSeats } from "./HumanMountedSeats";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * The out-of-saddle seats of a mounted performance: the two-point seat, the
@@ -321,7 +322,7 @@ export namespace HumanMountedStirrups {
           AutoMovieEngineVector3.scale(HumanFrame.forward(facing), m.thigh),
         ),
         planted: true,
-        contact: HumanFoot.offset(body, side, "ball"),
+        contact: humanFootOffset(body, side, "ball"),
       };
     }
     return {

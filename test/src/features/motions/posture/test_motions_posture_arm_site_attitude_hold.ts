@@ -15,6 +15,7 @@ import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/pos
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
 /** One evaluation of the arm and its swivel circle's hold at the site. */
 interface IReading {
@@ -79,7 +80,7 @@ export async function test_motions_posture_arm_site_attitude_hold(): Promise<voi
   const TURNED: number = 5;
   TestValidator.predicate(
     "the asked turn is past the planner's tolerance",
-    TURNED > HumanArmTrajectoryTerms.TURN,
+    TURNED > AutoMovieEngineRomTolerance,
   );
 
   function read(

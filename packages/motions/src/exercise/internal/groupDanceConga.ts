@@ -23,6 +23,7 @@ import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { ExerciseKey } from "./ExerciseKey";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * A conga line: each member steps forward on three counts, `STEP` foot lengths
@@ -152,7 +153,7 @@ export namespace groupDanceConga {
           ),
           { x: 0, y: kick, z: 0 },
         ),
-        rotation: HumanFoot.rotation(
+        rotation: HumanFootRotation(
           HumanFoot.heading(ground[other].rotation),
           -20,
         ),

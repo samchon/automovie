@@ -28,6 +28,8 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { PianoPedalData } from "./PianoPedalData";
 import { pianoPedalStroke } from "./pianoPedalStroke";
 import { readPianoPedal } from "./readPianoPedal";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * Stage the right forefoot on an upright piano's damper pedal, depress and
@@ -105,8 +107,8 @@ function plan(
       entry.base.kind,
       "start with the right sole flat on the floor",
     );
-  const heelOffset: IAutoMovieVector3 = HumanFoot.offset(body, "right", "heel");
-  const ballOffset: IAutoMovieVector3 = HumanFoot.offset(body, "right", "ball");
+  const heelOffset: IAutoMovieVector3 = humanFootOffset(body, "right", "heel");
+  const ballOffset: IAutoMovieVector3 = humanFootOffset(body, "right", "ball");
   const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     ballOffset,
     heelOffset,
@@ -131,7 +133,7 @@ function plan(
   const heading: number = (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
   const phase: number = Math.atan2(span.y, span.z);
 
-  const restRotation: IAutoMovieQuaternion = HumanFoot.rotation(
+  const restRotation: IAutoMovieQuaternion = HumanFootRotation(
     heading,
     ((Math.asin(lift / radius) - phase) * 180) / Math.PI,
   );

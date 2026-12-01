@@ -15,6 +15,8 @@ import { prepareHumanPostureProjection } from "../../posture/internal/prepareHum
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { crawlChain } from "./crawlChain";
 import { crawlFrame } from "./crawlFrame";
+import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * The posture at a placement.
@@ -109,16 +111,16 @@ export namespace crawlInchwormPose {
     const knee: number = KNEE * body.measure.shank;
     const pivots: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof HumanFoot.preparePivot>
+      ReturnType<typeof prepareHumanFootPivot>
     > = {
-      left: HumanFoot.preparePivot(
+      left: prepareHumanFootPivot(
         body,
         "left",
         "mtp",
         { x: 0, y: 0, z: 0 },
         yaw,
       ),
-      right: HumanFoot.preparePivot(
+      right: prepareHumanFootPivot(
         body,
         "right",
         "mtp",
@@ -127,8 +129,8 @@ export namespace crawlInchwormPose {
       ),
     };
     const contacts: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: { ...HumanFoot.offset(body, "left", "mtp") },
-      right: { ...HumanFoot.offset(body, "right", "mtp") },
+      left: { ...humanFootOffset(body, "left", "mtp") },
+      right: { ...humanFootOffset(body, "right", "mtp") },
     };
     return (
       feet: Record<AutoMovieHumanSide, number>,

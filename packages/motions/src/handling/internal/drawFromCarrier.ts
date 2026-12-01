@@ -41,6 +41,7 @@ import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 import { humanReachStance } from "./humanReachStance";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpPosture } from "./pickUpPosture";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * Draw a gripped object out of its carrier along a straight line, the inverse
@@ -335,7 +336,7 @@ function plan(
     held,
     side,
   );
-  const reference: IAutoMovieHumanLimbReference = HumanLimbFit.reference(
+  const reference: IAutoMovieHumanLimbReference = humanLimbReference(
     context.entry.pose,
     limb,
   );

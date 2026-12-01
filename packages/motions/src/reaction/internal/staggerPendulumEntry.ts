@@ -13,6 +13,7 @@ import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import type { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
 import { staggerKnots } from "./staggerKnots";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 
 /*
  * The entry geometry a stagger's pendulum starts from (`StaggerPendulum`),
@@ -83,7 +84,7 @@ export namespace staggerPendulumEntry {
     return Math.max(
       ...(["left", "right"] as const).map(
         (side: AutoMovieHumanSide): number => {
-          const along: number[] = HumanFoot.sole(body, side, entered[side]).map(
+          const along: number[] = prepareHumanFootSole(body, side)(entered[side]).map(
             (q: IAutoMovieVector3): number =>
               AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(q, entered[side].ankle), axis),
           );

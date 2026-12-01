@@ -31,6 +31,7 @@ import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * A squat vault over a box: the hands set on the near edge of the box's top,
@@ -221,7 +222,7 @@ export namespace squatVault {
 
     // The landing: the quiet stance with the heels a foot's length past the
     // far edge.
-    const heel: number = -HumanFoot.offset(body, "left", "heel").z;
+    const heel: number = -humanFootOffset(body, "left", "heel").z;
     const ground: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       { ...far, y: 0 },
       AutoMovieEngineVector3.scale(heading, heel + body.measure.footLength),

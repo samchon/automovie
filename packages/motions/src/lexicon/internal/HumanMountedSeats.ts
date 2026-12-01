@@ -22,6 +22,8 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The key postures of the mounted seat kinds
@@ -335,7 +337,7 @@ export namespace HumanMountedSeats {
         { x: 0.35 * m.thigh, y: -0.3 * m.thigh, z: m.thigh },
       ),
       planted: true,
-      contact: HumanFoot.offset(body, "left", "ball"),
+      contact: humanFootOffset(body, "left", "ball"),
     };
     return {
       ...entry,
@@ -430,7 +432,7 @@ export namespace HumanMountedSeats {
         ankle: { x: 0, y: m.ankleHeight, z: 0 },
         rotation: HumanFrame.turn(facing),
       };
-      const toe: number = HumanFoot.point(body, side, "mtp", flat).y;
+      const toe: number = prepareHumanFootPoint(body, side, "mtp")(flat).y;
       const foot: kneelKeys.IFoot = kneelKeys.tucked(
         body,
         side,

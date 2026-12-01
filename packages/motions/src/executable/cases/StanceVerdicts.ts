@@ -10,6 +10,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditBalance } from "../../audit/internal/AutoMovieMotionHumanAuditBalance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 
 /*
  * Measures of a held stance on displayed poses, shared by the step 4 capture
@@ -70,7 +71,7 @@ export namespace StanceVerdicts {
           body.measure.hipHeight,
         ),
       ),
-      HumanFoot.base(body, performance.bones(subject, seconds), [side]),
+      readHumanFoot(body, performance.bones(subject, seconds)).base([side]),
     );
   }
   /*

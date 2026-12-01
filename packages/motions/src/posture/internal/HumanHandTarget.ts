@@ -16,6 +16,7 @@ import { HumanFrame } from "./HumanFrame";
 import { HumanHand } from "./HumanHand";
 import { assembleHumanHandTarget } from "./assembleHumanHandTarget";
 import { placeHumanHandSurface } from "./placeHumanHandSurface";
+import { alignHumanHandSurface } from "./alignHumanHandSurface";
 
 /*
  * Build the original surface-on-place hand target with one orientation and one
@@ -160,7 +161,7 @@ export namespace HumanHandTarget {
     function offset(): IAutoMovieMotionHumanHand.IFrame {
       return local;
     }
-    const align: ReturnType<typeof HumanHand.prepareAlignment> =
+    const align: ReturnType<typeof alignHumanHandSurface.prepare> =
       fixedAlignment(offset);
     if (fixed.forward !== undefined) {
       const aligned: IAutoMovieQuaternion = align({
@@ -222,7 +223,7 @@ export namespace HumanHandTarget {
     function offset(): IAutoMovieMotionHumanHand.IFrame {
       return local;
     }
-    const align: ReturnType<typeof HumanHand.prepareAlignment> =
+    const align: ReturnType<typeof alignHumanHandSurface.prepare> =
       fixedAlignment(offset);
     const emit: ITargetEmitter = targetEmitter(body, side, surface, shape);
     const frame: ReturnType<typeof prepareMoving>["frame"] = (
@@ -318,7 +319,7 @@ export namespace HumanHandTarget {
     function offset(): IAutoMovieMotionHumanHand.IFrame {
       return local;
     }
-    const align: ReturnType<typeof HumanHand.prepareAlignment> =
+    const align: ReturnType<typeof alignHumanHandSurface.prepare> =
       fixedAlignment(offset);
     return (
       posture: IPosture,
@@ -450,7 +451,7 @@ function oriented(
   normal: IAutoMovieVector3,
   explicit: IAutoMovieVector3 | undefined,
   offset: () => IAutoMovieMotionHumanHand.IFrame,
-  align?: ReturnType<typeof HumanHand.prepareAlignment>,
+  align?: ReturnType<typeof alignHumanHandSurface.prepare>,
 ): IAutoMovieQuaternion {
   let forward: IAutoMovieVector3;
   if (explicit !== undefined) forward = explicit;
@@ -473,8 +474,8 @@ function oriented(
  */
 function fixedAlignment(
   offset: () => IAutoMovieMotionHumanHand.IFrame,
-): ReturnType<typeof HumanHand.prepareAlignment> {
-  return HumanHand.prepareAlignment(offset());
+): ReturnType<typeof alignHumanHandSurface.prepare> {
+  return alignHumanHandSurface.prepare(offset());
 }
 
 /*

@@ -14,6 +14,7 @@ import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/pos
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { HumanArmTrajectoryInvalid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryInvalid";
 
 /**
  * The bind rotations are identities and all geometry is collinear. Budget 64
@@ -172,9 +173,9 @@ export async function test_motions_posture_arm_model_evaluation(): Promise<void>
   );
 
   const atHold: readonly (readonly number[])[] = [fixture.zero()];
-  const unproved = HumanArmTrajectoryModel.invalid(context, 1, atHold);
-  const proved = HumanArmTrajectoryModel.invalid(context, 1, atHold, true);
-  const approach = HumanArmTrajectoryModel.invalid(
+  const unproved = HumanArmTrajectoryInvalid(context, 1, atHold);
+  const proved = HumanArmTrajectoryInvalid(context, 1, atHold, true);
+  const approach = HumanArmTrajectoryInvalid(
     context,
     1,
     atHold,

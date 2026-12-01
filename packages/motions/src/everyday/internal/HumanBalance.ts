@@ -19,6 +19,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { HumanBalanceExtrapolated } from "./HumanBalanceExtrapolated";
 import { HumanBalanceReading } from "./HumanBalanceReading";
 import { prepareHumanBalanceCentre } from "./prepareHumanBalanceCentre";
+import { humanFootBones } from "../../posture/internal/humanFootBones";
 
 /*
  * Backward hip travel to support the body's segmental centre (Winter, ch. 4).
@@ -49,7 +50,7 @@ export namespace HumanBalance {
   /*
    * The hips' backward shift that puts the whole-body centre of mass over the
    * base of support along the heading, the feet where they bear
-   * (`HumanFoot.base`): over its middle (`offset`), or a stated distance ahead
+   * (`readHumanFoot`): over its middle (`offset`), or a stated distance ahead
    * of it (`target`), as a lean holds the centre where the body stood.
    *
    * Where fitting changes support, a feasible endpoint brackets the first
@@ -100,7 +101,7 @@ export namespace HumanBalance {
         if (frames === undefined)
           frames = poseBones.prepare(
             body,
-            new Set([...HumanColliders.bones(body), ...HumanFoot.bones(body)]),
+            new Set([...HumanColliders.bones(body), ...humanFootBones(body)]),
           );
         read0.set(back, r);
       }
@@ -206,7 +207,7 @@ export namespace HumanBalance {
   /*
    * The static margin of stability of a posture: the horizontal distance from
    * the engine's whole-body centre of mass to the edge of the hull of base of
-   * support, the feet's outlines where they bear (`HumanFoot.base`) (Hof et al.
+   * support, the feet's outlines where they bear (`readHumanFoot`) (Hof et al.
    * 2005, with zero velocity), positive inside.
    * Parameter body: The body.
    * Parameter posture: The posture.
@@ -306,7 +307,7 @@ export namespace HumanBalance {
 
   /*
    * The engine's whole-body centre of mass of a posture and the support points
-   * of its feet (the bearing outline of each, `HumanFoot.base`), world metres.
+   * of its feet (the bearing outline of each, `readHumanFoot`), world metres.
    * Parameter body: The body.
    * Parameter posture: The posture.
    * Parameter resolution: Optional exact FK workspace or lazy supplier borrowed
@@ -382,7 +383,7 @@ export namespace HumanBalance {
    * How far the whole-body centre of mass lies ahead of the middle of the base
    * of support along a posture's heading, metres: the middle between the
    * rearmost and the foremost point of the feet where they bear
-   * (`HumanFoot.base`), so a heel lifted off the floor moves the middle forward
+   * (`readHumanFoot`), so a heel lifted off the floor moves the middle forward
    * over the forefoot the body then stands on.
    * Parameter body: The body.
    * Parameter posture: The posture.

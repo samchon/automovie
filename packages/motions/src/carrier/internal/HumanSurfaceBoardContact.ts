@@ -18,6 +18,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 export namespace HumanSurfaceBoardContact {
   /*
@@ -181,7 +182,7 @@ export namespace HumanSurfaceBoardContact {
     rotation: IAutoMovieQuaternion,
     planted: boolean,
   ): Omit<IAutoMovieHumanLimbGoal, "bend"> {
-    const contact: IAutoMovieVector3 = HumanFoot.offset(body, side, "sole");
+    const contact: IAutoMovieVector3 = humanFootOffset(body, side, "sole");
     return {
       point: AutoMovieEngineVector3.subtract(
         sole,

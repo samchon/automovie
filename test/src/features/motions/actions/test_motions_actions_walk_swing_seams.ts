@@ -15,6 +15,8 @@ import { resolveHumanPosture } from "../../../../../packages/motions/src/posture
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 
 /**
  * The free foot inherits the actual contact pose at either swing boundary. In
@@ -48,12 +50,12 @@ export function test_motions_actions_walk_swing_seams(): void {
   const goal: IAutoMovieHumanLimbGoal = {
     point: { x: ankle.x, y: ankle.y + 0.04, z: ankle.z + 0.15 },
     bend: { x: ankle.x, y: ankle.y + 0.25, z: ankle.z + 1 },
-    rotation: HumanFoot.rotation(120, 25),
+    rotation: HumanFootRotation(120, 25),
   };
   const plant: IAutoMovieHumanLimbGoal = {
     ...goal,
     planted: true,
-    contact: HumanFoot.offset(body, "left", "mtp"),
+    contact: humanFootOffset(body, "left", "mtp"),
   };
   const tOff: number = 1;
   const tOn: number = 2;

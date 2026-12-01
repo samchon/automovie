@@ -32,6 +32,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { CurtsyData } from "./CurtsyData";
 import { curtsyCross } from "./curtsyCross";
+import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 
 /*
  * A small ceremonial curtsy. The Royal Household describes a small curtsy as a
@@ -106,8 +108,8 @@ function plan(
   };
   const frontLocal: IAutoMovieVector3 = HumanFrame.local(frame, front.ankle);
   const rearLocal: IAutoMovieVector3 = HumanFrame.local(frame, rearEntry.ankle);
-  const frontSole: IAutoMovieVector3[] = HumanFoot.sole(body, lead, front);
-  const rearSole: IAutoMovieVector3[] = HumanFoot.sole(body, rear, rearEntry);
+  const frontSole: IAutoMovieVector3[] = prepareHumanFootSole(body, lead)(front);
+  const rearSole: IAutoMovieVector3[] = prepareHumanFootSole(body, rear)(rearEntry);
   const entryBones: ReturnType<typeof poseBones> = poseBones(body, entry.pose);
   const entryLead: IAutoMovieVector3[] = solePoints(body, entryBones, lead);
   const entryRear: IAutoMovieVector3[] = solePoints(body, entryBones, rear);
@@ -392,7 +394,7 @@ function solePoints(
     ...HumanFoot.sockets(body, bones, side).map(
       (socket): IAutoMovieVector3 => socket.point,
     ),
-    ...HumanFoot.outline(body, side).map(
+    ...HumanFootOutline(body, side).map(
       (frame): IAutoMovieVector3 =>
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,

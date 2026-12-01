@@ -23,7 +23,6 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
@@ -33,6 +32,8 @@ import { balletPositions } from "./balletPositions";
 import { dance } from "./dance";
 import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { prepareDanceBeats } from "./prepareDanceBeats";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Street grooves on the dance law's beat clock.
@@ -145,7 +146,7 @@ export namespace streetDance {
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const vary: number = p.vary ?? 0.02;
-    HumanBound.least("vary", vary, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("vary", vary, 0, "s");
     const exact: boolean =
       p.lock !== undefined && p.lock.mode !== "regularized";
     const clock: IAutoMovieMotionHumanDanceBeats = prepareDanceBeats(
@@ -326,7 +327,7 @@ export namespace streetDance {
         body,
         side,
         { type: "socket", socket: "ball" },
-        HumanFoot.point(body, side, "ball", place),
+        prepareHumanFootPoint(body, side, "ball")(place),
         HumanFoot.heading(place.rotation),
         -HEEL,
         HEEL,

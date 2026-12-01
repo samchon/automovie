@@ -20,6 +20,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { ExerciseKey } from "./ExerciseKey";
 import { balletPositions } from "./balletPositions";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * A grand jeté: a leap from the supporting foot onto the leading one, the legs
@@ -242,14 +243,14 @@ export namespace balletJete {
       );
       return {
         ankle,
-        rotation: HumanFoot.rotation(yaw, front ? a - POINT : -a - POINT),
+        rotation: HumanFootRotation(yaw, front ? a - POINT : -a - POINT),
       };
     }
 
     // The landing foot flat beneath the landed leg; the other closes behind.
     const touch: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: { ...airborne(leading, land).ankle, y: floor },
-      rotation: HumanFoot.rotation(yaw, 0),
+      rotation: HumanFootRotation(yaw, 0),
     };
     const behind: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: AutoMovieEngineVector3.add(
@@ -265,7 +266,7 @@ export namespace balletJete {
           (leading === "left" ? -1 : 1) * 2 * half,
         ),
       ),
-      rotation: HumanFoot.rotation(yaw, 0),
+      rotation: HumanFootRotation(yaw, 0),
     };
     function ball(t: number): IAutoMovieMotionHumanFoot.IPlacement {
       return balletPositions.risen(

@@ -28,6 +28,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { AquaticEdge } from "./AquaticEdge";
 import { AquaticPosture } from "./AquaticPosture";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 
 /*
  * An assisted removal from the water as the American Red Cross Lifeguarding
@@ -180,7 +181,7 @@ export namespace AquaticLiftOut {
         AquaticEdge.admit(
           edge,
           at,
-          HumanFoot.sole(body, side, entry.feet[side]),
+          prepareHumanFootSole(body, side)(entry.feet[side]),
           `${side} sole`,
         );
     }

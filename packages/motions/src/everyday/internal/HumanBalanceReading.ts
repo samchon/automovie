@@ -7,6 +7,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 
 /*
  * A posture's static balance as `HumanBalance` reads it: the whole-body centre
@@ -111,7 +112,7 @@ export namespace HumanBalanceReading {
     /*
      * Borrowed sole geometry bound to this trial's complete displayed FK.
      */
-    feet: ReturnType<typeof HumanFoot.reading>;
+    feet: ReturnType<typeof readHumanFoot>;
 
     /*
      * Actual whole-body mass centre in world metres.
@@ -162,7 +163,7 @@ export namespace HumanBalanceReading {
       frames === undefined
         ? poseBones(body, pose, read())
         : frames(pose, read());
-    const feet: ReturnType<typeof HumanFoot.reading> = HumanFoot.reading(
+    const feet: ReturnType<typeof readHumanFoot> = readHumanFoot(
       body,
       bones,
     );

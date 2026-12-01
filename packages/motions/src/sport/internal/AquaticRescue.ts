@@ -28,6 +28,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticRescueBounds } from "./AquaticRescueBounds";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * A water rescue as the American Red Cross Lifeguarding manual describes it:
@@ -317,8 +318,8 @@ export namespace AquaticRescue {
       "left",
       "palm",
     );
-    const align: ReturnType<typeof HumanHand.prepareAlignment> =
-      HumanHand.prepareAlignment(palm);
+    const align: ReturnType<typeof alignHumanHandSurface.prepare> =
+      alignHumanHandSurface.prepare(palm);
     function holdWorld(seconds: number, clearance: boolean): IHoldWorld {
       const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
         victim.bones(

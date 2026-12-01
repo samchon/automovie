@@ -40,6 +40,7 @@ import { staggerRecovery } from "./staggerRecovery";
 import { staggerResolved } from "./staggerResolved";
 import { staggerRocking } from "./staggerRocking";
 import { staggerShift } from "./staggerShift";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * A stagger: a blow pushes the centre of mass past the base of support and
@@ -407,7 +408,7 @@ export namespace stagger {
           undefined,
           wanted,
         );
-      landing.set(step, HumanLimbFit.reference(solved.pose, key));
+      landing.set(step, humanLimbReference(solved.pose, key));
     }
     const contacts: IAutoMovieMotionHumanContactWindow[] = staggerContacts(
       recovery,

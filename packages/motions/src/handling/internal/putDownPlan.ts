@@ -43,6 +43,7 @@ import { pickUpPosture } from "./pickUpPosture";
 import { putDown } from "./putDown";
 import { putDownTravel } from "./putDownTravel";
 import { putDownWrist } from "./putDownWrist";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * Plan a put down.
@@ -136,7 +137,7 @@ export function putDownPlan(
     laid;
 
   // The arm keeps the configuration it carried the prop in.
-  const reference: IAutoMovieHumanLimbReference = HumanLimbFit.reference(
+  const reference: IAutoMovieHumanLimbReference = humanLimbReference(
     context.entry.pose,
     side === "left" ? "leftArm" : "rightArm",
   );

@@ -27,6 +27,8 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { seated } from "./seated";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Repeated seated heel raises, with the moving foot rocking about its ball. Qi
@@ -157,30 +159,24 @@ export namespace seatedHeelBounce {
     const neutral: IAutoMovieMotionHumanPosture = entry.posture;
     const foot: IAutoMovieMotionHumanFoot.IPlacement = entry.feet[side];
     const bend: IAutoMovieVector3 = bones.get(`${side}LowerLeg`)!.worldPosition;
-    const ball: IAutoMovieVector3 = HumanFoot.point(body, side, "ball", foot);
+    const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")(foot);
     const heading: number = HumanFoot.heading(foot.rotation);
     const pitch: number = HumanFoot.pitch(foot.rotation);
     const roll: number = HumanFoot.roll(foot.rotation);
     const toeEntry: number =
       entry.pose.joints.find((j): boolean => j.bone === toes)?.flexion ?? 0;
-    const toeOffset: IAutoMovieVector3 = HumanFoot.offset(
+    const toeOffset: IAutoMovieVector3 = humanFootOffset(
       body,
       side,
       "toe",
       toeEntry,
     );
-    const mtp: IAutoMovieVector3 = HumanFoot.offset(body, side, "mtp");
+    const mtp: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
     const toeVector: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       toeOffset,
       mtp,
     );
-    const toeWorld: IAutoMovieVector3 = HumanFoot.point(
-      body,
-      side,
-      "toe",
-      foot,
-      toeEntry,
-    );
+    const toeWorld: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "toe", toeEntry)(foot);
     const toeY: number = AutoMovieEngineQuaternion.rotateVector(foot.rotation, {
       x: 0,
       y: toeVector.y,
@@ -204,7 +200,7 @@ export namespace seatedHeelBounce {
         z: 0,
       },
     ).y;
-    const footContact: IAutoMovieVector3 = HumanFoot.offset(body, side, "ball");
+    const footContact: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
     const jointed: boolean =
       body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"].bone ===
       toes;
@@ -227,12 +223,7 @@ export namespace seatedHeelBounce {
       // With the rocker subtracted at the toe joint, its own vector keeps
       // the entry orientation. A second, small turn compensates for the MTP
       // joint dropping by a chord as the foot rocks around the sole.
-      const centre: IAutoMovieVector3 = HumanFoot.point(
-        body,
-        side,
-        "mtp",
-        placed,
-      );
+      const centre: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")(placed);
       const correction: number = jointed
         ? ((Math.asin((toeWorld.y - centre.y - toeLateral) / toeRadius) -
             toePhase) *

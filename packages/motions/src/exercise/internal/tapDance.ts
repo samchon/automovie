@@ -21,7 +21,6 @@ import type {
 
 import { walkLeg } from "../../compose/locomotion/walkLeg";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { DanceFootwork } from "./DanceFootwork";
@@ -30,6 +29,8 @@ import { dance } from "./dance";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { tapDanceFlights } from "./tapDanceFlights";
 import { tapDanceSteps } from "./tapDanceSteps";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Tap dance on the dance law's beat clock. Each step is a table of strikes in
@@ -116,7 +117,7 @@ export namespace tapDance {
     const p: IAutoMovieMotionHumanTapDance.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const repeats: number = HumanBound.whole("repeats", p.repeats ?? 1);
+    const repeats: number = AutoMovieMotionHumanRefusal.Bound.whole("repeats", p.repeats ?? 1);
     const step: tapDanceSteps.IStep = tapDanceSteps.STEPS[p.step];
     const beats: IAutoMovieMotionHumanDanceBeats = prepareDanceBeats(
       context,
@@ -365,7 +366,7 @@ export namespace tapDance {
       body,
       side,
       { type: "socket", socket: socket },
-      HumanFoot.point(body, side, socket, moved),
+      prepareHumanFootPoint(body, side, socket)(moved),
       heading,
       mode === "ball" ? -PITCH : PITCH,
     );

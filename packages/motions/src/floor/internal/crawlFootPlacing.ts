@@ -5,6 +5,7 @@ import type {
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { crawlFeet } from "./crawlFeet";
+import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 
 /*
  * Each tucked foot's placement reader at its toe joint (`HumanFoot.prepareAt`
@@ -17,10 +18,10 @@ import { crawlFeet } from "./crawlFeet";
  */
 export function crawlFootPlacing(
   prepared: crawlFootPlacing.IPrepared,
-): (side: AutoMovieHumanSide) => ReturnType<typeof HumanFoot.prepareAt> {
+): (side: AutoMovieHumanSide) => ReturnType<typeof prepareHumanFootAt> {
   const { body, tucks }: crawlFootPlacing.IPrepared = prepared;
-  return (side: AutoMovieHumanSide): ReturnType<typeof HumanFoot.prepareAt> =>
-    HumanFoot.prepareAt(
+  return (side: AutoMovieHumanSide): ReturnType<typeof prepareHumanFootAt> =>
+    prepareHumanFootAt(
       body,
       side,
       "mtp",

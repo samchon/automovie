@@ -173,14 +173,14 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
                         (pair.bone === "head" || pair.bone === "neck") &&
                         pair.short >
                           HumanArmTrajectoryTerms.SKIN +
-                            HumanArmTrajectoryModel.TOLERANCE
+                            HumanArmTrajectoryTerms.TOLERANCE
                       )
                         neck = true;
             },
           },
         );
       if (
-        violation <= HumanArmTrajectoryModel.TOLERANCE &&
+        violation <= HumanArmTrajectoryTerms.TOLERANCE &&
         this.#grounded(candidate, fit)
       ) {
         return publish(candidate, fit);

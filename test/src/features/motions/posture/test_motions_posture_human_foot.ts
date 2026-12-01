@@ -17,6 +17,12 @@ import { resolveHumanPosture } from "../../../../../packages/motions/src/posture
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootSole } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSole";
+import { HumanFootOutline } from "../../../../../packages/motions/src/posture/internal/HumanFootOutline";
+import { readHumanFoot } from "../../../../../packages/motions/src/posture/internal/readHumanFoot";
 
 /**
  * Rounding of a rotation and an inverse trigonometric reading, degrees or
@@ -66,7 +72,7 @@ export async function test_motions_posture_human_foot(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
 
   // 1. Rotations read back.
-  function read(q: ReturnType<typeof HumanFoot.rotation>): number[] {
+  function read(q: ReturnType<typeof HumanFootRotation>): number[] {
     return [HumanFoot.heading(q), HumanFoot.pitch(q), HumanFoot.roll(q)];
   }
   function close(a: number[], b: number[]): boolean {
@@ -74,11 +80,11 @@ export async function test_motions_posture_human_foot(): Promise<void> {
   }
   TestValidator.predicate(
     "heading, pitch and roll read back",
-    close(read(HumanFoot.rotation(30, 20)), [30, 20, 0]) &&
-      close(read(HumanFoot.rotation(30, 120)).slice(0, 2), [30, 120]) &&
-      nclose(HumanFoot.roll(HumanFoot.rotation(0, 0, 15)), 15, 1e-7) &&
+    close(read(HumanFootRotation(30, 20)), [30, 20, 0]) &&
+      close(read(HumanFootRotation(30, 120)).slice(0, 2), [30, 120]) &&
+      nclose(HumanFoot.roll(HumanFootRotation(0, 0, 15)), 15, 1e-7) &&
       close(
-        Object.values(HumanFoot.headingPitch(HumanFoot.rotation(30, 20))),
+        Object.values(HumanFoot.headingPitch(HumanFootRotation(30, 20))),
         [30, 20],
       ),
   );
@@ -104,7 +110,7 @@ export async function test_motions_posture_human_foot(): Promise<void> {
   );
   TestValidator.predicate(
     "the pivot stays put",
-    vclose(HumanFoot.point(body, "left", "ball", rocked), at, ROUNDING) &&
+    vclose(prepareHumanFootPoint(body, "left", "ball")(rocked), at, ROUNDING) &&
       vclose(
         about.ankle,
         AutoMovieEngineVector3.subtract(
@@ -129,8 +135,8 @@ export async function test_motions_posture_human_foot(): Promise<void> {
   );
 
   // 4. Edges.
-  const ball: IAutoMovieVector3 = HumanFoot.offset(body, "left", "ball", 0);
-  const toe: IAutoMovieVector3 = HumanFoot.offset(body, "left", "toe", 0);
+  const ball: IAutoMovieVector3 = humanFootOffset(body, "left", "ball", 0);
+  const toe: IAutoMovieVector3 = humanFootOffset(body, "left", "toe", 0);
   const low: IAutoMovieVector3 = toe.y < ball.y ? toe : ball;
   TestValidator.predicate(
     "the forefoot's edges",
@@ -147,8 +153,8 @@ export async function test_motions_posture_human_foot(): Promise<void> {
   );
 
   // 5. Heel-off.
-  const asked: ReturnType<typeof HumanFoot.rotation> = HumanFoot.rotation(0, 0);
-  const reached: ReturnType<typeof HumanFoot.rotation> = HumanFoot.rotation(
+  const asked: ReturnType<typeof HumanFootRotation> = HumanFootRotation(0, 0);
+  const reached: ReturnType<typeof HumanFootRotation> = HumanFootRotation(
     0,
     -20,
   );
@@ -169,25 +175,25 @@ export async function test_motions_posture_human_foot(): Promise<void> {
         at,
         ROUNDING,
       ) &&
-      HumanFoot.heelOff(asked, HumanFoot.rotation(0, 10), at, ball).toes === 0,
+      HumanFoot.heelOff(asked, HumanFootRotation(0, 10), at, ball).toes === 0,
   );
 
   // 6. The sole.
-  const sole: IAutoMovieVector3[] = HumanFoot.sole(body, "left", rocked);
+  const sole: IAutoMovieVector3[] = prepareHumanFootSole(body, "left")(rocked);
   TestValidator.predicate(
     "the sole's points, its lowest, and the prepared readers",
     HumanFoot.SOCKETS.every(
       (s: "heel" | "ball" | "toe", i: number): boolean =>
-        vclose(sole[i]!, HumanFoot.point(body, "left", s, rocked), ROUNDING) &&
+        vclose(sole[i]!, prepareHumanFootPoint(body, "left", s)(rocked), ROUNDING) &&
         vclose(
-          HumanFoot.preparePoint(body, "left", s, 0)(rocked),
+          prepareHumanFootPoint(body, "left", s, 0)(rocked),
           sole[i]!,
           ROUNDING,
         ),
     ) &&
       HumanFoot.lowest(body, "left", rocked) ===
         Math.min(...sole.map((p: IAutoMovieVector3): number => p.y)) &&
-      HumanFoot.prepareSole(
+      prepareHumanFootSole(
         body,
         "left",
       )(rocked).every((p: IAutoMovieVector3, i: number): boolean =>
@@ -207,8 +213,8 @@ export async function test_motions_posture_human_foot(): Promise<void> {
       limbs: {},
     }),
   );
-  const both: IAutoMovieVector3[] = HumanFoot.base(body, bones);
-  const left: IAutoMovieVector3[] = HumanFoot.base(body, bones, ["left"]);
+  const both: IAutoMovieVector3[] = readHumanFoot(body, bones).base();
+  const left: IAutoMovieVector3[] = readHumanFoot(body, bones).base(["left"]);
   const floor: number = Math.min(
     ...both.map((p: IAutoMovieVector3): number => p.y),
   );
@@ -227,15 +233,15 @@ export async function test_motions_posture_human_foot(): Promise<void> {
   );
 
   // 8. Made once per body and side.
-  const reader: ReturnType<typeof HumanFoot.prepareSole> =
-    HumanFoot.prepareSole(body, "left");
+  const reader: ReturnType<typeof prepareHumanFootSole> =
+    prepareHumanFootSole(body, "left");
   TestValidator.predicate(
     "the outline and the sole reader are made once per side",
-    HumanFoot.outline(body, "left") === HumanFoot.outline(body, "left") &&
-      HumanFoot.outline(body, "right") !== HumanFoot.outline(body, "left") &&
-      HumanFoot.prepareSole(body, "left") === reader &&
-      HumanFoot.prepareSole(body, "right") !== reader &&
+    HumanFootOutline(body, "left") === HumanFootOutline(body, "left") &&
+      HumanFootOutline(body, "right") !== HumanFootOutline(body, "left") &&
+      prepareHumanFootSole(body, "left") === reader &&
+      prepareHumanFootSole(body, "right") !== reader &&
       reader(rocked) !== reader(rocked) &&
-      HumanFoot.sole(body, "left", rocked) !== sole,
+      prepareHumanFootSole(body, "left")(rocked) !== sole,
   );
 }

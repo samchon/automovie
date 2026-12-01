@@ -43,6 +43,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { AutoMovieMotionHumanJoints } from "./AutoMovieMotionHumanJoints";
 import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanRoot } from "./AutoMovieMotionHumanRoot";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * The trunk's one solver: every pose operation that leans, turns, sinks, bows
@@ -1357,8 +1358,8 @@ export namespace HumanTrunkPose {
       heel === 0
         ? undefined
         : {
-            left: HumanFoot.offset(body, "left", "mtp"),
-            right: HumanFoot.offset(body, "right", "mtp"),
+            left: humanFootOffset(body, "left", "mtp"),
+            right: humanFootOffset(body, "right", "mtp"),
           };
 
     // A leg held by joint angles alone has no goal to read its foot from: its

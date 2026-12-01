@@ -36,6 +36,7 @@ import { poseBones } from "./poseBones";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { solveHumanLimbFit } from "./solveHumanLimbFit";
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
 /*
  * The fit of one limb onto its goal, which `resolveHumanPosture` runs for each
@@ -64,17 +65,6 @@ export namespace HumanLimbFit {
           effector: `${side}Foot`,
         };
   }
-
-  /*
-   * The joints a limb was solved to, as a reference for the strokes about it
-   * (`humanLimbReference`).
-   */
-  export const reference: typeof humanLimbReference = humanLimbReference;
-
-  /*
-   * A limb goal in world terms (`humanLimbGoalWorld`).
-   */
-  export const world: typeof humanLimbGoalWorld = humanLimbGoalWorld;
 
   /*
    * The fit of one limb by the engine's two-bone solver; with a contact, the
@@ -227,7 +217,7 @@ export namespace HumanLimbFit {
         if (found === undefined) continue;
         let reached: number = sign * step;
         let missed: number = sign * (step - ROLL_STEP);
-        while (Math.abs(reached - missed) > HumanArmTrajectoryTerms.TURN) {
+        while (Math.abs(reached - missed) > AutoMovieEngineRomTolerance) {
           const middle: number = (reached + missed) / 2;
           const fitted: IAutoMovieSeededChainFit | undefined = at(middle);
           if (fitted === undefined) missed = middle;
@@ -447,7 +437,7 @@ export namespace HumanLimbFit {
       }
       return authoredBones;
     }
-    const goal: IAutoMovieHumanLimbGoal = world(
+    const goal: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
       body,
       pose,
       limb,

@@ -149,7 +149,7 @@ export namespace HumanArmTrajectoryClear {
     // interval's sweep past its bound (a sweep has no slack), read at the
     // interval's inner end. `excess` is how far past the admission it lies.
     let waypoint: number = -1;
-    let excess: number = M.TOLERANCE;
+    let excess: number = T.TOLERANCE;
     let deepest: number = 0;
     let swept: ISweptRow | undefined;
     {
@@ -221,12 +221,12 @@ export namespace HumanArmTrajectoryClear {
           .map((v: IAutoMovieVector3): number =>
             AutoMovieEngineVector3.dot(v, g),
           ),
-        gain: deepest + M.TOLERANCE,
+        gain: deepest + T.TOLERANCE,
       });
     }
     // A declared rest is drawn to its contact, not cleared of it.
     for (const pair of pairs.deepest.values()) {
-      if (pair.rested || pair.short < -M.TOLERANCE) continue;
+      if (pair.rested || pair.short < -T.TOLERANCE) continue;
       const g: IAutoMovieVector3 = S.normal(
         frame,
         pair.shape,
@@ -238,11 +238,11 @@ export namespace HumanArmTrajectoryClear {
           .map((v: IAutoMovieVector3): number =>
             AutoMovieEngineVector3.dot(v, g),
           ),
-        gain: pair.short + M.TOLERANCE,
+        gain: pair.short + T.TOLERANCE,
       });
     }
     for (const pair of pairs.embedded.values()) {
-      if (pair.rested || pair.short < -M.TOLERANCE) continue;
+      if (pair.rested || pair.short < -T.TOLERANCE) continue;
       const p: IAutoMovieVector3 = pair.point;
       const g: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalShapeNormal(
         pair.shape.pose,
@@ -256,7 +256,7 @@ export namespace HumanArmTrajectoryClear {
         coef: J.carried(at, all, arm, waypoint, pair.owner, p).map(
           (v: IAutoMovieVector3): number => -AutoMovieEngineVector3.dot(v, g),
         ),
-        gain: pair.short + M.TOLERANCE,
+        gain: pair.short + T.TOLERANCE,
       });
     }
     const step: number[] | undefined = least(rows, region);

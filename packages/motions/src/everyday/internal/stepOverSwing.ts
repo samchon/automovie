@@ -20,6 +20,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { stepOverPath } from "./stepOverPath";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * A step over's swinging leg at a second (`stepOver.plan`): the pelvis lowered
@@ -105,7 +106,7 @@ export function stepOverSwing(
       // The folded trailing knee travels in the sagittal plane. Restore
       // the planted foot's toe-out with zero angular rate at each contact.
       const turn: number = Math.sin((Math.PI * (t - from)) / (to - from)) ** 2;
-      rotation = HumanFoot.rotation(
+      rotation = HumanFootRotation(
         direction.heading + AutoMovieEngineMath.wrapDegrees(yaw - direction.heading) * turn,
         direction.pitch,
       );

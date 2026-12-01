@@ -26,6 +26,7 @@ import { HumanPerformanceGrips } from "./HumanPerformanceGrips";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanSegment } from "./HumanSegment";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * The bindings of a performance: each worn prop whose wear carries a link
@@ -208,7 +209,7 @@ function layer(
     const pose: IAutoMoviePose = HumanPerformanceRead.pose(self, wearer, from);
     references = limbs.map(
       (l: IBound): IAutoMovieHumanLimbReference =>
-        HumanLimbFit.reference(pose, l.limb),
+        humanLimbReference(pose, l.limb),
     );
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       HumanPerformanceRead.bones(

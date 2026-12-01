@@ -17,6 +17,8 @@ import { HumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
 import type { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSession";
 import { HumanQuadraticProgram as QP } from "./HumanQuadraticProgram";
 import { HumanSequentialConvex as SCO } from "./HumanSequentialConvex";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
 
 /*
  * TrajOpt's solve of an arms' waypoints (Schulman et al. 2014, "Motion planning
@@ -242,7 +244,7 @@ export namespace HumanArmOptimiser {
           });
           if (
             siteRows.some(
-              (row) => !HumanArmSiteStepFeasible(row, trust, M.TOLERANCE),
+              (row) => !HumanArmSiteStepFeasible(row, trust, HumanArmTrajectoryTerms.TOLERANCE),
             )
           )
             return { trial: x, merit: Infinity, failed: true };
@@ -413,7 +415,7 @@ export namespace HumanArmOptimiser {
     pinned?: HumanArmSeed.IHolds,
   ): IIterate {
     if (!knotted || it.rates === undefined)
-      return { x: M.stepped(c, it.x, solved, pinned) };
+      return { x: HumanArmTrajectoryStep(c, it.x, solved, pinned) };
     const width: number = c.width;
     const inner: number = solved.length / (3 * width);
     const positions: Float64Array = new Float64Array(inner * width);
@@ -443,7 +445,7 @@ export namespace HumanArmOptimiser {
         }),
       );
     }
-    const x: number[][][] = M.stepped(c, it.x, positions, pinned);
+    const x: number[][][] = HumanArmTrajectoryStep(c, it.x, positions, pinned);
     return {
       x,
       rates: Projection(c, x, { velocities, accelerations }),

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Read the support that survives a cut before choosing the next swing. Keep the
@@ -43,8 +44,8 @@ export function strikingStepSupport(
     foot: IAutoMovieMotionHumanFoot.IPlacement,
   ): number {
     return Math.min(
-      HumanFoot.point(body, side, "heel", foot).y,
-      HumanFoot.point(body, side, "ball", foot).y,
+      prepareHumanFootPoint(body, side, "heel")(foot).y,
+      prepareHumanFootPoint(body, side, "ball")(foot).y,
     );
   }
   const floor: number =

@@ -13,11 +13,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanWeapon } from "../../compose/internal/HumanWeapon";
+import { HumanWeaponGirth } from "../../compose/internal/HumanWeaponGirth";
 import { HumanObstacle } from "../../perform/internal/HumanObstacle";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The room a striker has to close on another person: how far its body may
@@ -145,7 +147,7 @@ export namespace StrikingRoom {
   export function along(props: IProps): number {
     const geometry: ReturnType<typeof HumanColliders.reading> =
       HumanColliders.reading(props.other, props.others);
-    const radii: ReturnType<typeof HumanWeapon.armRadii> = HumanWeapon.armRadii(
+    const radii: ReturnType<typeof HumanWeaponGirth.armRadii> = HumanWeaponGirth.armRadii(
       props.body,
     );
     // Read both arm axes before distance queries so missing frames still fail first.
@@ -178,7 +180,7 @@ export namespace StrikingRoom {
               ends[segment + 1]!,
               share,
             ),
-            radius: HumanWeapon.girth(radii[segment]!, share),
+            radius: HumanWeaponGirth.girth(radii[segment]!, share),
           });
     return room(samples, gap, props.limit);
   }
@@ -267,12 +269,7 @@ export namespace StrikingRoom {
     const limit: number = StrikingStance.length(context.body);
     let room: number = limit;
     for (const side of ["left", "right"] as const) {
-      const heel: IAutoMovieVector3 = HumanFoot.point(
-        context.body,
-        side,
-        "heel",
-        feet[side],
-      );
+      const heel: IAutoMovieVector3 = prepareHumanFootPoint(context.body, side, "heel")(feet[side]);
       const block: IAutoMovieMotionHumanObstacle.IBlock | null =
         HumanObstacle.blocking(
           context.obstacles(),

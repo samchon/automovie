@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -22,7 +23,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -37,6 +37,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { crutchSitKit } from "./crutchSitKit";
 import { crutchSitPath } from "./crutchSitPath";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * Sit down onto a chair with two crutches, in the prescribed order (Cornell
@@ -107,7 +108,7 @@ export function crutchSitDown(
   const take: number = motionHumanTiming.transport(
     Math.max(reachOf("left"), reachOf("right")),
   );
-  const lifted: IAutoMovieHumanLimbReference = HumanLimbFit.reference(
+  const lifted: IAutoMovieHumanLimbReference = humanLimbReference(
     resolveHumanPosture(body, entry),
     `${injured}Leg`,
   );
@@ -242,7 +243,7 @@ export function crutchSitDown(
       goal.point,
       outward,
       minimum,
-      AutoMovieMotionHumanAuditTangle.BUILT,
+      AutoMovieEngineFilmTolerance.SELF,
     );
     return spread === frame ? goal : kit.goal(injured, hA, spread);
   }

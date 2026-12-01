@@ -11,6 +11,7 @@ import type {
 import { stand } from "../../compose/locomotion/stand";
 import { walkRoot } from "../../compose/locomotion/walkRoot";
 import { motionManner } from "../../compose/internal/motionManner";
+import { StandData } from "../../compose/locomotion/StandData";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
@@ -19,6 +20,8 @@ import { HumanObstacle } from "./HumanObstacle";
 import { stepOver } from "./stepOver";
 import { stepOverLanding } from "./stepOverLanding";
 import { stepOverPathSwing } from "./stepOverPathSwing";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The footprints, timing and swings of a step over.
@@ -60,10 +63,10 @@ export function stepOverPath(
   // A foot whose toe already stands over the near side starts inside the
   // obstacle: the nearest admitted near side is the farther toe as entered.
   const toes: number = Math.max(
-    framed.local(HumanFoot.point(body, "left", "toe", context.entry.feet.left))
+    framed.local(prepareHumanFootPoint(body, "left", "toe")(context.entry.feet.left))
       .z,
     framed.local(
-      HumanFoot.point(body, "right", "toe", context.entry.feet.right),
+      prepareHumanFootPoint(body, "right", "toe")(context.entry.feet.right),
     ).z,
   );
   if (near < toes || near > leg)
@@ -95,7 +98,7 @@ export function stepOverPath(
       fix: "use an obstacle no higher than that",
     });
   const far: number = near + obstacle.depth;
-  const heelBack: number = -HumanFoot.offset(body, lead, "heel").z;
+  const heelBack: number = -humanFootOffset(body, lead, "heel").z;
   const nearest: number = far + BEYOND * m.footLength + heelBack;
   const farthest: number =
     framed.local(feet[trail]).z +
@@ -145,14 +148,14 @@ export function stepOverPath(
     }),
   };
   function heading(side: AutoMovieHumanSide): number {
-    return yaw + (side === "left" ? stand.TOE_OUT : -stand.TOE_OUT);
+    return yaw + (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT);
   }
   const rotations: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanFoot.rotation>
+    ReturnType<typeof HumanFootRotation>
   > = {
-    left: HumanFoot.rotation(heading("left"), 0),
-    right: HumanFoot.rotation(heading("right"), 0),
+    left: HumanFootRotation(heading("left"), 0),
+    right: HumanFootRotation(heading("right"), 0),
   };
   const pitched: Record<
     AutoMovieHumanSide,
@@ -258,7 +261,7 @@ export function stepOverPath(
   };
   function finishOf(socket: IAutoMovieMotionHumanFoot.Socket): number {
     return framed.local(
-      HumanFoot.point(body, trail, socket, flat(trail, end[trail])),
+      prepareHumanFootPoint(body, trail, socket)(flat(trail, end[trail])),
     ).z;
   }
   const finishes: Record<IAutoMovieMotionHumanFoot.Socket, number> = {

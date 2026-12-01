@@ -14,6 +14,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { nclose } from "../../internal/nclose";
+import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
 
 /** Two multiplications, one sum and the square root in the unit 3–4–5 triangle. */
 const SPHERE_ROUNDING: number = 4 * Number.EPSILON;
@@ -70,6 +71,6 @@ export function test_motions_posture_arm_surface_lift(): void {
   TestValidator.predicate(
     "the opposite clear point lies beyond the outward surface",
     -behind.metres >= 2.375 &&
-      -behind.metres - 2.375 <= HumanArmTrajectoryModel.TOLERANCE / 1000,
+      -behind.metres - 2.375 <= HumanArmTrajectoryTerms.TOLERANCE / 1000,
   );
 }

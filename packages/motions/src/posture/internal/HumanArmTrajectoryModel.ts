@@ -117,13 +117,6 @@ export namespace HumanArmTrajectoryModel {
   }
 
   /*
-   * The largest violation of a constraint other than clearance accepted as
-   * feasible: a millimetre, or a millimetre per step; the solve refuses past
-   * it.
-   */
-  export const TOLERANCE: number = T.TOLERANCE;
-
-  /*
    * A minimum-jerk movement's peak speed over its mean, 1.875 (Flash and Hogan
    * 1985, J Neurosci 5:1688): the peak a law's own timed straight path reaches,
    * `UNIT` times its length over its time.
@@ -152,7 +145,7 @@ export namespace HumanArmTrajectoryModel {
    */
   export function stepLimit(c: IContext, k: number): number {
     const dt: number = c.times[k + 1]! - c.times[k]!;
-    return 1000 * c.speed((c.times[k]! + c.times[k + 1]!) / 2) * dt - TOLERANCE;
+    return 1000 * c.speed((c.times[k]! + c.times[k + 1]!) / 2) * dt - T.TOLERANCE;
   }
 
   /*
@@ -465,12 +458,6 @@ export namespace HumanArmTrajectoryModel {
   }
 
   /*
-   * The iterate after a step of the convex subproblem
-   * (`HumanArmTrajectoryStep`).
-   */
-  export const stepped: typeof HumanArmTrajectoryStep = HumanArmTrajectoryStep;
-
-  /*
    * An arm's coordinates projected onto its hard ranges, the nearest point of
    * that convex set (a projected step, Bertsekas 1976, "On the
    * Goldstein-Levitin-Polyak gradient projection method", IEEE TAC 21:174): the
@@ -490,7 +477,7 @@ export namespace HumanArmTrajectoryModel {
   ): number[] {
     const out: number[] = [...v];
     const xy: number = Math.hypot(out[0]!, out[1]!);
-    const disc: number = swing(c, a);
+    const disc: number = HumanArmTrajectoryInvalid.swing(c, a);
     if (xy > disc) {
       out[0] = (out[0]! * disc) / xy;
       out[1] = (out[1]! * disc) / xy;
@@ -502,12 +489,6 @@ export namespace HumanArmTrajectoryModel {
     });
     return out;
   }
-
-  /*
-   * The chart radius owned by HumanArmTrajectoryInvalid.swing.
-   */
-  export const swing: typeof HumanArmTrajectoryInvalid.swing =
-    HumanArmTrajectoryInvalid.swing;
 
   /*
    * The objective and the constraints' violations at an iterate, read in full
@@ -530,11 +511,6 @@ export namespace HumanArmTrajectoryModel {
   ): IEvaluation {
     return HumanArmTrajectoryEvaluate(c, x, kept, contact);
   }
-  /*
-   * Configuration validity owned by HumanArmTrajectoryInvalid.of.
-   */
-  export const invalid: typeof HumanArmTrajectoryInvalid =
-    HumanArmTrajectoryInvalid;
 
   /*
    * The chart and coordinate ranges needed to project one arm.

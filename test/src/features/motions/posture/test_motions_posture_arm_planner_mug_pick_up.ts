@@ -4,11 +4,12 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
 import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContactContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactContinuation";
-import type { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
 import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
+import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
 /**
  * A contact trajectory repaired at its far end keeps the hand's frame its earlier
@@ -40,7 +41,7 @@ export async function test_motions_posture_arm_planner_mug_pick_up(): Promise<vo
           arm[k] !== null,
       ),
     );
-  const laid: HumanArmTrajectoryLaid.IAdmitted = HumanArmTrajectory.admitted(
+  const laid: HumanArmTrajectoryLaid.IAdmitted = HumanArmTrajectoryLaid.admitted(
     loaded.whole,
     trajectory.held.map(
       (
@@ -86,7 +87,7 @@ export async function test_motions_posture_arm_planner_mug_pick_up(): Promise<vo
         return;
       const before: number = turned(a, k, laid.read.x[a]![k]!);
       const after: number = turned(a, k, repaired.read.x[a]![k]!);
-      if (after > before + HumanArmTrajectoryTerms.TURN)
+      if (after > before + AutoMovieEngineRomTolerance)
         turnedOff.push(
           `${loaded.stored.grid[k]!.toFixed(3)} s: ${before.toFixed(1)} -> ${after.toFixed(1)} deg`,
         );

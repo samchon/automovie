@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
 import { HumanArmClearingData } from "./HumanArmClearingData";
+import { motionHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
 
 /*
  * An arm turned until its room is within its allowance.
@@ -105,7 +106,7 @@ export namespace HumanArmClearing {
   export const BESIDE: number = 0.9;
 
   /*
-   * Deprecated with `AutoMovieMotionHumanArmCarry.carry`, its only reader: a
+   * Deprecated with `motionHumanArmJointCarry`, its only reader: a
    * carry's clearance belongs to its planned trajectory
    * (`AutoMovieMotionHumanArmCarry.carried` over a span), and this trajectory is
    * retired once the last share-only carry has moved.

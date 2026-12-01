@@ -10,13 +10,14 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangleMargin as Margin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
-import { AutoMovieMotionHumanAuditTangleModel as Model } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
+import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
+import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 
 /*
  * The first instant of a sit's lowering at which a hanging hand meets its
@@ -150,7 +151,7 @@ function firstMeets(
     let thigh: number = -1;
     model.parts.forEach(
       (part: IAutoMovieMotionHumanAuditTangleModel.IPart, i: number): void => {
-        if (Model.group(part.bone) === hand) hands.push(i);
+        if (AutoMovieMotionHumanAuditTangleModel.group(part.bone) === hand) hands.push(i);
         if (part.bone === `${side}UpperLeg`) thigh = i;
       },
     );
@@ -161,7 +162,7 @@ function firstMeets(
     for (const joint of entry.joints)
       if (
         joint.bone.startsWith(side) &&
-        (Model.group(joint.bone) === hand ||
+        (AutoMovieMotionHumanAuditTangleModel.group(joint.bone) === hand ||
           joint.bone === `${side}Shoulder` ||
           joint.bone === `${side}UpperArm` ||
           joint.bone === `${side}LowerArm`)
@@ -187,10 +188,10 @@ function firstMeets(
       if (
         hands.some(
           (hand: number): boolean =>
-            Margin.own(model, placed, hand, thigh, []).excess >
-              HumanAuditModel.ALLOWANCE ||
-            Margin.own(model, placed, thigh, hand, []).excess >
-              HumanAuditModel.ALLOWANCE,
+            AutoMovieMotionHumanAuditTangleMargin.own(model, placed, hand, thigh, []).excess >
+              HumanArmTrajectoryTerms.DEPTH ||
+            AutoMovieMotionHumanAuditTangleMargin.own(model, placed, thigh, hand, []).excess >
+              HumanArmTrajectoryTerms.DEPTH,
         )
       ) {
         meets[side] = seconds;

@@ -22,6 +22,7 @@ import { StrikingGuard } from "./StrikingGuard";
 import { StrikingGuardBones } from "./StrikingGuardBones";
 import { StrikingLegGoals } from "./StrikingLegGoals";
 import { StrikingReach } from "./StrikingReach";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * The fighting stance uses separate tracks, soft knees, a leading shoulder and
@@ -143,7 +144,7 @@ export namespace StrikingStance {
             ? -LEAD_TOE
             : LEAD_TOE
           : outward * REAR_TOE);
-      out[side] = { ankle, rotation: HumanFoot.rotation(toe, 0) };
+      out[side] = { ankle, rotation: HumanFootRotation(toe, 0) };
     }
     return out;
   }

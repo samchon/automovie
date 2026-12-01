@@ -12,6 +12,7 @@ import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/
 import type { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 
 /** Rounding of a few products and sums of seconds. */
 const SECONDS: number = 1e-12;
@@ -93,7 +94,7 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
   };
   const flat: IAutoMovieMotionHumanFoot.IPlacement = {
     ankle: { x: 0.1, y: 0.08, z: 0.3 },
-    rotation: HumanFoot.rotation(0, 0),
+    rotation: HumanFootRotation(0, 0),
   };
   const closing: (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot =
     walkFootStance(

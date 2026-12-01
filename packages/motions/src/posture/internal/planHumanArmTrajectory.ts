@@ -25,6 +25,7 @@ import { HumanArmTrajectoryRetime as Retime } from "./HumanArmTrajectoryRetime";
 import { HumanArmTrajectoryStretch as Stretch } from "./HumanArmTrajectoryStretch";
 import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
+import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 
 /*
  * The work of `HumanArmTrajectory.solve`: one solve per span. A refused
@@ -121,7 +122,7 @@ export function planHumanArmTrajectory(
     if (retimed.ratio <= 1) {
       const x: number[][][] = retimed.x;
       const evaluation: M.IEvaluation = M.evaluate(fine, x);
-      if (evaluation.worst.value <= M.TOLERANCE) {
+      if (evaluation.worst.value <= T.TOLERANCE) {
         const rates: Knots.IRates = Knots.bounded(fine, x);
         return {
           trajectories: problem.arms.map(
@@ -217,9 +218,9 @@ export function planHumanArmTrajectory(
         ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
           HumanArmTrajectoryPlayback(fine.setups, fine.times, x, a, rates),
       ),
-      admitted: evaluation.worst.value <= M.TOLERANCE,
+      admitted: evaluation.worst.value <= T.TOLERANCE,
       refused:
-        evaluation.worst.value <= M.TOLERANCE ? "" : evaluation.worst.term,
+        evaluation.worst.value <= T.TOLERANCE ? "" : evaluation.worst.term,
       read: { ...laid.read, x, evaluation },
     };
   }
@@ -311,7 +312,7 @@ export function planHumanArmTrajectory(
   );
   if (!Stretch.met(solved)) {
     const paceOnly: boolean =
-      solved.played.evaluation.placement.value <= M.TOLERANCE &&
+      solved.played.evaluation.placement.value <= T.TOLERANCE &&
       solved.played.evaluation.worst.axis === "duration";
     const paced: AutoMovieMotionHumanRefusal | undefined =
       stretches && paceOnly
@@ -407,7 +408,7 @@ function repair(
           : x.map((arm: number[][]): number[][] => arm.slice(from, to + 1));
       const answer: ReturnType<typeof HumanArmOptimiser.optimise> =
         HumanArmOptimiser.optimise(local, seed);
-      if (answer.evaluation.worst.value > M.TOLERANCE) {
+      if (answer.evaluation.worst.value > T.TOLERANCE) {
         complete = false;
         break;
       }
@@ -415,7 +416,7 @@ function repair(
         for (let k: number = from + 1; k < to; ++k)
           x[a]![k] = answer.x[a]![k - from]!;
     }
-    if (!complete || M.evaluate(fine, x).worst.value > M.TOLERANCE) continue;
+    if (!complete || M.evaluate(fine, x).worst.value > T.TOLERANCE) continue;
     const rates: Knots.IRates = Knots.bounded(fine, x);
     return {
       trajectories: problem.arms.map(
@@ -464,14 +465,14 @@ function restInside(
   }
   for (let a: number = 0; a < placed.length; ++a) {
     for (const pair of P.deepest(c, a, 0, placed[a]!, 0).values())
-      if (!pair.rested && pair.short - T.SKIN > M.TOLERANCE)
+      if (!pair.rested && pair.short - T.SKIN > T.TOLERANCE)
         return refuse(
           a,
           pair.short,
           `${nameArmTrajectoryPair(c, a, 0, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
         );
-    for (const pair of P.embedded(c, a, 0, placed[a]!, 0).values())
-      if (!pair.rested && pair.short - T.SKIN > M.TOLERANCE)
+    for (const pair of HumanArmTrajectoryOverlap.embedded(c, a, 0, placed[a]!, 0).values())
+      if (!pair.rested && pair.short - T.SKIN > T.TOLERANCE)
         return refuse(
           a,
           pair.short,
@@ -479,8 +480,8 @@ function restInside(
         );
   }
   if (placed.length === 2)
-    for (const pair of P.crossing(c, 0, placed[0]!, placed[1]!, 0).values())
-      if (!pair.rested && pair.short - T.SKIN > M.TOLERANCE)
+    for (const pair of HumanArmTrajectoryOverlap.crossing(c, 0, placed[0]!, placed[1]!, 0).values())
+      if (!pair.rested && pair.short - T.SKIN > T.TOLERANCE)
         return refuse(
           pair.a,
           pair.short,

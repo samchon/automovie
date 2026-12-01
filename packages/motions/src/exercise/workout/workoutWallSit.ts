@@ -23,6 +23,7 @@ import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContac
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { WorkoutWallSitData } from "./internal/WorkoutWallSitData";
+import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 
 /*
  * Fit the held wall sit to its named fixed face and verify the floor friction
@@ -114,7 +115,7 @@ export function workoutWallSit(
       context.body.massModel,
       shown,
     );
-  const floor: IAutoMovieVector3[] = HumanFoot.base(context.body, shown, [
+  const floor: IAutoMovieVector3[] = readHumanFoot(context.body, shown).base([
     "left",
     "right",
   ]);

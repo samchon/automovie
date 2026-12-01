@@ -19,13 +19,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { stand } from "../locomotion/stand";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Both arms of a crossed-arms rest, set once per body before either hand
@@ -49,7 +49,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * left arm hangs forward of its shoulder by the least hang of at least
  * `FLEXION` whose forearms both clear the trunk's colliders by the forearm's
  * radius and the skin the tangle audit allows
- * (`AutoMovieMotionHumanAuditSkin.BUILT`), so the planner never lifts a
+ * (`AutoMovieEngineFilmTolerance.SELF`), so the planner never lifts a
  * forearm off the chest; the right arm hangs farther forward by the least
  * more that leaves the forearms' axes a diameter apart less that skin, so the
  * right forearm rests on the left within it; neither more than `AHEAD`.
@@ -223,7 +223,7 @@ function prepare(
             axes.right[0],
             axes.right[1],
           ) <
-          2 * radius - AutoMovieMotionHumanAuditSkin.BUILT
+          2 * radius - AutoMovieEngineFilmTolerance.SELF
         );
       }),
     );
@@ -251,7 +251,7 @@ function prepare(
     arms.left.upper * Math.sin((restCrossedArms.FLEXION * Math.PI) / 180),
     restCrossedArms.AHEAD * arms.left.upper,
     (value: number): boolean =>
-      clearance(stacked(value)) < AutoMovieMotionHumanAuditSkin.BUILT,
+      clearance(stacked(value)) < AutoMovieEngineFilmTolerance.SELF,
   );
   const crossed: IPlacedArms = stacked(forward);
 
@@ -308,7 +308,7 @@ function arm(
     ),
     outward: { x: side === "left" ? 1 : -1, y: 0, z: 0 },
     palm,
-    align: HumanHand.prepareAlignment(palm),
+    align: alignHumanHandSurface.prepare(palm),
     radius: body.measure.upperArmRadius,
   };
 }
@@ -597,7 +597,7 @@ interface IArm {
   /*
    * The hand's turn that lays that palm on a frame.
    */
-  align: ReturnType<typeof HumanHand.prepareAlignment>;
+  align: ReturnType<typeof alignHumanHandSurface.prepare>;
 
   /*
    * The upper arm's measured radius, where the other palm lies.

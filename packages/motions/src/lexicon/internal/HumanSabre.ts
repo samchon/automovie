@@ -24,7 +24,6 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -40,6 +39,7 @@ import { HumanSabreForm } from "./HumanSabreForm";
 import { HumanSwordGuard } from "./HumanSwordGuard";
 import { HumanUnseatPose } from "./HumanUnseatPose";
 import { humanSabreCharge } from "./humanSabreCharge";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * A sabre's slope and engage from the saddle (`IAutoMovieMotionHumanSabre`):
@@ -270,13 +270,13 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
   };
   // Each station's grip within the arm's reach of its shoulder, read in closed form before the trajectory is laid.
   const most: number = m.upperArm + m.forearm + 0.5 * m.hand;
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.within(
     "carry",
     AutoMovieEngineVector3.distance(stations.slope.grip, shoulder),
     0,
     most,
   );
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.within(
     "target",
     AutoMovieEngineVector3.distance(stations.engage.grip, engaged.shoulder),
     0,
@@ -364,7 +364,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
         local,
         from === undefined ? 0 : engaged.turn,
       );
-      return HumanLimbFit.reference(
+      return humanLimbReference(
         resolveHumanPosture.seeded(context.body, {
           ...stood,
           limbs: {

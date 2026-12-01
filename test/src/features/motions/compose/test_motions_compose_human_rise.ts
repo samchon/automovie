@@ -16,6 +16,7 @@ import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 
 /** Rounding of a pivot, metres or degrees. */
 const ROUNDING: number = 1e-9;
@@ -67,8 +68,8 @@ export async function test_motions_compose_human_rise(): Promise<void> {
   TestValidator.predicate(
     "turned about the toes' joint",
     vclose(
-      HumanFoot.point(body, "right", "mtp", raised),
-      HumanFoot.point(body, "right", "mtp", stance.right),
+      prepareHumanFootPoint(body, "right", "mtp")(raised),
+      prepareHumanFootPoint(body, "right", "mtp")(stance.right),
       ROUNDING,
     ) &&
       nclose(HumanFoot.pitch(raised.rotation), -35, 1e-6) &&

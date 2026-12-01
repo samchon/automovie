@@ -34,6 +34,7 @@ import { StrikingBladeTraced } from "./StrikingBladeTraced";
 import { StrikingBladeOnPath } from "./StrikingBladeOnPath";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingSupport } from "./StrikingSupport";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * The stroke of a held tool, shared by every blade and firearm action: the tool
@@ -388,7 +389,7 @@ export namespace StrikingBlade {
         resolution,
       );
       return {
-        reference: HumanLimbFit.reference(posed, `${tool.side}Arm`),
+        reference: humanLimbReference(posed, `${tool.side}Arm`),
         hint: AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(bones.get("chest")!.worldRotation),
           AutoMovieEngineVector3.subtract(

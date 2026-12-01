@@ -21,6 +21,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * The native canoe and kayak stance and its independently moving handheld
@@ -223,7 +224,7 @@ function sit(
         plate.rotation,
         quarter,
       );
-      const contact: IAutoMovieVector3 = HumanFoot.offset(body, side, "ball");
+      const contact: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
       const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         plate.translation,
         AutoMovieEngineQuaternion.rotateVector(rotation, contact),

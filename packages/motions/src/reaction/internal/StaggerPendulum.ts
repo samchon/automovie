@@ -12,6 +12,7 @@ import { staggerPendulumTrajectories } from "./staggerPendulumTrajectories";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import type { staggerRecover } from "./staggerRecover";
 import { staggerTransfer } from "./staggerTransfer";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 
 /*
  * A pushed body's centre of mass over the floor as Hof's inverted pendulum
@@ -473,11 +474,7 @@ export class StaggerPendulum {
       Object.is(known.placement.rotation.w, placement.rotation.w)
     )
       return known;
-    const world: IAutoMovieVector3[] = HumanFoot.sole(
-      this.body,
-      side,
-      placement,
-    );
+    const world: IAutoMovieVector3[] = prepareHumanFootSole(this.body, side)(placement);
     const made: NonNullable<(typeof this.footprints)["left"]> = {
       placement: {
         ankle: { ...placement.ankle },

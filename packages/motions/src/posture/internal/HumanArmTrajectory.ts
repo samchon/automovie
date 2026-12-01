@@ -113,14 +113,6 @@ export namespace HumanArmTrajectory {
   }
 
   /*
-   * A trajectory laid without optimisation and read by the model
-   * (`HumanArmTrajectoryLaid.admitted`, which states how it is laid, timed and
-   * admitted). The alias transforms no input and adds no state.
-   */
-  export const admitted: typeof HumanArmTrajectoryLaid.admitted =
-    HumanArmTrajectoryLaid.admitted;
-
-  /*
    * What `solve` gives: the arms' readers and the state they were read from.
    */
   export interface ISolved {

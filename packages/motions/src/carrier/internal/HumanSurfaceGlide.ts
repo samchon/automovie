@@ -19,10 +19,10 @@ import type {
 
 import { standingLegs } from "../../compose/locomotion/standingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { prepareGlideSlope } from "./prepareGlideSlope";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * One continuous bilateral glide for ice and snow. An authored arc travels in a
@@ -125,13 +125,13 @@ export namespace HumanSurfaceGlide {
    * Admit and prepare the analytic clock before placing either foot.
    */
   export function clock(params: IClockInput): IClock {
-    const seconds: number = HumanBound.above(
+    const seconds: number = AutoMovieMotionHumanRefusal.Bound.above(
       "duration",
       params.duration,
       0,
       "s",
     );
-    const speed: number = HumanBound.above("speed", params.speed, 0, "m/s");
+    const speed: number = AutoMovieMotionHumanRefusal.Bound.above("speed", params.speed, 0, "m/s");
     const acquire: number = seconds * ACQUIRE;
     const braking: number = params.stop === true ? seconds * BRAKE : 0;
     return {
@@ -176,14 +176,14 @@ export namespace HumanSurfaceGlide {
     const { body, entry, params }: typeof context = context;
     const motionClock: IClock = clock(params);
     const { seconds, speed, braking } = motionClock;
-    const turn: number = HumanBound.within(
+    const turn: number = AutoMovieMotionHumanRefusal.Bound.within(
       "turn",
       params.turn ?? 0,
       -180,
       180,
       "deg",
     );
-    const grade: number = HumanBound.within(
+    const grade: number = AutoMovieMotionHumanRefusal.Bound.within(
       "grade",
       params.grade ?? 0,
       -20,
@@ -261,8 +261,8 @@ export namespace HumanSurfaceGlide {
     const curvature: number =
       (turn * AutoMovieEngineQuaternion.DEG2RAD) / trajectory.travel;
     const offsets: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {
-      left: HumanFoot.offset(body, "left", "sole"),
-      right: HumanFoot.offset(body, "right", "sole"),
+      left: humanFootOffset(body, "left", "sole"),
+      right: humanFootOffset(body, "right", "sole"),
     };
     function contact(side: AutoMovieHumanSide): IAutoMovieVector3 {
       return deck === undefined

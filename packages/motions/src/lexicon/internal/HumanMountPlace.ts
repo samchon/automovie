@@ -8,14 +8,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../compose/locomotion/stand";
 import { readHumanBone } from "../../body/internal/readHumanBone";
+import { StandData } from "../../compose/locomotion/StandData";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
 import { HumanMountPush } from "./HumanMountPush";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * A foot's end on a high seat.
@@ -44,13 +45,13 @@ export function HumanMountPlace(
 ): HumanMountPlace.IPlace {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const sign: number = side === "left" ? 1 : -1;
-  const heading: number = yaw + sign * stand.TOE_OUT;
+  const heading: number = yaw + sign * StandData.TOE_OUT;
   if (tread !== undefined) {
     const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       tread,
       AutoMovieEngineQuaternion.rotateVector(
         HumanFrame.turn(heading),
-        HumanFoot.offset(body, side, "ball"),
+        humanFootOffset(body, side, "ball"),
       ),
     );
     const span: readonly [number, number] = HumanMount.span(body);

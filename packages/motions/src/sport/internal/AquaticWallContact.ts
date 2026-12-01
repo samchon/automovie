@@ -20,6 +20,8 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AquaticPosture } from "./AquaticPosture";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 
 /*
  * The two contacts are fitted and checked independently in the wall frame.
@@ -55,7 +57,7 @@ export namespace AquaticWallContact {
         const local = arm
           ? HumanHand.offset(body, side, "palm", "flat")
           : {
-              point: HumanFoot.offset(body, side, "sole"),
+              point: humanFootOffset(body, side, "sole"),
               normal: { x: 0, y: -1, z: 0 },
               forward: { x: 0, y: 0, z: 1 },
             };
@@ -87,7 +89,7 @@ export namespace AquaticWallContact {
                   HumanHand.offset(body, side, site, "flat").point,
               ),
             ]
-          : HumanFoot.prepareSole(
+          : prepareHumanFootSole(
               body,
               side,
             )({

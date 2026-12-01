@@ -7,6 +7,7 @@ import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
+import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 
 /*
  * How far the arms' configuration at a waypoint passes the tangle audit's
@@ -91,7 +92,7 @@ export function HumanArmTrajectoryInvalid(
           () =>
             `${nameArmTrajectoryPair(c, a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
         );
-    for (const pair of P.embedded(c, a, k, placed[a]!, 0, excess).values())
+    for (const pair of HumanArmTrajectoryOverlap.embedded(c, a, k, placed[a]!, 0, excess).values())
       note(
         pair.short - T.SKIN,
         () =>
@@ -100,7 +101,7 @@ export function HumanArmTrajectoryInvalid(
     HumanArmTrajectoryInvalid.coordinates(c, a, v, note);
   });
   if (q.length === 2)
-    for (const pair of P.crossing(
+    for (const pair of HumanArmTrajectoryOverlap.crossing(
       c,
       k,
       placed[0]!,

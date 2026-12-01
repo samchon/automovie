@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Authored stance leg goals and fixed-foot preparation, without a pose solve.
@@ -36,7 +37,7 @@ export namespace StrikingLegGoals {
         hint,
         foot.rotation,
         bearing,
-        bearing ? HumanFoot.offset(body, side, "mtp") : undefined,
+        bearing ? humanFootOffset(body, side, "mtp") : undefined,
       );
     }
     return out;
@@ -64,7 +65,7 @@ export namespace StrikingLegGoals {
               bend: bend(body, foot),
               planted: bearing,
               contact: bearing
-                ? { ...HumanFoot.offset(body, side, "mtp") }
+                ? { ...humanFootOffset(body, side, "mtp") }
                 : undefined,
             };
           },

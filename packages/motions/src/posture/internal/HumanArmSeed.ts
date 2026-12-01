@@ -8,6 +8,8 @@ import { HumanArmSeedHold } from "./HumanArmSeedHold";
 import { HumanArmSeedSpace as Space } from "./HumanArmSeedSpace";
 import type { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
 /*
  * Hold poses solved by inverse kinematics, plus the initial path connecting
@@ -213,13 +215,13 @@ function path(
       high: space.high,
       discs: space.discs,
       valid: (q: readonly number[]): boolean =>
-        M.invalid(
+        HumanArmTrajectoryInvalid(
           scene,
           nearest(scene.times, begin + q[dims]! * (end - begin)),
           Space.split(q.slice(0, dims)),
           false,
           hold && q[dims]! >= 1,
-        ).value <= M.TOLERANCE,
+        ).value <= HumanArmTrajectoryTerms.TOLERANCE,
       reading: (q: readonly number[]): HumanArmConnect.Cover | null => {
         const read: Bound.IRead | null = Bound.read(scene, configuration(q));
         return read === null

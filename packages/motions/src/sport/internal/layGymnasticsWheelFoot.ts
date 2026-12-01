@@ -15,6 +15,8 @@ import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The laid foot of a wheel's bearing window (`GymnasticsWheelPlants`): the foot
@@ -40,9 +42,9 @@ export function layGymnasticsWheelFoot(
   edge?: IAutoMovieVector3,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal {
   const heading: number = HumanFoot.heading(down.worldRotation);
-  const ball: IAutoMovieVector3 = HumanFoot.point(body, side, "ball", {
+  const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")({
     ankle: down.worldPosition,
-    rotation: HumanFoot.rotation(heading, 0),
+    rotation: HumanFootRotation(heading, 0),
   });
   const bones: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([`${side}Foot`, `${side}Toes`]);

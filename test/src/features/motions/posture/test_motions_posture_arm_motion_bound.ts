@@ -19,6 +19,8 @@ import { HumanArmShapes } from "../../../../../packages/motions/src/posture/inte
 import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { HumanArmTrajectoryInvalid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryInvalid";
+import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
 
 /**
  * Binary64 rounding of a displacement of points a metre from the shoulder,
@@ -149,8 +151,8 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
     ++covered;
     if (
       !(
-        HumanArmTrajectoryModel.invalid(c, 0, q, false, false).value <=
-        HumanArmTrajectoryModel.TOLERANCE
+        HumanArmTrajectoryInvalid(c, 0, q, false, false).value <=
+        HumanArmTrajectoryTerms.TOLERANCE
       )
     )
       ++refused;

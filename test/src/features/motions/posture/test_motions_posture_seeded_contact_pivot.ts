@@ -20,6 +20,7 @@ import { poseBones } from "../../../../../packages/motions/src/posture/internal/
 import { refitHumanPosture } from "../../../../../packages/motions/src/posture/internal/refitHumanPosture";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 
 /**
  * A leg goal that carries its planned seed keeps the ball of the foot on its
@@ -46,7 +47,7 @@ export async function test_motions_posture_seeded_contact_pivot(): Promise<void>
     level.rotation ?? AutoMovieEngineQuaternion.identity(),
     AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -70),
   );
-  const contact: IAutoMovieVector3 = HumanFoot.offset(body, "left", "ball");
+  const contact: IAutoMovieVector3 = humanFootOffset(body, "left", "ball");
   const goal: IAutoMovieHumanLimbGoal = {
     ...level,
     rotation,

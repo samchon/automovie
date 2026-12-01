@@ -17,6 +17,8 @@ import { HumanMountPushPitch } from "./HumanMountPushPitch";
 import { HumanMountPushPitched } from "./HumanMountPushPitched";
 import { HumanMountPushSquare } from "./HumanMountPushSquare";
 import { HumanMountPushTurned } from "./HumanMountPushTurned";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The legs of getting onto a high seat (`HumanMountOn`) in closed form: the
@@ -172,7 +174,7 @@ export namespace HumanMountPush {
   ): IRoll {
     const flat: IAutoMovieQuaternion =
       planted.rotation ?? HumanFrame.turn(heading);
-    const ball: IAutoMovieVector3 = HumanFoot.point(body, side, "mtp", {
+    const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")({
       ankle: planted.point,
       rotation: flat,
     });
@@ -203,7 +205,7 @@ export namespace HumanMountPush {
       goal: {
         ...rolled,
         rotation: rolled.rotation ?? flat,
-        contact: HumanFoot.offset(body, side, "mtp"),
+        contact: humanFootOffset(body, side, "mtp"),
       },
       roll: turn === null ? 0 : Math.max(0, turn.down),
       reach: AutoMovieEngineVector3.length(
@@ -290,7 +292,7 @@ export namespace HumanMountPush {
     const excess: number =
       bent === null ? 0 : weight * (bent.dorsiflexion - DORSAL);
     if (bent === null || excess <= 0) return goal;
-    const ball: IAutoMovieVector3 = HumanFoot.point(body, side, "ball", {
+    const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")({
       ankle: goal.point,
       rotation: goal.rotation,
     });

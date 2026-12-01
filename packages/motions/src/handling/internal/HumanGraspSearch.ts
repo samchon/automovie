@@ -18,6 +18,7 @@ import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * The search of a symmetric grip's turns and tilts by the error the arm's fit
@@ -249,7 +250,7 @@ export function HumanGraspSearch(
         : firstAdmitted(orderedAdmission);
     for (const { turn, tilt, wrist, grasp, preference, floor } of choices) {
       if (held && floor >= least) break;
-      const reference: IAutoMovieHumanLimbReference = HumanLimbFit.reference(
+      const reference: IAutoMovieHumanLimbReference = humanLimbReference(
         grasp.pose,
         limb,
       );

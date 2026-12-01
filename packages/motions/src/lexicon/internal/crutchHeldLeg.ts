@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { walkFoot } from "../../compose/locomotion/walkFoot";
-import { AutoMovieMotionHumanAuditTangleModel as Tangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
+import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HumanArmRefine } from "../../posture/internal/HumanArmRefine";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
@@ -33,6 +33,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { CrutchHeldLegData } from "./CrutchHeldLegData";
 import { crutchHeldLegSweptDepth } from "./crutchHeldLegSweptDepth";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * The injured leg a crutch gait holds off the floor once the hands bear
@@ -116,12 +118,12 @@ export function crutchHeldLeg(
   }
   // How deep each of the leg's segments lies in each other segment of the
   // body the audit reads it against, past its reference depth and the
-  // audit's allowance (`Tangle.excess`, `HumanAuditModel.ALLOWANCE`).
+  // audit's allowance (`AutoMovieMotionHumanAuditTangleModel.excess`, `HumanAuditModel.ALLOWANCE`).
   function tangles(
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   ): number[] {
     // Each segment read in is prepared once for this placement.
-    const targets: Parameters<typeof Tangle.excess>[4] = [];
+    const targets: Parameters<typeof AutoMovieMotionHumanAuditTangleModel.excess>[4] = [];
     return parts.flatMap((i: number): number[] =>
       model.parts.flatMap(
         (
@@ -131,8 +133,8 @@ export function crutchHeldLeg(
           parts.includes(j) || model.related[i]![j]
             ? []
             : [
-                Tangle.excess(model, placed, i, j, targets) -
-                  HumanAuditModel.ALLOWANCE,
+                AutoMovieMotionHumanAuditTangleModel.excess(model, placed, i, j, targets) -
+                  HumanArmTrajectoryTerms.DEPTH,
               ],
       ),
     );
@@ -358,7 +360,7 @@ export function crutchHeldLeg(
     (j: IAutoMovieJointPose): boolean => j.bone === `${side}Foot`,
   );
   const from: crutchHeldLeg.IRaised = {
-    ...HumanLimbFit.reference(bearing, leg),
+    ...humanLimbReference(bearing, leg),
     foot: [ankle?.flexion ?? 0, ankle?.abduction ?? 0, ankle?.twist ?? 0],
   };
   // The trajectory, solved once here; a read only evaluates its path.

@@ -1,6 +1,8 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { HumanArmGeometry as G } from "./HumanArmGeometry";
 
 /*
@@ -30,30 +32,10 @@ export namespace HumanArmTrajectoryTerms {
   export const ACCELERATION: number = 10;
 
   /*
-   * Weight of a squared coordinate unit a still configuration lies from its
-   * anchor: an acceleration's own, so a coordinate moved off the anchor costs
-   * what the same second difference does.
-   */
-  export const ANCHOR: number = ACCELERATION;
-
-  /*
    * Weight of a squared degree of the hand's rotation off its site, on a hold
    * waypoint.
    */
   export const ROTATION: number = 10;
-
-  /*
-   * How far the hand of a site that declares its contact's freedom
-   * (`IAutoMovieHumanLimbGoal.freedom`) may turn off the attitude the site
-   * asks, beyond the free turns, degrees: the angle a solver need resolve a
-   * joint to (`AutoMovieEngineRomTolerance`). Such a contact fixes the hand's
-   * frame in every other turn and leaves the arm its swivel, so a turn past
-   * this, as a wrist its range clamps off the asked attitude, fails the
-   * waypoint; the swivel circle (`HumanArmTrajectoryContactCircle`) and the
-   * evaluation read it alike. A site with no declared freedom weighs its turn
-   * in the objective (`ROTATION`) instead.
-   */
-  export const TURN: number = AutoMovieEngineRomTolerance;
 
   /*
    * How far a touching hand's site may be missed, millimetres: a micrometre,
@@ -89,7 +71,7 @@ export namespace HumanArmTrajectoryTerms {
    * into the trunk).
    */
   export const DEPTH: number =
-    AutoMovieMotionHumanAuditSkin.BUILT - TOLERANCE / 1000;
+    AutoMovieEngineFilmTolerance.SELF - TOLERANCE / 1000;
 
   /*
    * The slack a clearance miss has before the path is refused, millimetres,

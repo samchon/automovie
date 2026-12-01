@@ -20,6 +20,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 
 /**
  * How near a written foot lands on its goal, metres: five millimetres, the leg
@@ -195,7 +196,7 @@ export async function test_motions_compose_human_leg(): Promise<void> {
       pitch: 0,
     });
   function sole(t: number, socket: "ball" | "heel"): IAutoMovieVector3 {
-    return HumanFoot.point(body, "left", socket, foot(pivot, t));
+    return prepareHumanFootPoint(body, "left", socket)(foot(pivot, t));
   }
   function flat(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
     return Math.hypot(a.x - b.x, a.z - b.z);

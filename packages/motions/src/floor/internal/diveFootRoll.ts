@@ -12,6 +12,7 @@ import type {
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { dive } from "./dive";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * A foot's roll about its ball, toes down, by an angle: the foot's placement
@@ -27,7 +28,7 @@ export function diveFootRoll(
   const { feet, body, up }: diveFootRoll.IPrepared = prepared;
   return (side: AutoMovieHumanSide): dive.FootRoll => {
     const foot: IAutoMovieMotionHumanFoot.IPlacement = feet[side];
-    const local: IAutoMovieVector3 = HumanFoot.offset(body, side, "ball");
+    const local: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
     const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       foot.ankle,
       AutoMovieEngineQuaternion.rotateVector(foot.rotation, local),

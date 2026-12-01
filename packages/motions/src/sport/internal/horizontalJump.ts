@@ -18,9 +18,9 @@ import type {
 
 import { jump } from "../../compose/airborne/jump";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AthleticsRunUp } from "./AthleticsRunUp";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * A long jump out of a run: the run is cut at the take-off foot's footfall on
@@ -98,7 +98,7 @@ export namespace horizontalJump {
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanHorizontalJump.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
-    HumanBound.above("distance", p.distance, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("distance", p.distance, 0, "m");
     const approach: AthleticsRunUp.IApproach | undefined = AthleticsRunUp(
       context,
       0,
@@ -155,12 +155,7 @@ export namespace horizontalJump {
     });
 
     // A toe past the line is a foul.
-    const toe: IAutoMovieVector3 = HumanFoot.point(
-      body,
-      approach.foot,
-      "toe",
-      context.entry.feet[approach.foot],
-    );
+    const toe: IAutoMovieVector3 = prepareHumanFootPoint(body, approach.foot, "toe")(context.entry.feet[approach.foot]);
     const over: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(toe, line),
       along,
@@ -177,7 +172,7 @@ export namespace horizontalJump {
 
     // The heels land at the distance from the line; the jump's landing
     // place is the ankles' midpoint, the heel's offset ahead of the heels.
-    const heel: number = -HumanFoot.point(body, "left", "heel", {
+    const heel: number = -prepareHumanFootPoint(body, "left", "heel")({
       ankle: { x: 0, y: 0, z: 0 },
       rotation: AutoMovieEngineQuaternion.identity(),
     }).z;

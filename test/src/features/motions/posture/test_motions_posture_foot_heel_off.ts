@@ -14,6 +14,8 @@ import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 
 /** Rounding of one quaternion rotation and a difference, metres or degrees. */
 const ROUNDING: number = 1e-9;
@@ -60,10 +62,10 @@ export async function test_motions_posture_foot_heel_off(): Promise<void> {
     cases.every(
       ([ask, reached, toes]: readonly [number, number, number]): boolean =>
         [0, 40].every((yaw: number): boolean => {
-          const actual: IAutoMovieQuaternion = HumanFoot.rotation(yaw, reached);
+          const actual: IAutoMovieQuaternion = HumanFootRotation(yaw, reached);
           const off: IAutoMovieMotionHumanFoot.IHeelOffResult =
             HumanFoot.heelOff(
-              HumanFoot.rotation(yaw, ask),
+              HumanFootRotation(yaw, ask),
               actual,
               ANCHOR,
               BALL,
@@ -101,16 +103,11 @@ export async function test_motions_posture_foot_heel_off(): Promise<void> {
     0,
     -20,
   );
-  const before: IAutoMovieVector3 = HumanFoot.point(body, "left", "heel", flat);
-  const after: IAutoMovieVector3 = HumanFoot.point(
-    body,
-    "left",
-    "heel",
-    rocked,
-  );
+  const before: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "heel")(flat);
+  const after: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "heel")(rocked);
   TestValidator.predicate(
     "the ball stays and the heel rises on its circle",
-    vclose(HumanFoot.point(body, "left", "ball", rocked), ANCHOR, ROUNDING) &&
+    vclose(prepareHumanFootPoint(body, "left", "ball")(rocked), ANCHOR, ROUNDING) &&
       after.y > before.y &&
       nclose(
         Math.hypot(before.y - ANCHOR.y, before.z - ANCHOR.z),

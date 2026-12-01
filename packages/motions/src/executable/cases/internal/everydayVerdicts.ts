@@ -14,6 +14,7 @@ import type {
 import { HumanFoot } from "../../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import { FootSlip } from "../FootSlip";
+import { readHumanFoot } from "../../../posture/internal/readHumanFoot";
 
 /*
  * The numeric checks the everyday capture cases report beside their sheets,
@@ -195,7 +196,7 @@ export namespace everydayVerdicts {
       );
     return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
       xcom,
-      HumanFoot.base(body, performance.bones(subject, seconds)),
+      readHumanFoot(body, performance.bones(subject, seconds)).base(),
     );
   }
 

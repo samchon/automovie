@@ -27,6 +27,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
+import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 
 /**
  * `AutoMovieMotionHumanFoot` places a foot as a contact-stage modifier on its
@@ -108,7 +109,7 @@ export async function test_motions_authoring_foot(): Promise<void> {
       goal.point,
       AutoMovieEngineQuaternion.rotateVector(
         goal.rotation!,
-        HumanFoot.offset(body, side, point),
+        humanFootOffset(body, side, point),
       ),
     );
   const samples: number[] = [];

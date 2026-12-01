@@ -28,6 +28,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPropHold } from "../../perform/internal/HumanPropHold";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 
 export function handToFaceHeldPhone(
   context: IAutoMovieMotionHumanActionContext,
@@ -140,7 +141,7 @@ export function handToFaceHeldPhone(
         point,
         earPlace.point,
       );
-      if (miss > HumanArmTrajectoryModel.TOLERANCE / 1000)
+      if (miss > HumanArmTrajectoryTerms.TOLERANCE / 1000)
         throw refusal(
           seconds,
           `the displayed screen misses the ear by ${millimetres(miss)} mm`,

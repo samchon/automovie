@@ -18,13 +18,15 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { PrepareSkateboardPhraseData } from "./PrepareSkateboardPhraseData";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Transfer the entered stance between street and deck, then follow the authored
@@ -42,7 +44,7 @@ export function prepareSkateboardPhrase(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISkateboardPhraseParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
-  const duration: number = HumanBound.above(
+  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration,
     0,
@@ -89,7 +91,7 @@ export function prepareSkateboardPhrase(
       foot.ankle,
       AutoMovieEngineQuaternion.rotateVector(
         foot.rotation,
-        HumanFoot.offset(body, side, "sole"),
+        humanFootOffset(body, side, "sole"),
       ),
     );
     const local: IAutoMovieVector3 = HumanSurfaceBoardContact.local(
@@ -98,7 +100,7 @@ export function prepareSkateboardPhrase(
     );
     // A preceding prop support can bear at the ball or heel. Start from
     // the displayed sole, then settle the whole sole onto the deck.
-    const footDepth: number = Math.abs(HumanFoot.offset(body, side, "sole").y);
+    const footDepth: number = Math.abs(humanFootOffset(body, side, "sole").y);
     if (Math.abs(local.y - board.centre.y) > footDepth)
       HumanSurfaceBoardContact.refuseBoard(
         side,
@@ -160,8 +162,8 @@ export function prepareSkateboardPhrase(
   // A push plants beside the deck while the other foot travels with it.
   const outside: number = other === "left" ? 1 : -1;
   const footLength: number = AutoMovieEngineVector3.distance(
-    HumanFoot.offset(body, other, "heel"),
-    HumanFoot.offset(body, other, "toe"),
+    humanFootOffset(body, other, "heel"),
+    humanFootOffset(body, other, "toe"),
   );
   const pushDeck: IAutoMovieVector3 = {
     x:
@@ -189,7 +191,7 @@ export function prepareSkateboardPhrase(
       entry.feet[side].rotation,
     );
   }
-  const pushRotation: IAutoMovieQuaternion = HumanFoot.rotation(
+  const pushRotation: IAutoMovieQuaternion = HumanFootRotation(
     HumanSurfaceBoardContact.heading(boardRotation(pushFrame, other)),
     0,
   );

@@ -23,6 +23,7 @@ import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/pos
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
 
 /**
  * A part an external segment declares pressed on it may sink into it to the
@@ -142,19 +143,19 @@ export async function test_motions_posture_arm_pressed_external(): Promise<void>
   // 1. The box's surface refuses the fingertip.
   TestValidator.predicate(
     "a rigid support refuses a fingertip 2 mm inside it",
-    read() > HumanArmTrajectoryModel.TOLERANCE,
+    read() > HumanArmTrajectoryTerms.TOLERANCE,
   );
 
   // 2. Pressed to a pad's depth, it is admitted.
   TestValidator.predicate(
     "the pressed index distal sinks 2 mm within its pad",
-    read(["rightIndexDistal"]) <= HumanArmTrajectoryModel.TOLERANCE,
+    read(["rightIndexDistal"]) <= HumanArmTrajectoryTerms.TOLERANCE,
   );
 
   // 3. Another part pressed leaves the index distal on the surface.
   TestValidator.predicate(
     "the thumb pressed leaves the index distal refused",
-    read(["rightThumbDistal"]) > HumanArmTrajectoryModel.TOLERANCE,
+    read(["rightThumbDistal"]) > HumanArmTrajectoryTerms.TOLERANCE,
   );
 }
 

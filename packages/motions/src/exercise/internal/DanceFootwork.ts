@@ -24,6 +24,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { pelvisReachHeight } from "../../posture/internal/pelvisReachHeight";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The footwork every keyed dance law shares (tap and ballet, street steps):
@@ -161,7 +162,7 @@ export namespace DanceFootwork {
         });
     }
     // The floor under the feet, read at the first key's ball.
-    const floor: number = HumanFoot.point(body, side, "ball", keys[0]!.place).y;
+    const floor: number = prepareHumanFootPoint(body, side, "ball")(keys[0]!.place).y;
     const leg: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.place({
       body,
       side,

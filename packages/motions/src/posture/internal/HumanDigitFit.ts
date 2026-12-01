@@ -116,7 +116,7 @@ export namespace HumanDigitFit {
       const world: IFittedWorld =
         goal.on === undefined
           ? goal
-          : carried(body, out, goal.on, goal, workspace);
+          : HumanDigitReach.carried(body, out, goal.on, goal, workspace);
       const result: IAutoMovieFitDigitToTarget.IResult =
         AutoMovieEngineKinematics.fitDigitToTarget({
           skeleton: body.skeleton,
@@ -197,10 +197,10 @@ export namespace HumanDigitFit {
   ): number {
     return side === undefined
       ? Math.max(
-          depthAt(body, bones, placed, "left"),
-          depthAt(body, bones, placed, "right"),
+          HumanDigitReach.depthAt(body, bones, placed, "left"),
+          HumanDigitReach.depthAt(body, bones, placed, "right"),
         )
-      : depthAt(body, bones, placed, side);
+      : HumanDigitReach.depthAt(body, bones, placed, side);
   }
 
   /*
@@ -223,8 +223,8 @@ export namespace HumanDigitFit {
     ),
   ): boolean {
     return (
-      depthAt(body, bones, placed, "left", 0) > 0 ||
-      depthAt(body, bones, placed, "right", 0) > 0
+      HumanDigitReach.depthAt(body, bones, placed, "left", 0) > 0 ||
+      HumanDigitReach.depthAt(body, bones, placed, "right", 0) > 0
     );
   }
 
@@ -254,7 +254,7 @@ export namespace HumanDigitFit {
       const joint: AutoMovieHumanoidBone = `${side}UpperArm`;
       if (!carried.has(`${side}Hand`)) return undefined;
       const digits: IHangingDigit[] = [];
-      for (const digit of DIGIT_NAMES) {
+      for (const digit of HumanDigitReach.DIGIT_NAMES) {
         const chain: IAutoMovieCurlChainUntilContact.IChain = HumanGrip.chain(
           body,
           side,
@@ -266,13 +266,13 @@ export namespace HumanDigitFit {
           )
         )
           return undefined;
-        digits.push({ points: phalanges(bones, chain), radii: chain.radii });
+        digits.push({ points: HumanDigitReach.phalanges(bones, chain), radii: chain.radii });
       }
       const shapes: IHangingShape[] = [];
       for (const collider of placed) {
         if (
           collider.bone.startsWith(side) &&
-          (OWN.test(collider.bone.slice(side.length)) ||
+          (HumanDigitReach.OWN.test(collider.bone.slice(side.length)) ||
             collider.bone === `${side}LowerArm`)
         )
           continue;
@@ -446,13 +446,6 @@ const RATE: number = 5000;
  * digit solve.
  */
 const NO_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set();
-
-const DIGIT_NAMES: typeof HumanDigitReach.DIGIT_NAMES =
-  HumanDigitReach.DIGIT_NAMES;
-const OWN: typeof HumanDigitReach.OWN = HumanDigitReach.OWN;
-const depthAt: typeof HumanDigitReach.depthAt = HumanDigitReach.depthAt;
-const phalanges: typeof HumanDigitReach.phalanges = HumanDigitReach.phalanges;
-const carried: typeof HumanDigitReach.carried = HumanDigitReach.carried;
 
 /*
  * A hand and its original posed digit capsules under the standing shoulder.

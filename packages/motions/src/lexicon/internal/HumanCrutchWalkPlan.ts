@@ -31,6 +31,7 @@ import { carryCrutchHands } from "./carryCrutchHands";
 import { crutchHeldLeg } from "./crutchHeldLeg";
 import { crutchWalkTrajectory } from "./crutchWalkTrajectory";
 import { readCrutchToePositions } from "./readCrutchToePositions";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Plan a walk on two crutches: the crutch gait on the support law, the crutches
@@ -49,7 +50,7 @@ export function HumanCrutchWalkPlan(
   const sound: AutoMovieHumanSide = injured === "left" ? "right" : "left";
   const timing: crutchWalkTrajectory.IClock = crutchWalkTrajectory.clock(params);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const ground: number = HumanFoot.point(body, sound, "sole", {
+  const ground: number = prepareHumanFootPoint(body, sound, "sole")({
     ankle: context.entry.feet[sound].ankle,
     rotation: context.entry.feet[sound].rotation,
   }).y;

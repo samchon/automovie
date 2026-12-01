@@ -25,6 +25,7 @@ import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { crutchSitKit } from "./crutchSitKit";
 import { crutchSitPath } from "./crutchSitPath";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * Rise from a chair with two crutches held in the injured side's hand, in the
@@ -69,7 +70,7 @@ export function crutchSitUp(
     frameA,
     kit.affordances(injured),
   );
-  const sat: IAutoMovieHumanLimbReference = HumanLimbFit.reference(
+  const sat: IAutoMovieHumanLimbReference = humanLimbReference(
     resolveHumanPosture(body, entry),
     `${injured}Leg`,
   );

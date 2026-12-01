@@ -12,6 +12,7 @@ import type {
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { kneelKeys } from "./kneelKeys";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * A planted foot left behind its hip as the other knee comes down ahead of it,
@@ -42,8 +43,8 @@ export function kneelTrailingFoot(
     AutoMovieMotionHumanRange.limit(`${side}Toes`, "flexion") ?? 60;
   const toe: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(
-      HumanFoot.offset(body, side, "toe"),
-      HumanFoot.offset(body, side, "mtp"),
+      humanFootOffset(body, side, "toe"),
+      humanFootOffset(body, side, "mtp"),
     ),
   );
   function raised(rise: number): kneelKeys.IFoot {

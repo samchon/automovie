@@ -20,6 +20,7 @@ import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 import { HumanAuditModel } from "./HumanAuditModel";
 import { HumanContactFreedom } from "./HumanContactFreedom";
+import { HumanLinkCertificate } from "./HumanLinkCertificate";
 
 /*
  * What the arm trajectory reads at one waypoint (`HumanArmTrajectoryModel`):
@@ -131,21 +132,6 @@ export namespace HumanArmTrajectoryPairs {
   }
 
   /*
-   * How far short of its bound the trajectory reads a pair exactly,
-   * millimetres: TrajOpt's contact check reads only pairs within a check
-   * distance of their safety distance (Schulman et al. 2014, d_check), and no
-   * reading of a pair further short than its active set (`T.CHECK`) uses it,
-   * the merit counting only a pair past its bound (or a declared rest, read
-   * whatever its distance) and the convex model only a pair within the active
-   * set. The link pair's certificate, a shape's bounding sphere and its hull's
-   * box bound its distance from below, so a probe they show further short than
-   * this is left unread, its pair keeping that bound until a probe read exactly
-   * passes it: the pair keeps its first place among the pairs, and its depth is
-   * past every user's reach whichever value it keeps.
-   */
-  export const CUT: number = T.CHECK;
-
-  /*
    * Each segment's deepest collider probe against each shape near it at a
    * waypoint, the tangle audit's pairs: by the audit part the probe belongs to
    * and the shape, a pair the audit does not read (one part, or two that share
@@ -217,7 +203,7 @@ export namespace HumanArmTrajectoryPairs {
         // The link pair's certificate: every allowance is no more than zero,
         // so a bound past the cut leaves every probe of the pair beyond it.
         if (certifies && !rested && link.solids.length !== 0) {
-          const least: number = HumanAuditModel.certify(
+          const least: number = HumanLinkCertificate.certify(
             link.solids,
             link.offset,
             S.fixedSolid(frame, shape),
@@ -284,18 +270,6 @@ export namespace HumanArmTrajectoryPairs {
     }
     return out;
   }
-
-  /*
-   * The two moving arms' pairs (HumanArmTrajectoryOverlap.crossing).
-   */
-  export const crossing: typeof HumanArmTrajectoryOverlap.crossing =
-    HumanArmTrajectoryOverlap.crossing;
-
-  /*
-   * The reverse body and external pairs (HumanArmTrajectoryOverlap.embedded).
-   */
-  export const embedded: typeof HumanArmTrajectoryOverlap.embedded =
-    HumanArmTrajectoryOverlap.embedded;
 
   /*
    * A site where an iterate puts it: the base's own for a site that rides

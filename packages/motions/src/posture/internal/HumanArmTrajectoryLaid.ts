@@ -388,7 +388,7 @@ export namespace HumanArmTrajectoryLaid {
       reading = M.evaluate(context, x, { reading, laid: relaid });
     for (
       let round: number = 0;
-      round < DETOURS && reading.worst.value > M.TOLERANCE;
+      round < DETOURS && reading.worst.value > T.TOLERANCE;
       ++round
     ) {
       let moved: boolean = false;
@@ -456,8 +456,8 @@ export namespace HumanArmTrajectoryLaid {
             rates,
           ),
       ),
-      admitted: worst.value <= M.TOLERANCE,
-      refused: worst.value <= M.TOLERANCE ? "" : worst.term,
+      admitted: worst.value <= T.TOLERANCE,
+      refused: worst.value <= T.TOLERANCE ? "" : worst.term,
       read: { problem: read, of, context, x, rates, evaluation: reading },
     };
   }

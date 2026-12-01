@@ -20,6 +20,7 @@ import { HumanFoot } from "../../../../packages/motions/src/posture/internal/Hum
 import { motionHumanLawSweep } from "./motionHumanLawSweep";
 import { handshake } from "../../../../packages/motions/src/handling/internal/handshake";
 import { catchObject } from "../../../../packages/motions/src/throwing/internal/catchObject";
+import { humanFootOffset } from "../../../../packages/motions/src/posture/internal/humanFootOffset";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 
@@ -349,7 +350,7 @@ export const MOTION_HUMAN_LAW_STAGES_HANDLING: Readonly<
           at: {
             x: ankle.x,
             y: 0,
-            z: ankle.z + HumanFoot.offset(a, foot, "toe").z + 0.15 + radius,
+            z: ankle.z + humanFootOffset(a, foot, "toe").z + 0.15 + radius,
           },
           yaw: 0,
         }),

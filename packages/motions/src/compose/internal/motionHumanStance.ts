@@ -15,9 +15,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * The fighting stance (`AutoMovieMotionHumanGuard.take`), measured on the
@@ -238,7 +238,7 @@ export namespace motionHumanStance {
           { origin: { x: centre.x, y: 0, z: centre.z }, yaw: line },
           { x: outward * body.measure.hipHalfWidth, y: body.measure.ankleHeight, z: leading ? half : -half },
         ),
-        rotation: HumanFoot.rotation(
+        rotation: HumanFootRotation(
           line + (leading ? (lead === "left" ? -LEAD_TOE : LEAD_TOE) : outward * REAR_TOE),
           0,
         ),

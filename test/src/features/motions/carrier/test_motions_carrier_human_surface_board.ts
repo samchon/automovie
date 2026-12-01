@@ -17,6 +17,7 @@ import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 
 /** Rounding of a few turned metres and degrees. */
 const ROUNDING: number = 1e-9;
@@ -162,7 +163,7 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
         goal.point,
         AutoMovieEngineQuaternion.rotateVector(
           quarter,
-          HumanFoot.offset(body, "left", "sole"),
+          humanFootOffset(body, "left", "sole"),
         ),
       ),
       sole,

@@ -24,6 +24,8 @@ import { resolveHumanPosture } from "../../../../../packages/motions/src/posture
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { HumanBodyFitMerit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFitMerit";
+import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 
 /**
  * `AutoMovieMotionHumanPose.fit` fits one static whole-body posture to its
@@ -59,15 +61,15 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
   // The fit accepts each row at TOLERANCE metres or radians; read back through
   // a second posture solve (`resolveHumanPosture`), ten times that bounds it.
-  const metres: number = HumanBodyFit.TOLERANCE * 10;
-  const degrees: number = (HumanBodyFit.TOLERANCE * 10 * 180) / Math.PI;
+  const metres: number = HumanBodyFitMerit.TOLERANCE * 10;
+  const degrees: number = (HumanBodyFitMerit.TOLERANCE * 10 * 180) / Math.PI;
 
   function target(side: "left" | "right"): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       context.entry.feet[side].ankle,
       AutoMovieEngineQuaternion.rotateVector(
         context.entry.feet[side].rotation,
-        HumanFoot.offset(body, side, "sole"),
+        humanFootOffset(body, side, "sole"),
       ),
     );
   }
@@ -130,7 +132,7 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
       foot.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(
         foot.worldRotation,
-        HumanFoot.offset(body, side, "sole"),
+        humanFootOffset(body, side, "sole"),
       ),
     );
   };

@@ -25,6 +25,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticTeamBase } from "./AquaticTeamBase";
 import { aquaticArtisticSchedule } from "./aquaticArtisticSchedule";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * An artistic figure with optional team support. Flat and vertical sculls
@@ -165,8 +166,8 @@ export namespace AquaticTeam {
       ? AquaticTeamBase.prepare(context, water, tHigh, high)
       : undefined;
     const contact: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {
-      left: HumanFoot.offset(body, "left", "ball"),
-      right: HumanFoot.offset(body, "right", "ball"),
+      left: humanFootOffset(body, "left", "ball"),
+      right: humanFootOffset(body, "right", "ball"),
     };
     const flat: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
       AquaticTeamBase.UP,

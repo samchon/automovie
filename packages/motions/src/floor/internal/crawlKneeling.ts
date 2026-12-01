@@ -13,6 +13,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { crawlFeet } from "./crawlFeet";
 import { crawlFrame } from "./crawlFrame";
+import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 
 /*
  * The posture on hands and knees with each limb at a place and the hips' middle
@@ -170,7 +171,7 @@ export namespace crawlKneeling {
      */
     placements: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof HumanFoot.prepareAt>
+      ReturnType<typeof prepareHumanFootAt>
     >;
 
     /*

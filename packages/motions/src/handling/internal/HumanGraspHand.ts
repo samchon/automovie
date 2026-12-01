@@ -19,6 +19,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import type { HumanGrasp } from "./HumanGrasp";
 import { HumanGraspReach } from "./HumanGraspReach";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The wrist goal that lays a hand's grip socket on a grasp target: the grip
@@ -241,7 +242,7 @@ interface IHand {
   /*
    * The grip frame's alignment onto world directions.
    */
-  align: ReturnType<typeof HumanHand.prepareAlignment>;
+  align: ReturnType<typeof alignHumanHandSurface.prepare>;
 
   /*
    * The four fingers' phalanx capsules, straight as a closure starts them:
@@ -292,7 +293,7 @@ function geometry(
   ).point;
   return {
     palm,
-    align: HumanHand.prepareAlignment(grip),
+    align: alignHumanHandSurface.prepare(grip),
     phalanges: phalangesOf(body, side),
   };
 }

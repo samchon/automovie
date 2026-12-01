@@ -21,12 +21,13 @@ import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/in
 import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContactContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactContinuation";
 import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
-import type { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import type { IHumanFixture } from "../fixtures/IHumanFixture";
 import { humanFixture } from "../fixtures/humanFixture";
 import { repositoryRoot } from "../repositoryRoot";
+import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
+import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
 
 /**
  * An arm-planner problem a law handed the planner, stored once under
@@ -171,7 +172,7 @@ export namespace armPlannerFixture {
         );
       return HumanArmTrajectoryContactContinuation(
         held,
-        HumanArmTrajectory.admitted(
+        HumanArmTrajectoryLaid.admitted(
           whole,
           trajectory.held.map(
             (
@@ -333,7 +334,7 @@ export namespace armPlannerFixture {
             HumanArmTrajectoryPairs.pad(placed[a]![g]!, site.contact),
             at.point,
           ) - site.disc;
-        if (miss > HumanArmTrajectoryModel.TOLERANCE / 1000)
+        if (miss > HumanArmTrajectoryTerms.TOLERANCE / 1000)
           out.push(
             `the ${c.setups[a]!.bones.hand} ${(1000 * miss).toFixed(1)} mm past its disc at ${stored.grid[g]!.toFixed(3)} s`,
           );
@@ -374,7 +375,7 @@ export namespace armPlannerFixture {
     // The model's reading of the played grid.
     const reading: HumanArmTrajectoryModel.IEvaluation =
       HumanArmTrajectoryModel.evaluate(c, x);
-    if (reading.worst.value > HumanArmTrajectoryModel.TOLERANCE)
+    if (reading.worst.value > HumanArmTrajectoryTerms.TOLERANCE)
       out.push(`the grid reading: ${reading.worst.what}`);
 
     // The first two derivatives must agree across each actual quintic join.

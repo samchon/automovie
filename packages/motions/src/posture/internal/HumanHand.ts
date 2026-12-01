@@ -358,13 +358,6 @@ export namespace HumanHand {
   }
 
   /*
-   * Invert the rest basis at preparation and admit each actual world frame when
-   * it is read.
-   */
-  export const prepareAlignment: typeof alignHumanHandSurface.prepare =
-    alignHumanHandSurface.prepare;
-
-  /*
    * The hand's world rotation from its rest for an anatomical orientation: the
    * fingers met exactly, the palm as closely as a direction across the fingers
    * allows.

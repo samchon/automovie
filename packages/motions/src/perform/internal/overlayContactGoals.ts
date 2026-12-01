@@ -14,6 +14,7 @@ import type {
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * The active limb contacts of one overlay before its fade moves them: a
@@ -74,7 +75,7 @@ export function overlayContactGoals(
       point: end.worldPosition,
       rotation: end.worldRotation,
       bend: placed!.get(chain.lower)!.worldPosition,
-      reference: HumanLimbFit.reference(over, limb),
+      reference: humanLimbReference(over, limb),
       planted: true,
     };
   }

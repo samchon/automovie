@@ -40,6 +40,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { AutoMovieMotionHumanArmTarget } from "./AutoMovieMotionHumanArmTarget";
 import { motionHumanContactFreedom } from "./motionHumanContactFreedom";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The trajectory of a limb's goal stages, the solver behind
@@ -135,8 +136,8 @@ export namespace motionHumanReachTrajectory {
       );
       // Like Godot's TwoBoneIK3D::_init_joints, bind the fixed rig geometry
       // separately from the current target frame.
-      const align: ReturnType<typeof HumanHand.prepareAlignment> =
-        HumanHand.prepareAlignment(rest);
+      const align: ReturnType<typeof alignHumanHandSurface.prepare> =
+        alignHumanHandSurface.prepare(rest);
       const offset: Readonly<IAutoMovieVector3> = Object.freeze({
         ...rest.point,
       });
@@ -295,8 +296,8 @@ export namespace motionHumanReachTrajectory {
       effector.point ?? "sole",
     );
     const contact: IAutoMovieVector3 = footLocal(context, props.side, socket);
-    const align: ReturnType<typeof HumanHand.prepareAlignment> =
-      HumanHand.prepareAlignment({
+    const align: ReturnType<typeof alignHumanHandSurface.prepare> =
+      alignHumanHandSurface.prepare({
         normal: socket.normal,
         forward: socket.forward ?? AHEAD,
       });

@@ -22,6 +22,7 @@ import { HumanLimbFit } from "./HumanLimbFit";
 import { HumanLimbMirror } from "./HumanLimbMirror";
 import { HumanLimbView } from "./HumanLimbView";
 import { poseBones } from "./poseBones";
+import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 
 /*
  * A limb posed at a prescribed swivel and bend branch, and the swivel and
@@ -110,7 +111,7 @@ export namespace HumanLimbAt {
       branch: number,
     ): (IAutoMovieSeededChainFit & IAtResult) | null => {
       const moved: IAutoMovieHumanLimbGoal = { ...goal, point };
-      const carried: IAutoMovieHumanLimbGoal = HumanLimbFit.world(
+      const carried: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
         body,
         read.image,
         chain,
@@ -303,7 +304,7 @@ function mirrored(
     ? HumanLimbMirror.pose(view.pose)
     : view.pose;
   const chain: AutoMovieHumanLimb = left ? HumanLimbMirror.limb(limb) : limb;
-  const carried: IAutoMovieHumanLimbGoal = HumanLimbFit.world(
+  const carried: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
     body,
     image,
     chain,

@@ -21,6 +21,7 @@ import { resolveHumanPosture } from "../../../../../packages/motions/src/posture
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { readHumanFoot } from "../../../../../packages/motions/src/posture/internal/readHumanFoot";
 
 /** The sampling step, seconds. */
 const STEP: number = 1 / 60;
@@ -153,7 +154,7 @@ function walk(body: IAutoMovieMotionHumanBody, distance: number): IWalk {
     out.dip = Math.max(out.dip, first - posture.root.y);
     for (const side of ["left", "right"] as const) {
       const sole: number = Math.min(
-        ...HumanFoot.base(body, bones, [side]).map(({ y }) => y),
+        ...readHumanFoot(body, bones).base([side]).map(({ y }) => y),
       );
       out.lowest = Math.min(out.lowest, sole);
       if (planted(plan, side, t / plan.duration))

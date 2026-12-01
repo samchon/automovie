@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * The joint reference for a hand laid on a region, from an actual arm fit.
@@ -44,10 +44,10 @@ export namespace HumanTouchArmReference {
     projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
     fitted?: (
       goal: IAutoMovieHumanLimbGoal,
-    ) => Parameters<typeof HumanLimbFit.reference>[0],
+    ) => Parameters<typeof humanLimbReference>[0],
   ): NonNullable<IAutoMovieHumanLimbGoal["reference"]> {
     const limb: ReferenceLimb = `${side}Arm`;
-    const solved: IAutoMovieHumanLimbReference = HumanLimbFit.reference(
+    const solved: IAutoMovieHumanLimbReference = humanLimbReference(
       fitted !== undefined
         ? fitted(goal)
         : resolveHumanPosture.seeded(

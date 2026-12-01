@@ -41,6 +41,7 @@ import { ExerciseKey } from "./ExerciseKey";
 import type { ILineWalkFall } from "./ILineWalkFall";
 import { lineWalkFootprints } from "./lineWalkFootprints";
 import { lineWalkPole } from "./lineWalkPole";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * A walk along a line too narrow for a normal gait (balance beam, tightrope).
@@ -247,7 +248,7 @@ export namespace lineWalk {
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return {
         ankle: point(s),
-        rotation: HumanFoot.rotation(yaw + (side === "left" ? TURN : -TURN), 0),
+        rotation: HumanFootRotation(yaw + (side === "left" ? TURN : -TURN), 0),
       };
     }
     const first: AutoMovieHumanSide = "right";

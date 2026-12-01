@@ -26,6 +26,7 @@ import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Brace a hand on a named rail after a lost foot: the hand closes on the bar's
@@ -119,7 +120,7 @@ export function environmentRailCatch(
     let at: IAutoMovieVector3;
     if (side === lost) {
       const limb: IAutoMovieHumanLimbGoal = settled.limbs[`${side}Leg`]!;
-      at = HumanFoot.point(body, side, "mtp", {
+      at = prepareHumanFootPoint(body, side, "mtp")({
         ankle: limb.point,
         rotation: limb.rotation!,
       });

@@ -10,13 +10,15 @@ import type { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import { HumanArmTrajectoryLimits as L } from "./HumanArmTrajectoryLimits";
 import { HumanArmTrajectoryMaterialSweep } from "./HumanArmTrajectoryMaterialSweep";
 import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryRangeExcess as R } from "./HumanArmTrajectoryRangeExcess";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryTravel as V } from "./HumanArmTrajectoryTravel";
 import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
+import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 
 /*
  * The objective and the constraints' violations of an arms' trajectory at an
@@ -185,7 +187,7 @@ export function HumanArmTrajectoryEvaluate(
       v - slack > (bearing.get(here)?.value ?? -Infinity)
     )
       bearing.set(here, { value: v - slack, what });
-    if (v - slack > M.TOLERANCE) {
+    if (v - slack > T.TOLERANCE) {
       failing[here] = true;
       if (interval >= 0) failing[interval] = true;
     }
@@ -229,7 +231,7 @@ export function HumanArmTrajectoryEvaluate(
       for (let k: number = 1; k + 1 < n; ++k)
         for (const d of c.free[a]!) {
           const off: number = arm[k]![d]! - anchor[d]!;
-          objective += T.ANCHOR * off * off;
+          objective += T.ACCELERATION * off * off;
         }
     for (let k: number = 0; k + 1 < n; ++k) {
       here = k;
@@ -299,7 +301,7 @@ export function HumanArmTrajectoryEvaluate(
       here = k;
       // The ranges at every frame, the trajectory between knots included.
       note(
-        R(c, a, arm[k]!, M.swing(c, a)),
+        R(c, a, arm[k]!, HumanArmTrajectoryInvalid.swing(c, a)),
         "range",
         () => `a coordinate out of its range at ${times[k]!.toFixed(3)} s`,
       );
@@ -351,7 +353,7 @@ export function HumanArmTrajectoryEvaluate(
               "site",
               () =>
                 `the hand ${miss.toFixed(3)} mm off its touch at ${times[k]!.toFixed(3)} s`,
-              T.TOUCH - M.TOLERANCE,
+              T.TOUCH - T.TOLERANCE,
             );
         }
         note(
@@ -387,7 +389,7 @@ export function HumanArmTrajectoryEvaluate(
           if (
             site.freedom !== undefined &&
             site.on === undefined &&
-            turned > T.TURN
+            turned > AutoMovieEngineRomTolerance
           ) {
             const lever: number =
               (1000 * c.setups[a]!.body.measure.hand * Math.PI) / 180;
@@ -396,7 +398,7 @@ export function HumanArmTrajectoryEvaluate(
               "site",
               () =>
                 `the hand turned ${turned.toFixed(2)}° off its site's attitude at ${times[k]!.toFixed(3)} s`,
-              lever * T.TURN - M.TOLERANCE,
+              lever * AutoMovieEngineRomTolerance - T.TOLERANCE,
             );
           }
         }
@@ -410,10 +412,10 @@ export function HumanArmTrajectoryEvaluate(
         : undefined;
       const deepest: Map<number, P.IPair> = !reads(k)
         ? new Map()
-        : (known?.deepest ?? P.deepest(c, a, k, placed[a]![k]!, P.CUT));
+        : (known?.deepest ?? P.deepest(c, a, k, placed[a]![k]!, T.CHECK));
       const embedded: Map<number, HumanArmTrajectoryOverlap.IEmbedded> =
         known?.embedded ??
-        (reads(k) ? P.embedded(c, a, k, placed[a]![k]!, P.CUT) : new Map());
+        (reads(k) ? HumanArmTrajectoryOverlap.embedded(c, a, k, placed[a]![k]!, T.CHECK) : new Map());
       pairs[a]![k] = { deepest, embedded };
       for (const pair of deepest.values()) {
         note(
@@ -474,7 +476,7 @@ export function HumanArmTrajectoryEvaluate(
       crossing[k] =
         (same(k) ? kept!.reading.crossing[k] : undefined) ??
         (reads(k)
-          ? P.crossing(c, k, placed[0]![k]!, placed[1]![k]!, P.CUT)
+          ? HumanArmTrajectoryOverlap.crossing(c, k, placed[0]![k]!, placed[1]![k]!, T.CHECK)
           : new Map());
       for (const pair of crossing[k]!.values()) {
         here = k;
