@@ -33,7 +33,7 @@ On a fresh checkout or after a scaffold change, update examples under [scaffold 
 3. Keep local changes, authored source, settings and catalog choices.
 4. Run `pnpm install` and `pnpm peers check` in `examples/`.
 
-To add a production, follow the workspace README. The CLI fills missing catalog entries and leaves existing pins in place.
+To add a production, follow the workspace README.
 
 ## Director process
 
@@ -58,7 +58,7 @@ $brief | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --
 
 ## Monitoring and resumption
 
-Record the session ID and observed runtime settings in the [run record](../../../packages/template/scaffold/instructions/.agents/skills/production/sustained-runs.md#actual-state). Relay the director's questions to the user, return each answer to the same session, and monitor through handoff.
+Record the session ID and observed runtime settings in the [run record](../../../packages/template/scaffold/instructions/.agents/skills/production/sustained-runs.md#actual-state). Relay the director's questions to the user and return each answer to the same session. Monitor the run through handoff.
 
 ```powershell
 # Codex
@@ -69,7 +69,9 @@ $answer | claude -p --permission-mode acceptEdits --allowedTools @allowedTools -
 
 ## Findings and improvements
 
-Record each run's task, expected result, SDK and scaffold revisions, and the observed artifact or log. Compare runs on the same inputs and conditions. Record each lesson at the [owner](../prompting/structure.md#rule-ownership) of the rule it changes.
+Record each run's task, expected result, SDK and scaffold revisions, and the observed artifact or log. Compare runs on the same inputs and conditions.
+
+Record each lesson at the [owner](../prompting/structure.md#rule-ownership) of the rule it changes.
 
 ### Blocking defects
 
@@ -81,7 +83,7 @@ Record each run's task, expected result, SDK and scaffold revisions, and the obs
 5. With an authorized patch release, [merge](../pull-request/SKILL.md) and publish the fix.
 6. Repeat [scaffold wiring](#scaffold-wiring) if shipped files changed.
 7. Update and reinstall examples' dependencies; restart any running viewer.
-8. Verify the commands and dependency revisions examples actually uses.
+8. Verify which commands and dependency revisions examples uses.
 9. Repeat the failing case under the same conditions.
 10. Resume from the last valid output.
 11. Report the original failure, the repair revision and the repeated result.
