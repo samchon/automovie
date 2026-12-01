@@ -54,7 +54,6 @@ import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanPinch } from "../posture/internal/HumanPinch";
 import { HumanTyping } from "../posture/internal/HumanTyping";
-import { prepareHumanShapeBlend } from "../posture/internal/prepareHumanShapeBlend";
 import { typeTextTiming } from "../compose/internal/typeTextTiming";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -206,26 +205,40 @@ export namespace AutoMovieMotionHumanHand {
   /**
    * Blend two sets of joint angles linearly, axis by axis.
    *
-   * Use it between two hand shapes or two digit postures a law keys, such as a
-   * hand opening from a fist to a flat palm; a bone one set leaves out reads
-   * as 0° there. Both sets are read when the blend is made, so a later change
-   * to either moves nothing. The blend at a share is `from + (to - from) *
-   * share` on every axis, with no clamp and no time profile: give the share a
-   * profile of the law's own, such as its phase's progress. For a joint with
-   * several rotation axes moving far, blend its rotation instead. No refusal;
-   * skill and seed change nothing here.
+   * Use it to key a hand between two shapes or two digit postures, such as a
+   * hand half open from a fist to a flat palm; a bone one set leaves out reads
+   * as 0° there. The blend is `from + (to - from) * share` on every axis of
+   * every bone either set names, with no clamp and no time profile: read it at
+   * a key's share and let the key curve carry it between keys. For a joint
+   * with several rotation axes moving far, blend its rotation instead. No
+   * refusal; skill and seed change nothing here.
    *
    * Modeled on Unity `HumanPose` muscle blending, linear per axis.
    *
    * @param from The first set, clinical degrees by bone.
    * @param to The second set, clinical degrees by bone.
-   * @returns The blend at a share, 0 at `from` and 1 at `to`, a fresh record.
+   * @param share The share of the way, 0 at `from` and 1 at `to`.
+   * @returns The blend, a fresh record.
    */
   export function blend(
     from: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
     to: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
-  ): (share: number) => IAutoMovieMotionHumanPosture["joints"] {
-    return prepareHumanShapeBlend(from, to);
+    share: number,
+  ): IAutoMovieMotionHumanPosture["joints"] {
+    const out: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const bone of new Set<AutoMovieHumanoidBone>([
+      ...(Object.keys(from) as AutoMovieHumanoidBone[]),
+      ...(Object.keys(to) as AutoMovieHumanoidBone[]),
+    ])) {
+      const a: readonly [number, number, number] = from[bone] ?? [0, 0, 0];
+      const b: readonly [number, number, number] = to[bone] ?? [0, 0, 0];
+      out[bone] = [
+        a[0] + (b[0] - a[0]) * share,
+        a[1] + (b[1] - a[1]) * share,
+        a[2] + (b[2] - a[2]) * share,
+      ];
+    }
+    return out;
   }
 
   /**
