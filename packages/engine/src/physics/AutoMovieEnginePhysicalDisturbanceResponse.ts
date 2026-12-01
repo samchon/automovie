@@ -225,7 +225,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       },
       t: t0,
       mode: "double",
-      reference: constant(t0, authored.position),
+      reference: AutoMovieEnginePhysicalDisturbanceForm.constant(t0, authored.position),
       outside: undefined,
       recovery: Recovery.initial(),
       trigger: undefined,
@@ -269,7 +269,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot {
     if (stance.length === 1) return stance[0]!;
     const hull: Polygon.IPoint[] = supportOf(stance);
-    const origin: Tools.IFloor = toWorld(Polygon.centroid(hull));
+    const origin: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.toWorld(Polygon.centroid(hull));
     const frame: Polygon.IFrame = { origin, forward: swing.frame.forward };
     const lateral: number = Polygon.local(frame, swing.frame.origin).y;
     return {
@@ -285,7 +285,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       polygon: Polygon.hull(
         hull.map(
           (p: Polygon.IPoint): Polygon.IPoint =>
-            Polygon.local(frame, toWorld(p)),
+            Polygon.local(frame, AutoMovieEnginePhysicalDisturbanceForm.toWorld(p)),
         ),
       ),
     };
@@ -310,7 +310,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
           foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
           index: number,
         ) => {
-          const at: Tools.IFloor = toWorld(Polygon.centroid(supportOf([foot])));
+          const at: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.toWorld(Polygon.centroid(supportOf([foot])));
           return {
             foot,
             index,
@@ -359,12 +359,12 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       scope,
       stance,
       swing,
-      ZULU.swingTime,
+      AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime,
     );
     if (time <= 0) return { holds: false, capturable: false };
     const duration: number = Math.max(
-      ZULU.minimumSwingTime,
-      Math.min(ZULU.swingTime, time),
+      AutoMovieEnginePhysicalDisturbanceForm.ZULU.minimumSwingTime,
+      Math.min(AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime, time),
     );
     const region: Polygon.IPoint[] = Placement.reachable(
       scope,
@@ -375,21 +375,21 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     if (region.length < 3) return { holds: false, capturable: true };
     const projected: AutoMovieEnginePhysicalFootstepAdjustor.IResult =
       AutoMovieEnginePhysicalFootstepAdjustor.adjust({
-        position: toLocal(swing.frame.origin),
-        outline: Polygon.hull(outline(swing).map(toLocal)),
+        position: AutoMovieEnginePhysicalDisturbanceForm.toLocal(swing.frame.origin),
+        outline: Polygon.hull(AutoMovieEnginePhysicalDisturbanceForm.outline(swing).map(AutoMovieEnginePhysicalDisturbanceForm.toLocal)),
         support: Polygon.centroid(supportOf(stance)),
         region,
       });
     const trial: AutoMovieEnginePhysicalDisturbanceForm.IState =
       AutoMovieEnginePhysicalDisturbanceFollow.follow([], {
         phase: "single",
-        reference: segmented(
+        reference: AutoMovieEnginePhysicalDisturbanceForm.segmented(
           scope.t,
           Placement.plan(
             scope,
             merge(stance, swing),
             swing,
-            toWorld(projected.position),
+            AutoMovieEnginePhysicalDisturbanceForm.toWorld(projected.position),
             duration,
           ),
         ),
@@ -407,7 +407,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     const holding: Polygon.IPoint[] = Polygon.hull(
       swing.polygon.map(
         (v: Polygon.IPoint): Polygon.IPoint =>
-          toLocal(add(trial.xi, Polygon.world(facing, v), -1)),
+          AutoMovieEnginePhysicalDisturbanceForm.toLocal(AutoMovieEnginePhysicalDisturbanceForm.add(trial.xi, Polygon.world(facing, v), -1)),
       ),
     );
     return {
@@ -452,9 +452,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       planted(scope);
     const fall: ITestFall = Recovery.doubleSupport({
       state: scope.recovery,
-      capture: toLocal(scope.state.xi),
-      desired: toLocal(
-        evaluate(scope.reference, scope.t, scope.omega).position,
+      capture: AutoMovieEnginePhysicalDisturbanceForm.toLocal(scope.state.xi),
+      desired: AutoMovieEnginePhysicalDisturbanceForm.toLocal(
+        AutoMovieEnginePhysicalDisturbanceForm.evaluate(scope.reference, scope.t, scope.omega).position,
       ),
       support: supportOf(feet),
       feet: feet.map(
@@ -465,8 +465,8 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
           centroid: Polygon.centroid(supportOf([foot])),
         }),
       ),
-      dt: ZULU.controlDt,
-      period: ZULU.controlDt,
+      dt: AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt,
+      period: AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt,
     });
     scope.recovery = fall.state;
     if (fall.swing === undefined) {
@@ -516,14 +516,3 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 /*
  * The closed forms the response is laid with.
  */
-const {
-  ZULU,
-  add,
-  constant,
-  evaluate,
-  outline,
-  segmented,
-  toLocal,
-  toWorld,
-}: typeof AutoMovieEnginePhysicalDisturbanceForm =
-  AutoMovieEnginePhysicalDisturbanceForm;

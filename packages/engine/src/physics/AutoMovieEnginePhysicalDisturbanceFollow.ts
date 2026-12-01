@@ -33,12 +33,12 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
       pieces.push(piece);
       if (piece.end !== Infinity)
         state = {
-          xi: capture(piece, piece.end, omega).position,
-          c: center(piece, piece.end, omega),
+          xi: AutoMovieEnginePhysicalDisturbanceForm.capture(piece, piece.end, omega).position,
+          c: AutoMovieEnginePhysicalDisturbanceForm.center(piece, piece.end, omega),
         };
     }
     for (let guard: number = 0; guard < 65536 && t < input.end; ++guard) {
-      const form: AutoMovieEnginePhysicalDisturbanceForm.IForm = formAt(
+      const form: AutoMovieEnginePhysicalDisturbanceForm.IForm = AutoMovieEnginePhysicalDisturbanceForm.formAt(
         input.reference,
         t,
       );
@@ -50,27 +50,27 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
         input.end,
         next ?? Number.POSITIVE_INFINITY,
       );
-      const desired: Tools.IState = value(form, t, omega);
-      const split: IFollowSplitItem[] = decompose(
+      const desired: Tools.IState = AutoMovieEnginePhysicalDisturbanceForm.value(form, t, omega);
+      const split: IFollowSplitItem[] = AutoMovieEnginePhysicalDisturbanceForm.decompose(
         desired.velocity,
-        add(state.xi, desired.position, -1),
+        AutoMovieEnginePhysicalDisturbanceForm.add(state.xi, desired.position, -1),
         omega,
       );
       const unconstrained: Tools.IFloor = split.reduce(
         (sum: Tools.IFloor, term): Tools.IFloor =>
-          add(sum, term.b, 1 + term.gain),
-        add(desired.position, desired.velocity, -1 / omega),
+          AutoMovieEnginePhysicalDisturbanceForm.add(sum, term.b, 1 + term.gain),
+        AutoMovieEnginePhysicalDisturbanceForm.add(desired.position, desired.velocity, -1 / omega),
       );
       if (
         input.support.length < 3 ||
-        Polygon.inside(input.support, toLocal(unconstrained))
+        Polygon.inside(input.support, AutoMovieEnginePhysicalDisturbanceForm.toLocal(unconstrained))
       ) {
         push({
           start: t,
           end: until,
           phase: input.phase,
           saturated: false,
-          form: shift(form, t, omega),
+          form: AutoMovieEnginePhysicalDisturbanceForm.shift(form, t, omega),
           errors: split.map((term) => ({ b: term.b, rate: term.rate })),
           c0: state.c,
         });
@@ -79,17 +79,17 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
       }
 
       // The pivot held on the support: xi = cmp + (xi0 - cmp) e^(omega u).
-      const held: Tools.IFloor = toWorld(
-        Polygon.project(input.support, toLocal(unconstrained)),
+      const held: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.toWorld(
+        Polygon.project(input.support, AutoMovieEnginePhysicalDisturbanceForm.toLocal(unconstrained)),
       );
-      const d: Tools.IFloor = add(state.xi, held, -1);
+      const d: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(state.xi, held, -1);
       const exit: number =
         form.kind === "exp"
           ? reentry(
               {
                 ...form,
                 start: t,
-                r: scaled(form.r, Math.exp(omega * (t - form.start))),
+                r: AutoMovieEnginePhysicalDisturbanceForm.scaled(form.r, Math.exp(omega * (t - form.start))),
               },
               held,
               d,
@@ -100,7 +100,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
           : crossing(form, held, d, split, input.support, t, until, omega);
       // The program's active constraint is taken again each control period,
       // as the controller solves it once per update (Zulu's period), the projection held over the period.
-      const period: number = Math.min(until, t + ZULU.controlDt);
+      const period: number = Math.min(until, t + AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt);
       const stop: number = exit > t && exit < period ? exit : period;
       push({
         start: t,
@@ -137,14 +137,14 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     if (until === Infinity) return until;
     const gain: number = 1 + (split[0]?.gain ?? 0);
     function inside(time: number): boolean {
-      const desired: Tools.IState = value(form, time, omega);
-      const xi: Tools.IFloor = add(held, d, Math.exp(omega * (time - start)));
-      const pivot: Tools.IFloor = add(
-        add(desired.position, desired.velocity, -1 / omega),
-        add(xi, desired.position, -1),
+      const desired: Tools.IState = AutoMovieEnginePhysicalDisturbanceForm.value(form, time, omega);
+      const xi: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(held, d, Math.exp(omega * (time - start)));
+      const pivot: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(
+        AutoMovieEnginePhysicalDisturbanceForm.add(desired.position, desired.velocity, -1 / omega),
+        AutoMovieEnginePhysicalDisturbanceForm.add(xi, desired.position, -1),
         gain,
       );
-      return Polygon.inside(support, toLocal(pivot));
+      return Polygon.inside(support, AutoMovieEnginePhysicalDisturbanceForm.toLocal(pivot));
     }
     const grid: number = 64;
     let before: number = start;
@@ -187,22 +187,22 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     const units: IReentryUnit[] = split
       .filter((term) => Math.hypot(term.b.x, term.b.z) > 0)
       .map((term) => ({
-        u: scaled(term.b, 1 / Math.hypot(term.b.x, term.b.z)),
+        u: AutoMovieEnginePhysicalDisturbanceForm.scaled(term.b, 1 / Math.hypot(term.b.x, term.b.z)),
         k: 1 + term.gain,
       }));
     function gain(v: Tools.IFloor): Tools.IFloor {
       return split.length === 1 || units.length < 2
-        ? scaled(v, 1 + (split[0]?.gain ?? 0))
+        ? AutoMovieEnginePhysicalDisturbanceForm.scaled(v, 1 + (split[0]?.gain ?? 0))
         : units.reduce(
             (sum: Tools.IFloor, unit): Tools.IFloor =>
-              add(sum, unit.u, unit.k * (v.x * unit.u.x + v.z * unit.u.z)),
+              AutoMovieEnginePhysicalDisturbanceForm.add(sum, unit.u, unit.k * (v.x * unit.u.x + v.z * unit.u.z)),
             { x: 0, z: 0 },
           );
     }
-    const base: Tools.IFloor = add(form.q, gain(add(held, form.q, -1)));
-    const slope: Tools.IFloor = gain(add(d, form.r, -1));
-    const b0: Polygon.IPoint = toLocal(base);
-    const b1: Polygon.IPoint = toLocal(add(base, slope));
+    const base: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(form.q, gain(AutoMovieEnginePhysicalDisturbanceForm.add(held, form.q, -1)));
+    const slope: Tools.IFloor = gain(AutoMovieEnginePhysicalDisturbanceForm.add(d, form.r, -1));
+    const b0: Polygon.IPoint = AutoMovieEnginePhysicalDisturbanceForm.toLocal(base);
+    const b1: Polygon.IPoint = AutoMovieEnginePhysicalDisturbanceForm.toLocal(AutoMovieEnginePhysicalDisturbanceForm.add(base, slope));
     const direction: Polygon.IPoint = { x: b1.x - b0.x, y: b1.y - b0.y };
     const centre: Polygon.IPoint = Polygon.centroid([...support]);
     let lower: number = 1;
@@ -288,9 +288,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
           ) ?? pieces[pieces.length - 1];
         if (piece === undefined) throw new Error("A span has no piece.");
         const at: number = Math.max(piece.start, seconds);
-        const xi: Tools.IState = capture(piece, at, omega);
-        const c: Tools.IFloor = center(piece, at, omega);
-        const cmp: Tools.IFloor = add(xi.position, xi.velocity, -1 / omega);
+        const xi: Tools.IState = AutoMovieEnginePhysicalDisturbanceForm.capture(piece, at, omega);
+        const c: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.center(piece, at, omega);
+        const cmp: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(xi.position, xi.velocity, -1 / omega);
         const feet: Record<string, Tools.IFloor> = input.feet(seconds);
         const planted: string[] = input.contacts(seconds);
 
@@ -443,17 +443,3 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
 /*
  * The closed forms the response follows and samples.
  */
-const {
-  ZULU,
-  add,
-  capture,
-  center,
-  decompose,
-  formAt,
-  scaled,
-  shift,
-  toLocal,
-  toWorld,
-  value,
-}: typeof AutoMovieEnginePhysicalDisturbanceForm =
-  AutoMovieEnginePhysicalDisturbanceForm;

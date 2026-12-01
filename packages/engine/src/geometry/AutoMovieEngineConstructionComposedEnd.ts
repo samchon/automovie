@@ -65,7 +65,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       least === 1 ? 1 : 0,
       least === 2 ? 1 : 0,
     ];
-    const axis: Vec3 | null = unit(sub(seed, scale(normal, dot(seed, normal))));
+    const axis: Vec3 | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(seed, AutoMovieEngineSolidVector.scale(normal, AutoMovieEngineSolidVector.dot(seed, normal))));
     if (axis === null)
       return {
         success: false,
@@ -73,12 +73,12 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       };
     // Bound after the refusal, so the hoisted readers below see a present axis.
     const e1: Vec3 = axis;
-    const e2: Vec3 = cross(normal, e1);
+    const e2: Vec3 = AutoMovieEngineSolidVector.cross(normal, e1);
     function flat(p: Vec3): V2 {
-      return [dot(sub(p, input.point), e1), dot(sub(p, input.point), e2)];
+      return [AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, input.point), e1), AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, input.point), e2)];
     }
     function lean(d: Vec3): V2 {
-      return [dot(d, e1), dot(d, e2)];
+      return [AutoMovieEngineSolidVector.dot(d, e1), AutoMovieEngineSolidVector.dot(d, e2)];
     }
 
     const polygons: V2[][] = sections.map(
@@ -148,7 +148,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
           for (let step: number = 0; step < 32 && !settled; ++step) {
             const A: { point: Vec3; first: Vec3 } = sections[i]!.at(x);
             const B: { point: Vec3; first: Vec3 } = sections[k]!.at(y);
-            const gap: V2 = lean(sub(A.point, B.point));
+            const gap: V2 = lean(AutoMovieEngineSolidVector.sub(A.point, B.point));
             const [da, db]: [V2, V2] = [lean(A.first), lean(B.first)];
             const det: number = -da[0] * db[1] + da[1] * db[0];
             if (det === 0) break;
@@ -232,8 +232,8 @@ export namespace AutoMovieEngineConstructionComposedEnd {
         side(forks[0]!) >= side(forks[1]!)
           ? [forks[0]!, forks[1]!]
           : [forks[1]!, forks[0]!];
-      const chord: Vec3 | null = unit(sub(second.point, first.point));
-      const heading: Vec3 | null = unit(add(lower.axis, upper.axis));
+      const chord: Vec3 | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(second.point, first.point));
+      const heading: Vec3 | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.add(lower.axis, upper.axis));
       if (chord === null)
         return {
           success: false,
@@ -245,18 +245,18 @@ export namespace AutoMovieEngineConstructionComposedEnd {
           reason: `the axes of ${lower.name} and ${upper.name} are opposite, so they have no bisector`,
         };
       // The bisector's part square to the chord, the sine of their angle: at the rounding of two unit vectors it is no direction.
-      const across2: Vec3 = sub(heading, scale(chord, dot(heading, chord)));
+      const across2: Vec3 = AutoMovieEngineSolidVector.sub(heading, AutoMovieEngineSolidVector.scale(chord, AutoMovieEngineSolidVector.dot(heading, chord)));
       const square: Vec3 | null =
-        norm(across2) > 64 * Number.EPSILON ? unit(across2) : null;
+        AutoMovieEngineSolidVector.norm(across2) > 64 * Number.EPSILON ? AutoMovieEngineSolidVector.unit(across2) : null;
       if (square === null)
         return {
           success: false,
           reason: `the bisector of the axes of ${lower.name} and ${upper.name} runs along the chord between their forks, so no seam plane stands`,
         };
-      const raw: Vec3 = cross(chord, square);
-      const toward: number = dot(
+      const raw: Vec3 = AutoMovieEngineSolidVector.cross(chord, square);
+      const toward: number = AutoMovieEngineSolidVector.dot(
         raw,
-        add(scale(e1, across[0]), scale(e2, across[1])),
+        AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, across[0]), AutoMovieEngineSolidVector.scale(e2, across[1])),
       );
       if (toward === 0)
         return {
@@ -265,7 +265,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
         };
       seams.push({
         forks: [first, second],
-        normal: scale(raw, Math.sign(toward)),
+        normal: AutoMovieEngineSolidVector.scale(raw, Math.sign(toward)),
         heading,
       });
     }
@@ -379,10 +379,10 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       ]!.at(piece.from + span * share);
       return {
         point: r.point,
-        first: scale(r.first, span),
+        first: AutoMovieEngineSolidVector.scale(r.first, span),
         ...(r.second === undefined
           ? {}
-          : { second: scale(r.second, span * span) }),
+          : { second: AutoMovieEngineSolidVector.scale(r.second, span * span) }),
       };
     }
     // Each piece at `samples + 1` equal shares, in the plane: where a distance to the outline starts from.
@@ -400,7 +400,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       ),
       centres: centres.map(
         (c: V2): Vec3 =>
-          add(input.point, add(scale(e1, c[0]), scale(e2, c[1]))),
+          AutoMovieEngineSolidVector.add(input.point, AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, c[0]), AutoMovieEngineSolidVector.scale(e2, c[1]))),
       ),
       outline: {
         pieces,
@@ -481,10 +481,10 @@ export namespace AutoMovieEngineConstructionComposedEnd {
     let sum: Vec3 = [0, 0, 0];
     for (let k: number = 0; k < samples; ++k) {
       const psi: number = (2 * Math.PI * k) / samples;
-      const along: Vec3 | null = unit(surface.jet(cut.at(psi)[0], psi).u);
-      if (along !== null) sum = add(sum, scale(along, into));
+      const along: Vec3 | null = AutoMovieEngineSolidVector.unit(surface.jet(cut.at(psi)[0], psi).u);
+      if (along !== null) sum = AutoMovieEngineSolidVector.add(sum, AutoMovieEngineSolidVector.scale(along, into));
     }
-    const axis: Vec3 | null = unit(sum);
+    const axis: Vec3 | null = AutoMovieEngineSolidVector.unit(sum);
     if (axis === null)
       return {
         success: false,
@@ -498,7 +498,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
         const j: IAutoMovieSolidSurface.IJet = surface.jet(u, psi);
         return {
           point: [j.p[0], j.p[1], j.p[2]],
-          first: add(scale(j.u, slope), j.v),
+          first: AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(j.u, slope), j.v),
           second: AutoMovieEngineSolidVector.combine([
             [slope * slope, j.uu],
             [2 * slope, j.uv],
@@ -546,7 +546,6 @@ export namespace AutoMovieEngineConstructionComposedEnd {
   }
 }
 
-const { add, cross, dot, norm, scale, sub, unit } = AutoMovieEngineSolidVector;
 /*
  * World point or direction, mm.
  */

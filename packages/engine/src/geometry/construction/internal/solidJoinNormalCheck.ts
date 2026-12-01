@@ -33,13 +33,6 @@ export function solidJoinNormalCheck(
   keep: IAutoMovieSolidRail.Keep,
   mode: IAutoMovieSolidRail.Mode,
 ): IFailure | null {
-  const {
-    sub,
-    cross,
-    dot,
-    norm,
-  }: Pick<typeof AutoMovieEngineSolidVector, "sub" | "cross" | "dot" | "norm"> =
-    AutoMovieEngineSolidVector;
   const step: number = period / (16 * curve.points.length);
   for (const c of columns) {
     const before: IAutoMovieSolidJoin.IColumn | null = column(
@@ -58,7 +51,7 @@ export function solidJoinNormalCheck(
     let previousFirst: Vec3 | null = null;
     for (let k: number = 0; k <= shares; k++) {
       const w: number = k / shares;
-      const along: Vec3 = sub(
+      const along: Vec3 = AutoMovieEngineSolidVector.sub(
         AutoMovieEngineSolidBlend.jet(after.start, after.end, w).point,
         AutoMovieEngineSolidBlend.jet(before.start, before.end, w).point,
       );
@@ -67,9 +60,9 @@ export function solidJoinNormalCheck(
         c.end,
         w,
       ).first;
-      const n: Vec3 = cross(along, first);
+      const n: Vec3 = AutoMovieEngineSolidVector.cross(along, first);
       if (previous !== null) {
-        const alignment: number = dot(previous, n);
+        const alignment: number = AutoMovieEngineSolidVector.dot(previous, n);
         if (alignment <= 0) {
           /*
            * Encode only this failed observation's three already evaluated
@@ -116,7 +109,7 @@ export function solidJoinNormalCheck(
             firstVector: Vec3,
             normal: Vec3,
           ): object {
-            const length: number = norm(normal);
+            const length: number = AutoMovieEngineSolidVector.norm(normal);
             return {
               share,
               along: vector(alongVector),
