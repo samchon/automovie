@@ -9,6 +9,7 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
@@ -22,15 +23,19 @@ import type {
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorPelvis,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionRide,
   IAutoMovieMotionTarget,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -44,12 +49,14 @@ import { motionHumanGetUp } from "../compose/floor/motionHumanGetUp";
 import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
 import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
 import { motionHumanRoll } from "../compose/floor/motionHumanRoll";
-import { AutoMovieMotionHumanBase as HeldBase } from "../compose/internal/AutoMovieMotionHumanBase";
 import { hangBraced } from "../compose/locomotion/hangBraced";
 import { run as runLaw } from "../compose/locomotion/run";
 import { stand as standLaw } from "../compose/locomotion/stand";
 import { support as supportLaw } from "../compose/locomotion/support";
 import { walk as walkLaw } from "../compose/locomotion/walk";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanMinimumJerkSpline } from "../posture/internal/HumanMinimumJerkSpline";
 import { HumanQuinticSegment } from "../posture/internal/HumanQuinticSegment";
@@ -167,29 +174,31 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Inputs: `phases`, the act's phases; the base lasts their duration.
    *
-   * Result: the whole posture at every second. Under an overlay it is the
-   * carrier's posture (the walk a gesture rides on). Otherwise it is the entry
-   * posture held still, and every support the body rested on at the entry (the
-   * feet, the seat, a knee, a hand on a rail) stays open as a contact window
-   * over the whole act. No event, no defaults.
+   * Result: under an overlay, a part with no track and no contact, so the
+   * carrier's motion beneath (the walk a gesture rides on) keeps every channel
+   * the act's parts leave. Otherwise the entry's displayed pose held still:
+   * one root track and one joint track per joint of that pose, each a single
+   * key at 0 s written over the whole act, and every support the body rested
+   * on at the entry (the feet, the seat, a knee, a hand on a rail) open as a
+   * contact window over the whole act. No event, no defaults.
    *
    * Refusals: none.
    *
    * Variation: none; the entry decides everything.
    *
-   * Source: the entry state the performance hands over.
+   * Source: the entry state the performance hands over, held as a constant
+   * track (ozz-animation `744eb9d`, MIT, `runtime/animation.h`: a track of
+   * one key holds its value).
    *
    * @param context The occurrence's context.
    * @param props The act's phases.
-   * @returns The base plan.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
+   * @returns The base, as data.
    */
   export function entered(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IProps<string>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return HeldBase.under(context, props.phases.duration);
+  ): IAutoMovieMotionHumanPreparedPart {
+    return holdEntry(context, props.phases.duration);
   }
 
   /**
@@ -702,9 +711,10 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Inputs: `phases`, the act's phases; the base lasts their duration.
    *
-   * Result: the entry posture held still at every second. The supports it
-   * rested on (the seat bones, the feet, a back, an armrest) stay open as
-   * contact windows over the whole act. No event, no defaults.
+   * Result: the entry posture held as `entered` holds it, and an empty part
+   * under an overlay. The supports it rested on (the seat bones, the feet, a
+   * back, an armrest) stay open as contact windows over the whole act. No
+   * event, no defaults.
    *
    * Refusals: `base` (axis `base`) when the body was not entered seated;
    * perform a sit before this act, or build it on `entered`.
@@ -715,17 +725,15 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The act's phases.
-   * @returns The base plan.
+   * @returns The base, as data.
    * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function seat(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IProps<string>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     expect(context, "seated");
-    return HeldBase.under(context, props.phases.duration);
+    return holdEntry(context, props.phases.duration);
   }
 
   /**
@@ -738,9 +746,9 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Inputs: `phases`, the act's phases; the base lasts their duration.
    *
-   * Result: the entry posture held still at every second. The knee or knees and
-   * the feet it rested on stay open as contact windows over the whole act. No
-   * event, no defaults.
+   * Result: the entry posture held as `entered` holds it, and an empty part
+   * under an overlay. The knee or knees and the feet it rested on stay open
+   * as contact windows over the whole act. No event, no defaults.
    *
    * Refusals: `base` (axis `base`) when the body was not entered kneeling;
    * perform a kneel before this act, or build it on `entered`.
@@ -751,17 +759,15 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The act's phases.
-   * @returns The base plan.
+   * @returns The base, as data.
    * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function kneel(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IProps<string>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     expect(context, "kneeling");
-    return HeldBase.under(context, props.phases.duration);
+    return holdEntry(context, props.phases.duration);
   }
 
   /**
@@ -775,9 +781,9 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Inputs: `phases`, the act's phases; the base lasts their duration.
    *
-   * Result: the entry posture held still at every second. The surface the body
-   * lay on stays open as its contact windows over the whole act. No event, no
-   * defaults.
+   * Result: the entry posture held as `entered` holds it, and an empty part
+   * under an overlay. The surface the body lay on stays open as its contact
+   * windows over the whole act. No event, no defaults.
    *
    * Refusals: `base` (axis `base`) when the body was not entered lying; perform
    * a lie down before this act, or build it on `entered`.
@@ -788,17 +794,15 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The act's phases.
-   * @returns The base plan.
+   * @returns The base, as data.
    * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function lie(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IProps<string>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     expect(context, "lying");
-    return HeldBase.under(context, props.phases.duration);
+    return holdEntry(context, props.phases.duration);
   }
 
   /**
@@ -2748,6 +2752,67 @@ function expect(
     feasible: { kind: "alternatives", values: [kind] },
     reason: `the act needs a ${kind} base, but the body was entered ${entered}`,
     fix: `perform ${ENTERED_BY[kind]} before this act, or build the act on AutoMovieMotionHumanBase.entered`,
+  });
+}
+
+/*
+ * The entry held over a duration as data: the displayed pose's root and each
+ * of its joints as one key at 0 s, and every entry support open throughout.
+ * Under an overlay it holds nothing, so the carrier's motion beneath keeps
+ * every channel. A displayed pose with no root stands at the entry posture's
+ * root and heading, the frame the evaluator places a posture in.
+ */
+function holdEntry(
+  context: IAutoMovieMotionHumanActionContext,
+  duration: number,
+): IAutoMovieMotionHumanPreparedPart {
+  if (context.carrier !== undefined) return prepareHumanPart({});
+  const pose: IAutoMoviePose = context.entry.pose;
+  const root: IAutoMovieRigidTransform =
+    pose.root === null
+      ? {
+          position: context.entry.posture.root,
+          rotation: humanPostureHeading(context.entry.posture),
+        }
+      : { position: pose.root.translation, rotation: pose.root.rotation };
+  return prepareHumanPart({
+    tracks: [
+      prepareHumanRootTrack({
+        from: 0,
+        to: duration,
+        position: [{ type: "stop", time: 0, value: root.position }],
+        rotation: [{ type: "stop", time: 0, value: root.rotation }],
+      }),
+      ...pose.joints.map(
+        (joint: IAutoMovieJointPose): IAutoMovieMotionHumanPreparedJoint =>
+          prepareHumanJointTrack({
+            from: 0,
+            to: duration,
+            bone: joint.bone,
+            angles: [
+              {
+                type: "stop",
+                time: 0,
+                value: {
+                  x: joint.flexion ?? 0,
+                  y: joint.abduction ?? 0,
+                  z: joint.twist ?? 0,
+                },
+              },
+            ],
+            blend: "replace",
+          }),
+      ),
+    ],
+    contacts: context.entry.supports.map(
+      (
+        support: IAutoMovieMotionHumanEntryState.ISupport,
+      ): IAutoMovieMotionHumanPreparedContact => ({
+        ...support,
+        from: 0,
+        to: 1,
+      }),
+    ),
   });
 }
 
