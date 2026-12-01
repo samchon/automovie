@@ -29,7 +29,7 @@ import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCol
 export function arrestHumanStrikes(
   self: IAutoMovieMotionHumanPerformanceState,
 ): void {
-  const strikes: readonly IStriking[] = [...self.people.values()].flatMap(
+  const strikes: readonly IStriking[] = self.people.flatMap(
     (person: IAutoMovieMotionHumanSegment.IPerson): IStriking[] =>
       person.segments.flatMap(
         (segment: IAutoMovieMotionHumanSegment): IStriking[] =>
@@ -50,7 +50,7 @@ export function arrestHumanStrikes(
   );
   if (strikes.length === 0) return;
   const bodies: readonly IAutoMovieResolveContactEvents.IBody[] = [
-    ...self.people.values(),
+    ...self.people,
   ].map(
     (
       person: IAutoMovieMotionHumanSegment.IPerson,

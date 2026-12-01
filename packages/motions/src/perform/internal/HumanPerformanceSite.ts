@@ -14,6 +14,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * A named point of a prop as a world frame at a film second: where the prop
@@ -39,7 +40,7 @@ export function HumanPerformanceSite(
   seconds: number,
   frame?: (seconds: number) => IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
-  const prop: IAutoMovieMotionHumanProp | undefined = self.props.get(subject);
+  const prop: IAutoMovieMotionHumanProp | undefined = findHumanProp(self, subject)?.prop;
   if (prop === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",

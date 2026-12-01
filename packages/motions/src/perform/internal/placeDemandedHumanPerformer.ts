@@ -56,7 +56,7 @@ export function placeDemandedHumanPerformer(
   function unplaced(): boolean {
     return (
       self.resolving &&
-      (self.intended.get(subject)?.length ?? 0) - person.segments.length > 0 &&
+      person.intended.length - person.segments.length > 0 &&
       seconds > (person.segments.at(-1)?.end ?? 0) + 1e-9
     );
   }

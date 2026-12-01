@@ -215,7 +215,7 @@ export namespace HumanPerformanceMeeting {
   ): number {
     const person: IAutoMovieMotionHumanSegment.IPerson =
       HumanPerformanceRead.person(self, of);
-    return (self.intended.get(of)?.length ?? 0) > person.segments.length
+    return person.intended.length > person.segments.length
       ? Math.max(
           person.segments.at(-1)?.end ?? 0,
           self.horizon?.(of) ?? -Infinity,

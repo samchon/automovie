@@ -76,7 +76,8 @@ function exerted(
     (p: IAutoMovieMotionHumanPerformer): string => p.subject,
   );
   const result: IAutoMovieMotionHumanSustainedForce[] = [];
-  for (const [subject, person] of state.people)
+  for (const person of state.people) {
+    const subject: string = person.performer.subject;
     for (const segment of [...person.segments, ...person.overlays])
       segment.motion.forces.forEach(
         (force: IAutoMovieMotionHumanForceSustainedInput, k: number): void => {
@@ -98,6 +99,7 @@ function exerted(
           if (moved !== null) result.push(moved);
         },
       );
+  }
   return result;
 }
 

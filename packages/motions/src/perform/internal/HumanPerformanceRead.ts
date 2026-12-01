@@ -20,6 +20,7 @@ import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanFrame } from "./IHumanFrame";
 import { readHumanFrame } from "./readHumanFrame";
 import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
+import { findHumanPerson } from "./findHumanPerson";
 
 /*
  * What a performance is read by: a person's pose, posture and bones, a prop's
@@ -282,10 +283,10 @@ export namespace HumanPerformanceRead {
     subject: string,
   ): IAutoMovieMotionHumanSegment.IPerson {
     const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
-      self.people.get(subject);
+      findHumanPerson(self, subject);
     if (person === undefined)
       throw refuseHumanMissing("performer", subject, [
-        ...self.people.keys(),
+        ...self.people.map(({ performer }): string => performer.subject),
       ]);
     return person;
   }
@@ -327,7 +328,7 @@ export namespace HumanPerformanceRead {
     // reader was planned against.
     const meeting: boolean =
       met !== undefined &&
-      (self.intended.get(subject)?.length ?? 0) > person.segments.length;
+      person.intended.length > person.segments.length;
     const held: boolean = placeDemandedHumanPerformer(
       self,
       person,
@@ -339,13 +340,13 @@ export namespace HumanPerformanceRead {
     const last: IAutoMovieMotionHumanSegment | undefined =
       person.segments.at(-1);
     const waits: boolean =
-      (self.intended.get(subject)?.length ?? 0) > person.segments.length;
+      person.intended.length > person.segments.length;
     const at: number =
       meeting && waits
         ? Math.min(seconds, Math.max(met!, last?.end ?? 0))
         : seconds;
     const left: number =
-      (self.intended.get(subject)?.length ?? 0) - person.segments.length;
+      person.intended.length - person.segments.length;
     const known: number = Math.max(
       last?.end ?? 0,
       self.horizon?.(subject) ?? -Infinity,

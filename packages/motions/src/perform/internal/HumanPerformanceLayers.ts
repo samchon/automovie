@@ -17,6 +17,7 @@ import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { prepareHumanRamp } from "./prepareHumanRamp";
 import { HumanSegmentClock } from "./HumanSegmentClock";
+import { findHumanAnchor } from "./findHumanAnchor";
 
 /*
  * The instants of a performance and the windows of its layers: an instant named
@@ -51,7 +52,7 @@ export namespace HumanPerformanceLayers {
   ): number {
     const at: IAutoMovieMotionHumanScheduledInstantSource = clock(input);
     if (at.type === "film") return at.seconds;
-    const placed = self.anchors.get(at.of);
+    const placed = findHumanAnchor(self, at.of);
     // A layer's instants are known once its window is placed; a layer later
     // in a person's list, or one that waits for an action, is not placed
     // yet when an earlier window asks for it.
@@ -68,7 +69,7 @@ export namespace HumanPerformanceLayers {
         feasible: {
           kind: "alternatives",
           values: [
-            ...self.anchors.keys(),
+            ...self.anchors.map(({ id }): string => id),
             ...Object.keys(self.cues),
             ...[...self.layered]
               .filter(
@@ -106,7 +107,7 @@ export namespace HumanPerformanceLayers {
       const end: number =
         entry === undefined
           ? placed.end
-          : (self.clipped.get(entry.index) ?? entry.end);
+          : (self.clipped[entry.index] ?? entry.end);
       if (at.event === undefined) {
         const contact: number | undefined = entry?.contact;
         return (
@@ -269,7 +270,7 @@ export namespace HumanPerformanceLayers {
       }
     }
     if (scheduled.anchor !== undefined) {
-      if (self.anchors.has(scheduled.anchor))
+      if (findHumanAnchor(self, scheduled.anchor) !== undefined)
         throw located({
           kind: "parameter",
           axis: "layers",

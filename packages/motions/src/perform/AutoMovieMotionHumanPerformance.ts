@@ -47,6 +47,7 @@ import { HumanPerformanceTether } from "./internal/HumanPerformanceTether";
 import { HumanPropFlight } from "./internal/HumanPropFlight";
 import { HumanSegmentClock } from "./internal/HumanSegmentClock";
 import { fractureHumanPerformanceProp } from "./internal/fractureHumanPerformanceProp";
+import { findHumanProp } from "./internal/findHumanProp";
 
 /**
  * Resolves an authored performance and reads its people and props at film
@@ -346,10 +347,10 @@ export class AutoMovieMotionHumanPerformance
    */
   public state(subject: string, seconds: number): Record<string, number> {
     const prop: IAutoMovieMotionHumanProp | undefined =
-      this.resolved.props.get(subject);
+      findHumanProp(this.resolved, subject)?.prop;
     if (prop === undefined)
       throw refuseHumanMissing("prop", subject, [
-        ...this.resolved.props.keys(),
+        ...this.resolved.props.map(({ prop }): string => prop.subject),
       ]);
     return HumanPerformanceObject.state(this.resolved, prop, seconds);
   }
@@ -405,7 +406,7 @@ export class AutoMovieMotionHumanPerformance
   ): IAutoMovieMotionHumanPropFracture.IPlan<Piece> | null {
     return fractureHumanPerformanceProp(
       this,
-      this.resolved.props.has(request.subject),
+      findHumanProp(this.resolved, request.subject) !== undefined,
       request,
     );
   }

@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
 import { collectHumanGrips } from "./collectHumanGrips";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * A prop's spans in the order they begin: the prepared ones, or those placed so
@@ -10,5 +11,5 @@ export function readHumanGrips(
   self: IAutoMovieMotionHumanPerformanceState,
   subject: string,
 ): readonly IAutoMovieMotionHumanPerformanceState.IGrip[] {
-  return self.grips.get(subject) ?? collectHumanGrips(self, subject);
+  return findHumanProp(self, subject)?.grips ?? collectHumanGrips(self, subject);
 }

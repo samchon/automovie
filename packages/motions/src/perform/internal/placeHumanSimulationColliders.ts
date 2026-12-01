@@ -60,7 +60,7 @@ export function placeHumanSimulationColliders(
   function seconds(step: number): number {
     return clock.from + step / clock.rate;
   }
-  for (const prop of state.props.values()) {
+  for (const { prop } of state.props) {
     if (prop.shapes === undefined || prop.shapes.length === 0) continue;
     if (prop.soft !== undefined || carried(state, prop, subjects, clock))
       continue;

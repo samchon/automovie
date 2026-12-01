@@ -17,6 +17,7 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
 import type { IHumanMountVisit } from "./IHumanMountVisit";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * The carrier reader of one prop read at a film second: a worn span rides its
@@ -66,12 +67,10 @@ function socket(
   own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
   path: readonly IHumanMountVisit[],
 ): IAutoMovieRigidTransform {
-  const onto: IAutoMovieMotionHumanProp | undefined = self.props.get(
-    mount.prop,
-  );
+  const onto: IAutoMovieMotionHumanProp | undefined = findHumanProp(self, mount.prop)?.prop;
   if (onto === undefined)
     throw refuseHumanMissing("prop", mount.prop, [
-      ...self.props.keys(),
+      ...self.props.map(({ prop }): string => prop.subject),
     ]);
 
   // A receiver that publishes its contacts' displayed frames carries the

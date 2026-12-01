@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanPlaying } from "./readHumanPlaying";
+import { findHumanPerson } from "./findHumanPerson";
 
 /*
  * What the performer's next action on a prop demands of the grasp taken
@@ -21,7 +22,7 @@ export function prepareHumanAheadDemands(
   ordinal: number,
 ): (prop: string) => readonly IAutoMovieMotionHumanActionContext.IDemand[] {
   const laters: readonly (readonly IAutoMovieMotionHumanPlaying.IDemand[])[] =
-    (self.intended.get(subject) ?? [])
+    (findHumanPerson(self, subject)?.intended ?? [])
       .slice(ordinal + 1)
       .map(
         (later: IAutoMovieIntent): readonly IAutoMovieMotionHumanPlaying.IDemand[] =>

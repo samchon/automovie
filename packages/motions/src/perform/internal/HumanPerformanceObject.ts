@@ -13,6 +13,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readPreparedScalar } from "./readPreparedScalar";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * The state of the props' articulations over the film: what the acts drive
@@ -45,7 +46,7 @@ export namespace HumanPerformanceObject {
     self: IAutoMovieMotionHumanPerformanceState,
     prop: IAutoMovieMotionHumanProp,
   ): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] {
-    return self.writers.get(prop.subject) ?? collect(self, prop);
+    return findHumanProp(self, prop.subject)?.writers ?? collect(self, prop);
   }
 
   /*
@@ -65,7 +66,7 @@ export namespace HumanPerformanceObject {
         (a: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [a.id, a],
       ),
     );
-    for (const person of self.people.values())
+    for (const person of self.people)
       for (const segment of [...person.segments, ...person.overlays])
         for (const drive of segment.motion.drives) {
           if (drive.prop !== prop.subject) continue;
@@ -132,7 +133,7 @@ export namespace HumanPerformanceObject {
   ): Record<string, number> {
     const prepared:
       | readonly IAutoMovieMotionHumanPerformanceState.IWriter[]
-      | undefined = self.writers.get(prop.subject);
+      | undefined = findHumanProp(self, prop.subject)?.writers;
     return prepared === undefined
       ? travel(collect(self, prop), seconds)
       : travel(prepared, seconds);
@@ -234,7 +235,7 @@ export namespace HumanPerformanceObject {
     if (prop.articulate === undefined) return undefined;
     const prepared:
       | readonly IAutoMovieMotionHumanPerformanceState.IWriter[]
-      | undefined = self.writers.get(prop.subject);
+      | undefined = findHumanProp(self, prop.subject)?.writers;
     if (prepared !== undefined)
       return prepared.length === 0
         ? undefined
@@ -256,7 +257,7 @@ export namespace HumanPerformanceObject {
    * `parameter` refusal for a travel out of range.
    */
   export function admit(self: IAutoMovieMotionHumanPerformanceState): void {
-    for (const prop of self.props.values()) {
+    for (const { prop } of self.props) {
       const all: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
         writers(self, prop);
       const driven: IAutoMovieMotionHumanPerformanceState.IWriter[] =

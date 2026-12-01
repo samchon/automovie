@@ -17,6 +17,7 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
+import { findHumanPerson } from "./findHumanPerson";
 
 /*
  * A struck subject's hits as a track of named instants, so an action is synced
@@ -99,7 +100,7 @@ export namespace HumanHitTrack {
     self: IAutoMovieMotionHumanPerformanceState,
     on: string,
   ): IAutoMovieInteractionEvent[] {
-    const struck = self.people.get(on);
+    const struck = findHumanPerson(self, on);
     if (struck === undefined) return [];
     const requested: ReadonlySet<AutoMovieHumanoidBone> = humanColliderBones(
       struck.performer.body,
@@ -110,7 +111,7 @@ export namespace HumanHitTrack {
       return HumanPerformanceRead.bones(self, on, seconds, requested);
     }
     const out: IAutoMovieInteractionEvent[] = [];
-    for (const person of self.people.values()) {
+    for (const person of self.people) {
       if (person === struck) continue;
       for (const segment of person.segments) {
         const swept: readonly IAutoMovieResolveContactEvents.IWeapon[] =

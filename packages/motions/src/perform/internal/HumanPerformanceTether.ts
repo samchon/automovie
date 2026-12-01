@@ -17,6 +17,7 @@ import { readHumanGrips } from "./readHumanGrips";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { humanTetherCatenary } from "./humanTetherCatenary";
 import { humanTetherReach } from "./humanTetherReach";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * The lines between props (`IAutoMovieMotionHumanTether`): where a line lies at
@@ -99,15 +100,15 @@ export namespace HumanPerformanceTether {
     rested: IAutoMovieRigidTransform,
     frame: (prop: string, seconds: number) => IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform {
-    const lines:
+    const tied:
       | readonly IAutoMovieMotionHumanPerformanceState.ITethered[]
-      | undefined = self.tethered.get(subject);
-    if (lines === undefined) return rested;
+      | undefined = findHumanProp(self, subject)?.tethered;
+    if (tied === undefined || tied.length === 0) return rested;
     // A driven line pulls only once paid in: before its articulation moves it
     // is the line let out, which a cast only pays out further. Read first, it
     // spares the near prop's frame for every read of a prop no line pulls.
     const pulling: IAutoMovieMotionHumanPerformanceState.ITethered[] =
-      lines.filter(
+      tied.filter(
         ({
           tether,
         }: IAutoMovieMotionHumanPerformanceState.ITethered): boolean =>
@@ -161,19 +162,28 @@ export namespace HumanPerformanceTether {
    * Returns: Each far prop's lines with the prop each runs from, in prop and
    * declaration order.
    */
-  export function index(
-    props: ReadonlyMap<string, IAutoMovieMotionHumanProp>,
-  ): Map<string, IAutoMovieMotionHumanPerformanceState.ITethered[]> {
-    const out: Map<string, IAutoMovieMotionHumanPerformanceState.ITethered[]> =
-      new Map();
-    for (const owner of props.values())
-      for (const tether of owner.tethers ?? []) {
-        const list: IAutoMovieMotionHumanPerformanceState.ITethered[] =
-          out.get(tether.to.prop) ?? [];
-        list.push({ owner, tether });
-        out.set(tether.to.prop, list);
-      }
-    return out;
+  export function lines(
+    prop: IAutoMovieMotionHumanProp,
+    props: readonly IAutoMovieMotionHumanProp[],
+  ): IAutoMovieMotionHumanPerformanceState.ITethered[] {
+    return props.flatMap(
+      (
+        owner: IAutoMovieMotionHumanProp,
+      ): IAutoMovieMotionHumanPerformanceState.ITethered[] =>
+        (owner.tethers ?? [])
+          .filter(
+            (tether: IAutoMovieMotionHumanTether): boolean =>
+              tether.to.prop === prop.subject,
+          )
+          .map(
+            (
+              tether: IAutoMovieMotionHumanTether,
+            ): IAutoMovieMotionHumanPerformanceState.ITethered => ({
+              owner,
+              tether,
+            }),
+          ),
+    );
   }
 }
 
@@ -252,7 +262,7 @@ function begun(
     return true;
   // Each drive is its performer's action as placed: a read of them for the
   // preparation that traces its readers.
-  for (const person of self.people.values())
+  for (const person of self.people)
     for (const segment of [...person.segments, ...person.overlays])
       for (const drive of segment.motion.drives)
         if (
@@ -298,7 +308,7 @@ function prop(
   self: IAutoMovieMotionHumanPerformanceState,
   subject: string,
 ): IAutoMovieMotionHumanProp {
-  const found: IAutoMovieMotionHumanProp | undefined = self.props.get(subject);
+  const found: IAutoMovieMotionHumanProp | undefined = findHumanProp(self, subject)?.prop;
   if (found === undefined)
     throw refuse("tether", subject, `no prop is named ${subject}`);
   return found;

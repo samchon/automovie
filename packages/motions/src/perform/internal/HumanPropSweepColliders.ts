@@ -182,7 +182,7 @@ export namespace HumanPropSweepColliders {
   ): number {
     let least: number = Infinity;
     for (const shape of props) least = Math.min(least, size(shape));
-    for (const person of self.people.values()) {
+    for (const person of self.people) {
       if (person.performer.subject === launcher) continue;
       for (const segment of person.performer.body.profile.segments) {
         if (FINGER.test(segment.bone)) continue;

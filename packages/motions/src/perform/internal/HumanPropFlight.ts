@@ -21,6 +21,7 @@ import { HumanPropFlightFrame } from "./HumanPropFlightFrame";
 import { HumanPropOutcome } from "./HumanPropOutcome";
 import { HumanPropSweep } from "./HumanPropSweep";
 import { launchPropProjectile } from "./launchPropProjectile";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * Props that fly: every launch an action publishes
@@ -78,7 +79,7 @@ export namespace HumanPropFlight {
     reserved: readonly HumanPropCatchHands.IApproach[] = [],
   ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] {
     return (
-      (reserved.length === 0 ? self.flights.get(subject) : undefined) ??
+      (reserved.length === 0 ? findHumanProp(self, subject)?.flights : undefined) ??
       sweep(self, subject, through, reserved)
     );
   }
@@ -103,14 +104,14 @@ export namespace HumanPropFlight {
   ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] {
     // A launch reading its own prop while its flights are swept sees the
     // flights before it.
-    const building: IAutoMovieMotionHumanPropFlight.IFlight[] | undefined =
-      self.flying.get(subject);
-    if (building !== undefined) return building;
-    const prop: IAutoMovieMotionHumanProp | undefined = self.props.get(subject);
-    if (prop === undefined) return [];
+    const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
+      findHumanProp(self, subject);
+    if (state?.flying !== undefined) return state.flying;
+    if (state === undefined) return [];
+    const prop: IAutoMovieMotionHumanProp = state.prop;
     const launches: IFlightsLaunchesItem[] = [];
     let filmEnd: number = self.resolving ? 0 : self.schedule.duration;
-    for (const person of self.people.values())
+    for (const person of self.people)
       for (const segment of [...person.segments, ...person.overlays]) {
         if (self.resolving) filmEnd = Math.max(filmEnd, segment.end);
         for (const launch of segment.motion.launches) {
@@ -141,7 +142,7 @@ export namespace HumanPropFlight {
       return [];
     }
     const out: IAutoMovieMotionHumanPropFlight.IFlight[] = [];
-    self.flying.set(subject, out);
+    state.flying = out;
     try {
       for (const [index, { seconds, source, launch }] of launches.entries())
         out.push(
@@ -163,7 +164,7 @@ export namespace HumanPropFlight {
         admitHandbacks(self, subject, out);
       }
     } finally {
-      self.flying.delete(subject);
+      state.flying = undefined;
     }
     return out;
   }

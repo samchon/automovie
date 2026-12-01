@@ -34,6 +34,7 @@ import { placeHumanIntent } from "./placeHumanIntent";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceReadWhere } from "./HumanPerformanceReadWhere";
 import { HumanScheduleRefusal } from "./HumanScheduleRefusal";
+import { findHumanAnchor } from "./findHumanAnchor";
 
 /*
  * The composition resolved on the film clock: the engine's schedule resolver
@@ -99,7 +100,7 @@ export namespace HumanPerformanceSchedule {
         ): number | undefined =>
           HumanPerformanceSchedule.proximity(self, intent, placed),
         state: (entry: IAutoMovieScheduleEntry): void => {
-          const overlay: boolean = self.riding.has(entry.index);
+          const overlay: boolean = self.riding[entry.index] === true;
           const recordsLayerEvents: boolean =
             !overlay && (input.layers?.[entry.subject]?.length ?? 0) > 0;
           if (!overlay && !recordsLayerEvents && entry.cut === undefined)
@@ -156,7 +157,7 @@ export namespace HumanPerformanceSchedule {
             (of: string, event: string): string | undefined => {
               const placed:
                 | IAutoMovieMotionHumanPerformanceState.IPlacedSubject
-                | undefined = self.anchors.get(of);
+                | undefined = findHumanAnchor(self, of);
               if (placed === undefined) return undefined;
               const lost: IAutoMovieScheduleCue | undefined =
                 HumanPerformanceActionEvents.abandoned(

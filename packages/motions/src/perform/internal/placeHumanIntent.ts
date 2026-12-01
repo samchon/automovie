@@ -62,10 +62,10 @@ export function placeHumanIntent(
     .reverse()
     .find(
       (entry: IAutoMovieScheduleEntry): boolean =>
-        entry.subject === intent.subject && !self.riding.has(entry.index),
+        entry.subject === intent.subject && self.riding[entry.index] !== true,
     );
   if (!over && previous !== undefined && before !== undefined)
-    previous.end = self.clipped.get(before.index) ?? before.end;
+    previous.end = self.clipped[before.index] ?? before.end;
   admitStart(name, previous, start, over);
   const entry: IAutoMovieMotionHumanEntryState = readHumanEntry(
     person,
@@ -121,7 +121,7 @@ export function placeHumanIntent(
   // it starts, as the cut the motions just allowed.
   if (!over && previous !== undefined && start < previous.end - 1e-9) {
     previous.end = start;
-    self.clipped.set(previous.entry, start);
+    self.clipped[previous.entry] = start;
     HumanPerformanceContacts.cutHolds(person, previous.entry, start);
   }
   const segment: IAutoMovieMotionHumanSegment = {
@@ -152,10 +152,7 @@ export function placeHumanIntent(
     person.segments.push(segment);
   }
   if (intent.anchor !== undefined)
-    self.anchors.set(
-      intent.anchor,
-      Object.assign(segment, { subject: intent.subject }),
-    );
+    self.anchors.push(Object.assign(segment, { subject: intent.subject }));
   composeHumanPerson(person);
   return timing;
 }

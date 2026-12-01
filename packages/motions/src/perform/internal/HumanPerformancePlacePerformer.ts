@@ -9,6 +9,7 @@ import type {
 
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { refuseHumanMissing } from "./refuseHumanMissing";
+import { findHumanPerson } from "./findHumanPerson";
 
 /*
  * The reader of another performer a placed action's context gives
@@ -36,11 +37,11 @@ export function HumanPerformancePlacePerformer(
   named: (id: string, otherwise: string) => string,
 ): (subject: string) => IAutoMovieMotionHumanPerformerReader {
   return (subject: string): IAutoMovieMotionHumanPerformerReader => {
-    if (!self.people.has(subject))
+    if (findHumanPerson(self, subject) === undefined)
       throw refuseHumanMissing(
         "performer",
         subject,
-        [...self.people.keys()],
+        self.people.map(({ performer }): string => performer.subject),
         named(subject, "performer"),
       );
     function axis(): string {

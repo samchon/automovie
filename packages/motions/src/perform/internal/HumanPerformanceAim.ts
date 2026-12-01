@@ -21,6 +21,7 @@ import { HumanPerception } from "../../law/internal/HumanPerception";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { refuseHumanMissing } from "./refuseHumanMissing";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * A target's world point and outward normal at a film second: a person's
@@ -130,9 +131,7 @@ export namespace HumanPerformanceAim {
         return { point: placed.point, normal: placed.normal };
       }
       case "prop": {
-        const prop: IAutoMovieMotionHumanProp | undefined = self.props.get(
-          target.subject,
-        );
+        const prop: IAutoMovieMotionHumanProp | undefined = findHumanProp(self, target.subject)?.prop;
         // A part an act has moved is where the prop's state poses it.
         const local: ReturnType<typeof HumanPerformanceObject.point> =
           prop === undefined
@@ -140,7 +139,7 @@ export namespace HumanPerformanceAim {
             : HumanPerformanceObject.point(self, prop, target.point, seconds);
         if (prop === undefined)
           throw refuseHumanMissing("prop", target.subject, [
-            ...self.props.keys(),
+            ...self.props.map(({ prop }): string => prop.subject),
           ]);
         if (local === undefined)
           throw new AutoMovieMotionHumanRefusal({

@@ -28,6 +28,7 @@ import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
 import { solveHumanHoldMoved } from "./solveHumanHoldMoved";
 import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * A prop's world frame as the grips that hold it carry it: the reader
@@ -70,7 +71,7 @@ export namespace HumanPerformanceHold {
     subject: string,
     seconds: number,
   ): Pick<IAutoMovieMotionHumanProp.IMounted, MountResult> | undefined {
-    if (self.props.get(subject)?.motion !== undefined) return undefined;
+    if (findHumanProp(self, subject)?.prop.motion !== undefined) return undefined;
     const custody: IHumanCustody = selectHumanCustody(
       readHumanGrips(self, subject),
       seconds,
@@ -98,7 +99,7 @@ export namespace HumanPerformanceHold {
     subject: string,
     seconds: number,
   ): IAutoMovieMotionHumanPropReader.IHolder | undefined {
-    if (self.props.get(subject)?.motion !== undefined) return undefined;
+    if (findHumanProp(self, subject)?.prop.motion !== undefined) return undefined;
     const custody: IHumanCustody = selectHumanCustody(
       readHumanGrips(self, subject),
       seconds,
@@ -179,21 +180,18 @@ export namespace HumanPerformanceHold {
   /* Index independent paths before the placed actions read them. */
   export function indexSharedCarry(
     input: IAutoMovieMotionHumanPerformance.IInput,
-    props: ReadonlyMap<string, IAutoMovieMotionHumanProp>,
-  ): IAutoMovieMotionHumanPerformanceState["sharedCarry"] {
-    if ((input.sharedCarry?.length ?? 0) === 0) return undefined;
-    const cast: Set<string> = new Set(
-      input.performers.map(({ subject }) => subject),
+    props: readonly IAutoMovieMotionHumanPerformanceState.IPropState[],
+  ): void {
+    const cast: readonly string[] = input.performers.map(
+      ({ subject }) => subject,
     );
-    const indexed: Map<
-      string,
-      IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[]
-    > = new Map();
-    for (const episode of input.sharedCarry!) {
-      const prop: IAutoMovieMotionHumanProp | undefined = props.get(
-        episode.prop,
-      );
+    const carried: IAutoMovieMotionHumanPerformanceState.IPropState[] = [];
+    for (const episode of input.sharedCarry ?? []) {
+      const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
+        findHumanProp({ props }, episode.prop);
+      const prop: IAutoMovieMotionHumanProp | undefined = state?.prop;
       if (
+        state === undefined ||
         prop === undefined ||
         prop.fixed ||
         prop.motion !== undefined ||
@@ -210,7 +208,7 @@ export namespace HumanPerformanceHold {
         first.anchor === second.anchor ||
         episode.roles.some(
           (role) =>
-            !cast.has(role.subject) ||
+            !cast.includes(role.subject) ||
             !prop.affordances?.some(
               (site) => site.id === role.handle && site.kind === "handle",
             ),
@@ -246,12 +244,10 @@ export namespace HumanPerformanceHold {
             ? { position: { ...rest.position }, rotation: { ...rest.rotation } }
             : copySharedFrame(episode, seconds),
       };
-      const episodes: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[] =
-        indexed.get(episode.prop) ?? [];
-      episodes.push(prepared);
-      indexed.set(episode.prop, episodes);
+      if (!carried.includes(state)) carried.push(state);
+      state.sharedCarry.push(prepared);
     }
-    for (const episodes of indexed.values()) {
+    for (const { sharedCarry: episodes } of carried) {
       episodes.sort((a, b) => a.from - b.from);
       for (let i: number = 1; i < episodes.length; ++i)
         if (episodes[i - 1]!.to >= episodes[i]!.from)
@@ -260,7 +256,6 @@ export namespace HumanPerformanceHold {
             "place nonoverlapping episodes on separate intervals",
           );
     }
-    return indexed;
   }
 
   /*
@@ -287,10 +282,10 @@ export namespace HumanPerformanceHold {
         fix: "detach one prop from the chain before mounting its carrier",
       });
 
-    const prop: IAutoMovieMotionHumanProp | undefined = self.props.get(subject);
+    const prop: IAutoMovieMotionHumanProp | undefined = findHumanProp(self, subject)?.prop;
     if (prop === undefined)
       throw refuseHumanMissing("prop", subject, [
-        ...self.props.keys(),
+        ...self.props.map(({ prop }): string => prop.subject),
       ]);
     if (prop.motion !== undefined) return prop.motion(seconds);
     const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
@@ -427,7 +422,7 @@ function guided(
 ): IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined {
   const episodes:
     | readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[]
-    | undefined = self.sharedCarry?.get(subject);
+    | undefined = findHumanProp(self, subject)?.sharedCarry;
   if (episodes === undefined) return undefined;
   for (let i: number = episodes.length - 1; i >= 0; --i) {
     const episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode =

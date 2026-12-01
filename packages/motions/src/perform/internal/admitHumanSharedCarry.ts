@@ -27,17 +27,16 @@ import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
 export function admitHumanSharedCarry(
   self: IAutoMovieMotionHumanPerformanceState,
 ): void {
-  if (self.sharedCarry === undefined) return;
   const segments: IAutoMovieMotionHumanSegment[] = [
-    ...self.people.values(),
+    ...self.people,
   ].flatMap(
     (person: IAutoMovieMotionHumanSegment.IPerson): IAutoMovieMotionHumanSegment[] => [
       ...person.segments,
       ...person.overlays,
     ],
   );
-  for (const episodes of self.sharedCarry.values())
-    for (const episode of episodes) {
+  for (const { sharedCarry } of self.props)
+    for (const episode of sharedCarry) {
       for (const role of episode.roles) admitRole(self, episode, role);
       const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
         readHumanGrips(self, episode.prop);

@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
 } from "@automovie/interface";
 
+import { findHumanPerson } from "./findHumanPerson";
 import { readHumanPlaying } from "./readHumanPlaying";
 
 /*
@@ -18,9 +19,10 @@ export function readHumanAheadCut(
   const until: IAutoMovieIntent.IUntil | undefined = intent.until;
   if (until === undefined || (until.type !== "share" && until.type !== "event"))
     return undefined;
-  const next: IAutoMovieIntent | undefined = (self.intended.get(
+  const next: IAutoMovieIntent | undefined = findHumanPerson(
+    self,
     intent.subject,
-  ) ?? [])[ordinal + 1];
+  )?.intended[ordinal + 1];
   const plant: IAutoMovieMotionHumanActionContext.IPlant | undefined =
     next === undefined ? undefined : readHumanPlaying(next).plant;
   return {

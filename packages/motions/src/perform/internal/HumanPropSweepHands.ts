@@ -27,7 +27,7 @@ export namespace HumanPropSweepHands {
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
   ): boolean {
-    for (const person of self.people.values())
+    for (const person of self.people)
       for (const segment of [...person.segments, ...person.overlays])
         if (
           segment.motion.launches.some(
@@ -78,7 +78,7 @@ export namespace HumanPropSweepHands {
     handback: HumanPropSweep.IHandback,
   ): AutoMovieHumanSide[] {
     const sides: Set<AutoMovieHumanSide> = new Set(handback.hands);
-    for (const other of self.props.values())
+    for (const { prop: other } of self.props)
       for (const grip of readHumanGrips(self, other.subject))
         if (
           grip.subject === handback.subject &&
@@ -111,7 +111,7 @@ export namespace HumanPropSweepHands {
       prop.soft !== undefined
     )
       return undefined;
-    for (const other of self.props.values())
+    for (const { prop: other } of self.props)
       if (
         other.tethers?.some(
           (line: IAutoMovieMotionHumanTether): boolean =>
@@ -146,8 +146,8 @@ export namespace HumanPropSweepHands {
       prop.motion !== undefined ||
       prop.mounted !== undefined ||
       prop.soft !== undefined ||
-      [...self.props.values()].some(
-        (other: IAutoMovieMotionHumanProp): boolean =>
+      self.props.some(
+        ({ prop: other }): boolean =>
           other.tethers?.some(
             (line: IAutoMovieMotionHumanTether): boolean =>
               line.to.prop === prop.subject,

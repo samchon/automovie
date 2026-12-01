@@ -35,7 +35,7 @@ export namespace HumanPerformanceOverlays {
     );
     requireYielded(carrier, overlay.name, overlay.channels);
     HumanPerformanceContacts.hold(person, overlay, true);
-    self.riding.add(overlay.entry);
+    self.riding[overlay.entry] = true;
     person.overlays.push(overlay);
   }
 

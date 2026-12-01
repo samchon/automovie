@@ -394,29 +394,30 @@ export namespace AutoMovieEngineKinematics {
     const listed: IAutoMovieBlendshapeChannel[] = (
       expression.blendshapes ?? []
     ).filter((channel: IAutoMovieBlendshapeChannel): boolean =>
-      GAZE_CHANNELS.has(channel.channel),
+      GAZE_CHANNELS.includes(channel.channel),
     );
     if (preset === null && listed.length === 0) return sample;
 
-    const weights: Map<AutoMovieArkitChannel, number> = new Map();
     const intensity: number = AutoMovieEngineMath.clampUnitInterval(
       expression.intensity,
     );
-    for (const [channel, factor] of preset ?? [])
-      weights.set(
-        channel,
-        Math.max(
-          weights.get(channel) ?? 0,
-          AutoMovieEngineMath.clampUnitInterval(intensity * factor),
-        ),
-      );
-    for (const channel of listed)
-      weights.set(
-        channel.channel,
-        AutoMovieEngineMath.clampUnitInterval(channel.weight),
-      );
+    // A listed channel holds its own weight, the last one listed; another holds
+    // the preset's greatest.
     function weight(channel: AutoMovieArkitChannel): number {
-      return weights.get(channel) ?? 0;
+      const own: IAutoMovieBlendshapeChannel | undefined = listed.findLast(
+        (entry: IAutoMovieBlendshapeChannel): boolean =>
+          entry.channel === channel,
+      );
+      if (own !== undefined)
+        return AutoMovieEngineMath.clampUnitInterval(own.weight);
+      let value: number = 0;
+      for (const [name, factor] of preset ?? [])
+        if (name === channel)
+          value = Math.max(
+            value,
+            AutoMovieEngineMath.clampUnitInterval(intensity * factor),
+          );
+      return value;
     }
 
     function flexion(eye: IEyeChannels): number {
@@ -425,48 +426,41 @@ export namespace AutoMovieEngineKinematics {
         weight(eye.up) * range.verticalUp
       );
     }
-    const turns: ReadonlyMap<AutoMovieHumanoidBone, IGazeTurn> = new Map([
-      [
-        "leftEye",
-        {
-          flexion: flexion(LEFT_EYE),
-          twist:
-            weight(LEFT_EYE.out) * range.horizontalOuter -
-            weight(LEFT_EYE.in) * range.horizontalInner,
-        },
-      ],
-      [
-        "rightEye",
-        {
-          flexion: flexion(RIGHT_EYE),
-          twist:
-            weight(RIGHT_EYE.in) * range.horizontalInner -
-            weight(RIGHT_EYE.out) * range.horizontalOuter,
-        },
-      ],
-    ]);
+    const left: IGazeTurn = {
+      bone: "leftEye",
+      flexion: flexion(LEFT_EYE),
+      twist:
+        weight(LEFT_EYE.out) * range.horizontalOuter -
+        weight(LEFT_EYE.in) * range.horizontalInner,
+    };
+    const right: IGazeTurn = {
+      bone: "rightEye",
+      flexion: flexion(RIGHT_EYE),
+      twist:
+        weight(RIGHT_EYE.in) * range.horizontalInner -
+        weight(RIGHT_EYE.out) * range.horizontalOuter,
+    };
 
     const joints: IAutoMovieJointPose[] = sample.pose.joints.map(
       (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
-        const turn: IGazeTurn | undefined = turns.get(joint.bone);
-        return turn === undefined
-          ? joint
-          : {
-              ...joint,
-              flexion: addGazeTurn(joint.flexion, turn.flexion),
-              twist: addGazeTurn(joint.twist, turn.twist),
-            };
+        if (joint.bone !== left.bone && joint.bone !== right.bone) return joint;
+        const turn: IGazeTurn = joint.bone === left.bone ? left : right;
+        return {
+          ...joint,
+          flexion: addGazeTurn(joint.flexion, turn.flexion),
+          twist: addGazeTurn(joint.twist, turn.twist),
+        };
       },
     );
-    for (const [bone, turn] of turns)
+    for (const turn of [left, right])
       if (
         (turn.flexion !== 0 || turn.twist !== 0) &&
         !sample.pose.joints.some(
-          (joint: IAutoMovieJointPose): boolean => joint.bone === bone,
+          (joint: IAutoMovieJointPose): boolean => joint.bone === turn.bone,
         )
       )
         joints.push({
-          bone,
+          bone: turn.bone,
           flexion: addGazeTurn(null, turn.flexion),
           abduction: null,
           twist: addGazeTurn(null, turn.twist),
@@ -993,16 +987,17 @@ export namespace AutoMovieEngineKinematics {
     const topology: IAutoMovieSkeletonTopology =
       input.topology ??
       AutoMovieEngineKinematics.indexSkeletonTopology(input.skeleton);
-    let fixedPose: IAutoMovieSkeletonPoseResolution.IOverlayReader | undefined;
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-      input.effector.bone,
-    ]);
+    const requested: readonly AutoMovieHumanoidBone[] = [input.effector.bone];
 
     // A rate's first source FK also owns the later probe baseline. Complete
     // candidate edits override every claimed bone by the same last-record law.
+    const source: IAutoMovieSkeletonPoseResolution.IOverlayReader | undefined =
+      input.rig === undefined || input.rate === undefined
+        ? undefined
+        : input.rig.preparePose(input.pose, requested);
     function readBones(
       pose: IAutoMoviePose,
-      demand: ReadonlySet<AutoMovieHumanoidBone>,
+      demand: readonly AutoMovieHumanoidBone[],
     ): IAutoMovieResolvedBone[] {
       return input.rig === undefined
         ? AutoMovieEngineKinematics.resolvePose(
@@ -1012,34 +1007,22 @@ export namespace AutoMovieEngineKinematics {
             input.restFrames,
             topology,
           )
-        : pose !== input.pose
+        : source === undefined || pose !== input.pose
           ? input.rig.resolve(pose, demand)
-          : (fixedPose ??= input.rig.preparePose(pose, requested)).resolve(
-              [],
-              demand,
-            );
+          : source.resolve([], demand);
     }
     const coupling: number | null = input.coupling ?? null;
     const target: IAutoMovieVector3 = softTarget(input, readBones);
-
-    // The digit's bones in the rig, the first record of each name, found in
-    // one pass over the rig instead of one scan a bone for the free axes and
-    // another for the clamp.
-    const records: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map();
-    for (const record of input.skeleton.bones)
-      if (!records.has(record.bone) && input.bones.includes(record.bone))
-        records.set(record.bone, record);
 
     // The digit's free axes, in the order of its joints, and each joint's
     // clamp under the same record (`AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonOf`'s own
     // preparation, given the record it would scan for).
     const variables: IDigitVariable[] = [];
-    const clamps: Map<
-      AutoMovieHumanoidBone,
-      (joint: IAutoMovieJointPose) => IAutoMovieJointPose
-    > = new Map();
+    const clamps: ((joint: IAutoMovieJointPose) => IAutoMovieJointPose)[] = [];
     for (const bone of input.bones) {
-      const found: IAutoMovieBone | undefined = records.get(bone);
+      const found: IAutoMovieBone | undefined = input.skeleton.bones.find(
+        (record: IAutoMovieBone): boolean => record.bone === bone,
+      );
       const constraint: IAutoMovieJointConstraint | null =
         AutoMovieEngineKinematics.getConstraint(
           bone,
@@ -1048,8 +1031,7 @@ export namespace AutoMovieEngineKinematics {
       for (const axis of DIGIT_AXES)
         if (constraint === null || constraint[axis] !== null)
           variables.push({ bone, axis, range: constraint?.[axis] ?? null });
-      clamps.set(
-        bone,
+      clamps.push(
         AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonResolved(
           bone,
           found,
@@ -1065,7 +1047,7 @@ export namespace AutoMovieEngineKinematics {
 
     // A full-source baseline needs no second non-digit prefix.
     const others: IAutoMovieJointPose[] =
-      fixedPose === undefined
+      source === undefined
         ? input.pose.joints.filter(
             (j: IAutoMovieJointPose): boolean => !input.bones.includes(j.bone),
           )
@@ -1074,7 +1056,7 @@ export namespace AutoMovieEngineKinematics {
     // The digit's joints for a vector of variables, projected into the range.
     function joints(x: readonly number[]): IAutoMovieJointPose[] {
       return input.bones.map(
-        (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
+        (bone: AutoMovieHumanoidBone, k: number): IAutoMovieJointPose => {
           const joint: IAutoMovieJointPose = {
             bone,
             flexion: null,
@@ -1084,7 +1066,7 @@ export namespace AutoMovieEngineKinematics {
           variables.forEach((v: IDigitVariable, i: number): void => {
             if (v.bone === bone) joint[v.axis] = x[i]!;
           });
-          return clamps.get(bone)!(joint);
+          return clamps[k]!(joint);
         },
       );
     }
@@ -1097,18 +1079,19 @@ export namespace AutoMovieEngineKinematics {
       });
     }
 
+    const baseline: IAutoMovieSkeletonPoseResolution.IOverlayReader | undefined =
+      source ??
+      input.rig?.preparePose({ ...input.pose, joints: others }, requested);
+
     // The effector's world frame under the digit's joints.
     function place(list: readonly IAutoMovieJointPose[]): IDigitFrame {
       const resolved: IAutoMovieResolvedBone | undefined = (
-        input.rig === undefined
+        baseline === undefined
           ? readBones(
               { ...input.pose, joints: [...others, ...list] },
               requested,
             )
-          : (fixedPose ??= input.rig.preparePose(
-              { ...input.pose, joints: others },
-              requested,
-            )).resolve(list)
+          : baseline.resolve(list)
       ).find(
         (r: IAutoMovieResolvedBone): boolean => r.bone === input.effector.bone,
       );
@@ -1548,15 +1531,13 @@ export namespace AutoMovieEngineKinematics {
     axes: IAutoMovieJointAxes,
     path: string,
   ): IAutoMovieJointAxes {
-    const known: IKnown | undefined = KNOWN.get(axes);
-    if (known !== undefined && same(known, axes)) return known.basis;
     const issues: IAutoMovieJointAxesIssue[] =
       AutoMovieEngineKinematics.validateJointAxesBasis(axes, path);
     if (issues.length !== 0) {
       const issue: IAutoMovieJointAxesIssue = issues[0]!;
       throw new Error(`${issue.path} ${issue.expected}`);
     }
-    const basis: IAutoMovieJointAxes = {
+    return {
       flexion: AutoMovieEngineVector3.normalize(axes.flexion),
       abduction: AutoMovieEngineVector3.normalize(axes.abduction),
       twist: AutoMovieEngineVector3.normalize(axes.twist),
@@ -1567,21 +1548,6 @@ export namespace AutoMovieEngineKinematics {
         ? {}
         : { rotationOrder: axes.rotationOrder }),
     };
-    KNOWN.set(axes, {
-      fx: axes.flexion.x,
-      fy: axes.flexion.y,
-      fz: axes.flexion.z,
-      ax: axes.abduction.x,
-      ay: axes.abduction.y,
-      az: axes.abduction.z,
-      tx: axes.twist.x,
-      ty: axes.twist.y,
-      tz: axes.twist.z,
-      placement: axes.twistPlacement,
-      order: axes.rotationOrder,
-      basis,
-    });
-    return basis;
   }
 
   /**
@@ -2093,7 +2059,7 @@ export namespace AutoMovieEngineKinematics {
     path: string,
   ): IAutoMovieJointAxesIssue[] {
     const issues: IAutoMovieJointAxesIssue[] = [];
-    const usable: Set<ClinicalAxisName> = new Set();
+    let usable: number = 0;
 
     for (const jointAxis of CLINICAL_AXES) {
       const length: number = AutoMovieEngineVector3.length(axes[jointAxis]);
@@ -2103,10 +2069,10 @@ export namespace AutoMovieEngineKinematics {
           expected: "must have non-zero length",
           value: axes[jointAxis],
         });
-      else usable.add(jointAxis);
+      else ++usable;
     }
 
-    if (usable.size === CLINICAL_AXES.length) {
+    if (usable === CLINICAL_AXES.length) {
       const unit: Record<ClinicalAxisName, IAutoMovieVector3> = {
         flexion: AutoMovieEngineVector3.normalize(axes.flexion),
         abduction: AutoMovieEngineVector3.normalize(axes.abduction),
@@ -6439,10 +6405,10 @@ const RIGHT_EYE: IEyeChannels = {
   out: "eyeLookOutRight",
 };
 
-const GAZE_CHANNELS: ReadonlySet<AutoMovieArkitChannel> = new Set([
+const GAZE_CHANNELS: readonly AutoMovieArkitChannel[] = [
   ...Object.values(LEFT_EYE),
   ...Object.values(RIGHT_EYE),
-]);
+];
 
 /*
  * Add a turn to an authored angle, keeping `null` (at rest) for no turn.
@@ -6456,6 +6422,7 @@ function addGazeTurn(angle: number | null, turn: number): number | null {
  * positive toward the model's own left.
  */
 interface IGazeTurn {
+  bone: "leftEye" | "rightEye";
   flexion: number;
   twist: number;
 }
@@ -6493,14 +6460,11 @@ function softTarget(
   input: IAutoMovieFitDigitToTarget.IInput,
   read: (
     pose: IAutoMoviePose,
-    requested: ReadonlySet<AutoMovieHumanoidBone>,
+    requested: readonly AutoMovieHumanoidBone[],
   ) => IAutoMovieResolvedBone[],
 ): IAutoMovieVector3 {
   if (input.rate === undefined) return input.target;
-  const posed: IAutoMovieResolvedBone[] = read(
-    input.pose,
-    new Set(input.bones),
-  );
+  const posed: IAutoMovieResolvedBone[] = read(input.pose, input.bones);
   const points: IAutoMovieVector3[] = input.bones.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieVector3 => {
       const frame: IAutoMovieResolvedBone | undefined = posed.find(
@@ -7238,49 +7202,6 @@ function articulatedRange(
     throw new RangeError("Articulated limits need ordered endpoints");
   return { min: raw.min, max: raw.max };
 }
-
-/*
- * A validated basis and the values of the record it was read from.
- */
-interface IKnown {
-  fx: number;
-  fy: number;
-  fz: number;
-  ax: number;
-  ay: number;
-  az: number;
-  tx: number;
-  ty: number;
-  tz: number;
-  placement: IAutoMovieJointAxes["twistPlacement"];
-  order: IAutoMovieJointAxes["rotationOrder"];
-  basis: IAutoMovieJointAxes;
-}
-
-/*
- * Whether a record still holds the values its remembered basis was read from.
- */
-function same(known: IKnown, axes: IAutoMovieJointAxes): boolean {
-  return (
-    known.fx === axes.flexion.x &&
-    known.fy === axes.flexion.y &&
-    known.fz === axes.flexion.z &&
-    known.ax === axes.abduction.x &&
-    known.ay === axes.abduction.y &&
-    known.az === axes.abduction.z &&
-    known.tx === axes.twist.x &&
-    known.ty === axes.twist.y &&
-    known.tz === axes.twist.z &&
-    known.placement === axes.twistPlacement &&
-    known.order === axes.rotationOrder
-  );
-}
-
-/*
- * Validated bases by the record they were read from; a record no longer
- * referenced elsewhere is released with its entry.
- */
-const KNOWN: WeakMap<IAutoMovieJointAxes, IKnown> = new WeakMap();
 
 /*
  * A joint whose three clinical angles are all known numbers.

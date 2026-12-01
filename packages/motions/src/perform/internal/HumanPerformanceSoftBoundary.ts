@@ -26,6 +26,7 @@ import type {
 import { HumanObjectCord } from "./HumanObjectCord";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * One step's boundary of a soft prop in a performance: every moving anchor's
@@ -382,9 +383,7 @@ export namespace HumanPerformanceSoftBoundary {
     binding: IAutoMovieMotionHumanProp.ISoftSpan,
     seconds: number,
   ): IAutoMovieMotionHumanObject.ISpanEnds {
-    const owner: IAutoMovieMotionHumanProp | undefined = state.props.get(
-      binding.owner,
-    );
+    const owner: IAutoMovieMotionHumanProp | undefined = findHumanProp(state, binding.owner)?.prop;
     const frame: IAutoMovieRigidTransform = HumanPerformanceRead.prop(
       state,
       binding.owner,

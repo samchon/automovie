@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanProp,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
 import { collectHumanGrips } from "./collectHumanGrips";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
@@ -21,37 +18,23 @@ import { prepareHumanSegments } from "./prepareHumanSegments";
 export function prepareHumanPerformance(
   self: IAutoMovieMotionHumanPerformanceState,
 ): void {
-  for (const prop of self.props.values())
-    self.writers.set(prop.subject, HumanPerformanceObject.collect(self, prop));
-  for (const prop of self.props.values()) {
+  for (const state of self.props)
+    state.writers = HumanPerformanceObject.collect(self, state.prop);
+  for (const state of self.props) {
+    const subject: string = state.prop.subject;
     const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
-      collectHumanGrips(self, prop.subject);
-    self.grips.set(prop.subject, grips);
+      collectHumanGrips(self, subject);
+    state.grips = grips;
     for (const grip of grips)
       if (grip.offset === undefined)
-        grip.offset = HumanPerformanceHold.seat(
-          self,
-          prop.subject,
-          grips,
-          grip,
-        );
+        grip.offset = HumanPerformanceHold.seat(self, subject, grips, grip);
   }
-  for (const prop of self.props.values())
-    self.flights.set(prop.subject, HumanPropFlight.sweep(self, prop.subject));
+  for (const state of self.props)
+    state.flights = HumanPropFlight.sweep(self, state.prop.subject);
 
-  prepareHumanSegments([...self.people.values()]);
+  prepareHumanSegments(self.people);
   self.hits = HumanPerformanceHits.solve(self);
-  for (const prop of self.props.values())
-    if (soft(prop))
-      self.soft.set(
-        prop.subject,
-        HumanPerformanceSoft.prepare(self, prop.subject),
-      );
-}
-
-/*
- * Whether a prop declares a soft domain.
- */
-function soft(prop: IAutoMovieMotionHumanProp): boolean {
-  return prop.soft !== undefined;
+  for (const state of self.props)
+    if (state.prop.soft !== undefined)
+      state.soft = HumanPerformanceSoft.prepare(self, state.prop.subject);
 }

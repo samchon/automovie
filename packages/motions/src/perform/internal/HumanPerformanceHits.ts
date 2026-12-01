@@ -166,7 +166,7 @@ export namespace HumanPerformanceHits {
     const out: IAutoMovieInteractionEvent[] = [];
     for (const blast of self.blasts) {
       const t: number = HumanPerformanceLayers.instant(self, blast.at);
-      for (const p of self.people.values()) {
+      for (const p of self.people) {
         const subject: string = p.performer.subject;
         const struck = person(self, subject, t, blast.point, blast.point, read);
         if (struck.distance > blast.radius) continue;
@@ -212,7 +212,7 @@ export namespace HumanPerformanceHits {
     read: IReadBones,
   ): IAutoMovieInteractionEvent[] {
     const out: IAutoMovieInteractionEvent[] = [];
-    for (const prop of self.props.values()) {
+    for (const { prop } of self.props) {
       const launchIds: Map<string, number> = new Map();
       for (const f of HumanPropFlight.flights(self, prop.subject)) {
         let contact: IAutoMovieMotionHumanPropFlight.IContact | undefined =

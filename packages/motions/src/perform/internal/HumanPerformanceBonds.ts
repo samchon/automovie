@@ -51,7 +51,7 @@ export namespace HumanPerformanceBonds {
    * slack, or binds a bone outside the limbs or two bones of one limb.
    */
   export function attach(self: IAutoMovieMotionHumanPerformanceState): void {
-    for (const person of self.people.values())
+    for (const person of self.people)
       for (const segment of [...person.segments, ...person.overlays])
         for (const wear of segment.motion.wears) {
           if (wear.link === undefined) continue;

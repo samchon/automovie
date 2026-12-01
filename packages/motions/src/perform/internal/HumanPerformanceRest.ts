@@ -6,6 +6,7 @@ import type {
 
 import { readHumanGrips } from "./readHumanGrips";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * Prove that a prop stays as placed until a film second
@@ -31,13 +32,13 @@ export function HumanPerformanceRest(
   subject: string,
   through: number,
 ): boolean {
-  const prop: IAutoMovieMotionHumanProp | undefined = self.props.get(subject);
+  const prop: IAutoMovieMotionHumanProp | undefined = findHumanProp(self, subject)?.prop;
   if (prop === undefined) return false;
   if (
     prop.motion !== undefined ||
     prop.poseAt !== undefined ||
     prop.point !== undefined ||
-    self.tethered.get(subject) !== undefined
+    (findHumanProp(self, subject)?.tethered ?? []).length !== 0
   )
     return false;
   if (
@@ -50,14 +51,14 @@ export function HumanPerformanceRest(
   // Every flight, swept or prepared, starts at one of these launches, each
   // its performer's action as placed: a read of them for the preparation
   // that traces its readers.
-  for (const person of self.people.values())
+  for (const person of self.people)
     for (const segment of [...person.segments, ...person.overlays])
       for (const launch of segment.motion.launches)
         if (launch.prop === subject) {
           if (segment.start + launch.seconds <= through) return false;
         }
   if (
-    (self.sharedCarry?.get(subject) ?? []).some(
+    (findHumanProp(self, subject)?.sharedCarry ?? []).some(
       (episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode): boolean =>
         episode.from < through,
     )

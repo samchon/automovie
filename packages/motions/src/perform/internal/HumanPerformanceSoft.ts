@@ -20,6 +20,7 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { readHumanGrips } from "./readHumanGrips";
 import { HumanPerformanceSoftBoundary } from "./HumanPerformanceSoftBoundary";
 import { HumanPerformanceSoftBudget } from "./HumanPerformanceSoftBudget";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * Read the whole solve the performance prepared for a soft prop.
@@ -34,7 +35,7 @@ export function HumanPerformanceSoft(
   subject: string,
 ): IAutoMovieMotionHumanPerformanceSoft.ISolved {
   const solved: IAutoMovieMotionHumanPerformanceSoft.ISolved | undefined =
-    state.soft.get(subject);
+    findHumanProp(state, subject)?.soft;
   if (solved !== undefined) return solved;
   domainOf(state, subject);
   throw new Error(`Soft prop ${subject} has not been prepared`);
@@ -185,7 +186,7 @@ export namespace HumanPerformanceSoft {
     state: IAutoMovieMotionHumanPerformanceState,
   ): IAutoMovieMotionHumanSustainedForce[] {
     const out: IAutoMovieMotionHumanSustainedForce[] = [];
-    for (const prop of state.props.values()) {
+    for (const { prop } of state.props) {
       if (prop.soft === undefined) continue;
       // A hand the domain itself anchors to bears the prop over the whole
       // performance; its record reads every particle that hand bears, so a
@@ -264,7 +265,7 @@ function domainOf(
   subject: string,
 ): IAutoMovieSoftBodyDomain {
   const domain: IAutoMovieSoftBodyDomain | undefined =
-    state.props.get(subject)?.soft;
+    findHumanProp(state, subject)?.prop.soft;
   if (domain === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -272,11 +273,9 @@ function domainOf(
       value: subject,
       feasible: {
         kind: "alternatives",
-        values: [...state.props.values()]
-          .filter(
-            (p: IAutoMovieMotionHumanProp): boolean => p.soft !== undefined,
-          )
-          .map((p: IAutoMovieMotionHumanProp): string => p.subject),
+        values: state.props
+          .filter(({ prop }): boolean => prop.soft !== undefined)
+          .map(({ prop }): string => prop.subject),
       },
       reason: `the prop ${subject} has no soft domain`,
       fix: "read a prop that declares `soft`",
@@ -299,7 +298,7 @@ function solve(
     state.duration,
   );
   const span: IAutoMovieMotionHumanProp.ISoftSpan | undefined =
-    state.props.get(subject)?.softSpan;
+    findHumanProp(state, subject)?.prop.softSpan;
   const { seed, spans }: ReturnType<typeof HumanPerformanceSoftBoundary.seed> =
     HumanPerformanceSoftBoundary.seed(state, domain, span, count);
 

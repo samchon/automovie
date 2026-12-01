@@ -143,7 +143,7 @@ export namespace HumanPropSweep {
     // How each opaque collider's surface moves at its point nearest a flight
     // segment, by the collider's id: a person's and a moving prop's.
     const surfaces: Map<string, HumanPropSweepColliders.Surface> = new Map();
-    for (const person of self.people.values()) {
+    for (const person of self.people) {
       const subject: string = person.performer.subject;
       if (subject === launcher || `person:${subject}` === leave) continue;
       const body: typeof person.performer.body = person.performer.body;
@@ -270,7 +270,7 @@ export namespace HumanPropSweep {
       });
     }
     const solid: IAutoMoviePhysicalShape[] = [];
-    for (const other of self.props.values()) {
+    for (const { prop: other } of self.props) {
       if (other.subject === prop.subject || other.shapes === undefined)
         continue;
       if (HumanPropSweepHands.launched(self, other.subject)) continue;

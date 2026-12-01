@@ -20,6 +20,7 @@ import { HumanPerformanceSite } from "./HumanPerformanceSite";
 import type { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * The reader of a prop a placed action's context gives
@@ -43,12 +44,12 @@ export function HumanPerformancePlaceProp(
 ): (subject: string) => IAutoMovieMotionHumanPropReader {
   return (subject: string): IAutoMovieMotionHumanPropReader => {
     const found: IAutoMovieMotionHumanProp | undefined =
-      self.props.get(subject);
+      findHumanProp(self, subject)?.prop;
     if (found === undefined)
       throw refuseHumanMissing(
         "prop",
         subject,
-        [...self.props.keys()],
+        self.props.map(({ prop }): string => prop.subject),
         named(subject, "prop"),
       );
     // Bound after narrowing: the hoisted `driven` below reads it.
@@ -70,16 +71,16 @@ export function HumanPerformancePlaceProp(
       // pending paths through its horizon on the same clock before the sweep.
       // The action being solved and a partner waiting on it keep their placed
       // poses under the schedule's existing cycle rule.
-      if (self.demand !== undefined && !self.flying.has(subject))
-        for (const [other, actor] of self.people)
-          if (other !== own)
+      if (self.demand !== undefined && findHumanProp(self, subject)?.flying === undefined)
+        for (const actor of self.people)
+          if (actor.performer.subject !== own)
             placeDemandedHumanPerformer(
               self,
               actor,
-              other,
+              actor.performer.subject,
               seconds,
               (): string => named(subject, "prop"),
-              self.meeting?.(other) !== undefined,
+              self.meeting?.(actor.performer.subject) !== undefined,
             );
 
       // The interception places its own catching hands. Its approaching ball

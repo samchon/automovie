@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionTarget,
@@ -45,7 +46,12 @@ export function createHumanPerformancePerson(
   const held: prepareInitialPropHolds.IHeld[] = prepareInitialPropHolds(
     performer.body,
     performer.subject,
-    self.props.values(),
+    self.props.map(
+      ({
+        prop,
+      }: IAutoMovieMotionHumanPerformanceState.IPropState): IAutoMovieMotionHumanProp =>
+        prop,
+    ),
   );
   const standing: IAutoMovieMotionHumanPosture = standPosture(
     performer.body,
@@ -104,6 +110,7 @@ export function createHumanPerformancePerson(
     skill,
     segments: [],
     overlays: [],
+    intended: [],
     initial,
     holds: held.map(
       (

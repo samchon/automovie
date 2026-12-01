@@ -36,6 +36,7 @@ import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer
 import { HumanPerformancePlaceProp } from "./HumanPerformancePlaceProp";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
+import { findHumanPerson } from "./findHumanPerson";
 
 /*
  * What one placed intent prepares from: its performer's entry state and the
@@ -213,11 +214,11 @@ function waiting(
   subject: string,
 ): ReadonlyMap<string, number> {
   return new Map(
-    [...self.people.keys()].flatMap((other: string): [string, number][] => {
+    self.people.flatMap(({ performer: { subject: other } }): [string, number][] => {
       if (other === subject || self.meeting?.(other) === undefined) return [];
       const placed: readonly IAutoMovieMotionHumanSegment[] =
         HumanPerformanceRead.person(self, other).segments;
-      return (self.intended.get(other)?.length ?? 0) > placed.length
+      return (findHumanPerson(self, other)?.intended.length ?? 0) > placed.length
         ? [[other, placed.at(-1)?.end ?? 0]]
         : [];
     }),

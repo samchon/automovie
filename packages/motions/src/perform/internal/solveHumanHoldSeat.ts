@@ -14,6 +14,7 @@ import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
 import type { IHumanHoldSeat } from "./IHumanHoldSeat";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * The offset a span keeps its prop at from its carrier.
@@ -45,7 +46,7 @@ export function solveHumanHoldSeat(
     (handed.mount !== undefined || handed.bone !== undefined);
   const episodes:
     | readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[]
-    | undefined = self.sharedCarry?.get(subject);
+    | undefined = findHumanProp(self, subject)?.sharedCarry;
   const afterSharedCarry: boolean =
     w.bone === undefined &&
     w.mount === undefined &&
