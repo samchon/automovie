@@ -14,7 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPropHold } from "../../perform/internal/HumanPropHold";
@@ -62,7 +63,10 @@ export namespace AquaticPolo {
       ExerciseKey.from(body, { neck: -5 }, stance),
     );
     const mouth: number =
-      humanTrunkRegion(body, base, "mouth").point.y - base.root.y;
+      readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: base, regions: ["mouth"], casts: false }),
+  "mouth",
+).point.y - base.root.y;
 
     /*
      * One leg's researched cycle topology, with provisional angle ranges in

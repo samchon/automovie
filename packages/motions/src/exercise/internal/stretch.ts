@@ -27,7 +27,7 @@ import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanHeadTilt } from "../../compose/internal/humanHeadTilt";
 import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
-import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { humanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
 import { humanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
 import { humanRangeDegrees } from "../../compose/internal/humanRangeDegrees";

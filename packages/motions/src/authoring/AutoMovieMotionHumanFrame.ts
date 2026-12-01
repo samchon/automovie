@@ -42,7 +42,8 @@ import { readHumanBone } from "../body/internal/readHumanBone";
 import { HUMAN_TARGET_DEFAULTS } from "../compose/internal/HUMAN_TARGET_DEFAULTS";
 import { humanTargetFallback } from "../compose/internal/humanTargetFallback";
 import { resolveHumanTarget } from "../compose/internal/resolveHumanTarget";
-import { humanTrunkRegion } from "../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../compose/internal/readHumanTrunkRegion";
 import { handReach } from "../everyday/internal/handReach";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
@@ -1513,11 +1514,10 @@ function behindHeadTurn(
     body,
     resolveHumanPosture(body, posture).pose,
   );
-  const region: IAutoMovieMotionHumanTrunk.IRegionResult = humanTrunkRegion(
-    body,
-    posture,
-    "headBack",
-  );
+  const region: IAutoMovieMotionHumanTrunk.IRegionResult = readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture, regions: ["headBack"], casts: false }),
+  "headBack",
+);
   const head: IAutoMovieResolvedBone = bones.get("head")!;
   const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     head.worldRotation,

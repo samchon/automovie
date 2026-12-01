@@ -36,7 +36,7 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { touchHoldRests } from "./touchHoldRests";
 import { touchLimb } from "./touchLimb";
 import { touchRegion } from "./touchRegion";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*

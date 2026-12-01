@@ -17,8 +17,8 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 
 /*
  * The shared steps of the step 2 to 5 family capture cases: a polygon man of

@@ -4,7 +4,8 @@ import {
 } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanEvaluation, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieVector3 } from "@automovie/interface";
 
-import { humanArmTargetGoal, humanArmTargetPoint } from "./AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "./humanArmTargetGoal";
+import { humanArmTargetPoint } from "./humanArmTargetPoint";
 import { humanHandFingers } from "./humanHandFingers";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";

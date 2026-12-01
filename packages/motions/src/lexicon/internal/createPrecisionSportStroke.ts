@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

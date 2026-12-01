@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeNearest, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 import type { IHumanMaterialContactPair } from "./IHumanMaterialContactPair";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "./HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import { AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 

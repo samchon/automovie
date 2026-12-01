@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
-import { prepareHumanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 
 /*
  * Prepare a dance foot's fixed footfalls and rigid swing geometry. Each

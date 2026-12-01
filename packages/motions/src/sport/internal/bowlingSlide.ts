@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../../compose/internal/humanLegGoal";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { BowlingSlideData } from "./BowlingSlideData";
 import { bowlingSlideSchedule } from "./bowlingSlideSchedule";

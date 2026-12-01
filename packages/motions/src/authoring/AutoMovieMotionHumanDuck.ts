@@ -35,7 +35,7 @@ import { poseBones } from "../posture/internal/poseBones";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
-import { prepareHumanCollidersPlaced } from "../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../posture/internal/prepareHumanCollidersPlaced";
 import { HUMAN_TRUNK_POSE_CROUCH_ANKLE } from "../compose/internal/HUMAN_TRUNK_POSE_CROUCH_ANKLE";
 import { prepareHumanTrunkPoseCrouch } from "../compose/internal/prepareHumanTrunkPoseCrouch";
 import { humanTrunkPoseCrouched } from "../compose/internal/humanTrunkPoseCrouched";

@@ -17,7 +17,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 
 /*
  * Prepare the fixed mass-bone demand for launch readings of one unchanged

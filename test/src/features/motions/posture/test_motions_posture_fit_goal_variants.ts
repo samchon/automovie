@@ -13,10 +13,10 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import type { IHumanFitBalanceRider } from "../../../../../packages/motions/src/posture/internal/IHumanFitBalanceRider";
-import type { IHumanFitBalanceReading } from "../../../../../packages/motions/src/posture/internal/HumanFitBalance";
-import type { IHumanBodyFitMeritProps } from "../../../../../packages/motions/src/posture/internal/HumanBodyFitMerit";
+import type { IHumanFitBalanceReading } from "../../../../../packages/motions/src/posture/internal/IHumanFitBalanceReading";
+import type { IHumanBodyFitMeritProps } from "../../../../../packages/motions/src/posture/internal/IHumanBodyFitMeritProps";
 import { humanFitGoalsBounds } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsBounds";
-import { humanFitGoalsDirections } from "../../../../../packages/motions/src/posture/internal/HumanFitGoals";
+import { humanFitGoalsDirections } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsDirections";
 import { HUMAN_BODY_FIT_PRICE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_PRICE";
 import { humanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
 

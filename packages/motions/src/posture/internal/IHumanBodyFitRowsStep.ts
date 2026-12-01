@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanFitGoals } from "@automovie/interface";
-import type { IHumanBodyFitRowsReading } from "./HumanBodyFitRows";
+import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 
 /*
  * One step's inputs.

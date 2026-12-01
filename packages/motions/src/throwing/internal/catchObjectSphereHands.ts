@@ -16,7 +16,7 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { poseBones } from "../../posture/internal/poseBones";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 

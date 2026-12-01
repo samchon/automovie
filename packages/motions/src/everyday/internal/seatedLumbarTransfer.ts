@@ -17,7 +17,7 @@ import { seatedPairDepth } from "./seatedPairDepth";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
 /*
  * Find how much flexion the thorax must take from the lumbar spine when the

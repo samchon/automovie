@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { handReach } from "./handReach";
 import type { prepareSeatedPalms } from "./prepareSeatedPalms";

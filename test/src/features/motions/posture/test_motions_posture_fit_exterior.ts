@@ -20,9 +20,9 @@ import { throwsError } from "../../internal/throwsError";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 import type { IHumanFitExteriorPair } from "../../../../../packages/motions/src/posture/internal/IHumanFitExteriorPair";
 import type { HumanFitExteriorReader } from "../../../../../packages/motions/src/posture/internal/HumanFitExteriorReader";
-import { humanFitExteriorPrepare } from "../../../../../packages/motions/src/posture/internal/HumanFitExterior";
-import { humanFitExteriorMiss } from "../../../../../packages/motions/src/posture/internal/HumanFitExterior";
-import { humanFitExteriorRow } from "../../../../../packages/motions/src/posture/internal/HumanFitExterior";
+import { humanFitExteriorPrepare } from "../../../../../packages/motions/src/posture/internal/humanFitExteriorPrepare";
+import { humanFitExteriorMiss } from "../../../../../packages/motions/src/posture/internal/humanFitExteriorMiss";
+import { humanFitExteriorRow } from "../../../../../packages/motions/src/posture/internal/humanFitExteriorRow";
 import { humanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
 
 /** The two equal spheres' exactly representable radius, metres. */

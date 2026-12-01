@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanDrinkingArmRead } from "./AutoMovieMotionHumanDrinkingArm";
+import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "./HUMAN_TOUCH_UPRIGHT_SPAN";
 import { humanTouchUprightTilt } from "./humanTouchUprightTilt";
 import { humanTouchUprightFacings } from "./humanTouchUprightFacings";

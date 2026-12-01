@@ -11,7 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWater } from "../../perform/internal/HumanWater";
@@ -137,7 +138,10 @@ export namespace AquaticFin {
         kind === "snorkel"
           ? water -
             0.03 -
-            (humanTrunkRegion(body, prone, "crown").point.y - hips.y)
+            (readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: prone, regions: ["crown"], casts: false }),
+  "crown",
+).point.y - hips.y)
           : water - depth;
       return {
         duration: seconds,

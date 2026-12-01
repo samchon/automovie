@@ -17,7 +17,7 @@ import { poseBones } from "../../../../../packages/motions/src/posture/internal/
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { humanColliderBones } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../../../../packages/motions/src/posture/internal/humanColliderBones";
 import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 
 /**

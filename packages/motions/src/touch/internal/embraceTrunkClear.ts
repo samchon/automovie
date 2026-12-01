@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/Auto
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*

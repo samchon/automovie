@@ -23,7 +23,8 @@ import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 
-import { prepareHumanLegArc, prepareHumanLegPlacement } from "../internal/AutoMovieMotionHumanLeg";
+import { prepareHumanLegArc } from "../internal/prepareHumanLegArc";
+import { prepareHumanLegPlacement } from "../internal/prepareHumanLegPlacement";
 import { hangHands } from "./hangHands";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";

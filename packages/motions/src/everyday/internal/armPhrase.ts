@@ -23,9 +23,13 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { humanArmPhraseOscillate, humanArmPhraseStroke, humanArmPhraseVisit } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
+import { humanArmPhraseOscillate } from "../../compose/internal/humanArmPhraseOscillate";
+import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
+import { humanArmPhraseVisit } from "../../compose/internal/humanArmPhraseVisit";
 import { humanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
-import { humanArmTargetOrigin, humanArmTargetPoint, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { humanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
+import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";

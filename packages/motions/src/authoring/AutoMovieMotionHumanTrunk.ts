@@ -88,7 +88,7 @@ import { humanChainPlace } from "../compose/internal/humanChainPlace";
 import { humanChainWrite } from "../compose/internal/humanChainWrite";
 import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
 import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTrajectoryRead";
-import { humanReachTrajectoryArm } from "../compose/internal/motionHumanReachTrajectory";
+import { humanReachTrajectoryArm } from "../compose/internal/humanReachTrajectoryArm";
 import { humanTrunkPoseCrouched } from "../compose/internal/humanTrunkPoseCrouched";
 import type { IHumanTrunkPoseCrouchFit } from "../compose/internal/IHumanTrunkPoseCrouchFit";
 import { humanFrameLocal } from "../posture/internal/HumanFrame";

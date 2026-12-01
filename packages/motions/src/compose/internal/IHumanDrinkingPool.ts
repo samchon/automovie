@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanDrinkingArm,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { prepareHumanDrinkingArmRead } from "./AutoMovieMotionHumanDrinkingArm";
+import type { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
 import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";
 
 /*

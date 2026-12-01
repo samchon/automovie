@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../../compose/internal/humanLegGoal";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AquaticPosture } from "./AquaticPosture";

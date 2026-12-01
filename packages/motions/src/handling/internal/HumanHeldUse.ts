@@ -35,7 +35,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { humanGraspAround, humanGraspReachable } from "../../compose/internal/HumanGrasp";
 import type { IHumanGraspFrame } from "../../compose/internal/HumanGrasp";
-import { prepareHumanGraspHand } from "../../compose/internal/HumanGraspHand";
+import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanGraspUse } from "./HumanGraspUse";
 import { humanGripChain } from "../../compose/internal/humanGripChain";

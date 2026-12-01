@@ -19,7 +19,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { humanArmTargetFromWrist } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

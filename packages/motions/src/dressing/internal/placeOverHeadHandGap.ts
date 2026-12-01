@@ -20,13 +20,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanWornItem } from "./HumanWornItem";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*

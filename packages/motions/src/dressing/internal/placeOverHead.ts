@@ -25,7 +25,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmTargetOrigin, humanArmTargetPoint } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { humanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";

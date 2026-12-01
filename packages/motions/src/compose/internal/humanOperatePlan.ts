@@ -31,12 +31,11 @@ import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { humanArmPhraseStroke, prepareHumanArmPhrasedStroke } from "./AutoMovieMotionHumanArmPhrase";
-import {
-  humanArmTargetGoal,
-  humanArmTargetOrigin,
-  humanArmTargetPoint,
-} from "./AutoMovieMotionHumanArmTarget";
+import { humanArmPhraseStroke } from "./humanArmPhraseStroke";
+import { prepareHumanArmPhrasedStroke } from "./prepareHumanArmPhrasedStroke";
+import { humanArmTargetGoal } from "./humanArmTargetGoal";
+import { humanArmTargetOrigin } from "./humanArmTargetOrigin";
+import { humanArmTargetPoint } from "./humanArmTargetPoint";
 import { humanBaseUnder } from "./humanBaseUnder";
 import { solveHumanLeanInto } from "./solveHumanLeanInto";
 import { HUMAN_REACH_LEAN_LIMIT } from "./HUMAN_REACH_LEAN_LIMIT";

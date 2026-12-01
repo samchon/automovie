@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLegPlacement } from "../internal/AutoMovieMotionHumanLeg";
+import { prepareHumanLegPlacement } from "../internal/prepareHumanLegPlacement";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";

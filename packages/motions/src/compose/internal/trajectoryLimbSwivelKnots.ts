@@ -10,7 +10,7 @@ import type { ITrajectoryLimbSwivelKnotsRate } from "./ITrajectoryLimbSwivelKnot
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineQuintic } from "../../posture/internal/humanMinimumJerkSplineQuintic";
-import { humanMinimumJerkSplineDerivatives } from "../../posture/internal/HumanMinimumJerkSpline";
+import { humanMinimumJerkSplineDerivatives } from "../../posture/internal/humanMinimumJerkSplineDerivatives";
 
 /*
  * The knots of a swivel trajectory (`trajectoryLimbSwivels.swivels`): the limbs'

@@ -29,8 +29,8 @@ import { HumanPropHold } from "../../perform/internal/HumanPropHold";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
 export function handToFaceHeldPhone(
   context: IAutoMovieMotionHumanActionContext,

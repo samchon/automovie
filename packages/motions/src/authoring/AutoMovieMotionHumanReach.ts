@@ -78,21 +78,17 @@ import { humanClearanceSubjectsKeeper } from "../compose/internal/humanClearance
 import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "../compose/internal/IHumanReachTrajectoryGoal";
 import type { IHumanReachTrajectoryHold } from "../compose/internal/IHumanReachTrajectoryHold";
-import {
-  humanReachTrajectory,
-  humanReachTrajectoryArm,
-  humanReachTrajectoryLeg,
-  humanReachTrajectoryLive,
-  humanReachTrajectoryOwn,
-  humanReachTrajectoryPartner,
-  humanReachTrajectoryTracked,
-} from "../compose/internal/motionHumanReachTrajectory";
-import {
-  humanReachVariationAimed,
-  humanReachVariationScatter,
-} from "../compose/internal/motionHumanReachVariation";
+import { humanReachTrajectory } from "../compose/internal/humanReachTrajectory";
+import { humanReachTrajectoryArm } from "../compose/internal/humanReachTrajectoryArm";
+import { humanReachTrajectoryLeg } from "../compose/internal/humanReachTrajectoryLeg";
+import { humanReachTrajectoryLive } from "../compose/internal/humanReachTrajectoryLive";
+import { humanReachTrajectoryOwn } from "../compose/internal/humanReachTrajectoryOwn";
+import { humanReachTrajectoryPartner } from "../compose/internal/humanReachTrajectoryPartner";
+import { humanReachTrajectoryTracked } from "../compose/internal/humanReachTrajectoryTracked";
+import { humanReachVariationAimed } from "../compose/internal/humanReachVariationAimed";
+import { humanReachVariationScatter } from "../compose/internal/humanReachVariationScatter";
 import type { IHumanStrokeStroked } from "../compose/internal/IHumanStrokeStroked";
-import { humanStrokeArm } from "../compose/internal/motionHumanStroke";
+import { humanStrokeArm } from "../compose/internal/humanStrokeArm";
 import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
 import { humanTraceContacts } from "../compose/internal/humanTraceContacts";
 import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";

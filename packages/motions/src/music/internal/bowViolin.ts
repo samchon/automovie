@@ -30,7 +30,9 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { humanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
-import { humanArmTargetOrigin, humanArmTargetPoint, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { humanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
+import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";

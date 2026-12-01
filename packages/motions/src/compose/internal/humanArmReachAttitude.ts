@@ -15,21 +15,17 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import {
-  humanArmReachJointsAliased,
-  humanArmReachJointsBeyond,
-  humanArmReachJointsClampsOf,
-  humanArmReachJointsDisplaced,
-  humanArmReachJointsRangesOf,
-  humanArmReachJointsTerms,
-} from "./AutoMovieMotionHumanArmReachJoints";
-import type {
-  IHumanArmReachJointsClamps,
-  IHumanArmReachJointsDisplaced,
-  IHumanArmReachJointsFreeAngles,
-  IHumanArmReachJointsPast,
-  IHumanArmReachJointsRanges,
-} from "./AutoMovieMotionHumanArmReachJoints";
+import { humanArmReachJointsAliased } from "./humanArmReachJointsAliased";
+import { humanArmReachJointsBeyond } from "./humanArmReachJointsBeyond";
+import { humanArmReachJointsClampsOf } from "./humanArmReachJointsClampsOf";
+import { humanArmReachJointsDisplaced } from "./humanArmReachJointsDisplaced";
+import { humanArmReachJointsRangesOf } from "./humanArmReachJointsRangesOf";
+import { humanArmReachJointsTerms } from "./humanArmReachJointsTerms";
+import type { IHumanArmReachJointsClamps } from "./IHumanArmReachJointsClamps";
+import type { IHumanArmReachJointsDisplaced } from "./IHumanArmReachJointsDisplaced";
+import type { IHumanArmReachJointsFreeAngles } from "./IHumanArmReachJointsFreeAngles";
+import type { IHumanArmReachJointsPast } from "./IHumanArmReachJointsPast";
+import type { IHumanArmReachJointsRanges } from "./IHumanArmReachJointsRanges";
 import { readHumanLimbFreeAngles } from "../../posture/internal/readHumanLimbFreeAngles";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { humanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";

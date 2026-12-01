@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";

@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanDrinkingArmRead } from "./AutoMovieMotionHumanDrinkingArm";
+import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
 import { humanDrinkingSwivelRanged } from "./humanDrinkingSwivelRanged";
 import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "./HUMAN_TOUCH_UPRIGHT_SPAN";

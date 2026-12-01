@@ -37,8 +37,8 @@ import { HUMAN_ARM_TRAJECTORY_TOUCH } from "./HUMAN_ARM_TRAJECTORY_TOUCH";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 import { placeHumanArmGeometry } from "./placeHumanArmGeometry";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import { humanContactFreedomHeld } from "./HumanContactFreedom";
-import { humanContactFreedomPoint } from "./HumanContactFreedom";
+import { humanContactFreedomHeld } from "./humanContactFreedomHeld";
+import { humanContactFreedomPoint } from "./humanContactFreedomPoint";
 
 /*
  * Step a hand contact along a world-space site. Keeping the distal angles fixed

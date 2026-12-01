@@ -16,8 +16,9 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { humanArmPhraseStroke } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
-import { humanArmTargetOrigin, humanArmTargetPoint } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
+import { humanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { humanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanTargetHand } from "../../compose/internal/humanTargetHand";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";

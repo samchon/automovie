@@ -10,7 +10,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
 /*
  * The seated ankle cross's placed shapes: the legs' colliders as placed, their

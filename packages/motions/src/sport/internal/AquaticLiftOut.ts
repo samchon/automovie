@@ -17,9 +17,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../../compose/internal/humanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -157,7 +158,10 @@ export namespace AquaticLiftOut {
       AquaticEdge.admit(
         edge,
         deck.at(context.start + DURATION),
-        [humanTrunkRegion(body, plan.posture(DURATION), "sternum").point],
+        [readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: plan.posture(DURATION), regions: ["sternum"], casts: false }),
+  "sternum",
+).point],
         "victim's chest",
       );
     return plan;

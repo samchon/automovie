@@ -23,7 +23,7 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";

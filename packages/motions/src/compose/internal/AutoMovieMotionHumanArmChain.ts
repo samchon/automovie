@@ -16,8 +16,9 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
-import { humanArmPlayedWritten, prepareHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { humanArmPlayedWritten } from "./humanArmPlayedWritten";
+import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
 import { trajectoryHumanElbowPathSeed } from "./trajectoryHumanElbowPathSeed";

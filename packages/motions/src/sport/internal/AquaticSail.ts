@@ -28,7 +28,7 @@ import { AquaticHeld } from "./AquaticHeld";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticSailBounds } from "./AquaticSailBounds";
 import { AquaticSailPosture } from "./AquaticSailPosture";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 
 /*
  * Dinghy tack and near-side recovery when a tack is aborted. The visible foot

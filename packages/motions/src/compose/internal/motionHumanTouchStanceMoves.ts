@@ -16,7 +16,7 @@ import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanLegGoal } from "./AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "./humanLegGoal";
 import { humanRangeDegrees } from "./humanRangeDegrees";
 import { humanRiseFoot } from "./humanRiseFoot";
 import { humanRiseLift } from "./humanRiseLift";

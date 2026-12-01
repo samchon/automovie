@@ -18,7 +18,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

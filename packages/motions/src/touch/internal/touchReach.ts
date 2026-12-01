@@ -17,7 +17,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmObservationReaching } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
+import { humanArmObservationReaching } from "../../compose/internal/humanArmObservationReaching";
 import { humanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";

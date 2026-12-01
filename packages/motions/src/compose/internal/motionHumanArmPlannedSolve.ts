@@ -12,7 +12,7 @@ import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 import { certifyHumanArmTracks } from "../../posture/internal/certifyHumanArmTracks";
 import type { IHumanArmPlannedRefusal } from "./AutoMovieMotionHumanArmPlanned";
-import { prepareHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
+import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
 import { motionHumanArmRetimed } from "./motionHumanArmRetimed";
 import type { IHumanArmPlannedSolveScope } from "./IHumanArmPlannedSolveScope";
 

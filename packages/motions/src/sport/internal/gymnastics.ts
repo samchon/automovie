@@ -23,7 +23,7 @@ import type {
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { humanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
 import { humanPlacedGirdle } from "../../compose/internal/humanPlacedGirdle";
 import { humanPlacedPitch } from "../../compose/internal/humanPlacedPitch";

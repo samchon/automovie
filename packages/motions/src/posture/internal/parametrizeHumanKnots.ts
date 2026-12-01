@@ -14,7 +14,7 @@ import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
 import { floorHumanKnotTiming } from "./floorHumanKnotTiming";
 import { humanKnotTimingExcess } from "./HumanKnotTimingExcess";
 import { humanLastAtOrBelow } from "./humanLastAtOrBelow";
-import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
+import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
 import { humanQuinticSegmentState } from "./HumanQuinticSegment";
 import { parametrizeHumanPath } from "./parametrizeHumanPath";

@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import type { IHumanBodyFitRowsReading } from "./HumanBodyFitRows";
+import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 
 /*
  * A row of a step and the reading it linearises.

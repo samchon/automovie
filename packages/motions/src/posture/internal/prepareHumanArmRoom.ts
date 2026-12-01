@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieM
 import { HumanArmClearance } from "./HumanArmClearance";
 import { poseBones } from "./poseBones";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
-import { prepareHumanCollidersPlaced } from "./HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 import { HumanArmOvershoot } from "./HumanArmOvershoot";
 

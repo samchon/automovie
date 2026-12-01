@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineQuintic } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineQuintic";
-import { humanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/HumanMinimumJerkSpline";
+import { humanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineDerivatives";
 
 /** Rounding of the block-tridiagonal elimination, coordinate units. */
 const ROUNDING: number = 1e-9;

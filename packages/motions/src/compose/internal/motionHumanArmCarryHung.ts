@@ -2,15 +2,13 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmCarry,
-  IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanArmSwingEntered } from "../../posture/internal/HumanArmSwingEntered";
+import { humanArmCarryHungEntering } from "./humanArmCarryHungEntering";
+import { humanArmCarryHungRested } from "./humanArmCarryHungRested";
 
 /*
  * A planned carry whose rest ends are the arm hanging where its span leaves and
@@ -51,35 +49,6 @@ export function motionHumanArmCarryHung(
 }
 
 /*
- * A carry's arm's room as it enters its action.
- */
-/*
- * A carry's arm's room as it enters its action: its rest in the posture of the
- * action's first second, read as the hanging-arm owner reads a room
- * (`HumanArmClearance.baseline`). An arm the action before left lying on a
- * thigh enters deeper than it hangs in the quiet stance; the carry starts on
- * that arm, so its let-out reads that depth as the arm's own.
- * Parameter member: The carry.
- * Parameter posture: The posture of the action's first second.
- * Returns: The room, by the carry's side.
- */
-export function humanArmCarryHungEntering(
-  member: IAutoMovieMotionHumanArmCarry.ICarry,
-  posture: IAutoMovieMotionHumanPosture,
-): HumanArmSwingEntered {
-  const out: Partial<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmClearance.IBaseline>
-  > = {};
-  out[member.side] = HumanArmClearance.baseline(
-    member.body,
-    resolveHumanPosture(member.body, rested(member, posture)).pose,
-    member.side,
-    member.rest,
-  );
-  return out;
-}
-
-/*
  * A carry's rest arm hanging in a posture: its upper arm let out by the least
  * abduction that keeps it clear (`HumanArmSwing.of`).
  * Parameter member: The carry.
@@ -95,7 +64,7 @@ function hanging(
   const side: AutoMovieHumanSide = member.side;
   const upper: readonly [number, number, number] | undefined = HumanArmSwing(
     member.body,
-    rested(member, posture),
+    humanArmCarryHungRested(member, posture),
     [side],
     undefined,
     undefined,
@@ -105,25 +74,4 @@ function hanging(
   return upper === undefined || upper[1] === member.rest.upper[1]
     ? member.rest
     : { ...member.rest, upper };
-}
-
-/*
- * A posture with a carry's rest written on its arm and the arm's goal removed:
- * the arm as the carry holds it at weight 0.
- * Parameter member: The carry.
- * Parameter posture: The posture.
- * Returns: The posture with the rest arm.
- */
-function rested(
-  member: IAutoMovieMotionHumanArmCarry.ICarry,
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanPosture {
-  const side: AutoMovieHumanSide = member.side;
-  const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-  joints[`${side}UpperArm`] = member.rest.upper;
-  joints[`${side}LowerArm`] = member.rest.lower;
-  joints[`${side}Hand`] = member.rest.hand;
-  delete limbs[`${side}Arm`];
-  return { ...posture, joints, limbs };
 }

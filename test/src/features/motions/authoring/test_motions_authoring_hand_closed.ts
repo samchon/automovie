@@ -23,7 +23,7 @@ import { HumanHand } from "../../../../../packages/motions/src/posture/internal/
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import type { IHumanColliderPlacementPlaced } from "../../../../../packages/motions/src/posture/internal/IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersPlaced";
 
 /**
  * `AutoMovieMotionHumanHand.closed` closes every digit without folding it

@@ -8,7 +8,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose, throwsError } from "../../internal/predicates";
-import { prepareBlendHumanJoint } from "../../../../../packages/motions/src/posture/internal/blendHumanJoint";
+import { prepareBlendHumanJoint } from "../../../../../packages/motions/src/posture/internal/prepareBlendHumanJoint";
 
 /** Integer hinge endpoints and dyadic progress produce exact readings here. */
 const HINGE_TOLERANCE: number = 0;

@@ -43,7 +43,7 @@ import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
 import { handshake } from "./handshake";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 

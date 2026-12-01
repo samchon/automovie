@@ -10,7 +10,7 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanColliderDistance } from "../../../../../packages/motions/src/posture/internal/HumanColliderDistance";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-import { prepareHumanColliderDistance } from "../../../../../packages/motions/src/posture/internal/HumanColliderDistance";
+import { prepareHumanColliderDistance } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderDistance";
 
 /** Rounding of one sphere's placement and distance, metres. */
 const ROUNDING: number = 1e-12;

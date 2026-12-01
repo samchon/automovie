@@ -10,7 +10,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 
 /*
  * Prepare the workout's floor penetration over its observed colliders: how far

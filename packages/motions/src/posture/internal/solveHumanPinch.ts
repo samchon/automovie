@@ -22,7 +22,7 @@ import { humanGripBones } from "../../compose/internal/humanGripBones";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "./poseBones";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "./HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import { alignHumanHandSurface } from "./alignHumanHandSurface";
 import { HUMAN_PINCH_CONTACT } from "./HUMAN_PINCH_CONTACT";
 import type { IHumanPinchSeed } from "./IHumanPinchSeed";

@@ -14,11 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../../compose/internal/motionClock";
-import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { motionHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
-import { humanLegArc, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegArc } from "../../compose/internal/humanLegArc";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { humanToesOnFloorRow } from "../../compose/internal/humanToesOnFloorRow";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";

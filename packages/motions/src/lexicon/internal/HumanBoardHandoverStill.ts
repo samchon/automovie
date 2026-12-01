@@ -19,7 +19,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanBoardHandover } from "./HumanBoardHandover";
 import { HumanUnseatPose } from "./HumanUnseatPose";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 
 /*

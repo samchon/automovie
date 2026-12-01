@@ -2,28 +2,29 @@ import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
-
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { humanArmObservationLongest } from "./AutoMovieMotionHumanArmObservation";
+import { humanArmObservationLongest } from "./humanArmObservationLongest";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
-import { humanArmPlayedGrasp, prepareHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
+import { humanArmPlayedGrasp } from "./humanArmPlayedGrasp";
+import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
 import { motionHumanArmAimed } from "./motionHumanArmAimed";
 import { motionHumanArmBase } from "./motionHumanArmBase";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
+import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
+import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
+import type { IHumanArmPlannedReadsScope } from "./IHumanArmPlannedReadsScope";
 
 /*
  * The readings of an arms' plan (`AutoMovieMotionHumanArmPlanned.planned`),
@@ -67,7 +68,7 @@ export function motionHumanArmPlannedReads(
   // out, the base each arm is read against, and each arm's goal there as
   // the plan perceives it, each read once however often the plan and its
   // refinement ask (each arm's goal by motionHumanArmAimed).
-  const read: Map<number, IPlannedReadEntry> = scope.known ?? new Map();
+  const read: Map<number, IHumanArmPlannedReadEntry> = scope.known ?? new Map();
   // The instant resolved last and its limbs' seeds: an instant within a
   // frame of it continues those fits instead of sweeping every swivel
   // again, the frame-to-frame coherence an animation system's IK keeps
@@ -76,8 +77,8 @@ export function motionHumanArmPlannedReads(
   // feasible swivel nearest the previous one, Tolani, Goswami and Badler
   // 2000, section 3.2.4). An instant farther from it is solved cold.
   let latest: ILatest | undefined;
-  function at(t: number): IPlannedAtResult {
-    let found: IPlannedAtFound | undefined = read.get(t);
+  function at(t: number): IHumanArmPlannedAtResult {
+    let found: IHumanArmPlannedAtFound | undefined = read.get(t);
     if (found === undefined) {
       const posture: IAutoMovieMotionHumanPosture = before(
         t,
@@ -364,155 +365,17 @@ export function motionHumanArmPlannedReads(
   };
 }
 
-/*
- * What the readings of an arms' plan read and what they are.
- */
-/*
- * What an arms' plan builds its readings from.
- */
-export interface IHumanArmPlannedReadsScope {
-  /*
-   * The body.
-   */
-  body: IAutoMovieMotionHumanBody;
-
-  /*
-   * The span's instants.
-   */
-  span: IAutoMovieMotionHumanArmPlanned.ISpan;
-
-  /*
-   * The arms.
-   */
-  carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[];
-
-  /*
-   * The prefix posture at any second.
-   */
-  before: IAutoMovieMotionHumanActionPlan["posture"];
-
-  /*
-   * The plan's exact forward-kinematics preparation.
-   */
-  resolution: IAutoMoviePoseResolution.Getter;
-
-  /*
-   * The plan's range-of-motion projector.
-   */
-  projection: IAutoMovieMotionHumanPosture.Projection;
-
-  /*
-   * The values the planner reads each goal family at, by the family's key
-   * (`IAutoMovieHumanLimbGoal.IFamily`): a goal whose family has values here
-   * is read as the family's goal at them. Absent, every goal is read as the
-   * law writes it.
-   */
-  choice?: ReadonlyMap<string, readonly number[]>;
-
-  /*
-   * The instants' postures so far already read for the same plan
-   * (`IReads.read`), shared by a reading at other family values: they leave
-   * the planned arms out, so no choice changes them.
-   */
-  known?: Map<number, IPlannedReadEntry>;
+interface IHumanArmPlannedAtFound {
+  posture: IAutoMovieMotionHumanPosture;
+  pose: IAutoMoviePose;
 }
-
-/*
- * The readings.
- */
-export interface IHumanArmPlannedReads {
-  /*
-   * A posture with the planned arms left out.
-   * Parameter p: The posture.
-   * Returns: The posture without the planned arms.
-   */
-  without: (p: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture;
-
-  /*
-   * Each instant's posture so far and its pose, by second.
-   */
-  read: Map<number, IPlannedReadEntry>;
-
-  /*
-   * An instant's posture so far and its pose with the planned arms left out.
-   * Parameter t: The second.
-   * Returns: The posture and the pose.
-   */
-  at: (t: number) => IPlannedAtResult;
-
-  /*
-   * An arm's goal at a second, as the plan perceives it.
-   * Parameter a: The arm's index.
-   * Parameter t: The second.
-   * Returns: The goal.
-   */
-  aimed: (a: number, t: number) => IAutoMovieHumanLimbGoal;
-
-  /*
-   * An arm's own fit of its goal at a second.
-   * Parameter a: The arm's index.
-   * Parameter t: The second.
-   * Returns: The arm's angles.
-   */
-  fitted: (a: number, t: number) => IAutoMovieMotionHumanArmAngles.IAngles;
-
-  /*
-   * The longest probe arc of the reach (1) or the return (-1) to a second.
-   * Parameter t: The second.
-   * Parameter sign: The reach or the return.
-   * Returns: The arc, metres.
-   */
-  travel: (t: number, sign: -1 | 1) => number;
-
-  /*
-   * Each instant's base, by second.
-   */
-  bases: Map<number, HumanArmTrajectory.IProblem["bases"][number]>;
-
-  /*
-   * Each instant's finger state of each planned hand, by second.
-   */
-  fingers: Map<number, IAutoMovieMotionHumanPosture["joints"][]>;
-
-  /*
-   * An instant's base, each arm read against it.
-   * Parameter t: The second.
-   * Returns: The base.
-   */
-  base: (t: number) => HumanArmTrajectory.IProblem["bases"][number];
-
-  /*
-   * Whether an arm holds at a second, over its own span or the group's.
-   * Parameter c: The arm.
-   * Parameter t: The second.
-   * Returns: Whether it holds.
-   */
-  holding: (
-    c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-    t: number,
-  ) => boolean;
-}
-
-type IPlannedAtFound = {
-  posture: IAutoMovieMotionHumanPosture;
-  pose: IAutoMoviePose;
-};
-
-type IPlannedAtResult = {
-  posture: IAutoMovieMotionHumanPosture;
-  pose: IAutoMoviePose;
-};
-
-type IPlannedReadEntry = {
-  posture: IAutoMovieMotionHumanPosture;
-  pose: IAutoMoviePose;
-};
 
 /*
  * The spacing of the trajectory's waypoints, seconds at most: the frame grid
  * (`AutoMovieMotionHumanArmTrajectory.STEP`).
  */
 const STEP: number = HUMAN_ARM_PLANNED_STEP;
+
 /*
  * How far from the instant resolved last an instant's base continues its fits,
  * seconds: a frame of the grid and a half, so the next frame does and a

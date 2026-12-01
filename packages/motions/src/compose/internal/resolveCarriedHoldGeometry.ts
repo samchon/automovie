@@ -19,7 +19,7 @@ import type {
 
 import { resolveHumanTrunk } from "./resolveHumanTrunk";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*

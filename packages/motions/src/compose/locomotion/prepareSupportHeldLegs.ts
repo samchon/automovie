@@ -13,7 +13,7 @@ import type {
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 import type { IPrepareSupportHeldFramesHeldFrames } from "./prepareSupportHeldFrames";
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
 

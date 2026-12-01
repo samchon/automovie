@@ -25,7 +25,7 @@ import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersPlaced";
 
 /**
  * `AutoMovieMotionHumanDuck` bows the least that clears an edge, drops the

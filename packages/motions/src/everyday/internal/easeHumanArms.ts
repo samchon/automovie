@@ -15,7 +15,7 @@ import type {
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 
 /*
  * An action's arms handed between two sets of joints by an IK weight (ozz-

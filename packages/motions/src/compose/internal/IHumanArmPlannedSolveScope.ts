@@ -8,7 +8,7 @@ import type {
 } from "./AutoMovieMotionHumanArmPlanned";
 import type { humanArmTrajectoryTrajectory } from "./humanArmTrajectoryTrajectory";
 import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
-import type { IHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
+import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 
 /*
  * What an arms' plan solves with.

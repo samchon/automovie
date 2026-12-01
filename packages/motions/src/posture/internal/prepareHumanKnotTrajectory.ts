@@ -15,7 +15,7 @@ import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
 import { humanQuinticSegmentPosition } from "./HumanQuinticSegment";
 import { humanQuinticSegmentState } from "./HumanQuinticSegment";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
-import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
+import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 
 /*
  * Prepare a movement curve through knots and return its pure reader.

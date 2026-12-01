@@ -1,6 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanBodyFitTypesBalance, IAutoMovieMotionHumanFitGoals, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMoviePoseResolution } from "@automovie/interface";
-
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanFitGoals, IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMoviePoseResolution } from "@automovie/interface";
 import { HumanFitBalance } from "./HumanFitBalance";
 import { HumanFloorReading } from "./HumanFloorReading";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
@@ -10,7 +9,7 @@ import { humanFitPairGap } from "./humanFitPairGap";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import { humanBodyFitLowest } from "./humanBodyFitLowest";
-import type { IHumanBodyFitRowsReading } from "./HumanBodyFitRows";
+import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
@@ -23,7 +22,8 @@ import { humanFitVariablesWritten } from "./HumanFitVariables";
 import { humanFitVariablesWeight } from "./HumanFitVariables";
 import { humanFitGoalsRead } from "./humanFitGoalsRead";
 import { humanFitGoalsBounds } from "./humanFitGoalsBounds";
-import { humanFitGoalsDirections } from "./HumanFitGoals";
+import { humanFitGoalsDirections } from "./humanFitGoalsDirections";
+import type { IHumanBodyFitMeritProps } from "./IHumanBodyFitMeritProps";
 
 /*
  * The merit of a fit.
@@ -270,51 +270,6 @@ export function HumanBodyFitMerit(
   };
 }
 
-/*
- * The merit's inputs.
- */
-export interface IHumanBodyFitMeritProps extends Pick<
-  IAutoMovieMotionHumanBodyFitTypes.IProps,
-  Props
-> {
-  balance?: IAutoMovieMotionHumanBodyFitTypesBalance;
-
-  /*
-   * The variables moved.
-   */
-  variables: readonly IAutoMovieMotionHumanJacobian.IVariable[];
-
-  /*
-   * The goals.
-   */
-  targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[];
-
-  /*
-   * The geometric included-angle goals.
-   */
-  angles: readonly IAutoMovieMotionHumanFitGoals.IAngle[];
-
-  /*
-   * Each part that bears on the floor.
-   */
-  bearing: readonly RegExp[];
-
-  /*
-   * The fold pairs kept apart.
-   */
-  pairs: readonly IHumanFitPairsPair[];
-
-  /*
-   * The preferred posture's variables, the objective's centre.
-   */
-  key: Float64Array;
-
-  /*
-   * The price of a millimetre a contact misses by (`HumanBodyFit.PRICE`).
-   */
-  price: number;
-}
-
 interface IOfReadBearers {
   points: IAutoMovieVector3[];
   owners: AutoMovieHumanoidBone[];
@@ -334,8 +289,6 @@ type Of =
   | "pairs"
   | "key"
   | "price";
-
-type Props = "body" | "posture" | "centre";
 
 /*
  * The rows' violations as they are added: their sum and their greatest.

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieMotionHumanFitGoals } from "@automovie/interface";
 import type { IHumanFitGoalsReading } from "./IHumanFitGoalsReading";
-import { humanFitGoalsAngle } from "./HumanFitGoals";
+import { humanFitGoalsAngle } from "./humanFitGoalsAngle";
 import { humanFitBalanceCentre } from "./humanFitBalanceCentre";
 
 /*

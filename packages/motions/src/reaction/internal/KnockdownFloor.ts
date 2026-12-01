@@ -12,8 +12,8 @@ import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
+import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 
 /*
  * The existing knockdown fold and its body's floor fit. The law owns the clock

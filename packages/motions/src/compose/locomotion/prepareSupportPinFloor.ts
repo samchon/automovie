@@ -12,8 +12,8 @@ import type {
 
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
+import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 
 /*
  * Read the pin and floor of a support interval's direct joint blend together.

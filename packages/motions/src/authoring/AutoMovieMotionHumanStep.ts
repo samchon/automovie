@@ -46,7 +46,7 @@ import { prepareHumanShuffle } from "../compose/prepared/prepareHumanShuffle";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { humanBalanceReadingPlacement } from "../compose/internal/humanBalanceReadingPlacement";
 import type { IHumanBalanceReadingPlaced } from "../compose/internal/IHumanBalanceReadingPlaced";
-import { humanLegArc } from "../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegArc } from "../compose/internal/humanLegArc";
 import type { IHumanLegKey } from "../compose/prepared/IHumanLegKey";
 import { prepareHumanLegTrack } from "../compose/prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";

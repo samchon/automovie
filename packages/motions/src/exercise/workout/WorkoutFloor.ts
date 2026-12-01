@@ -10,8 +10,8 @@ import { prepareWorkoutKeyFrames } from "../internal/prepareWorkoutKeyFrames";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutFloorData } from "./internal/WorkoutFloorData";
 import { standAbduction } from "../../compose/locomotion/stand";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
+import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 
 /*
  * The exercises of the workout law done on the hands and the toes or feet : the

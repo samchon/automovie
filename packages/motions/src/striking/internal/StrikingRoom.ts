@@ -19,7 +19,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { humanWeaponPosed } from "../../compose/internal/humanWeaponPosed";
 import { humanWeaponGirth } from "../../compose/internal/HumanWeaponGirth";
 import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*

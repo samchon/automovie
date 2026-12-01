@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanRise,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "./AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "./humanLegGoal";
 import { humanRiseFoot } from "./humanRiseFoot";
 
 /*

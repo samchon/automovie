@@ -12,9 +12,11 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
-import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
@@ -66,11 +68,10 @@ export namespace HumanWorn {
     region: AutoMovieHumanoidRegion,
   ): IPrepareSiteResult {
     const wear: IAutoMovieAffordance = socketOf(prop);
-    const at: ReturnType<typeof humanTrunkRegion> = humanTrunkRegion(
-      body,
-      posture,
-      region,
-    );
+    const at: IAutoMovieMotionHumanTrunk.IRegionResult = readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture, regions: [region], casts: false }),
+  region,
+);
     const aligned: IAutoMovieQuaternion = alignment(wear)(at, posture.yaw);
     function frame(turn: number): IAutoMovieRigidTransform {
       return placed(at, aligned, wear, turn);
@@ -106,7 +107,7 @@ export namespace HumanWorn {
       turn: number,
       resolution?: IAutoMoviePoseResolution.ISource,
     ): IAutoMovieRigidTransform => {
-      const at: ReturnType<typeof humanTrunkRegion> = read(
+      const at: IAutoMovieMotionHumanTrunk.IRegionResult = read(
         posture,
         resolution,
       );
@@ -157,7 +158,7 @@ function socketOf(prop: IAutoMovieMotionHumanProp): IAutoMovieAffordance {
 function alignment(
   wear: IAutoMovieAffordance,
 ): (
-  at: ReturnType<typeof humanTrunkRegion>,
+  at: IAutoMovieMotionHumanTrunk.IRegionResult,
   yaw: number,
 ) => IAutoMovieQuaternion {
   const into: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -175,7 +176,7 @@ function alignment(
       forward: along ? { x: 0, y: 1, z: 0 } : { x: 0, y: 0, z: 1 },
     });
   return (
-    at: ReturnType<typeof humanTrunkRegion>,
+    at: IAutoMovieMotionHumanTrunk.IRegionResult,
     yaw: number,
   ): IAutoMovieQuaternion =>
     align({
@@ -194,7 +195,7 @@ function alignment(
  * region's point.
  */
 function placed(
-  at: ReturnType<typeof humanTrunkRegion>,
+  at: IAutoMovieMotionHumanTrunk.IRegionResult,
   aligned: IAutoMovieQuaternion,
   wear: IAutoMovieAffordance,
   turn: number,

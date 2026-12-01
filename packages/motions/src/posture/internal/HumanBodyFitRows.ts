@@ -1,18 +1,16 @@
-import type { IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
-
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import { humanFitBalanceVelocities } from "./humanFitBalanceVelocities";
-import type { IHumanFitBalanceReading } from "./HumanFitBalance";
-import { humanFitBalanceAt } from "./HumanFitBalance";
-import { humanFitBalanceSlopes } from "./HumanFitBalance";
-import { humanJacobianVelocityY } from "./humanJacobianVelocityY";
+import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
+import { humanFitBalanceAt } from "./humanFitBalanceAt";
+import { humanFitBalanceSlopes } from "./humanFitBalanceSlopes";
 import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
-import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
 import { humanFitTargetsRows } from "./HumanFitTargets";
-import type { IHumanFitGoalsReading } from "./IHumanFitGoalsReading";
 import { humanFitGoalsRows } from "./humanFitGoalsRows";
+import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
+import { humanBodyFitRowsLow } from "./humanBodyFitRowsLow";
 
 /*
  * A step's rows, but the floor's under the colliders.
@@ -61,7 +59,7 @@ export function HumanBodyFitRows(
       `touch:${c}`,
       (r: IHumanBodyFitRowsReading): number => r.heights[c]!,
       0,
-      low(step, c),
+      humanBodyFitRowsLow(step, c),
       step.price,
     );
   rows.push(...humanFitTargetsRows(step, equal, HUMAN_BODY_FIT_MM));
@@ -121,77 +119,4 @@ export function HumanBodyFitRows(
   return rows;
 }
 
-/*
- * A posture's reading for a fit, with its balance when the fit keeps one.
- */
-export type IHumanBodyFitRowsReading = IHumanFloorReadingReading &
-  IHumanFitGoalsReading &
-  IReading2;
-
-/*
- * The floor's rows under the support candidates given one: none under the
- * floor.
- * Parameter step: The step.
- * Parameter rowed: The candidates, as indices into the reading's heights.
- * Returns: One row per candidate.
- */
-export function humanBodyFitFloorRows(step: IHumanBodyFitRowsStep, rowed: ReadonlySet<number>): IHumanBodyFitRowsRead[] {
-  const all: readonly number[] = step.index;
-  return Array.from(
-    rowed,
-    (s: number): IHumanBodyFitRowsRead => ({
-      row: {
-        key: `low:${s}`,
-        index: all,
-        coef: low(step, s),
-        l: (-step.at.heights[s]! - HUMAN_BODY_FIT_BAND) * HUMAN_BODY_FIT_MM,
-        u: Infinity,
-        weight: step.price,
-      },
-      f: (r: IHumanBodyFitRowsReading): number => r.heights[s]!,
-    }),
-  );
-}
-
-/*
- * A slope in millimetres per solved unit from a reading's rate per a variable's
- * own unit.
- */
-function scaled(
-  step: IHumanBodyFitRowsStep,
-  rate: (m: IAutoMovieMotionHumanJacobian.IMotion) => number,
-): number[] {
-  return step.motions.map(
-    (m: IAutoMovieMotionHumanJacobian.IMotion, i: number): number =>
-      rate(m) * step.units[i]! * HUMAN_BODY_FIT_MM,
-  );
-}
-
-/*
- * A support candidate's height's slope: its point's, riding its collider's
- * bone.
- */
-function low(step: IHumanBodyFitRowsStep, c: number): number[] {
-  return scaled(step, (m: IAutoMovieMotionHumanJacobian.IMotion): number =>
-    humanJacobianVelocityY(
-      m,
-      step.at.owners[step.at.of[c]!]!,
-      step.at.spots[c]!,
-    ),
-  );
-}
-
 type Of = "at" | "motions";
-
-interface IReading2 {
-  /*
-   * Exact source clinical posture used for this reading's resolution/FK; kept
-   * unchanged while current Jacobian and final result consume it.
-   */
-  written: IAutoMovieMotionHumanPosture;
-
-  /*
-   * Requested base-of-support reading on these same bones.
-   */
-  balance?: IHumanFitBalanceReading;
-}

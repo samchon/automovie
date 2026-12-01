@@ -2,7 +2,7 @@ import { AutoMovieEnginePhysicalShapeRay } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
-import { prepareHumanColliderDistance } from "./HumanColliderDistance";
+import { prepareHumanColliderDistance } from "./prepareHumanColliderDistance";
 
 /*
  * Query varying world segments and rays against one unchanged posed body

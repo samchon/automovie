@@ -29,7 +29,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmObservationReachingGoal } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
+import { humanArmObservationReachingGoal } from "../../compose/internal/humanArmObservationReachingGoal";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanHeadShare } from "../../compose/internal/humanHeadShare";

@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
-import { humanArmTargetOrigin } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";

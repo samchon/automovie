@@ -13,7 +13,7 @@ import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajecto
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { humanArmObservationSite } from "./AutoMovieMotionHumanArmObservation";
+import { humanArmObservationSite } from "./humanArmObservationSite";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { humanArmRideGripped } from "./humanArmRideGripped";
 import { humanArmRideRiding } from "./humanArmRideRiding";

@@ -1,0 +1,52 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
+import { HumanHand } from "../../posture/internal/HumanHand";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+
+/*
+ * What an arm primitive is given: a hand surface's target, the origin the hand
+ * leaves from and returns to, and the wrist goal the two make.
+ *
+ * The members are `AutoMovieMotionHumanArm`'s, which names them; they live here
+ * so the carry, the move and the phrases read them without reading each other.
+ */
+
+/*
+ * Where a hand surface is on a pose, as an origin in a floor frame.
+ * Parameter body: The body.
+ * Parameter bones: The pose's resolved bones.
+ * Parameter frame: The performer's floor frame at that pose.
+ * Parameter side: The hand.
+ * Parameter surface: The surface.
+ * Returns: The origin.
+ */
+export function humanArmTargetOrigin(
+  body: IAutoMovieMotionHumanBody,
+  bones: ReadonlyMap<
+    AutoMovieHumanoidBone,
+    Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
+  >,
+  frame: IAutoMovieMotionHumanFrame,
+  side: AutoMovieHumanSide,
+  surface: IAutoMovieMotionHumanHand.Surface,
+): IAutoMovieMotionHumanArmTarget.IOrigin {
+  return {
+    point: humanFrameLocal(
+      frame,
+      HumanHand.frame(body, bones, side, surface, "relaxed").point,
+    ),
+    rotation: AutoMovieEngineQuaternion.multiply(
+      humanFrameTurn(-frame.yaw),
+      bones.get(`${side}Hand`)!.worldRotation,
+    ),
+  };
+}

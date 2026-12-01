@@ -17,7 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import type { HumanMountedFrame } from "./HumanMountedFrame";
@@ -102,11 +103,10 @@ export function HumanBoardKey(
         landing.position,
       ),
     );
-    const front: IAutoMovieVector3 = humanTrunkRegion(
-      context.body,
-      sat({ x: 0, y: 0, z: 0 }),
-      "groin",
-    ).point;
+    const front: IAutoMovieVector3 = readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body: context.body, posture: sat({ x: 0, y: 0, z: 0 }), regions: ["groin"], casts: false }),
+  "groin",
+).point;
     return { x: 0, y: 0, z: back.z - front.z };
   })();
   const sitting: IAutoMovieMotionHumanPosture = sat(behind);

@@ -14,7 +14,7 @@ import type { IHumanWeaponRideProps } from "./IHumanWeaponRideProps";
 import type { IHumanWeaponRide } from "./IHumanWeaponRide";
 import type { IHumanWeaponRideContact } from "./IHumanWeaponRideContact";
 import type { IHumanWeaponRideFrame } from "./IHumanWeaponRideFrame";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*

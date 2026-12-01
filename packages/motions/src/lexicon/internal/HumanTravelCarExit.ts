@@ -18,7 +18,8 @@ import type {
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { motionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
-import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { rise } from "../../everyday/internal/rise";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
@@ -400,11 +401,10 @@ export namespace HumanTravelCarExit {
         );
 
         // The transfer puts the crown near the header while the hips leave the bench.
-        const crown: IAutoMovieVector3 = humanTrunkRegion(
-          body,
-          posture(prepare + seatOff),
-          "crown",
-        ).point;
+        const crown: IAutoMovieVector3 = readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: posture(prepare + seatOff), regions: ["crown"], casts: false }),
+  "crown",
+).point;
         const excess: number = crown.y - (through.at.y + through.height);
         if (Math.abs(outward(crown)) <= body.measure.thighRadius && excess > 0)
           throw new AutoMovieMotionHumanRefusal({

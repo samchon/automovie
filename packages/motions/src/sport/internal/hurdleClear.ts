@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { HumanObstacle } from "../../everyday/internal/HumanObstacle";

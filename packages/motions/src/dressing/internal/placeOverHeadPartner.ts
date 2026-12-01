@@ -8,8 +8,8 @@ import type {
 
 import { humanPartnerClearOnto } from "../../compose/internal/humanPartnerClearOnto";
 import { touchHoldRests } from "../../touch/internal/touchHoldRests";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
 /*
  * A place-over-head plan whose arms keep clear of the partner they dress: the

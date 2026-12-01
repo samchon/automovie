@@ -35,12 +35,14 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
-import { humanArmTargetOrigin, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanRiseLegs } from "../../compose/internal/humanRiseLegs";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryPace } from "../../posture/internal/HumanArmTrajectoryPace";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -54,7 +56,7 @@ import { requireOtherPerformer } from "./requireOtherPerformer";
 import { touchClock } from "./touchClock";
 import { touchHoldRests } from "./touchHoldRests";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { humanCollidersReading } from "../../posture/internal/HumanColliders";
@@ -304,7 +306,10 @@ function planEmbraceFromBehind(
   }
 
   function chin(): IAutoMovieVector3 {
-    return humanTrunkRegion(body, entry, "chin").point;
+    return readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: entry, regions: ["chin"], casts: false }),
+  "chin",
+).point;
   }
   const approach: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(chin(), rest),

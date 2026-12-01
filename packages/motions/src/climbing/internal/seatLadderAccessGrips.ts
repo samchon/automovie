@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { humanArmTargetFromWrist } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanHand } from "../../posture/internal/HumanHand";

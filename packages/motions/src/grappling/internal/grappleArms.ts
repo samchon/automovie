@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { humanHandForm } from "../../compose/internal/humanHandForm";
 import { humanTargetHand } from "../../compose/internal/humanTargetHand";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";

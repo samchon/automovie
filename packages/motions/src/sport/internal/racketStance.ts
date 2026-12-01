@@ -10,10 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { racketStanceTransfer } from "./racketStanceTransfer";
 import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
-import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegArc } from "../../compose/internal/humanLegArc";
 
 /*
  * Prepare the support intervals and knee loading for ready and split-step

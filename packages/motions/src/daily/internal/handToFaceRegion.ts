@@ -21,7 +21,7 @@ import { touchRegionFrame } from "../../compose/internal/touchRegionFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { handToFaceSheet } from "./handToFaceSheet";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
 /*
  * The place a hand-to-face task aims a hand at, as a reader of the posture and

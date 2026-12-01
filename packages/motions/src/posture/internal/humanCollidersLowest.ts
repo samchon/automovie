@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
-import { lowestHumanColliders } from "./HumanColliderPlacement";
+import { lowestHumanColliders } from "./lowestHumanColliders";
 
 /*
  * The lowest world height any of a posed body's colliders reaches, metres:

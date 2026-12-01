@@ -5,7 +5,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { humanArmObservationAim } from "./AutoMovieMotionHumanArmObservation";
+import { humanArmObservationAim } from "./humanArmObservationAim";
 
 /*
  * A planner's reader of its arms' goals (`AutoMovieMotionHumanArmPlanned`):

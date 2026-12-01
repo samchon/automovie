@@ -1,4 +1,4 @@
-import type { IHumanBodyFitRowsReading } from "./HumanBodyFitRows";
+import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 
 /*
  * Each bearing part's lowest support candidate at a reading: the point the

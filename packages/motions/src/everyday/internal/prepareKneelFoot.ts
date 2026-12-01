@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { kneelKeys } from "./kneelKeys";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegArc } from "../../compose/internal/humanLegArc";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*

@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { humanLegArc } from "../../compose/internal/humanLegArc";
 
 /*
  * Prepare the two court stroke foot placements and the corresponding

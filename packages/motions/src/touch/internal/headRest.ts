@@ -30,7 +30,8 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanHeadShare } from "../../compose/internal/humanHeadShare";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -137,7 +138,10 @@ function planHeadRest(
       AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, -entry.yaw),
       AutoMovieEngineVector3.subtract(
         at,
-        humanTrunkRegion(body, entry, own).point,
+        readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: entry, regions: [own], casts: false }),
+  own,
+).point,
       ),
     );
     throw new AutoMovieMotionHumanRefusal({
@@ -158,7 +162,10 @@ function planHeadRest(
     reach: {
       type: "transport",
       reach: AutoMovieEngineVector3.distance(
-        humanTrunkRegion(body, entry, own).point,
+        readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: entry, regions: [own], casts: false }),
+  own,
+).point,
         at,
       ),
     },
@@ -395,11 +402,10 @@ function side(
     ),
     { x: 1, y: 0, z: 0 },
   );
-  const head: IAutoMovieVector3 = humanTrunkRegion(
-    context.body,
-    context.entry.posture,
-    "crown",
-  ).point;
+  const head: IAutoMovieVector3 = readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body: context.body, posture: context.entry.posture, regions: ["crown"], casts: false }),
+  "crown",
+).point;
   return AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.subtract(at, head),
     left,

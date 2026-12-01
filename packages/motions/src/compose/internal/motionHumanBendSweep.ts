@@ -43,7 +43,7 @@ import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
 import { humanBendStrainHandOf } from "./humanBendStrainHandOf";
 import { humanBendStrainLeast } from "./humanBendStrainLeast";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 
 /*

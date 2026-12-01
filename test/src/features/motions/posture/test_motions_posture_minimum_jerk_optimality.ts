@@ -5,8 +5,8 @@ import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/
 import { humanQuinticSegmentPrepare } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentPrepare";
 import { humanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/IHumanMinimumJerkSplineDerivatives";
-import { humanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/HumanMinimumJerkSpline";
-import { humanMinimumJerkSplineCyclic } from "../../../../../packages/motions/src/posture/internal/HumanMinimumJerkSpline";
+import { humanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineCyclic } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineCyclic";
 
 /** Relative rounding of the block elimination and one quintic's derivatives. */
 const ROUNDING: number = 1e-9;

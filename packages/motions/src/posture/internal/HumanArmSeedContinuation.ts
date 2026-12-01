@@ -7,7 +7,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { placeHumanArm } from "./placeHumanArm";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { humanContactFreedomHeld } from "./HumanContactFreedom";
+import { humanContactFreedomHeld } from "./humanContactFreedomHeld";
 
 /*
  * A hold instant's inverse kinematics by continuation, for a solution whose

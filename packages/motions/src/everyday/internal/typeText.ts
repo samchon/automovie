@@ -28,7 +28,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { humanArmChainContinued } from "../../compose/internal/AutoMovieMotionHumanArmChain";
-import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/prepareHumanArmTargetSurfaceGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { HumanHand } from "../../posture/internal/HumanHand";

@@ -27,7 +27,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
 import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 
 /*
  * The airborne kernel of the gymnastic and jumping laws: a body in flight is a

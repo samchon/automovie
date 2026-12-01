@@ -29,20 +29,23 @@ import type {
   IAutoMovieVector3,
   IAutoMovieResolvedBone,
   IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { humanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
-import { humanArmTargetOrigin, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { prepareHumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import type { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPose } from "../../perform/internal/HumanSegmentPose";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -486,7 +489,7 @@ export namespace catchObject {
       posture: IAutoMovieMotionHumanPosture,
       resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): IAutoMovieVector3 {
-      const sternum: ReturnType<typeof humanTrunkRegion> = sternumAt(
+      const sternum: IAutoMovieMotionHumanTrunk.IRegionResult = sternumAt(
         posture,
         resolution,
       );

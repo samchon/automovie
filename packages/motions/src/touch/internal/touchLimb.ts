@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 
 /*
  * What a touch reads of the body it lays its hand on: the long axis of a

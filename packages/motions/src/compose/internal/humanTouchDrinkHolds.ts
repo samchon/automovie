@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanDrinkingArm } from "@automovie/interface";
 
-import { humanDrinkingArmDrinks } from "./AutoMovieMotionHumanDrinkingArm";
+import { humanDrinkingArmDrinks } from "./humanDrinkingArmDrinks";
 import { HUMAN_TOUCH_DRINK_LEAN_STEP } from "./HUMAN_TOUCH_DRINK_LEAN_STEP";
 
 /*

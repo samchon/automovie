@@ -5,7 +5,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanArmPlayedWritten } from "./AutoMovieMotionHumanArmPlayed";
+import { humanArmPlayedWritten } from "./humanArmPlayedWritten";
 import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";

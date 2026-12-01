@@ -27,7 +27,7 @@ import { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 import { motionHumanArmPlannedSolve } from "./motionHumanArmPlannedSolve";
 import { humanArmPlannedChoicePreferred } from "./humanArmPlannedChoicePreferred";
 import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
-import type { IHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
+import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryContextProblem } from "../../posture/internal/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmTrajectoryContext } from "../../posture/internal/HumanArmTrajectoryContext";

@@ -19,7 +19,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 
 /*
  * The ground plant after a dismount. At touchdown a leg acquires its own

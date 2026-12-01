@@ -13,7 +13,7 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { clearHumanLimbGoal } from "../../posture/internal/humanLimbGoalClear";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 import { HUMAN_ARM_CLEARING_BESIDE } from "../../posture/internal/HUMAN_ARM_CLEARING_BESIDE";
 import { prepareHumanArmClearing } from "../../posture/internal/prepareHumanArmClearing";
 import { solveHumanArmClearingAt } from "../../posture/internal/solveHumanArmClearingAt";

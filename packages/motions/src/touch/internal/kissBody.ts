@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../../compose/internal/humanLegGoal";
 import { humanRiseFoot } from "../../compose/internal/humanRiseFoot";
 import { humanRiseLift } from "../../compose/internal/humanRiseLift";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";

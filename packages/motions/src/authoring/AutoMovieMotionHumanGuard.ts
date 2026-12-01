@@ -26,7 +26,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../compose/internal/humanLegGoal";
 import { prepareHumanGuard } from "../compose/internal/prepareHumanGuard";
 import { HUMAN_STANCE_BOUNCE } from "../compose/internal/HUMAN_STANCE_BOUNCE";
 import { HUMAN_STANCE_RATE } from "../compose/internal/HUMAN_STANCE_RATE";
@@ -49,7 +49,7 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { humanLegArc } from "../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegArc } from "../compose/internal/humanLegArc";
 
 /**
  * A fighter's guard: the fighting stance taken and read, and the gloves held

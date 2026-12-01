@@ -20,11 +20,11 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { humanArmChainContinued } from "./AutoMovieMotionHumanArmChain";
 import { humanArmFollowFollower } from "./AutoMovieMotionHumanArmFollow";
 import { humanArmPlannedPlanned, humanArmPlannedTogether } from "./AutoMovieMotionHumanArmPlanned";
-import { humanArmPlayedWritten } from "./AutoMovieMotionHumanArmPlayed";
+import { humanArmPlayedWritten } from "./humanArmPlayedWritten";
 import { motionHumanArmCarryHung } from "./motionHumanArmCarryHung";
 import { motionHumanArmCarrySpan } from "./motionHumanArmCarrySpan";
 import { motionHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
-import { humanArmCarryHungEntering } from "./motionHumanArmCarryHung";
+import { humanArmCarryHungEntering } from "./humanArmCarryHungEntering";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
 import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmCarryCarried } from "./humanArmCarryCarried";
-import { humanDrinkingArmCarried } from "./AutoMovieMotionHumanDrinkingArm";
+import { humanDrinkingArmCarried } from "./humanDrinkingArmCarried";
 import { humanHandForm } from "./humanHandForm";
 import { humanTouchContactsWindows } from "./humanTouchContactsWindows";
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";

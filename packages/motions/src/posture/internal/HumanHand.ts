@@ -18,7 +18,7 @@ import { humanHandTip } from "./HumanHandShape";
 import { alignHumanHandSurface } from "./alignHumanHandSurface";
 import { placeHumanHandSurface } from "./placeHumanHandSurface";
 import { readHumanHandFrame } from "./readHumanHandFrame";
-import { humanColliderBones } from "./HumanColliderPlacement";
+import { humanColliderBones } from "./humanColliderBones";
 import { humanHandFrameBones } from "./readHumanHandFrame";
 import { prepareHumanHandFramePoint } from "./readHumanHandFrame";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";

@@ -12,8 +12,8 @@ import { resolveHumanPosture } from "./resolveHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IPrepareHumanFloorRestRest } from "./IPrepareHumanFloorRestRest";
-import { humanColliderBones } from "./HumanColliderPlacement";
-import { prepareHumanColliderMinima } from "./HumanColliderPlacement";
+import { humanColliderBones } from "./humanColliderBones";
+import { prepareHumanColliderMinima } from "./prepareHumanColliderMinima";
 
 /*
  * Prepare one unchanged body's reader of how a posture rests on a level

@@ -29,8 +29,8 @@ import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { motionIntervalProgress } from "./motionIntervalProgress";
 import { HumanArmTrajectoryInvalid } from "../../posture/internal/HumanArmTrajectoryInvalid";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { humanArmObservationMoved } from "./AutoMovieMotionHumanArmObservation";
-import type { IHumanArmObservationMoved } from "./AutoMovieMotionHumanArmObservation";
+import { humanArmObservationMoved } from "./humanArmObservationMoved";
+import type { IHumanArmObservationMoved } from "./IHumanArmObservationMoved";
 import type { IHumanArmTrajectoryContextProblem } from "../../posture/internal/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmTrajectoryContext } from "../../posture/internal/HumanArmTrajectoryContext";
 

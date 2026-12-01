@@ -13,7 +13,7 @@ import type {
 
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { humanLegGoal } from "./AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "./humanLegGoal";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import type { IHumanTrunkPoseKneeScope } from "./IHumanTrunkPoseKneeScope";
 import type { IHumanTrunkPoseKneeShares } from "./IHumanTrunkPoseKneeShares";

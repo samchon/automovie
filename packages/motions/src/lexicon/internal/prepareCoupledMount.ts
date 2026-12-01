@@ -40,7 +40,7 @@ import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlac
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HumanFitVariables";
 import { humanFitVariablesResolution } from "../../posture/internal/HumanFitVariables";
-import { humanFitExteriorPrepare } from "../../posture/internal/HumanFitExterior";
+import { humanFitExteriorPrepare } from "../../posture/internal/humanFitExteriorPrepare";
 import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 
 /*

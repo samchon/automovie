@@ -12,7 +12,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { humanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";

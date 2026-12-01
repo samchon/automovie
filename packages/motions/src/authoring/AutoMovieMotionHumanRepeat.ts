@@ -35,18 +35,16 @@ import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { humanReachTrajectoryArm } from "../compose/internal/motionHumanReachTrajectory";
+import { humanReachTrajectoryArm } from "../compose/internal/humanReachTrajectoryArm";
 import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
 import type { IHumanStrokeStroked } from "../compose/internal/IHumanStrokeStroked";
-import {
-  humanStrokeArm,
-  humanStrokeClock,
-  humanStrokeDecisive,
-  humanStrokeMeetingFrame,
-  humanStrokeSide,
-  humanStrokeTarget,
-  humanStrokeTraceCycle,
-} from "../compose/internal/motionHumanStroke";
+import { humanStrokeArm } from "../compose/internal/humanStrokeArm";
+import { humanStrokeClock } from "../compose/internal/humanStrokeClock";
+import { humanStrokeDecisive } from "../compose/internal/humanStrokeDecisive";
+import { humanStrokeMeetingFrame } from "../compose/internal/humanStrokeMeetingFrame";
+import { humanStrokeSide } from "../compose/internal/humanStrokeSide";
+import { humanStrokeTarget } from "../compose/internal/humanStrokeTarget";
+import { humanStrokeTraceCycle } from "../compose/internal/humanStrokeTraceCycle";
 
 /**
  * Repeats a stroke a whole number of times over a window: a wave, a hammer, a

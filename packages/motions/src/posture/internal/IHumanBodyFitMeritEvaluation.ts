@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
-import type { IHumanBodyFitRowsReading } from "./HumanBodyFitRows";
+import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
 import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
 

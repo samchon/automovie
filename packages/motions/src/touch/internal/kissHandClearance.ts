@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 
 /*

@@ -12,7 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
-import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 
 /*
@@ -105,11 +106,10 @@ export namespace lieTogetherCurl {
 
     // The flexion that brings the sternum's reach toward the back to the
     // target's, on its circle about the lumbar joint.
-    const sternum: IAutoMovieVector3 = humanTrunkRegion(
-      body,
-      posture,
-      "sternum",
-    ).point;
+    const sternum: IAutoMovieVector3 = readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture, regions: ["sternum"], casts: false }),
+  "sternum",
+).point;
     const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       sternum,
       pivot,

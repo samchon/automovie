@@ -7,15 +7,15 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { humanTargetHand } from "../../compose/internal/humanTargetHand";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { prepareCrawlPalms } from "./prepareCrawlPalms";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
-import { prepareBlendHumanJoint } from "../../posture/internal/blendHumanJoint";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareBlendHumanJoint } from "../../posture/internal/prepareBlendHumanJoint";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";

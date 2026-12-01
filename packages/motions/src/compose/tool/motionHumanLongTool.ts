@@ -28,7 +28,7 @@ import { humanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles"
 import { toolWorkPhase } from "./toolWorkPhase";
 import { humanHeldPoint } from "../internal/humanHeldPoint";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { humanLegGoal } from "../internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../internal/humanLegGoal";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
 

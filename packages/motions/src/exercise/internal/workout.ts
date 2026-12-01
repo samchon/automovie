@@ -59,7 +59,7 @@ import { floorEntryDown } from "../../compose/floor/floorEntry";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { prepareHumanChannelMerge } from "../../compose/internal/prepareHumanChannelMerge";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 
 /*
  * An exercise, a stretch or a pose done on a support that is not only the feet,

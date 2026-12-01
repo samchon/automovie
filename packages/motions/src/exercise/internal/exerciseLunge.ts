@@ -9,11 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../../compose/internal/humanLegGoal";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegArc } from "../../compose/internal/humanLegArc";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 

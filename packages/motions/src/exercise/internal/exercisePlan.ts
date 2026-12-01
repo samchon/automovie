@@ -17,7 +17,7 @@ import type {
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { humanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
 import { humanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";

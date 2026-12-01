@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 
-import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";

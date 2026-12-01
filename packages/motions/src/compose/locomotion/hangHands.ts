@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanArmTargetFromWrist } from "../internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetFromWrist } from "../internal/humanArmTargetFromWrist";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 

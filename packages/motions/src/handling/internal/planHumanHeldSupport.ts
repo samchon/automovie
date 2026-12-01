@@ -44,7 +44,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanGraspAround } from "../../compose/internal/HumanGrasp";
-import { prepareHumanGraspHand } from "../../compose/internal/HumanGraspHand";
+import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { closeHumanGrip } from "../../compose/internal/closeHumanGrip";
 import { humanGripFingers } from "../../compose/internal/humanGripFingers";

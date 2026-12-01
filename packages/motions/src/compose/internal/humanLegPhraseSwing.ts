@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { placeHumanLeg } from "./AutoMovieMotionHumanLeg";
+import { placeHumanLeg } from "./placeHumanLeg";
 import { motionClockThrough } from "./motionClockThrough";
 import { humanLegPhraseBearing } from "./humanLegPhraseBearing";
 import { humanLegPhraseBetween } from "./humanLegPhraseBetween";

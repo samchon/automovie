@@ -23,9 +23,9 @@ import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShape
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/humanColliderBones";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*

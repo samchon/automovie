@@ -44,8 +44,8 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../compose/internal/HUMAN_ARM_TRAJECT
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
-import { humanColliderBones } from "../posture/internal/HumanColliderPlacement";
-import { prepareHumanCollidersPlaced } from "../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../posture/internal/humanColliderBones";
+import { prepareHumanCollidersPlaced } from "../posture/internal/prepareHumanCollidersPlaced";
 import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
 
 /**

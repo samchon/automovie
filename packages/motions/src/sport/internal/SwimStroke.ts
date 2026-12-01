@@ -11,7 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
@@ -125,7 +126,10 @@ export namespace SwimStroke {
         { x: 0, y: 0, z: 0 },
         HIP_BONES,
       );
-      const mouth: number = humanTrunkRegion(props.body, level, "mouth").point
+      const mouth: number = readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body: props.body, posture: level, regions: ["mouth"], casts: false }),
+  "mouth",
+).point
         .y;
       depth = Math.min(usualDepth, mouth - supineClearance);
     }

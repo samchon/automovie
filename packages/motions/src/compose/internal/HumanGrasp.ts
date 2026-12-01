@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGraspHand } from "./HumanGraspHand";
+import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
 import { humanGraspReachAround } from "./humanGraspReachAround";
 import { humanGraspReachStanding } from "./humanGraspReachStanding";
 import { HumanGraspSearch } from "./HumanGraspSearch";

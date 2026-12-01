@@ -21,7 +21,7 @@ import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanGraspAround, humanGraspReachable, humanGraspStanding } from "../../compose/internal/HumanGrasp";
-import { humanGraspHandTurns } from "../../compose/internal/HumanGraspHand";
+import { humanGraspHandTurns } from "../../compose/internal/humanGraspHandTurns";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";

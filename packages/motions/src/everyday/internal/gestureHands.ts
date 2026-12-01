@@ -17,10 +17,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmObservationReachingGoal } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
+import { humanArmObservationReachingGoal } from "../../compose/internal/humanArmObservationReachingGoal";
 import { humanArmPlannedPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { humanArmPlayedWritten } from "../../compose/internal/AutoMovieMotionHumanArmPlayed";
-import { humanArmTargetGoal, prepareHumanArmTargetSidedTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmPlayedWritten } from "../../compose/internal/humanArmPlayedWritten";
+import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetSidedTarget } from "../../compose/internal/prepareHumanArmTargetSidedTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanHandEmblem } from "../../posture/internal/HumanHandShape";
 import { aimHumanHand } from "../../posture/internal/HumanHandShape";

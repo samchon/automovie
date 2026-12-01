@@ -13,7 +13,8 @@ import type {
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HUMAN_DRINKING_ARM_ABDUCTION, HUMAN_DRINKING_ARM_FLEXION } from "./AutoMovieMotionHumanDrinkingArm";
+import { HUMAN_DRINKING_ARM_ABDUCTION } from "./HUMAN_DRINKING_ARM_ABDUCTION";
+import { HUMAN_DRINKING_ARM_FLEXION } from "./HUMAN_DRINKING_ARM_FLEXION";
 import { humanSwivelBoundAdmits } from "./humanSwivelBoundAdmits";
 import { humanSwivelBoundBounded } from "./humanSwivelBoundBounded";
 import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";

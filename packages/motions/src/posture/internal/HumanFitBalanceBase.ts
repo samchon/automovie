@@ -1,6 +1,8 @@
 import { AutoMovieEnginePlanarHull } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanFitBalanceBaseCorner } from "./IHumanFitBalanceBaseCorner";
+import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
+import type { IHumanFitBalanceBasePlanes } from "./IHumanFitBalanceBasePlanes";
 
 /*
  * The hull of floor points and its half-planes.
@@ -24,50 +26,6 @@ export function HumanFitBalanceBase(
       "z",
     );
   return { ...halfPlanes(corners), corners };
-}
-
-/*
- * Which corners a half-plane passes through: a side of the base (a polygon's
- * edge or a segment's side) the line through `p` and `q`, a cap the line
- * across the segment at its end `p` with `q` its other end, a point's axis
- * half-plane its one corner `p`.
- */
-export interface IHumanFitBalanceBaseThrough {
-  /*
-   * The half-plane's kind.
-   */
-  kind: ThroughKind;
-
-  /*
-   * Its first corner; a cap's own end.
-   */
-  p: number;
-
-  /*
-   * Its second corner; a cap's other end; `p` for a point.
-   */
-  q: number;
-}
-
-/*
- * A base's half-planes, in one order: each its anchor, its inward normal and
- * the corners it passes through.
- */
-export interface IHumanFitBalanceBasePlanes {
-  /*
-   * A floor point each half-plane passes through, world metres.
-   */
-  anchors: IPlanesAnchorsItem[];
-
-  /*
-   * Each half-plane's unit inward direction.
-   */
-  normals: IPlanesNormalsItem[];
-
-  /*
-   * Each half-plane's corners among the hull's.
-   */
-  through: IHumanFitBalanceBaseThrough[];
 }
 
 /*
@@ -188,10 +146,6 @@ type IHalfPlanesA = { x: number; z: number };
 
 type IHalfPlanesCornersItem = { x: number; z: number };
 
-type IPlanesNormalsItem = { x: number; z: number };
-
-type IPlanesAnchorsItem = { x: number; z: number };
-
 interface IMeanResult {
   x: number;
   z: number;
@@ -210,7 +164,5 @@ type IInwardResult = { x: number; z: number };
 type IInwardMiddle = { x: number; z: number };
 
 type IInwardOutlineItem = { x: number; z: number };
-
-type ThroughKind = "side" | "cap" | "point";
 
 type IOfResult = { corners: IHumanFitBalanceBaseCorner[] };

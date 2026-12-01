@@ -1,33 +1,33 @@
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
+  IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
 
 import type { IHumanTrunkSurface } from "./IHumanTrunkSurface";
 
 /*
- * Operation-owned trunk frames for several region or ray queries.
+ * One posture's trunk, solved once: the requested regions' surfaces and the
+ * placed midline colliders rays are cast against.
  */
 export interface IHumanTrunkReading {
   /*
-   * Demanded bone frames, with limb goals ignored; caller must not mutate
-   * them.
+   * The requested regions, in the order of `surfaces`.
    */
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  regions: readonly AutoMovieHumanoidRegion[];
 
   /*
-   * A demanded region's world-metre point and unit outward normal.
+   * Each requested region's world point and unit outward normal.
    */
-  region(region: AutoMovieHumanoidRegion): IHumanTrunkSurface;
+  surfaces: readonly IHumanTrunkSurface[];
 
   /*
-   * A world ray's hit on midline colliders, throwing when it misses within
-   * two statures.
+   * The midline colliders (hips to jaw, none with a side) placed on the
+   * posture; empty when the reading casts no rays.
    */
-  surface(
-    from: IAutoMovieVector3,
-    toward: IAutoMovieVector3,
-  ): IHumanTrunkSurface;
+  colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[];
+
+  /*
+   * How far a ray is cast before it misses, metres: two statures.
+   */
+  reach: number;
 }

@@ -10,7 +10,7 @@ import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurf
 import { useToolCycle } from "./useToolCycle";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineQuintic } from "../../posture/internal/humanMinimumJerkSplineQuintic";
-import { humanMinimumJerkSplineCyclic } from "../../posture/internal/HumanMinimumJerkSpline";
+import { humanMinimumJerkSplineCyclic } from "../../posture/internal/humanMinimumJerkSplineCyclic";
 import type { IToolWork } from "../../compose/tool/IToolWork";
 
 /*

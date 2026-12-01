@@ -24,7 +24,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -115,8 +116,14 @@ function planLieTogether(
     });
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const lowest: number = Math.min(
-    humanTrunkRegion(body, entry, "upperBack").point.y,
-    humanTrunkRegion(body, entry, "sternum").point.y,
+    readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: entry, regions: ["upperBack"], casts: false }),
+  "upperBack",
+).point.y,
+    readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: entry, regions: ["sternum"], casts: false }),
+  "sternum",
+).point.y,
   );
   if (lowest > body.measure.hipHeight / 2)
     throw new AutoMovieMotionHumanRefusal({
@@ -148,8 +155,14 @@ function planLieTogether(
   // The arm on the side the body lies on folds as it settles: spooning,
   // under the head; else up before the face.
   const lower: AutoMovieHumanSide =
-    humanTrunkRegion(body, entry, "shoulderLeft").point.y <=
-    humanTrunkRegion(body, entry, "shoulderRight").point.y
+    readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: entry, regions: ["shoulderLeft"], casts: false }),
+  "shoulderLeft",
+).point.y <=
+    readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: entry, regions: ["shoulderRight"], casts: false }),
+  "shoulderRight",
+).point.y
       ? "left"
       : "right";
   const fold: Readonly<
@@ -224,7 +237,10 @@ function planLieTogether(
             back.point,
             AutoMovieEngineVector3.scale(back.normal, LieTogetherData.REST),
           ),
-          humanTrunkRegion(body, entry, mine).point,
+          readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: entry, regions: [mine], casts: false }),
+  mine,
+).point,
         ),
       );
     }
@@ -282,16 +298,14 @@ function planLieTogether(
         ),
       );
   } else {
-    const left: IAutoMovieVector3 = humanTrunkRegion(
-      body,
-      entry,
-      "cheekLeft",
-    ).point;
-    const right: IAutoMovieVector3 = humanTrunkRegion(
-      body,
-      entry,
-      "cheekRight",
-    ).point;
+    const left: IAutoMovieVector3 = readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: entry, regions: ["cheekLeft"], casts: false }),
+  "cheekLeft",
+).point;
+    const right: IAutoMovieVector3 = readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: entry, regions: ["cheekRight"], casts: false }),
+  "cheekRight",
+).point;
     own = left.y <= right.y ? "cheekLeft" : "cheekRight";
     const cheek: IAutoMovieVector3 = own === "cheekLeft" ? left : right;
     const near: AutoMovieHumanoidRegion =

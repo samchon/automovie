@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { humanGraspHandOblique } from "./HumanGraspHand";
+import { humanGraspHandOblique } from "./humanGraspHandOblique";
 
 /*
  * The tilt about the approach that lays a wrapped part along the power

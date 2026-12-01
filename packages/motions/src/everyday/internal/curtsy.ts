@@ -22,7 +22,10 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { humanLegArc, humanLegGoal, humanLegPlant, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegArc } from "../../compose/internal/humanLegArc";
+import { humanLegGoal } from "../../compose/internal/humanLegGoal";
+import { humanLegPlant } from "../../compose/internal/humanLegPlant";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
 import { travelHumanRoot } from "../../compose/internal/travelHumanRoot";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";

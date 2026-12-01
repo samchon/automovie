@@ -12,10 +12,10 @@ import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 import { humanContactFreedomMirrored } from "../../../../../packages/motions/src/posture/internal/humanContactFreedomMirrored";
 import type { IHumanContactFreedomAxis } from "../../../../../packages/motions/src/posture/internal/IHumanContactFreedomAxis";
-import { humanContactFreedomHeld } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
-import { humanContactFreedomPoint } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
-import { humanContactFreedomResidual } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
-import { humanContactFreedomAxis } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
+import { humanContactFreedomHeld } from "../../../../../packages/motions/src/posture/internal/humanContactFreedomHeld";
+import { humanContactFreedomPoint } from "../../../../../packages/motions/src/posture/internal/humanContactFreedomPoint";
+import { humanContactFreedomResidual } from "../../../../../packages/motions/src/posture/internal/humanContactFreedomResidual";
+import { humanContactFreedomAxis } from "../../../../../packages/motions/src/posture/internal/humanContactFreedomAxis";
 
 /**
  * `HumanContactFreedom` is the one reader of a held contact's freedom: the

@@ -33,7 +33,7 @@ import { humanArmCarriedJacobian } from "./HumanArmTrajectoryJacobians";
 import { humanArmSweepEnds } from "./HumanArmSweepGradient";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 import { humanArmTrajectoryLimitRows } from "./HumanArmTrajectoryLimits";
-import { humanContactFreedomResidual } from "./HumanContactFreedom";
+import { humanContactFreedomResidual } from "./humanContactFreedomResidual";
 import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*

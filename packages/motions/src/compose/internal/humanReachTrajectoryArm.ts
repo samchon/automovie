@@ -1,0 +1,412 @@
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanEffectorWorn,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanHand } from "../../posture/internal/HumanHand";
+import { poseBones } from "../../posture/internal/poseBones";
+import { humanArmTargetGoal } from "./humanArmTargetGoal";
+import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
+import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import { HUMAN_REACH_AHEAD } from "./HUMAN_REACH_AHEAD";
+import { HUMAN_REACH_UP } from "./HUMAN_REACH_UP";
+import { foldHumanReach } from "./foldHumanReach";
+import { freeHumanReach } from "./freeHumanReach";
+import { humanReachEffectorFrame } from "./humanReachEffectorFrame";
+import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
+
+/*
+ * The trajectory of a limb's goal stages, the solver behind
+ * `AutoMovieMotionHumanReach`: each effector goal read as the end joint's limb
+ * goal at a second, and the stages joined into one goal over the action.
+ *
+ * A goal's effector frame is the target frame, composed with the goal's
+ * offset, turned half a turn about its +Z for a `contact` alignment so the
+ * effector's outward +Y faces into the target's +Y and its forward +Z stays the
+ * target's. A hand surface's rest normal and forward are turned onto that
+ * frame's +Y and +Z (`HumanHand.align`), and the wrist placed so the surface
+ * lies on the frame's origin; a held prop's point puts the holding hand where
+ * its custody offset at the entry carries the point onto the frame; a foot
+ * point does the same with its sole socket for the ankle. Each stage is held
+ * from its arrival to its leave, and consecutive stages are joined by the
+ * minimum-jerk blend of their limb goals (Flash and Hogan 1985), so the end
+ * joint arrives and leaves every held goal at rest and the rate matches at
+ * each join.
+ */
+
+/*
+ * An arm goal's read: the wrist goal that puts the hand surface or the held
+ * prop's point on the effector frame. With no elbow named, the elbow takes
+ * the place of least strain (`IAutoMovieHumanLimbGoal.elbow`), the hanging
+ * arm's hint standing in where none is legal.
+ * Parameter context: The occurrence's context.
+ * Parameter props: The goal and its reading.
+ * Returns: The read.
+ * Refuses with `parameter` (axis `goal.effector`) for an effector an arm
+ * does not carry, and with `affordance` (axis `goal.effector.prop`) for a
+ * held prop the arm's hand does not hold at the entry.
+ */
+export function humanReachTrajectoryArm(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IHumanReachTrajectoryGoal,
+): HumanReachTrajectoryRead {
+  const effector: IAutoMovieMotionHumanEffector = props.goal.effector;
+  const frame: (
+    posture: IAutoMovieMotionHumanPosture,
+    seconds: number,
+  ) => IAutoMovieRigidTransform = humanReachEffectorFrame(context, props);
+  if (effector.type === "hand") {
+    const surface: IAutoMovieMotionHumanHand.Surface =
+      effector.surface ?? "palm";
+    const rest: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+      context.body,
+      props.side,
+      surface,
+      props.shape,
+    );
+    // Like Godot's TwoBoneIK3D::_init_joints, bind the fixed rig geometry
+    // separately from the current target frame.
+    const align: (world: Pick<IAutoMovieMotionHumanHand.IFrame, "normal" | "forward">) => IAutoMovieQuaternion =
+      prepareHumanHandAlignment(rest);
+    const offset: Readonly<IAutoMovieVector3> = Object.freeze({
+      ...rest.point,
+    });
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      seconds: number,
+    ): IAutoMovieHumanLimbGoal => {
+      const at: IAutoMovieRigidTransform = frame(posture, seconds);
+      const rotation: IAutoMovieQuaternion = align({
+        normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, HUMAN_REACH_UP),
+        forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, HUMAN_REACH_AHEAD),
+      });
+      return armGoal(context, props, posture, seconds, {
+        surface,
+        shape: props.shape,
+        point: at.position,
+        rotation,
+        bend: hint(context, props, posture, seconds),
+        offset,
+      });
+    };
+  }
+  if (effector.type === "held" || effector.type === "worn") {
+    const offset: IAutoMovieRigidTransform = held(
+      context,
+      props.side,
+      effector,
+    );
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      offset.rotation,
+    );
+    const line: IAutoMovieVector3 | undefined =
+      effector.type === "held" && effector.axis !== undefined
+        ? heldLine(context, props.side, effector.prop, effector.axis)
+        : undefined;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      seconds: number,
+    ): IAutoMovieHumanLimbGoal => {
+      const at: IAutoMovieRigidTransform = frame(posture, seconds);
+      // The hand's world turn that lays the held point's frame on the
+      // effector frame: the frame less the point's turn in the hand.
+      const whole: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(at.rotation, inverse),
+      );
+      // With a held line, only the line is laid on the frame's +Z: the
+      // whole frame's turn, corrected by the least turn that brings the
+      // line onto +Z, the turn about the line left to the goal's freedom.
+      const rotation: IAutoMovieQuaternion =
+        line === undefined
+          ? whole
+          : AutoMovieEngineQuaternion.normalize(
+              AutoMovieEngineQuaternion.multiply(
+                onto(
+                  AutoMovieEngineQuaternion.rotateVector(whole, line),
+                  AutoMovieEngineQuaternion.rotateVector(at.rotation, HUMAN_REACH_AHEAD),
+                  AutoMovieEngineQuaternion.rotateVector(at.rotation, HUMAN_REACH_UP),
+                ),
+                whole,
+              ),
+            );
+      return armGoal(context, props, posture, seconds, {
+        surface: "wrist",
+        shape: props.shape,
+        point: at.position,
+        rotation,
+        bend: hint(context, props, posture, seconds),
+        offset: offset.position,
+      });
+    };
+  }
+  if (effector.type === "elbow" || effector.type === "forearm")
+    return foldHumanReach(
+      context,
+      props,
+      "arm",
+      effector.type === "forearm" ? (effector.at ?? 0.5) : 0,
+      frame,
+      (posture: IAutoMovieMotionHumanPosture, seconds: number) =>
+        hint(context, props, posture, seconds),
+    );
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis: "goal.effector",
+    value: effector.type,
+    feasible: {
+      kind: "alternatives",
+      values: ["hand", "held", "worn", "elbow", "forearm"],
+    },
+    reason: `an arm's reach puts a hand surface, a held or worn prop's point, the elbow or the forearm on its goal, not the ${effector.type}`,
+    fix: "name a hand surface, a held prop's point, the elbow or the forearm as the effector",
+  });
+}
+
+/*
+ * An arm's limb goal from its hand target: the wrist placed for the surface,
+ * the elbow by its rule (the least strain where the law names none; a level
+ * upper arm or forearm placed by the bend law for the goal's wrist), and the
+ * goal's freedom.
+ */
+function armGoal(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IHumanReachTrajectoryGoal,
+  posture: IAutoMovieMotionHumanPosture,
+  seconds: number,
+  target: Omit<IAutoMovieMotionHumanArmTarget.ITarget, "curl">,
+): IAutoMovieHumanLimbGoal {
+  const goal: IAutoMovieHumanLimbGoal = humanArmTargetGoal(
+    context.body,
+    props.side,
+    target,
+  );
+  const rule: IAutoMovieMotionHumanReach.IElbow["type"] | undefined =
+    props.bend?.type;
+  if (rule === "level" || rule === "forearmLevel") {
+    const request: IAutoMovieMotionHumanBend.ISolve = {
+      body: context.body,
+      posture,
+      side: props.side,
+      point: goal.point,
+      ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
+    };
+    return {
+      ...goal,
+      bend:
+        rule === "level"
+          ? AutoMovieMotionHumanBend.level(request)
+          : AutoMovieMotionHumanBend.forearmLevel(request),
+      elbow: "placed",
+      ...rested(context, props),
+      ...freeHumanReach(context, props, seconds, target.point, target.rotation),
+    };
+  }
+  return {
+    ...goal,
+    ...(rule === undefined || rule === "strain"
+      ? { elbow: "strain" as const }
+      : {}),
+    ...rested(context, props),
+    ...freeHumanReach(context, props, seconds, target.point, target.rotation),
+  };
+}
+
+/*
+ * The performer's own segment a hand goal lays the hand on, declared as its
+ * rest (`IAutoMovieHumanLimbGoal.restsOwn`) so the hand's placement on it is
+ * not read as a collision; none for any other target.
+ */
+function rested(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IHumanReachTrajectoryGoal,
+): { restsOwn?: IAutoMovieHumanLimbGoal.OwnRests } {
+  const bone: AutoMovieHumanoidBone | undefined = humanReachTrajectoryOwn(
+    context,
+    props.goal.target,
+  );
+  return bone === undefined ? {} : { restsOwn: [bone] };
+}
+
+/*
+ * The elbow's hint at a second: the named preset's place, the pole's origin,
+ * or the hanging arm's place for an elbow placed by a rule.
+ */
+function hint(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IHumanReachTrajectoryGoal,
+  posture: IAutoMovieMotionHumanPosture,
+  seconds: number,
+): IAutoMovieVector3 {
+  if (props.bend?.type === "preset")
+    return AutoMovieMotionHumanBend.arm(
+      context.body,
+      posture,
+      props.side,
+      props.bend.preset,
+    );
+  if (props.bend?.type === "pole")
+    return AutoMovieMotionHumanFrame.at(context, {
+      target: props.bend.target,
+      seconds,
+      before: (): IAutoMovieMotionHumanPosture => posture,
+    }).position;
+  return AutoMovieMotionHumanBend.hang(context.body, posture, props.side);
+}
+
+/*
+ * A held or worn prop's point in the arm's hand frame at the entry: the
+ * custody or wear offset composed with the point's frame on the prop, so the
+ * hand moves by its inverse. A prop worn on the forearm (a strapped shield)
+ * is carried through the hand as the entry's wrist holds it. Refused for a
+ * prop the arm's hand does not hold, or the arm's hand or forearm does not
+ * wear.
+ */
+function held(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  effector:
+    | IAutoMovieMotionHumanEffectorHeld
+    | IAutoMovieMotionHumanEffectorWorn,
+): IAutoMovieRigidTransform {
+  if (effector.type === "held" && context.entry.holds[side] !== effector.prop)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "goal.effector.prop",
+      value: effector.prop,
+      reason: `the ${side} hand does not hold ${effector.prop} as the action begins, so its point cannot lead the reach`,
+      fix: "take hold of the prop with this hand in an earlier action, or reach with the hand that holds it",
+    });
+  if (effector.type === "worn" && !wears(context, side, effector.prop))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "goal.effector.prop",
+      value: effector.prop,
+      reason: `${effector.prop} is not worn on the ${side} hand or forearm, so its point cannot lead the ${side} arm's reach`,
+      fix: "wear the prop on this arm in an earlier action, or reach with the arm that wears it",
+    });
+  // The hand as the entry displays it, the pose the prop's displayed frame
+  // was carried on: the entry posture leaves out arms a custody displays.
+  const bone: AutoMovieHumanoidBone = `${side}Hand`;
+  const shown: IAutoMovieResolvedBone = poseBones(
+    context.body,
+    context.entry.pose,
+    undefined,
+    new Set<AutoMovieHumanoidBone>([bone]),
+  ).get(bone)!;
+  const hand: IAutoMovieRigidTransform = {
+    position: shown.worldPosition,
+    rotation: shown.worldRotation,
+  };
+  const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    context,
+    {
+      target:
+        effector.site === undefined
+          ? { type: "root", entity: effector.prop }
+          : { type: "site", entity: effector.prop, site: effector.site },
+      seconds: 0,
+    },
+  );
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    hand.rotation,
+  );
+  return {
+    position: AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(point.position, hand.position),
+    ),
+    rotation: AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(inverse, point.rotation),
+    ),
+  };
+}
+
+/*
+ * A held prop's line from one site to another, a unit vector in the holding
+ * hand's frame at the entry.
+ */
+function heldLine(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  prop: string,
+  axis: IAutoMovieMotionHumanEffector.IAxis,
+): IAutoMovieVector3 {
+  function site(id: string): IAutoMovieVector3 {
+    return AutoMovieMotionHumanFrame.at(context, {
+      target: { type: "site", entity: prop, site: id },
+      seconds: 0,
+    }).position;
+  }
+  const hand: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
+    target: { type: "link", link: `${side}Hand` },
+    seconds: 0,
+  });
+  return AutoMovieEngineVector3.normalize(
+    AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(hand.rotation),
+      AutoMovieEngineVector3.subtract(site(axis.to), site(axis.from)),
+    ),
+  );
+}
+
+/*
+ * The least turn that takes one unit direction onto another; half a turn
+ * about the given perpendicular when they are opposed.
+ */
+function onto(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  perpendicular: IAutoMovieVector3,
+): IAutoMovieQuaternion {
+  const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
+  const sine: number = AutoMovieEngineVector3.length(cross);
+  const cosine: number = AutoMovieEngineVector3.dot(from, to);
+  if (sine <= 1e-12)
+    return cosine > 0
+      ? AutoMovieEngineQuaternion.identity()
+      : AutoMovieEngineQuaternion.fromAxisAngle(perpendicular, 180);
+  return AutoMovieEngineQuaternion.fromAxisAngle(
+    AutoMovieEngineVector3.scale(cross, 1 / sine),
+    (Math.atan2(sine, cosine) * 180) / Math.PI,
+  );
+}
+
+/*
+ * Whether the performer wears a prop on an arm's hand or forearm.
+ */
+function wears(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  prop: string,
+): boolean {
+  let worn: IAutoMovieMotionHumanProp.IWorn | undefined;
+  try {
+    worn = context.prop(prop).prop.worn;
+  } catch {
+    return false;
+  }
+  return (
+    worn !== undefined &&
+    worn.subject === context.subject &&
+    (worn.bone === `${side}Hand` || worn.bone === `${side}LowerArm`)
+  );
+}

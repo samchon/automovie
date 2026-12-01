@@ -12,11 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  humanDrinkingArmNearer,
-  humanDrinkingArmRefused,
-  prepareHumanDrinkingArmRead,
-} from "./AutoMovieMotionHumanDrinkingArm";
+import { humanDrinkingArmNearer } from "./humanDrinkingArmNearer";
+import { humanDrinkingArmRefused } from "./humanDrinkingArmRefused";
+import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
 import { humanDrinkingLeanLeast } from "./humanDrinkingLeanLeast";
 import { humanDrinkingLeanMisses } from "./humanDrinkingLeanMisses";
 import type { IHumanDrinkingLeanMisses } from "./IHumanDrinkingLeanMisses";

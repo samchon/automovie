@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "./AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "./humanLegGoal";
 
 /*
  * A posture with legs planted on given feet: each named leg a planted goal on

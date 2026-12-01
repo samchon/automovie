@@ -11,7 +11,8 @@ import type {
 import { humanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
@@ -212,7 +213,10 @@ export namespace gestureTouch {
     );
     const surface: IHumanTrunkSurface =
       fixed?.region === undefined || fixed.region.name !== region
-        ? humanTrunkRegion(body, input.base, region, input.resolution)
+        ? readHumanTrunkRegion(
+  prepareHumanTrunkReading({ body, posture: input.base, regions: [region], casts: false }),
+  region,
+)
         : fixed.region.read(input.base, input.resolution);
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(

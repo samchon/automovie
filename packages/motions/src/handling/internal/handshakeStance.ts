@@ -1,12 +1,13 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHandshake,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanTrunk } from "../../compose/internal/prepareHumanTrunk";
+import { humanTrunkSurfaceOf } from "../../compose/internal/humanTrunkSurfaceOf";
+import { solveHumanTrunkBones } from "../../compose/internal/solveHumanTrunkBones";
 import { standPosture } from "../../compose/locomotion/stand";
 
 /*
@@ -25,20 +26,16 @@ export function handshakeStance(
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const reading: ReturnType<typeof prepareHumanTrunk> = prepareHumanTrunk(
+  const bones: readonly IAutoMovieResolvedBone[] = solveHumanTrunkBones({
     body,
     posture,
-    new Set<AutoMovieHumanoidBone>([
-      `${side}UpperArm`,
-      body.surfaces.regions.sternum.bone,
-    ]),
-  );
-  const shoulder: IAutoMovieVector3 = reading.bones.get(
-    `${side}UpperArm`,
-  )!.worldPosition;
+    bones: [`${side}UpperArm`, body.surfaces.regions.sternum.bone],
+  });
+  const shoulder: IAutoMovieVector3 = bones[0]!.worldPosition;
   return {
     height: shoulder.y,
-    sternum: reading.region("sternum").point.z,
+    sternum: humanTrunkSurfaceOf(body.surfaces.regions.sternum, bones[1]!).point
+      .z,
     shoulder: shoulder.z,
     across: Math.abs(shoulder.x),
   };

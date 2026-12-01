@@ -1,9 +1,9 @@
-import { humanFitGoalsSlopes } from "./HumanFitGoals";
+import { humanFitGoalsSlopes } from "./humanFitGoalsSlopes";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
-import type { IHumanBodyFitRowsReading } from "./HumanBodyFitRows";
+import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import type { IAutoMovieVector3, IAutoMovieMotionHumanFitGoals } from "@automovie/interface";
 import { humanFitGoalsBounds } from "./humanFitGoalsBounds";
-import { humanFitGoalsDirections } from "./HumanFitGoals";
+import { humanFitGoalsDirections } from "./humanFitGoalsDirections";
 import { humanFitBalanceVelocities } from "./humanFitBalanceVelocities";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
