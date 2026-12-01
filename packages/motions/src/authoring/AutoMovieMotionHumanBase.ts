@@ -73,6 +73,7 @@ import { planHumanCrabWalk } from "../compose/floor/motionHumanCrabWalk";
 import { walkWalking } from "../compose/locomotion/walk";
 import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeading";
 import { prepareStand } from "../compose/locomotion/prepareStand";
+import { prepareStandPart } from "../compose/locomotion/prepareStandPart";
 
 /**
  * What carries the body during an act: the whole-body motion every channel
@@ -725,34 +726,23 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The act's phases and the stance's sway, side and support.
-   * @returns The base plan.
+   * @returns The base, as data.
    * @throws {AutoMovieMotionHumanRefusal} `base`, as above; `parameter` on
    *   `sway` when it is negative.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function stand(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IStand<string>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     // A body entered from the air lands its feet beside each other and
     // stands; the stance refuses a drop it would land faster than gravity.
     if (context.entry.base.kind !== "airborne") expect(context, "standing");
-    // The stand law's own instants (its settle) are not the act's: a base
-    // names no events, so the act's parts own every event name.
-    return {
-      ...prepareStand(
-        {
-          ...context,
-          params: {
-            ...(props.sway === undefined ? {} : { sway: props.sway }),
-            ...(props.on === undefined ? {} : { on: { prop: props.on } }),
-          },
-        },
-        props.side,
-      )(props.phases.duration),
-      events: [],
-    };
+    return prepareStandPart(context, {
+      duration: props.phases.duration,
+      ...(props.side === undefined ? {} : { side: props.side }),
+      ...(props.sway === undefined ? {} : { sway: props.sway }),
+      ...(props.on === undefined ? {} : { on: props.on }),
+    });
   }
 
   /**

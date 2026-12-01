@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanJumpAirborne,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieResolveCenterOfMass,
@@ -13,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
 import { jumpAirborne } from "./jumpAirborne";
 import { jumpAirborneTurning } from "./jumpAirborneTurning";
@@ -107,52 +107,14 @@ export function prepareJumpPosture(
   ): IAutoMovieMotionHumanPosture => {
     const t: number = Math.min(fixed.duration, Math.max(0, seconds));
     if (t <= fixed.from)
-      return ground.before(t, undefined, resolution, projection);
+      return ground.pushing(t, prepareHumanPoseResolution(resolution));
     if (t <= fixed.to) return flying(t, undefined, resolution, projection);
     return turning.landed(
-      ground.after(t, undefined, resolution, projection),
+      ground.landed(t, prepareHumanPoseResolution(resolution)),
       t,
     );
   };
-  /*
-   * A retained touchdown turn changes the leg-fit root, so it requires a normal
-   * display fit.
-   */
-  const landed: IAutoMovieMotionHumanPlayback.IPhase["sample"] = (
-    ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-  ): IAutoMovieMotionHumanPlayback.ISample | undefined => {
-    const sample: IAutoMovieMotionHumanPlayback.ISample | undefined =
-      ground.sampleAfter(...args);
-    if (sample === undefined) return undefined;
-    const current: IAutoMovieMotionHumanPosture = turning.landed(
-      sample.posture,
-      args[0],
-    );
-    return current === sample.posture ? sample : { posture: current };
-  };
-  const playback: IAutoMovieMotionHumanPlayback = {
-    mode: "fitted",
-    prepare: (): void => {
-      turning.prepareLanding();
-    },
-    phases: [
-      { from: 0, to: fixed.from, sample: ground.sampleBefore },
-      {
-        from: fixed.from,
-        to: fixed.to,
-        // The display reads the same articulation the plan's posture gives,
-        // so both evaluate one joints-only posture by forward kinematics.
-        sample: (
-          ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-        ): IAutoMovieMotionHumanPlayback.ISample => ({
-          posture: flying(...args),
-        }),
-      },
-      { from: fixed.to, to: phase.settled, sample: landed },
-      { from: phase.settled, to: fixed.duration, sample: landed },
-    ],
-  };
-  return { posture, declared: turning.declared, playback };
+  return { posture, declared: turning.declared };
 }
 
 /*
@@ -216,11 +178,6 @@ export namespace prepareJumpPosture {
       IAutoMovieMotionHumanActionPlan,
       "flight" | "airborne"
     >;
-    /*
-     * The native bare-leaf source, aligned to exactly the same phase
-     * boundaries.
-     */
-    playback: IAutoMovieMotionHumanPlayback;
   }
 
   /*
@@ -228,21 +185,20 @@ export namespace prepareJumpPosture {
    */
   export interface IGround {
     /*
-     * Push posture without a bare display fit transfer.
+     * The push's posture at an action second.
      */
-    before: IAutoMovieMotionHumanActionPlan["posture"];
+    pushing(
+      seconds: number,
+      read: IAutoMoviePoseResolution.Getter,
+    ): IAutoMovieMotionHumanPosture;
+
     /*
-     * Landing posture without a bare display fit transfer.
+     * The landing's posture at an action second.
      */
-    after: IAutoMovieMotionHumanActionPlan["posture"];
-    /*
-     * Push clearance and its current same-instant leg fit.
-     */
-    sampleBefore: IAutoMovieMotionHumanPlayback.IPhase["sample"];
-    /*
-     * Landing clearance and its current same-instant leg fit.
-     */
-    sampleAfter: IAutoMovieMotionHumanPlayback.IPhase["sample"];
+    landed(
+      seconds: number,
+      read: IAutoMoviePoseResolution.Getter,
+    ): IAutoMovieMotionHumanPosture;
   }
 }
 

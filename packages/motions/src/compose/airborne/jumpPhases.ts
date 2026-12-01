@@ -20,7 +20,6 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { motionManner } from "../internal/motionManner";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { fitJumpAbsorption } from "./fitJumpAbsorption";
@@ -38,7 +37,6 @@ import { prepareJumpPath } from "./jumpPath";
 import { prepareJumpJoints } from "./jumpJoints";
 import { rangeSteppingFootPitch } from "../locomotion/rangeSteppingFoot";
 import { jumpGroundPostureTrajectory } from "./jumpGroundPosture";
-import { jumpGroundPostureSample } from "./jumpGroundPosture";
 import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
@@ -272,60 +270,57 @@ export function jumpPhases(
   ): IAutoMovieMotionHumanPosture {
     return landingAtRoot(rootAt(seconds), seconds, read);
   }
-  let pushArms: ReturnType<typeof jumpGroundPostureTrajectory> | undefined;
-  let landingArms: ReturnType<typeof jumpGroundPostureTrajectory> | undefined;
-  const ground: prepareJumpPosture.IGround = {
-    before: (seconds, _channels, resolution) => {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(resolution);
-      return jumpGroundPosture(
-        body,
-        jumpPushPosture(pushProps, push, seconds, read, writers),
-        reaching,
-        read,
-        reachingPitch(seconds)[0]!,
-        pushArms?.(seconds),
-      );
-    },
-    after: (seconds, _channels, resolution) => {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(resolution);
-      return jumpGroundPosture(
-        body,
-        landingAt(seconds, read),
-        "landing",
-        read,
-        undefined,
-        landingArms?.(seconds),
-      );
-    },
-    sampleBefore: (seconds, _channels, resolution, projection) => {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(resolution);
-      return jumpGroundPostureSample(
-        body,
-        jumpPushPosture(pushProps, push, seconds, read, writers),
-        reaching,
-        read,
-        projection,
-        reachingPitch(seconds)[0]!,
-        pushArms?.(seconds),
-      );
-    },
-    sampleAfter: (seconds, _channels, resolution, projection) => {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(resolution);
-      return jumpGroundPostureSample(
-        body,
-        landingAt(seconds, read),
-        "landing",
-        read,
-        projection,
-        undefined,
-        landingArms?.(seconds),
-      );
-    },
-  };
+  const pushArms: ReturnType<typeof jumpGroundPostureTrajectory> =
+    jumpGroundPostureTrajectory(
+      body,
+      0,
+      P,
+      reaching,
+      (seconds: number): IAutoMovieMotionHumanPosture =>
+        jumpPushPosture(
+          pushProps,
+          push,
+          seconds,
+          prepareHumanPoseResolution(),
+          writers,
+        ),
+      (seconds: number): number => reachingPitch(seconds)[0]!,
+    );
+  const landingArms: ReturnType<typeof jumpGroundPostureTrajectory> =
+    jumpGroundPostureTrajectory(
+      body,
+      touchdown,
+      duration,
+      "landing",
+      (seconds: number): IAutoMovieMotionHumanPosture =>
+        landingAt(seconds, prepareHumanPoseResolution()),
+    );
+  function pushing(
+    seconds: number,
+    read: IAutoMoviePoseResolution.Getter,
+  ): IAutoMovieMotionHumanPosture {
+    return jumpGroundPosture(
+      body,
+      jumpPushPosture(pushProps, push, seconds, read, writers),
+      reaching,
+      read,
+      reachingPitch(seconds)[0]!,
+      pushArms(seconds),
+    );
+  }
+  function landed(
+    seconds: number,
+    read: IAutoMoviePoseResolution.Getter,
+  ): IAutoMovieMotionHumanPosture {
+    return jumpGroundPosture(
+      body,
+      landingAt(seconds, read),
+      "landing",
+      read,
+      undefined,
+      landingArms(seconds),
+    );
+  }
   const prepared: prepareJumpPosture.IConstruction = prepareJumpPosture(
     body,
     model,
@@ -340,7 +335,7 @@ export function jumpPhases(
       settled,
     },
     rotation,
-    ground,
+    { pushing, landed },
     rotates
       ? jumpTouchdownRotation(
           body,
@@ -353,37 +348,14 @@ export function jumpPhases(
   );
   // The takeoff impulse and landing absorption end at settled. The remaining
   // ascent follows the authored return curve from zero velocity.
-  const result: IAutoMovieMotionHumanActionPlan = {
+  return {
     duration,
     events,
     contacts,
     physicalWindow: { from: 0, to: settled },
     ...prepared.declared,
-    prepare: (): void => {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution();
-      pushArms ??= jumpGroundPostureTrajectory(
-        body,
-        0,
-        P,
-        reaching,
-        (seconds: number): IAutoMovieMotionHumanPosture =>
-          jumpPushPosture(pushProps, push, seconds, read, writers),
-        (seconds: number): number => reachingPitch(seconds)[0]!,
-      );
-      landingArms ??= jumpGroundPostureTrajectory(
-        body,
-        touchdown,
-        duration,
-        "landing",
-        (seconds: number): IAutoMovieMotionHumanPosture =>
-          landingAt(seconds, read),
-      );
-    },
     posture: prepared.posture,
   };
-  HumanPreparedPlayback.attach(result, body, prepared.playback);
-  return result;
 }
 
 /*

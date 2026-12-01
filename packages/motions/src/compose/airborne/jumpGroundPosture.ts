@@ -49,9 +49,6 @@ export function jumpGroundPosture(
     hinted,
   );
 }
-/*
- * Native observation of the ground writer and its same-instant leg fit.
- */
 
 /*
  * Prepare the arm clearance hints over a fixed push or landing phase.
@@ -87,43 +84,3 @@ export function jumpGroundPostureTrajectory(
   );
 }
 
-/*
- * The ground writer's sample: the legs lowered onto the stepping foot's
- * range, fitted, and both arms cleared of those fitted legs.
- * Parameter body: The body.
- * Parameter posture: The ground posture.
- * Parameter phase: The stepping foot, or the landing.
- * Parameter read: The forward-kinematics reader.
- * Parameter projection: The range-of-motion projector, if borrowed.
- * Parameter solved: The stepping foot's solved range, if any.
- * Returns: The sample.
- */
-export function jumpGroundPostureSample(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  phase: "left" | "right" | "landing",
-  read: IAutoMoviePoseResolution.Getter,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
-  solved?: number,
-  hinted?: HumanArmSwingAngles,
-): IAutoMovieMotionHumanPlayback.ISample {
-  const lowered: IAutoMovieMotionHumanPosture =
-    phase === "landing"
-      ? posture
-      : rangeSteppingFoot(body, posture, phase, read, undefined, solved);
-  const assembled: IAutoMovieMotionHumanPosture.IAssembled =
-    assembleHumanPosture(body, lowered);
-  const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    fitHumanPosture(body, assembled, {}, read);
-  const cleared: IAutoMovieMotionHumanPosture = HumanArmSwing(
-    body,
-    lowered,
-    JumpGroundPostureData.ARMS,
-    read,
-    projection,
-    seeded.pose,
-    undefined,
-    hinted,
-  );
-  return { posture: cleared };
-}
