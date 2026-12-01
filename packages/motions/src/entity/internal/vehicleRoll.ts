@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import { monotoneInverse } from "./monotoneInverse";
@@ -54,7 +55,7 @@ export namespace vehicleRoll {
   export function prepareGrid(
     trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IPreparedGrid {
-    const edges: number[] = cut(trajectory.knots);
+    const edges: number[] = grid(trajectory.knots);
     const samples: ISample[][] = [];
     // Like Godot Curve3D::_bake, bind the common curve reads to the sample
     // grid. Every wheel and both its roll tracks reuse these exact states.
@@ -127,7 +128,14 @@ export namespace vehicleRoll {
     const last: number = edges.at(-1)!;
     function at(seconds: number): number {
       const time: number = Math.min(last, Math.max(first, seconds));
-      const i: number = piece(edges, time);
+      const i: number = Math.min(
+        edges.length - 2,
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          edges.length,
+          (index: number): number => edges[index]!,
+          time,
+        ) - 1,
+      );
       const state: IAutoMovieMotionTrajectory.IState = trajectory.at(time);
       return (
         (signed ? state.progress : state.distance) +
@@ -152,8 +160,17 @@ export namespace vehicleRoll {
    * the grid every integral and crossing search on a trajectory runs over.
    */
   export function grid(knots: readonly number[]): number[] {
-    return cut(knots);
+    const edges: number[] = [knots[0]!];
+    for (let i: number = 1; i < knots.length; ++i) {
+      const from: number = knots[i - 1]!;
+      const to: number = knots[i]!;
+      for (let step: number = 1; step < vehicleRoll.PIECES; ++step)
+        edges.push(from + ((to - from) * step) / vehicleRoll.PIECES);
+      edges.push(to);
+    }
+    return edges;
   }
+
 
   /* Pieces each knot interval is cut into. */
   export const PIECES: number = 4;
@@ -170,32 +187,3 @@ const GAUSS: readonly (readonly [number, number])[] = [
   [Math.sqrt(5 + 2 * Math.sqrt(10 / 7)) / 3, (322 - 13 * Math.sqrt(70)) / 900],
 ];
 
-/*
- * The knots, each interval cut into equal pieces.
- */
-function cut(knots: readonly number[]): number[] {
-  const edges: number[] = [knots[0]!];
-  for (let i: number = 1; i < knots.length; ++i) {
-    const from: number = knots[i - 1]!;
-    const to: number = knots[i]!;
-    for (let step: number = 1; step < vehicleRoll.PIECES; ++step)
-      edges.push(from + ((to - from) * step) / vehicleRoll.PIECES);
-    edges.push(to);
-  }
-  return edges;
-}
-
-/*
- * The index of the piece that holds a second: the last edge at or before it,
- * and never the final edge, so the piece has an end.
- */
-function piece(edges: readonly number[], seconds: number): number {
-  let low: number = 0;
-  let high: number = edges.length - 1;
-  while (high - low > 1) {
-    const middle: number = (low + high) >>> 1;
-    if (edges[middle]! <= seconds) low = middle;
-    else high = middle;
-  }
-  return low;
-}

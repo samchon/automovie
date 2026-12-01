@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionCycle,
   AutoMovieEngineMotionProfile,
@@ -12,7 +13,6 @@ import type {
   IAutoMovieMotionProp,
 } from "@automovie/interface";
 
-import { latestMotion } from "./internal/latestMotion";
 import { monotoneInverse } from "./internal/monotoneInverse";
 
 /**
@@ -145,7 +145,14 @@ export namespace AutoMovieMotionProp {
     function travelsAt(seconds: number): Partial<Record<Link, number>> {
       const travels: Partial<Record<Link, number>> = {};
       for (const [link, list] of byLink) {
-        const chosen: IPlanned = (latestMotion(list, seconds) ?? list[0])!;
+        const chosen: IPlanned =
+          list[
+            AutoMovieEngineKeyframeSearch.firstAfter(
+              list.length,
+              (index: number): number => list[index]!.start,
+              seconds,
+            ) - 1
+          ] ?? list[0]!;
         travels[link] = chosen.plan.at(seconds).value;
       }
       return travels;

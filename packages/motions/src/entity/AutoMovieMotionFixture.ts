@@ -1,9 +1,11 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionConveyor,
   AutoMovieEngineMotionCycle,
   AutoMovieEngineMotionProfile,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
   IAutoMovieJoint,
@@ -18,8 +20,6 @@ import type {
 } from "@automovie/interface";
 
 import { fixtureAdmission } from "./internal/fixtureAdmission";
-import { fixtureFrame } from "./internal/fixtureFrame";
-import { latestMotion } from "./internal/latestMotion";
 
 /**
  * Fixture laws: an escalator or moving walkway running, a playground swing
@@ -100,7 +100,7 @@ export namespace AutoMovieMotionFixture {
         fix: "give the band's closed path through at least two distinct vertices",
       };
     const prepared: IAutoMovieMotionConveyor.IPrepared = band.value;
-    const root: IAutoMovieRigidTransform = fixtureFrame.copy(props.placement);
+    const root: IAutoMovieRigidTransform = props.placement;
     const rails: ReadonlyMap<string, IAutoMovieMotionFixture.IRail> = new Map(
       (props.rails ?? []).map(
         (
@@ -110,7 +110,13 @@ export namespace AutoMovieMotionFixture {
     );
     function tread(station: number, seconds: number): IAutoMovieRigidTransform {
       const local: IAutoMovieTransform = prepared.frame(station, seconds);
-      return fixtureFrame.place(props.placement, local.translation);
+      return {
+        position: AutoMovieEngineRigidTransform.point(
+          props.placement,
+          local.translation,
+        ),
+        rotation: props.placement.rotation,
+      };
     }
     return {
       success: true,
@@ -151,11 +157,14 @@ export namespace AutoMovieMotionFixture {
           station,
           seconds,
         ).translation;
-        return fixtureFrame.place(props.placement, {
-          x: under.x + rail.offset,
-          y: under.y + rail.height,
-          z: under.z,
-        });
+        return {
+          position: AutoMovieEngineRigidTransform.point(props.placement, {
+            x: under.x + rail.offset,
+            y: under.y + rail.height,
+            z: under.z,
+          }),
+          rotation: props.placement.rotation,
+        };
       },
     };
   }
@@ -180,7 +189,7 @@ export namespace AutoMovieMotionFixture {
   export function swing<Link extends string>(
     props: IAutoMovieMotionFixture.ISwingProps<Link>,
   ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
-    const root: IAutoMovieRigidTransform = fixtureFrame.copy(props.placement);
+    const root: IAutoMovieRigidTransform = props.placement;
     const refused: IAutoMovieMotionFixture.IFailure | null =
       fixtureAdmission.revolute(props.entity, props.hanger, "hanger") ??
       fixtureAdmission.range(
@@ -298,7 +307,7 @@ export namespace AutoMovieMotionFixture {
   export function seesaw<Link extends string>(
     props: IAutoMovieMotionFixture.ISeesawProps<Link>,
   ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
-    const root: IAutoMovieRigidTransform = fixtureFrame.copy(props.placement);
+    const root: IAutoMovieRigidTransform = props.placement;
     const refused: IAutoMovieMotionFixture.IFailure | null =
       beamStops(props) ??
       fixtureAdmission.range("rock", props.rock, 0, null, "s", props.rock > 0) ??
@@ -314,7 +323,14 @@ export namespace AutoMovieMotionFixture {
       }),
     ];
     function angle(seconds: number): number {
-      const phase: IRock | undefined = latestMotion(rocks, seconds);
+      const phase: IRock | undefined =
+        rocks[
+          AutoMovieEngineKeyframeSearch.firstAfter(
+            rocks.length,
+            (index: number): number => rocks[index]!.start,
+            seconds,
+          ) - 1
+        ];
       if (phase === undefined) return 0;
       const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
         (seconds - phase.start) / rock,
@@ -371,7 +387,7 @@ export namespace AutoMovieMotionFixture {
   export function turntable<Link extends string>(
     props: IAutoMovieMotionFixture.ITurntableProps<Link>,
   ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
-    const root: IAutoMovieRigidTransform = fixtureFrame.copy(props.placement);
+    const root: IAutoMovieRigidTransform = props.placement;
     const refused: IAutoMovieMotionFixture.IFailure | null =
       fixtureAdmission.joint(props.entity, props.spindle, "spindle", [
         "continuous",
@@ -440,7 +456,7 @@ export namespace AutoMovieMotionFixture {
   export function elevator<Link extends string>(
     props: IAutoMovieMotionFixture.IElevatorProps<Link>,
   ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
-    const root: IAutoMovieRigidTransform = fixtureFrame.copy(props.placement);
+    const root: IAutoMovieRigidTransform = props.placement;
     const caps: IAutoMovieMotionFixture.IFailure | null =
       fixtureAdmission.prismatic(props.entity, props.car, "car") ??
       fixtureAdmission.range(
@@ -532,10 +548,25 @@ export namespace AutoMovieMotionFixture {
       ready = move.end + props.doorTime;
     }
     function car(seconds: number): number {
-      return latestMotion(moves, seconds)?.at(seconds).value ?? initialHeight;
+      return (
+        moves[
+          AutoMovieEngineKeyframeSearch.firstAfter(
+            moves.length,
+            (index: number): number => moves[index]!.start,
+            seconds,
+          ) - 1
+        ]?.at(seconds).value ?? initialHeight
+      );
     }
     function door(seconds: number): number {
-      const move: IDoorMove | undefined = latestMotion(doors, seconds);
+      const move: IDoorMove | undefined =
+        doors[
+          AutoMovieEngineKeyframeSearch.firstAfter(
+            doors.length,
+            (index: number): number => doors[index]!.start,
+            seconds,
+          ) - 1
+        ];
       if (move === undefined) return 0;
       const share: number = doorShare(move.start, props.doorTime, seconds);
       return move.opening ? share : 1 - share;
