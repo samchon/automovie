@@ -1,6 +1,9 @@
 import type { IAutoMovieMotionVehicle } from "@automovie/interface";
 
+import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
+import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * Vehicle kinematics in closed form: Ackermann steering, each wheel's path
@@ -198,6 +201,111 @@ export namespace AutoMovieEngineMotionVehicle {
         wound(big, q, phase);
     }
     return (start + 2 * swept) / DEGREE;
+  }
+
+  /** A tracked vehicle on a curve. */
+  export interface ITracked {
+    /** Between the belts' centrelines, metres, positive. */
+    track: number;
+
+    /** The path's curvature, one over metres, positive turning left. */
+    curvature: number;
+
+    /** Metres per second along the path, negative in reverse. */
+    speed: number;
+
+    /**
+     * The turning speed, degrees per second, positive left, read when the
+     * vehicle turns in place at no speed; 0 when absent.
+     */
+    yaw?: number;
+
+    /** The share of each belt's travel lost to slip, 0 to under 1; 0 absent. */
+    slip?: number;
+  }
+
+  /** A tracked vehicle's belt speeds. */
+  export interface IBelts {
+    /** The left belt over its wheels, metres per second, positive ahead. */
+    left: number;
+
+    /** The right belt, metres per second. */
+    right: number;
+  }
+
+  /**
+   * The belt speeds that skid a tracked vehicle round a curve or in place
+   * (JoltPhysics 7f019b7, `Jolt/Physics/Vehicle/TrackedVehicleController.cpp`,
+   * MIT). Turn the belts with `AutoMovieEngineMotionConveyor`.
+   *
+   * @param props The tracks, the curve and the speed.
+   * @returns The belts' speeds.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function tracked(props: ITracked): IBelts {
+    return pendingKernel("AutoMovieEngineMotionVehicle.tracked", [props]);
+  }
+
+  /** A four-wheeled vehicle whose tyres slide. */
+  export interface ISlip extends IAutoMovieMotionVehicle.IAckermann {
+    /** Metres per second along the path, positive. */
+    speed: number;
+
+    /** The path's acceleration along it, metres per second squared. */
+    acceleration: number;
+
+    /** From the front axle to the centre of mass, metres, positive. */
+    front: number;
+
+    /** The tyres' friction, dimensionless, positive. */
+    friction: number;
+
+    /** The slip angle a tyre's side force peaks at, degrees, positive. */
+    peak: number;
+
+    /** The body's angle from its path, degrees, positive nose left. */
+    angle: number;
+
+    /** Whether the rear wheels are locked by the handbrake. */
+    handbrake: boolean;
+  }
+
+  /** A sliding vehicle's wheels. */
+  export interface ISlipResult {
+    /** The road wheels' steer, countersteered into the slide. */
+    steer: IAutoMovieMotionVehicle.ISteer;
+
+    /** Each axle's slip angle, degrees. */
+    front: number;
+
+    /** The rear axle's slip angle, degrees. */
+    rear: number;
+
+    /** The rear wheels' surface speed, metres per second; 0 when locked. */
+    wheel: number;
+
+    /** Whether the side force asked is within the tyres'. */
+    held: boolean;
+  }
+
+  /** Why a slide is refused. */
+  export type SlipRefusal = "radius" | "friction" | "angle";
+
+  /**
+   * The steer and wheel speeds of a vehicle drifting at a stated angle to its
+   * path (JoltPhysics 7f019b7, `Jolt/Physics/Vehicle/WheeledVehicleController.cpp`,
+   * MIT; bullet3 d3afe76, `BulletDynamics/Vehicle/btRaycastVehicle.cpp`, zlib).
+   * An angle of 0 steers as `ackermann` does.
+   *
+   * @param props The vehicle, its path, tyres and angle.
+   * @returns The wheels, or a refusal: `radius` as `ackermann` refuses;
+   *   `friction` under the path's demand; `angle` the steer cannot hold.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function slip(
+    props: ISlip,
+  ): IAutoMovieEnginePrepared<ISlipResult> | IAutoMovieEngineRefusal<SlipRefusal> {
+    return pendingKernel("AutoMovieEngineMotionVehicle.slip", [props]);
   }
 }
 

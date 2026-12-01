@@ -84,3 +84,8 @@ export type * from "./IAutoMovieEngineMotionFlightLoop";
 export type * from "./IAutoMovieEngineMotionFlightRoll";
 export type * from "./IAutoMovieEngineMotionFlightTakeoff";
 export type * from "./IAutoMovieEngineMotionFlightFlare";
+export * from "./AutoMovieEngineMotionMinimumSnap";
+export * from "./AutoMovieEngineMotionRotorcraft";
+export * from "./AutoMovieEngineMotionOrbit";
+export * from "./AutoMovieEngineMotionJet";
+export * from "./AutoMovieEngineMotionSail";
