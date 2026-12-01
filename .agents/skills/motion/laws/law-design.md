@@ -18,6 +18,8 @@ Carry the displayed predecessor state through dependent phases, cuts and layers.
 
 A sample depends on no hidden state, so repeated, shuffled and reverse-order reads at one second return one pose. It evaluates each requested channel from the prepared data and the channel's live inputs, such as a moving support or a tracked partner.
 
+A channel's live inputs form no cycle. A performer reads another performer only through stages that precede its own. A goal never reads its target through the effector that holds it.
+
 A take plays in real time. Preparation plus sampling every frame costs at most the take's duration on one core, and one sample leaves most of its frame's time for rendering.
 
 ## Entry state
@@ -27,6 +29,8 @@ Start from the displayed pose and velocity, planted feet and held objects. Take 
 ## Events and the decisive instant
 
 Name the phase boundaries, contact starts and ends, and the decisive instant if any. Resolve each event on the action clock at its actual time, and keep it at that time exactly. Use the events for cuts, partners, sound and review.
+
+Emit an event only when the selected outcome performs it. A declined or withdrawn handover emits no grip closure, taking or release.
 
 ## Outcome as input
 

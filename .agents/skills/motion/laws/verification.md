@@ -11,7 +11,9 @@ Test each isolated action's goal with bounded assertions under the testing contr
   - A closing digit's pad may sink by its own give.
 - a planted or held contact: at most 5 mm of slip while it is shown held;
 - the joints: within their range of motion;
-- the effector: at its target within the goal's bound;
+- a joint center: at most 5 mm of step between frames beyond its own motion;
+- a contact site: within 5 mm and 5° of where it is held;
+- another goal: within its own bound;
 - balance, only for a staged physical outcome or on request;
   - Use extrapolated center of mass against the support (Hof 2005).
 
@@ -33,11 +35,11 @@ Take every bound from the requirement or its study, never widening one until a c
 
 Cover statures, proportions, partners and props with independent expectations and relations such as symmetry or body scaling. Check branch boundaries, cuts within declared windows and moving tracked targets.
 
-In tests, verify evaluation by its structure rather than a timed workload: preparation runs once, `f(plan, t)` is pure, and no sample recomputes prepared work. Compare sequential, repeated and out-of-order samples at the same times.
+In tests, verify evaluation by its structure rather than a timed workload: preparation runs once, `timeFn(t)` is pure, and no sample recomputes prepared work. Compare sequential, repeated and out-of-order samples at the same times.
 
 ## Changes that move a plan
 
-Accept a change that moves a plan when its takes pass the motion audit and the specification tests within the [real-time budget](law-design.md#pose-by-time). A pose that differs from the replaced output is no defect.
+Accept a change that moves a plan when its takes pass the motion audit and the specification tests within the [real-time budget](law-design.md#pose-by-time). Those tests cover its contacts, event times, refusals, seed replay and out-of-order samples. A pose that differs from the replaced output is no defect.
 
 ## Frame review
 

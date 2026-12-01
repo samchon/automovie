@@ -8,7 +8,7 @@ Define an action's interaction through time-bounded effector goals.
 | --- | --- |
 | End effector | A measured body point, such as palm center or seat bones |
 | Target | A region, socket, prop grip or surface, set point or aim point |
-| Approach | The direction and orientation the act needs |
+| Approach and retreat | Directions in and out, such as the contact normal |
 | Window | When the goal holds, such as from grip to release |
 | Tracking | Freeze the target at window start or track it throughout |
 
@@ -24,7 +24,7 @@ An action that makes contact at speed declares that key's velocity and its segme
 
 ## Out of reach
 
-Outside a limb's reach, the goal reports the reachable range or takes a declared alternative that reaches. Let the caller approve any change to the [outcome](law-design.md#outcome-as-input). Never clamp an unreachable goal onto the reach, since that moves the contact.
+Outside a limb's reach, the goal reports the reachable range or takes a declared alternative that reaches. Let the caller approve any change to the [outcome](law-design.md#outcome-as-input). A contact goal is exact: never clamp it onto the reach, since that moves the contact. Only a goal declared as an aim, such as a strike's, may stop short at the reach, and it reports the shortfall.
 
 Document the reach rule beside the goal.
 

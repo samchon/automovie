@@ -1,6 +1,8 @@
 # Variation
 
-Vary one law's takes through parameters, skill and seed, within studied bounds. The same seed yields the same plan, and no variation breaks a fixed cue, contact or outcome.
+Vary one law's takes through parameters, skill and seed, within studied bounds. The same seed yields the same plan, and no variation breaks a fixed cue, contact or outcome. A seed never decides whether a plan refuses.
+
+Express an abrupt change of manner, such as a startle, as a public phase of the law at its event.
 
 ## One law, many performances
 
@@ -8,13 +10,13 @@ Add a parameter with a study-based bound when the law cannot express a variation
 
 ## Skill
 
-Interpolate each measured quantity between novice and expert using studies of that action family. Mark unsupported quantities provisional.
+Declare each measured quantity's novice and expert values from studies of that action family. The variation command interpolates between them. Mark unsupported quantities provisional.
 
 Vary performance within the same joint limits. Skill may affect a selected [outcome rule](law-design.md#outcome-as-input) when the rule admits it.
 
-## Variability across tasks
+## Scatter
 
-Interval variance is a constant motor term plus a term growing with the interval (Wing and Kristofferson 1973). Endpoint scatter grows with distance and shrinks with movement time (Schmidt et al. 1979). Motor noise grows with command magnitude (Harris and Wolpert 1998).
+Take timing and endpoint scatter from the variation command, and add no noise of the law's own.
 
 ## Independent draws
 

@@ -22,6 +22,8 @@ Choose the grip when the object is taken up, for the action that follows. The gr
 
 The hand keeps the same offset to the object from grip closure to release. A placement puts the object at its target pose.
 
+A grip carries its object only when the act takes it up or places it. A grip on a door handle, a rail or an object another performer moves holds the hand to the object.
+
 To verify a held tool's pose, read back its working point and a second point along its length after fitting. Refuse or choose another pose if either misses.
 
 A held object stays held across actions until an action takes that hand over to put it down, hand it on or use it. Until then the hand travels with the body and keeps its grip, also while a carrier, a mount or another action moves the body. Refuse an action that would use a holding hand for something else.
@@ -34,7 +36,9 @@ At a handover, the object stays held throughout:
 
 ## Contact between performers
 
-Give both performers one shared contact target, derived from both bodies' reach.
+Give both performers one shared contact target, derived from both bodies' reach. Both effectors meet that target exactly, since two effectors each within a tolerance of it can miss each other by twice that tolerance.
+
+The contact happens when the last role arrives. Each role keeps its own approach time, and a shared phase lasts as long as its slowest role needs.
 
 When two performers share a space too tight for both paths, coordinate them. One bears on or holds the other, or one waits for the other's event. Never let one path pass through the other.
 
