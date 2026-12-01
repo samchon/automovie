@@ -133,9 +133,7 @@ export function handToFaceHeldPhone(
         grip.rotation,
         attached.direction,
       );
-      const earPlace: ReturnType<
-        typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
-      > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      const earPlace: IAutoMovieHumanoidSurfaces.IPlaceResult = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         ear,
         head,
       );

@@ -32,13 +32,15 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { humanArmObservationReachingGoal } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { humanJointsAdd, humanJointsChannels, humanJointsPulse } from "../../compose/internal/AutoMovieMotionHumanJoints";
+import { humanHeadShare } from "../../compose/internal/humanHeadShare";
+import { humanJointsAdd } from "../../compose/internal/humanJointsAdd";
+import { humanJointsChannels } from "../../compose/internal/humanJointsChannels";
+import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
 import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
 import { humanTouchFormCurled } from "../../compose/internal/humanTouchFormCurled";
 import { humanTouchFormPeriod } from "../../compose/internal/humanTouchFormPeriod";
-import { humanVariationDrawUniforms } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
+import { humanVariationDrawUniforms } from "../../compose/internal/humanVariationDrawUniforms";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -62,7 +64,7 @@ import { handToFaceVessel } from "./handToFaceVessel";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * A hand-to-face task of daily living while standing: drinking, sipping, eating
@@ -528,7 +530,7 @@ export namespace handToFace {
       };
       primitives.push(...touchPrimitive(stroke));
     }
-    const base: ReturnType<typeof humanBaseUnder> =
+    const base: IAutoMovieMotionHumanActionPlan =
       humanBaseUnder(context, clock.duration);
     if (support && p.prop !== undefined && p.other !== undefined) {
       // Preparation publishes the lead group's trajectory. The final composer
