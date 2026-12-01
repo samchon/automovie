@@ -20,6 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
+import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../../math/AutoMovieEngineTransform";
@@ -56,18 +57,13 @@ export function importedNodeClipToMotion(
       "imported motion requires an explicit node-to-bone mapping",
     );
 
-  const skeletonBones: Set<AutoMovieHumanoidBone> = new Set();
-  const sourceBones: Map<
-    AutoMovieHumanoidBone,
-    IAutoMovieSkeleton["bones"][number]
-  > = new Map<AutoMovieHumanoidBone, IAutoMovieSkeleton["bones"][number]>();
+  const sourceBones: (IAutoMovieSkeleton["bones"][number] | undefined)[] = [];
   for (const bone of props.sourceSkeleton.bones) {
-    if (skeletonBones.has(bone.bone))
+    if (sourceBones[AutoMovieEngineBoneIndex[bone.bone]] !== undefined)
       throw new Error(
         `imported motion source skeleton repeats bone "${bone.bone}"`,
       );
-    skeletonBones.add(bone.bone);
-    sourceBones.set(bone.bone, bone);
+    sourceBones[AutoMovieEngineBoneIndex[bone.bone]] = bone;
     finiteUnitQuaternion(
       [
         bone.rest.rotation.x,
@@ -79,34 +75,33 @@ export function importedNodeClipToMotion(
       0,
     );
   }
-  const nodeToBone: Map<string, AutoMovieHumanoidBone> = new Map();
-  const mappedBones: Set<AutoMovieHumanoidBone> = new Set();
-  for (const entry of props.mapping) {
-    if (nodeToBone.has(entry.node))
+  for (const [index, entry] of props.mapping.entries()) {
+    const earlier: readonly IAutoMovieImportedNodeBoneMapping[] =
+      props.mapping.slice(0, index);
+    if (earlier.some((other): boolean => other.node === entry.node))
       throw new Error(`imported motion mapping repeats node "${entry.node}"`);
-    if (mappedBones.has(entry.bone))
+    if (earlier.some((other): boolean => other.bone === entry.bone))
       throw new Error(`imported motion mapping repeats bone "${entry.bone}"`);
-    if (!skeletonBones.has(entry.bone))
+    if (sourceBones[AutoMovieEngineBoneIndex[entry.bone]] === undefined)
       throw new Error(
         `imported motion mapping bone "${entry.bone}" is absent from source skeleton "${props.sourceSkeleton.id}"`,
       );
-    nodeToBone.set(entry.node, entry.bone);
-    mappedBones.add(entry.bone);
+
   }
 
-  const channelTracks: Map<string, (IAutoMovieTrack[])[number]> =
-    new Map();
+  const keys: string[] = [];
   let interpolation: AutoMovieInterpolation | null = null;
   for (const track of props.clip.tracks) {
     if (track.channel.kind !== "node")
       throw new Error("imported humanoid motion supports only node channels");
     const key: string = AutoMovieEngineResolve.channelKey(track.channel);
-    if (channelTracks.has(key))
+    if (keys.includes(key))
       throw new Error(`imported motion repeats channel "${key}"`);
-    channelTracks.set(key, track);
-    const bone: AutoMovieHumanoidBone | undefined = nodeToBone.get(
-      track.channel.node,
-    );
+    keys.push(key);
+    const { node } = track.channel;
+    const bone: AutoMovieHumanoidBone | undefined = props.mapping.find(
+      (entry: IAutoMovieImportedNodeBoneMapping): boolean => entry.node === node,
+    )?.bone;
     if (bone === undefined)
       throw new Error(
         `imported motion node "${track.channel.node}" has no explicit bone mapping`,
@@ -138,25 +133,28 @@ export function importedNodeClipToMotion(
       right: IAutoMovieImportedNodeBoneMapping,
     ): number => AutoMovieEngineText.compareCodeUnits(left.bone, right.bone),
   );
-  for (const entry of orderedMapping) {
-    const rotationKey: string = AutoMovieEngineResolve.channelKey({
-      kind: "node",
-      node: entry.node,
-      path: "rotation",
-    });
-    if (!channelTracks.has(rotationKey))
-      throw new Error(
-        `imported motion mapped node "${entry.node}" has no rotation channel`,
+  // Each mapped node's rotation track, by its position in the clip.
+  const rotationTracks: number[] = orderedMapping.map(
+    (entry: IAutoMovieImportedNodeBoneMapping): number => {
+      const at: number = keys.indexOf(
+        AutoMovieEngineResolve.channelKey({
+          kind: "node",
+          node: entry.node,
+          path: "rotation",
+        }),
       );
-  }
+      if (at < 0)
+        throw new Error(
+          `imported motion mapped node "${entry.node}" has no rotation channel`,
+        );
+      return at;
+    },
+  );
 
-  const keyTimes: number[] = [
-    ...new Set(
-      props.clip.tracks.flatMap(
-        (track: (IAutoMovieTrack[])[number]): number[] => track.times,
-      ),
-    ),
-  ].sort((left: number, right: number): number => left - right);
+  const keyTimes: number[] = props.clip.tracks
+    .flatMap((track: IAutoMovieTrack): number[] => track.times)
+    .sort((left: number, right: number): number => left - right)
+    .filter((time, at, sorted): boolean => at === 0 || time !== sorted[at - 1]);
   if (keyTimes.length < 2)
     throw new Error(
       "imported motion needs at least two distinct authored key times",
@@ -167,12 +165,21 @@ export function importedNodeClipToMotion(
       (entry: IAutoMovieImportedNodeBoneMapping): boolean =>
         entry.bone === "hips",
     );
-  const hipsTranslationKey: string | null =
+  const rootTrack: number =
     hips === undefined
-      ? null
-      : AutoMovieEngineResolve.channelKey({ kind: "node", node: hips.node, path: "translation" });
-  const hasRootTranslation: boolean =
-    hipsTranslationKey !== null && channelTracks.has(hipsTranslationKey);
+      ? -1
+      : keys.indexOf(
+          AutoMovieEngineResolve.channelKey({
+            kind: "node",
+            node: hips.node,
+            path: "translation",
+          }),
+        );
+  function sourceBone(
+    bone: AutoMovieHumanoidBone,
+  ): IAutoMovieSkeleton["bones"][number] {
+    return sourceBones[AutoMovieEngineBoneIndex[bone]]!;
+  }
 
   // A clinical keyframe cannot ease by a cubic, so a cubic-spline clip lowers
   // to linearly eased keyframes and gains the knots its bound needs.
@@ -180,7 +187,7 @@ export function importedNodeClipToMotion(
     law === "step" ? "step" : "linear";
   function axes(bone: AutoMovieHumanoidBone): IAutoMovieJointAxes | undefined {
     return (
-      sourceBones.get(bone)!.axes ??
+      sourceBone(bone).axes ??
       props.sourceJointAxes?.[bone] ??
       AutoMovieEngineHumanoidJointAxes[bone]
     );
@@ -191,28 +198,24 @@ export function importedNodeClipToMotion(
     );
   }
   function lower(time: number): ILowered {
-    const sampled: Map<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClip(
-      props.clip,
-      time,
-    );
+    // One sampled channel for each track of the clip, in its order.
+    const sampled: IAutoMovieSampledChannel[] = [
+      ...AutoMovieEngineSequence.sampleClip(props.clip, time).values(),
+    ];
     const rotations: IAutoMovieQuaternion[] = [];
     const joints: IAutoMovieJointPose[] = orderedMapping.map(
-      (entry: IAutoMovieImportedNodeBoneMapping): IAutoMovieJointPose => {
-        const value: number[] = sampled.get(
-          AutoMovieEngineResolve.channelKey({
-            kind: "node",
-            node: entry.node,
-            path: "rotation",
-          }),
-        )!.value;
+      (
+        entry: IAutoMovieImportedNodeBoneMapping,
+        index: number,
+      ): IAutoMovieJointPose => {
+        const value: number[] = sampled[rotationTracks[index]!]!.value;
         const quaternion: IAutoMovieQuaternion = finiteUnitQuaternion(
           value,
           entry.node,
           time,
         );
         rotations.push(quaternion);
-        const rest: IAutoMovieQuaternion = sourceBones.get(entry.bone)!.rest
-          .rotation;
+        const rest: IAutoMovieQuaternion = sourceBone(entry.bone).rest.rotation;
         const relative: IAutoMovieQuaternion =
           AutoMovieEngineQuaternion.multiply(
             AutoMovieEngineQuaternion.inverse(rest),
@@ -227,7 +230,7 @@ export function importedNodeClipToMotion(
               bone: entry.bone,
               constraint: AutoMovieEngineKinematics.getConstraint(
                 entry.bone,
-                sourceBones.get(entry.bone)!.constraint,
+                sourceBone(entry.bone).constraint,
               ),
             },
           );
@@ -239,12 +242,13 @@ export function importedNodeClipToMotion(
         time,
         pose: {
           skeleton: props.sourceSkeleton.id,
-          root: hasRootTranslation
-            ? rootTransform(
-                sampled.get(hipsTranslationKey!)!.value,
-                sourceBones.get("hips")!.rest.translation,
-              )
-            : null,
+          root:
+            rootTrack >= 0
+              ? rootTransform(
+                  sampled[rootTrack]!.value,
+                  sourceBone("hips").rest.translation,
+                )
+              : null,
           joints,
         },
         expression: null,
@@ -290,7 +294,7 @@ export function importedNodeClipToMotion(
   const candidates: ILowered[] = grid.map(lower);
   const rests: IAutoMovieQuaternion[] = orderedMapping.map(
     (entry: IAutoMovieImportedNodeBoneMapping): IAutoMovieQuaternion =>
-      sourceBones.get(entry.bone)!.rest.rotation,
+      sourceBone(entry.bone).rest.rotation,
   );
   const knots: number[] = selectMotionKnots(
     grid.length,
@@ -306,9 +310,7 @@ export function importedNodeClipToMotion(
           segment,
           grid[sample]!,
         );
-        const joints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> =
-          new Map();
-        for (const joint of pose.joints) joints.set(joint.bone, joint);
+
         // A zero error over a zero bound is NaN, which never exceeds; the
         // comparison, unlike Math.max, leaves it out instead of spreading it.
         let excess: number = 0;
@@ -318,7 +320,10 @@ export function importedNodeClipToMotion(
               AutoMovieEngineQuaternion.multiply(
                 rests[index]!,
                 AutoMovieEngineKinematics.jointToQuaternion(
-                  joints.get(entry.bone)!,
+                  pose.joints.findLast(
+                    (joint: IAutoMovieJointPose): boolean =>
+                      joint.bone === entry.bone,
+                  )!,
                   axes(entry.bone),
                   frame(entry.bone),
                 ),
