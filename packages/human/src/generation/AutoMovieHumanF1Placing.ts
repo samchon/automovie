@@ -745,6 +745,7 @@ export namespace AutoMovieHumanF1Placing {
       local: [0.1782510757385275, 0.2586575405566954, -0.9493802350540159],
       note: "window 766 to 960 mm runs from the tibia to the foot; its middle at 863 mm lies on the foot",
     },
+    "leg.fore.axis": { frame: "foot", local: [0, 1, 0] },
     "leg.sole.axis": { frame: "foot", local: [0, 0.9999999999999994, 0] },
     "auricle.up": {
       frame: "ear",

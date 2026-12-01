@@ -94,6 +94,7 @@ namespace FamilyConicInventory {
     "leg.hollow.0": { kind: "feature", feature: "upper thigh's hollow (not named in the record)", carries: "the thigh's top, -2.0 to 2.1 mm" },
     "leg.hollow.1": { kind: "feature", feature: "popliteal fossa; patella's borders", carries: "the knee, -1.1 to 2.6 mm" },
     "leg.hollow.2": { kind: "feature", feature: "Achilles tendon's hollows; malleoli's surround", carries: "the heel and ankle, -5.6 to 15.4 mm (the wall stands up to 11 mm off round the heel)" },
+    "leg.fore": { kind: "volume", feature: "ball of the foot; forefoot's dorsum", carries: "the forefoot into its closed end, upright, up to 2.7 mm" },
     "leg.sole": { kind: "feature", feature: "sole's arch", carries: "the sole, -1.0 to 1.7 mm" },
   };
 
