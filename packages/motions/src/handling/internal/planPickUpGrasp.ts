@@ -31,7 +31,6 @@ import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieM
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
@@ -47,6 +46,7 @@ import { pickUpPosture } from "./pickUpPosture";
 import type { pickUpSearch } from "./pickUpSearch";
 import { pickUpStance } from "./pickUpStance";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * Plan a moving pick-up's reach, grasp and lift at a resolved interception.
@@ -108,7 +108,7 @@ export namespace planPickUpGrasp {
       params.lift ??
       AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" })
         .value;
-    HumanBound.least("lift", lift, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.least("lift", lift, 0, "m");
     return plan(context, { target, lift });
   }
 }
@@ -609,8 +609,8 @@ function plan(
       (digit) => HumanGrip.bones(side, digit),
     ),
   ]);
-  const readWrist = poseBones.prepare(body, wristDemand);
-  const readHand = poseBones.prepare(body, handDemand);
+  const readWrist = preparePoseBones(body, wristDemand);
+  const readHand = preparePoseBones(body, handDemand);
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds,
     channels,
@@ -653,7 +653,7 @@ function plan(
       // Resolve those observations through the body's bound readers.
       function world(share: number, wristOnly = false) {
         const demand = wristOnly ? wristDemand : handDemand;
-        const at = resolveHumanPosture.seeded(
+        const at = resolveHumanPosture(
           body,
           posture(share * reach),
           undefined,

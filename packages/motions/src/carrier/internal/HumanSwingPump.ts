@@ -16,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanRide } from "../../lexicon/internal/HumanRide";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSwingPumpData } from "./HumanSwingPumpData";
@@ -46,7 +45,7 @@ export function HumanSwingPump(
     duration: seconds,
     lean,
   }: IAutoMovieMotionHumanPlayground.ISwingPumpParams = context.params;
-  HumanBound.within("lean", lean, 0, 45, "deg");
+  AutoMovieMotionHumanRefusal.Bound.within("lean", lean, 0, 45, "deg");
 
   // A rider wider across the seated thighs than the seat is refused.
   const width: number | undefined = context
@@ -166,7 +165,7 @@ export function HumanSwingPump(
   if (full !== undefined) {
     const leaning: IAutoMovieMotionHumanPosture = pumping(full);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = context.body.poseResolution.resolveMap(
-      resolveHumanPosture(context.body, leaning),
+      resolveHumanPosture(context.body, leaning).pose,
     );
     for (const side of ["left", "right"] as const) {
       const wrist: IAutoMovieVector3 | undefined =

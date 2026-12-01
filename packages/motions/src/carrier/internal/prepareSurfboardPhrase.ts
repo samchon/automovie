@@ -19,13 +19,13 @@ import type {
 } from "@automovie/interface";
 
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { PrepareSurfboardPhraseData } from "./PrepareSurfboardPhraseData";
 import { prepareSurfboardPosture } from "./prepareSurfboardPosture";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Mount a staged surfboard, paddle and transfer from the palms to the feet.
@@ -41,7 +41,7 @@ export function prepareSurfboardPhrase(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISurfboardPhraseParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
-  const duration: number = HumanBound.above(
+  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration,
     0,
@@ -127,7 +127,7 @@ export function prepareSurfboardPhrase(
     limbs: {},
   };
   const proneBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    body.poseResolution.resolveMap(resolveHumanPosture(body, pronePose));
+    body.poseResolution.resolveMap(resolveHumanPosture(body, pronePose).pose);
   const proneTurn: IAutoMovieQuaternion = humanPostureHeading(pronePose);
   const inverseProne: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(proneTurn);

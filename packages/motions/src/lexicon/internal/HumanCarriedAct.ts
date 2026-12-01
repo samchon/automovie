@@ -11,7 +11,6 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanCarriedCoupling } from "./HumanCarriedCoupling";
 
 /*
@@ -185,9 +184,9 @@ function timed(
   params: { hold?: number } & IAutoMovieMotionHumanCarriedLift.IParams,
   take: number,
 ): IAutoMovieMotionHumanPhases<Instant> {
-  const seconds: number = HumanBound.above("hold", params.hold ?? 2, 0, "s");
-  const lift: number = HumanBound.least("lift", params.lift ?? take, 0, "s");
-  const setDown: number = HumanBound.least(
+  const seconds: number = AutoMovieMotionHumanRefusal.Bound.above("hold", params.hold ?? 2, 0, "s");
+  const lift: number = AutoMovieMotionHumanRefusal.Bound.least("lift", params.lift ?? take, 0, "s");
+  const setDown: number = AutoMovieMotionHumanRefusal.Bound.least(
     "setDown",
     params.setDown ?? 0,
     0,

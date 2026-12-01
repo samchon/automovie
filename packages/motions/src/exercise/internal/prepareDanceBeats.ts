@@ -7,7 +7,6 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * The beat clock every dance law shares: beat `k` at `lead + (k - 1) period`.
@@ -31,8 +30,8 @@ export function prepareDanceBeats(
   lock: IAutoMovieMotionHumanDance.IParams["lock"],
   exactByDefault: boolean = false,
 ): IAutoMovieMotionHumanDanceBeats {
-  HumanBound.above("bpm", bpm, 0, "beats per minute");
-  HumanBound.whole("count", beats);
+  AutoMovieMotionHumanRefusal.Bound.above("bpm", bpm, 0, "beats per minute");
+  AutoMovieMotionHumanRefusal.Bound.whole("count", beats);
   const locked: readonly number[] | null =
     lock === undefined
       ? null
@@ -67,14 +66,14 @@ export function prepareDanceBeats(
     locked === null || locked.length < 2
       ? 60 / bpm
       : (locked[locked.length - 1]! - locked[0]!) / (locked.length - 1);
-  HumanBound.above("beat interval", period, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("beat interval", period, 0, "s");
   const lead: number = locked === null ? period : locked[0]!;
   const exact: boolean =
     locked !== null &&
     (lock?.mode === undefined ? exactByDefault : lock.mode === "exact");
   if (exact && locked !== null)
     for (let i: number = 1; i < locked.length; ++i)
-      HumanBound.above("beat interval", locked[i]! - locked[i - 1]!, 0, "s");
+      AutoMovieMotionHumanRefusal.Bound.above("beat interval", locked[i]! - locked[i - 1]!, 0, "s");
   return {
     period,
     lead,

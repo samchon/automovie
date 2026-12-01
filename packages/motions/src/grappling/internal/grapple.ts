@@ -16,7 +16,6 @@ import { support } from "../../compose/locomotion/support";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { grappleArms } from "./grappleArms";
 import { grappleFront } from "./grappleFront";
 import { grappleMatRoll } from "./grappleMatRoll";
@@ -131,7 +130,7 @@ export namespace grapple {
       });
 
     const duration: number = p.duration ?? grappleStances.seconds(p.kind);
-    HumanBound.above("duration", duration, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
 
     const partnerBody: IAutoMovieMotionHumanBody = context.performer(
       p.partner,

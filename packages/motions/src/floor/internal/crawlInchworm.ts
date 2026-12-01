@@ -11,20 +11,20 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { support } from "../../compose/locomotion/support";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { crawlChain } from "./crawlChain";
 import { crawlFrame } from "./crawlFrame";
 import { crawlInchwormPose } from "./crawlInchwormPose";
 import { floorEntry } from "../../compose/floor/floorEntry";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * The inchworm, the crawl's `inchworm` kind: from standing the body folds until
@@ -108,7 +108,7 @@ export namespace crawlInchworm {
   ): IAutoMovieMotionHumanActionPlan {
     const body: IAutoMovieMotionHumanBody = context.body;
     const m = body.measure;
-    const cycles: number = HumanBound.whole("count", context.params.count ?? 3);
+    const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole("count", context.params.count ?? 3);
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       context.params.manner,
@@ -157,10 +157,10 @@ export namespace crawlInchworm {
     const step: number = STEP * scale;
 
     const { stances, steps }: IPlan = ((): IPlanResult => {
-      const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+      const resolution: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution();
-      const projection: ReturnType<typeof prepareHumanPostureProjection> =
-        prepareHumanPostureProjection(body);
+      const projection: IAutoMovieMotionHumanPosture.Projection =
+        body.projection;
       // Each limb's place along the heading, in the floor frame: the wrists at
       // the fold's reach before the feet's balls, the balls where they stand.
       const mu0: number = (chain.balls.left.z + chain.balls.right.z) / 2;

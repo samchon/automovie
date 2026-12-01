@@ -25,7 +25,6 @@ import type {
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -82,8 +81,8 @@ function planHumanLanceCouch(
       reason: `a lance is couched from the saddle, and the performer is ${entered.kind}`,
       fix: "ride the horse first",
     });
-  HumanBound.above("duration", params.duration, 0, "s");
-  HumanBound.above("lower", params.lower, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("duration", params.duration, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("lower", params.lower, 0, "s");
   const support: IAutoMovieMotionHumanPropReader = context.prop(params.on);
   const target: IAutoMovieMotionHumanPropReader = context.prop(
     params.target.prop,

@@ -13,8 +13,8 @@ import type {
 
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
 import { motionClock } from "../../compose/internal/motionClock";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { affectHeldHands } from "./affectHeldHands";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Affect displays as an additive layer: laughing, sighing, yawning, coughing,
@@ -181,7 +181,7 @@ export namespace HumanAffect {
     kind: IAutoMovieMotionHumanAffect.Kind,
     seconds: number,
   ): void {
-    HumanBound.above(
+    AutoMovieMotionHumanRefusal.Bound.above(
       "seconds",
       seconds,
       kind === "sneeze"

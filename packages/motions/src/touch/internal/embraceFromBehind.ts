@@ -43,7 +43,6 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanArmTrajectoryPace } from "../../posture/internal/HumanArmTrajectoryPace";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -120,7 +119,7 @@ function planEmbraceFromBehind(
 ): IAutoMovieMotionHumanActionPlan {
   const p: IAutoMovieMotionHumanEmbraceFromBehind = context.params;
   const body: IAutoMovieMotionHumanBody = context.body;
-  HumanBound.above("hold", p.hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("hold", p.hold, 0, "s");
   requireOtherPerformer(
     context.subject,
     p.partner,
@@ -212,15 +211,12 @@ function planEmbraceFromBehind(
     IAutoMovieHumanoidSurfaces.IFrame[]
   > = { left: digits("left"), right: digits("right") };
   const flat: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones.prepareTuples(
-      body,
-      new Set<AutoMovieHumanoidBone>([
+    body.poseResolution.prepareTuples(new Set<AutoMovieHumanoidBone>([
         "leftHand",
         "rightHand",
         ...tipsBySide.left.map((tip) => tip.bone),
         ...tipsBySide.right.map((tip) => tip.bone),
-      ]),
-    )({
+      ]))({
       ...HumanHand.shape("left", "flat"),
       ...HumanHand.shape("right", "flat"),
     })({ skeleton: body.skeleton.id, root: null });
@@ -338,7 +334,7 @@ function planEmbraceFromBehind(
     p.partner,
     embraceTrunkClear(body, partner, held),
   );
-  const pose: ReturnType<typeof poseBones> = poseBones(
+  const pose: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     context.entry.pose,
   );

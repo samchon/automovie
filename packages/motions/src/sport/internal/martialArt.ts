@@ -31,12 +31,12 @@ import { AutoMovieMotionHumanTargetGrid } from "../../compose/internal/AutoMovie
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPerformanceTempo } from "../../perform/internal/HumanPerformanceTempo";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 import { MartialArtStancePhrase } from "./MartialArtStancePhrase";
 import { prepareChokuZukiPath } from "./prepareChokuZukiPath";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Martial-art forms other than kickboxing: the karate horse stance
@@ -107,9 +107,9 @@ export namespace martialArt {
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
     const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
       body.measure;
-    const count: number = HumanBound.whole("count", p.count ?? 4);
+    const count: number = AutoMovieMotionHumanRefusal.Bound.whole("count", p.count ?? 4);
     const hold: number = p.hold ?? 1;
-    HumanBound.least("hold", hold, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     if (
       p.kind === "karateStanceTransfer" ||
       p.kind === "taiChiTransfer" ||

@@ -25,7 +25,6 @@ import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -37,6 +36,7 @@ import { handshakeMeeting } from "./handshakeMeeting";
 import { handshakeOffer } from "./handshakeOffer";
 import { handshakePlayback } from "./handshakePlayback";
 import { handshakeStance } from "./handshakeStance";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Shaking hands with a partner: both bring the same hand's palm to one shared
@@ -176,7 +176,7 @@ export namespace handshake {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandshake.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
-    const pumps: number = HumanBound.whole("count", context.params.count ?? 2);
+    const pumps: number = AutoMovieMotionHumanRefusal.Bound.whole("count", context.params.count ?? 2);
     const outcome: IAutoMovieMotionHumanHandshake.Outcome =
       context.params.outcome ?? "shake";
     const body: IAutoMovieMotionHumanBody = context.body;
@@ -298,7 +298,7 @@ export namespace handshake {
     const entry: IAutoMovieResolvedBone = entered.get(`${side}Hand`)!;
     const rest: IAutoMovieResolvedBone = poseBones(
       body,
-      resolveHumanPosture(body, base.posture(duration)),
+      resolveHumanPosture(body, base.posture(duration)).pose,
       undefined,
       new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
     ).get(`${side}Hand`)!;

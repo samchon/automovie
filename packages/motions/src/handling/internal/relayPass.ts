@@ -31,7 +31,6 @@ import { motionHumanArmJointTrajectory } from "../../compose/internal/motionHuma
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { handGoals } from "../../everyday/internal/handGoals";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
@@ -117,7 +116,7 @@ export namespace relayPass {
     const side: AutoMovieHumanSide = p.hand ?? "right";
     const sign: number = side === "left" ? 1 : -1;
     const at: number = p.at - context.start;
-    HumanBound.least("at", at, REACH, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("at", at, REACH, "s");
     const relax: number = at + HOLD;
     const duration: number = relax + REACH;
     const base: IAutoMovieMotionHumanActionPlan =
@@ -203,7 +202,7 @@ export namespace relayPass {
     function runArm(t: number): number[] {
       const angles: IAutoMovieMotionHumanArmAngles.IAngles =
         AutoMovieMotionHumanArmAngles.angles(
-          resolveHumanPosture.seeded(body, base.posture(t)).pose,
+          resolveHumanPosture(body, base.posture(t)).pose,
           side,
         );
       return [...angles.upper, ...angles.lower, ...angles.hand];

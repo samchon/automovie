@@ -19,7 +19,6 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
@@ -101,7 +100,7 @@ function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const p: IAutoMovieMotionHumanTurnOver = context.params;
-  const hold: number = HumanBound.least("hold", p.hold ?? 0, 0, "s");
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold ?? 0, 0, "s");
   if (context.entry.base.kind !== "lying")
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",

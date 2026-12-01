@@ -17,7 +17,6 @@ import type {
 import type { HumanSupportStepPlants } from "../../carrier/internal/HumanSupportStepPlants";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
@@ -47,7 +46,7 @@ export namespace AquaticPool {
     const edge: IEdge | undefined =
       support === undefined ? undefined : laneEdge(context, support, forward);
     const distance: number = edge?.distance ?? context.params.wall ?? 6;
-    HumanBound.above("wall", distance, 3, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("wall", distance, 3, "m");
     const flight: ReturnType<typeof AquaticDive.departure> =
       AquaticDive.departure(context, water, false);
     const breast: boolean = kind === "breaststrokeStartTurn";

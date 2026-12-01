@@ -21,7 +21,6 @@ import type {
 import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
@@ -67,8 +66,8 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const params: IAutoMovieMotionHumanBoard = context.params;
   const flight: number = params.duration ?? 0.6;
   const height: number = params.height ?? 0.3;
-  HumanBound.above("duration", flight, 0, "s");
-  HumanBound.least("height", height, 0, "m");
+  AutoMovieMotionHumanRefusal.Bound.above("duration", flight, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least("height", height, 0, "m");
   const support: IAutoMovieMotionHumanPropReader = context.prop(params.on);
   const carrier: HumanMountedFrame.Reader = HumanMountedFrame(
     support,

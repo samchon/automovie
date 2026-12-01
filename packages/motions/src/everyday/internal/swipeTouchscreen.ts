@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanSwipeTouchscreen,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
@@ -89,7 +90,7 @@ function planSwipeTouchscreen(
     params,
     start,
   );
-  const bones: ReturnType<typeof poseBones> = poseBones(body, entry.pose);
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(body, entry.pose);
   const tip: IAutoMovieVector3 = HumanHand.frame(
     body,
     bones,

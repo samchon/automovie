@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanMountedAids } from "./HumanMountedAids";
@@ -106,9 +105,9 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     left: context.entry.feet.left.planted,
     right: context.entry.feet.right.planted,
   };
-  if (stride !== undefined) HumanBound.above("stride", stride, 0, "s");
+  if (stride !== undefined) AutoMovieMotionHumanRefusal.Bound.above("stride", stride, 0, "s");
   const respond: number = context.params.respond ?? 0;
-  HumanBound.within("respond", respond, 0, 1);
+  AutoMovieMotionHumanRefusal.Bound.within("respond", respond, 0, 1);
   figures.forEach((_: IAutoMovieMotionHumanMounted.IFigure, i: number): void =>
     admitHumanMountedFigure(
       on,

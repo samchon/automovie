@@ -19,7 +19,6 @@ import { HUMAN_GAIT_FOLLOW } from "../../compose/locomotion/HUMAN_GAIT_FOLLOW";
 import { run } from "../../compose/locomotion/run";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * Travel relative to another person, each a row of `approach`: the composition
@@ -303,7 +302,7 @@ export namespace HumanPursuit {
       ): IAutoMovieMotionHumanActionPlan => {
         const metres: number =
           context.params.metres ?? FLIGHT * context.body.measure.hipHeight;
-        HumanBound.above("metres", metres, 0, "m");
+        AutoMovieMotionHumanRefusal.Bound.above("metres", metres, 0, "m");
         const threat: IAutoMovieVector3 = context.aim(
           { kind: "person", subject: context.params.from, region: "sternum" },
           context.start,

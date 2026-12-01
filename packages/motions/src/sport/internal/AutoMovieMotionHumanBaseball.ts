@@ -34,10 +34,10 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { exercise } from "../../exercise/internal/exercise";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { baseballGroundBall } from "./baseballGroundBall";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Baseball and softball positions without the bat's swing or the pitch : the
@@ -152,7 +152,7 @@ export namespace AutoMovieMotionHumanBaseball {
     const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
       body.measure;
     const hold: number = p.hold ?? 1;
-    HumanBound.least("hold", hold, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       p.manner,

@@ -20,6 +20,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
@@ -32,7 +34,6 @@ import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -101,7 +102,7 @@ export namespace stickBall {
         reason: "the stick and the object it moves must be separate props",
         fix: "name distinct stick and ball subjects",
       });
-    const duration: number = HumanBound.above(
+    const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
       "duration",
       params.duration ?? 0.75,
       0,
@@ -116,7 +117,7 @@ export namespace stickBall {
     const arm: number = body.measure.upperArm + body.measure.forearm;
     const gap: number =
       shaft.length === undefined ? 0 : Math.min(shaft.length / 3, 0.55 * arm);
-    HumanBound.above("grip", gap, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("grip", gap, 0, "m");
     /*
      * Each hand's grip on the shaft, in the stick's frame.
      */
@@ -141,7 +142,7 @@ export namespace stickBall {
     );
     let taken: number = 0;
     for (const hand of reaching) {
-      const bones: ReturnType<typeof poseBones> = poseBones(
+      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         body,
         context.entry.pose,
         undefined,
@@ -225,7 +226,7 @@ export namespace stickBall {
         ? forward
         : AutoMovieEngineVector3.subtract(target, ballShape.centre);
     const horizontal: IAutoMovieVector3 = { x: delta.x, y: 0, z: delta.z };
-    HumanBound.above(
+    AutoMovieMotionHumanRefusal.Bound.above(
       "target",
       AutoMovieEngineVector3.length(horizontal),
       0,
@@ -253,7 +254,7 @@ export namespace stickBall {
     const radial: number =
       rim === undefined
         ? ballShape.radius
-        : HumanBound.above("rim", (rim.width ?? 0) / 2, 0, "m");
+        : AutoMovieMotionHumanRefusal.Bound.above("rim", (rim.width ?? 0) / 2, 0, "m");
     const strokePoint: IAutoMovieVector3 = pocketPass
       ? AutoMovieEngineVector3.add(
           AutoMovieMotionHumanPlaced.shoulders(body, cue),
@@ -498,7 +499,7 @@ export namespace stickBall {
         ],
       };
 
-    const speed: number = HumanBound.above(
+    const speed: number = AutoMovieMotionHumanRefusal.Bound.above(
       "speed",
       params.speed ?? (pocketPass ? 6 : 3),
       0,

@@ -11,13 +11,13 @@ import type {
 
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingSkill } from "../../striking/internal/StrikingSkill";
 import { HumanSword } from "./HumanSword";
 import { HumanSwordTiming } from "./HumanSwordTiming";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * The guards of blade work: the blade taken from where the hand holds it to a
@@ -99,7 +99,7 @@ export namespace HumanSwordGuard {
         const s: IAutoMovieMotionHumanSword.ISetup = HumanSword.setup(context);
         const set: number = 0.5 * StrikingSkill.recovery(context.skill);
         const seconds: number = Math.max(set, context.params.duration ?? 1);
-        HumanBound.least("duration", context.params.duration ?? 1, 0, "s");
+        AutoMovieMotionHumanRefusal.Bound.least("duration", context.params.duration ?? 1, 0, "s");
         const row: (typeof GUARDS)[IAutoMovieMotionHumanSwordGuard.Guard] =
           GUARDS[context.params.guard ?? "middle"];
         const hilt: IAutoMovieVector3 = AutoMovieEngineVector3.add(

@@ -32,7 +32,6 @@ import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionH
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -159,9 +158,9 @@ export namespace trampolineBounce {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const g: number = AutoMovieEngineGravity.STANDARD;
     const mass: number = body.profile.mass;
-    const bounces: number = HumanBound.whole("bounces", p.bounces ?? 4);
+    const bounces: number = AutoMovieMotionHumanRefusal.Bound.whole("bounces", p.bounces ?? 4);
     const apex: number = p.apex ?? 1;
-    HumanBound.above("apex", apex, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("apex", apex, 0, "m");
     const sustained: number = PUSH / (1 - KEEP);
     if (apex > sustained)
       throw new AutoMovieMotionHumanRefusal({
@@ -394,7 +393,7 @@ export namespace trampolineBounce {
       side === "left" ? "leftFoot" : "rightFoot";
     const free: IAutoMovieResolvedBone = poseBones(
       body,
-      resolveHumanPosture(body, shaped),
+      resolveHumanPosture(body, shaped).pose,
       undefined,
       new Set<AutoMovieHumanoidBone>([bone]),
     ).get(bone)!;

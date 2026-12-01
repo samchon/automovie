@@ -20,7 +20,6 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -166,7 +165,7 @@ export namespace HumanWeaponPresent {
           HumanWeaponHeld.held(context),
         );
         const seconds: number = p.hold ?? 1;
-        HumanBound.least("hold", seconds, 0, "s");
+        AutoMovieMotionHumanRefusal.Bound.least("hold", seconds, 0, "s");
         // Over a carrier the weapon is presented from the carrier's posture
         // where the presentation begins (a stance raised onto a cart's bed),
         // not from the state before the carrier began.

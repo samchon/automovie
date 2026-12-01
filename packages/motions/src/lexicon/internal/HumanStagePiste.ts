@@ -15,7 +15,6 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanBlade } from "./HumanBlade";
 import { HumanPisteTarget } from "./HumanPisteTarget";
 import { stageBladeFootwork } from "./stageBladeFootwork";
@@ -219,15 +218,15 @@ export namespace HumanStagePiste {
         reason: `the ${take.kind} awards one touch at a time; only the epee scores a double touch`,
         fix: "award the touch to one performer or to neither",
       });
-    HumanBound.above("duration", take.duration, 0, "s");
-    if (take.cue !== undefined) HumanBound.within("cue", take.cue, 0, 1);
-    HumanBound.above("first.distance", take.first.distance, 0, "m");
-    HumanBound.above("second.distance", take.second.distance, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("duration", take.duration, 0, "s");
+    if (take.cue !== undefined) AutoMovieMotionHumanRefusal.Bound.within("cue", take.cue, 0, 1);
+    AutoMovieMotionHumanRefusal.Bound.above("first.distance", take.first.distance, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("second.distance", take.second.distance, 0, "m");
     if (take.reserve !== undefined) {
       const [opening, minimum]: readonly [number, number] = take.reserve;
-      HumanBound.above("openingSpace", opening, 0, "m");
-      HumanBound.least("minimumReserve", minimum, 0, "m");
-      HumanBound.least(
+      AutoMovieMotionHumanRefusal.Bound.above("openingSpace", opening, 0, "m");
+      AutoMovieMotionHumanRefusal.Bound.least("minimumReserve", minimum, 0, "m");
+      AutoMovieMotionHumanRefusal.Bound.least(
         "stageClearance",
         opening - take.first.distance - take.second.distance,
         minimum,

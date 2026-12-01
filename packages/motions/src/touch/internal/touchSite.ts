@@ -13,7 +13,6 @@ import type {
 
 import { AutoMovieMotionHumanVariationDraw } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * Fix a site for one plan.
@@ -33,7 +32,7 @@ function fixSite(
 ) => IAutoMovieMotionHumanTouchSite.IFrame {
   let polar: readonly [number, number] | undefined;
   if (site.type === "draw") {
-    HumanBound.least("site.draw", site.draw, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.least("site.draw", site.draw, 0, "m");
     const drawn: readonly number[] = AutoMovieMotionHumanVariationDraw.uniforms(
       context.series("site"),
       2,
@@ -42,7 +41,7 @@ function fixSite(
     const angle: number = 2 * Math.PI * drawn[1]!;
     polar = [radius * Math.cos(angle), radius * Math.sin(angle)];
   } else if (site.type === "reach")
-    HumanBound.least("site.within", site.within, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.least("site.within", site.within, 0, "m");
   return (
     frame: IAutoMovieMotionHumanTouchSite.IFrame,
     shoulder: IAutoMovieVector3,
@@ -142,7 +141,7 @@ export namespace touchSite {
     id: string,
     share: number,
   ): (seconds: number) => IAutoMovieVector3 {
-    HumanBound.within("site.along", share, -0.5, 0.5);
+    AutoMovieMotionHumanRefusal.Bound.within("site.along", share, -0.5, 0.5);
     const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
     const found: IAutoMovieAffordance | undefined = (
       read.prop.affordances ?? []

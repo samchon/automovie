@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanSabre,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSabreForm } from "./HumanSabreForm";
 
@@ -18,8 +17,8 @@ import { HumanSabreForm } from "./HumanSabreForm";
 export function humanSabreCharge(
   params: Pick<IAutoMovieMotionHumanSabre, "duration" | "transition">,
 ): void {
-  HumanBound.above("duration", params.duration, 0, "s");
-  HumanBound.above("transition", params.transition, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("duration", params.duration, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("transition", params.transition, 0, "s");
   if (params.transition > HumanSabreForm.STRIDE)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

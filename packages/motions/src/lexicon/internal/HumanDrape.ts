@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A limp body laid across a saddle and carried (`IAutoMovieMotionHumanDrape`):
@@ -58,13 +58,13 @@ function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDrape>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const params: IAutoMovieMotionHumanDrape = context.params;
-  const duration: number = HumanBound.above(
+  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration,
     0,
     "s",
   );
-  const lay: number = HumanBound.above("lay", params.lay ?? LAY, 0, "s");
+  const lay: number = AutoMovieMotionHumanRefusal.Bound.above("lay", params.lay ?? LAY, 0, "s");
   const phases: IAutoMovieMotionHumanPhases<DrapeInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [

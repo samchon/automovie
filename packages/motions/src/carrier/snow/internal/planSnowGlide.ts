@@ -24,7 +24,6 @@ import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotio
 import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../../law/internal/HumanBound";
 import { HumanSurfaceGlide } from "../../internal/HumanSurfaceGlide";
 import { pivotSurfaceFoot } from "../../internal/pivotSurfaceFoot";
 import { admitSnowGlide } from "./admitSnowGlide";
@@ -103,7 +102,7 @@ export function planSnowGlide(
   }
   const stroke: IAutoMovieMotionHumanSurface.INordicStroke = params.nordic;
   const { start: catchAt, end: release }: typeof stroke.window = stroke.window;
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.within(
     "nordic.window.start",
     catchAt,
     0,
@@ -111,7 +110,7 @@ export function planSnowGlide(
     "s",
     "both",
   );
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.within(
     "nordic.window.end",
     release,
     catchAt,
@@ -119,7 +118,7 @@ export function planSnowGlide(
     "s",
     "both",
   );
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.within(
     "nordic.kick",
     stroke.kick,
     0,

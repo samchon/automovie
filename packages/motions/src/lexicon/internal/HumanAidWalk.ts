@@ -23,7 +23,6 @@ import { support } from "../../compose/locomotion/support";
 import { supportContact } from "../../compose/locomotion/supportContact";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanMountRider } from "./HumanMountRider";
 import { humanAidWalkGrip } from "./humanAidWalkGrip";
 import { humanAidWalkSteps } from "./humanAidWalkSteps";
@@ -428,7 +427,7 @@ function trajectory(
         rotation: AutoMovieEngineQuaternion.multiply(turn, start.rotation),
       };
       const parked: number = clock + station.seconds;
-      const pause: number = HumanBound.within(
+      const pause: number = AutoMovieMotionHumanRefusal.Bound.within(
         "pause",
         station.pause ?? 0,
         0,

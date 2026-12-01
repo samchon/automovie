@@ -12,7 +12,6 @@ import type {
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { AquaticPosture } from "./AquaticPosture";
 
@@ -224,7 +223,7 @@ export namespace AquaticDive {
     const drop: number = launchHips.y + Math.min(left, right) - water;
     const rise: number = tuck ? 2.15 : 1.45;
     const gravity: number = 9.81;
-    const apex: number = HumanBound.above(
+    const apex: number = AutoMovieMotionHumanRefusal.Bound.above(
       "launch apex above entry plane",
       drop + (rise * rise) / (2 * gravity),
       0,

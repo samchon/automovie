@@ -24,13 +24,13 @@ import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { exercise } from "./exercise";
 import { exerciseLunge } from "./exerciseLunge";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Plan an exercise.
@@ -45,25 +45,25 @@ export function exercisePlan(
   const p: IAutoMovieMotionHumanExercise.IParams = context.params;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] = body.measure;
-  const reps: number = HumanBound.whole("count", p.count ?? 3);
+  const reps: number = AutoMovieMotionHumanRefusal.Bound.whole("count", p.count ?? 3);
   const tempo: IAutoMovieMotionHumanExercise.ITempo = p.tempo ?? {
     eccentricSeconds: 2,
     bottomPauseSeconds: 0,
     concentricSeconds: 1,
   };
-  const eccentricSeconds: number = HumanBound.least(
+  const eccentricSeconds: number = AutoMovieMotionHumanRefusal.Bound.least(
     "tempo",
     tempo.eccentricSeconds,
     0,
     "s",
   );
-  const bottomPauseSeconds: number = HumanBound.least(
+  const bottomPauseSeconds: number = AutoMovieMotionHumanRefusal.Bound.least(
     "tempo",
     tempo.bottomPauseSeconds,
     0,
     "s",
   );
-  const concentricSeconds: number = HumanBound.least(
+  const concentricSeconds: number = AutoMovieMotionHumanRefusal.Bound.least(
     "tempo",
     tempo.concentricSeconds,
     0,

@@ -23,7 +23,6 @@ import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieM
 import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -75,11 +74,11 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       reason: `a rider leaves a saddle they sit in, and the performer is ${entered.kind}`,
       fix: "sit on the carrier first",
     });
-  HumanBound.least("release", params.release ?? 0, 0, "s");
-  HumanBound.least("lie", params.lie ?? 1, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least("release", params.release ?? 0, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least("lie", params.lie ?? 1, 0, "s");
   if (params.push !== undefined)
-    HumanBound.above("push", params.push, 0, "m/s");
-  if (params.free !== undefined) HumanBound.above("free", params.free, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above("push", params.push, 0, "m/s");
+  if (params.free !== undefined) AutoMovieMotionHumanRefusal.Bound.above("free", params.free, 0, "s");
   if (params.fall === "drag" && params.stirrup === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -424,7 +423,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     side,
     // The trajectory leaves from the arm shown at the release: the carried seat's, not the entry's.
     rest: AutoMovieMotionHumanArmAngles.angles(
-      resolveHumanPosture(context.body, seatedAt(leave)),
+      resolveHumanPosture(context.body, seatedAt(leave)).pose,
       side,
     ),
     span: { start: leave, ready: touch, relax: duration, end: duration },

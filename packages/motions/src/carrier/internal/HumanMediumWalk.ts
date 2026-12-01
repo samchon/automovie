@@ -21,7 +21,6 @@ import type {
 
 import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanWater } from "../../perform/internal/HumanWater";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMediumWalkData } from "./HumanMediumWalkData";
@@ -87,7 +86,7 @@ export function HumanMediumWalk(
     pace = 1 / Math.sqrt(eta);
   }
   const hold: number = medium?.kind === "mud" ? (medium.hold ?? 0) : 0;
-  HumanBound.within("medium.hold", hold, 0, 2, "s");
+  AutoMovieMotionHumanRefusal.Bound.within("medium.hold", hold, 0, 2, "s");
 
   // The wind's lean: gravity's moment about the ankles balances the wind's.
   const weight: number = body.profile.mass * AutoMovieEngineGravity.STANDARD;
@@ -381,7 +380,7 @@ export namespace HumanMediumWalk {
   ): void {
     const { depth } = medium;
     if (medium.kind !== "water") {
-      HumanBound.within("medium.depth", depth, 0, measure.shank, "m");
+      AutoMovieMotionHumanRefusal.Bound.within("medium.depth", depth, 0, measure.shank, "m");
       return;
     }
     if (depth <= 0 || depth > measure.chestHeight)

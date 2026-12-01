@@ -13,7 +13,6 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { HumanCarriedAct } from "./HumanCarriedAct";
 import { HumanCarriedData } from "./HumanCarriedData";
@@ -54,7 +53,7 @@ export namespace HumanCarried {
       ): IAutoMovieMotionHumanActionPlan => {
         const { partner: by, hold: seconds } = context.params;
         const bone: AutoMovieHumanoidBone = context.params.on ?? "upperChest";
-        HumanBound.above("hold", seconds, 0, "s");
+        AutoMovieMotionHumanRefusal.Bound.above("hold", seconds, 0, "s");
         if (by === context.subject)
           throw new AutoMovieMotionHumanRefusal({
             kind: "participant",

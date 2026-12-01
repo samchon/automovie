@@ -14,10 +14,10 @@ import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieM
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { surfaceSwimCycle } from "../../compose/swim/surfaceSwimCycle";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { SwimStroke } from "./SwimStroke";
 import { planSwimSurfacePaddle } from "./planSwimSurfacePaddle";
 import { prepareSurfaceSwimTransfer } from "./prepareSurfaceSwimTransfer";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Swimming on a declared water plane: treading water and the front crawl. There
@@ -132,12 +132,12 @@ export namespace swim {
     const p: IAutoMovieMotionHumanSwim.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-    const cycles: number = HumanBound.whole(
+    const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
       "count",
       p.count ?? (p.kind === "falter" ? 1 : 3),
     );
-    if (p.kind === "falter") HumanBound.within("count", cycles, 1, 1);
-    const trajectoryTurn: number = HumanBound.within(
+    if (p.kind === "falter") AutoMovieMotionHumanRefusal.Bound.within("count", cycles, 1, 1);
+    const trajectoryTurn: number = AutoMovieMotionHumanRefusal.Bound.within(
       "turn",
       p.turn ?? 0,
       p.kind === "dogPaddle" ? -90 : 0,

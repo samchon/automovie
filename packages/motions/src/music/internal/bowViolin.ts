@@ -36,7 +36,6 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -103,7 +102,7 @@ function planStroke(
     params,
   }: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBowViolinParams> =
     context;
-  const stroke: number = HumanBound.above(
+  const stroke: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration ?? 1,
     0,

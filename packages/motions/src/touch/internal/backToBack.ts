@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanRise,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
@@ -25,7 +26,6 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -81,7 +81,7 @@ function planBackToBack(
 ): IAutoMovieMotionHumanActionPlan {
   const p: IAutoMovieMotionHumanBackToBack = context.params;
   const body: IAutoMovieMotionHumanBody = context.body;
-  HumanBound.above("hold", p.hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("hold", p.hold, 0, "s");
   if (p.partner === context.subject)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -115,7 +115,7 @@ function planBackToBack(
       rotation: context.entry.feet.right.rotation,
     },
   };
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const own: ReturnType<typeof HumanTrunk.preparePoint> =
     HumanTrunk.preparePoint(body, "upperBack");

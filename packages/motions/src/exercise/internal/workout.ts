@@ -21,6 +21,7 @@ import type {
   IAutoMovieMotionHumanWorkoutLoad,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
@@ -31,11 +32,9 @@ import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { motionManner } from "../../compose/internal/motionManner";
 import { stand } from "../../compose/locomotion/stand";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { WorkoutBodyweight } from "../workout/WorkoutBodyweight";
 import { WorkoutDance } from "../workout/WorkoutDance";
@@ -59,6 +58,7 @@ import { workoutWallSit } from "../workout/workoutWallSit";
 import { ExerciseKey } from "./ExerciseKey";
 import { hangRings } from "./hangRings";
 import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * An exercise, a stretch or a pose done on a support that is not only the feet,
@@ -136,8 +136,8 @@ export namespace workout {
     const p: IAutoMovieMotionHumanWorkout.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const kind: IAutoMovieMotionHumanWorkoutKind = KINDS[p.kind];
-    const reps: number = HumanBound.whole("count", p.count ?? kind.count);
-    if (p.hold !== undefined) HumanBound.least("hold", p.hold, 0, "s");
+    const reps: number = AutoMovieMotionHumanRefusal.Bound.whole("count", p.count ?? kind.count);
+    if (p.hold !== undefined) AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold, 0, "s");
     const stay: boolean = p.stay === true;
     const floor: workoutFloorStance.IEntry = workoutFloorStance(context, kind);
     const heldFloorStance: boolean = floor.held;
@@ -238,8 +238,8 @@ export namespace workout {
     // sinks itself, by span, read once.
     function pin(
       key: IAutoMovieMotionHumanExerciseKey.IKey,
-      read: ReturnType<typeof prepareHumanPoseResolution>,
-      project: ReturnType<typeof prepareHumanPostureProjection>,
+      read: IAutoMoviePoseResolution.Getter,
+      project: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
       return ExerciseKey.pinned(
         body,
@@ -264,10 +264,10 @@ export namespace workout {
       IAutoMovieVector3
     > = new Map();
     {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
+      const read: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution();
-      const project: ReturnType<typeof prepareHumanPostureProjection> =
-        prepareHumanPostureProjection(body);
+      const project: IAutoMovieMotionHumanPosture.Projection =
+        body.projection;
       spans.forEach((span: workoutSpans.ISpan, index: number): void => {
         const length: number = (starts[index + 1] ?? duration) - starts[index]!;
         if (span.a === span.b && length > 1e-9 && !heldRoots.has(span.a)) {
@@ -290,13 +290,13 @@ export namespace workout {
     }
     function posture(
       seconds: number,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
+      const read: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution(resolution);
-      const project: ReturnType<typeof prepareHumanPostureProjection> =
-        projection ?? prepareHumanPostureProjection(body);
+      const project: IAutoMovieMotionHumanPosture.Projection =
+        projection ?? body.projection;
       let lo: number = 0;
       let hi: number = starts.length;
       while (lo < hi) {
@@ -421,13 +421,13 @@ export namespace workout {
       base: IAutoMovieMotionHumanPosture,
       seconds: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
+      const read: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution(resolution);
-      const project: ReturnType<typeof prepareHumanPostureProjection> =
-        projection ?? prepareHumanPostureProjection(body);
+      const project: IAutoMovieMotionHumanPosture.Projection =
+        projection ?? body.projection;
       const placed: IAutoMovieMotionHumanPosture = enterPosture(
         base,
         seconds,
@@ -441,10 +441,10 @@ export namespace workout {
     // may approach the bar before the declared second grip begins.
     const admit: IAutoMovieMotionHumanWorkoutLoad.ILoad["admit"] = load?.admit;
     if (admit !== undefined) {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
+      const read: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution();
-      const project: ReturnType<typeof prepareHumanPostureProjection> =
-        prepareHumanPostureProjection(body);
+      const project: IAutoMovieMotionHumanPosture.Projection =
+        body.projection;
       const tested: Set<IAutoMovieMotionHumanExerciseKey.IKey> = new Set();
       const firstWork: number = clock.at(work);
       spans.forEach((span: workoutSpans.ISpan, index: number): void => {

@@ -15,10 +15,10 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanLadder } from "./HumanLadder";
 import { admitLadderClimb } from "./admitLadderClimb";
 import { planLadderAccess } from "./planLadderAccess";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Climbing a vertical fixed ladder from the floor before it in the four-beat
@@ -91,7 +91,7 @@ export namespace climbLadder {
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbLadder.IParams>,
   ): IAutoMovieMotionHumanClimbLadder.IPlan {
-    const count: number = HumanBound.whole("rungs", context.params.rungs ?? 3);
+    const count: number = AutoMovieMotionHumanRefusal.Bound.whole("rungs", context.params.rungs ?? 3);
     const ladder: IAutoMovieMotionHumanLadder.ILadder = HumanLadder(
       context,
       context.params.ladder,

@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 
 /*
@@ -71,10 +70,10 @@ export function HumanLadder(
     first,
   );
   const spacing: number = AutoMovieEngineVector3.length(rise);
-  HumanBound.within("spacing", spacing, 0.25, 0.36, "m");
+  AutoMovieMotionHumanRefusal.Bound.within("spacing", spacing, 0.25, 0.36, "m");
   const lean: number =
     (Math.acos(Math.min(1, Math.max(-1, rise.y / spacing))) * 180) / Math.PI;
-  HumanBound.within("lean", lean, 0, HumanLadder.UPRIGHT, "degrees");
+  AutoMovieMotionHumanRefusal.Bound.within("lean", lean, 0, HumanLadder.UPRIGHT, "degrees");
   const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.multiply(
       frame.rotation,
@@ -151,8 +150,8 @@ export function HumanLadder(
       material[index - 1]!.center,
     );
     const gap: number = AutoMovieEngineVector3.length(step);
-    HumanBound.within(`${material[index]!.id}.spacing`, gap, 0.25, 0.36, "m");
-    HumanBound.within(
+    AutoMovieMotionHumanRefusal.Bound.within(`${material[index]!.id}.spacing`, gap, 0.25, 0.36, "m");
+    AutoMovieMotionHumanRefusal.Bound.within(
       `${material[index]!.id}.lean`,
       (Math.atan2(Math.hypot(step.x, step.z), step.y) * 180) / Math.PI,
       0,

@@ -5,8 +5,8 @@ import type {
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AquaticPosture } from "./AquaticPosture";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Stages upright aquatic distress and submersion.
@@ -41,7 +41,7 @@ export namespace AquaticDistress {
   ): IAutoMovieMotionHumanActionPlan {
     const { body, entry, params } = context;
     const struggle: number = params.duration ?? STRUGGLE;
-    HumanBound.within("seconds", struggle, 20, 60);
+    AutoMovieMotionHumanRefusal.Bound.within("seconds", struggle, 20, 60);
     const duration: number = struggle + SINK;
     function key(raise: number): IAutoMovieMotionHumanPosture {
       return AquaticPosture.key(

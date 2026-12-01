@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanPolo,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPoloForm } from "./HumanPoloForm";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A polo stroke's timetable around its authored contact
@@ -22,12 +22,12 @@ export function humanPoloTimetable(
   params: Pick<IAutoMovieMotionHumanPolo.IPolo, "lean" | "speed" | "contact">,
 ): humanPoloTimetable.ITimetable {
   const lean: number = params.lean ?? HumanPoloForm.MOST;
-  HumanBound.above("lean", lean, 0, "deg");
-  HumanBound.within("lean", lean, 0, HumanPoloForm.MOST);
+  AutoMovieMotionHumanRefusal.Bound.above("lean", lean, 0, "deg");
+  AutoMovieMotionHumanRefusal.Bound.within("lean", lean, 0, HumanPoloForm.MOST);
   const speed: number = params.speed ?? 20;
-  HumanBound.above("speed", speed, 0, "m/s");
+  AutoMovieMotionHumanRefusal.Bound.above("speed", speed, 0, "m/s");
   const contact: number = params.contact;
-  HumanBound.least(
+  AutoMovieMotionHumanRefusal.Bound.least(
     "contact",
     contact,
     HumanPoloForm.PHASES.lean +

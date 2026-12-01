@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import type { crutchHeldLeg } from "./crutchHeldLeg";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * The crutch stair climb's flight and clock, shared by the law's plan and the
@@ -95,15 +95,15 @@ export namespace crutchStairsFlight {
     hipHeight: number | undefined,
     footLength: number | undefined,
   ): IClimb {
-    const count: number = HumanBound.whole("count", params.count);
+    const count: number = AutoMovieMotionHumanRefusal.Bound.whole("count", params.count);
     const riser: number = params.riser ?? 0.17;
     const tread: number = params.tread ?? 0.28;
     if (hipHeight !== undefined)
-      HumanBound.within("riser", riser, 0, 0.35 * hipHeight, "m", "minimum");
+      AutoMovieMotionHumanRefusal.Bound.within("riser", riser, 0, 0.35 * hipHeight, "m", "minimum");
     if (footLength !== undefined)
-      HumanBound.least("tread", tread, 0.6 * footLength, "m");
+      AutoMovieMotionHumanRefusal.Bound.least("tread", tread, 0.6 * footLength, "m");
     const step: number = params.seconds ?? 2;
-    HumanBound.above("seconds", step, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above("seconds", step, 0, "s");
     const sign: number = (params.direction ?? "up") === "up" ? 1 : -1;
     const ready: number = step / 4;
     const moves: IMove[] = Array.from(

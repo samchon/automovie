@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanRideHands } from "./HumanRideHands";
 
@@ -120,7 +119,7 @@ export namespace HumanMountedAids {
   ): IGiven[] {
     const out: IGiven[] = [];
     aids.forEach((aid: IAutoMovieMotionHumanMounted.IAid, i: number): void => {
-      HumanBound.above(`aids.${i}.latency`, aid.latency, 0, "s");
+      AutoMovieMotionHumanRefusal.Bound.above(`aids.${i}.latency`, aid.latency, 0, "s");
       for (const c of cue(aid.cue)) {
         const at: number = c.seconds - start;
         if (at < 0 || at > duration) continue;

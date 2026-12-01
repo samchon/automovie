@@ -23,7 +23,6 @@ import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
@@ -237,7 +236,7 @@ export namespace HumanSwordParry {
           motionClock.phrase({
             prepare: Math.max(0, lead - natural),
             attack: natural,
-            hold: HumanBound.least(
+            hold: AutoMovieMotionHumanRefusal.Bound.least(
               "hold",
               context.params.hold ?? met.stays,
               0,

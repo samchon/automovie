@@ -20,6 +20,8 @@ import type {
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMoviePose,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
@@ -32,12 +34,10 @@ import { motionHumanArmJointTrajectory } from "../../compose/internal/motionHuma
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -47,6 +47,8 @@ import { pushSledCarry } from "./pushSledCarry";
 import { pushSledHandles } from "./pushSledHandles";
 import { pushSledStance } from "./pushSledStance";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Plan a push.
@@ -63,9 +65,9 @@ export function pushSledPlan(
   const p: IAutoMovieMotionHumanPushSled.IParams = context.params;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const lean: number = p.lean ?? 0;
-  HumanBound.within("lean", lean, 0, pushSledStance.RANGE, "degrees");
+  AutoMovieMotionHumanRefusal.Bound.within("lean", lean, 0, pushSledStance.RANGE, "degrees");
   if (p.incline !== undefined)
-    HumanBound.within(
+    AutoMovieMotionHumanRefusal.Bound.within(
       "incline",
       p.incline,
       -pushSledStance.RANGE,
@@ -104,7 +106,7 @@ export function pushSledPlan(
           params: { hold: p.duration },
         } as IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>);
   const duration: number = base.duration;
-  HumanBound.above("walk", duration, pushSled.SETTLE, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("walk", duration, pushSled.SETTLE, "s");
 
   // The trunk inclined into the push by a hinge at the hips, the pelvis
   // and the spine sharing it by the lumbopelvic rhythm
@@ -166,10 +168,10 @@ export function pushSledPlan(
   }
   const readHand: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof poseBones.prepare>
+    IHumanPoseBones
   > = {
-    left: poseBones.prepare(body, new Set<AutoMovieHumanoidBone>(["leftHand"])),
-    right: poseBones.prepare(
+    left: preparePoseBones(body, new Set<AutoMovieHumanoidBone>(["leftHand"])),
+    right: preparePoseBones(
       body,
       new Set<AutoMovieHumanoidBone>(["rightHand"]),
     ),
@@ -178,12 +180,12 @@ export function pushSledPlan(
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
     hold: pushSledCarry.IHold,
-    resolution: ReturnType<typeof prepareHumanPoseResolution>,
+    resolution: IAutoMoviePoseResolution.Getter,
   ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     limbs[`${side}Arm`] = goal(side, hold);
     return readHand[side](
-      resolveHumanPosture.seeded(
+      resolveHumanPosture(
         body,
         { ...posture, limbs },
         undefined,
@@ -217,7 +219,7 @@ export function pushSledPlan(
   };
   type Held = { hold: pushSledCarry.IHold; off: number };
   function take(side: AutoMovieHumanSide): Held {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     const align: ReturnType<typeof alignHumanHandSurface.prepare> =
       alignHumanHandSurface.prepare(hands[side]);
@@ -384,8 +386,8 @@ export function pushSledPlan(
     },
     step: AutoMovieMotionHumanArmTrajectory.STEP,
     sample: (t: number): number[] => {
-      const walked: ReturnType<typeof resolveHumanPosture> =
-        resolveHumanPosture.seeded(
+      const walked: IAutoMoviePose =
+        resolveHumanPosture(
           body,
           leaned(
             base.posture(t),

@@ -24,7 +24,6 @@ import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
@@ -49,7 +48,7 @@ export function HumanSurfaceBoard(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.IBoardRideParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
-  const duration: number = HumanBound.above(
+  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration,
     0,

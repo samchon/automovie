@@ -1,7 +1,6 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * A line walk's footprints along its line (`lineWalk`): heel to toe, and the
@@ -46,7 +45,7 @@ export namespace lineWalkFootprints {
   ): IPace {
     const steps: number =
       asked ?? Math.max(1, Math.ceil(Math.abs(stop - start) / foot));
-    HumanBound.whole("steps", steps);
+    AutoMovieMotionHumanRefusal.Bound.whole("steps", steps);
     return { steps, step: (stop - start) / steps };
   }
 

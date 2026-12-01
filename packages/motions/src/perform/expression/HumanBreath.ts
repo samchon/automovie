@@ -9,8 +9,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieRandom,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * Breathing as an additive layer: the chest, the upper chest and the lumbar
@@ -165,7 +165,7 @@ export namespace HumanBreath {
     phase0: number,
     sigh: IAutoMovieRandom,
   ): IAutoMovieMotionHumanBreath.IStateResult {
-    HumanBound.above("rate", rate, 0, "breaths per minute");
+    AutoMovieMotionHumanRefusal.Bound.above("rate", rate, 0, "breaths per minute");
     const bouts: IBout[] = admitExertion(exertion);
     return readState(seconds, rate, phase0, sigh, {
       drive: envelope(bouts, seconds) ** 3,
@@ -202,7 +202,7 @@ export namespace HumanBreath {
       ): IAutoMovieMotionHumanPosture => {
         const rate: number =
           options.rate ?? restingRate(context.random("breath.rate"));
-        HumanBound.above("rate", rate, 0, "breaths per minute");
+        AutoMovieMotionHumanRefusal.Bound.above("rate", rate, 0, "breaths per minute");
         const phase0: number = context.random("breath.phase").float(0);
         const volume: number = readState(
           seconds,
@@ -294,11 +294,11 @@ function admitExertion(
   exertion: readonly IAutoMovieMotionHumanBreath.IExertion[],
 ): IBout[] {
   return exertion.map((bout: IAutoMovieMotionHumanBreath.IExertion): IBout => {
-    HumanBound.within("exertion.level", bout.level, 0, 1);
+    AutoMovieMotionHumanRefusal.Bound.within("exertion.level", bout.level, 0, 1);
     const recovery: number = bout.recovery ?? HumanBreath.RECOVERY;
-    HumanBound.above("exertion.recovery", recovery, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above("exertion.recovery", recovery, 0, "s");
     if (bout.from !== undefined)
-      HumanBound.least("exertion.at", bout.at, bout.from, "s");
+      AutoMovieMotionHumanRefusal.Bound.least("exertion.at", bout.at, bout.from, "s");
     return {
       weight: Math.cbrt(bout.level),
       from: bout.from ?? -Infinity,

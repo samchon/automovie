@@ -18,7 +18,6 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanWater } from "../../perform/internal/HumanWater";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -72,15 +71,15 @@ function planSwimImmersed(
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const params: IAutoMovieMotionHumanSwimImmersed = context.params;
-  const duration: number = HumanBound.above(
+  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration,
     0,
     "s",
   );
-  const speed: number = HumanBound.least("speed", params.speed ?? 0, 0, "m/s");
+  const speed: number = AutoMovieMotionHumanRefusal.Bound.least("speed", params.speed ?? 0, 0, "m/s");
   const water: IAutoMovieMotionHumanWater = params.water;
-  const density: number = HumanBound.above(
+  const density: number = AutoMovieMotionHumanRefusal.Bound.above(
     "water.density",
     water.density ?? AutoMovieEngineMotionHydrodynamics.WATER,
     0,
@@ -108,7 +107,7 @@ function planSwimImmersed(
   });
   const shape: IAutoMovieMotionHumanPosture = keys.posture(0);
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, resolveHumanPosture(body, shape));
+    poseBones(body, resolveHumanPosture(body, shape).pose);
   const lift: number | null = HumanWater.float(body, bones, water);
   if (lift === null)
     throw new AutoMovieMotionHumanRefusal({
@@ -140,7 +139,7 @@ function planSwimImmersed(
             ? bones
             : poseBones(
                 body,
-                resolveHumanPosture(body, keys.posture(phase * keys.duration)),
+                resolveHumanPosture(body, keys.posture(phase * keys.duration)).pose,
               ),
         direction,
         waterAtShape,

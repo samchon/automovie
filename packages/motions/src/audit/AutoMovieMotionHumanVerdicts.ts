@@ -17,7 +17,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HumanBound } from "../law/internal/HumanBound";
 import { personContactSupport } from "../law/internal/personContactSupport";
 import { AutoMovieMotionHumanAudit } from "./internal/AutoMovieMotionHumanAudit";
 import { AutoMovieMotionHumanAuditContact } from "./internal/AutoMovieMotionHumanAuditContact";
@@ -29,6 +28,7 @@ import { AutoMovieMotionHumanAuditTiming } from "./internal/AutoMovieMotionHuman
 import { HumanVerdictsSpan } from "./internal/HumanVerdictsSpan";
 import { solvedHumanAuditSpans } from "./internal/solvedHumanAuditSpans";
 import { HumanFoot } from "../posture/internal/HumanFoot";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The verdict report of a performance: every physical bound that holds for any
@@ -117,8 +117,8 @@ export namespace AutoMovieMotionHumanVerdicts {
   ): IAutoMovieMotionHumanVerdicts.IReport {
     const from: number = span?.from ?? 0;
     const to: number = span?.to ?? performance.duration;
-    HumanBound.within("span.from", from, 0, performance.duration, "s");
-    HumanBound.within("span.to", to, from, performance.duration, "s");
+    AutoMovieMotionHumanRefusal.Bound.within("span.from", from, 0, performance.duration, "s");
+    AutoMovieMotionHumanRefusal.Bound.within("span.to", to, from, performance.duration, "s");
     const remembered: IAutoMovieMotionHumanAuditMotion = remember(performance);
     const motion: IAutoMovieMotionHumanAuditMotion = HumanVerdictsSpan(
       remembered,

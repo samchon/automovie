@@ -34,7 +34,6 @@ import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMo
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { stretchCrossBody } from "./stretchCrossBody";
@@ -42,6 +41,7 @@ import { stretchHoldClock } from "./stretchHoldClock";
 import { stretchOverheadPlace } from "./stretchOverheadPlace";
 import { stretchQuadriceps } from "./stretchQuadriceps";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A standing static stretch or yoga pose held and released: the neck side bend,
@@ -168,7 +168,7 @@ export namespace stretch {
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanStretch.IParams = context.params;
     const hold: number = p.hold ?? HOLD;
-    HumanBound.least("hold", hold, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     const level: AutoMovieMotionHumanRangeLevel =
       INTENSITY[p.depth ?? "moderate"];
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(

@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanTrick,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -34,8 +33,8 @@ export function humanTrickSchedule(
     });
   figures.forEach(
     (figure: IAutoMovieMotionHumanTrick.IFigure, i: number): void => {
-      HumanBound.above(`figures.${i}.transfer`, figure.transfer, 0, "s");
-      HumanBound.least(`figures.${i}.seconds`, figure.hold, 0, "s");
+      AutoMovieMotionHumanRefusal.Bound.above(`figures.${i}.transfer`, figure.transfer, 0, "s");
+      AutoMovieMotionHumanRefusal.Bound.least(`figures.${i}.seconds`, figure.hold, 0, "s");
       if (figure.kind === "pickup" && figure.object === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",

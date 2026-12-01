@@ -31,15 +31,14 @@ import { prepareSupportCorrection } from "../../compose/locomotion/prepareSuppor
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { prepareGroundedBalance } from "../../everyday/internal/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { touchClock } from "./touchClock";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * A touch with the leg while standing (effectors below the hip): the toes, the
@@ -125,7 +124,7 @@ export namespace legTouch {
     const side: AutoMovieHumanSide = p.side ?? "right";
     const standing: AutoMovieHumanSide = side === "right" ? "left" : "right";
     const hold: number = p.hold ?? 0.5;
-    HumanBound.least("hold", hold, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const foot = context.entry.feet[side];
     const place: IAutoMovieMotionHumanTarget.IPlace =
@@ -159,10 +158,10 @@ export namespace legTouch {
       };
     }
     const ankle: IAutoMovieVector3 = context.entry.feet[standing].ankle;
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const projection: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
+    const projection: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
 
     // The entry geometry places the pelvis over the stance ankle. Active corrections use the resulting foot support.
     const over: IAutoMovieVector3 = level(
@@ -199,21 +198,13 @@ export namespace legTouch {
     // over the planted leg, so the hip is read, not carried with the root.
     const requested: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([`${side}UpperLeg`]);
-    const frames: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const frames: IHumanPoseBones = preparePoseBones(
       body,
       requested,
     );
     function hip(by: IAutoMovieVector3): IAutoMovieVector3 {
       return frames(
-        resolveHumanPosture.seeded(
-          body,
-          moved(entry, by),
-          undefined,
-          {},
-          resolution,
-          undefined,
-          projection,
-        ).pose,
+        resolveHumanPosture(body, moved(entry, by), undefined, {}, resolution).pose,
         resolution(),
       ).get(`${side}UpperLeg`)!.worldPosition;
     }

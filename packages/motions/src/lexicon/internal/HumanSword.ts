@@ -11,9 +11,10 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanSword,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -25,6 +26,7 @@ import { StrikingQuality } from "../../striking/internal/StrikingQuality";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { HumanSwordCutAt } from "./HumanSwordCutAt";
 import { HumanSwordTiming } from "./HumanSwordTiming";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Blade work with the blade as the effector: the cut on the eight lines, and
@@ -324,7 +326,7 @@ export namespace HumanSword {
     context: Pick<IAutoMovieMotionHumanActionContext, HeldContext>,
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       context.body,
       context.entry.pose,
     );
@@ -358,7 +360,7 @@ export namespace HumanSword {
   ): number {
     const params: IAutoMovieMotionHumanSword.IAttack = context.params;
     if (params.feint !== undefined)
-      return HumanBound.within("feint", params.feint, 0, 1, "", "both");
+      return AutoMovieMotionHumanRefusal.Bound.within("feint", params.feint, 0, 1, "", "both");
     if (params.outcome !== "parried") return 1;
     const guard: number = context.body.measure.forearm;
     const s0: number = -AutoMovieEngineVector3.dot(

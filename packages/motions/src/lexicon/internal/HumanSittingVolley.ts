@@ -21,7 +21,6 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
@@ -69,8 +68,8 @@ function planHumanSittingVolley(
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
   const { hand, lateral, duration: seconds, target }: typeof params = params;
-  HumanBound.above("duration", seconds, 0, "s");
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.above("duration", seconds, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.within(
     "lateral",
     lateral,
     -HumanSittingVolleyData.SHIFT * body.measure.thigh,
@@ -78,7 +77,7 @@ function planHumanSittingVolley(
     "m",
   );
   for (const coordinate of [target.x, target.y, target.z])
-    HumanBound.above("target", coordinate, -Number.MAX_VALUE, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("target", coordinate, -Number.MAX_VALUE, "m");
 
   const low: IAutoMovieMotionHumanPosture = entry.posture;
   if (
@@ -196,7 +195,7 @@ function planHumanSittingVolley(
   );
   const shoulder: IAutoMovieVector3 = poseBones(
     body,
-    resolveHumanPosture(body, pressing),
+    resolveHumanPosture(body, pressing).pose,
   ).get(`${hand}UpperArm`)!.worldPosition;
   const wristAtOrigin: IAutoMovieVector3 = palmFrame(pressing).place(
     HumanSittingVolleyData.ORIGIN.position,
@@ -387,7 +386,7 @@ function planHumanSittingVolley(
   ] as const) {
     const sample: IAutoMovieMotionHumanPosture = posture(when * seconds);
     const displayed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, resolveHumanPosture(body, sample));
+      poseBones(body, resolveHumanPosture(body, sample).pose);
     for (const side of sides) {
       const handBone: IAutoMovieResolvedBone = displayed.get(`${side}Hand`)!;
       const goal: IAutoMovieHumanLimbGoal = sample.limbs[`${side}Arm`]!;

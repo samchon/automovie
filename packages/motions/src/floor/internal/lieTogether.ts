@@ -27,7 +27,6 @@ import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieM
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -105,7 +104,7 @@ function planLieTogether(
 ): IAutoMovieMotionHumanActionPlan {
   const p: IAutoMovieMotionHumanLieTogether = context.params;
   const body: IAutoMovieMotionHumanBody = context.body;
-  HumanBound.above("hold", p.hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("hold", p.hold, 0, "s");
   if (p.partner === context.subject)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -253,7 +252,7 @@ function planLieTogether(
       body,
       poseBones(
         body,
-        resolveHumanPosture(body, lieTogetherShifted(entry, slide)),
+        resolveHumanPosture(body, lieTogetherShifted(entry, slide)).pose,
       ),
     );
     const yours: IAutoMovieMotionHumanColliders.IPlaced[] = hips(

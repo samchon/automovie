@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanSt
 import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { walk } from "../../compose/locomotion/walk";
 import { walkSteps } from "../../compose/locomotion/walkSteps";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * The walk of a frail older person, graded by `severity` from the ordinary walk
@@ -112,7 +112,7 @@ export namespace HumanFrailWalk {
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFrailWalk>,
       ): IAutoMovieMotionHumanActionPlan => {
-        const s: number = HumanBound.within(
+        const s: number = AutoMovieMotionHumanRefusal.Bound.within(
           "severity",
           context.params.severity ?? SEVERITY,
           0,

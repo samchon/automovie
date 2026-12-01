@@ -19,6 +19,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePoseResolution,
   IAutoMovieVector3,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
@@ -29,12 +30,12 @@ import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanForceTrunk } from "../../grappling/internal/HumanForceTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Arm wrestling, one role of it: the elbow planted on a table's top, the hand
@@ -126,7 +127,7 @@ export namespace armWrestle {
     const p: IAutoMovieMotionHumanArmWrestle.IParams = context.params;
     const body = context.body;
     const struggle: number = p.seconds ?? 3;
-    HumanBound.least("seconds", struggle, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("seconds", struggle, 0, "s");
     const side: AutoMovieHumanSide = "right";
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
@@ -139,7 +140,7 @@ export namespace armWrestle {
       new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]);
     const elbowBones: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([`${side}LowerArm`]);
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
 
     // The arm's two lengths are this body's own, between its rest joints: the
@@ -299,25 +300,17 @@ export namespace armWrestle {
     // place is read whole, its height and its position on the top: an arm
     // that slides its elbow along the top has left it too.
     const asked: number = p.pin ?? PIN;
-    HumanBound.within("pin", asked, 0, 90);
-    const projection: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
-    const elbows: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    AutoMovieMotionHumanRefusal.Bound.within("pin", asked, 0, 90);
+    const projection: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
+    const elbows: IHumanPoseBones = preparePoseBones(
       body,
       elbowBones,
     );
     function off(degrees: number): number {
       return AutoMovieEngineVector3.distance(
         elbows(
-          resolveHumanPosture.seeded(
-            body,
-            set(entry, degrees, 1),
-            undefined,
-            {},
-            resolution,
-            undefined,
-            projection,
-          ).pose,
+          resolveHumanPosture(body, set(entry, degrees, 1), undefined, {}, resolution).pose,
           resolution(),
         ).get(`${side}LowerArm`)!.worldPosition,
         elbow,
@@ -330,16 +323,8 @@ export namespace armWrestle {
       // shoulder's distance to the elbow's place and the upper arm's
       // clinical angles, upright and at the asked angle.
       function read(degrees: number): string {
-        const pose: ReturnType<typeof resolveHumanPosture> =
-          resolveHumanPosture.seeded(
-            body,
-            set(entry, degrees, 1),
-            undefined,
-            {},
-            resolution,
-            undefined,
-            projection,
-          ).pose;
+        const pose: IAutoMoviePose =
+          resolveHumanPosture(body, set(entry, degrees, 1), undefined, {}, resolution).pose;
         const shoulder: IAutoMovieVector3 = poseBones(
           body,
           pose,

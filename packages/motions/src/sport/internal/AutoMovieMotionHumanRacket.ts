@@ -30,12 +30,12 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { courtStroke } from "./courtStroke";
 import { racketClock } from "./racketClock";
 import { racketStance } from "./racketStance";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Racket stroke dispatch and the original solo racket or golf positions. The
@@ -110,7 +110,7 @@ export namespace AutoMovieMotionHumanRacket {
     const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
       body.measure;
     const hold: number = p.hold ?? 0.6;
-    HumanBound.least("hold", hold, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       p.manner,

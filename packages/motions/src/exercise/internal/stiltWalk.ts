@@ -24,7 +24,6 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { DanceFootwork } from "./DanceFootwork";
 import { ExerciseKey } from "./ExerciseKey";
 
@@ -120,7 +119,7 @@ export namespace stiltWalk {
     asked: number | undefined,
   ): IPacing {
     const step: number = STEP * hip;
-    const steps: number = HumanBound.whole(
+    const steps: number = AutoMovieMotionHumanRefusal.Bound.whole(
       "steps",
       asked ?? Math.max(2, Math.ceil(length / step) + 1),
     );

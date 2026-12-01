@@ -11,7 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { humanRomanStance } from "./humanRomanStance";
@@ -42,8 +41,8 @@ type Context = IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRoman>;
 function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
   const params: IAutoMovieMotionHumanRoman = context.params;
   const step: number = params.step ?? 0.6;
-  HumanBound.above("hold", params.hold, 0, "s");
-  HumanBound.least("step", step, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("hold", params.hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least("step", step, 0, "s");
   const left: HumanMountedFrame.Reader = HumanMountedFrame(
     context.prop(params.left),
     params.left,

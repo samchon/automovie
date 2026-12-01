@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountedSeats } from "./HumanMountedSeats";
 
@@ -42,8 +41,8 @@ export function admitHumanMountedFigure(
   stride: number | undefined,
 ): void {
   const figure: IAutoMovieMotionHumanMounted.IFigure = figures[index]!;
-  HumanBound.above(`figures.${index}.transfer`, figure.transfer, 0, "s");
-  HumanBound.least(`figures.${index}.seconds`, figure.hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above(`figures.${index}.transfer`, figure.transfer, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least(`figures.${index}.seconds`, figure.hold, 0, "s");
   const [required, optional]: readonly [
     readonly HumanMountedSeats.Part[],
     readonly HumanMountedSeats.Part[],

@@ -29,7 +29,6 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanWornItem } from "../../dressing/internal/HumanWornItem";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanCaneSweepData } from "./HumanCaneSweepData";
@@ -108,7 +107,7 @@ function planHumanCaneSweep(
 ): IAutoMovieMotionHumanActionPlan {
   const p: IAutoMovieMotionHumanCaneSweep = context.params;
   const body: IAutoMovieMotionHumanBody = context.body;
-  HumanBound.above("duration", p.duration, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("duration", p.duration, 0, "s");
   const side: AutoMovieHumanSide = p.hand ?? "right";
   const carrier: IAutoMovieMotionHumanActionContext["carrier"] =
     context.carrier;

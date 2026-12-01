@@ -31,7 +31,6 @@ import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { motionHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -39,6 +38,7 @@ import { athleticsClock } from "./athleticsClock";
 import { athleticsSetPrimitives } from "./athleticsSetPrimitives";
 import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSet } from "./sprintStartSet";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * The sprint start's crouch into the set position and its hold until the gun :
@@ -167,8 +167,8 @@ export namespace athletics {
     const p: IAutoMovieMotionHumanAthletics.IParams = context.params;
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
     const hold: number = p.hold ?? 1.5;
-    HumanBound.least("hold", hold, 0, "s");
-    if (p.drive !== undefined) HumanBound.above("drive", p.drive, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+    if (p.drive !== undefined) AutoMovieMotionHumanRefusal.Bound.above("drive", p.drive, 0, "s");
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       p.manner,

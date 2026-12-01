@@ -16,7 +16,6 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanEquestrianRhythm } from "./humanEquestrianRhythm";
 
@@ -126,7 +125,7 @@ export function prepareHumanEquestrianRide(
       "equestrian.lookBack.cue",
     );
     const length: number = options.lookBack.duration;
-    HumanBound.above("equestrian.lookBack.duration", length, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above("equestrian.lookBack.duration", length, 0, "s");
     const half: number = length / 2;
     if (half <= 0 || peak - half < 0 || peak + half > seconds)
       refuse(

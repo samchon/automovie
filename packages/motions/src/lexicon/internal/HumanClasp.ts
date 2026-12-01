@@ -14,7 +14,6 @@ import type {
 import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanClaspData } from "./HumanClaspData";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatPose } from "./HumanUnseatPose";
@@ -50,7 +49,7 @@ function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
  */
 function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const params: IAutoMovieMotionHumanClasp = context.params;
-  HumanBound.above("duration", params.duration, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("duration", params.duration, 0, "s");
   const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
     (side: AutoMovieHumanSide): boolean => params[side] !== undefined,
   );

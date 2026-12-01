@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../../compose/internal/motionClock";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A blade set's footwork schedule between two floor marks: the style's profile
@@ -39,7 +39,7 @@ export function stageBladeFootworkSchedule(
 ): stageBladeFootworkSchedule.ISchedule {
   const profile: stageBladeFootworkSchedule.IProfile = PROFILES[params.style];
   const stature: number = measure.stature;
-  const distance: number = HumanBound.within(
+  const distance: number = AutoMovieMotionHumanRefusal.Bound.within(
     "distance",
     params.distance ?? profile.travel * stature,
     0,
@@ -47,7 +47,7 @@ export function stageBladeFootworkSchedule(
     "m",
     "minimum",
   );
-  const duration: number = HumanBound.above(
+  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration ??
       profile.seconds * Math.sqrt(measure.hipHeight / REFERENCE_HIP),
@@ -90,7 +90,7 @@ export function stageBladeFootworkSchedule(
   if (params.propCue !== undefined)
     instants.push({
       name: "propCue",
-      seconds: duration * HumanBound.within("propCue", params.propCue, 0, 1),
+      seconds: duration * AutoMovieMotionHumanRefusal.Bound.within("propCue", params.propCue, 0, 1),
     });
   return {
     profile,

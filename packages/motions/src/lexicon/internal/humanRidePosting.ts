@@ -1,5 +1,4 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * A rising trot's posting: the seat lifts off the saddle along the mount's own
@@ -20,7 +19,7 @@ export function humanRidePosting(
   post: number,
 ): humanRidePosting.IPosting {
   if (rising?.kind === "period")
-    HumanBound.above("rising", rising.seconds, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above("rising", rising.seconds, 0, "s");
   if (rising?.kind === "strides" && rising.strides.length < 2)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

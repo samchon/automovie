@@ -30,7 +30,6 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 
 /*
@@ -106,7 +105,7 @@ function act(
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const params: IAutoMovieMotionHumanAssistedTransfer.IRoleParams =
     context.params;
-  const seconds: number = HumanBound.above(
+  const seconds: number = AutoMovieMotionHumanRefusal.Bound.above(
     "seconds",
     params.seconds ?? PHASE,
     0,

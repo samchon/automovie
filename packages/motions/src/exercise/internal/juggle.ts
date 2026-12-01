@@ -29,7 +29,6 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { juggleTiming } from "./juggleTiming";
@@ -172,7 +171,7 @@ export namespace juggle {
       });
     const g: number = AutoMovieEngineGravity.STANDARD;
     const height: number = p.height ?? 0.6;
-    HumanBound.above("height", height, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("height", height, 0, "m");
     const timing: juggleTiming.ITiming = juggleTiming({
       pattern: p.pattern,
       balls: n,
@@ -194,7 +193,7 @@ export namespace juggle {
         fix: `throw at least ${least.toFixed(2)} m high`,
       });
     }
-    const throws: number = HumanBound.whole("throws", p.throws ?? 3 * n);
+    const throws: number = AutoMovieMotionHumanRefusal.Bound.whole("throws", p.throws ?? 3 * n);
 
     // The schedule: throw j from hand j % 2 (right first) every half cycle.
     const radius: number = HumanBall(

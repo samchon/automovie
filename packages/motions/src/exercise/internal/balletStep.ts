@@ -13,7 +13,6 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { DanceFootwork } from "./DanceFootwork";
 import { balletJete } from "./balletJete";
 import { balletPirouette } from "./balletPirouette";
@@ -182,7 +181,7 @@ export namespace balletStep {
           fix: `split at most ${reach.toFixed(0)} degrees`,
         });
     }
-    const count: number = HumanBound.whole("count", p.count ?? 4);
+    const count: number = AutoMovieMotionHumanRefusal.Bound.whole("count", p.count ?? 4);
     const beats: IAutoMovieMotionHumanDanceBeats = prepareDanceBeats(
       context,
       p.bpm ?? dance.BPM,

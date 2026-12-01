@@ -22,6 +22,7 @@ import type {
   IAutoMovieMotionManner,
   IAutoMoviePhysicalShapeNearest,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
@@ -34,10 +35,10 @@ import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Taking a clinch grip on a partner standing within reach and holding it: the
@@ -184,7 +185,7 @@ export namespace clinch {
     );
     const body: IAutoMovieMotionHumanBody = context.body;
     const hold: number = context.params.hold ?? 2;
-    HumanBound.least("hold", hold, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     const grip: IAutoMovieMotionHumanClinch.Grip =
       context.params.grip ?? "plum";
     const table = regions(grip, context.params.hand ?? "right");
@@ -232,7 +233,7 @@ export namespace clinch {
       { ...context, params: { hold: duration } },
       context.params.hand ?? "right",
     );
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
       undefined,

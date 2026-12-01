@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanAquatic,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AquaticDistress } from "./AquaticDistress";
 import { AquaticDive } from "./AquaticDive";
 import { AquaticEdgeExit } from "./AquaticEdgeExit";
@@ -20,6 +19,7 @@ import { AquaticRescue } from "./AquaticRescue";
 import { AquaticSail } from "./AquaticSail";
 import { AquaticScull } from "./AquaticScull";
 import { AquaticTeam } from "./AquaticTeam";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Plans aquatic sequences with performer and prop reads on the film clock. */
 export namespace aquatic {
@@ -66,7 +66,7 @@ export namespace aquatic {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAquatic.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const water: number = context.params.water ?? 0;
-    HumanBound.within("phase", context.params.phase ?? 0, 0, 1);
+    AutoMovieMotionHumanRefusal.Bound.within("phase", context.params.phase ?? 0, 0, 1);
     switch (context.params.kind) {
       case "crawlStartTurn":
       case "breaststrokeStartTurn":

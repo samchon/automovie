@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * A rope hop's timetable and lift: the flight (0.26 s by default, the rope's
@@ -29,14 +28,14 @@ export function ropeSkipHop(
   >,
   start: number,
 ): ropeSkipHop.IHop {
-  const flight: number = HumanBound.within(
+  const flight: number = AutoMovieMotionHumanRefusal.Bound.within(
     "flightSeconds",
     params.flightSeconds ?? 0.26,
     0.12,
     0.36,
     "s",
   );
-  const duration: number = HumanBound.above(
+  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
     "periodSeconds",
     params.periodSeconds ?? 1 / 1.7,
     flight,

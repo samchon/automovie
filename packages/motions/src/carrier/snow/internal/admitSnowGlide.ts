@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../../law/internal/HumanBound";
 
 /*
  * Admit the selected alpine edge transfer before planning the
@@ -22,13 +21,13 @@ export function admitSnowGlide(
   duration: number,
   transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer,
 ): void {
-  HumanBound.within("edgeTransfer.at", transfer.at, 0, duration, "s", "both");
-  HumanBound.within("edgeTransfer.counter", transfer.counter, 0, 35, "deg");
+  AutoMovieMotionHumanRefusal.Bound.within("edgeTransfer.at", transfer.at, 0, duration, "s", "both");
+  AutoMovieMotionHumanRefusal.Bound.within("edgeTransfer.counter", transfer.counter, 0, 35, "deg");
   for (const [name, edge] of [
     ["first", transfer.first],
     ["next", transfer.next],
   ] as const) {
-    HumanBound.within(
+    AutoMovieMotionHumanRefusal.Bound.within(
       `edgeTransfer.${name}.degrees`,
       edge.degrees,
       -45,
@@ -37,21 +36,21 @@ export function admitSnowGlide(
     );
     for (const side of SIDES) {
       const pivot: IAutoMovieVector3 = edge.pivots[side];
-      HumanBound.within(
+      AutoMovieMotionHumanRefusal.Bound.within(
         `edgeTransfer.${name}.pivots.${side}.x`,
         pivot.x,
         -1,
         1,
         "m",
       );
-      HumanBound.within(
+      AutoMovieMotionHumanRefusal.Bound.within(
         `edgeTransfer.${name}.pivots.${side}.y`,
         pivot.y,
         -1,
         1,
         "m",
       );
-      HumanBound.within(
+      AutoMovieMotionHumanRefusal.Bound.within(
         `edgeTransfer.${name}.pivots.${side}.z`,
         pivot.z,
         -1,

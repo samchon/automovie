@@ -32,10 +32,8 @@ import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotion
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { HeadRestData } from "./HeadRestData";
@@ -43,6 +41,8 @@ import { headRestAim } from "./headRestAim";
 import { kissBody } from "./kissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";
 import { touchClock } from "./touchClock";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Rest the head on a partner. The resting head's own region, the temple on the
@@ -93,7 +93,7 @@ function planHeadRest(
 ): IAutoMovieMotionHumanActionPlan {
   const p: IAutoMovieMotionHumanHeadRest = context.params;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  HumanBound.least("hold", p.hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold, 0, "s");
   requireOtherPerformer(
     context.subject,
     p.partner,
@@ -271,7 +271,7 @@ function planHeadRest(
   );
   const otherBone: AutoMovieHumanoidBone =
     partner.body.surfaces.regions[p.region].bone;
-  const ownBones: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const ownBones: IHumanPoseBones = preparePoseBones(
     body,
     new Set([ownBone]),
   );
@@ -289,7 +289,7 @@ function planHeadRest(
         time: number,
       ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
         const a: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = ownBones(
-          resolveHumanPosture(body, plan.posture(time)),
+          resolveHumanPosture(body, plan.posture(time)).pose,
         );
         const b: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
           partner.bones(context.start + time, otherBones);

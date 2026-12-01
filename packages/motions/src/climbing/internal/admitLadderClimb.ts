@@ -9,8 +9,8 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Admit a standing entry before a fixed ladder (`climbLadder`): facing it
@@ -38,7 +38,7 @@ export function admitLadderClimb(
     AutoMovieMotionHumanDefaults.number(context, { key: "ladder.near" });
   const drop: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "ladder.gripDrop" });
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.within(
     "facing",
     Math.abs(
       AutoMovieEngineMath.wrapDegrees(
@@ -59,7 +59,7 @@ export function admitLadderClimb(
     left: entered("leftToes"),
     right: entered("rightToes"),
   };
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.within(
     "toes",
     -Math.max(
       HumanFrame.local(ladder.frame, toes.left).z,
@@ -73,7 +73,7 @@ export function admitLadderClimb(
     left: HumanFrame.local(ladder.frame, entered("leftFoot")).x,
     right: HumanFrame.local(ladder.frame, entered("rightFoot")).x,
   };
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.within(
     "beside",
     Math.abs((feet.left + feet.right) / 2),
     0,
@@ -96,10 +96,10 @@ export function admitLadderClimb(
       ): number => (off(index) < off(nearest) ? index : nearest),
       0,
     );
-  HumanBound.within("rungs", hands + count, 1, ladder.count, "");
+  AutoMovieMotionHumanRefusal.Bound.within("rungs", hands + count, 1, ladder.count, "");
   for (const rung of rungs.slice(0, count))
     for (const side of ["left", "right"] as const)
-      HumanBound.within(
+      AutoMovieMotionHumanRefusal.Bound.within(
         `${rung.id}.${side}Foot`,
         Math.abs(feet[side]),
         0,
