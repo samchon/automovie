@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewParameter,
 } from "@automovie/engine";
 import type {
@@ -87,7 +88,7 @@ export namespace AutoMovieHumanTrunkAxis {
       const knot: IAutoMovieViewPart.IKnot | undefined = world.knots.find(
         (k: IAutoMovieViewPart.IKnot): boolean => k.station === station,
       );
-      const reading = AutoMovieEngineViewOutline.at(radial, station);
+      const reading = AutoMovieEngineViewOutlineRead.at(radial, station);
       if (!reading.success) return reading;
       if (knot === undefined) return fail("Trunk back misses its radial closing station");
       if (knot.jet === undefined)
@@ -112,8 +113,8 @@ export namespace AutoMovieHumanTrunkAxis {
       knots: [],
     };
     for (const station of stations) {
-      const aResult = AutoMovieEngineViewOutline.at(prepared, station);
-      const bResult = AutoMovieEngineViewOutline.at(radial, station);
+      const aResult = AutoMovieEngineViewOutlineRead.at(prepared, station);
+      const bResult = AutoMovieEngineViewOutlineRead.at(radial, station);
       if (!aResult.success) return aResult;
       if (!bResult.success) return bResult;
       const a = aResult.value;

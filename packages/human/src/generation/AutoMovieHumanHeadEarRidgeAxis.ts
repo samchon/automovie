@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewAxis, AutoMovieEngineViewOutline } from "@automovie/engine";
+import { AutoMovieEngineViewAxis, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadEarRidge,
@@ -104,7 +104,7 @@ export namespace AutoMovieHumanHeadEarRidgeAxis {
           (
             outline: IAutoMovieViewOutline.IOutline,
           ): IAutoMovieViewOutline.IReading => {
-            const read = AutoMovieEngineViewOutline.at(outline, station);
+            const read = AutoMovieEngineViewOutlineRead.at(outline, station);
             if (!read.success || read.value.stationJet === null)
               throw new Error(`Ear source ${name} has no regular path frame`);
             return read.value;

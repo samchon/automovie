@@ -195,7 +195,7 @@ export namespace AutoMovieHumanHeadMassSource {
     const preparedFront: IAutoMovieViewOutline.IOutline =
       preparedFrontResult.value;
     function readFront(y: number): number {
-      const valueResult = AutoMovieEngineViewOutline.value(preparedFront, y);
+      const valueResult = AutoMovieEngineViewOutlineRead.value(preparedFront, y);
       if (!valueResult.success)
         throw new Error(`Head front declaration: ${valueResult.reason}`);
       return valueResult.value;

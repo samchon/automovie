@@ -1,4 +1,4 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineViewOutline } from "@automovie/engine";
+import { AutoMovieEngineIllinois, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
 import type {
   IAutoMovieConstructionOutline,
   IAutoMovieConstructionView,
@@ -95,7 +95,7 @@ export namespace AutoMovieHumanHeadCaliper {
     if (!frontResult.success)
       throw new Error(`Cranial glabella source: ${frontResult.detail}`);
     const front: IAutoMovieViewOutline.IOutline = frontResult.value;
-    const targetValueResult = AutoMovieEngineViewOutline.value(
+    const targetValueResult = AutoMovieEngineViewOutlineRead.value(
       front,
       glabella,
     );
@@ -154,7 +154,7 @@ export namespace AutoMovieHumanHeadCaliper {
       const candidates = candidatesResult.value;
       let longest: number = 0;
       for (const station of candidates) {
-        const valueResult = AutoMovieEngineViewOutline.value(
+        const valueResult = AutoMovieEngineViewOutlineRead.value(
           curve,
           station,
         );

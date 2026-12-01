@@ -1,6 +1,6 @@
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanNail } from "./AutoMovieHumanNail";
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionNode,
@@ -106,7 +106,7 @@ export namespace AutoMovieHumanF1Nails {
     const pitch: number = (end - first) / (rows - 1);
     const net: AutoMovieVector3Tuple[][] = Array.from({ length: rows }, (_, i) => {
       const station = i === rows - 1 ? end : first + pitch * i;
-      const at = AutoMovieEngineLoftChain.sampler(chain, station);
+      const at = AutoMovieEngineLoftPoint.sampler(chain, station);
       return Array.from({ length: SKIN.phases }, (_, j) =>
         at((2 * Math.PI * j) / SKIN.phases),
       );
