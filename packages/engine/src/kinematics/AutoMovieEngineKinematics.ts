@@ -1338,99 +1338,99 @@ export namespace AutoMovieEngineKinematics {
   ): IAutoMovieArticulatedRigReader<Bone> {
     if (rig.bones.length === 0)
       throw new RangeError("An articulated rig needs bones");
-    const nodes: Map<Bone, IPreparedArticulation<Bone>> = new Map();
-    const children: Map<Bone | null, Bone[]> = new Map();
+    const nodes: IPreparedArticulation<Bone>[] = [];
     for (const raw of rig.bones) {
       const bone: Bone = raw.bone;
-      if (nodes.has(bone))
+      if (
+        nodes.some(
+          (node: IPreparedArticulation<Bone>): boolean => node.bone === bone,
+        )
+      )
         throw new RangeError("Articulated bone names must be unique");
-      nodes.set(bone, {
+      nodes.push({
         bone,
         parent: raw.parent,
         rest: admitRigidTransform(raw.rest),
         joint: prepareArticulatedJoint(raw.joint, `${rig.id}/${bone}`),
       });
-      const siblings: Bone[] = children.get(raw.parent) ?? [];
-      siblings.push(bone);
-      children.set(raw.parent, siblings);
     }
-    const roots: readonly Bone[] = children.get(null) ?? [];
+    const roots: readonly IPreparedArticulation<Bone>[] = nodes.filter(
+      (node: IPreparedArticulation<Bone>): boolean => node.parent === null,
+    );
     if (roots.length !== 1)
       throw new RangeError("An articulated rig needs one root");
-    for (const node of nodes.values())
-      if (node.parent !== null && !nodes.has(node.parent))
+    for (const node of nodes)
+      if (
+        node.parent !== null &&
+        !nodes.some(
+          (other: IPreparedArticulation<Bone>): boolean =>
+            other.bone === node.parent,
+        )
+      )
         throw new RangeError(`Missing articulated parent ${node.parent}`);
-    const queue: Bone[] = [roots[0]!];
-    const ordered: IPreparedArticulation<Bone>[] = [];
-    for (let i: number = 0; i < queue.length; i++) {
-      const bone: Bone = queue[i]!;
-      ordered.push(nodes.get(bone)!);
-      for (const child of children.get(bone) ?? []) queue.push(child);
-    }
-    if (ordered.length !== nodes.size)
+    const ordered: IPreparedArticulation<Bone>[] = [roots[0]!];
+    for (let i: number = 0; i < ordered.length; i++)
+      for (const node of nodes)
+        if (node.parent === ordered[i]!.bone) ordered.push(node);
+    if (ordered.length !== nodes.length)
       throw new RangeError("An articulated rig must be connected and acyclic");
-    const resolution: readonly IPreparedArticulation<Bone>[] = couplingOrder(
-      ordered,
-      nodes,
+    const names: readonly Bone[] = ordered.map(
+      (node: IPreparedArticulation<Bone>): Bone => node.bone,
     );
-    // The links a scoped read composes, by its requested set.
-    const scopes: WeakMap<ReadonlySet<Bone>, ReadonlySet<Bone>> = new WeakMap();
+    const parents: readonly number[] = ordered.map(
+      (node: IPreparedArticulation<Bone>): number =>
+        node.parent === null ? -1 : names.indexOf(node.parent),
+    );
+    const resolution: readonly number[] = couplingOrder(ordered, names);
     // An interlock must name a one-axis joint of the rig to be held by.
-    for (const node of resolution) {
-      const joint: IArticulatedJoint = node.joint;
+    for (const at of resolution) {
+      const joint: IArticulatedJoint = ordered[at]!.joint;
       if (joint.type === "fixed" || joint.type === "spherical") continue;
       if (joint.interlock === null) continue;
-      if (!isScalarJoint(nodes.get(joint.interlock.by as Bone)?.joint))
+      const by: number = names.indexOf(joint.interlock.by as Bone);
+      if (!isScalarJoint(ordered[by]?.joint))
         throw new RangeError(
-          `Articulated ${node.bone} is interlocked by ${joint.interlock.by}, no one-axis joint`,
+          `Articulated ${names[at]} is interlocked by ${joint.interlock.by}, no one-axis joint`,
         );
     }
     return {
-      bones: ordered.map(
-        (node: IPreparedArticulation<Bone>): Bone => node.bone,
-      ),
+      bones: names,
       read: (
-        joints: ReadonlyMap<Bone, ArticulatedRotation> = new Map(),
+        joints: readonly (ArticulatedRotation | undefined)[] = [],
         root?: IAutoMovieTransform,
-        travels: ReadonlyMap<Bone, number> = new Map(),
-        only?: ReadonlySet<Bone>,
-      ): ReadonlyMap<Bone, IAutoMovieTransform> => {
+        travels: readonly (number | undefined)[] = [],
+        only?: readonly Bone[],
+      ): readonly (IAutoMovieTransform | undefined)[] => {
         // A read of some links composes them and their ancestors alone, in the
         // same parent-first order by the same expressions, so each frame is the
         // full read's (ozz's LocalToModelJob converts only the joint range its
         // `from` and `to` name; ozz-animation 744eb9d,
-        // include/ozz/animation/runtime/local_to_model_job.h:86-99). The set of
-        // links composed is kept for the requested set.
-        let needed: ReadonlySet<Bone> | undefined;
-        if (only !== undefined) {
-          needed = scopes.get(only);
-          if (needed === undefined) {
-            const closure: Set<Bone> = new Set();
-            for (const bone of only) {
-              if (!nodes.has(bone))
-                throw new RangeError(`No articulated bone ${bone}`);
-              for (
-                let at: Bone | null = bone;
-                at !== null && !closure.has(at);
-                at = nodes.get(at)!.parent
-              )
-                closure.add(at);
-            }
-            scopes.set(only, (needed = closure));
-          }
+        // include/ozz/animation/runtime/local_to_model_job.h:86-99).
+        const needed: boolean[] = ordered.map((): boolean => only === undefined);
+        for (const bone of only ?? []) {
+          const at: number = names.indexOf(bone);
+          if (at < 0) throw new RangeError(`No articulated bone ${bone}`);
+          for (let k: number = at; k >= 0 && !needed[k]!; k = parents[k]!)
+            needed[k] = true;
         }
-        for (const bone of joints.keys())
-          if (nodes.get(bone)?.joint.type !== "spherical")
-            throw new RangeError(`No spherical articulated bone ${bone}`);
-        for (const bone of travels.keys())
-          if (!isScalarJoint(nodes.get(bone)?.joint))
-            throw new RangeError(`No one-axis articulated bone ${bone}`);
-        const values: Map<Bone, number> = resolveTravels(
+        for (let k: number = 0; k < joints.length; k++)
+          if (
+            joints[k] !== undefined &&
+            ordered[k]?.joint.type !== "spherical"
+          )
+            throw new RangeError(
+              `No spherical articulated bone ${names[k] ?? k}`,
+            );
+        for (let k: number = 0; k < travels.length; k++)
+          if (travels[k] !== undefined && !isScalarJoint(ordered[k]?.joint))
+            throw new RangeError(`No one-axis articulated bone ${names[k] ?? k}`);
+        const values: readonly (number | undefined)[] = resolveTravels(
           resolution,
-          nodes,
+          ordered,
+          names,
           travels,
         );
-        const world: Map<Bone, IAutoMovieTransform> = new Map();
+        const world: (IAutoMovieTransform | undefined)[] = [];
         const origin: IAutoMovieTransform =
           root === undefined
             ? {
@@ -1439,67 +1439,42 @@ export namespace AutoMovieEngineKinematics {
                 scale: { x: 1, y: 1, z: 1 },
               }
             : admitRigidTransform(root);
-        for (const node of ordered) {
-          if (needed !== undefined && !needed.has(node.bone)) continue;
+        for (let k: number = 0; k < ordered.length; k++) {
+          if (!needed[k]!) continue;
+          const node: IPreparedArticulation<Bone> = ordered[k]!;
           const parent: IAutoMovieTransform =
-            node.parent === null ? origin : world.get(node.parent)!;
-          const rotation: ArticulatedRotation | undefined = joints.get(
-            node.bone,
+            node.parent === null ? origin : world[parents[k]!]!;
+          const motion: IArticulatedMotion = articulatedMotion(
+            node,
+            joints[k],
+            values[k],
           );
-          const travel: number | undefined = values.get(node.bone);
-
-          // A link given no rotation and no travel takes the same local frame
-          // at every read: kept from its first such read, as Godot's
-          // Skeleton3D keeps each bone's local pose until its pose is set
-          // (`pose_cache_dirty`, `get_bone_pose`; godot 7c97c29,
-          // scene/3d/skeleton_3d.cpp:896-936, 995). A rest motion its limit
-          // refuses throws and keeps nothing, so every read refuses it.
-          const unmoved: boolean =
-            rotation === undefined &&
-            (travel === undefined || Object.is(travel, 0));
-          let still: IArticulatedLocal | undefined = unmoved
-            ? node.still
-            : undefined;
-          if (still === undefined) {
-            const motion: IArticulatedMotion = articulatedMotion(
-              node,
-              rotation,
-              travel,
+          const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            node.rest.translation,
+            AutoMovieEngineQuaternion.rotateVector(
+              node.rest.rotation,
+              motion.translation,
+            ),
+          );
+          const local: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.multiply(
+              node.rest.rotation,
+              motion.rotation,
             );
-            still = {
-              offset: AutoMovieEngineVector3.add(
-                node.rest.translation,
-                AutoMovieEngineQuaternion.rotateVector(
-                  node.rest.rotation,
-                  motion.translation,
-                ),
-              ),
-              local: AutoMovieEngineQuaternion.multiply(
-                node.rest.rotation,
-                motion.rotation,
-              ),
-            };
-            if (unmoved) node.still = still;
-          }
-          const offset: IAutoMovieVector3 = still.offset;
-          const local: IAutoMovieQuaternion = still.local;
 
           // Finite operands can overflow during composition. Admit the actual
           // world frame before a descendant or the caller can consume it.
-          world.set(
-            node.bone,
-            admitRigidTransform({
-              translation: AutoMovieEngineVector3.add(
-                parent.translation,
-                AutoMovieEngineQuaternion.rotateVector(parent.rotation, offset),
-              ),
-              rotation: AutoMovieEngineQuaternion.multiply(
-                parent.rotation,
-                local,
-              ),
-              scale: { x: 1, y: 1, z: 1 },
-            }),
-          );
+          world[k] = admitRigidTransform({
+            translation: AutoMovieEngineVector3.add(
+              parent.translation,
+              AutoMovieEngineQuaternion.rotateVector(parent.rotation, offset),
+            ),
+            rotation: AutoMovieEngineQuaternion.multiply(
+              parent.rotation,
+              local,
+            ),
+            scale: { x: 1, y: 1, z: 1 },
+          });
         }
         return world;
       },
@@ -6575,21 +6550,6 @@ interface IPreparedArticulation<Bone extends string> {
   parent: Bone | null;
   rest: IAutoMovieTransform;
   joint: IArticulatedJoint;
-
-  /*
-   * The link's local frame with no rotation and no travel, once a read has
-   * composed it.
-   */
-  still?: IArticulatedLocal;
-}
-
-/*
- * A link's offset from its parent and local rotation, both in the parent's
- * frame.
- */
-interface IArticulatedLocal {
-  offset: IAutoMovieVector3;
-  local: IAutoMovieQuaternion;
 }
 
 /*
@@ -6774,39 +6734,38 @@ function copyCoupling(
 }
 
 /*
- * The one-axis joints in an order where every leader precedes its followers;
- * ties keep parent-first order. A leader must be a one-axis joint of the rig,
+ * The one-axis joints' places in an order where every leader precedes its
+ * followers; ties keep parent-first order. A leader must be a one-axis joint of the rig,
  * and a cycle of couplings is refused.
  */
 function couplingOrder<Bone extends string>(
   ordered: readonly IPreparedArticulation<Bone>[],
-  nodes: ReadonlyMap<Bone, IPreparedArticulation<Bone>>,
-): IPreparedArticulation<Bone>[] {
-  const result: IPreparedArticulation<Bone>[] = [];
-  const state: Map<Bone, "visiting" | "done"> = new Map();
-  function visit(node: IPreparedArticulation<Bone>): void {
-    const mark: "visiting" | "done" | undefined = state.get(node.bone);
+  names: readonly Bone[],
+): number[] {
+  const result: number[] = [];
+  const state: ("visiting" | "done")[] = [];
+  function visit(at: number): void {
+    const node: IPreparedArticulation<Bone> = ordered[at]!;
+    const mark: "visiting" | "done" | undefined = state[at];
     if (mark === "done") return;
     if (mark === "visiting")
       throw new RangeError(`Articulated coupling cycle at ${node.bone}`);
-    state.set(node.bone, "visiting");
+    state[at] = "visiting";
     if (node.joint.type !== "fixed" && node.joint.type !== "spherical") {
       const coupling: IAutoMovieJointCoupling | null = node.joint.coupling;
       if (coupling !== null) {
-        const leader: IPreparedArticulation<Bone> | undefined = nodes.get(
-          coupling.leader as Bone,
-        );
-        if (leader === undefined || !isScalarJoint(leader.joint))
+        const leader: number = names.indexOf(coupling.leader as Bone);
+        if (!isScalarJoint(ordered[leader]?.joint))
           throw new RangeError(
             `Articulated ${node.bone} follows ${coupling.leader}, no one-axis joint`,
           );
         visit(leader);
       }
-      result.push(node);
+      result.push(at);
     }
-    state.set(node.bone, "done");
+    state[at] = "done";
   }
-  for (const node of ordered) visit(node);
+  for (let at: number = 0; at < ordered.length; at++) visit(at);
   return result;
 }
 
@@ -6817,57 +6776,66 @@ function couplingOrder<Bone extends string>(
  * coupling, or a leader given two different values, is refused.
  */
 function resolveTravels<Bone extends string>(
-  resolution: readonly IPreparedArticulation<Bone>[],
-  nodes: ReadonlyMap<Bone, IPreparedArticulation<Bone>>,
-  travels: ReadonlyMap<Bone, number>,
-): Map<Bone, number> {
-  const given: Map<Bone, number> = new Map(travels);
-  for (const [bone, value] of travels) {
-    const joint: IArticulatedJoint = nodes.get(bone)!.joint;
+  resolution: readonly number[],
+  ordered: readonly IPreparedArticulation<Bone>[],
+  names: readonly Bone[],
+  travels: readonly (number | undefined)[],
+): (number | undefined)[] {
+  const given: (number | undefined)[] = [...travels];
+  for (let at: number = 0; at < travels.length; at++) {
+    const value: number | undefined = travels[at];
+    if (value === undefined) continue;
+    const bone: Bone = names[at]!;
+    const joint: IArticulatedJoint = ordered[at]!.joint;
     if (joint.type === "fixed" || joint.type === "spherical") continue;
     if (joint.coupling === null) continue;
     if (joint.coupling.reversible !== true)
       throw new RangeError(
         `Articulated ${bone} is coupled and cannot be set directly`,
       );
-    const leader: Bone = joint.coupling.leader as Bone;
+    const leader: number = names.indexOf(joint.coupling.leader as Bone);
     const derived: number = invertCoupling(joint.coupling, value);
-    const known: number | undefined = given.get(leader);
-    if (known !== undefined && known !== derived && travels.has(leader))
+    const known: number | undefined = given[leader];
+    if (
+      known !== undefined &&
+      known !== derived &&
+      travels[leader] !== undefined
+    )
       throw new RangeError(
-        `Articulated ${bone} and its leader ${leader} conflict`,
+        `Articulated ${bone} and its leader ${names[leader]} conflict`,
       );
-    given.set(leader, derived);
+    given[leader] = derived;
   }
-  const values: Map<Bone, number> = new Map();
-  for (const node of resolution) {
-    const joint: IArticulatedJoint = node.joint;
+  const values: (number | undefined)[] = [];
+  for (const at of resolution) {
+    const joint: IArticulatedJoint = ordered[at]!.joint;
     if (joint.type === "fixed" || joint.type === "spherical") continue;
     const value: number =
       joint.coupling === null
-        ? (given.get(node.bone) ?? 0)
+        ? (given[at] ?? 0)
         : applyCoupling(
             joint.coupling,
-            values.get(joint.coupling.leader as Bone)!,
+            values[names.indexOf(joint.coupling.leader as Bone)]!,
           );
     if (
       joint.limit !== null &&
       (value < joint.limit.min || value > joint.limit.max)
     )
       throw new RangeError(
-        `Articulated ${node.bone} value ${value} violates its declared range`,
+        `Articulated ${names[at]} value ${value} violates its declared range`,
       );
-    values.set(node.bone, value);
+    values[at] = value;
   }
   // An interlocked joint moves only while its holder lies in its free range.
-  for (const node of resolution) {
-    const joint: IArticulatedJoint = node.joint;
+  for (const at of resolution) {
+    const joint: IArticulatedJoint = ordered[at]!.joint;
     if (joint.type === "fixed" || joint.type === "spherical") continue;
-    if (joint.interlock === null || values.get(node.bone) === 0) continue;
-    const held: number = values.get(joint.interlock.by as Bone) ?? 0;
+    if (joint.interlock === null || values[at] === 0) continue;
+    const held: number =
+      values[names.indexOf(joint.interlock.by as Bone)] ?? 0;
     if (held < joint.interlock.free.min || held > joint.interlock.free.max)
       throw new RangeError(
-        `Articulated ${node.bone} is locked: ${joint.interlock.by} at ${held} lies outside its free range`,
+        `Articulated ${names[at]} is locked: ${joint.interlock.by} at ${held} lies outside its free range`,
       );
   }
   return values;
