@@ -473,15 +473,11 @@ function strokePoint(
   function length(index: number): number {
     return lengths[index]!;
   }
+  const segment: ReturnType<typeof AutoMovieEngineKeyframeSearch.prepareSegment> =
+    AutoMovieEngineKeyframeSearch.prepareSegment(lengths.length, length, "next");
   return (distance: number): IAutoMovieVector3 => {
     if (distance <= 0) return first.point;
     if (distance >= last.length) return last.point;
-    const index: number = AutoMovieEngineKeyframeSearch.segment(
-      lengths.length,
-      length,
-      distance,
-      "next",
-    );
-    return edges[index]!(distance);
+    return edges[segment(distance)]!(distance);
   };
 }

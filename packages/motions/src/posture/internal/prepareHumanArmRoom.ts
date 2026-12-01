@@ -76,6 +76,8 @@ export function prepareHumanArmRoom(
     prepareHumanCollidersPlaced(body, moved);
   const bonesOf = preparePoseBones(body);
   const matches = prepareMatchesHumanArmRoom(side);
+  const tangle: ReturnType<typeof AutoMovieMotionHumanAuditTangle.prepareArm> =
+    AutoMovieMotionHumanAuditTangle.prepareArm(body, side);
   const other: readonly AutoMovieHumanSide[] = [
     side === "left" ? "right" : "left",
   ];
@@ -127,14 +129,7 @@ export function prepareHumanArmRoom(
         ) - baseline.forearm;
       if (threshold !== undefined && forearm > threshold) return forearm;
       const segments: number =
-        AutoMovieMotionHumanAuditTangle.arm(
-          body,
-          bones,
-          side,
-          current,
-          undefined,
-          exceeded,
-        ) - baseline.segments;
+        tangle(bones, current, exceeded) - baseline.segments;
       return Math.max(0, forearm, segments);
     }
 

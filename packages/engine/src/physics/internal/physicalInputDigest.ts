@@ -43,20 +43,22 @@ export function physicalInputDigest(
 }
 
 /*
- * The targets' digests in order; a target held from the step before takes its
- * digest.
+ * The targets' digests in order; a target object that comes again takes the
+ * digest of its first step.
  */
 function targetDigests(
   targets: readonly IAutoMoviePhysicalSimulationInput.ITarget[],
 ): string[] {
   const digests: string[] = [];
-  for (const [step, target] of targets.entries())
+  for (const [step, target] of targets.entries()) {
+    const first: number = targets.indexOf(target);
     digests.push(
-      step > 0 && targets[step - 1] === target
-        ? digests[step - 1]!
+      first < step
+        ? digests[first]!
         : AutoMovieEngineRenderTarget.autoMovieRenderDigest(
             AutoMovieEngineCanonicalJson.canonicalize(target),
           ),
     );
+  }
   return digests;
 }

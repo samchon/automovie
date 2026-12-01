@@ -197,7 +197,7 @@ export namespace StrikingStroke {
           corrections(t),
           t,
         );
-      return input.contact < t
+      return input.contact <= t
         ? AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
             position,
             preparedRecoil ?? freeRecoil(),

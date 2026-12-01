@@ -124,14 +124,13 @@ export namespace HumanHandAttitude {
       rotation: IAutoMovieQuaternion,
     ): IAutoMovieMotionHumanPosture => {
     const pose: IAutoMoviePose = resolve(posture).pose;
-    const {
-      leftArm,
-      rightArm,
-      ...legs
-    }: IAutoMovieMotionHumanPosture["limbs"] = posture.limbs;
+    const { leftArm, ...besideLeft }: IAutoMovieMotionHumanPosture["limbs"] =
+      posture.limbs;
+    const { rightArm, ...besideRight }: IAutoMovieMotionHumanPosture["limbs"] =
+      posture.limbs;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = left
-      ? { ...legs, ...(rightArm === undefined ? {} : { rightArm }) }
-      : { ...legs, ...(leftArm === undefined ? {} : { leftArm }) };
+      ? besideLeft
+      : besideRight;
 
     // An arm already written as joints keeps the shoulder it was written
     // with: only the forearm's twist and the wrist are this solve's. Read

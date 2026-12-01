@@ -45,12 +45,13 @@ export function prepareHumanFreeCurveIntervals({
   const span: number = Math.abs(scope.end - scope.start);
   if (span === 0) return [];
   const sign: number = scope.end > scope.start ? 1 : -1;
-  const limbs: readonly ((seeds: Seeds) => Seed)[] = LIMBS.filter(
-    (seedOf: (seeds: Seeds) => Seed): boolean => {
+  // The limbs in the order the origin's fit wrote their seeds.
+  const limbs: readonly ((seeds: Seeds) => Seed)[] = Object.keys(origin.seeds)
+    .map(seedAt)
+    .filter((seedOf: (seeds: Seeds) => Seed): boolean => {
       const seed: Seed = seedOf(origin.seeds);
       return seed !== null && seed !== undefined;
-    },
-  );
+    });
 
   // Each leg's swivel, unwrapped against the knot the solve continues.
   function swivels(
@@ -129,14 +130,20 @@ type Seeds = IHumanFreeCurveFitAnchor["seeds"];
 type Seed = Seeds[AutoMovieHumanLimb];
 
 /*
- * Each limb's seed among a fit's.
+ * A named limb's seed among a fit's.
  */
-const LIMBS: readonly ((seeds: Seeds) => Seed)[] = [
-  (seeds) => seeds.leftArm,
-  (seeds) => seeds.rightArm,
-  (seeds) => seeds.leftLeg,
-  (seeds) => seeds.rightLeg,
-];
+function seedAt(limb: string): (seeds: Seeds) => Seed {
+  switch (limb) {
+    case "leftArm":
+      return (seeds: Seeds): Seed => seeds.leftArm;
+    case "rightArm":
+      return (seeds: Seeds): Seed => seeds.rightArm;
+    case "leftLeg":
+      return (seeds: Seeds): Seed => seeds.leftLeg;
+    default:
+      return (seeds: Seeds): Seed => seeds.rightLeg;
+  }
+}
 
 /*
  * A validated previous foot and a current orientation goal bound an interval

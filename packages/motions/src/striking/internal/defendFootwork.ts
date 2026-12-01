@@ -155,7 +155,7 @@ export namespace defendFootwork {
     const landed: number = schedule.touchdown[side];
     const waits: boolean = side === checking;
     return (t: number): boolean =>
-      landed <= t && (!waits || t <= schedule.release || duration <= t);
+      landed <= t && (!waits || t < schedule.release || duration <= t);
   }
 
   /*

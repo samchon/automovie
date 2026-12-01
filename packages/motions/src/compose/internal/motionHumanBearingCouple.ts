@@ -992,7 +992,7 @@ function bearer(
         : bend(posture, stance.incline, stance.depth, 0),
     );
   }
-  const ratio: (t: number) => number =
+  const tipping: (t: number) => number =
     AutoMovieEngineMotionStack.prepareWeight({
       from: at.reach,
       to: at.back,
@@ -1008,21 +1008,15 @@ function bearer(
     channels: [...STANCE, ...channels],
     plan: {
       ...plan,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const posture: IAutoMovieMotionHumanPosture = plan.posture(seconds);
-        const share: number = AutoMovieEngineMotionStack.weight(
-          {
-            from: at.reach,
-            to: at.back,
-            rise: at.from - at.reach,
-            fall: at.back - at.to,
-            peak: 1,
-          },
-          seconds,
-        );
-        return share === 0
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = plan.posture(t);
+        const weight: number = tipping(t);
+        return weight === 0
           ? posture
-          : merge(posture, mixHumanPosture(posture, tipped(posture), share));
+          : merge(
+              posture,
+              prepareMixHumanPosture(posture, tipped(posture))(weight),
+            );
       },
     },
   };
@@ -1034,7 +1028,7 @@ function bearer(
  */
 function kind(
   props: IAutoMovieMotionHumanBearing.ICouple<string>,
-  cast: readonly CastRole[],
+  cast: readonly ICast[],
   elbow: number,
 ): IAutoMovieMotionMeetingKind {
   return {
@@ -1046,7 +1040,7 @@ function kind(
         elbow,
       ]),
     )}`,
-    roles: cast,
+    roles: cast.map(({ role }: ICast): CastRole => role),
     contacts: {},
     timing: (): IAutoMovieMotionMeetingTiming => ({
       ready: 0,
@@ -1054,14 +1048,18 @@ function kind(
       relax: 0,
     }),
     couple: (roles: readonly IAutoMovieMotionMeetingRole[]) => {
-      function of(name: CastRole): IAutoMovieMotionMeetingRole | undefined { return roles.find(
-          (r: IAutoMovieMotionMeetingRole): boolean => r.name === name,
-        ); }
-      const second: IAutoMovieMotionMeetingRole | undefined = of("second");
+      // The roles' names resolved once, where they enter.
+      let bearer: IAutoMovieMotionMeetingRole | undefined;
+      let borne: IAutoMovieMotionMeetingRole | undefined;
+      let second: IAutoMovieMotionMeetingRole | undefined;
+      for (const r of roles)
+        if (r.name === "bearer") bearer ??= r;
+        else if (r.name === "borne") borne ??= r;
+        else if (r.name === "second") second ??= r;
       return humanCarriedCouplingCoupleCouple(
         ROLES,
-        of("bearer")!.body,
-        of("borne")!.body,
+        bearer!.body,
+        borne!.body,
         keyed(props.key, elbow),
         props.extra ?? 0,
         second === undefined || props.secondKey === undefined
@@ -1246,26 +1244,66 @@ function borneGrip(
 /*
  * Refuse a window whose instants fall out of order.
  */
-function ordered(at: Record<"reach" | "from" | "to" | "back", number>): void {
-  for (const [axis, before, after] of [
-    ["reach", "reach", "from"],
-    ["to", "from", "to"],
-    ["back", "to", "back"],
-  ] as const)
-    if (axis === "to" ? !(at[after] > at[before]) : !(at[after] >= at[before]))
+function ordered(at: IWindow): void {
+  // Each pair of instants with the axis it is refused on, its value there,
+  // and whether the later may equal the earlier.
+  const pairs: readonly IOrder[] = [
+    {
+      axis: "reach",
+      value: at.reach,
+      before: { name: "reach", t: at.reach },
+      after: { name: "from", t: at.start },
+      equal: true,
+    },
+    {
+      axis: "to",
+      value: at.end,
+      before: { name: "from", t: at.start },
+      after: { name: "to", t: at.end },
+      equal: false,
+    },
+    {
+      axis: "back",
+      value: at.back,
+      before: { name: "to", t: at.end },
+      after: { name: "back", t: at.back },
+      equal: true,
+    },
+  ];
+  for (const { axis, value, before, after, equal } of pairs)
+    if (equal ? !(after.t >= before.t) : !(after.t > before.t))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis,
-        value: at[axis],
+        value,
         feasible: {
           kind: "range",
-          minimum: axis === "reach" ? null : at[before],
-          maximum: axis === "reach" ? at.from : null,
+          minimum: axis === "reach" ? null : before.t,
+          maximum: axis === "reach" ? at.start : null,
           unit: "s",
         },
-        reason: `the ${after} instant at ${at[after]} s falls before the ${before} instant at ${at[before]} s`,
+        reason: `the ${after.name} instant at ${after.t} s falls before the ${before.name} instant at ${before.t} s`,
         fix: "name the window's instants in the order reach, from, to, back",
       });
+}
+
+/*
+ * Two of the window's instants that must come in order.
+ */
+interface IOrder {
+  axis: "reach" | "to" | "back";
+  value: number;
+  before: IInstant;
+  after: IInstant;
+  equal: boolean;
+}
+
+/*
+ * A window's instant by its authored name.
+ */
+interface IInstant {
+  name: string;
+  t: number;
 }
 
 /*
@@ -1283,7 +1321,88 @@ function digest(text: string): string {
 /*
  * A body's posture at a second.
  */
-type Posture = (seconds: number) => IAutoMovieMotionHumanPosture;
+type Posture = (t: number) => IAutoMovieMotionHumanPosture;
+
+/*
+ * The hold's window, action seconds: the hands leave at `reach`, hold from
+ * `start` to `end`, and are back at `back`.
+ */
+interface IWindow {
+  reach: number;
+  start: number;
+  end: number;
+  back: number;
+}
+
+/*
+ * A role of the cast and the performer who plays it.
+ */
+interface ICast {
+  role: CastRole;
+  subject: string;
+}
+
+/*
+ * A member of the cast: its body, and how another role reads it.
+ */
+interface IMember {
+  body: IAutoMovieMotionHumanBody;
+  reader?: IAutoMovieMotionHumanPerformerReader;
+}
+
+/*
+ * The cast's members.
+ */
+interface IMembers {
+  bearer: IMember;
+  borne: IMember;
+  second: IMember | undefined;
+}
+
+/*
+ * A bearer as the borne body reads it at a film second.
+ */
+type Shown = (t: number) => IAutoMovieMotionHumanCarriedCouplingPose.IBearer;
+
+/*
+ * A bone's frame: its turn undone and a world point in it.
+ */
+interface ILocal {
+  unturn: IAutoMovieQuaternion;
+  local: (point: IAutoMovieVector3) => IAutoMovieVector3;
+}
+
+/*
+ * A region of a body's surfaces.
+ */
+type Surface =
+  IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion];
+
+/*
+ * A bearer's hand: its hold, the borne region it grips where it grips one,
+ * whether the other hand grips none, and what the key says it grips.
+ */
+interface IHand {
+  side: AutoMovieHumanSide;
+  hold: IAutoMovieMotionHumanCarried.IHold | null;
+  held: IAutoMovieMotionHumanCarriedCouplingPose.IGrip | null;
+  freeOther: boolean;
+  grip: IAutoMovieMotionHumanBearing.ICoupleGrip | undefined;
+}
+
+/*
+ * The performer a role names.
+ */
+function subjectOf(
+  partners: IAutoMovieMotionHumanBearing.ICouplePartners,
+  role: CastRole,
+): string {
+  return role === "bearer"
+    ? partners.bearer
+    : role === "borne"
+      ? partners.borne
+      : partners.second!;
+}
 
 /*
  * A role's motion and the channels it writes over its base.
@@ -1317,12 +1436,6 @@ const STANCE: readonly AutoMovieMotionHumanChannel[] = [
 type CastRole = IAutoMovieMotionHumanBearing.CoupleRole;
 
 /*
- * The casts of one bearer and of two helpers.
- */
-const PAIR: readonly CastRole[] = ["bearer", "borne"];
-const TRIO: readonly CastRole[] = ["bearer", "borne", "second"];
-
-/*
  * The coupling's role names for the solver; the floor bears a drag's lowest
  * region.
  */
@@ -1350,12 +1463,6 @@ const ALL: readonly AutoMovieMotionHumanChannel[] = [
 ];
 
 /*
- * The hands, left then right, and their palms' regions.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const PALMS: readonly AutoMovieHumanoidRegion[] = ["palmLeft", "palmRight"];
-
-/*
  * The identity rotation.
  */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -1367,17 +1474,17 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 function seated(
   key: IAutoMovieMotionHumanBearing.ICoupleKey,
 ): IHumanCarriedCouplingSeatSeat[] {
-  return key.holds.flatMap(
-    (
-      hold: IAutoMovieMotionHumanBearing.ICoupleHold | null,
-      index: number,
-    ): IHumanCarriedCouplingSeatSeat[] =>
-      hold === null ||
+  function seat(
+    hand: AutoMovieHumanSide,
+    hold: IAutoMovieMotionHumanBearing.ICoupleHold | null,
+  ): IHumanCarriedCouplingSeatSeat[] {
+    return hold === null ||
       hold.grips.type === "borne" ||
       hold.grips.at === undefined
-        ? []
-        : [{ hand: SIDES[index]!, at: hold.grips.at }],
-  );
+      ? []
+      : [{ hand, at: hold.grips.at }];
+  }
+  return [...seat("left", key.holds[0]), ...seat("right", key.holds[1])];
 }
 
 /*

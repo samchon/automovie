@@ -1,7 +1,6 @@
 import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMovieSamplePhysicalRecoveryGoal,
-  IAutoMovieStepPlanner,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -33,17 +32,14 @@ export function preparePhysicalBalanceSwingImplementation(
   const state: IAutoMoviePhysicalRecoveryState = input.state;
   const goals: Record<string, IAutoMovieVector3> = {};
   const drives: AutoMovieEnginePhysicalBalance.IDrive[] = [];
-  const lifted: IAutoMovieStepPlanner.IStep[] = AutoMovieEnginePhysics.physicalRecoverySwing(
-    state,
-  ).filter(
-    (step: IAutoMovieStepPlanner.IStep): boolean => !state.seating?.[step.bone],
+  const lifted: AutoMovieEnginePhysicalBalance.ILimbStep[] = input.steps.filter(
+    ({ step }: AutoMovieEnginePhysicalBalance.ILimbStep): boolean =>
+      !state.seating?.[step.bone],
   );
   if (lifted.length === 0) return { state, goals, drives };
   const paths: IPhysicalBalanceSwingImplementationPath[] = [];
-  for (const swing of lifted) {
-    const { limb, rigid }: ISwingLimb = limbs.find(
-      (candidate: ISwingLimb): boolean => candidate.limb.bone === swing.bone,
-    )!;
+  for (const { limb: place, step: swing } of lifted) {
+    const { limb, rigid }: ISwingLimb = limbs[place]!;
 
     // The swinging limb's effective mass at its endpoint: the reaction its
     // path's acceleration asks of the stance (`AutoMovieEnginePhysicalStanceBalance`
@@ -67,31 +63,31 @@ export function preparePhysicalBalanceSwingImplementation(
     const motion: IAutoMovieSamplePhysicalRecoveryGoal.IResult =
       AutoMovieEnginePhysics.samplePhysicalRecoveryGoal({
         swing,
-        point: sense.authored(swing.bone),
+        point: sense.authored(place),
         velocity: sense.velocities?.[swing.bone] ?? { x: 0, y: 0, z: 0 },
         height: rise,
-        seconds: sense.seconds,
+        seconds: sense.time,
       });
-    const lowered: number = sense.hang(limb);
+    const lowered: number = sense.hang(place);
     const point: IAutoMovieVector3 = {
       ...motion.point,
       y: motion.point.y + lowered,
     };
     goals[swing.bone] = point;
     paths.push({ height: rise, hang: lowered });
-    const position: IAutoMovieVector3 = sense.actual(swing.bone);
+    const position: IAutoMovieVector3 = sense.actual(place);
     const force: IAutoMovieVector3 =
       AutoMovieEnginePhysicalStanceSwing.swingForce({
         mass: carried,
         gravity: sense.gravity,
         acceleration: motion.acceleration,
       });
-    drives.push({ bone: swing.bone, point: position, force });
+    drives.push({ limb: place, point: position, force });
     input.trace?.push({
       kind: "swing",
-      seconds: sense.seconds,
+      seconds: sense.time,
       bone: swing.bone,
-      progress: (sense.seconds - swing.start) / duration,
+      progress: (sense.time - swing.start) / duration,
       duration,
       rise,
       hang: lowered,

@@ -57,6 +57,12 @@ export namespace AutoMovieEngineMotionLead {
       points.push(point);
     }
     const waiting: IAutoMovieQuaternion = heading(firstDirection(points));
+    const headings: readonly IAutoMovieQuaternion[] = points
+      .slice(1)
+      .map(
+        (to: IAutoMovieVector3, i: number): IAutoMovieQuaternion =>
+          heading(AutoMovieEngineVector3.subtract(to, points[i]!)),
+      );
     const walkedAt: (t: number) => number = prepareInterpolation(
       times,
       lengths,
@@ -75,7 +81,7 @@ export namespace AutoMovieEngineMotionLead {
         const to: IAutoMovieVector3 = points[k + 1]!;
         return {
           position: AutoMovieEngineVector3.lerp(from, to, u),
-          rotation: heading(AutoMovieEngineVector3.subtract(to, from)),
+          rotation: { ...headings[k]! },
         };
       },
     };

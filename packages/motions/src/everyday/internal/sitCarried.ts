@@ -289,8 +289,10 @@ function placed(
 }
 
 /*
- * Prepare a foot's closed floor windows on the action clock. Once starts are
- * ordered, a window whose end does not advance is covered by an earlier one.
+ * Prepare a foot's floor windows on the action clock, each holding its start
+ * and not its end; a window that reaches the action's end holds the last
+ * instant, which the reader reaches by its clamp. Once starts are ordered, a
+ * window whose end does not advance is covered by an earlier one.
  */
 function prepareGroundWindows(
   windows: readonly IAutoMovieMotionHumanContactWindow[],
@@ -299,39 +301,36 @@ function prepareGroundWindows(
   const ordered: IGroundWindow[] = windows
     .map(
       (window: IAutoMovieMotionHumanContactWindow): IGroundWindow => ({
-        from: window.from * duration,
-        to: window.to * duration,
+        start: window.from * duration,
+        end: window.to * duration >= duration ? Infinity : window.to * duration,
       }),
     )
-    .filter((window: IGroundWindow): boolean => window.from <= window.to)
-    .sort((a: IGroundWindow, b: IGroundWindow): number => a.from - b.from);
+    .filter((window: IGroundWindow): boolean => window.start < window.end)
+    .sort((a: IGroundWindow, b: IGroundWindow): number => a.start - b.start);
   const reaching: IGroundWindow[] = [];
   for (const window of ordered) {
     const last: IGroundWindow | undefined = reaching[reaching.length - 1];
-    if (last === undefined || window.to > last.to) reaching.push(window);
+    if (last === undefined || window.end > last.end) reaching.push(window);
   }
   if (reaching.length <= 1) {
     const only: IGroundWindow | undefined = reaching[0];
     return (t: number): boolean =>
-      only !== undefined && t >= only.from && t <= only.to;
+      only !== undefined && t >= only.start && t < only.end;
   }
   function endAt(index: number): number {
-    return reaching[index]!.to;
+    return reaching[index]!.end;
   }
-  const firstAt: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
-      reaching.length,
-      endAt,
-    );
+  const firstAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(reaching.length, endAt);
   return (t: number): boolean => {
-    const window: IGroundWindow | undefined = reaching[firstAt(t)];
-    return window !== undefined && t >= window.from;
+    const window: IGroundWindow | undefined = reaching[firstAfter(t)];
+    return window !== undefined && t >= window.start;
   };
 }
 
 interface IGroundWindow {
-  from: number;
-  to: number;
+  start: number;
+  end: number;
 }
 
 /*

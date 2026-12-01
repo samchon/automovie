@@ -23,7 +23,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
-
+import { prepareHumanHandFingers } from "../../compose/internal/humanHandFingers";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanWornItem } from "./HumanWornItem";
@@ -44,7 +44,7 @@ export function placeOverHeadHandGap(
       limbs: {},
       joints: {
         ...props.posture.joints,
-        ...AutoMovieMotionHumanHand.fingers(other, "relaxed", 0, 1),
+        ...prepareHumanHandFingers(other, "relaxed", 0)(1),
       },
     }).pose,
   );

@@ -56,7 +56,9 @@ export function prepareToolPlayback(props: IPrepareToolPlaybackProps): void {
   const prepared: IAutoMovieMotionHumanActionPlan = compose(
     (posture, t) => {
       if (!sameFrame(posture)) return target(posture, t);
-      if ((t < ready || recover <= t) && fixed !== undefined)
+      // The joins of the work hold the fixed target, as the trajectory lays
+      // the work's site on both (`trajectory`).
+      if ((t <= ready || recover <= t) && fixed !== undefined)
         return {
           ...fixed,
           point: { ...fixed.point },
@@ -369,7 +371,11 @@ function trajectory(
     bone === lower ||
     bone === hand ||
     fingers[bone] !== undefined;
-  return (t, pose, demanded): IAutoMoviePose => {
+  return (
+    t: number,
+    pose: IAutoMoviePose,
+    demanded?: readonly AutoMovieHumanoidBone[],
+  ): IAutoMoviePose => {
     if (demanded !== undefined && !demanded.some(writes)) return pose;
     const arm: IAutoMovieMotionHumanArmClearance.IArm = read(t);
     return HumanArmClearance.posed(pose, side, arm);

@@ -13,8 +13,8 @@ import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
  * where it does not hold.
  *
  * Use it for a step placed by itself. For a whole gait give `foothold` to
- * `AutoMovieEngineMotionStride.plan`, and for the body over several feet use
- * `AutoMovieEngineMotionGroundFit.fit`.
+ * `AutoMovieEngineMotionStride.preparePlan`, and for the body over several feet use
+ * `AutoMovieEngineMotionGroundFit.prepareFit`.
  *
  * Skill and seed change nothing here.
  */

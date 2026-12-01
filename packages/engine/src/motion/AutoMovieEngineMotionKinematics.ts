@@ -653,8 +653,10 @@ export namespace AutoMovieEngineMotionKinematics {
     let effectorRecord: IAutoMovieBone | undefined = rig?.bone(effector);
     if (rig === undefined)
       for (const bone of source.skeleton.bones)
-        if (bone.bone === lowerBone) lowerRecord ??= bone;
-        else if (bone.bone === effector) effectorRecord ??= bone;
+        if (bone.bone === lowerBone && lowerRecord === undefined)
+          lowerRecord = bone;
+        else if (bone.bone === effector && effectorRecord === undefined)
+          effectorRecord = bone;
     const rest: IAutoMovieQuaternion = prepared.effectorBaseRotation;
     const lowerBasis: IAutoMovieJointAxes =
       rig?.basis(lowerBone, "decomposeJointRotation axes") ??

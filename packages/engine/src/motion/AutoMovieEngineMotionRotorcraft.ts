@@ -130,7 +130,7 @@ export namespace AutoMovieEngineMotionRotorcraft {
    * It claims the craft's frame, each rotor's speed and turn, and an instant
    * `waypoint<k>` at each point. The path is
    * `AutoMovieEngineMotionMinimumSnap.prepare` and the tilt
-   * `AutoMovieEngineMotionAttitude.coordinated`.
+   * `AutoMovieEngineMotionAttitude.prepareCoordinated`.
    *
    * Follows Mellinger and Kumar 2011, "Minimum snap trajectory generation and
    * control for quadrotors". The rotor model is drake a09e193,

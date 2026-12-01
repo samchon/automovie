@@ -35,7 +35,6 @@ export function prepareAssembleHumanPosture(
     ({ bone }: IAutoMovieBone): IDirect => ({
       bone,
       index: AutoMovieEngineBoneIndex[bone],
-      zero: { bone, flexion: 0, abduction: 0, twist: 0 },
     }),
   );
   return (
@@ -57,11 +56,13 @@ export function prepareAssembleHumanPosture(
   // A direct joint's clamped record is made from its three angles; a base
   // record and a joint left at zero go through the record clamp.
   const joints: IAutoMovieJointPose[] = bones.map(
-    ({ bone, index, zero }: IDirect): IAutoMovieJointPose => {
+    ({ bone, index }: IDirect): IAutoMovieJointPose => {
       const set: readonly [number, number, number] | undefined =
         posture.joints[bone];
       return set === undefined
-        ? projection.joints(kept[index] ?? zero)
+        ? projection.joints(
+            kept[index] ?? { bone, flexion: 0, abduction: 0, twist: 0 },
+          )
         : projection.values(bone, set[0], set[1], set[2]);
     },
   );
@@ -75,10 +76,9 @@ export function prepareAssembleHumanPosture(
 }
 
 /*
- * A bone of the body, its index and its record at clinical zero.
+ * A bone of the body and its index.
  */
 interface IDirect {
   bone: IAutoMovieBone["bone"];
   index: number;
-  zero: IAutoMovieJointPose;
 }

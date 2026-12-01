@@ -131,8 +131,8 @@ export function planSelectiveSetDown(
     tabletop,
   );
   if (
-    !supported(chosen.shape, chosen.frame, face) ||
-    !supported(keeper.shape, keeper.frame, face)
+    !supported(chosen.shape, chosen.frame, face, chosenGap) ||
+    !supported(keeper.shape, keeper.frame, face, keeperGap)
   )
     throw refusal(
       "table",
@@ -951,14 +951,14 @@ export function planSelectiveSetDown(
   // (`HumanPreshape`), and the placement is a loaded transport onto the
   // landing along the same approach. Each leg reads its keys at the turns the
   // planner chose; its time is the preferred keys' travel's.
-  // A leg from the second the one before it ends, lasting `seconds`.
+  // A leg from the second the one before it ends, lasting `duration`.
   function leg(
-    from: number,
-    seconds: number,
+    start: number,
+    duration: number,
     wrist: ILeg["wrist"],
     joints: ILeg["joints"],
   ): ILeg {
-    return { from, to: from + seconds, wrist, joints };
+    return { start, end: start + duration, wrist, joints };
   }
   const down: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, -1);
   function prepareLegTransport(
@@ -1069,7 +1069,7 @@ export function planSelectiveSetDown(
     (t: number): IAutoMovieMotionHumanPosture["joints"] =>
       pinchingRetained(t / reaching),
   );
-  const retainedClosed: number = retainedReach.to;
+  const retainedClosed: number = retainedReach.end;
   const retainedLoad: ILeg = leg(
     retainedClosed,
     loading,
@@ -1077,12 +1077,12 @@ export function planSelectiveSetDown(
     held(retainedDigits),
   );
   const retainedLift: ILeg = leg(
-    retainedLoad.to,
+    retainedLoad.end,
     rise,
     straight(atFirst, rise),
     held(retainedDigits),
   );
-  const retainedLifted: number = retainedLift.to;
+  const retainedLifted: number = retainedLift.end;
 
   // Finger-to-palm translation (Exner 1992): the retained item moves in the
   // still hand from the pinch to the palm pocket, its origin on a straight
@@ -1124,7 +1124,7 @@ export function planSelectiveSetDown(
     still(overFirst),
     blended(retainedDigits, storedDigits, translating),
   );
-  const stored: number = storedLeg.to;
+  const stored: number = storedLeg.end;
   // The retained item's displacement in the hand at a second of the plan,
   // composed before the offset its grip stored at closure (`inHand`): none
   // until it is lifted, the translation into the palm, then none further.
@@ -1187,7 +1187,7 @@ export function planSelectiveSetDown(
     (t: number): IAutoMovieMotionHumanPosture["joints"] =>
       pinchingSelected(t / carrying),
   );
-  const selectedClosed: number = selectedReach.to;
+  const selectedClosed: number = selectedReach.end;
   const selectedLoad: ILeg = leg(
     selectedClosed,
     loading,
@@ -1195,12 +1195,12 @@ export function planSelectiveSetDown(
     held(bothDigits),
   );
   const selectedLift: ILeg = leg(
-    selectedLoad.to,
+    selectedLoad.end,
     rise,
     straight(atSecond, rise),
     held(bothDigits),
   );
-  const selectedLifted: number = selectedLift.to;
+  const selectedLifted: number = selectedLift.end;
 
   // The selected item carried onto its mark and let go; the retained item
   // stays stored.
@@ -1216,21 +1216,21 @@ export function planSelectiveSetDown(
     prepareLegTransport(overSecond, atDestination, lift, placing),
     held(bothDigits),
   );
-  const settled: number = placed.to;
+  const settled: number = placed.end;
   const releasing: ILeg = leg(
     settled,
     putDown.OPEN,
     still(atDestination),
     blended(bothDigits, storedDigits, putDown.OPEN),
   );
-  const released: number = releasing.to;
+  const released: number = releasing.end;
   const withdrawing: ILeg = leg(
     released,
     rise,
     straight(atDestination, rise),
     held(storedDigits),
   );
-  const duration: number = withdrawing.to;
+  const duration: number = withdrawing.end;
   // The legs in order, as the clock reads them.
   const legs: ILeg[] = [
     retainedReach,
@@ -1276,11 +1276,13 @@ export function planSelectiveSetDown(
   // spin, the selected pinch's, and the landing's heading; the turns chosen
   // before it as chosen. Each family names its own trajectory, until the
   // plan-level choice reads the three as one.
-  // The leg a second falls in; the last leg holds past its end.
+  // The leg a second falls in: every leg holds its start and not its end, so
+  // the leg that ends at a second gives it to the next; the last leg holds the
+  // plan's last second, which the clamp reads, and past its end.
   const legEndAt: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       legs.length,
-      (index: number): number => legs[index]!.to,
+      (index: number): number => legs[index]!.end,
     );
   function legAt(t: number): ILeg {
     return legs[Math.min(legEndAt(t), legs.length - 1)]!;
@@ -1291,7 +1293,7 @@ export function planSelectiveSetDown(
     const keys: IKeys = keysAt(at);
     return (t: number): IAutoMovieHumanLimbGoal => {
       const current: ILeg = legAt(t);
-      return goal(current.wrist(keys)(t - current.from), phaseAt(t));
+      return goal(current.wrist(keys)(t - current.start), phaseAt(t));
     };
   }
   function aimed(t: number): IAutoMovieHumanLimbGoal {
@@ -1352,16 +1354,33 @@ export function planSelectiveSetDown(
   // next action takes the body over.
   const selectedStep: number = selectedShare - retainedShare;
   const landStep: number = landShare - selectedShare;
-  function inclinedRatio(t: number, start: number, end: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (t - start) / (end - start))),
-    );
+  function prepareInclinedRatio(
+    start: number,
+    end: number,
+  ): (t: number) => number {
+    const span: number = end - start;
+    return (t: number): number =>
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, Math.max(0, (t - start) / span)),
+      );
   }
+  const towardRetained: (t: number) => number = prepareInclinedRatio(
+    0,
+    retainedClosed,
+  );
+  const towardSelected: (t: number) => number = prepareInclinedRatio(
+    stored,
+    selectedClosed,
+  );
+  const towardLanding: (t: number) => number = prepareInclinedRatio(
+    selectedLifted,
+    settled,
+  );
   function inclined(t: number): number {
     return (
-      retainedShare * inclinedRatio(t, 0, retainedClosed) +
-      selectedStep * inclinedRatio(t, stored, selectedClosed) +
-      landStep * inclinedRatio(t, selectedLifted, settled)
+      retainedShare * towardRetained(t) +
+      selectedStep * towardSelected(t) +
+      landStep * towardLanding(t)
     );
   }
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
@@ -1376,7 +1395,7 @@ export function planSelectiveSetDown(
     );
     const shown: IAutoMovieMotionHumanPosture = fingered(
       lowered(turning, inclined(clamped)),
-      current.joints(clamped - current.from),
+      current.joints(clamped - current.start),
     );
     return {
       ...shown,
@@ -1498,7 +1517,7 @@ export function planSelectiveSetDown(
           .position,
       );
       if (
-        !supported(chosen.shape, landed, face) ||
+        !supported(chosen.shape, landed, face, chosenGap) ||
         Math.hypot(landedCentre.x - mark.x, landedCentre.z - mark.z) >
           AutoMovieEngineFilmTolerance.SELF
       )
@@ -1633,8 +1652,8 @@ interface ILoose {
  * wrist and the hand's digits at a second since the leg's start.
  */
 interface ILeg {
-  from: number;
-  to: number;
+  start: number;
+  end: number;
   wrist: (keys: IKeys) => (t: number) => IAutoMovieRigidTransform;
   joints: (t: number) => IAutoMovieMotionHumanPosture["joints"];
 }
@@ -1781,6 +1800,7 @@ function supported(
   shape: prepareSelectiveSetDownGrip.IBox,
   frame: IAutoMovieRigidTransform,
   face: IHumanMaterialContactFace,
+  gap: ReturnType<typeof preparePlaneGap>,
 ): boolean {
   const box: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     frame,
@@ -1796,10 +1816,7 @@ function supported(
             rotation: AutoMovieEngineQuaternion.identity(),
           }).position,
         );
-  if (
-    preparePlaneGap(shape, face)(frame) < -prepareSelectiveSetDownGrip.CONTACT
-  )
-    return false;
+  if (gap(frame) < -prepareSelectiveSetDownGrip.CONTACT) return false;
   return (
     points.filter((point: IAutoMovieVector3): boolean => {
       const hit: ReturnType<typeof humanMaterialContactPoint> =

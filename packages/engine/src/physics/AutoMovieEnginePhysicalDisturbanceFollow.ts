@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalDisturbanceForm } from "./AutoMovieEnginePhysicalDisturbanceForm";
 import {
@@ -42,17 +43,22 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
         };
       },
     );
+    // The first form that starts after a time; the one before it holds then.
+    const after: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        forms.length,
+        (index: number): number => forms[index]!.form.start,
+      );
     let t: number = input.start;
     let state: AutoMovieEnginePhysicalDisturbanceForm.IState = {
       xi: input.xi,
       c: input.c,
     };
     for (let guard: number = 0; guard < 65536 && t < input.end; ++guard) {
+      const following: number = after(t);
       const { form, value, shift, crossing }: IFollowForm =
-        forms[Math.max(0, forms.findLastIndex((entry): boolean => entry.form.start <= t))]!;
-      const next: number | undefined = forms.find(
-        (entry): boolean => entry.form.start > t,
-      )?.form.start;
+        forms[Math.max(0, following - 1)]!;
+      const next: number | undefined = forms[following]?.form.start;
       const end: number = Math.min(
         input.end,
         next ?? Number.POSITIVE_INFINITY,
@@ -80,7 +86,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
           c0: state.c,
         };
         pieces.push(piece);
-        state = after(piece, omega, state);
+        state = stateAfter(piece, omega, state);
         t = end;
         continue;
       }
@@ -117,7 +123,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
         c0: state.c,
       };
       pieces.push(piece);
-      state = after(piece, omega, state);
+      state = stateAfter(piece, omega, state);
       t = stop;
     }
     return { pieces, state };
@@ -127,7 +133,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
    * The state a piece leaves at its end; one that never ends leaves the state
    * it started from.
    */
-  function after(
+  function stateAfter(
     piece: AutoMovieEnginePhysicalDisturbanceForm.IPiece,
     omega: number,
     state: AutoMovieEnginePhysicalDisturbanceForm.IState,
@@ -390,10 +396,13 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
           }),
         }),
       );
-    return (t: number): AutoMovieEnginePhysicalIcpPlannerTools.IState => {
-      const swing: ISwingCubic | undefined = own.findLast(
-        (candidate: ISwingCubic): boolean => candidate.start <= t,
+    const after: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        own.length,
+        (index: number): number => own[index]!.start,
       );
+    return (t: number): AutoMovieEnginePhysicalIcpPlannerTools.IState => {
+      const swing: ISwingCubic | undefined = own[after(t) - 1];
       if (swing === undefined) throw new Error(`No swing of ${bone}.`);
       if (t >= swing.end)
         return { position: swing.to, velocity: { x: 0, z: 0 } };
@@ -425,6 +434,12 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
         center: AutoMovieEnginePhysicalDisturbanceForm.prepareCenter(piece, omega),
       }),
     );
+    // The first piece that ends after a time.
+    const ending: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        pieces.length,
+        (index: number): number => pieces[index]!.piece.end,
+      );
     const bones: string[] = input.input.feet.map(
       (
         foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
@@ -438,8 +453,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
         t: number,
       ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample => {
         const found: ISpanPiece | undefined =
-          pieces.find(({ piece }: ISpanPiece): boolean => t < piece.end) ??
-          pieces[pieces.length - 1];
+          pieces[ending(t)] ?? pieces[pieces.length - 1];
         if (found === undefined) throw new Error("A span has no piece.");
         const { piece } = found;
         const at: number = Math.max(piece.start, t);

@@ -16,6 +16,7 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
@@ -362,6 +363,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     );
     const disturbanceOf: ReturnType<typeof prepareDisturbance> =
       prepareDisturbance(profile, limbs);
+    const stepsOf: ReturnType<typeof prepareSteps> = prepareSteps(limbs);
     const rampOf: ReturnType<typeof prepareRamp> = prepareRamp({
       limbs,
       weight: profile.mass * gravity,
@@ -436,9 +438,12 @@ export namespace AutoMovieEnginePhysicalBalance {
       ? { ...handoff, span: disturbanceOf(handoff, sense, input.disturbance) }
       : handoff;
 
+    // The steps under way, each with its limb's place, for every phase after.
+    const steps: ILimbStep[] = stepsOf(handed);
     const seated: IAutoMoviePhysicalRecoveryState = rampOf({
       state: handed,
       sense,
+      steps,
     });
     const stance: AutoMovieEnginePhysicalBalance.IStance = stanceOf({
       state: seated,
@@ -452,6 +457,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     const swing: AutoMovieEnginePhysicalBalance.ISwingResult = swingOf({
       state: plan.state,
       sense,
+      steps,
       ...trace,
     });
 
@@ -639,21 +645,17 @@ export namespace AutoMovieEnginePhysicalBalance {
       weight: fixed.weight,
       dt: fixed.dt,
     });
-    const limbs: IRampLimb[] = fixed.limbs.map(
-      ({ bone }: AutoMovieEnginePhysicalBalanceTypes.ILimb): IRampLimb => ({
-        bone,
-        swinging:
-          AutoMovieEnginePhysics.preparePhysicalRecoveryLimbSwing(bone),
-      }),
+    const bones: string[] = fixed.limbs.map(
+      ({ bone }: AutoMovieEnginePhysicalBalanceTypes.ILimb): string => bone,
     );
     return (
       input: AutoMovieEnginePhysicalBalance.IRampInput,
     ): IAutoMoviePhysicalRecoveryState => {
-    const { state, sense } = input;
+    const { state, sense, steps } = input;
     const first: boolean = state.seating === undefined;
     let seating: IAutoMoviePhysicalRecoveryState["seating"] = state.seating;
-    for (const [place, { bone, swinging }] of limbs.entries()) {
-      if (swinging(state)) continue;
+    for (const [place, bone] of bones.entries()) {
+      if (steps.some(({ limb }: ILimbStep): boolean => limb === place)) continue;
       const spread: number = sense.spread(place);
       const existing: AutoMovieEnginePhysicalStanceSeat.ISeat | undefined =
         seating?.[bone];
@@ -685,14 +687,37 @@ export namespace AutoMovieEnginePhysicalBalance {
     };
   }
 
-  /*
-   * A limb of the landing ramp and the reader of its step under way.
+  /**
+   * The steps a recovery has under way, each with the place of the limb its
+   * endpoint names: the one scan of the endpoints, made where the state enters
+   * the substep's phases.
+   *
+   * @param limbs The body's limbs.
+   * @returns The reader, from the recovery's state, of its steps, the swing's
+   *   first.
    */
-  interface IRampLimb {
-    bone: string;
-    swinging: (
-      state: IAutoMoviePhysicalRecoveryState | undefined,
-    ) => IAutoMovieStepPlanner.IStep | undefined;
+  export function prepareSteps(
+    limbs: readonly AutoMovieEnginePhysicalBalanceTypes.ILimb[],
+  ): (state: Readonly<IAutoMoviePhysicalRecoveryState>) => ILimbStep[] {
+    const bones: string[] = limbs.map(
+      ({ bone }: AutoMovieEnginePhysicalBalanceTypes.ILimb): string => bone,
+    );
+    return (state: Readonly<IAutoMoviePhysicalRecoveryState>): ILimbStep[] =>
+      AutoMovieEnginePhysics.physicalRecoverySwing(state).map(
+        (step: IAutoMovieStepPlanner.IStep): ILimbStep => ({
+          limb: bones.indexOf(step.bone),
+          step,
+        }),
+      );
+  }
+
+  /** A step under way and its limb. */
+  export interface ILimbStep {
+    /** The limb's place in the readings' limbs; -1 for none of them. */
+    limb: number;
+
+    /** The step. */
+    step: IAutoMovieStepPlanner.IStep;
   }
 
   /**
@@ -2381,6 +2406,11 @@ export namespace AutoMovieEnginePhysicalBalance {
       !scope.branches.some((branch): boolean => branch.kind === "end")
         ? [...scope.branches, { kind: "end", time: settled }]
         : scope.branches;
+    const contactAfter: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        contacts.length,
+        (index: number): number => contacts[index]!.start,
+      );
     return AutoMovieEnginePhysicalDisturbanceFollow.prepareSpan({
       pieces,
       branches,
@@ -2393,9 +2423,10 @@ export namespace AutoMovieEnginePhysicalBalance {
           place: number,
         ): ((t: number) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor) => {
           const { origin } = foot.frame;
-          const starts: number[] = swings
-            .filter((swing: ISwing): boolean => swing.limb === place)
-            .map((swing: ISwing): number => swing.start);
+          // The foot leaves its stand after its first swing starts.
+          const leaving: number =
+            swings.find((swing: ISwing): boolean => swing.limb === place)
+              ?.start ?? Number.POSITIVE_INFINITY;
           const swingAt: ReturnType<
             typeof AutoMovieEnginePhysicalDisturbanceFollow.prepareSwingAt
           > = AutoMovieEnginePhysicalDisturbanceFollow.prepareSwingAt(
@@ -2404,16 +2435,11 @@ export namespace AutoMovieEnginePhysicalBalance {
             foot.bone,
           );
           return (t: number): AutoMovieEnginePhysicalIcpPlannerTools.IFloor =>
-            starts.some((start: number): boolean => start < t)
-              ? swingAt(t).position
-              : origin;
+            leaving < t ? swingAt(t).position : origin;
         },
       ),
       contacts: (t: number): readonly number[] =>
-        (
-          contacts.findLast((contact): boolean => contact.start <= t) ??
-          contacts[0]!
-        ).feet,
+        contacts[Math.max(0, contactAfter(t) - 1)]!.feet,
       // A planted limb's outline where its endpoint stands, the weight being
       // split over the support the pivot is held on.
       outlines: input.feet.map(
@@ -2561,6 +2587,9 @@ export namespace AutoMovieEnginePhysicalBalance {
 
     /** The body's readings. */
     sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
+
+    /** The state's steps under way. */
+    steps: readonly ILimbStep[];
   }
 
   /** The inputs of the stance phase, {@link prepareStance}. */
@@ -2708,6 +2737,9 @@ export namespace AutoMovieEnginePhysicalBalance {
 
     /** The body's readings. */
     sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
+
+    /** The state's steps under way, the swing's first. */
+    steps: readonly ILimbStep[];
 
     /** Where the swing is recorded; absent, nowhere. */
     trace?: IAutoMovieEnginePhysicalBalanceTrace[];

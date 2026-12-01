@@ -133,7 +133,7 @@ export function prepareFitHingedClosedRoots(
         at.upper,
         at.lower,
       );
-      if (scored === null || scored.overshoot !== 0) return [];
+      if (scored === null) return [];
       const shown: boolean = holds(decompose(local(scored.above, at.lower)));
       return [
         {
@@ -188,12 +188,10 @@ export function prepareFitHingedClosedRoots(
       for (const [branch, stop] of found.entries()) {
         if (
           stop.shortfall !== shortfall ||
-          !found
-            .slice(0, branch)
-            .every(
-              (earlier: IAutoMovieHingedArmSwivel.IStop): boolean =>
-                earlier.theta !== stop.theta,
-            )
+          found.findIndex(
+            (other: IAutoMovieHingedArmSwivel.IStop): boolean =>
+              other.theta === stop.theta,
+          ) !== branch
         )
           continue;
         const posed: (
@@ -212,6 +210,7 @@ export function prepareFitHingedClosedRoots(
     let best: ICandidate | null = null;
     for (const candidate of candidates)
       if (
+        candidate.overshoot === 0 &&
         candidate.shown &&
         (best === null || candidate.deviation < best.deviation)
       )
@@ -220,6 +219,7 @@ export function prepareFitHingedClosedRoots(
     for (const other of candidates)
       if (
         other !== best &&
+        other.overshoot === 0 &&
         other.least <= best.deviation + AutoMovieEngineRomTolerance
       )
         return null;

@@ -216,13 +216,23 @@ export function prepareHumanFreeCurveFit(
         ? {}
         : { rightLeg: { ...before.rightLeg, tolerance } }),
     });
-    const seeds: Seeds = prepared.source.solved.seeds;
-    if (
-      !interior(seeds.leftArm, before.leftArm) ||
-      !interior(seeds.rightArm, before.rightArm) ||
-      !interior(seeds.leftLeg, before.leftLeg) ||
-      !interior(seeds.rightLeg, before.rightLeg)
-    ) {
+    // A limb the solve wrote no seed for is not asked; one it wrote as none is
+    // outside the bracket.
+    const inside: boolean = Object.entries(
+      prepared.source.solved.seeds,
+    ).every(([limb, seed]: [string, Seed]): boolean =>
+      interior(
+        seed,
+        limb === "leftArm"
+          ? before.leftArm
+          : limb === "rightArm"
+            ? before.rightArm
+            : limb === "leftLeg"
+              ? before.leftLeg
+              : before.rightLeg,
+      ),
+    );
+    if (!inside) {
       return { kind: "refine" };
     }
     const value: IHumanFreeCurveFitAnchor | undefined = observe(prepared, raw);
@@ -246,18 +256,17 @@ export function prepareHumanFreeCurveFit(
   }
 
   /*
-   * Whether a limb's fit, where it has one, stays on the prior branch inside
-   * its one-step bracket.
+   * Whether a limb's fit stays on the prior branch inside its one-step bracket.
    */
   function interior(seed: Seed, before: Seed): boolean {
     return (
-      seed === undefined ||
-      (seed !== null &&
-        before !== null &&
-        before !== undefined &&
-        seed.branch === before.branch &&
-        Math.abs(seed.swivel - before.swivel) <
-          AutoMovieEngineHingedArmSwivel.STEP - tolerance)
+      seed !== null &&
+      seed !== undefined &&
+      before !== null &&
+      before !== undefined &&
+      seed.branch === before.branch &&
+      Math.abs(seed.swivel - before.swivel) <
+        AutoMovieEngineHingedArmSwivel.STEP - tolerance
     );
   }
   return { cold, observe, correct };

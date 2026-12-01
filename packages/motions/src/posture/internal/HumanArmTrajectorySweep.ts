@@ -163,12 +163,21 @@ export namespace HumanArmTrajectorySweep {
     const linked: ReturnType<typeof prepareHumanArmTrajectoryLinks> =
       prepareHumanArmTrajectoryLinks(c, a, k);
     const shaped: readonly ReturnType<typeof prepareHumanArmLinkShapes>[] =
-      frames.map((g: number) => prepareHumanArmLinkShapes(c.frames[a]![g]!));
+      path.map((g: number) => prepareHumanArmLinkShapes(c.frames[a]![g]!));
     // The audit parts, in the order the links are read.
     const audited: readonly number[] = frame.segments.filter(
       (part: number, i: number): boolean =>
         i === 0 || frame.segments[i - 1] !== part,
     );
+    const bounds: readonly ReturnType<typeof prepareHumanArmSweepBound>[] =
+      audited.map((part: number) => prepareHumanArmSweepBound(c, a, k, part));
+    // Where each part of the model lies among the audited ones, -1 for none.
+    const places: number[] = c.setups[a]!.body.tangle.parts.map(
+      (): number => -1,
+    );
+    audited.forEach((part: number, p: number): void => {
+      places[part] = p;
+    });
     const reachable: readonly IReachable[] = c.reachable[a]![k]!.map(
       (shape: number): IReachable => {
         const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
@@ -212,11 +221,16 @@ export namespace HumanArmTrajectorySweep {
           ({ shape }) => !c.rested(a, k, link.probes[0]!, shape.bone),
         ),
     );
+
+    // The first cast frame uses the same part solids that screened the cast.
     const steps: IHumanArmTrajectoryLinksStep[] = casts
       ? frames.map(
           (at: number, i: number): IHumanArmTrajectoryLinksStep => ({
             at,
-            solids: shaped[i]!(placed[at]!),
+            solids:
+              i === 0
+                ? places.map((p: number) => parts[p]?.solids)
+                : shaped[i - 1]!(placed[at]!),
           }),
         )
       : [];
@@ -264,7 +278,7 @@ export namespace HumanArmTrajectorySweep {
         const bound: AutoMovieEngineMotionBound.IPrepared | undefined =
           solid === undefined || frames.length <= 2
             ? undefined
-            : prepareHumanArmSweepBound(c, a, k, link.part, steps, shape);
+            : bounds[p]!(steps, shape);
         let anchor: number = -1;
         let margin: number = 0;
         for (let i: number = 0; i + 1 < frames.length; ++i) {

@@ -406,7 +406,7 @@ export namespace typeText {
           const at: number = Math.min(duration, Math.max(0, t));
           return {
             ...hold,
-            joints,
+            joints: { ...joints },
             limbs: {
               ...hold.limbs,
               leftArm: goalAt.left({

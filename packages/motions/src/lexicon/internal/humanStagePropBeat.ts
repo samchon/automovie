@@ -4,16 +4,33 @@ import type {
 } from "@automovie/interface";
 
 /*
- * A stage prop beat's own blocking (`BEATS`): its fallback mark, its duration,
+ * A stage prop beat's own blocking: its fallback mark, its duration,
  * its trunk turn, whether the stance steps, and its silhouette sampled over the
  * beat's normalized span.
  * Parameter beat: The beat.
- * Returns: Its table entry.
+ * Returns: Its blocking.
  */
 export function humanStagePropBeat(
   beat: IAutoMovieMotionHumanStageProp["beat"],
 ): humanStagePropBeat.IBeat {
-  return BEATS.find(({ name }: INamed): boolean => name === beat)!;
+  switch (beat) {
+    case "figureEight":
+      return FIGURE_EIGHT;
+    case "overheadCircle":
+      return OVERHEAD_CIRCLE;
+    case "block":
+      return BLOCK;
+    case "yield":
+      return YIELD;
+    case "boss":
+      return BOSS;
+    case "rim":
+      return RIM;
+    case "offset":
+      return OFFSET;
+    case "linked":
+      return LINKED;
+  }
 }
 
 /*
@@ -44,7 +61,7 @@ export namespace humanStagePropBeat {
   }
 
   /*
-   * One style table entry.
+   * One beat's blocking.
    */
   export interface IBeat {
     /*
@@ -83,111 +100,101 @@ function sampleOffsetDisplay(ratio: number): humanStagePropBeat.IPose {
 }
 
 /*
- * A table entry with the beat an author names it by.
- */
-interface INamed extends humanStagePropBeat.IBeat {
-  name: IAutoMovieMotionHumanStageProp["beat"];
-}
-
-/*
  * Presets for virtual screen blocking. Qiangshu's continuous circular
  * silhouettes and mobile footing inform the two display flourishes
  * (International Wushu Federation, Taolu). All coordinates and times are
  * authored animation values. The shield rows follow separate visual accents.
  */
-const BEATS: readonly INamed[] = [
-  {
-    name: "figureEight",
-    mark: "tip",
-    duration: 1.8,
-    turn: 12,
-    advance: "step",
-    sample: (ratio: number): humanStagePropBeat.IPose => {
-      const angle: number = 2 * Math.PI * ratio;
-      return {
-        grip: [0.21 * Math.sin(angle), 0.13 * Math.sin(2 * angle) - 0.12, 0.48],
-        axis: [0.7 * Math.sin(angle), 1, 0.55 * Math.cos(angle)],
-        roll: [0, 0, 1],
-      };
-    },
+const FIGURE_EIGHT: humanStagePropBeat.IBeat = {
+  mark: "tip",
+  duration: 1.8,
+  turn: 12,
+  advance: "step",
+  sample: (ratio: number): humanStagePropBeat.IPose => {
+    const angle: number = 2 * Math.PI * ratio;
+    return {
+      grip: [0.21 * Math.sin(angle), 0.13 * Math.sin(2 * angle) - 0.12, 0.48],
+      axis: [0.7 * Math.sin(angle), 1, 0.55 * Math.cos(angle)],
+      roll: [0, 0, 1],
+    };
   },
-  {
-    name: "overheadCircle",
-    mark: "tip",
-    duration: 1.9,
-    turn: 7,
-    advance: "none",
-    sample: (ratio: number): humanStagePropBeat.IPose => {
-      const angle: number = 2 * Math.PI * ratio;
-      return {
-        grip: [0.2 * Math.cos(angle), 0.51, 0.36 + 0.12 * Math.sin(angle)],
-        axis: [Math.cos(angle), 0.58, Math.sin(angle)],
-        roll: [0, 1, 0],
-      };
-    },
-  },
-  {
-    name: "block",
-    mark: "face",
-    duration: 1.05,
-    turn: -10,
-    advance: "none",
-    sample: (ratio: number): humanStagePropBeat.IPose => ({
-      grip: [-0.18 * ratio, 0.02, 0.36 + 0.17 * ratio],
-      axis: [-0.17 + 0.17 * ratio, 0, 1],
+};
+
+const OVERHEAD_CIRCLE: humanStagePropBeat.IBeat = {
+  mark: "tip",
+  duration: 1.9,
+  turn: 7,
+  advance: "none",
+  sample: (ratio: number): humanStagePropBeat.IPose => {
+    const angle: number = 2 * Math.PI * ratio;
+    return {
+      grip: [0.2 * Math.cos(angle), 0.51, 0.36 + 0.12 * Math.sin(angle)],
+      axis: [Math.cos(angle), 0.58, Math.sin(angle)],
       roll: [0, 1, 0],
-    }),
+    };
   },
-  {
-    name: "yield",
-    mark: "face",
-    duration: 1.1,
-    turn: 15,
-    advance: "none",
-    sample: (ratio: number): humanStagePropBeat.IPose => ({
-      grip: [0.15 * ratio, -0.13 * ratio, 0.54 - 0.25 * ratio],
-      axis: [0.25 * ratio, 0.14 * ratio, 1],
-      roll: [0, 1, 0],
-    }),
-  },
-  {
-    name: "boss",
-    mark: "boss",
-    duration: 1.05,
-    turn: -8,
-    advance: "step",
-    sample: (ratio: number): humanStagePropBeat.IPose => ({
-      grip: [-0.04, -0.11, 0.34 + 0.16 * ratio],
-      axis: [0, 0.04, 1],
-      roll: [0, 1, 0],
-    }),
-  },
-  {
-    name: "rim",
-    mark: "rim",
-    duration: 1.35,
-    turn: -16,
-    advance: "step",
-    sample: (ratio: number): humanStagePropBeat.IPose => ({
-      grip: [0.23 - 0.38 * ratio, -0.11 + 0.13 * ratio, 0.46],
-      axis: [0.72 - 0.85 * ratio, 0.23, 1],
-      roll: [0, 1, 0],
-    }),
-  },
-  {
-    name: "offset",
-    mark: "face",
-    duration: 1.3,
-    turn: -8,
-    advance: "none",
-    sample: sampleOffsetDisplay,
-  },
-  {
-    name: "linked",
-    mark: "link",
-    duration: 1.3,
-    turn: -8,
-    advance: "none",
-    sample: sampleOffsetDisplay,
-  },
-];
+};
+
+const BLOCK: humanStagePropBeat.IBeat = {
+  mark: "face",
+  duration: 1.05,
+  turn: -10,
+  advance: "none",
+  sample: (ratio: number): humanStagePropBeat.IPose => ({
+    grip: [-0.18 * ratio, 0.02, 0.36 + 0.17 * ratio],
+    axis: [-0.17 + 0.17 * ratio, 0, 1],
+    roll: [0, 1, 0],
+  }),
+};
+
+const YIELD: humanStagePropBeat.IBeat = {
+  mark: "face",
+  duration: 1.1,
+  turn: 15,
+  advance: "none",
+  sample: (ratio: number): humanStagePropBeat.IPose => ({
+    grip: [0.15 * ratio, -0.13 * ratio, 0.54 - 0.25 * ratio],
+    axis: [0.25 * ratio, 0.14 * ratio, 1],
+    roll: [0, 1, 0],
+  }),
+};
+
+const BOSS: humanStagePropBeat.IBeat = {
+  mark: "boss",
+  duration: 1.05,
+  turn: -8,
+  advance: "step",
+  sample: (ratio: number): humanStagePropBeat.IPose => ({
+    grip: [-0.04, -0.11, 0.34 + 0.16 * ratio],
+    axis: [0, 0.04, 1],
+    roll: [0, 1, 0],
+  }),
+};
+
+const RIM: humanStagePropBeat.IBeat = {
+  mark: "rim",
+  duration: 1.35,
+  turn: -16,
+  advance: "step",
+  sample: (ratio: number): humanStagePropBeat.IPose => ({
+    grip: [0.23 - 0.38 * ratio, -0.11 + 0.13 * ratio, 0.46],
+    axis: [0.72 - 0.85 * ratio, 0.23, 1],
+    roll: [0, 1, 0],
+  }),
+};
+
+const OFFSET: humanStagePropBeat.IBeat = {
+  mark: "face",
+  duration: 1.3,
+  turn: -8,
+  advance: "none",
+  sample: sampleOffsetDisplay,
+};
+
+const LINKED: humanStagePropBeat.IBeat = {
+  mark: "link",
+  duration: 1.3,
+  turn: -8,
+  advance: "none",
+  sample: sampleOffsetDisplay,
+};

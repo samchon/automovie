@@ -236,13 +236,11 @@ function articulation(
 }
 
 /*
- * The affordance last declared under an id, as a keyed table of them returned.
+ * The affordance first declared under an id.
  */
 function declared(
   affordances: readonly IAutoMovieAffordance[],
   id: string,
 ): IAutoMovieAffordance | undefined {
-  for (let i: number = affordances.length - 1; i >= 0; --i)
-    if (affordances[i]!.id === id) return affordances[i];
-  return undefined;
+  return affordances.find((a: IAutoMovieAffordance): boolean => a.id === id);
 }
