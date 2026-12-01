@@ -63,19 +63,14 @@ Export every SDK operation and its types from its package's entry point. Land th
 
 ## Comments
 
-Write JSDoc under the [writing rules](../prompting/documentation.md). The reader already sees the name, type and signature: write only what they leave open. Keep a sentence within 25 words and a block within 8 lines, citations aside.
+Write JSDoc under the [writing rules](../prompting/documentation.md).
 
 ### Public JSDoc
 
-Give each public declaration one sentence of what it does, in the author's terms, such as a hand, a step or a lean. Add a line only for:
+Open with one short line that says what the declaration is or does. After a blank line, explain in detail whatever a caller needs beyond its name, type and signature. Where those say it all, the first line is the whole JSDoc.
 
-- a nearer owner, where this one is the wrong choice;
-- a unit, frame, range or default the type leaves open;
-- a refusal whose fix its axis does not show;
-- the source of a ported algorithm.
-
-Give a member a noun phrase with its unit, and nothing when its name and type say it all. Write no example, rationale, restated type, list of what a result holds, or mention of a campaign, work in progress or internal declaration.
+Write it in the author's terms, such as a hand, a step or a lean, as finished documentation that names no campaign, work in progress or internal declaration.
 
 ### Private comments
 
-Private declarations need no Evidence. Give each one sentence in `/** */` of what it does, then only what its signature omits: a unit, a frame, an invariant, the reason for an unusual approach or a source.
+Private declarations take JSDoc of the same form and need no Evidence.
