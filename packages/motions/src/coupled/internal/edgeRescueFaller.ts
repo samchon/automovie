@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
@@ -11,9 +12,8 @@ import type {
   IAutoMovieMotionHumanEdgeRescue,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -51,19 +51,20 @@ export function edgeRescueFaller(
     joints: HANG.joints,
     limbs: {},
   };
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, hang).pose,
   );
-  const rightHand: IAutoMovieVector3 = bones.get("rightHand")!.worldPosition;
+  const rightHand: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   const hands: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    bones.get("leftHand")!.worldPosition,
+    bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
     rightHand,
     0.5,
   );
   const toes: number = Math.min(
-    bones.get("leftToes")!.worldPosition.y,
-    bones.get("rightToes")!.worldPosition.y,
+    bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition.y,
+    bones[AutoMovieEngineBoneIndex.rightToes]!.worldPosition.y,
   );
   const clear: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     scene.out,

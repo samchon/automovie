@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -11,10 +12,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -280,13 +280,13 @@ export namespace edgeRescueScene {
       joints: LIE_DOWN_POSES_POSES.prone.joints,
       limbs: {},
     };
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, prone).pose,
     );
     return (
-      (bones.get("leftUpperArm")!.worldPosition.y +
-        bones.get("rightUpperArm")!.worldPosition.y) /
+      (bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y +
+        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y) /
         2 -
       stuntFallPose.lowest(body, prone)
     );

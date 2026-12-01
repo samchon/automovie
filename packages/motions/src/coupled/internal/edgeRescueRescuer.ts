@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -16,8 +17,8 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
 } from "@automovie/interface";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -98,7 +99,7 @@ export function edgeRescueRescuer(
       target: on(key, point, AutoMovieEngineVector3.scale(scene.out, -1)),
     };
   }
-  const entry: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const entry: IAutoMovieResolvedBones = poseBones(
     context.body,
     context.entry.pose,
   );
@@ -109,7 +110,7 @@ export function edgeRescueRescuer(
       bear(
         `${side}Foot`,
         `${side}FootStart`,
-        entry.get(`${side}Toes`)!.worldPosition,
+        entry[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldPosition,
       ),
   );
   const kneelAt: number = measure.hipHeight + 0.2;
@@ -126,7 +127,7 @@ export function edgeRescueRescuer(
     joints: REACHING.joints,
     limbs: {},
   };
-  const lying: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const lying: IAutoMovieResolvedBones = poseBones(
     context.body,
     resolveHumanPosture(context.body, prone0).pose,
   );
@@ -139,7 +140,8 @@ export function edgeRescueRescuer(
   function surface(region: AutoMovieHumanoidRegion): IAutoMovieVector3 {
     const area: IAutoMovieMotionHumanActionContext["body"]["surfaces"]["regions"][AutoMovieHumanoidRegion] =
       context.body.surfaces.regions[region];
-    const bone: IAutoMovieResolvedBone = lying.get(area.bone)!;
+    const bone: IAutoMovieResolvedBone =
+      lying[AutoMovieEngineBoneIndex[area.bone]]!;
     return AutoMovieEngineVector3.add(
       bone.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, area.point),
@@ -192,7 +194,12 @@ export function edgeRescueRescuer(
     grip("catch", scene.grip),
   ];
   const stances: IAutoMovieMotionHumanSupport.IStance[] = [
-    { contacts: feet, seconds: 0.3, event: "stand", prefer: GET_UP_POSES_POSES.stood },
+    {
+      contacts: feet,
+      seconds: 0.3,
+      event: "stand",
+      prefer: GET_UP_POSES_POSES.stood,
+    },
     {
       contacts: [
         ...knees(kneelAt),
