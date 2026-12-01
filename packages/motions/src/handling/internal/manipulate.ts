@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";

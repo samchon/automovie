@@ -617,7 +617,6 @@ export type * from "./IAutoMovieMotionHumanPickUp";
 export type * from "./IAutoMovieMotionHumanPickUpMoving";
 export type * from "./IAutoMovieMotionHumanPreshape";
 export type * from "./IAutoMovieMotionHumanPushPull";
-export type * from "./IAutoMovieMotionHumanPushPullLean";
 export type * from "./IAutoMovieMotionHumanPushSled";
 export type * from "./IAutoMovieMotionHumanPutDown";
 export type * from "./IAutoMovieMotionHumanPutDownBone";

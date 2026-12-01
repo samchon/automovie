@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanPushPullLean } from "./IAutoMovieMotionHumanPushPullLean";
+import type { IAutoMovieMotionHumanCustody } from "./IAutoMovieMotionHumanCustody";
 
 /**
  * A heavy load that is not carried moved by its two handles: a crate, a
@@ -21,7 +21,7 @@ import type { IAutoMovieMotionHumanPushPullLean } from "./IAutoMovieMotionHumanP
  *   trunk leaning forward.
  *
  * The lean is the measured one for the declared load at the handles' height
- * (`pushPullLean`, Lett and McGill 2006), so a heavier load leans the trunk
+ * (`AutoMovieMotionHumanCustody.haulLean`, Lett and McGill 2006), so a heavier load leans the trunk
  * further. The walk is the walk's `slow` pace, about 0.82 m/s at the reference
  * hip ({@link IAutoMovieMotionHumanWalkParams.pace}), whatever the load, its
  * steps shorter than a free walk's; the load's friction does not slow it (not
@@ -56,14 +56,14 @@ export namespace IAutoMovieMotionHumanPushPull {
     right?: string;
 
     /**
-     * The load's declared level (`IAutoMovieMotionHumanPushPullLean.Load`);
+     * The load's declared level (`IAutoMovieMotionHumanCustody.IHaulLean`);
      * `moderate` when absent. It sets the trunk's lean only, not the speed. For
-     * a push (the pull's are in `pushPullLean.ANGLES`, a drag's read as a
+     * a push (the pull's are in `AutoMovieMotionHumanCustody.haulLean`, a drag's read as a
      * push's): `light` 45.5 N leans about 7 degrees at the handles' height,
      * `moderate` 222.5 N about 14 to 17 degrees and `heavy` 400.5 N about 19 to
-     * 25 degrees (Lett and McGill 2006, `pushPullLean.ANGLES`).
+     * 25 degrees (Lett and McGill 2006, `AutoMovieMotionHumanCustody.haulLean`).
      */
-    load?: IAutoMovieMotionHumanPushPullLean.Load;
+    load?: IAutoMovieMotionHumanCustody.IHaulLean["load"];
 
     /**
      * Whether the load moves; `false` presses it standing in place for

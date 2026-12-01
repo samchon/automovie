@@ -1,9 +1,11 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieBodyMeasure,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
@@ -38,7 +40,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { HumanCustody } from "../compose/internal/HumanCustody";
+import { humanCustodyAngled, humanCustodyDemands, humanCustodyFrame, humanCustodyGrip, humanCustodyPlaced, humanCustodyPlacement, humanCustodyRebound, humanCustodyUprightPosture } from "../compose/internal/HumanCustody";
+import type { IHumanCustodyReboundBall } from "../compose/internal/HumanCustody";
 import { HumanRegrip } from "../compose/internal/HumanRegrip";
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -347,6 +350,45 @@ export namespace AutoMovieMotionHumanCustody {
       "AutoMovieMotionHumanCustody.share",
       [context, props],
     );
+  }
+
+  /**
+   * Reads how far the trunk leans as a load is pushed, pulled or dragged by its
+   * handles, as measured of people.
+   *
+   * Use it to pose a haul whose load is only known by its level. Where the
+   * resistance is known in newtons, use `measurePush`, which balances it.
+   *
+   * The angles are Lett and McGill's (2006, Ergonomics 49:895, figure 9): the
+   * peak torso angle relative to the hips of nine men against a cable stack at
+   * three loads, the handle at the waist and at the shoulder, each the mean of
+   * the two groups weighted by their sizes. A handle between the two takes the
+   * angle in proportion, and one beyond keeps the nearer one's. A drag leans
+   * as a push does, the hands' force pointing the way the body walks.
+   *
+   * Skill and seed change nothing. No refusal.
+   *
+   * @param measure The performer's measure, whose waist and shoulder the
+   *   handles' height is read against.
+   * @param props The way, the load's level and the handles' height.
+   * @returns The trunk's incline from the vertical, degrees, positive forward.
+   */
+  export function haulLean(
+    measure: Pick<IAutoMovieBodyMeasure, "waistHeight" | "shoulderHeight">,
+    props: IAutoMovieMotionHumanCustody.IHaulLean,
+  ): number {
+    const pulled: boolean = props.way === "pull";
+    const { waist, shoulder }: IHaulAngles = (pulled
+      ? PULL_ANGLES
+      : PUSH_ANGLES)[props.load];
+    const share: number = AutoMovieEngineMath.clamp(
+      (props.height - measure.waistHeight) /
+        (measure.shoulderHeight - measure.waistHeight),
+      0,
+      1,
+    );
+    const angle: number = waist + (shoulder - waist) * share;
+    return pulled ? -angle : angle;
   }
 
   /**
@@ -688,7 +730,7 @@ export namespace AutoMovieMotionHumanCustody {
         ): IAutoMovieMotionHumanAuthoring.IPart =>
           part({
             contacts: [
-              HumanCustody.grip(
+              humanCustodyGrip(
                 held.side,
                 props.prop,
                 from / duration,
@@ -814,7 +856,7 @@ export namespace AutoMovieMotionHumanCustody {
         prop: props.prop,
         ...(props.via === undefined ? {} : { site: props.via }),
       },
-      target: HumanCustody.frame(props.target),
+      target: humanCustodyFrame(props.target),
       align: laid ? "contact" : "frame",
       ...(props.approach === undefined ? {} : { approach: props.approach }),
       setback,
@@ -866,9 +908,9 @@ export namespace AutoMovieMotionHumanCustody {
         to: props.to,
       }),
       part({
-        contacts: [HumanCustody.grip(held.side, props.prop, 0, at / duration)],
+        contacts: [humanCustodyGrip(held.side, props.prop, 0, at / duration)],
         defaults: uses,
-        attachments: HumanCustody.placed(
+        attachments: humanCustodyPlaced(
           context,
           props.prop,
           props.target,
@@ -1005,7 +1047,7 @@ export namespace AutoMovieMotionHumanCustody {
             }),
           ]),
       part({
-        contacts: [HumanCustody.grip(props.side, prop, 0, until / duration)],
+        contacts: [humanCustodyGrip(props.side, prop, 0, until / duration)],
         modifiers:
           props.orientation === "upright"
             ? [upright(context, held, "custody.give", 0, until)]
@@ -1216,7 +1258,7 @@ export namespace AutoMovieMotionHumanCustody {
             }),
           ]),
       part({
-        contacts: [HumanCustody.grip(props.lead, props.prop, 0, 1)],
+        contacts: [humanCustodyGrip(props.lead, props.prop, 0, 1)],
         modifiers:
           props.orientation === "upright"
             ? [upright(context, held, "custody.move", 0, duration)]
@@ -1330,7 +1372,7 @@ export namespace AutoMovieMotionHumanCustody {
       (seconds - from) / (to - from);
     const arm: `${AutoMovieHumanSide}Arm` = `${props.side}Arm`;
     let goal: (seconds: number) => IAutoMovieHumanLimbGoal;
-    let window: IAutoMovieMotionHumanContactWindow = HumanCustody.grip(
+    let window: IAutoMovieMotionHumanContactWindow = humanCustodyGrip(
       props.side,
       props.prop,
       0,
@@ -1573,7 +1615,7 @@ export namespace AutoMovieMotionHumanCustody {
       variations: scattered.variations,
       contacts: props.sides.map(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow =>
-          HumanCustody.grip(side, props.prop, taken / duration, at / duration),
+          humanCustodyGrip(side, props.prop, taken / duration, at / duration),
       ),
       attachments: [
         {
@@ -1844,12 +1886,36 @@ export namespace AutoMovieMotionHumanCustody {
     props: IAutoMovieMotionHumanCustody.IDemands,
   ): readonly IAutoMovieMotionHumanActionLaw.IDemand[] {
     const placement: IAutoMovieMotionHumanPutDownPlacement | undefined =
-      HumanCustody.placement(props);
+      humanCustodyPlacement(props);
     return placement === undefined
       ? []
-      : HumanCustody.demands({ ...ahead, params: placement });
+      : humanCustodyDemands({ ...ahead, params: placement });
   }
 }
+
+/* The peak torso angle with the handle at the waist and the shoulder, degrees. */
+interface IHaulAngles {
+  waist: number;
+  shoulder: number;
+}
+
+/* The angles of a push by load (Lett and McGill 2006, figure 9). */
+const PUSH_ANGLES: Readonly<
+  Record<IAutoMovieMotionHumanCustody.IHaulLean["load"], IHaulAngles>
+> = {
+  light: { waist: 7.2, shoulder: 7.0 },
+  moderate: { waist: 14.3, shoulder: 17.4 },
+  heavy: { waist: 18.7, shoulder: 25.1 },
+};
+
+/* The angles of a pull by load (Lett and McGill 2006, figure 9). */
+const PULL_ANGLES: Readonly<
+  Record<IAutoMovieMotionHumanCustody.IHaulLean["load"], IHaulAngles>
+> = {
+  light: { waist: 13.8, shoulder: 13.9 },
+  moderate: { waist: 14.3, shoulder: 19.1 },
+  heavy: { waist: 17.7, shoulder: 21.8 },
+};
 
 /*
  * Both hands, in the order the entry's holds are searched.
@@ -1885,7 +1951,7 @@ const IDENTITY: IAutoMovieRigidTransform = {
 /*
  * A `contact`-stage modifier that keeps a held prop upright on a goal-led arm
  * over a window: the least turn of the hand about its grip that brings the
- * prop's +Y onto the world's up (`HumanCustody.upright`).
+ * prop's +Y onto the world's up (`humanCustodyUpright`).
  */
 function upright(
   context: IAutoMovieMotionHumanActionContext,
@@ -1902,7 +1968,7 @@ function upright(
     write: (
       write: IAutoMovieMotionHumanModifier.IWrite,
     ): IAutoMovieMotionHumanPosture =>
-      HumanCustody.uprightPosture(
+      humanCustodyUprightPosture(
         context.body,
         held.side,
         write.posture,
@@ -2022,7 +2088,7 @@ function passed<Instant extends string>(
             ]),
       ],
       contacts: [
-        HumanCustody.grip(props.side, props.prop, 0, release / duration),
+        humanCustodyGrip(props.side, props.prop, 0, release / duration),
       ],
       defaults: uses,
     }),
@@ -2099,7 +2165,7 @@ function released<Instant extends string>(
       // Feasibility is judged on the nominal target, before the scatter, so
       // no seed decides a refusal; the scattered target is then solved, the
       // nominal one where the scatter leaves the release line's reach.
-      const nominal: IAutoMovieVector3 | undefined = HumanCustody.angled(
+      const nominal: IAutoMovieVector3 | undefined = humanCustodyAngled(
         props.point,
         target,
         aim.elevation,
@@ -2108,7 +2174,7 @@ function released<Instant extends string>(
       const velocity: IAutoMovieVector3 | undefined =
         nominal === undefined
           ? undefined
-          : (HumanCustody.angled(
+          : (humanCustodyAngled(
               props.point,
               shifted(target, props.shift),
               aim.elevation,
@@ -2147,7 +2213,7 @@ function released<Instant extends string>(
         target: aim.surface ?? { type: "surface", under: props.point },
         seconds: props.at,
       }).position.y;
-      const velocity: IAutoMovieVector3 | undefined = HumanCustody.rebound(
+      const velocity: IAutoMovieVector3 | undefined = humanCustodyRebound(
         props.point,
         hand,
         floor,
@@ -2191,7 +2257,7 @@ interface IReleased<Instant extends string> {
   /** The arrival scatter of a target or angle aim. */
   shift: IAutoMovieVector3;
   /** A ball's bounce, for a rebound; a point's when absent. */
-  ball: HumanCustody.IReboundBall | undefined;
+  ball: IHumanCustodyReboundBall | undefined;
 }
 
 /*
@@ -2241,7 +2307,7 @@ function bounced(
   prop: string,
   sphere: IAutoMovieMotionPropLaunch.ISphere,
   frame: IAutoMovieRigidTransform,
-): HumanCustody.IReboundBall {
+): IHumanCustodyReboundBall {
   const body: IAutoMovieMotionHumanProp["body"] = context.prop(prop).prop.body;
   const centre: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     frame.rotation,

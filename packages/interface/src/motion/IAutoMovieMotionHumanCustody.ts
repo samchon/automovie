@@ -657,6 +657,18 @@ export namespace IAutoMovieMotionHumanCustody {
     to?: Instant;
   }
 
+  /** The load, the way it is moved and the handles' height (`haulLean`). */
+  export interface IHaulLean {
+    /** `drag` draws the load behind a body walking forward. */
+    way: "push" | "pull" | "drag";
+
+    /** The load's level: 45.5, 222.5 or 400.5 N of resistance. */
+    load: "light" | "moderate" | "heavy";
+
+    /** The handles' height above the floor, metres. */
+    height: number;
+  }
+
   /** A carrier, the hands on it and what resists it (`measurePush`). */
   export interface IMeasurePush {
     /** The carrier's subject: a pram, trolley, sled, bed or wheelbarrow. */

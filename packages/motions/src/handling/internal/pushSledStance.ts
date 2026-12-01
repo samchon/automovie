@@ -31,7 +31,7 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
  * theirs in proportion; a handle below the hip continues the hip-to-midway
  * slope, up to `RANGE`; above the shoulder keeps the shoulder's; and never less
  * than the push's own `lean`. An incline asked outright (a haul at a declared
- * load, `pushPullLean`) replaces all of it.
+ * load, `AutoMovieMotionHumanCustody.haulLean`) replaces all of it.
  *
  * The body then sinks onto bent knees as far as brings each wrist within the
  * arm's reach from its shoulder at the highest the walk raises it (`rise`), so
@@ -88,7 +88,7 @@ export namespace pushSledStance {
    * Parameter lean: The least incline, degrees from the vertical.
    * Parameter incline: The incline asked outright, degrees from the vertical,
    * negative leaning back, which replaces the measured one and `lean` (a haul
-   * at a declared load, `pushPullLean`); the measured one when absent.
+   * at a declared load, `AutoMovieMotionHumanCustody.haulLean`); the measured one when absent.
    * Returns: The stance.
    */
   export function solved(
@@ -144,7 +144,7 @@ export namespace pushSledStance {
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       poseBones(
         body,
-        resolveHumanPosture.seeded(
+        resolveHumanPosture(
           body,
           HumanTrunkPose.sunk(body, standing, 0, inclined, 0),
           undefined,

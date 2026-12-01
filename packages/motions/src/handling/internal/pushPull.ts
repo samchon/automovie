@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { pushPullLean } from "./pushPullLean";
 import { pushSled } from "./pushSled";
 import { pushSledHandles } from "./pushSledHandles";
 import { pushSledStance } from "./pushSledStance";
@@ -34,7 +34,7 @@ import { pushSledStance } from "./pushSledStance";
  *   trunk leaning forward.
  *
  * The lean is the measured one for the declared load at the handles' height
- * (`pushPullLean`, Lett and McGill 2006), so a heavier load leans the trunk
+ * (`AutoMovieMotionHumanCustody.haulLean`, Lett and McGill 2006), so a heavier load leans the trunk
  * further. The walk is the push's slow one, its steps shorter than a free
  * walk's. A load that does not move (`moves: false`) is pressed for `seconds`
  * standing in place, the hands bearing on its handles without gripping, so it
@@ -100,11 +100,9 @@ export namespace pushPull {
     const height: number =
       (handles.left.frame.point.y + handles.right.frame.point.y) / 2 -
       pushSledStance.floor(context.body, context.entry.feet);
-    const incline: number = pushPullLean.degrees(
-      context.body,
-      p.way,
-      p.load ?? "moderate",
-      height,
+    const incline: number = AutoMovieMotionHumanCustody.haulLean(
+      context.body.measure,
+      { way: p.way, load: p.load ?? "moderate", height },
     );
 
     // A pull keeps the heading it enters with, so the body faces the load
