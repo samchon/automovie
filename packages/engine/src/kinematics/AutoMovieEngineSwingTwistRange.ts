@@ -19,7 +19,6 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { nearestAngleAlias } from "../math/internal/nearestAngleAlias";
 import { positiveModulo } from "../math/internal/positiveModulo";
-import { wrapDegrees } from "../math/internal/wrapDegrees";
 import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
@@ -186,9 +185,9 @@ export namespace AutoMovieEngineSwingTwistRange {
           ),
         ) * AutoMovieEngineSwingTwistBasis.DEG,
       azimuth: AutoMovieEngineSwingTwistBasis.azimuth(basis, direction),
-      twist: wrapDegrees(
+      twist: AutoMovieEngineMath.wrapDegrees(
         AutoMovieEngineClinicalAngle.toClinicalAngle(
-          wrapDegrees(rig),
+          AutoMovieEngineMath.wrapDegrees(rig),
           joint.frame?.twist,
         )!,
       ),

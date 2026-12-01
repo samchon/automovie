@@ -1,5 +1,5 @@
 import { binary64SumProductsSign } from "./binary64SumProductsSign";
-import { wrapDegrees } from "./wrapDegrees";
+import { AutoMovieEngineMath } from "../AutoMovieEngineMath";
 
 /*
  * Propose the isolated swivels where a quaternion circle has two-axis rank one.
@@ -93,8 +93,12 @@ export function bilinearQuaternionSwivelRoots(
   const phase: number = Math.atan2(W, V);
   const offset: number = Math.acos(-U / radius);
   const toDegrees: number = 180 / Math.PI;
-  const first: number = wrapDegrees((phase - offset) * toDegrees);
-  const second: number = wrapDegrees((phase + offset) * toDegrees);
+  const first: number = AutoMovieEngineMath.wrapDegrees(
+    (phase - offset) * toDegrees,
+  );
+  const second: number = AutoMovieEngineMath.wrapDegrees(
+    (phase + offset) * toDegrees,
+  );
   return first === second ? [first] : [first, second];
 }
 

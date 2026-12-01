@@ -121,7 +121,6 @@ import { solveQuadraticWorkingSetStep as solveQuadraticWorkingSetStepImplementat
 import { srgbHexToLinearColor as srgbHexToLinearColorImplementation } from "./internal/srgbHexToLinearColor";
 import { transformedBoxBounds as transformedBoxBoundsImplementation } from "./internal/transformedBoxBounds";
 import { weldMeshVertices as weldMeshVerticesImplementation } from "./internal/weldMeshVertices";
-import { wrapDegrees as wrapDegreesImplementation } from "./internal/wrapDegrees";
 
 /** Public operations for Auto Movie Engine Math. */
 export namespace AutoMovieEngineMath {
@@ -1687,7 +1686,7 @@ export namespace AutoMovieEngineMath {
    * @returns The equivalent angle in [-180, 180).
    */
   export function wrapDegrees(degrees: number): number {
-    return wrapDegreesImplementation(degrees);
+    return positiveModulo(degrees + 180, 360) - 180;
   }
 
   /**

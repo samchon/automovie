@@ -17,7 +17,7 @@ import { decomposeJointRotationOnBasis } from "../../kinematics/internal/decompo
 import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { wrapDegrees } from "../../math/internal/wrapDegrees";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResidualEpsilon";
 import type { IAutoMovieEngineChainContinuationObserver } from "../IAutoMovieEngineChainContinuationObserver";
@@ -155,7 +155,7 @@ export function continueHingedOrientation(
   let trials: number = 0;
   let accepted: number = 0;
   for (const angle of angles) {
-    const delta: number = wrapDegrees(angle - near.swivel);
+    const delta: number = AutoMovieEngineMath.wrapDegrees(angle - near.swivel);
     if (Math.abs(delta) >= AutoMovieEngineHingedArmSwivel.reach(near)) continue;
     const swivel: number = delta === 0 ? near.swivel : near.swivel + delta;
     trials++;
