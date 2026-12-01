@@ -2846,6 +2846,7 @@ export namespace AutoMovieHumanF1 {
         rows: NOSTRIL_BLEND.rows,
         tolerance: 1e-12,
         grazing: 0.05,
+        clamp: true,
       };
     }
     const breastFan: [number, number, number] = placed.point("breastFan");
