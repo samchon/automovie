@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createWagon } from "./cart/createWagon";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
+import { buildCartWagon } from "./internal/buildCartWagon";
 
 /** Canonical producer and authoring contract for Wagon. */
 export namespace AutoMovieArchetypeWagon {
@@ -25,7 +26,7 @@ export namespace AutoMovieArchetypeWagon {
     AutoMovieArchetypeWagon.Affordance,
     AutoMovieArchetypeWagon.Dimension
   > {
-    return createWagon(params, seed);
+    return buildCartConstruction("wagon", params, seed, buildCartWagon);
   }
 
   /**
