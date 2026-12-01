@@ -66,7 +66,7 @@ export namespace AutoMovieMotionHumanMeeting {
         }),
       },
       source:
-        "palms clasped vertically at waist height between the two bodies, each turned toward the body's midline; both arms at one share of their comfortable reaches (Hansen et al. 2017); a pump of 25 mm about the clasp kept within both straight arms (provisional: the pump's amplitude, from motion capture of handshakes)",
+        "palms clasped vertically at waist height between the two bodies, each turned toward the body's midline; equal share of both reaches; a pump of 25 mm about the clasp (provisional: the pump's amplitude, from motion capture of handshakes)",
       amplitude: 0.025,
     },
     highFive: {
@@ -196,7 +196,7 @@ export namespace AutoMovieMotionHumanMeeting {
         }),
       },
       source:
-        "the object passed at waist height between the bodies, the receiver's palm up beneath the giver's grip; both arms at one share of their comfortable reaches (Basili et al. 2009 and Hansen et al. 2017, handovers meet near the middle)",
+        "the object passed at waist height between the bodies, the receiver's palm up beneath the giver's grip; equal share of both reaches (Basili et al. 2009, handovers meet near the middle)",
     },
     relayPass: {
       roles: [

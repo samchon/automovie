@@ -126,6 +126,8 @@ export namespace IAutoMovieMotionHumanMeeting {
      * handshake's pump. Each hand role's reach to the contact is its straight
      * arm less this, so the whole motion stays within the arm. None when
      * absent.
+     *
+     * @todo Not implemented: the placement does not yet subtract it.
      */
     amplitude?: number;
   }

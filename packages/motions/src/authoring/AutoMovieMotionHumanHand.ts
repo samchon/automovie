@@ -186,6 +186,8 @@ export namespace AutoMovieMotionHumanHand {
    * its normal and forward unit vectors, all in the hand's rest frame. No
    * refusal; skill and seed change nothing.
    *
+   * Modeled on Unity `Animator.GetBoneTransform` read in the hand's rest frame.
+   *
    * @param body The body.
    * @param props The hand, the surface, the shape and the curl.
    * @returns The surface's frame in the hand's rest frame.
@@ -212,6 +214,8 @@ export namespace AutoMovieMotionHumanHand {
    * every finger and thumb segment of that hand, a fresh record. No refusal;
    * skill and seed change nothing here.
    *
+   * Modeled on Unity `HumanPoseHandler` finger muscle values, as clinical degrees.
+   *
    * @param side The hand.
    * @param shape The shape: `relaxed`, `flat`, `point`, `fist` or `bridge`.
    * @returns The digits' joint angles, clinical degrees by bone.
@@ -235,6 +239,8 @@ export namespace AutoMovieMotionHumanHand {
    * several rotation axes moving far, blend its rotation instead. No refusal;
    * skill and seed change nothing here.
    *
+   * Modeled on Unity `HumanPose` muscle blending, linear per axis.
+   *
    * @param from The first set, clinical degrees by bone.
    * @param to The second set, clinical degrees by bone.
    * @returns The blend at a share, 0 at `from` and 1 at `to`, a fresh record.
@@ -257,6 +263,8 @@ export namespace AutoMovieMotionHumanHand {
    * completed to a right-handed orthonormal frame (the normal, the forward's
    * part across it, their cross product), and the rotation is the world frame
    * times the inverse of the rest one.
+   *
+   * Modeled on Unity `Quaternion.LookRotation` with a normal and a forward.
    *
    * @param rest The surface's normal and forward in the hand's rest frame.
    * @param world The normal and forward asked in the world.
@@ -283,6 +291,8 @@ export namespace AutoMovieMotionHumanHand {
    * `shape`, the hand's shape, `relaxed` when absent, which matters only for a
    * digit's tip or pad. No refusal; skill and seed change nothing here.
    *
+   * Modeled on Unity `Animator.SetIKPosition` and `SetIKRotation` for the hand goal.
+   *
    * @param body The body.
    * @param props The hand, the surface, the frame and the shape.
    * @returns The wrist joint, world metres, and the hand's rotation from rest.
@@ -307,6 +317,8 @@ export namespace AutoMovieMotionHumanHand {
    * The fingering is `fingering`'s `typing`; the timing is `measureType`'s.
    *
    * Result: a part on the arms and hands; a press event per key.
+   *
+   * Modeled on Unity `Animator.SetIKPosition` keyed per keystroke.
    *
    * @param context The occurrence's context.
    * @param props The phases, window, keyboard, text and hands.
@@ -337,6 +349,8 @@ export namespace AutoMovieMotionHumanHand {
    * 5) s for a novice to 60 / (79 * 5) s for an elite (Feit, Weir and Oulasvirta
    * 2016, How We Type, figure 3), scattered per key by the performer's seeded
    * draws, so the same seed gives the same times. No refusal.
+   *
+   * Modeled on Unity `AnimationCurve` keys at the keystroke times.
    *
    * @param context The occurrence's context.
    * @param props The text.
@@ -1186,14 +1200,14 @@ export namespace AutoMovieMotionHumanHand {
    *   lands.
    */
   export function fingering<Instant extends string>(
-    _context: IAutoMovieMotionHumanActionContext,
+    context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IFingering<Instant>,
   ): readonly IAutoMovieMotionHumanHand.IAssignment[] {
     if (props.type === "sites")
       return pendingAuthoringMember(
         "AutoMovieMotionHumanHand.fingering (sites)",
         "human-primitives",
-        [_context, props],
+        [context, props],
       );
     if (props.type === "typing")
       return props.keystrokes.map(

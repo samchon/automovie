@@ -186,7 +186,7 @@ export namespace AutoMovieMotionHumanRefusal {
    * The classes of refusal as data, from which {@link Kind} is derived: what a
    * page and a test generator list.
    */
-  export const KINDS = [
+  export const KINDS: readonly IAutoMovieMotionHumanRefusal.Kind[] = [
     "parameter",
     "reach",
     "affordance",
@@ -195,7 +195,7 @@ export namespace AutoMovieMotionHumanRefusal {
     "participant",
     "base",
     "rule",
-  ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanRefusal.Kind>[];
+  ];
 
   /**
    * Check an action's numeric parameter and refuse it with the range it

@@ -56,6 +56,8 @@ export namespace AutoMovieMotionHumanFoot {
    * foot's rest frame, the frame a foot placement's rotation turns. No
    * refusal; skill and seed change nothing here.
    *
+   * Modeled on Unity `Animator.GetBoneTransform` read in the foot's rest frame.
+   *
    * @param body The body.
    * @param side The foot.
    * @param point The sole point.
@@ -78,6 +80,8 @@ export namespace AutoMovieMotionHumanFoot {
    * The heel rises by `lift` metres and falls back each cycle, the foot
    * rocking about its ball (the forefoot rocker, Perry and Burnfield).
    * Result: a part on the leg; the ball's plant kept.
+   *
+   * Modeled on Final IK `GrounderIK`'s heel lift about the ball.
    *
    * @param context The occurrence's context.
    * @param props The phases, window, foot, rate and lift.
@@ -107,6 +111,8 @@ export namespace AutoMovieMotionHumanFoot {
    * The contact window declares its tangential motion, so the motion audit
    * reads a slide, not slip. Result: a part on the leg; a planted support with
    * declared tangential motion over the window.
+   *
+   * Modeled on Unity `Animator.MatchTarget` with the contact kept on its surface.
    *
    * @param context The occurrence's context.
    * @param props The phases, foot, window, travel and contact part.
@@ -150,6 +156,8 @@ export namespace AutoMovieMotionHumanFoot {
    * the posture to read, the action's entry pose when absent. Result: world
    * metres. No refusal; skill and seed change nothing here.
    *
+   * Modeled on Unity `Animator.GetBoneTransform` for the foot's sole sockets.
+   *
    * @param context The action's context.
    * @param props The foot and the posture.
    * @returns The heel, ball and toe sockets, world metres.
@@ -177,6 +185,8 @@ export namespace AutoMovieMotionHumanFoot {
    * the foot's world rotation from rest; `toes`, the toes' flexion, degrees,
    * positive lifting them, 0 when absent. Result: world metres. No refusal;
    * skill and seed change nothing here.
+   *
+   * Modeled on Drake `RigidTransform` applied to the sole point.
    *
    * @param body The body.
    * @param props The foot, the point, the placement and the toes' flexion.
@@ -210,6 +220,8 @@ export namespace AutoMovieMotionHumanFoot {
    * ankle, world metres, and the foot's world rotation from rest. No refusal;
    * skill and seed change nothing here.
    *
+   * Modeled on Final IK `GrounderIK`'s foot pivot, the ankle placed so the pivot lands on its point.
+   *
    * @param body The body.
    * @param props The foot, its pivot, where it bears and its attitude.
    * @returns The foot's placement.
@@ -237,6 +249,8 @@ export namespace AutoMovieMotionHumanFoot {
    * Use it to orient a foot a law places itself; read a placed foot's angles
    * back with `attitude`. No refusal; skill and seed change nothing here.
    *
+   * Modeled on Unity `Quaternion.Euler` with the foot's heading, pitch and roll.
+   *
    * @param heading Degrees about +Y; 0 faces world +Z.
    * @param pitch Degrees, positive toes up.
    * @param roll Degrees about the foot's forward axis, positive lifting its
@@ -259,6 +273,8 @@ export namespace AutoMovieMotionHumanFoot {
    * runs past ±90°. Use it to keep a placed foot's heading while changing its
    * pitch, or to compare two feet's pitches. No refusal; skill and seed change
    * nothing here.
+   *
+   * Modeled on Unity `Quaternion.eulerAngles`, read off the foot's lateral axis.
    *
    * @param rotation The foot's world rotation from rest.
    * @returns Its heading, pitch and roll, degrees.

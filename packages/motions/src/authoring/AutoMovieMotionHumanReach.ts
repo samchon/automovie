@@ -186,6 +186,8 @@ export namespace AutoMovieMotionHumanReach {
    * goal; the plan's body, other limbs, digits, events, contacts and holds are
    * its own. Skill and seed change nothing here.
    *
+   * Modeled on MoveIt `computeCartesianPath`, which plans one admitted path through a goal's waypoints.
+   *
    * @param context The action's context.
    * @param props The plan, the arm, its span and its rest.
    * @returns The plan with the arm coursed.
@@ -310,6 +312,8 @@ export namespace AutoMovieMotionHumanReach {
    * Result: a part on both arms and hands; holds from the grip to `at.release`;
    * events at the instants.
    *
+   * Modeled on MoveIt `computeCartesianPath` with the head as a collision object.
+   *
    * @param context The occurrence's context.
    * @param props The phases, instants, prop, wear site and partner.
    * @returns The part.
@@ -336,6 +340,8 @@ export namespace AutoMovieMotionHumanReach {
    *
    * An embrace from the front or behind. Result: a part on the wrapping arms;
    * contact windows on the partner's back from `at`.
+   *
+   * Modeled on Final IK `FullBodyBipedIK` with both hand effectors on the partner's back.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, arms, partner and clearance.
@@ -391,6 +397,8 @@ export namespace AutoMovieMotionHumanReach {
    * Use it to state a course's `rest` from a pose a law knows, such as the
    * entry pose or a key pose it resolved (`AutoMovieMotionHumanPose.resolve`).
    * No refusal; skill and seed change nothing here.
+   *
+   * Modeled on Unity `HumanPoseHandler.GetHumanPose` for one arm.
    *
    * @param pose The pose.
    * @param side The arm.

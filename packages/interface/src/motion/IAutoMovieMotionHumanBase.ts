@@ -1,3 +1,4 @@
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
@@ -1142,6 +1143,59 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The body rests against the partner. */
     to: Instant;
+  }
+
+  /** The crab walk's timing and shape (`AutoMovieMotionHumanBase.CRAB`). */
+  export interface ICrab {
+    /** Seconds the body takes to settle onto its four supports. */
+    readonly SETTLE: number;
+
+    /** A stride's length, in statures. */
+    readonly STRIDE: number;
+
+    /** One stride cycle, seconds. */
+    readonly CYCLE: number;
+
+    /** How far above the floor a planted palm's surface lies, metres. */
+    readonly SKIN: number;
+
+    /** How high a swinging hand or foot lifts, metres. */
+    readonly LIFT: number;
+
+    /** The trunk over the supports: `plain` and in a full `backbend`. */
+    readonly SHAPES: Readonly<Record<"plain" | "backbend", ICrabShape>>;
+  }
+
+  /** One way of holding the trunk over a crab walk's four supports. */
+  export interface ICrabShape {
+    /** The whole body's pitch, degrees; negative tips it onto its back. */
+    readonly pitch: number;
+
+    /** The trunk's whole extension, degrees, shared among its bones. */
+    readonly arch: number;
+
+    /**
+     * The neck's flexion, degrees: positive looks toward the feet, negative
+     * hangs the head back.
+     */
+    readonly neck: number;
+  }
+
+  /** The floor roll's tuck and timing (`AutoMovieMotionHumanBase.ROLL`). */
+  export interface IRoll {
+    /** The tuck's joint angles, clinical degrees by bone. */
+    readonly TUCK: Readonly<
+      Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
+    >;
+
+    /** Seconds to crouch into the tuck and to rise from it. */
+    readonly CROUCH: number;
+
+    /** Seconds the turn takes. */
+    readonly TURN: number;
+
+    /** How many samples of the turn the root's travel is integrated over. */
+    readonly SAMPLES: number;
   }
 
 }

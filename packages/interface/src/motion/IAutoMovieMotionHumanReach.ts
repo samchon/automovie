@@ -347,7 +347,8 @@ export namespace IAutoMovieMotionHumanReach {
     /**
      * The contact speed as a share of the strike's peak speed, in (0, 1]: a
      * measured strike lands past its peak (0.78 for a lead straight punch, the
-     * defaults key `strike.impactSpeed`; 0.55 for a roundhouse kick). The
+     * defaults key `strike.impactSpeed.arm`; 0.55 for a roundhouse kick,
+     * `strike.impactSpeed.leg`). The
      * effector then runs one minimum-jerk unit peaking at `speed / impact`
      * before `at` and meeting the contact where its speed has fallen to that
      * share. When absent, the speed peaks at the contact.

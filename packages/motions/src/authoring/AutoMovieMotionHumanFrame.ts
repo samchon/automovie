@@ -111,6 +111,8 @@ export namespace AutoMovieMotionHumanFrame {
    * origin and heading are copied, so a later change to the caller's vector
    * moves nothing. No refusal; skill and seed change nothing here.
    *
+   * Modeled on Drake `RigidTransform` (`multiply`, `inverse`) restricted to a yaw about +Y.
+   *
    * @param origin The frame's origin, world metres.
    * @param yaw The heading, degrees about world +Y.
    * @returns The frame's readers.
@@ -142,6 +144,8 @@ export namespace AutoMovieMotionHumanFrame {
    * rotation facing straight up or down has no defined heading and reads 0°.
    * No refusal; skill and seed change nothing here.
    *
+   * Modeled on Unity `Quaternion.eulerAngles`'s yaw.
+   *
    * @param rotation A world rotation.
    * @returns Degrees about world +Y, in (-180, 180].
    */
@@ -168,6 +172,8 @@ export namespace AutoMovieMotionHumanFrame {
    * spaces them evenly over `span` degrees centred ahead. A circle's radius
    * defaults to the one whose arc between neighbours is `spacing`, as an
    * arc's does. Skill and seed change nothing here.
+   *
+   * Modeled on evenly spaced slots, as Unity `Grid` lays cells and a circle divides 360 degrees.
    *
    * @param props The shape, count, centre, spacing and facing.
    * @returns The places, world metres, in order.
@@ -264,6 +270,8 @@ export namespace AutoMovieMotionHumanFrame {
    * the mouth or which of two sites lies farther from the hand. Both targets
    * are read as `at` reads them. Skill and seed change nothing here.
    *
+   * Modeled on Unity `Vector3.Distance` between two frames' origins.
+   *
    * @param context The action's context.
    * @param props The two targets and the second.
    * @returns Metres, not negative.
@@ -283,6 +291,8 @@ export namespace AutoMovieMotionHumanFrame {
    * Read whether a target's +Y points straight up at a second, within the
    * film's angle refinement (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`,
    * 0.5°): a surface level enough to rest a thing on or strike flat.
+   *
+   * Modeled on Unity `Vector3.Angle` between the frame's up and the world's.
    *
    * @param context The action's context.
    * @param props The target and the second.
@@ -311,6 +321,8 @@ export namespace AutoMovieMotionHumanFrame {
    * such as the underside of a partner's forearm a palm cups.
    *
    * Pass the result as a segment target's `face`. Ties go in that order.
+   *
+   * Modeled on Godot `SkeletonModifier3D` reading a bone's faces in its pose.
    *
    * @param context The action's context.
    * @param props The link, the share along it and the second.
@@ -361,6 +373,8 @@ export namespace AutoMovieMotionHumanFrame {
    * convex hull of its extent, else the rectangle of its width and depth
    * (centred, or running back from a seat's front edge), scaled by the site's
    * frame. Skill and seed change nothing here.
+   *
+   * Modeled on Godot `CollisionShape3D` reading a shape's outline in its node's frame.
    *
    * @param context The action's context.
    * @param props The prop, its surface and the second.
@@ -576,7 +590,7 @@ export namespace AutoMovieMotionHumanFrame {
   }
 
   /**
-   * A legacy target parameter as a frame target.
+   * Convert a screenplay target (`IAutoMovieMotionTarget`) to a frame target.
    *
    * Another person's region becomes that performer's site, the performer's own
    * region its own site, a prop its affordance site or, with no point, its
@@ -588,7 +602,7 @@ export namespace AutoMovieMotionHumanFrame {
    * Skill and seed change nothing here.
    *
    * @param context The action's context, whose entry heading `entry` reads.
-   * @param props The legacy target and the facing.
+   * @param props The screenplay target and the facing.
    * @returns The frame target.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `target`) for a
    *   target that names nothing to read (`none`).

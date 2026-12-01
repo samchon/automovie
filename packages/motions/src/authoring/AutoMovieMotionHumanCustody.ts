@@ -67,6 +67,8 @@ export namespace AutoMovieMotionHumanCustody {
    * Result: a part on both arms; holds on the prop from `at`; a sway of
    * `sway.amplitude` metres at `sway.period` seconds when given.
    *
+   * Modeled on three.js `Object3D.attach`, which keeps the held body in the crook's frame.
+   *
    * @param context The occurrence's context.
    * @param props The phases, instant, prop, crook and sway.
    * @returns The part.
@@ -95,6 +97,8 @@ export namespace AutoMovieMotionHumanCustody {
    * velocity about the effector's surface normal, scaled by the prop's
    * restitution. Result: a part with one prop launch at `at` and a contact
    * event named `at`; no hold and no support window on the prop.
+   *
+   * Modeled on an impulse at a contact point (Bullet `btRigidBody::applyImpulse`).
    *
    * @param context The occurrence's context.
    * @param props The phases, prop, effector, instant and aim.
@@ -128,6 +132,8 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * Result: a part driving the prop's hinges.
    *
+   * Modeled on Discrete Elastic Rods (Bergou et al. 2008), as their reference implementation turns each hinge.
+   *
    * @param context The occurrence's context.
    * @param props The phases, prop, plant, top hand and window.
    * @returns The part.
@@ -155,6 +161,8 @@ export namespace AutoMovieMotionHumanCustody {
    * The partner's side is `cede`. Result: a part with the taker's grip and a
    * hold from `at`; an event `taken` at `at`.
    *
+   * Modeled on three.js `Object3D.attach`, re-parenting the prop to the taker's hand at one instant.
+   *
    * @param context The occurrence's context.
    * @param props The phases, prop, partner, hand, grip and instant.
    * @returns The part.
@@ -180,6 +188,8 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * Result: a part releasing the hold at `at`; an event `released` at `at`.
    *
+   * Modeled on three.js `Object3D.attach`, the prop leaving the holder's hand as the taker's closes.
+   *
    * @param context The occurrence's context.
    * @param props The phases, prop, partner and instant.
    * @returns The part.
@@ -203,6 +213,8 @@ export namespace AutoMovieMotionHumanCustody {
    * Read how far a prop's solids reach below one of its sites, along the
    * site's -Y, metres: how deep a hat sits below its wear site, or a cup
    * below its rim. No refusal for a site the prop has.
+   *
+   * Modeled on three.js `Box3.setFromObject`, read along the site's -Y.
    *
    * @param context The occurrence's context.
    * @param props The prop and its site.

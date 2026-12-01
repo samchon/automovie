@@ -208,4 +208,48 @@ export namespace IAutoMovieMotionHumanBend {
     elbow: IAutoMovieMotionFrameTarget;
   }
 
+  /**
+   * A knee hint prepared for a fixed foot heading
+   * (`AutoMovieMotionHumanBend.prepareKnee`): the point the knee bends
+   * toward on a posture's root and heading, world metres.
+   */
+  export interface IKneeHint {
+    (posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">): IAutoMovieVector3;
+  }
+
+  /** A hand goal an arm's prepared elbow search reads (`IPreparedArm`). */
+  export type IElbowGoal = Pick<ISolve, "point" | "rotation" | "fallback">;
+
+  /**
+   * One arm's elbow search prepared on a fixed trunk
+   * (`AutoMovieMotionHumanBend.prepare`): each read gives what the one-shot
+   * `solve` and `strain` give.
+   */
+  export interface IPreparedArm {
+    /**
+     * The elbow place of least strain for a hand goal.
+     *
+     * @param goal The wrist's point, its rotation and the fallback.
+     * @returns The elbow's bend hint, world metres.
+     */
+    solve(goal: IElbowGoal): IAutoMovieVector3;
+
+    /**
+     * The strain of an elbow place for a hand goal.
+     *
+     * @param goal The wrist's point, its rotation and the fallback.
+     * @param bend The elbow's bend hint, world metres.
+     * @returns The strain, the sum of squared shares of the ranges.
+     */
+    strain(goal: IElbowGoal, bend: IAutoMovieVector3): number;
+  }
+
+  /**
+   * Both arms' elbow searches prepared on one trunk
+   * (`AutoMovieMotionHumanBend.prepareBoth`), by side.
+   */
+  export interface IPreparedArms {
+    (side: AutoMovieHumanSide): IPreparedArm;
+  }
+
 }

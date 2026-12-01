@@ -103,6 +103,8 @@ export namespace AutoMovieMotionHumanPose {
    * reaches, so read the result back where the reach matters. No refusal;
    * skill and seed change nothing here.
    *
+   * Modeled on ozz-animation `LocalToModelJob` after Godot `TwoBoneIK3D` per limb.
+   *
    * @param context The action's context.
    * @param posture The posture.
    * @param base The pose for unset bones; clinical zero when absent.
@@ -125,6 +127,8 @@ export namespace AutoMovieMotionHumanPose {
    * that rides the root. Read the angles back from a rotation with `angles`.
    * No refusal; skill and seed change nothing here.
    *
+   * Modeled on Unity `Quaternion.Euler` (yaw, then pitch, then roll).
+   *
    * @param posture The posture's heading, pitch and roll, degrees.
    * @returns The root's world rotation.
    */
@@ -137,6 +141,8 @@ export namespace AutoMovieMotionHumanPose {
   /**
    * A root rotation's heading, pitch and roll, degrees, as `heading` composes
    * them.
+   *
+   * Modeled on Unity `Quaternion.eulerAngles`.
    *
    * @param rotation The root's world rotation.
    * @returns Its `yaw`, `pitch` and `roll`, degrees.
@@ -164,6 +170,8 @@ export namespace AutoMovieMotionHumanPose {
    * when absent (the knee's greatest extension in stance, Perry and Burnfield
    * 2010, ch. 7, provisional). No refusal; skill and seed change nothing here.
    *
+   * Modeled on Final IK `GrounderFBBIK`'s pelvis lowering over planted feet.
+   *
    * @param context The action's context.
    * @param posture The posture; legs whose goals are `planted` are kept
    *   reachable.
@@ -189,6 +197,8 @@ export namespace AutoMovieMotionHumanPose {
    * goal attached to a bone rides that bone already and is kept. No refusal;
    * skill and seed change nothing here.
    *
+   * Modeled on three.js `Object3D.attach`, the posture riding its carrier's frame.
+   *
    * @param posture The posture when the frame was at `origin`.
    * @param origin The carrying frame then, world metres.
    * @param now The carrying frame at the instant read, world metres.
@@ -209,6 +219,8 @@ export namespace AutoMovieMotionHumanPose {
    * Use it to measure a leg's reach from a key posture, such as whether a
    * foothold lies within a leg's length of the hip. No refusal; skill and seed
    * change nothing here.
+   *
+   * Modeled on ozz-animation `LocalToModelJob` limited to the root and the hips.
    *
    * @param context The action's context.
    * @param posture The posture.

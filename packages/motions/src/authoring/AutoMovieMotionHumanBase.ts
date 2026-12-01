@@ -109,14 +109,7 @@ export namespace AutoMovieMotionHumanBase {
    * and the neck's angle over the supports, degrees, `plain` and `backbend`.
    * Read them for a law that times or shapes its own phases on a crab walk.
    */
-  export const CRAB: {
-    readonly SETTLE: number;
-    readonly STRIDE: number;
-    readonly CYCLE: number;
-    readonly SKIN: number;
-    readonly LIFT: number;
-    readonly SHAPES: typeof motionHumanCrabWalk.SHAPES;
-  } = {
+  export const CRAB: IAutoMovieMotionHumanBase.ICrab = {
     get SETTLE(): number {
       return motionHumanCrabWalk.SETTLE;
     },
@@ -132,7 +125,7 @@ export namespace AutoMovieMotionHumanBase {
     get LIFT(): number {
       return motionHumanCrabWalk.LIFT;
     },
-    get SHAPES(): typeof motionHumanCrabWalk.SHAPES {
+    get SHAPES(): IAutoMovieMotionHumanBase.ICrab["SHAPES"] {
       return motionHumanCrabWalk.SHAPES;
     },
   };
@@ -145,13 +138,8 @@ export namespace AutoMovieMotionHumanBase {
    * is integrated over. Read them for a law that keys its own phases on a roll
    * (provisional angles and seconds, as `roll` states).
    */
-  export const ROLL: {
-    readonly TUCK: typeof motionHumanRoll.TUCK;
-    readonly CROUCH: number;
-    readonly TURN: number;
-    readonly SAMPLES: number;
-  } = {
-    get TUCK(): typeof motionHumanRoll.TUCK {
+  export const ROLL: IAutoMovieMotionHumanBase.IRoll = {
+    get TUCK(): IAutoMovieMotionHumanBase.IRoll["TUCK"] {
       return motionHumanRoll.TUCK;
     },
     get CROUCH(): number {
@@ -216,6 +204,8 @@ export namespace AutoMovieMotionHumanBase {
    * `airborne` base, which the next action is entered on. No event, no
    * defaults. Refusals: none. Variation: none.
    *
+   * Modeled on a body with gravity switched off and no collider beneath it (Unity `Rigidbody.useGravity`).
+   *
    * @param context The occurrence's context.
    * @param props The act's phases.
    * @returns The base plan.
@@ -241,6 +231,8 @@ export namespace AutoMovieMotionHumanBase {
    * Result: the base plan; contact windows on the feet throughout, the seat
    * bones from `at.contact`, and the back and armrests as declared; it declares
    * the `seated` base.
+   *
+   * Modeled on Unity `Animator.MatchTarget`, which lands a body part (the seat bones) on a target at a normalized time.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, seat, back and legs.
@@ -270,6 +262,8 @@ export namespace AutoMovieMotionHumanBase {
    * The lengths scale with the body's size (Froude scaling, Alexander 1984).
    * Use them to author `sitDown`'s phases. No refusal.
    *
+   * Modeled on Unity `Animator.MatchTarget`'s normalized start and end times, given here in seconds.
+   *
    * @param context The occurrence's context.
    * @param props The seat and the manner.
    * @returns The lengths.
@@ -297,6 +291,8 @@ export namespace AutoMovieMotionHumanBase {
    * `at.seatOff`, the pushing palms, and the feet throughout; it declares the
    * `standing` base.
    *
+   * Modeled on Unity `Animator.MatchTarget`, releasing the seat bones at `at.seatOff`.
+   *
    * @param context The occurrence's context.
    * @param props The phases, instants, push and facing.
    * @returns The base plan.
@@ -320,6 +316,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * The lengths scale with the body's size (Froude scaling, Alexander 1984).
    * No refusal.
+   *
+   * Modeled on Unity `Animator.MatchTarget`'s normalized times, given here in seconds.
    *
    * @param context The occurrence's context.
    * @param props The manner.
@@ -349,6 +347,8 @@ export namespace AutoMovieMotionHumanBase {
    * bear and on a bracing hand; it declares the `kneeling` base, or `standing`
    * when rising.
    *
+   * Modeled on Unity `Animator.MatchTarget` for the knee landing on its target.
+   *
    * @param context The occurrence's context.
    * @param props The phases, instants, knees, lead, hands and place.
    * @returns The base plan.
@@ -374,6 +374,8 @@ export namespace AutoMovieMotionHumanBase {
    * The lengths scale with the body's size (Froude scaling, Alexander 1984).
    * No refusal.
    *
+   * Modeled on Unity `Animator.MatchTarget`'s normalized times, given here in seconds.
+   *
    * @param context The occurrence's context.
    * @param props The knees and the manner.
    * @returns The lengths.
@@ -398,6 +400,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Result: the base plan; contact windows on the seat bones except while
    * lifted, and on the pressing palms.
+   *
+   * Modeled on Unity `Animator.MatchTarget` for the seat bones' new place on the seat.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, distance and side.
@@ -428,6 +432,8 @@ export namespace AutoMovieMotionHumanBase {
    * Result: the base plan; contact windows on the feet and on the palms at the
    * target.
    *
+   * Modeled on Final IK `GrounderFBBIK`, which lowers the pelvis over planted feet.
+   *
    * @param context The occurrence's context.
    * @param props The phases, instant, kind and target.
    * @returns The base plan.
@@ -457,6 +463,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Result: the base plan; contact windows on the feet and a bracing palm.
    *
+   * Modeled on Final IK `FullBodyBipedIK` with a hand effector and a pelvis lowered to reach it.
+   *
    * @param context The occurrence's context.
    * @param props The phases, instants, goal, hand, strategy and brace.
    * @returns The base plan.
@@ -481,6 +489,8 @@ export namespace AutoMovieMotionHumanBase {
    * and rise again, as a curtsy dips.
    *
    * Result: the base plan; both feet planted.
+   *
+   * Modeled on Final IK `GrounderFBBIK`'s pelvis offset over planted feet.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants and depth.
@@ -514,6 +524,8 @@ export namespace AutoMovieMotionHumanBase {
    * Result: the base plan; a plant per foot between its footfalls; an event at
    * each footfall instant.
    *
+   * Modeled on Final IK `GrounderIK`, each foot planted on its footfall and the pelvis following.
+   *
    * @param context The occurrence's context.
    * @param props The phases, window, footfalls, sink, lift and support.
    * @returns The base plan.
@@ -544,6 +556,8 @@ export namespace AutoMovieMotionHumanBase {
    * Result: the base plan; no support while flying, both feet planted after a
    * landing; it declares the `airborne` base, or `standing` after a landing.
    *
+   * Modeled on arc-length path following, as three.js `Curve.getPointAt` reads a curve by distance.
+   *
    * @param context The occurrence's context.
    * @param props The phases, route, window and landing.
    * @returns The base plan.
@@ -570,6 +584,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Result: the base plan; contact windows on the seat bones on the partner's
    * thighs and on the feet; it declares the `seated` base.
+   *
+   * Modeled on Unity `Animator.MatchTarget` for the seat bones landing on the partner's lap.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants and partner.
@@ -599,6 +615,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Result: the base plan; the lying contacts kept, and a contact window on the
    * partner's region from `to`.
+   *
+   * Modeled on three.js `Object3D.attach`, which re-parents the settled body to the partner's bone.
    *
    * @param context The occurrence's context.
    * @param props The phases, partner, regions, gap and window.

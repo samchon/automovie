@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
   IAutoMovieVector3,
@@ -79,7 +80,7 @@ export namespace AutoMovieMotionHumanBend {
   }
 
   /** The elbow presets of `IAutoMovieMotionHumanBend.Arm`, as data. */
-  export const ARMS = [
+  export const ARMS: readonly IAutoMovieMotionHumanBend.Arm[] = [
     "hang",
     "tucked",
     "behind",
@@ -88,7 +89,7 @@ export namespace AutoMovieMotionHumanBend {
     "forward",
     "akimbo",
     "raised",
-  ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanBend.Arm>[];
+  ];
 
   /**
    * The elbow presets, in upper-arm lengths from the shoulder's rest place
@@ -222,7 +223,7 @@ export namespace AutoMovieMotionHumanBend {
     side: AutoMovieHumanSide,
     heading: number,
     splay: number = 0,
-  ): ReturnType<typeof AutoMovieMotionHumanKneeBend.prepare> {
+  ): IAutoMovieMotionHumanBend.IKneeHint {
     return AutoMovieMotionHumanKneeBend.prepare(body, side, heading, splay);
   }
 
@@ -238,7 +239,7 @@ export namespace AutoMovieMotionHumanBend {
    */
   export function prepare(
     fixed: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture" | "side">,
-  ): motionHumanBendPreparation.IPrepared {
+  ): IAutoMovieMotionHumanBend.IPreparedArm {
     return motionHumanBendPreparation(fixed);
   }
 
@@ -252,8 +253,8 @@ export namespace AutoMovieMotionHumanBend {
    */
   export function prepareBoth(
     fixed: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture">,
-    resolution?: Parameters<typeof motionHumanBendPreparation.both>[1],
-  ): ReturnType<typeof motionHumanBendPreparation.both> {
+    resolution?: IAutoMoviePoseResolution.ISource,
+  ): IAutoMovieMotionHumanBend.IPreparedArms {
     return motionHumanBendPreparation.both(fixed, resolution);
   }
 
