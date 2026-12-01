@@ -61,7 +61,7 @@ import { handToFaceRegion } from "./handToFaceRegion";
 import { handToFaceRows } from "./handToFaceRows";
 import { handToFaceSheet } from "./handToFaceSheet";
 import { handToFaceVessel } from "./handToFaceVessel";
-import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";

@@ -40,7 +40,7 @@ import { admitPuckContact } from "./admitPuckContact";
 import { stickBallClock } from "./stickBallClock";
 import { stickBallModel } from "./stickBallModel";
 import { stickBallPoint } from "./stickBallPoint";
-import { prepareMotionClock } from "../../compose/internal/motionClock";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";

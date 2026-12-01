@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { motionClockThrough } from "./motionClock";
+import { motionClockThrough } from "./motionClockThrough";
 import { humanLegPhraseBearing } from "./humanLegPhraseBearing";
 import { humanLegPhraseBetween } from "./humanLegPhraseBetween";
 

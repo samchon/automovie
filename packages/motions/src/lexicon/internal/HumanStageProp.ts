@@ -22,7 +22,7 @@ import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { humanStagePropBeat } from "./humanStagePropBeat";
-import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 

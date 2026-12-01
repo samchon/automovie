@@ -17,7 +17,7 @@ import { StrikingSkill } from "../../striking/internal/StrikingSkill";
 import { HumanSword } from "./HumanSword";
 import { HumanSwordTiming } from "./HumanSwordTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*

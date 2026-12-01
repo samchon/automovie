@@ -45,7 +45,7 @@ import { heldDigits } from "./heldDigits";
 import { pickUpPosture } from "./pickUpPosture";
 import { workHeldPush } from "./workHeldPush";
 import { writeWith } from "./writeWith";
-import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";

@@ -40,7 +40,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { heldDigits } from "./heldDigits";
 import { writeAdmission } from "./writeAdmission";
 import { writeWith } from "./writeWith";
-import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";

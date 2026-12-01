@@ -17,7 +17,7 @@ import { humanTouchFormTangent } from "./humanTouchFormTangent";
 import { humanTouchLaidLie } from "./humanTouchLaidLie";
 import { humanTouchUprightTip } from "./humanTouchUprightTip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareMotionClockWave } from "./motionClock";
+import { prepareMotionClockWave } from "./prepareMotionClockWave";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 

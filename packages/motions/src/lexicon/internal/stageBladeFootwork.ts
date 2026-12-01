@@ -14,7 +14,7 @@ import type { IMotionIntervalPrepared } from "../../compose/internal/IMotionInte
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { stageBladeFootworkSchedule } from "./stageBladeFootworkSchedule";
-import { prepareMotionClock } from "../../compose/internal/motionClock";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { humanPostureRawTranslated } from "../../posture/internal/humanPostureRawTranslated";
 
 /*

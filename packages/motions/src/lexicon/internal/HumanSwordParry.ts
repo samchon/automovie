@@ -29,7 +29,7 @@ import { StrikingSkill } from "../../striking/internal/StrikingSkill";
 import { HumanSword } from "./HumanSword";
 import { HumanSwordParryAside } from "./HumanSwordParryAside";
 import { HumanSwordTiming } from "./HumanSwordTiming";
-import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../posture/internal/HUMAN_FREEDOM_CHOICE_EXACT";

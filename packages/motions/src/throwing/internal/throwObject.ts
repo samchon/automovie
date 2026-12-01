@@ -47,7 +47,7 @@ import { throwObjectSwing } from "../throwObject/throwObjectSwing";
 import { precisionThrow } from "./precisionThrow";
 import { throwObjectCurve } from "./throwObjectCurve";
 import { throwObjectLaunch } from "./throwObjectLaunch";
-import { motionClockSequence } from "../../compose/internal/motionClock";
+import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 

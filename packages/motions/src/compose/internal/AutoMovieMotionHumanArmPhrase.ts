@@ -11,7 +11,7 @@ import type {
 
 import { humanArmMoveMove } from "./AutoMovieMotionHumanArmMove";
 import { humanArmTargetPoint } from "./AutoMovieMotionHumanArmTarget";
-import { prepareMotionClockWave } from "./motionClock";
+import { prepareMotionClockWave } from "./prepareMotionClockWave";
 
 /*
  * The arm's phrases on a clock's standard instants: a visit, a stroke, a strike

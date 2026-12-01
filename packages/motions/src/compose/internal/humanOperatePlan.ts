@@ -41,7 +41,7 @@ import { solveHumanLeanInto } from "./solveHumanLeanInto";
 import { HUMAN_REACH_LEAN_LIMIT } from "./HUMAN_REACH_LEAN_LIMIT";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { motionManner } from "./motionManner";
-import { motionClockPhrase } from "./motionClock";
+import { motionClockPhrase } from "./motionClockPhrase";
 import { HUMAN_TIMING_PAUSES } from "./HUMAN_TIMING_PAUSES";
 import { humanTimingAimed } from "./humanTimingAimed";
 import { motionMannerTime } from "./motionMannerTime";

@@ -17,7 +17,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingSkill } from "../../striking/internal/StrikingSkill";
-import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*

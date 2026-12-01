@@ -38,7 +38,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { baseballGroundBall } from "./baseballGroundBall";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
-import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";

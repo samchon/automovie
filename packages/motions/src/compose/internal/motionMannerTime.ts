@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { motionClockStretch } from "./motionClock";
+import { motionClockStretch } from "./motionClockStretch";
 
 /*
  * A clock performed in a manner: the holds stretched by the hold factor, the

@@ -38,7 +38,7 @@ import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPos
 import { humanTrunkPoseLean } from "../../compose/internal/humanTrunkPoseLean";
 import { humanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
 import { humanTrunkPoseMoving } from "../../compose/internal/humanTrunkPoseMoving";
-import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*

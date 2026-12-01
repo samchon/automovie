@@ -39,7 +39,7 @@ import type { operateInsertRoute } from "./operateInsertRoute";
 import { operateLongInsertTrajectory } from "./operateLongInsertTrajectory";
 import { operateLongInsertStaff } from "./operateLongInsertStaff";
 import { operateLongInsertStep } from "./operateLongInsertStep";
-import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
 import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";

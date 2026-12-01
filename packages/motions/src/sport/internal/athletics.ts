@@ -37,7 +37,7 @@ import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSet } from "./sprintStartSet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
-import { prepareMotionClock } from "../../compose/internal/motionClock";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { humanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 

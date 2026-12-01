@@ -32,7 +32,7 @@ import { kneelWrite } from "./kneelWrite";
 import { prepareKneelBalance } from "./prepareKneelBalance";
 import { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelPhases } from "./prepareKneelPhases";
-import { motionClockSequence } from "../../compose/internal/motionClock";
+import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { prepareStand } from "../../compose/locomotion/prepareStand";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 

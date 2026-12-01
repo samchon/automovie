@@ -28,7 +28,7 @@ import { holdPrecisionSwing } from "./holdPrecisionSwing";
 import { precisionStrokeTool } from "./precisionStrokeTool";
 import { standPosture } from "../../compose/locomotion/stand";
 import { humanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
-import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*

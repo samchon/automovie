@@ -1,4 +1,10 @@
-import { AutoMovieEngineHumanoidRestFrame, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  AutoMovieEngineMath,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieJointAxes,
@@ -9,11 +15,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
 import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
 import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
+import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
+import { humanBendStrainHandOf } from "./humanBendStrainHandOf";
+import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
+import { HUMAN_BEND_STRAIN_RESERVE } from "./HUMAN_BEND_STRAIN_RESERVE";
+import { humanBendStrainShare } from "./humanBendStrainShare";
+import { humanBendStrainHalf } from "./humanBendStrainHalf";
 
 /*
  * The strain of an elbow place on a prepared chain.
@@ -42,13 +53,13 @@ export function motionHumanBendStrain(
     chain.prepared;
   const halves: IHumanBendStrainHalves =
     humanBendStrainHalvesOf(prepared.upperDomain.constraint);
-  const forearm: number | null = half(
+  const forearm: number | null = humanBendStrainHalf(
     prepared.lowerDomain.constraint?.twist ?? null,
   );
   const wristOf: IHumanBendStrainHand =
     humanBendStrainHandOf(chain, body, side);
   const hand: IAutoMovieJointConstraint | null = wristOf.range;
-  const wrist: number | null = half(hand?.flexion ?? null);
+  const wrist: number | null = humanBendStrainHalf(hand?.flexion ?? null);
   const handAxes: IAutoMovieJointAxes | undefined = wristOf.axes;
   return (
     u: IHumanBendSearchAngles,
@@ -114,114 +125,6 @@ export function motionHumanBendStrain(
 }
 
 /*
- * The strain of an elbow place that `AutoMovieMotionHumanBendSearch` ranks
- * places by, the terms `AutoMovieMotionHumanBend.solve` states: the shoulder's
- * angles from the hanging arm's, each over half its range, squared, and with a
- * hand rotation the forearm's and the wrist's shares of the turn the hand asks,
- * a place whose turn they cannot make ranking behind every place that makes
- * it.
- */
-/*
- * A certified lower bound of the strain `of` reads, from the shoulder's
- * angles alone, for a search that reads the hand's costly share only where
- * the bound cannot decide a comparison (`hingedSwivelAhead`'s deferred
- * deviation).
- * Parameter chain: The prepared chain.
- * Parameter rotation: The hand's world rotation; absent, the strain is the
- * shoulder's share alone and nothing is deferred.
- * Parameter neutral: The hanging arm's shoulder angles; null leaves the
- * shoulder's strain at 0.
- * Returns: The bound of a place from its shoulder angles, or null where the
- * hand's turn adds no strain.
- */
-export function humanBendStrainLeast(
-  chain: IHumanBendChain,
-  rotation: IAutoMovieQuaternion | undefined,
-  neutral: IHumanBendSearchAngles | null,
-): ((u: IHumanBendSearchAngles) => number) | null {
-  if (rotation === undefined) return null;
-  const halves: IHumanBendStrainHalves = humanBendStrainHalvesOf(chain.prepared.upperDomain.constraint);
-  return (u: IHumanBendSearchAngles): number =>
-    Math.min(
-      neutral === null
-        ? 0
-        : humanBendStrainShare(u.flexion - neutral.flexion, halves[0]) +
-            humanBendStrainShare(u.abduction - neutral.abduction, halves[1]) +
-            humanBendStrainShare(u.twist - neutral.twist, halves[2]),
-      HUMAN_BEND_STRAIN_UNMADE,
-    );
-}
-
-/*
- * The strain from which a place counts as leaving the hand's turn unmade;
- * every made place strains less.
- */
-export const HUMAN_BEND_STRAIN_UNMADE: number = 1e6;
-
-/*
- * The hand's range and axes, as the strain reads them.
- * Parameter chain: The prepared chain.
- * Parameter body: The body.
- * Parameter side: The arm.
- * Returns: The range and the axes.
- */
-export function humanBendStrainHandOf(
-  chain: IHumanBendChain,
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): IHumanBendStrainHand {
-  return {
-    range: AutoMovieEngineKinematics.getConstraint(
-      `${side}Hand`,
-      readHumanBone(body, `${side}Hand`)?.constraint ?? null,
-    ),
-    axes: chain.axes[`${side}Hand`],
-  };
-}
-
-/*
- * The shoulder's half ranges the strain divides by.
- * Parameter range: The upper arm's range of motion, or null.
- * Returns: Each axis's half width, degrees, or null.
- */
-export function humanBendStrainHalvesOf(range: IAutoMovieJointConstraint | null): IHumanBendStrainHalves {
-  return [
-    half(range?.flexion ?? null),
-    half(range?.abduction ?? null),
-    half(range?.twist ?? null),
-  ];
-}
-
-/*
- * The share of a range kept free at each end when a hand's turn is judged
- * (provisional): the place is solved once while the region then moves with
- * the head, so a turn that ends on a limit is lost a moment later.
- */
-export const HUMAN_BEND_STRAIN_RESERVE: number = 0.1;
-
-/*
- * The squared share of a clinical range a departure takes, the term the
- * strain sums; a fixed axis contributes nothing.
- * Parameter value: The departure from the hanging arm's angle, degrees.
- * Parameter of: The axis's half range, degrees, or null for a fixed axis.
- * Returns: The unitless square.
- */
-export function humanBendStrainShare(value: number, of: number | null): number {
-  return of === null ? 0 : (value / of) ** 2;
-}
-
-/*
- * Half the width of a range, degrees, or null for an axis that does not move.
- * Parameter range: The axis's range.
- * Returns: Half its width, or null.
- */
-function half(range: IHalfRange | null): number | null {
-  return range === null || range.max <= range.min
-    ? null
-    : (range.max - range.min) / 2;
-}
-
-/*
  * Original shortest normalized quaternion angle from rest, in degrees.
  */
 function degrees(q: IAutoMovieQuaternion): number {
@@ -265,5 +168,3 @@ function past(value: number, range: IPastRange | null | undefined): number {
 }
 
 type IPastRange = { min: number; max: number };
-
-type IHalfRange = { min: number; max: number };

@@ -13,7 +13,7 @@ import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionH
 import { bendFloorHand } from "./bendFloorHand";
 import { braceOnThigh } from "./braceOnThigh";
 import type { kneelPhaseTable } from "./kneelPhaseTable";
-import { prepareMotionClock } from "../../compose/internal/motionClock";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 
 /*
  * A kneel's hands (`kneel.plan`): onto the thighs while the hips lower and off

@@ -37,7 +37,7 @@ import { racketClock } from "./racketClock";
 import { racketStance } from "./racketStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
-import { prepareMotionClockWave } from "../../compose/internal/motionClock";
+import { prepareMotionClockWave } from "../../compose/internal/prepareMotionClockWave";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";

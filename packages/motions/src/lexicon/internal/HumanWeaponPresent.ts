@@ -29,7 +29,7 @@ import { HumanWeaponPresentFire } from "./HumanWeaponPresentFire";
 import { HumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
 import { HumanWeaponTrack } from "./HumanWeaponTrack";
 import type { IHumanWeaponPosePosed } from "./IHumanWeaponPosePosed";
-import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*

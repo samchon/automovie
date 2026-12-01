@@ -19,7 +19,7 @@ import { humanBendEnclosureExcess } from "./humanBendEnclosureExcess";
 import { humanBendEnclosureMiddle } from "./humanBendEnclosureMiddle";
 import { humanBendEnclosureOuter } from "./humanBendEnclosureOuter";
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
-import { HUMAN_BEND_STRAIN_RESERVE } from "./motionHumanBendStrain";
+import { HUMAN_BEND_STRAIN_RESERVE } from "./HUMAN_BEND_STRAIN_RESERVE";
 import type { IHumanBendUnmadeBoundProps } from "./IHumanBendUnmadeBoundProps";
 
 /*

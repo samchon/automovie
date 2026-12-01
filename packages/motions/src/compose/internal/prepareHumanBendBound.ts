@@ -20,11 +20,9 @@ import { humanBendEnclosureOuter } from "./humanBendEnclosureOuter";
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 import { prepareHumanBendUnmadeBound } from "./prepareHumanBendUnmadeBound";
 import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
-import {
-  HUMAN_BEND_STRAIN_UNMADE,
-  humanBendStrainHalvesOf,
-  humanBendStrainShare,
-} from "./motionHumanBendStrain";
+import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
+import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
+import { humanBendStrainShare } from "./humanBendStrainShare";
 import type { IHumanBendBoundProps } from "./IHumanBendBoundProps";
 
 /*

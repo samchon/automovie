@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SwipeTouchscreenStrokeData } from "./SwipeTouchscreenStrokeData";
-import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*

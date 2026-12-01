@@ -12,7 +12,7 @@ import type {
 
 import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { racketStanceTransfer } from "./racketStanceTransfer";
-import { prepareMotionClockEnvelope } from "../../compose/internal/motionClock";
+import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
 
 /*

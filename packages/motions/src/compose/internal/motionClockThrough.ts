@@ -1,0 +1,35 @@
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { IAutoMovieMotionClock } from "@automovie/interface";
+
+/*
+ * Progress of a movement that passes a point at speed: a minimum-jerk
+ * movement from `from` to `to` scaled so it is 1 at `at`, the instant the
+ * point is passed, and more than 1 after it. When `to` is at `at` the
+ * movement is arrested at its peak speed (a fist met by a body): it is the
+ * first half of a minimum-jerk movement, and stays 1 from then on.
+ * Parameter clock: The clock.
+ * Parameter window: The instants the movement starts, passes the point and ends
+ * at.
+ * Parameter seconds: Seconds since the action's start.
+ * Returns: 0 until the start, 1 at the point, the overshoot's share after it.
+ */
+export function motionClockThrough(
+  clock: IAutoMovieMotionClock,
+  window: readonly [string, string, string],
+  seconds: number,
+): number {
+  const a: number = clock.at(window[0]);
+  const b: number = clock.at(window[1]);
+  const c: number = clock.at(window[2]);
+  if (b - a < 1e-12) return seconds >= b ? 1 : 0;
+  const arrested: boolean = c - b < 1e-9;
+  const k: number = arrested ? 0.5 : (b - a) / (c - a);
+  const u: number =
+    seconds <= b || arrested
+      ? k * clock.linear(window[0], window[1], seconds)
+      : k + (1 - k) * clock.linear(window[1], window[2], seconds);
+  return (
+    AutoMovieEngineMotionSampling.minimumJerkShare(u) /
+    AutoMovieEngineMotionSampling.minimumJerkShare(k)
+  );
+}

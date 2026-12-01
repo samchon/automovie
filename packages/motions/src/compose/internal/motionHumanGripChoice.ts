@@ -35,7 +35,7 @@ import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { HUMAN_BEND_STRAIN_UNMADE } from "./motionHumanBendStrain";
+import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
 import type { IHumanGripChoiceProps } from "./IHumanGripChoiceProps";
 import type { IHumanGripChoiceChosen } from "./IHumanGripChoiceChosen";
 
