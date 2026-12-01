@@ -20,7 +20,9 @@ Retain exact event states and any curve or solver trajectory needed between even
 
 Between keys, sample a closed form or a prepared curve. A channel's curve passes through its key values with a continuous rate.
 
-A [stop key](../laws/effector-goals.md#keys-in-time) has a zero tangent, so a segment between two stops is the minimum-jerk quintic (Flash and Hogan 1985). A key with a declared velocity, such as a contact made at speed, keeps that velocity as its tangent. Any other key takes the modified Akima tangent, as Godot's `makima_tangent` does. `AutoMovieEngineMotionKeyCurve` prepares these curves. Use no spline that matches acceleration across keys, since it overshoots between unevenly spaced keys.
+A [stop key](../laws/effector-goals.md#keys-in-time) has a zero tangent, so a segment between two stops is the minimum-jerk quintic (Flash and Hogan 1985). A key with a declared velocity, such as a contact made at speed, keeps that velocity as its tangent. An impact or release that changes a rate declares its key's in and out velocities, as glTF `CUBICSPLINE` keys hold separate in and out tangents. Any other key takes the modified Akima tangent, as Godot's `makima_tangent` does.
+
+Keep each segment between monotone keys monotone (Fritsch and Carlson 1980). Limit a modified Akima tangent there to the Fritsch-Carlson region, α² + β² ≤ 9, where α and β are the end tangents over the segment's slope. Refuse a declared velocity that leaves the segment non-monotone, and report it; a wind-up is a key of its own. `AutoMovieEngineMotionKeyCurve` prepares these curves. Use no spline that matches acceleration across keys, since it overshoots between unevenly spaced keys.
 
 Bound a joint channel between keys without sampling it. Write each segment in Bernstein form: when every coefficient lies within the joint's range, so does the whole segment. The test is sufficient but not necessary, so subdivide a failing segment once before refusing it. Drake's `AddPositionBounds` uses this convex hull property of its B-spline control points (`kinematic_trajectory_optimization.cc:647-690`).
 
