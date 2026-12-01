@@ -14,27 +14,6 @@ Inspect each handoff against the commission and stage skill. Show the responsibl
 
 Resolve paths and run commands from `PROJECT.md`'s directory.
 
-## Commands
-
-| Command | Does |
-| --- | --- |
-| `pnpm run dev` | Serve the inspector page over the production's subjects |
-| `pnpm run lint` | Check types and source; the single running checker |
-| `pnpm test` | Run the exported `test_*` functions under `test/features/` |
-| `pnpm test --include <terms>` | Run the cases whose names hold any term |
-| `pnpm run evidence` | Check the configured checklists |
-| `pnpm run format` | Format the source |
-| `pnpm run review:setup` | Install the capture browser and FFmpeg once |
-| `pnpm run capture --subject <id>` | Draw stills, sheets and `record.json` |
-| `pnpm run render --subject <film>` | Encode `film.mp4` and its render report |
-| `pnpm run check --subject <id>` | Read the checks `check.ts` defines |
-| `pnpm run review` | Record real-time playback of the running inspector |
-| `pnpm run physics <in> <out>` | Precompute a simulation into an archive |
-| `pnpm run motion:take <mode>` | Save, open or branch a registered take |
-| `pnpm run candidate <command>` | Record a first candidate |
-
-The [CLI reference](https://samchon.github.io/automovie/reference/cli/) lists each command's options, request keys and records. `--exclude <terms>` drops the cases that hold a term. A term that matches no case, or a selection left empty, fails the run. Inside a workspace, `pnpm lint` and `pnpm test` at its root check every member.
-
 ## Principles
 
 Keep subjects simple and motion detailed.

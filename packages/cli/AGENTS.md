@@ -1,15 +1,11 @@
 # CLI
 
-`automovie` owns the executable, scaffold installation and the Node hosts for FFmpeg, browser capture, file publication and production page serving. Change plans and drawing in `render` before adapting the host. Change inspector components in `viewer`, shipped files in `template/scaffold` and production claims in `evidence`. [Package boundaries](../../.agents/skills/project/SKILL.md#packages).
+Fix plans and drawing in `render`; the CLI only hosts them.
 
-## Change commands
+Keep `AutoMovieCliCommand.readArguments`, its JSDoc and the [CLI reference](../../website/src/content/reference/cli.mdx) in sync.
 
-Keep `AutoMovieCliCommand.readArguments`, its JSDoc and the [CLI reference](../../website/src/content/reference/cli.mdx) in sync. Give each command a topic folder with private code under `internal/`.
+Edit the root `README.md`; packaging copies it here.
 
-Keep `@automovie/render`, `playwright-core`, `ffmpeg-static` and `vite` as optional peers. `run` returns 0 or 1. The executable sets `process.exitCode`.
+Run the CLI from the root with `pnpm automovie <command>`. For installer changes, verify [scaffold distribution](../../.agents/skills/development/validation.md#scaffold-distribution).
 
-Edit the root `README.md`. Packaging copies it into this package.
-
-## Verify
-
-Run `pnpm automovie <command>` from the root. Select `test_cli_<case>` under [validation](../../.agents/skills/development/validation.md#tests). Use `pnpm test --include <names...>` for cases that resolve paths from their source files. For installer changes, verify [scaffold distribution](../../.agents/skills/development/validation.md#scaffold-distribution).
+[Validation](../../.agents/skills/development/validation.md)

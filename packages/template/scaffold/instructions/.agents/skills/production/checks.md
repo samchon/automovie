@@ -4,11 +4,7 @@ Before drafting, define verifiable phase and delivery criteria. Create `src/exec
 
 ## First witness
 
-Run the first relevant check as soon as the first staged passage provides its witness.
-
-```text
-pnpm run check --subject <id> --only <check> --run
-```
+Run the first relevant check with `pnpm run check --subject <id> --only <check> --run` as soon as the first staged passage provides its witness.
 
 Import the measuring code statically from the check module and name that module as the check's `source`. The CLI binds the loaded source graph before the callback runs, so it refuses a `source` that the check module did not load. List every file the result depends on in `inputs`, including data outside the loaded graph. A directory input is refused.
 
