@@ -344,7 +344,21 @@ export namespace AutoMovieEngineMotionKeyCurve {
    * own second, the rate leaving it).
    */
   export interface IPrepared {
+    /**
+     * Read the channel's value.
+     *
+     * @param time The second, finite.
+     * @returns The value: the first key's before it, the last key's after it.
+     */
     (time: number): number;
+
+    /**
+     * Read the channel's rate.
+     *
+     * @param time The second, finite.
+     * @returns The rate in the channel's unit per second: zero outside the
+     *   keys; at a key's own second, the rate leaving it.
+     */
     rate: (time: number) => number;
   }
 
@@ -352,9 +366,19 @@ export namespace AutoMovieEngineMotionKeyCurve {
    * One key of a vector channel, such as an effector's position: the same
    * three kinds as a scalar key, with a vector value and vector rates.
    */
-  export type IVectorKey =
-    | (IVectorKeyBase & { type: "pass" | "stop" })
-    | IVectorVelocityKey;
+  export type IVectorKey = IVectorPassKey | IVectorStopKey | IVectorVelocityKey;
+
+  /** A vector key the curve passes with Akima tangents, as a pass key does. */
+  export interface IVectorPassKey extends IVectorKeyBase {
+    /** Discriminant. */
+    type: "pass";
+  }
+
+  /** A vector key the curve comes to rest on, as a stop key does. */
+  export interface IVectorStopKey extends IVectorKeyBase {
+    /** Discriminant. */
+    type: "stop";
+  }
 
   /**
    * A vector key the curve passes at declared rates, per axis.
@@ -385,7 +409,22 @@ export namespace AutoMovieEngineMotionKeyCurve {
    * A prepared vector channel: its value at a second and its rate.
    */
   export interface IPreparedVector {
+    /**
+     * Read the channel's value.
+     *
+     * @param time The second, finite.
+     * @returns A fresh vector: the first key's before it, the last key's after
+     *   it.
+     */
     (time: number): IAutoMovieVector3;
+
+    /**
+     * Read the channel's rate.
+     *
+     * @param time The second, finite.
+     * @returns A fresh vector in the channel's unit per second: zero outside
+     *   the keys; at a key's own second, the rate leaving it.
+     */
     rate: (time: number) => IAutoMovieVector3;
   }
 
@@ -466,8 +505,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
       const pre: IAutoMovieQuaternion = low > 0 ? values[low - 1]! : from;
       const post: IAutoMovieQuaternion = high < n - 1 ? values[high + 1]! : to;
       const preT: number = low > 0 ? keys[low - 1]!.time - t0 : 0;
-      const postT: number =
-        high < n - 1 ? keys[high + 1]!.time - t0 : span;
+      const postT: number = high < n - 1 ? keys[high + 1]!.time - t0 : span;
       const blend: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
         from,
         to,
@@ -519,7 +557,11 @@ export namespace AutoMovieEngineMotionKeyCurve {
       post,
       postT - toT === 0 ? 1 : (t - toT) / (postT - toT),
     );
-    const b1: number = lerp(a1, a2, toT - preT === 0 ? 0 : (t - preT) / (toT - preT));
+    const b1: number = lerp(
+      a1,
+      a2,
+      toT - preT === 0 ? 0 : (t - preT) / (toT - preT),
+    );
     const b2: number = lerp(a2, a3, postT === 0 ? 1 : t / postT);
     return lerp(b1, b2, toT === 0 ? 0.5 : t / toT);
   }
@@ -558,7 +600,10 @@ export namespace AutoMovieEngineMotionKeyCurve {
   /*
    * Two quaternions' four-dimensional dot product.
    */
-  function quaternionDot(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
+  function quaternionDot(
+    a: IAutoMovieQuaternion,
+    b: IAutoMovieQuaternion,
+  ): number {
     return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
   }
 
