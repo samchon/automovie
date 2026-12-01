@@ -6,7 +6,7 @@ import { humanQuinticSegmentState } from "./HumanQuinticSegment";
 /*
  * The method's own bound on how far a TOPP-RA grid interval's acceleration and
  * squared speed pass the larger of their values at its two gridpoints (Pham and
- * Pham 2018; `HumanKnotTiming`).
+ * Pham 2018; `parametrizeHumanKnots`).
  *
  * Over an interval of length Δ the path acceleration u is constant
  * (`ConstAccel`), so x = ṡ² runs linearly in s and the coordinate's
@@ -26,7 +26,7 @@ import { humanQuinticSegmentState } from "./HumanQuinticSegment";
  * Returns: The acceleration's and the squared speed's greatest excess over the
  * coordinates.
  */
-export function HumanKnotTimingExcess(
+export function humanKnotTimingExcess(
   segment: IHumanQuinticSegmentSegment,
   a: number,
   b: number,

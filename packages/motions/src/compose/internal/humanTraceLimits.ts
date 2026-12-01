@@ -1,6 +1,6 @@
+import type { IHumanKnotTimingLimit } from "../../posture/internal/IHumanKnotTimingLimit";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault } from "@automovie/interface";
 
-import type { HumanKnotTiming } from "../../posture/internal/HumanKnotTiming";
 import { humanTraceDefaulted } from "./humanTraceDefaulted";
 
 /*
@@ -16,7 +16,7 @@ import { humanTraceDefaulted } from "./humanTraceDefaulted";
 export function humanTraceLimits(
   context: IAutoMovieMotionHumanActionContext,
   uses: IAutoMovieMotionHumanDefault.IUse[],
-): HumanKnotTiming.ILimit {
+): IHumanKnotTimingLimit {
   return {
     velocity: humanTraceDefaulted(context, "trace.velocity", uses),
     acceleration: humanTraceDefaulted(context, "trace.acceleration", uses),

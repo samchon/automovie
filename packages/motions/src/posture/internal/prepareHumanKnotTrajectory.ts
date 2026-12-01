@@ -1,9 +1,12 @@
+import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
+import { parametrizeHumanKnots } from "./parametrizeHumanKnots";
+import { readHumanKnotTimingPosition } from "./readHumanKnotTimingPosition";
+import { readHumanKnotTimingState } from "./readHumanKnotTimingState";
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import type { IHumanKnot } from "./IHumanKnot";
 import type { IHumanKnotPiece } from "./IHumanKnotPiece";
 import { splitHumanKnots } from "./splitHumanKnots";
-import { HumanKnotTiming } from "./HumanKnotTiming";
 import type { IPrepareHumanKnotTrajectoryTiming } from "./IPrepareHumanKnotTrajectoryTiming";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
@@ -22,7 +25,7 @@ import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
  * Hogan 1985, J. Neurosci. 5(7):1688; `HumanMinimumJerkSpline`,
  * `HumanQuinticSegment`). A fixed timing gives each knot's arrival second; an
  * optimal timing times each piece with TOPP-RA under its limits (Pham and Pham
- * 2018, IEEE T-RO 34(3):645; toppra, MIT; `HumanKnotTiming`). Each hold is an
+ * 2018, IEEE T-RO 34(3):645; toppra, MIT; `parametrizeHumanKnots`). Each hold is an
  * explicit interval at its knot. Everything is solved here; a read only indexes
  * the prepared arrays by binary search and evaluates one closed-form
  * polynomial, so the reader answers any instant in any order.
@@ -30,7 +33,7 @@ import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
  * Parameter timing: How the pieces are timed.
  * Returns: The curve's reader.
  * When an optimal piece cannot be timed
- * (`HumanKnotTiming.parametrize`).
+ * (`parametrizeHumanKnots`).
  */
 export function prepareHumanKnotTrajectory(
   knots: readonly IHumanKnot[],
@@ -89,7 +92,7 @@ export function prepareHumanKnotTrajectory(
       });
       clock = times[times.length - 1]!;
     } else {
-      const timed: HumanKnotTiming.ITimed = HumanKnotTiming.parametrize({
+      const timed: IHumanKnotTimingTimed = parametrizeHumanKnots({
         positions,
         segments: timing.segments.slice(piece.first, piece.last),
         knots: timing.knots?.slice(piece.first, piece.last + 1),
@@ -153,7 +156,7 @@ export function prepareHumanKnotTrajectory(
           );
         }
         case "optimal":
-          return HumanKnotTiming.position(span.timed, seconds - span.from);
+          return readHumanKnotTimingPosition(span.timed, seconds - span.from);
       }
     },
     state: (seconds: number): IHumanQuinticSegmentState => {
@@ -176,7 +179,7 @@ export function prepareHumanKnotTrajectory(
           );
         }
         case "optimal":
-          return HumanKnotTiming.state(span.timed, seconds - span.from);
+          return readHumanKnotTimingState(span.timed, seconds - span.from);
       }
     },
   };
@@ -249,5 +252,5 @@ interface IOptimalSpan {
   /*
    * Its path and time map, from zero at `from`.
    */
-  timed: HumanKnotTiming.ITimed;
+  timed: IHumanKnotTimingTimed;
 }

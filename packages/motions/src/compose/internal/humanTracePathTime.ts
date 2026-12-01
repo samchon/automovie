@@ -1,6 +1,6 @@
+import type { IHumanKnotTimingLimit } from "../../posture/internal/IHumanKnotTimingLimit";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanKnotTiming } from "../../posture/internal/HumanKnotTiming";
 import { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
 import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
@@ -40,7 +40,7 @@ const HUMAN_TRACE_PATH_OVERSHOOT: number = 0.02;
  */
 export function humanTracePathTime(
   points: readonly IAutoMovieVector3[],
-  limit: HumanKnotTiming.ILimit,
+  limit: IHumanKnotTimingLimit,
   touch: number,
 ): IHumanTracePathTimed {
   const key: string = JSON.stringify([points, limit.velocity, limit.acceleration, touch]);
@@ -67,7 +67,7 @@ const TIMED_CAPACITY: number = 256;
 /* `humanTracePathTime` without its memo. */
 function timeOnce(
   points: readonly IAutoMovieVector3[],
-  limit: HumanKnotTiming.ILimit,
+  limit: IHumanKnotTimingLimit,
   touch: number,
 ): IHumanTracePathTimed {
   function on(p: IAutoMovieVector3): boolean { return Math.abs(p.y) <= touch; }
@@ -87,7 +87,7 @@ function timeOnce(
       knots.map((p) => ({ position: [p.x, p.y, p.z], dwell: 0 })),
       {
         kind: "optimal",
-        segments: knots.slice(1).map((): HumanKnotTiming.ILimit => limit),
+        segments: knots.slice(1).map((): IHumanKnotTimingLimit => limit),
         precision: HUMAN_TRACE_PATH_PRECISION,
         overshoot: HUMAN_TRACE_PATH_OVERSHOOT,
       },

@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * both ends and at every pen transition, and its timing the time-optimal one
  * under a box on each
  * coordinate's rate and acceleration (TOPP-RA, Pham and Pham 2018, IEEE T-RO
- * 34:645; `HumanKnotTiming`). A window longer than the time-optimal timing is
+ * 34:645; `parametrizeHumanKnots`). A window longer than the time-optimal timing is
  * filled by scaling the time uniformly, which keeps the path's shape and
  * slows every rate in proportion (Hollerbach 1984, ASME J Dyn Syst Meas
  * Control 106:102), so the path stays within its limits.
