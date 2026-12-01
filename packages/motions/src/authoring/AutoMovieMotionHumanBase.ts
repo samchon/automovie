@@ -1274,8 +1274,6 @@ export namespace AutoMovieMotionHumanBase {
     // so a rung, a rail, a branch (an affordance) or a point offset from one is
     // aimed at like a named contact point; its outward normal is +Y.
     const staged: Map<string, IAutoMovieMotionFrameTarget> = new Map();
-    const aimed: Map<string, IAutoMovieMotionHumanPerformanceAim.IResult> =
-      new Map();
     let opened: number = 0;
     const stances: IAutoMovieMotionHumanSupport.IStance[] = props.stances.map(
       (
@@ -1360,27 +1358,18 @@ export namespace AutoMovieMotionHumanBase {
               target.point,
             );
             if (place === undefined) return context.aim(target, seconds);
-            // The support law reads one hold at one second many times while it
-            // solves its keys; the frame is read once per hold and second.
-            const key: string = `${target.point}@${seconds}`;
-            const known:
-              | IAutoMovieMotionHumanPerformanceAim.IResult
-              | undefined = aimed.get(key);
-            if (known !== undefined) return known;
             const frame: IAutoMovieRigidTransform =
               AutoMovieMotionHumanFrame.at(context, {
                 target: place,
                 seconds: seconds - context.start,
               });
-            const result: IAutoMovieMotionHumanPerformanceAim.IResult = {
+            return {
               point: frame.position,
               normal: AutoMovieEngineQuaternion.rotateVector(
                 frame.rotation,
                 UP,
               ),
             };
-            aimed.set(key, result);
-            return result;
           },
           params: {
             stances:
@@ -2972,27 +2961,6 @@ function routed(
       : props.facing.type === "yaw"
         ? props.facing
         : { type: "toward", toward: read(props.facing).position };
-  const key: string = JSON.stringify([
-    arrival.position,
-    ahead,
-    via,
-    facing,
-    props.pace,
-    props.manner,
-    props.gait,
-    props.station,
-    props.cadence,
-    props.on,
-    props.elbows,
-    props.stride,
-    props.armSwing,
-    props.stance,
-  ]);
-  const known: Map<string, IAutoMovieMotionHumanActionPlan> =
-    ROUTED.get(context) ?? new Map();
-  ROUTED.set(context, known);
-  const cached: IAutoMovieMotionHumanActionPlan | undefined = known.get(key);
-  if (cached !== undefined) return cached;
   const common: Omit<IAutoMovieMotionHumanWalkParams, "pace" | "facing"> = {
     to: arrival.position,
     ...(ahead === undefined
@@ -3020,7 +2988,7 @@ function routed(
     pace !== undefined && running(pace)
       ? runLaw.GAITS[pace]
       : walkWalking(walkLaw.FROUDE[pace ?? "normal"]);
-  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanStep.gait(
+  return AutoMovieMotionHumanStep.gait(
     {
       ...context,
       ...(props.stance === undefined
@@ -3033,8 +3001,6 @@ function routed(
       ...(props.on === undefined ? {} : { on: props.on }),
     },
   );
-  known.set(key, plan);
-  return plan;
 }
 
 /*
@@ -3350,14 +3316,6 @@ function arrived(
     feet: { left: foot("left"), right: foot("right") },
   };
 }
-
-/*
- * The routes each occurrence planned, by route.
- */
-const ROUTED: WeakMap<
-  IAutoMovieMotionHumanActionContext,
-  Map<string, IAutoMovieMotionHumanActionPlan>
-> = new WeakMap();
 
 /*
  * Whether a route's pace runs; any other pace walks.
