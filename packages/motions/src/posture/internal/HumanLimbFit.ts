@@ -27,6 +27,7 @@ import { HumanContactFreedom } from "./HumanContactFreedom";
 import { HumanLimbAt } from "./HumanLimbAt";
 import { HumanLimbMirror } from "./HumanLimbMirror";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
+import { admitHumanLimbGoal } from "./admitHumanLimbGoal";
 import { fitHumanLimbContact } from "./fitHumanLimbContact";
 import { humanLimbGoalClear } from "./humanLimbGoalClear";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
@@ -116,7 +117,9 @@ export namespace HumanLimbFit {
    * one.
    * Returns: The pose with the limb fitted, and the seed that continues it.
    * When a continued arm's arc of swivels admitting the
-   * hand's asked turn vanished (`IAutoMovieSwivelSeed.vanished`).
+   * hand's asked turn vanished (`IAutoMovieSwivelSeed.vanished`); a `parameter`
+   * refusal on `<limb>.<field>` for a goal with a coordinate that is not
+   * finite (`admitHumanLimbGoal`).
    */
   export function fit(
     body: IAutoMovieMotionHumanBody,
@@ -129,7 +132,7 @@ export namespace HumanLimbFit {
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
   ): IAutoMovieSeededChainFit {
     return rolled(
-      attached,
+      admitHumanLimbGoal(limb, attached),
       (goal: IAutoMovieHumanLimbGoal): IAutoMovieSeededChainFit =>
         solveHumanLimbFit.world(
           body,
@@ -240,7 +243,7 @@ export namespace HumanLimbFit {
     ...args: Parameters<typeof fit>
   ): IAutoMovieSeededChainFit {
     return rolled(
-      args[3],
+      admitHumanLimbGoal(args[2], args[3]),
       (goal: IAutoMovieHumanLimbGoal): IAutoMovieSeededChainFit =>
         solveHumanLimbFit.world(
           args[0],

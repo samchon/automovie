@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanLimbView } from "./HumanLimbView";
+import { admitHumanLimbGoal } from "./admitHumanLimbGoal";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { solveHumanLimbFit } from "./solveHumanLimbFit";
 
@@ -20,6 +21,8 @@ import { solveHumanLimbFit } from "./solveHumanLimbFit";
  * records the fit leaves unchanged with the input pose, which every caller owns
  * or treats as immutable. A refit passes the admission its limbs share
  * (`HumanLimbView.IAdmission`), so the whole pose is admitted once for them.
+ * A goal with a coordinate that is not finite is refused before the solve
+ * (`admitHumanLimbGoal`).
  */
 export function applyHumanLimbFit(
   body: IAutoMovieMotionHumanBody,
@@ -36,7 +39,7 @@ export function applyHumanLimbFit(
     body,
     pose,
     limb,
-    goal,
+    admitHumanLimbGoal(limb, goal),
     placed,
     rival,
     near,
@@ -61,7 +64,7 @@ export namespace applyHumanLimbFit {
       args[0],
       args[1],
       args[2],
-      args[3],
+      admitHumanLimbGoal(args[2], args[3]),
       args[4],
       args[5],
       args[6],
