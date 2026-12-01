@@ -14,6 +14,6 @@ description: Implements and tests production source.
 | [Runtime setup](source-layout.md#execution-and-runtime-setup) | Adopt a host or integration |
 | [Modules](modules.md) | Join entities, scenes and films, or vary or share a module |
 | [Documenting source](modules.md#documenting-source) | Document invariants, Evidence and value sources |
-| [Documentation](../documentation/SKILL.md) | Write a README, Evidence answer or doc comment |
+| [Documentation](../prompting/documentation.md) | Write a README, Evidence answer or doc comment |
 | [Prompting](../prompting/SKILL.md) | Write instructions for agents |
 | [Finishing a change](testing.md#finishing-a-change) | Run the applicable checks through the consumer |

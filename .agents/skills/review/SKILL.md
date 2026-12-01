@@ -7,11 +7,13 @@ description: Runs automovie's self-review of a change.
 
 ## Review rules
 
-Read the declared scope as a whole in the current checkout each round. Trace it through consumers, tests, generated output, CI and supported platforms.
+Read the declared scope as a whole in the current checkout each round. Review every feature in it, including those already considered done. Trace the scope through consumers, tests, generated output, CI and supported platforms.
 
-Fix defects introduced, worsened or already present within the scope. Report defects outside it. For a finding based on the [writing rules](../documentation/SKILL.md), name the misreading it causes. Discard unsupported preferences.
+Judge a change by the laws it must satisfy and its measured cost, never by identity with the output it replaces.
 
-Review Evidence-covered code once under [contracts](../contracts/SKILL.md). Check that each answer is true and complete. Verify the fix at the cause.
+Fix defects introduced, worsened or already present within the scope. Report defects outside it. For a finding based on the [writing rules](../prompting/documentation.md), name the misreading it causes. Discard unsupported preferences.
+
+Review Evidence-covered code once under [contracts](../contracts/SKILL.md). Check that each answer is true and complete, and verify each fix at its cause.
 
 Review work outside Evidence in complete rounds. Fix each round's findings by cause until a round finds no defect. Give each reviewer the decisions settled in earlier rounds.
 

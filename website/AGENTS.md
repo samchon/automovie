@@ -1,26 +1,36 @@
 # Website
 
-[DESIGN.md](DESIGN.md) owns the layouts and visual rules. Write every page, label and doc under [documentation](../.agents/skills/documentation/SKILL.md); a landing headline may be short, but each sentence makes one plain claim.
+`@automovie/website` is the public Next.js site exported to static files. It shows the packages and owns none of their behavior, so a take that fails to bake, a wrong motion or a missing archetype is fixed in its package. [DESIGN.md](DESIGN.md) owns the layouts and visual rules.
 
-## Content
+## What the site says
 
 Lead with the screenplay, its staged performance and deterministic frame generation. Describe Evidence as linking selected requirements to their answers. Show motions, archetypes and scene studies as typed actions composing into a take.
 
-State only what the repository does. Take each command, path, option, diagnostic and number from the source or a run. Show real output, or mark an excerpt as abridged and say whose numbers it shows. Omit what a release does not ship, and show people only as the polygon man.
+State only what the repository does. Take each command, file path, option, diagnostic and number from the source or a run. Show real output, or mark an excerpt as abridged and say whose numbers it shows. Leave out what a release does not ship, and show people only as the polygon man.
 
-Fix a take that fails to bake, a wrong motion or a missing archetype in its package. Link to a rule a package owns, in its JSDoc, reference page or `/api/` entry, instead of restating it.
+Link to a rule a package owns, in its JSDoc, reference page or `/api/` entry, instead of restating it. Write every page, label and doc under [documentation](../.agents/skills/prompting/documentation.md); a landing page may use short headlines, but each sentence still makes one plain claim.
 
-The guide in `src/content/docs/` tells a filmmaker what to do, what happens and why. The reference in `src/content/reference/` gives commands, configuration, formats and APIs. Split a page that mixes them, linking the guide to the reference.
+## Pages
 
-## Takes
+Show a card or a player from a baked take, never by planning a take in the browser while the visitor waits. A page reads `BakedManifest` while it is exported and falls back to the take worker only for a take never baked. Compute in the page only what the visitor asks for, such as another take or a playground composition.
 
-Show cards and players from baked takes, never by planning a take in the browser while the visitor waits. Compute in the page only what the visitor asks for, such as another take or a playground composition.
+A scene that plays must bake. The bake exits 1 when the packages refuse one, so fix the scene record or mark it `refusedUntil` in the same change.
 
-A scene that plays must bake, so fix its record or mark it `refusedUntil` in the same change.
+The guide in `src/content/docs/` tells the filmmaker what to do, what happens and why. The reference in `src/content/reference/` gives whoever writes against the packages the commands, configuration, formats and APIs. Split a page that mixes the two, linking the guide to the reference.
 
-## Verifying
+| Change | Place |
+| --- | --- |
+| A guide page | `src/content/docs/`, listed in its folder's `_meta.ts` |
+| A reference page | `src/content/reference/`, listed in `_meta.ts` |
+| A scene study | `src/scenes/data/`, listed in `src/scenes/SCENES.ts` |
+| An archetype producer | Its ID in `src/archetypes/ArchetypeRegistry.ts` |
+| Pre-export checks and baking | `build/` |
 
-Verify on the production build, because the dev server compiles the packages for minutes and serves what the export does not. Run these scripts from `website/`:
+Import packages only by their roots; `build/imports.ts` refuses subpaths and source traversal except its listed definition leaves. After a change to the archetypes export map, run `generate:archetype-family-exports`; `check` fails while the generated file is stale.
+
+## Verify
+
+Verify on the production build, because the dev server compiles the packages for minutes and serves what the export does not. Run each script from `website/` or with `pnpm --filter @automovie/website <script>`:
 
 1. `typecheck`
 2. `build`, for the pre-export checks, the bake and the bundle check

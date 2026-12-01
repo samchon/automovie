@@ -6,8 +6,8 @@ import * as path from "node:path";
  *
  * A placeholder is a file under the scaffold's `.agents/skills` whose name is
  * `$` followed by the name of a repository item at the same place under the
- * repository's `.agents/skills`: `$documentation` stands for the whole
- * `documentation` folder and `development/$repair.md` for the single
+ * repository's `.agents/skills`: `$prompting` stands for the whole
+ * `prompting` folder and `development/$repair.md` for the single
  * `development/repair.md` file. The placeholder holds no text; the build copies
  * the item it names and the scaffold reader ships that item in its place, so
  * each shared text has one source.

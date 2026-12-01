@@ -63,14 +63,13 @@ Directors, writers, reviewers and Evidence answerers pursue perfection. Each ins
 | [audio](.agents/skills/audio/SKILL.md) | Make sound or preview a voice |
 | [contracts](.agents/skills/contracts/SKILL.md) | Find the checklist and its respondent |
 | [development](.agents/skills/development/SKILL.md) | Change code, doc comments, dependencies, commands or tests |
-| [documentation](.agents/skills/documentation/SKILL.md) | Write a project document |
 | [evidence](.agents/skills/evidence/SKILL.md) | Adopt requirements, configure checks or answer them |
 | [image](.agents/skills/image/SKILL.md) | Make appearance references, shot frames or set views |
 | [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, staging, camera or channels |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Resume an interrupted worker |
 | [production](.agents/skills/production/SKILL.md) | Choose a delivery route, assemble or hand off |
-| [prompting](.agents/skills/prompting/SKILL.md) | Change agent instructions or skills |
+| [prompting](.agents/skills/prompting/SKILL.md) | Change instructions or skills, or write a non-narrative document |
 | [review](.agents/skills/review/SKILL.md) | Review work, decide acceptance or estimate quality on request |
-| [story](.agents/skills/story/SKILL.md) | Research, plan, write or repair narrative |
+| [story](.agents/skills/story/SKILL.md) | Research, plan, write or repair narrative, including the screenplay |
 | [video](.agents/skills/video/SKILL.md) | Finish a direct 3D or generated film |
 | [visual-debugging](.agents/skills/visual-debugging/SKILL.md) | Inspect or capture pictures, or repair the instrument |
