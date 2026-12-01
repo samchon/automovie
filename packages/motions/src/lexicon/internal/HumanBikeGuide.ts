@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanBikeGuide,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
@@ -24,8 +25,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { AutoMovieMotionHumanReach as HumanReachCheck } from "../../compose/internal/AutoMovieMotionHumanReach";
+import { HumanTrunkReach } from "../../compose/internal/HumanTrunkReach";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -48,13 +52,18 @@ import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
  * makes. The athlete walks it as a bicycle is walked beside one (Modeo, "Bike
  * Tip: How to Walk Your Bike", 2014: "position yourself about halfway between
  * the seat and the handlebars", the hand nearer the bicycle on the bars to
- * "control your bike while you're walking"), mirrored by side: the hand nearer
- * the bicycle holds the walking side's handlebar grip, its arm running forward
- * on its own side, and the outer hand is free, keeping its entered angles. The
- * station is read off the body and the bicycle. Across, the body's inner side,
- * read on its pelvis and thigh colliders, stands half the saddle's width out
- * from the saddle's middle. Along, the root stands halfway between the saddle
- * and the grip. The root then follows the bicycle's frame at that station. The path is stepped
+ * "control your bike while you're walking"), mirrored by side, steering by the
+ * bars as Bikeability teaches a pushed cycle (UK National Standard 2.1.1,
+ * "Pushing your cycle and balancing": "walk and turn by using the handlebars
+ * rather than leaning the cycle or lifting it"): the hand nearer the bicycle
+ * holds the walking side's handlebar grip, its arm running forward on its own
+ * side, and the outer hand is free, keeping its entered angles. The station is
+ * read off the body and the bicycle. Across, the body's inner side, read on its
+ * pelvis and thigh colliders, stands half the saddle's width out from the
+ * saddle's middle. Along, the root stands halfway between the saddle and the
+ * grip. There the hips sink by the least upright drop that brings the grip
+ * within the reach the elbow's least flexion leaves (`reach.margin`), so the
+ * arm holds the bars with its elbow bent. The root then follows the bicycle's frame at that station. The path is stepped
  * run by run between the bicycle's stops, each run closed with the feet
  * together. Steps are laid along the root's path: a normal walking step of 0.41
  * stature, lengthened to keep a running cadence where the bicycle is faster at
@@ -389,8 +398,56 @@ function planHumanBikeGuide(
     [`${side}Hand`]: free.hand,
     ...free.fingers,
   };
-  // The body at a second, without the near arm's goal.
+  // The hips sink as the athlete comes to the station, by the least upright
+  // drop that brings the grip within the reach the elbow's least flexion
+  // leaves (`reach.margin`), the reach's own lowering (`HumanTrunkReach.lower`),
+  // so the near arm holds the bars with its elbow bent, not locked straight.
+  // It is solved once at the hold on the body before it sinks.
+  const margin: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "reach.margin" });
+  const flexion: number = (margin.value * Math.PI) / 180;
+  const armReach: number = Math.sqrt(
+    body.measure.upperArm ** 2 +
+      body.measure.forearm ** 2 +
+      2 * body.measure.upperArm * body.measure.forearm * Math.cos(flexion),
+  );
+  const sunk: motionPrepared.IValue<number> = motionPrepared((): number => {
+    const at: IAutoMovieMotionHumanPosture = upright(
+      HumanBikeGuideData.REACH,
+      0,
+    );
+    const target: IAutoMovieVector3 = handleGrip.hold(
+      at,
+      AquaticProp.at(bicycle, start + HumanBikeGuideData.REACH).require(
+        grip,
+        "handle",
+      ).world,
+    ).point;
+    return (
+      HumanTrunkReach.lower({
+        shoulder: HumanReachCheck.check(body, at, `${other}Arm`, target).root,
+        target,
+        reach: armReach,
+      }) ?? 0
+    );
+  });
+  // The body at a second, without the near arm's goal: sunk as the athlete
+  // comes to the station.
   function bodyAt(seconds: number): IAutoMovieMotionHumanPosture {
+    return upright(
+      seconds,
+      sunk.read() *
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          Math.min(1, Math.max(0, seconds) / HumanBikeGuideData.ADJUST),
+        ),
+    );
+  }
+  // The body at a second with the hips sunk `sink` metres below where the
+  // legs carry them, without the near arm's goal.
+  function upright(
+    seconds: number,
+    sink: number,
+  ): IAutoMovieMotionHumanPosture {
     const t: number = Math.max(0, Math.min(duration, seconds));
     const frame: IAutoMovieRigidTransform = bicycle.frame(start + t);
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -431,7 +488,7 @@ function planHumanBikeGuide(
     }
     const posture: IAutoMovieMotionHumanPosture = {
       ...entry.posture,
-      root: { x: along.x, y: entry.posture.root.y - drop, z: along.z },
+      root: { x: along.x, y: entry.posture.root.y - drop - sink, z: along.z },
       yaw: entry.posture.yaw + turn,
       limbs: { ...entry.posture.limbs },
     };
@@ -455,6 +512,7 @@ function planHumanBikeGuide(
     duration,
     events,
     contacts,
+    defaults: [margin.use],
     posture: (seconds: number): IAutoMovieMotionHumanPosture => {
       const posture: IAutoMovieMotionHumanPosture = bodyAt(seconds);
       posture.limbs[`${other}Arm`] = taken.read();
@@ -463,6 +521,7 @@ function planHumanBikeGuide(
       return posture;
     },
     prepare: (): void => {
+      sunk.prepare();
       taken.prepare();
     },
   };

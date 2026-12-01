@@ -39,6 +39,7 @@ import { AutoMovieMotionHumanArmPlannedData } from "../compose/internal/AutoMovi
 import { AutoMovieMotionHumanHand } from "../compose/internal/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach as HumanReachCheck } from "../compose/internal/AutoMovieMotionHumanReach";
 import { HumanTrunkPose } from "../compose/internal/HumanTrunkPose";
+import { HumanTrunkReach } from "../compose/internal/HumanTrunkReach";
 import { motionHumanClearanceSubjects } from "../compose/internal/motionHumanClearanceSubjects";
 import { motionHumanReachCourse } from "../compose/internal/motionHumanReachCourse";
 import { motionHumanReachVariation } from "../compose/internal/motionHumanReachVariation";
@@ -1883,22 +1884,13 @@ function gapOf(
 }
 
 /*
- * The least drop of an upright crouch (the hips sinking straight down, the
- * trunk upright) that brings a target below the shoulder within reach: the
- * shoulder sinks with the hips, so the drop `d` solves
- * `h^2 + (v_y + d)^2 = R^2` for the target's horizontal offset `h` and height
- * `v_y` from the shoulder, its least root. None where the target's horizontal
- * offset alone is beyond reach, which no lowering closes.
+ * The least drop of an upright crouch that brings a target below the
+ * shoulder within reach (`HumanTrunkReach.lower`'s closed form). None where
+ * the target's horizontal offset alone is beyond reach, which no lowering
+ * closes.
  */
 function lowering(gap: IGap): number | null {
-  const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    gap.target,
-    gap.shoulder,
-  );
-  const across: number = v.x * v.x + v.z * v.z;
-  if (across >= gap.reach * gap.reach) return null;
-  const drop: number = -v.y - Math.sqrt(gap.reach * gap.reach - across);
-  return drop > 0 ? drop : null;
+  return HumanTrunkReach.lower(gap);
 }
 
 /*
