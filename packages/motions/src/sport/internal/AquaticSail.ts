@@ -1,37 +1,31 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionPropDrive,
   IAutoMoviePose,
-  IAutoMovieSwivelNear,
-  IAutoMovieSwivelSeed,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { courseLimbSwivelKnots } from "../../compose/internal/courseLimbSwivelKnots";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AquaticCrew } from "./AquaticCrew";
+import { AquaticHeld } from "./AquaticHeld";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticSailBounds } from "./AquaticSailBounds";
 import { AquaticSailPosture } from "./AquaticSailPosture";
@@ -105,12 +99,16 @@ export namespace AquaticSail {
         : params.side === "left"
           ? 1
           : -1;
-    // A tack mirrors the entered pelvis across the centreline, at least a
-    // provisional 0.15 of stature out to clear the centreboard case.
+    // A tack carries the entered pelvis to its mirror across the centreline,
+    // at least a provisional 0.15 of stature out to clear the centreboard
+    // case; an aborted tack turns back halfway. The way is measured from where
+    // the pelvis was entered: taken as twice the mirror's offset, it carried a
+    // sailor entered on the centreline 0.53 m out, the far foot past the
+    // cockpit floor into the hull's wall.
     const cross: number =
-      -initialSide *
-      Math.max(Math.abs(hips.x), body.measure.stature * 0.15) *
-      (aborted ? 1 : 2);
+      (-initialSide * Math.max(Math.abs(hips.x), body.measure.stature * 0.15) -
+        hips.x) *
+      (aborted ? 0.5 : 1);
     // The sailor side-steps across: the foot on the side the pelvis travels
     // toward leads, and the other follows it, so neither foot passes the
     // other. A crossover step, the far foot first, plants the legs crossed
@@ -450,17 +448,9 @@ export namespace AquaticSail {
    * The plan whose controlled arms reach their handles by the first instant
    * and hold them from there, the whole arm the law's own in closed form.
    *
-   * The hold: each goal from the first instant on carries the law's own seed
-   * (`IAutoMovieHumanLimbGoal.seed`). The arm is fitted once at each of the
-   * tack's instants (helm-in, each foot's lift and plant, the settle, the end):
-   * the first on its own, and each later one continuing the one before
-   * (`IAutoMovieSwivelNear`), so the arm keeps its branch and elbow side.
-   * Between them its swivel and forearm twist follow the minimum-jerk path
-   * through those fits (Flash and Hogan 1985, `courseLimbSwivelKnots`). The
-   * display and every audit then place the arm on the seed in closed form
-   * (`refitHumanPosture`), one arm for all of them, with no fit searched per
-   * sample, as ozz-animation's `IKTwoBoneJob` places a chain from its target
-   * and pole alone (744eb9d, `src/animation/runtime/ik_two_bone_job.cc`).
+   * The hold: from the first instant on, the law's own key-instant hold
+   * (`AquaticHeld`), fitted at the tack's instants (helm-in, each foot's lift
+   * and plant, the settle, the end).
    *
    * The reach: before the first instant the hand is on no handle, so nothing
    * asks its path to be straight. Each arm joint moves from the arm the law's
@@ -468,10 +458,8 @@ export namespace AquaticSail {
    * (`AquaticCrew.span`), blended the way the joint moves
    * (`blendHumanJoint.between`: the shoulder inside its swing-twist range, the
    * elbow and the wrist angle by angle), so the reach ends on the hold's arm
-   * exactly and no goal is fitted on the way.
-   *
-   * The fits are made in order when the plan is made, so a read only evaluates
-   * them and gives the same arm in any order.
+   * exactly and no goal is fitted on the way. The reach's start and middle are
+   * read against the body with the hold's instants (`AquaticHeld.clear`).
    */
   function held(
     body: AquaticPosture.Context["body"],
@@ -480,72 +468,21 @@ export namespace AquaticSail {
     instants: readonly number[],
   ): IAutoMovieMotionHumanActionPlan {
     if (sides.length === 0 || instants.length === 0) return plan;
-    const limbs: readonly AutoMovieHumanLimb[] = sides.map(
-      (side: AutoMovieHumanSide): AutoMovieHumanLimb => `${side}Arm`,
-    );
-    const knots: courseLimbSwivelKnots.ISwivelKnot[] = [];
-    for (const seconds of instants) {
-      const near: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> =
-        {};
-      for (const [limb, seed] of knots.at(-1)?.seeds ?? [])
-        near[limb] = {
-          ...seed,
-          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-        };
-      const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture.seeded(
-          body,
-          plan.posture(seconds),
-          undefined,
-          near,
-        );
-      const seeds: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
-      for (const limb of limbs) {
-        const seed: IAutoMovieSwivelSeed | null | undefined =
-          solved.seeds[limb];
-        if (seed === undefined || seed === null)
-          throw new Error(
-            `The ${limb}'s fit on its handle at ${seconds} s places no hinged chain`,
-          );
-        seeds.set(limb, seed);
-      }
-      knots.push({ seconds, seeds, held: new Set(limbs) });
-    }
-    const rates: readonly courseLimbSwivelKnots.Rates[] =
-      courseLimbSwivelKnots.rates(knots, limbs);
-    function seeded(
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture {
-      let i: number = 0;
-      while (i + 1 < knots.length && knots[i + 1]!.seconds <= seconds) ++i;
-      const seeds: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
-        i + 1 === knots.length
-          ? knots[i]!.seeds
-          : courseLimbSwivelKnots.between(
-              seconds,
-              knots[i]!,
-              knots[i + 1]!,
-              rates[i]!,
-              rates[i + 1]!,
-            );
-      const goals: IAutoMovieMotionHumanPosture["limbs"] = {
-        ...posture.limbs,
-      };
-      for (const [limb, seed] of seeds) {
-        const goal: IAutoMovieHumanLimbGoal | undefined = goals[limb];
-        if (goal !== undefined) goals[limb] = { ...goal, seed };
-      }
-      return { ...posture, limbs: goals };
-    }
+    const hold: AquaticHeld.IHeld = AquaticHeld.prepare({
+      body,
+      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
+        plan.posture(seconds),
+      sides,
+      instants,
+    });
 
     // Each reaching joint's blend from the key's arm to the arm the first
     // seed places.
-    const ready: number = knots[0]!.seconds;
+    const ready: number = instants[0]!;
     const opening: IAutoMovieMotionHumanPosture = plan.posture(0);
     const arrived: IAutoMoviePose = resolveHumanPosture(
       body,
-      seeded(plan.posture(ready), ready),
+      AquaticHeld.seeded(plan.posture(ready), hold.seeds(ready)),
     );
     const reaches: Map<
       AutoMovieHumanSide,
@@ -578,14 +515,15 @@ export namespace AquaticSail {
         ),
       );
     }
-    return {
+    const out: IAutoMovieMotionHumanActionPlan = {
       ...plan,
       posture: (
         ...read: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
       ): IAutoMovieMotionHumanPosture => {
         const posture: IAutoMovieMotionHumanPosture = plan.posture(...read);
         const seconds: number = Math.max(0, Math.min(plan.duration, read[0]));
-        if (seconds >= ready - 1e-9) return seeded(posture, seconds);
+        if (seconds >= ready - 1e-9)
+          return AquaticHeld.seeded(posture, hold.seeds(seconds));
         const share: number = AquaticCrew.span(seconds, 0, ready);
         const joints: IAutoMovieMotionHumanPosture["joints"] = {
           ...posture.joints,
@@ -603,6 +541,21 @@ export namespace AquaticSail {
         return { ...posture, joints, limbs: goals };
       },
     };
+    AquaticHeld.clear(
+      body,
+      sides,
+      [
+        ...[0, ready / 2].map(
+          (seconds: number): AquaticHeld.IReading => ({
+            seconds,
+            pose: resolveHumanPosture(body, out.posture(seconds)),
+          }),
+        ),
+        ...hold.readings,
+      ],
+      "place the control's handle, or the sailor, so the holding arm clears the body",
+    );
+    return out;
   }
 
   /*

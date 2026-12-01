@@ -1,0 +1,366 @@
+import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanAuditTangle,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieSeededChainFit,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
+import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { courseLimbSwivelKnots } from "../../compose/internal/courseLimbSwivelKnots";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { poseBones } from "../../posture/internal/poseBones";
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+
+/*
+ * Arms that hold a moving control (a tiller, a scull's handle) through a span,
+ * placed in closed form from fits at the span's own instants.
+ *
+ * Each arm is fitted once at each instant the law names (a stroke's catch and
+ * finish, a tack's foot changes): the first on its own and each later one
+ * continuing the one before (`IAutoMovieSwivelNear`), so the arm keeps its bend
+ * branch and elbow side. Between them its swivel and forearm twist follow the
+ * minimum-jerk path through those fits (Flash and Hogan 1985,
+ * `courseLimbSwivelKnots`). The law writes that seed on the arm's goal
+ * (`IAutoMovieHumanLimbGoal.seed`), so the display and every audit place the
+ * arm there in closed form (`refitHumanPosture`), one arm for all of them, with
+ * no fit searched per sample, as ozz-animation's `IKTwoBoneJob` places a chain
+ * from its target and pole alone (744eb9d,
+ * `src/animation/runtime/ik_two_bone_job.cc`). The placement reads no bend hint,
+ * since the swivel is given (`fitHingedChainAt`), so a sample's goal needs none
+ * of the law's elbow search.
+ *
+ * The fits are made in order when the law's plan is made, so a read only
+ * evaluates them and gives the same arm in any order. Each fit, and the arm
+ * between fits, is read against the arm's own body (`prepare`, `clear`)
+ * before any second is shown.
+ */
+export namespace AquaticHeld {
+  /*
+   * What the arms are fitted from.
+   */
+  export interface IProps {
+    /*
+     * The performer's body.
+     */
+    body: IAutoMovieMotionHumanBody;
+
+    /*
+     * The law's posture at a second, every held arm's goal on its control.
+     */
+    posture: (seconds: number) => IAutoMovieMotionHumanPosture;
+
+    /*
+     * The held arms.
+     */
+    sides: readonly AutoMovieHumanSide[];
+
+    /*
+     * The instants fitted, seconds from the plan's start, ascending.
+     */
+    instants: readonly number[];
+
+    /*
+     * Whether the span repeats: its last instant is its first again, one
+     * period on, and takes the first fit's arm, so a replay wraps without a
+     * step.
+     */
+    loop?: boolean;
+
+    /*
+     * The arm that passes beneath the other where two held hands cross (a
+     * sculler's right, under the leading left): after both arms are fitted
+     * as a pair, it is fitted again on the pose with the other arm placed,
+     * which it keeps clear of (`resolveHumanPosture.limbSeeded`). None when
+     * absent.
+     */
+    beneath?: AutoMovieHumanSide;
+
+    /*
+     * The law's posture at a second as a sample reads it, each held arm's goal
+     * without the elbow place its seed makes unread; `posture` when absent.
+     */
+    shown?: (seconds: number) => IAutoMovieMotionHumanPosture;
+  }
+
+  /*
+   * The arms' prepared hold.
+   */
+  export interface IHeld {
+    /*
+     * Each held arm's seed at a second inside the span; the first instant's
+     * before it and the last's after it.
+     */
+    seeds: (
+      seconds: number,
+    ) => ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>;
+
+    /*
+     * Each instant's fitted pose, the arms as their seeds place them.
+     */
+    readings: readonly IReading[];
+  }
+
+  /*
+   * A pose the clearance reading reads (`clear`).
+   */
+  export interface IReading {
+    /*
+     * The second, from the plan's start.
+     */
+    seconds: number;
+
+    /*
+     * The pose there.
+     */
+    pose: IAutoMoviePose;
+  }
+
+  /*
+   * Fit the held arms at the instants and prepare the seeds between them.
+   *
+   * The instants are refined where the closed-form arm needs it, as AutoKnots
+   * keeps the knots at a path's own instants and adds others only where the
+   * required bound fails (Vitenti et al. 2024): the bound here is the
+   * clearance the tangle audit reads (`clear`). Each interval between two fits
+   * is read at its middle on the arm its seeds place there; an interval whose
+   * middle passes an arm into the body is cut there by one more fit,
+   * continuing the fit before it, and its halves are read the same way, down
+   * to the frame step (`AutoMovieMotionHumanArmCourse.STEP`). A middle still
+   * failing at that step is kept among the readings, which `clear` then
+   * refuses.
+   * Parameter props: The body, the law's posture, the arms and the instants.
+   * Returns: The seeds at any second and the poses read.
+   */
+  export function prepare(props: IProps): IHeld {
+    const { body, sides, instants, loop }: IProps = props;
+    const limbs: readonly AutoMovieHumanLimb[] = sides.map(
+      (side: AutoMovieHumanSide): AutoMovieHumanLimb => `${side}Arm`,
+    );
+    const under: AutoMovieHumanLimb | undefined =
+      props.beneath === undefined ? undefined : `${props.beneath}Arm`;
+    const shown: (seconds: number) => IAutoMovieMotionHumanPosture =
+      props.shown ?? props.posture;
+    const arms: readonly RegExp[] = patterns(sides);
+
+    // One fit at a second, continuing the knot before it.
+    function fit(
+      seconds: number,
+      before: courseLimbSwivelKnots.ISwivelKnot | undefined,
+    ): { knot: courseLimbSwivelKnots.ISwivelKnot; reading: IReading } {
+      const near: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> =
+        {};
+      for (const [limb, seed] of before?.seeds ?? [])
+        near[limb] = {
+          ...seed,
+          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        };
+      const posture: IAutoMovieMotionHumanPosture = props.posture(seconds);
+      const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+        resolveHumanPosture.seeded(body, posture, undefined, near);
+      const goal: IAutoMovieHumanLimbGoal | undefined =
+        under === undefined ? undefined : posture.limbs[under];
+      if (under !== undefined && goal !== undefined) {
+        const paired: IAutoMovieSwivelSeed | null | undefined =
+          solved.seeds[under];
+        const refit: IAutoMovieSeededChainFit = resolveHumanPosture.limbSeeded(
+          body,
+          solved.pose,
+          under,
+          goal,
+          near[under] ??
+            (paired === undefined || paired === null
+              ? undefined
+              : {
+                  ...paired,
+                  tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+                }),
+        );
+        solved.pose = refit.pose;
+        solved.seeds[under] = refit.seed;
+      }
+      const seeds: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
+      for (const limb of limbs) {
+        const seed: IAutoMovieSwivelSeed | null | undefined =
+          solved.seeds[limb];
+        if (seed === undefined || seed === null)
+          throw new Error(
+            `The ${limb}'s fit on its control at ${seconds} s places no hinged chain`,
+          );
+        seeds.set(limb, seed);
+      }
+      return {
+        knot: { seconds, seeds, held: new Set(limbs) },
+        reading: { seconds, pose: solved.pose },
+      };
+    }
+
+    const knots: courseLimbSwivelKnots.ISwivelKnot[] = [];
+    const readings: IReading[] = [];
+    instants.forEach((seconds: number, i: number): void => {
+      if (loop === true && i === instants.length - 1 && i > 0) {
+        knots.push({ ...knots[0]!, seconds });
+        return;
+      }
+      const fitted = fit(seconds, knots.at(-1));
+      knots.push(fitted.knot);
+      readings.push(fitted.reading);
+    });
+
+    let rates: readonly courseLimbSwivelKnots.Rates[] =
+      courseLimbSwivelKnots.rates(knots, limbs);
+    function seedsAt(
+      seconds: number,
+    ): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
+      let i: number = 0;
+      while (i + 1 < knots.length && knots[i + 1]!.seconds <= seconds) ++i;
+      return i + 1 === knots.length || seconds <= knots[0]!.seconds
+        ? knots[i]!.seeds
+        : courseLimbSwivelKnots.between(
+            seconds,
+            knots[i]!,
+            knots[i + 1]!,
+            rates[i]!,
+            rates[i + 1]!,
+          );
+    }
+    const read: Set<string> = new Set();
+    for (;;) {
+      const cut: number[] = [];
+      for (let i: number = 0; i + 1 < knots.length; ++i) {
+        const from: number = knots[i]!.seconds;
+        const to: number = knots[i + 1]!.seconds;
+        const key: string = `${from}|${to}`;
+        if (read.has(key)) continue;
+        read.add(key);
+        const middle: number = (from + to) / 2;
+        const reading: IReading = {
+          seconds: middle,
+          pose: resolveHumanPosture(
+            body,
+            seeded(shown(middle), seedsAt(middle)),
+          ),
+        };
+        if (deepest(body, arms, reading.pose) === undefined) continue;
+        if (to - from < 2 * AutoMovieMotionHumanArmCourse.STEP)
+          readings.push(reading);
+        else cut.push(i);
+      }
+      if (cut.length === 0) break;
+      for (const i of cut.reverse()) {
+        const middle: number = (knots[i]!.seconds + knots[i + 1]!.seconds) / 2;
+        const fitted = fit(middle, knots[i]);
+        knots.splice(i + 1, 0, fitted.knot);
+        readings.push(fitted.reading);
+      }
+      rates = courseLimbSwivelKnots.rates(knots, limbs);
+    }
+    return { readings, seeds: seedsAt };
+  }
+
+  /*
+   * A posture with each held arm's goal carrying its seed; an arm the posture
+   * writes no goal for is left as it is.
+   * Parameter posture: The posture.
+   * Parameter seeds: The seeds (`IHeld.seeds`).
+   * Returns: The posture.
+   */
+  export function seeded(
+    posture: IAutoMovieMotionHumanPosture,
+    seeds: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
+  ): IAutoMovieMotionHumanPosture {
+    const goals: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+    for (const [limb, seed] of seeds) {
+      const goal: IAutoMovieHumanLimbGoal | undefined = goals[limb];
+      if (goal !== undefined) goals[limb] = { ...goal, seed };
+    }
+    return { ...posture, limbs: goals };
+  }
+
+  /*
+   * Refuse a hold whose arm passes into its own body at an instant its closed
+   * form is decided. The reading is the tangle audit's own, one pose at a time
+   * (`AutoMovieMotionHumanAuditTangle.pose`): the same colliders, the same
+   * reference depths and the same limit, the skin's give (`BUILT`), so an arm
+   * admitted at these instants reads clear there in the verdict. A failing
+   * instant refuses rather than hands its stretch to the arm planner, whose
+   * optimised end would not meet the seeded hold.
+   * Parameter body: The body.
+   * Parameter sides: The held arms.
+   * Parameter readings: The poses read.
+   * Parameter fix: What the author changes when an arm does not clear.
+   */
+  export function clear(
+    body: IAutoMovieMotionHumanBody,
+    sides: readonly AutoMovieHumanSide[],
+    readings: readonly IReading[],
+    fix: string,
+  ): void {
+    const arms: readonly RegExp[] = patterns(sides);
+    for (const { seconds, pose } of readings) {
+      const worst: IAutoMovieMotionHumanAuditTangle.IPair | undefined = deepest(
+        body,
+        arms,
+        pose,
+      );
+      if (worst !== undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "clearance",
+          value: { seconds, a: worst.a, b: worst.b, depth: worst.depth },
+          feasible: {
+            kind: "range",
+            minimum: 0,
+            maximum: AutoMovieMotionHumanAuditTangle.BUILT,
+            unit: "m",
+          },
+          reason: `the ${worst.a} lies ${(worst.depth * 1000).toFixed(1)} mm in the ${worst.b} at ${seconds.toFixed(3)} s while the hand holds its control`,
+          fix,
+        });
+    }
+  }
+}
+
+/*
+ * The bones of each held arm: its chain and its hand's digits.
+ */
+function patterns(sides: readonly AutoMovieHumanSide[]): RegExp[] {
+  return sides.map(
+    (side: AutoMovieHumanSide): RegExp =>
+      new RegExp(
+        `^${side}(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`,
+      ),
+  );
+}
+
+/*
+ * The deepest pair of a pose's tangle reading with a held arm's segment in
+ * it, past the audit's limit (`AquaticHeld.clear`); none when every held arm
+ * clears.
+ */
+function deepest(
+  body: IAutoMovieMotionHumanBody,
+  arms: readonly RegExp[],
+  pose: IAutoMoviePose,
+): IAutoMovieMotionHumanAuditTangle.IPair | undefined {
+  let worst: IAutoMovieMotionHumanAuditTangle.IPair | undefined;
+  for (const pair of AutoMovieMotionHumanAuditTangle.pose(
+    body,
+    poseBones(body, pose),
+  ))
+    if (
+      pair.depth > AutoMovieMotionHumanAuditTangle.BUILT &&
+      (worst === undefined || pair.depth > worst.depth) &&
+      arms.some((arm: RegExp): boolean => arm.test(pair.a) || arm.test(pair.b))
+    )
+      worst = pair;
+  return worst;
+}

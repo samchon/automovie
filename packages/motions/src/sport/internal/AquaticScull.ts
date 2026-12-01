@@ -174,7 +174,12 @@ export namespace AquaticScull {
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
       AquaticCrew.bear(subject, "seat", "seat", 0, 1),
       ...SIDES.flatMap(([side]): IAutoMovieMotionHumanContactWindow[] => [
-        AquaticCrew.bear(subject, `${side}Foot`, "plant", 0, 1),
+        // The ball bears on the stretcher (`stretcher`), which the slip and
+        // lift audits read, while the heel turns about it.
+        {
+          ...AquaticCrew.bear(subject, `${side}Foot`, "plant", 0, 1),
+          socket: "ball",
+        },
         {
           part: `${side}Hand`,
           kind: "grip",
