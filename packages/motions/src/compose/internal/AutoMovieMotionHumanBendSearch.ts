@@ -240,15 +240,15 @@ export function humanBendSearchStrainOf(
  * is none.
  */
 export function humanBendSearchContinued(
-  props: Pick<IAutoMovieMotionHumanBend.ISolve, ContinuedProps>,
-): (near?: IAutoMovieSwivelNear) => ContinuedResult {
+  props: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture" | "side" | "point" | "rotation">,
+): (near?: IAutoMovieSwivelNear) => IHumanBendSearchContinued | string {
   const chain: motionHumanBendChain.IChain | null = motionHumanBendChain(
     props.body,
     props.posture,
     props.side,
   );
   const neutral: IHumanBendSearchAngles | null = props.body.hanging[props.side];
-  return (near?: IAutoMovieSwivelNear): ContinuedResult2 => {
+  return (near?: IAutoMovieSwivelNear): IHumanBendSearchContinued | string => {
     if (chain === null || neutral === null) return "the rig has no arm chain";
     if (
       AutoMovieEngineVector3.length(
@@ -337,7 +337,7 @@ export function searchHumanBendSearch(
   rank: (
     chain: motionHumanBendChain.IChain,
   ) => (candidate: IHumanBendSearchCandidate) => IHumanBendSearchScore,
-): SearchResult {
+): IHumanBendSearchCandidate | string {
   return prepareHumanBendSearch(props)(props, rank);
 }
 
@@ -346,12 +346,12 @@ export function searchHumanBendSearch(
  * sweeps.
  */
 export function prepareHumanBendSearch(
-  props: Pick<IAutoMovieMotionHumanBend.ISolve, PrepareProps>,
+  props: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture" | "side">,
   source?: motionHumanBendChain.IPrepared,
 ): (
-  goal: Pick<IAutoMovieMotionHumanBend.ISolve, PrepareGoalResult>,
+  goal: Pick<IAutoMovieMotionHumanBend.ISolve, "point" | "rotation">,
   rank: Parameters<typeof searchHumanBendSearch>[1],
-) => PrepareResult {
+) => IHumanBendSearchCandidate | string {
   const chain: motionHumanBendChain.IChain | null = motionHumanBendChain(
     props.body,
     props.posture,
@@ -360,9 +360,9 @@ export function prepareHumanBendSearch(
   );
   const neutral: IHumanBendSearchAngles | null = props.body.hanging[props.side];
   return (
-    goal: Pick<IAutoMovieMotionHumanBend.ISolve, PrepareGoal>,
+    goal: Pick<IAutoMovieMotionHumanBend.ISolve, "point" | "rotation">,
     rank: Parameters<typeof searchHumanBendSearch>[1],
-  ): PrepareResult2 => {
+  ): IHumanBendSearchCandidate | string => {
     if (chain === null || neutral === null) return "the rig has no arm chain";
     const distance: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(goal.point, chain.shoulder),
@@ -387,57 +387,9 @@ export function prepareHumanBendSearch(
 }
 
 /*
- * The alternatives of `ContinuedResult2`'s site.
+ * A bend the search settled on and the swivel it lies at.
  */
-type ContinuedResult2 = IContinuedResult2 | string;
-
-/*
- * The record of `IContinuedResult2`'s site.
- */
-type IContinuedResult2 = {
+export interface IHumanBendSearchContinued {
   candidate: IHumanBendSearchCandidate;
   seed: IAutoMovieSwivelSeed;
-};
-/*
- * The alternatives of `ContinuedResult`'s site.
- */
-type ContinuedResult = IContinuedResult | string;
-
-/*
- * The record of `IContinuedResult`'s site.
- */
-type IContinuedResult = { candidate: IHumanBendSearchCandidate; seed: IAutoMovieSwivelSeed };
-/*
- * The alternatives of `SearchResult`'s site.
- */
-type SearchResult = IHumanBendSearchCandidate | string;
-
-/*
- * The alternatives of `PrepareResult2`'s site.
- */
-type PrepareResult2 = IHumanBendSearchCandidate | string;
-
-/*
- * The alternatives of `PrepareResult`'s site.
- */
-type PrepareResult = IHumanBendSearchCandidate | string;
-
-/*
- * The alternatives of `PrepareGoal`'s site.
- */
-type PrepareGoal = "point" | "rotation";
-
-/*
- * The alternatives of `PrepareGoalResult`'s site.
- */
-type PrepareGoalResult = "point" | "rotation";
-
-/*
- * The alternatives of `PrepareProps`'s site.
- */
-type PrepareProps = "body" | "posture" | "side";
-
-/*
- * The alternatives of `ContinuedProps`'s site.
- */
-type ContinuedProps = "body" | "posture" | "side" | "point" | "rotation";
+}

@@ -25,7 +25,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanCarriedWristCircle } from "./HumanCarriedWristCircle";
+import { humanCarriedWristCircle } from "./HumanCarriedWristCircle";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
@@ -34,7 +34,7 @@ import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
  * Choose a supporting hand's tangent at its held point in the bearer's anchor.
  * The nominal tangent is kept when the displayed fingers clear the borne body.
  */
-export function HumanCarriedGrip(
+export function humanCarriedGrip(
   body: IAutoMovieMotionHumanBody,
   stance: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
@@ -205,8 +205,8 @@ export function HumanCarriedGrip(
       AutoMovieEngineVector3.distance(wrist.point, shoulderPoint) >
       body.measure.upperArm + body.measure.forearm
     ) {
-      const circle: ReturnType<typeof HumanCarriedWristCircle> =
-        HumanCarriedWristCircle(point, normal, wrist.point, shoulderPoint);
+      const circle: ReturnType<typeof humanCarriedWristCircle> =
+        humanCarriedWristCircle(point, normal, wrist.point, shoulderPoint);
       const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.fromAxisAngle(normal, circle.degrees),
         tangent,

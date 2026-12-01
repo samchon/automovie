@@ -17,8 +17,8 @@ import type {
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import type { IHumanCarriedCouplingFitRead } from "./HumanCarriedCouplingFit";
 import { humanCarriedCouplingPoseRegion } from "./HumanCarriedCouplingPose";
-import { HumanCarriedStraddle } from "./HumanCarriedStraddle";
-import { HumanCarriedWristCircle } from "./HumanCarriedWristCircle";
+import { humanCarriedStraddle } from "./HumanCarriedStraddle";
+import { humanCarriedWristCircle } from "./HumanCarriedWristCircle";
 
 /*
  * Measure the current occupied wrists and, for a straddle, the knees against
@@ -148,7 +148,7 @@ function prepareGap(
     if (place.forward !== undefined)
       return AutoMovieEngineVector3.distance(wrist, shoulder) - arm;
     return (
-      HumanCarriedWristCircle(place.point, place.normal, wrist, shoulder)
+      humanCarriedWristCircle(place.point, place.normal, wrist, shoulder)
         .distance - arm
     );
   };

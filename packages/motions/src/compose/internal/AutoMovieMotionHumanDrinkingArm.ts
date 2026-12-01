@@ -98,7 +98,7 @@ export function readHumanDrinkingArm(
   base?: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose,
   select?: SelectReference,
 ): IObservation {
-  const limb: ReadLimb = `${side}Arm`;
+  const limb: "leftArm" | "rightArm" = `${side}Arm`;
   const requested: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([
       `${side}UpperArm`,
@@ -231,7 +231,7 @@ export function prepareHumanDrinkingArmRead(
 
   // The body without this arm, posed once for the posture the search is
   // on: the candidates of one search differ only in this arm's goal.
-  let based: IPrepareReadBased | undefined;
+  let based: IDrinkingPose | undefined;
   function base(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
     if (based === undefined || based.posture !== posture) {
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
@@ -295,7 +295,7 @@ export function prepareHumanDrinkingArmRead(
  * the two ends' and the carry's weight, world.
  */
 export function humanDrinkingArmCarried(
-  touch: Pick<IAutoMovieMotionHumanTouch.ITouch, CarriedTouch>,
+  touch: Pick<IAutoMovieMotionHumanTouch.ITouch, "body" | "side" | "rest" | "effector" | "held">,
   tipped: (weight: number) => number,
 ): (
   posture: IAutoMovieMotionHumanPosture,
@@ -452,22 +452,12 @@ type SelectReference = (
 ) => boolean;
 
 /*
- * The alternatives of `CarriedTouch`'s site.
+ * A posture and the pose it resolves to.
  */
-type CarriedTouch = "body" | "side" | "rest" | "effector" | "held";
-
-/*
- * The record of `IPrepareReadBased`'s site.
- */
-type IPrepareReadBased = {
+interface IDrinkingPose {
   posture: IAutoMovieMotionHumanPosture;
   pose: IAutoMoviePose;
-};
-
-/*
- * The alternatives of `ReadLimb`'s site.
- */
-type ReadLimb = "leftArm" | "rightArm";
+}
 
 /*
  * How far a reached hand carries the vessel's asked axis, degrees: the asked

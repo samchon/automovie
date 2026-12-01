@@ -80,7 +80,7 @@ export function humanTouchDrinkDrinking(
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-  place: Pick<IAutoMovieMotionHumanTarget.IPlace, DrinkingPlace>,
+  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   hint: IAutoMovieVector3,
   after?: IAutoMovieMotionHumanTouchDrink.IAfter,
   pool: motionHumanDrinkingPool.IPool = motionHumanDrinkingPool(
@@ -161,7 +161,7 @@ export function humanTouchDrinkHeld(
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-  place: Pick<IAutoMovieMotionHumanTarget.IPlace, HeldPlace>,
+  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   hint: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   after?: IAutoMovieMotionHumanTouchDrink.IAfter,
@@ -291,7 +291,7 @@ function trial(
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-  place: Pick<IAutoMovieMotionHumanTarget.IPlace, TrialPlace>,
+  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   hint: IAutoMovieVector3,
   lean: number,
   seen: (arm: IAutoMovieMotionHumanDrinkingArm.IArm, at: string) => void,
@@ -315,7 +315,7 @@ function trial(
   ).forward;
 
   // The vessel's axis read on the hand's anatomical axes, for the refusal.
-  function anatomy(name: TrialAnatomyName): string {
+  function anatomy(name: "fingers" | "palm" | "thumb"): string {
     return AutoMovieEngineVector3.dot(
       axis,
       humanTouchEffectorAxis(side, name),
@@ -330,7 +330,7 @@ function trial(
   function laid(
     facing: IAutoMovieVector3,
     on: IAutoMovieMotionHumanPosture,
-    at: Pick<IAutoMovieMotionHumanTarget.IPlace, TrialLaidAt>,
+    at: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
     bend: IAutoMovieVector3,
   ): IAutoMovieHumanLimbGoal {
     return humanTouchLaidRest(
@@ -425,28 +425,3 @@ function trial(
 function holds(arm: IAutoMovieMotionHumanDrinkingArm.IArm): boolean {
   return humanDrinkingArmDrinks(arm) && arm.tilt <= HUMAN_TOUCH_DRINK_LEAN_STEP;
 }
-
-/*
- * The alternatives of `TrialLaidAt`'s site.
- */
-type TrialLaidAt = "point" | "normal";
-
-/*
- * The alternatives of `TrialAnatomyName`'s site.
- */
-type TrialAnatomyName = "fingers" | "palm" | "thumb";
-
-/*
- * The alternatives of `TrialPlace`'s site.
- */
-type TrialPlace = "point" | "normal";
-
-/*
- * The alternatives of `HeldPlace`'s site.
- */
-type HeldPlace = "point" | "normal";
-
-/*
- * The alternatives of `DrinkingPlace`'s site.
- */
-type DrinkingPlace = "point" | "normal";

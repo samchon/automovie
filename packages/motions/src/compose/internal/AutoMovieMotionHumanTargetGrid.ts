@@ -200,10 +200,10 @@ export function placeHumanTargetGrid(
  */
 export function humanTargetGridNearest(
   body: Pick<IAutoMovieMotionHumanBody, "measure">,
-  posture: Pick<IAutoMovieMotionHumanPosture, NearestPosture>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   side: AutoMovieHumanSide,
   point: IAutoMovieVector3,
-): Required<Pick<IAutoMovieMotionHumanTargetGridGrid, NearestResult>> {
+): Required<Pick<IAutoMovieMotionHumanTargetGridGrid, "height" | "lateral" | "distance">> {
   const m = body.measure;
   const local: IAutoMovieVector3 = HumanFrame.local(
     {
@@ -233,16 +233,6 @@ export function humanTargetGridNearest(
     ),
   };
 }
-
-/*
- * The alternatives of `NearestResult`'s site.
- */
-type NearestResult = "height" | "lateral" | "distance";
-
-/*
- * The alternatives of `NearestPosture`'s site.
- */
-type NearestPosture = "root" | "yaw";
 
 /*
  * The tagged source of a place. A place name or a plain grid is the base
@@ -315,10 +305,6 @@ function named(
         facing: base.facing ?? "performer",
       };
 }
-/*
- * The alternatives of `NudgedComponentAxis`'s site.
- */
-type NudgedComponentAxis = "out" | "up" | "forward";
 
 /*
  * A share record moved by a nudge, each component converted from arm lengths to
@@ -334,7 +320,7 @@ function nudged(
 ): IAutoMovieMotionHumanTarget.IDefault {
   const m = body.measure;
   const arm: number = m.upperArm + m.forearm;
-  function component(axis: NudgedComponentAxis): number {
+  function component(axis: "out" | "up" | "forward"): number {
     const value: number = nudge[axis] ?? 0;
     if (Math.abs(value) > HUMAN_TARGET_GRID_NUDGE) {
       const names: readonly string[] =

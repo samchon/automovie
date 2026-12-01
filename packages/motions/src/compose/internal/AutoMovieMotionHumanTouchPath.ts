@@ -36,12 +36,12 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
  */
 export function layHumanTouchPath(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, LayPosture>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   side: AutoMovieHumanSide,
   point: IAutoMovieVector3,
   normal: IAutoMovieVector3,
   fallback: IAutoMovieVector3,
-  elbow: LayElbow = "natural",
+  elbow: "natural" | "level" = "natural",
 ): IAutoMovieVector3 {
   const way: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     point,
@@ -73,10 +73,10 @@ export function layHumanTouchPath(
  */
 export function humanTouchPathReach(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, ReachPosture>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   side: AutoMovieHumanSide,
   point: IAutoMovieVector3,
-  elbow: ReachElbow = "natural",
+  elbow: "natural" | "level" = "natural",
   from?: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   const way: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -89,43 +89,14 @@ export function humanTouchPathReach(
 }
 
 /*
- * The alternatives of `ReachElbow`'s site.
- */
-type ReachElbow = "natural" | "level";
-
-/*
- * The alternatives of `ReachPosture`'s site.
- */
-type ReachPosture = "root" | "yaw";
-
-/*
- * The alternatives of `LayElbow`'s site.
- */
-type LayElbow = "natural" | "level";
-
-/*
- * The alternatives of `LayPosture`'s site.
- */
-type LayPosture = "root" | "yaw";
-/*
- * The alternatives of `ElbowOfElbow`'s site.
- */
-type ElbowOfElbow = "natural" | "level";
-
-/*
- * The alternatives of `ElbowOfPosture`'s site.
- */
-type ElbowOfPosture = "root" | "yaw";
-
-/*
  * Where the elbow is read for a hand's lay: hanging under the shoulder, or out
  * to the side at the shoulder's height for an arm held level.
  */
 function elbowOf(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, ElbowOfPosture>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   side: AutoMovieHumanSide,
-  elbow: ElbowOfElbow,
+  elbow: "natural" | "level",
 ): IAutoMovieVector3 {
   const outward: number = side === "left" ? 1 : -1;
   return HumanFrame.point(

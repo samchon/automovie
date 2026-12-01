@@ -12,11 +12,11 @@ import type {
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmClearing } from "../../posture/internal/HumanArmClearing";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { humanLimbGoalClear } from "../../posture/internal/humanLimbGoalClear";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 
 /*
  * Prepare or evaluate the correction of a joint-space arm carry. The live carry
@@ -110,22 +110,22 @@ export function humanArmCarryTrajectoryArms(
     const goal: IAutoMovieMotionHumanArmAngles.IAngles =
       humanArmAnglesAngles(solved, side);
     function blended(to: IAutoMovieMotionHumanArmAngles.IAngles): Arm {
-      const upper: ReturnType<typeof blendHumanJoint.between> =
-        blendHumanJoint.between(
+      const upper: ReturnType<typeof blendHumanJointBetween> =
+        blendHumanJointBetween(
           body,
           `${side}UpperArm`,
           held.upper,
           to.upper,
         );
-      const lower: ReturnType<typeof blendHumanJoint.between> =
-        blendHumanJoint.between(
+      const lower: ReturnType<typeof blendHumanJointBetween> =
+        blendHumanJointBetween(
           body,
           `${side}LowerArm`,
           held.lower,
           to.lower,
         );
-      const hand: ReturnType<typeof blendHumanJoint.between> =
-        blendHumanJoint.between(body, `${side}Hand`, held.hand, to.hand);
+      const hand: ReturnType<typeof blendHumanJointBetween> =
+        blendHumanJointBetween(body, `${side}Hand`, held.hand, to.hand);
       return (share: number): IAutoMovieMotionHumanArmClearance.IArm => ({
         upper: upper(share),
         lower: lower(share),

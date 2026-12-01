@@ -66,7 +66,7 @@ export const HUMAN_TARGET_TRUNK: ReadonlySet<AutoMovieHumanoidBone> =
  *   picked up or put down.
  */
 export const HUMAN_TARGET_DEFAULTS: Readonly<
-  Record<DEFAULTSEntryItem, IAutoMovieMotionHumanTarget.IDefault>
+  Record<"ahead" | "desk" | "floor", IAutoMovieMotionHumanTarget.IDefault>
 > = {
   ahead: { height: 0.72, range: 0.8, facing: "performer" },
   desk: { height: 0.42, range: 0.6, facing: "up" },
@@ -82,7 +82,7 @@ export const HUMAN_TARGET_DEFAULTS: Readonly<
  */
 export function humanTargetFallback(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, FallbackPosture>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   place: IAutoMovieMotionHumanTarget.IDefault,
 ): IAutoMovieMotionHumanTarget.IPlace {
   const m = body.measure;
@@ -120,7 +120,7 @@ export function humanTargetFallback(
  * place before its limbs are solved.
  */
 export function resolveHumanTarget(
-  context: Pick<IAutoMovieMotionHumanActionContext, ResolveContext>,
+  context: Pick<IAutoMovieMotionHumanActionContext, "aim" | "body">,
   target: IAutoMovieMotionTarget | undefined,
   seconds: number,
   posture: IAutoMovieMotionHumanPosture,
@@ -205,10 +205,10 @@ export function humanTargetAway(
  */
 export function humanTargetHand(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, HandPosture> &
-    Partial<Pick<IAutoMovieMotionHumanPosture, HandPostureItem>>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw"> &
+    Partial<Pick<IAutoMovieMotionHumanPosture, "pitch" | "roll">>,
   side: AutoMovieHumanSide,
-  place: Pick<IAutoMovieMotionHumanTarget.IPlace, HandPlace>,
+  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   options: IAutoMovieMotionHumanTarget.IHand = {},
 ): IAutoMovieMotionHumanArmTarget.ITarget {
   return HumanHandTarget(body, posture, side, place, options);
@@ -271,33 +271,3 @@ export interface IHumanTargetFeasible<Candidate, Result> {
    */
   test: (candidate: Candidate) => Result;
 }
-
-/*
- * The alternatives of `HandPlace`'s site.
- */
-type HandPlace = "point" | "normal";
-
-/*
- * The alternatives of `HandPostureItem`'s site.
- */
-type HandPostureItem = "pitch" | "roll";
-
-/*
- * The alternatives of `HandPosture`'s site.
- */
-type HandPosture = "root" | "yaw";
-
-/*
- * The alternatives of `ResolveContext`'s site.
- */
-type ResolveContext = "aim" | "body";
-
-/*
- * The alternatives of `FallbackPosture`'s site.
- */
-type FallbackPosture = "root" | "yaw";
-
-/*
- * The alternatives of `DEFAULTSEntryItem`'s site.
- */
-type DEFAULTSEntryItem = "ahead" | "desk" | "floor";

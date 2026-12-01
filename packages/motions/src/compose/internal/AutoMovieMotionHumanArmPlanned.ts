@@ -271,7 +271,7 @@ export function humanArmPlannedPlanned(
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
   carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[],
   before: IAutoMovieMotionHumanActionPlan["posture"],
-  plan?: Pick<IAutoMovieMotionHumanArmPlanned.ITogether, PlannedPlan>,
+  plan?: Pick<IAutoMovieMotionHumanArmPlanned.ITogether, "warm" | "last" | "stretches" | "tempo" | "ordinal">,
   inheritedPace?: (seconds: number) => number,
   still?: boolean,
 ): Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played> {
@@ -602,11 +602,6 @@ interface IScope {
  * (`HUMAN_ARM_TRAJECTORY_STEP`).
  */
 const STEP: number = HUMAN_ARM_PLANNED_STEP;
-
-/*
- * The alternatives of `PlannedPlan`'s site.
- */
-type PlannedPlan = "warm" | "last" | "stretches" | "tempo" | "ordinal";
 
 /*
  * A plan's readings and problem at one choice of its goals' families.

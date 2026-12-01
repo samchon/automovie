@@ -101,7 +101,7 @@ export function humanBasePlants(
   to: number = 1,
 ): IAutoMovieMotionHumanContactWindow[] {
   return (["leftFoot", "rightFoot"] as const).map(
-    (part: PlantsPart): IAutoMovieMotionHumanContactWindow => ({
+    (part: "leftFoot" | "rightFoot"): IAutoMovieMotionHumanContactWindow => ({
       part,
       kind: "plant",
       from,
@@ -110,8 +110,3 @@ export function humanBasePlants(
     }),
   );
 }
-
-/*
- * The alternatives of `PlantsPart`'s site.
- */
-type PlantsPart = "leftFoot" | "rightFoot";

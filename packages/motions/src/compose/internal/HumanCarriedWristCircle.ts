@@ -6,7 +6,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * the contact normal. Aligning those radii minimizes their separation while
  * preserving the exact contact point and palm normal.
  */
-export function HumanCarriedWristCircle(
+export function humanCarriedWristCircle(
   point: IAutoMovieVector3,
   normal: IAutoMovieVector3,
   wrist: IAutoMovieVector3,

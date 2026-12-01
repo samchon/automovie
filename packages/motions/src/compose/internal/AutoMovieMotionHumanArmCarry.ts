@@ -54,7 +54,7 @@ import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
 export function humanArmCarryCarried(
   props: IAutoMovieMotionHumanArmCarry.ICarry,
 ): IAutoMovieMotionHumanPrimitive {
-  const limb: CarriedLimb = `${props.side}Arm`;
+  const limb: "leftArm" | "rightArm" = `${props.side}Arm`;
   const fingers: AutoMovieMotionHumanChannel = `${props.side}Hand`;
   const span: IAutoMovieMotionHumanArmPlanned.ISpan | undefined = props.span;
 
@@ -467,11 +467,6 @@ export function humanArmCarryPace(
       ),
     );
 }
-
-/*
- * The alternatives of `CarriedLimb`'s site.
- */
-type CarriedLimb = "leftArm" | "rightArm";
 
 /*
  * The sides in the order a tie between members beside each other is broken.

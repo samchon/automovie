@@ -23,7 +23,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
  * Returns: One window when the phrase states a contact, none otherwise.
  */
 export function humanLegPhraseBearing(
-  props: Pick<IAutoMovieMotionHumanLegPhrase.IPhrase, BearingProps>,
+  props: Pick<IAutoMovieMotionHumanLegPhrase.IPhrase, "clock" | "side" | "contact">,
   from: string,
   to: string,
 ): IAutoMovieMotionHumanContactWindow[] {
@@ -156,7 +156,7 @@ export function humanLegPhraseSwing(
  * place.
  */
 function extended(
-  props: Pick<IAutoMovieMotionHumanLegPhrase.IPhrase, ExtendedProps>,
+  props: Pick<IAutoMovieMotionHumanLegPhrase.IPhrase, "contact" | "manner">,
   about: IAutoMovieMotionHumanFoot.IPlacement,
   target: IAutoMovieMotionHumanFoot.IPlacement,
 ): IAutoMovieMotionHumanFoot.IPlacement {
@@ -194,7 +194,7 @@ const TERMINAL: number = AutoMovieEngineMotionSampling.minimumJerkShare(
  * ball is reached exactly.
  */
 function cleared(
-  props: Pick<IAutoMovieMotionHumanLegPhrase.IPhrase, ClearedProps>,
+  props: Pick<IAutoMovieMotionHumanLegPhrase.IPhrase, "body" | "side" | "stance">,
   moving: IAutoMovieMotionHumanFoot.IPlacement,
   share: number,
 ): IAutoMovieMotionHumanFoot.IPlacement {
@@ -241,18 +241,3 @@ const grounded =
   (clock: IAutoMovieMotionClock) =>
   (seconds: number): boolean =>
     seconds <= 0 || seconds >= clock.duration;
-
-/*
- * The alternatives of `ClearedProps`'s site.
- */
-type ClearedProps = "body" | "side" | "stance";
-
-/*
- * The alternatives of `BearingProps`'s site.
- */
-type BearingProps = "clock" | "side" | "contact";
-
-/*
- * The alternatives of `ExtendedProps`'s site.
- */
-type ExtendedProps = "contact" | "manner";

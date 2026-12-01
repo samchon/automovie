@@ -54,8 +54,9 @@ import type { IHumanCarriedCouplingCoupleKeyed, IHumanCarriedCouplingCoupleRoles
 import { humanCarriedCouplingLoadLean } from "./HumanCarriedCouplingLoad";
 import { humanCarriedCouplingPoseBones, humanCarriedCouplingPoseHolds, humanCarriedCouplingPoseKey, humanCarriedCouplingPoseStance, humanCarriedCouplingPoseStood, prepareHumanCarriedCouplingPosePosture } from "./HumanCarriedCouplingPose";
 import type { IHumanCarriedCouplingSeatSeat } from "./HumanCarriedCouplingSeat";
-import { HumanCarriedGrip } from "./HumanCarriedGrip";
+import { humanCarriedGrip } from "./HumanCarriedGrip";
 import { humanCarriedLeanTipped } from "./HumanCarriedLean";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 
 /*
  * One role of a body borne on others, the body of
@@ -321,7 +322,7 @@ function borne(
             y: floor,
             z: below.z,
           },
-          ...humanPostureHeading.angles(
+          ...humanPostureHeadingAngles(
             AutoMovieEngineQuaternion.multiply(
               AutoMovieEngineQuaternion.inverse(
                 HumanFrame.turn(enteredRoot.yaw),
@@ -390,7 +391,7 @@ function borne(
   );
   const target: IAutoMovieMotionHumanPosture = {
     root,
-    ...humanPostureHeading.angles(
+    ...humanPostureHeadingAngles(
       AutoMovieEngineQuaternion.multiply(unturn, placed.rotation),
     ),
     joints: landing.joints,
@@ -690,7 +691,7 @@ function bearer(
     const tangent: IAutoMovieVector3 | undefined =
       held === null
         ? undefined
-        : HumanCarriedGrip(
+        : humanCarriedGrip(
             body,
             gripStance,
             side,

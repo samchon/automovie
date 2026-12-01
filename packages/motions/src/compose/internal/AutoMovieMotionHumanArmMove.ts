@@ -21,7 +21,7 @@ import { prepareHumanHandFingerWriter } from "./AutoMovieMotionHumanHand";
  * Returns: The primitive, on the arm's and the hand's channels.
  */
 export function humanArmMoveMove(props: Move): IAutoMovieMotionHumanPrimitive {
-  const limb: MoveLimb = `${props.side}Arm`;
+  const limb: "leftArm" | "rightArm" = `${props.side}Arm`;
   const fingers: (shape: IAutoMovieMotionHumanHand.Shape) => FingerWriter =
     prepareMoveFingers(props.side, props.fixedShape);
   function write(
@@ -172,11 +172,6 @@ type Move = IAutoMovieMotionHumanArmTarget.IMove & {
    */
   shaped?: (seconds: number) => number;
 };
-
-/*
- * The alternatives of `MoveLimb`'s site.
- */
-type MoveLimb = "leftArm" | "rightArm";
 
 /*
  * Prepare the law's one fixed form or the named forms of a varying target.

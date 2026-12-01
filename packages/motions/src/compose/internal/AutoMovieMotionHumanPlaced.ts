@@ -192,7 +192,7 @@ export function humanPlacedArm(
  */
 export function humanPlacedGrid(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, GridPosture>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw" | "pitch" | "roll">,
   side: AutoMovieHumanSide,
   grid: IAutoMovieMotionHumanTargetGridGrid,
   nudge?: IAutoMovieMotionHumanTargetGrid.INudge,
@@ -386,7 +386,7 @@ export function humanPlacedWrist(
  * Returns: The root.
  */
 export function humanPlacedRoot(
-  posture: Pick<IAutoMovieMotionHumanPosture, RootPosture>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">,
   rest: IAutoMovieVector3,
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
@@ -441,16 +441,6 @@ export function humanPlacedPitch(
     Math.PI
   );
 }
-
-/*
- * The alternatives of `RootPosture`'s site.
- */
-type RootPosture = "yaw" | "pitch" | "roll";
-
-/*
- * The alternatives of `GridPosture`'s site.
- */
-type GridPosture = "root" | "yaw" | "pitch" | "roll";
 
 /*
  * Genuine current-person exact FK source borrowed only by actual observations.

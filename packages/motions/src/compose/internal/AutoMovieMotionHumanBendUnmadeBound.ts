@@ -285,10 +285,6 @@ interface IReserve {
    */
   hi: number;
 }
-/*
- * The alternatives of `WristSigma`'s site.
- */
-type WristSigma = 1 | -1;
 
 /*
  * The hand's admitted basis, read in the swing's frame, and its reserves.
@@ -307,7 +303,7 @@ interface IWrist {
   /*
    * The sign of the handed twist axis along the forearm's axis.
    */
-  sigma: WristSigma;
+  sigma: 1 | -1;
 
   /*
    * The hand's rest frame.

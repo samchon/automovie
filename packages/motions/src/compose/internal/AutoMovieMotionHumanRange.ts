@@ -150,13 +150,11 @@ function admitAmount(
 }
 
 function shareOf(amount: IAutoMovieMotionHumanRangeLevelSource): number {
-  const { LEVELS, LEVEL_NAMES }: typeof AutoMovieMotionHumanRange =
-    AutoMovieMotionHumanRange;
-  if (amount.type === "level") return LEVELS[amount.level];
+  if (amount.type === "level") return HUMAN_RANGE_LEVELS[amount.level];
   if (amount.scale < 0.5 || amount.scale > 1.5) {
     const next: AutoMovieMotionHumanRangeLevel | undefined =
-      LEVEL_NAMES[
-        LEVEL_NAMES.indexOf(amount.level) + (amount.scale > 1 ? 1 : -1)
+      HUMAN_RANGE_LEVEL_NAMES[
+        HUMAN_RANGE_LEVEL_NAMES.indexOf(amount.level) + (amount.scale > 1 ? 1 : -1)
       ];
     throw new Error(
       `A scale of ${amount.scale} on ${amount.level} lies outside [0.5, 1.5]; ${
@@ -164,7 +162,7 @@ function shareOf(amount: IAutoMovieMotionHumanRangeLevelSource): number {
       }`,
     );
   }
-  const scaled: number = LEVELS[amount.level] * amount.scale;
+  const scaled: number = HUMAN_RANGE_LEVELS[amount.level] * amount.scale;
   if (scaled > 1)
     throw new Error(
       `${amount.level} scaled by ${amount.scale} exceeds the whole range`,

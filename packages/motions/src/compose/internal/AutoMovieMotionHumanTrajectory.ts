@@ -63,7 +63,7 @@ export function solveHumanTrajectory(
     { x: 0, y: 0, z: 1 },
   );
   const from: number = props.from;
-  const { knots, count, dt }: ISolve = ((): ISolveResult => {
+  const { knots, count, dt }: IHumanTrajectoryKnots = ((): IHumanTrajectoryKnots => {
     const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     const projection: IAutoMovieMotionHumanPosture.Projection =
@@ -159,11 +159,10 @@ function interpolate(
 }
 
 /*
- * The record of `ISolveResult`'s site.
+ * A solved trajectory's knots, their count and spacing in seconds.
  */
-type ISolveResult = { knots: number[]; count: number; dt: number };
-
-/*
- * The record of `ISolve`'s site.
- */
-type ISolve = { knots: number[]; count: number; dt: number };
+export interface IHumanTrajectoryKnots {
+  knots: number[];
+  count: number;
+  dt: number;
+}

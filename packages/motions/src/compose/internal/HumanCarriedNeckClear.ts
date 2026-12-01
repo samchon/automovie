@@ -33,7 +33,7 @@ import type { IHumanCarriedCouplingFitRead } from "./HumanCarriedCouplingFit";
  * Parameter read: The fitted key: the placement and both bodies' key bones.
  * Returns: The key, its placement set back when the pelvis meets the neck.
  */
-export function HumanCarriedNeckClear(
+export function humanCarriedNeckClear(
   bearer: IAutoMovieMotionHumanBody,
   borne: IAutoMovieMotionHumanBody,
   read: IHumanCarriedCouplingFitRead,

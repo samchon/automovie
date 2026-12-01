@@ -10,7 +10,6 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGaze,
-  IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -19,7 +18,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HumanGazeLayer } from "./HumanGazeLayer";
 import { blendGazeJoint } from "./blendGazeJoint";
 import { readHumanGazeBones } from "./readHumanGazeBones";
 
@@ -76,7 +74,7 @@ export const HUMAN_GAZE_EYES: number = 15;
  * over daily tasks); the 40 down and 30 up have no measured source
  * (provisional).
  */
-export const HUMAN_GAZE_HEAD: Readonly<IHEADItem> = {
+export const HUMAN_GAZE_HEAD: Readonly<IHumanGazeHeadShare> = {
   yaw: 60,
   down: 40,
   up: 30,
@@ -216,12 +214,12 @@ export function humanGazeAim(
   recruit: IAutoMovieMotionHumanGaze.Recruit,
   weights: IAutoMovieMotionHumanGaze.IAimWeights,
   resolution?: IAutoMoviePoseResolution.ISource,
-  towards?: IAimTowards,
+  towards?: IAutoMovieMotionHumanGaze.IDirectionResult,
   shares: IHumanGazeShares = HUMAN_GAZE_SHARES,
 ): IAutoMovieMotionHumanPosture {
   const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution(resolution);
-  const facingTarget: IAimFacingTarget =
+  const facingTarget: IAutoMovieMotionHumanGaze.IDirectionResult =
     towards ?? humanGazeDirection(body, posture, point, read);
   const parts: IAutoMovieMotionHumanGaze.ISplit = splitHumanGaze(
     facingTarget.yaw,
@@ -342,24 +340,6 @@ export function humanGazeAim(
 }
 
 /*
- * A gaze layer: from `from` the eyes, head and trunk turn toward the target
- * on their own timings and track it; from `to` they return. A request that
- * begins while an earlier one still holds the gaze turns the parts on from
- * where that one has them, so the gaze moves from target to target without
- * passing through rest.
- * Parameter requests: The gazes, in time order; each one's `from` after the
- * previous one's `from`.
- * Parameter name: The layer's name; `gaze` when absent.
- * Returns: The layer.
- */
-export function humanGazeLayer(
-  requests: readonly IAutoMovieMotionHumanGaze.ILayer[],
-  name: string = "gaze",
-): IAutoMovieMotionHumanLayer {
-  return HumanGazeLayer(requests, name);
-}
-
-/*
  * A gaze split's shares: the eyes' eccentricity before the head joins, the
  * head and neck's comfortable yaw, flexion and extension, the trunk's yaw,
  * and how the chest and the lumbar spine divide the trunk's yaw.
@@ -453,19 +433,13 @@ export const HUMAN_GAZE_TIMING: Readonly<IHumanGazeTiming> = {
 };
 
 /*
- * The record of `IAimFacingTarget`'s site.
+ * The head and neck's comfortable share of a gaze, degrees.
  */
-type IAimFacingTarget = { yaw: number; pitch: number };
-
-/*
- * The record of `IAimTowards`'s site.
- */
-type IAimTowards = { yaw: number; pitch: number };
-
-/*
- * The record of `IHEADItem`'s site.
- */
-type IHEADItem = { yaw: number; down: number; up: number };
+interface IHumanGazeHeadShare {
+  yaw: number;
+  down: number;
+  up: number;
+}
 
 /*
  * One gaze axis split: the first part's share up to `first` either way, then

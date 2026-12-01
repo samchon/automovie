@@ -135,7 +135,7 @@ export function humanTouchEffectorLocal(
   const hand: number = body.measure.hand;
   let point: IAutoMovieVector3 = surface.point;
   for (const [name, share] of Object.entries(effector.tool ?? {}) as [
-    LocalItem,
+    keyof IAutoMovieMotionHumanTouchEffectorWeights,
     number,
   ][])
     point = AutoMovieEngineVector3.add(
@@ -167,7 +167,7 @@ export function humanTouchEffectorPoint(
   body: IAutoMovieMotionHumanBody,
   bones: ReadonlyMap<
     AutoMovieHumanoidBone,
-    Pick<IAutoMovieResolvedBone, PointBonesEntry>
+    Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
   >,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
@@ -351,17 +351,7 @@ function readDirection(
   return "type" in input ? input : { type: "weights", weights: input };
 }
 
-/*
- * The alternatives of `PointBonesEntry`'s site.
- */
-type PointBonesEntry = "worldPosition" | "worldRotation";
-
-/*
- * The alternatives of `LocalItem`'s site.
- */
-type LocalItem = keyof IAutoMovieMotionHumanTouchEffectorWeights;
-
-const WEIGHT_AXES: readonly LocalItem[] = ["fingers", "palm", "thumb"];
+const WEIGHT_AXES: readonly keyof IAutoMovieMotionHumanTouchEffectorWeights[] = ["fingers", "palm", "thumb"];
 
 /*
  * How far a held cylinder's axis leans from the thumb's toward the fingers,

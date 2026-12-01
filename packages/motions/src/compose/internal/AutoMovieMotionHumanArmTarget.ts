@@ -40,7 +40,7 @@ export function humanArmTargetOrigin(
   body: IAutoMovieMotionHumanBody,
   bones: ReadonlyMap<
     AutoMovieHumanoidBone,
-    Pick<IAutoMovieResolvedBone, OriginBonesEntry>
+    Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
   >,
   frame: IAutoMovieMotionHumanFrame,
   side: AutoMovieHumanSide,
@@ -65,7 +65,7 @@ export function humanArmTargetOrigin(
  * Returns: The world point, metres.
  */
 export function humanArmTargetPoint(
-  posture: Pick<IAutoMovieMotionHumanPosture, PointPosture>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   from: IAutoMovieMotionHumanArmTarget.IOrigin,
 ): IAutoMovieVector3 {
   return HumanFrame.point(
@@ -144,7 +144,7 @@ export function prepareHumanArmTargetSurfaceGoal(
 ): (
   target: Pick<
     IAutoMovieMotionHumanArmTarget.ITarget,
-    PrepareSurfaceGoalTargetResult
+    "point" | "rotation" | "bend"
   >,
 ) => IAutoMovieHumanLimbGoal {
   const contact: IAutoMovieVector3 = {
@@ -154,7 +154,7 @@ export function prepareHumanArmTargetSurfaceGoal(
   return (
     target: Pick<
       IAutoMovieMotionHumanArmTarget.ITarget,
-      PrepareSurfaceGoalTarget
+      "point" | "rotation" | "bend"
     >,
   ): IAutoMovieHumanLimbGoal =>
     assembled(
@@ -177,7 +177,7 @@ export function prepareHumanArmTargetTarget(
 ): (
   placement: Omit<
     IAutoMovieMotionHumanArmTarget.ITarget,
-    PrepareTargetPlacementResult
+    "surface" | "shape"
   >,
 ) => IAutoMovieMotionHumanArmTarget.ITarget {
   const offset: IAutoMovieVector3 = Object.freeze({
@@ -186,7 +186,7 @@ export function prepareHumanArmTargetTarget(
   return (
     placement: Omit<
       IAutoMovieMotionHumanArmTarget.ITarget,
-      PrepareTargetPlacement
+      "surface" | "shape"
     >,
   ): IAutoMovieMotionHumanArmTarget.ITarget => ({
     surface,
@@ -208,7 +208,7 @@ export function prepareHumanArmTargetSidedTarget(
 ): (
   placement: Omit<
     IAutoMovieMotionHumanArmTarget.ITarget,
-    PrepareSidedTargetPlacementResult
+    "surface" | "shape"
   >,
 ) => IAutoMovieMotionHumanArmTarget.ISided {
   const offset: IAutoMovieVector3 = Object.freeze({
@@ -217,7 +217,7 @@ export function prepareHumanArmTargetSidedTarget(
   return (
     placement: Omit<
       IAutoMovieMotionHumanArmTarget.ITarget,
-      PrepareSidedTargetPlacement
+      "surface" | "shape"
     >,
   ): IAutoMovieMotionHumanArmTarget.ISided => ({
     side,
@@ -227,46 +227,6 @@ export function prepareHumanArmTargetSidedTarget(
     offset,
   });
 }
-
-/*
- * The alternatives of `PrepareSidedTargetPlacement`'s site.
- */
-type PrepareSidedTargetPlacement = "surface" | "shape";
-
-/*
- * The alternatives of `PrepareSidedTargetPlacementResult`'s site.
- */
-type PrepareSidedTargetPlacementResult = "surface" | "shape";
-
-/*
- * The alternatives of `PrepareTargetPlacement`'s site.
- */
-type PrepareTargetPlacement = "surface" | "shape";
-
-/*
- * The alternatives of `PrepareTargetPlacementResult`'s site.
- */
-type PrepareTargetPlacementResult = "surface" | "shape";
-
-/*
- * The alternatives of `PrepareSurfaceGoalTarget`'s site.
- */
-type PrepareSurfaceGoalTarget = "point" | "rotation" | "bend";
-
-/*
- * The alternatives of `PrepareSurfaceGoalTargetResult`'s site.
- */
-type PrepareSurfaceGoalTargetResult = "point" | "rotation" | "bend";
-
-/*
- * The alternatives of `PointPosture`'s site.
- */
-type PointPosture = "root" | "yaw";
-
-/*
- * The alternatives of `OriginBonesEntry`'s site.
- */
-type OriginBonesEntry = "worldPosition" | "worldRotation";
 
 /*
  * The one goal field assembly; preparation may share the fixed contact

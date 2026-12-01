@@ -67,7 +67,7 @@ export function solveHumanTouchUpright(
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-  place: Pick<IAutoMovieMotionHumanTarget.IPlace, SolvePlace>,
+  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   hint: IAutoMovieVector3,
 ): IAutoMovieMotionHumanTouchUpright.IFacing {
   const level: number = Math.hypot(place.normal.x, place.normal.z);
@@ -141,7 +141,7 @@ export function humanTouchUprightTilt(
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-  place: Pick<IAutoMovieMotionHumanTarget.IPlace, TiltPlace>,
+  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   hint: IAutoMovieVector3,
   facing: IAutoMovieVector3,
   read?: ReturnType<typeof prepareHumanDrinkingArmRead>,
@@ -185,7 +185,7 @@ export function humanTouchUprightFacings(
   span: number = HUMAN_TOUCH_UPRIGHT_SPAN,
   side: AutoMovieHumanSide = "right",
 ): IAutoMovieVector3[] {
-  const first: FacingsFirst = side === "left" ? -1 : 1;
+  const first: 1 | -1 = side === "left" ? -1 : 1;
   const out: IAutoMovieVector3[] = [];
   for (let k: number = 0; k <= 2 * Math.floor(span / HUMAN_TOUCH_UPRIGHT_STEP + 1e-9); k++) {
     const turn: number =
@@ -199,18 +199,3 @@ export function humanTouchUprightFacings(
   }
   return out;
 }
-
-/*
- * The alternatives of `FacingsFirst`'s site.
- */
-type FacingsFirst = 1 | -1;
-
-/*
- * The alternatives of `TiltPlace`'s site.
- */
-type TiltPlace = "point" | "normal";
-
-/*
- * The alternatives of `SolvePlace`'s site.
- */
-type SolvePlace = "point" | "normal";

@@ -34,7 +34,7 @@ import { humanCarriedCouplingPoseRegion } from "./HumanCarriedCouplingPose";
  * Parameter read: The fitted key: the placement and both bodies' key bones.
  * Returns: The key, pitched forward when the centre lies behind every support.
  */
-export function HumanCarriedPitch(
+export function humanCarriedPitch(
   borne: IAutoMovieMotionHumanBody,
   row: IAutoMovieMotionHumanCarried.IRow,
   held: readonly [

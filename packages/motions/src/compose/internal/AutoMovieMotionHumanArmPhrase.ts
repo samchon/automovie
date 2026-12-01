@@ -29,7 +29,7 @@ import { motionClock } from "./motionClock";
  * Returns: One window when the phrase states a contact, none otherwise.
  */
 export function humanArmPhraseBearing(
-  props: Pick<IAutoMovieMotionHumanArmPhrase.IPhrase, BearingProps>,
+  props: Pick<IAutoMovieMotionHumanArmPhrase.IPhrase, "clock" | "side" | "contact">,
   from: string,
   to: string,
 ): IAutoMovieMotionHumanContactWindow[] {
@@ -107,7 +107,7 @@ export function humanArmPhraseStroke(
  * second elbow. General stroke paths retain both callback observations.
  */
 export function prepareHumanArmPhrasedStroke(
-  props: IAutoMovieMotionHumanArmPhrase.IStrokeProps & IPreparedStrokeProps,
+  props: IAutoMovieMotionHumanArmPhrase.IStrokeProps & IStrokeContact,
   validateOnset?: (
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
@@ -174,7 +174,7 @@ export function humanArmPhraseSwing(
     seconds: number,
   ) => IAutoMovieMotionHumanArmPhrase.ISwing,
 ): IAutoMovieMotionHumanPrimitive {
-  const limb: SwingLimb = `${side}Arm`;
+  const limb: "leftArm" | "rightArm" = `${side}Arm`;
   return {
     channels: [limb],
     from,
@@ -210,7 +210,7 @@ export function humanArmPhraseSwing(
  * goal on a solid place.
  */
 function extended(
-  props: Pick<IAutoMovieMotionHumanArmPhrase.IPhrase, ExtendedProps>,
+  props: Pick<IAutoMovieMotionHumanArmPhrase.IPhrase, "contact" | "manner">,
   about: IAutoMovieVector3,
   target: IAutoMovieMotionHumanArmTarget.ITarget,
 ): IAutoMovieMotionHumanArmTarget.ITarget {
@@ -285,23 +285,8 @@ function strokePrimitive(
 }
 
 /*
- * The alternatives of `SwingLimb`'s site.
+ * A stroke's contact shares, given.
  */
-type SwingLimb = "leftArm" | "rightArm";
-
-/*
- * The record of `IPreparedStrokeProps`'s site.
- */
-type IPreparedStrokeProps = {
+interface IStrokeContact {
   contact: NonNullable<IAutoMovieMotionHumanArmPhrase.IStrokeProps["contact"]>;
-};
-
-/*
- * The alternatives of `BearingProps`'s site.
- */
-type BearingProps = "clock" | "side" | "contact";
-
-/*
- * The alternatives of `ExtendedProps`'s site.
- */
-type ExtendedProps = "contact" | "manner";
+}

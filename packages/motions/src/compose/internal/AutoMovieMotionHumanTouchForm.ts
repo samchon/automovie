@@ -68,7 +68,7 @@ export const HUMAN_TOUCH_FORM_FORMS: Readonly<
  * Parameter kind: The kind.
  * Returns: The effector with the kind's curl.
  */
-export function humanTouchFormCurled<E extends ICurled>(
+export function humanTouchFormCurled<E extends IFingerCurl>(
   effector: E,
   kind: IAutoMovieMotionHumanTouchForm.Kind,
 ): E {
@@ -147,6 +147,8 @@ export function humanTouchFormTangent(
 }
 
 /*
- * The record of `ICurled`'s site.
+ * How far a touch form curls the fingers.
  */
-type ICurled = { curl?: number };
+interface IFingerCurl {
+  curl?: number;
+}

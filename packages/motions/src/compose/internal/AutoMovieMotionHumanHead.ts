@@ -26,7 +26,7 @@ export const HUMAN_HEAD_NECK: number = 0.5;
  * Returns: The two joints' angles.
  */
 export function humanHeadShare(
-  axis: ShareAxis,
+  axis: 0 | 1 | 2,
   degrees: number,
 ): IAutoMovieMotionHumanJoints.Angles {
   const neck: [number, number, number] = [0, 0, 0];
@@ -57,8 +57,3 @@ export function humanHeadTilt(
     humanHeadShare(1, degrees),
   );
 }
-
-/*
- * The alternatives of `ShareAxis`'s site.
- */
-type ShareAxis = 0 | 1 | 2;

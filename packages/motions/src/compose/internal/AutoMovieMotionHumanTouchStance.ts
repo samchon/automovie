@@ -67,7 +67,7 @@ export function solveHumanTouchStance(
   props: IAutoMovieMotionHumanTouchStance.IProps,
 ): IAutoMovieMotionHumanTouchStance.IStance {
   const { body, standing, feet } = props;
-  const shoulder: SolveShoulder = `${props.side}Shoulder`;
+  const shoulder: "leftShoulder" | "rightShoulder" = `${props.side}Shoulder`;
   const checkReach: ReturnType<
     typeof prepareHumanReachCheck
   > = prepareHumanReachCheck(body, `${props.side}Arm`);
@@ -353,11 +353,6 @@ function refuse(
     fix: first.fix,
   });
 }
-
-/*
- * The alternatives of `SolveShoulder`'s site.
- */
-type SolveShoulder = "leftShoulder" | "rightShoulder";
 
 /*
  * The two facings a one-handed stance is chosen between.

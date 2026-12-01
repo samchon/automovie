@@ -49,7 +49,7 @@ export function solveHumanLeanInto(
   // proportion between two steps misplaces the centre by less).
   const KNOT: number = 5;
   const limit: number = props.limit ?? HUMAN_REACH_LEAN_LIMIT;
-  const limb: SolveLimb = `${props.side}Arm`;
+  const limb: "leftArm" | "rightArm" = `${props.side}Arm`;
   const checkReach: ReturnType<
     typeof prepareHumanReachCheck
   > = prepareHumanReachCheck(props.body, limb);
@@ -143,7 +143,7 @@ export function solveHumanLeanInto(
     // scan is not found.
     let low: number = 0;
     let high: number | undefined;
-    let nearest: ISolvePitchNearest = {
+    let nearest: IPitchReach = {
       pitch: 0,
       beyond: beyond(0),
     };
@@ -208,11 +208,9 @@ export function solveHumanLeanInto(
 }
 
 /*
- * The record of `ISolvePitchNearest`'s site.
+ * A trunk pitch, degrees, and how far it leaves the arm short, metres.
  */
-type ISolvePitchNearest = { pitch: number; beyond: number };
-
-/*
- * The alternatives of `SolveLimb`'s site.
- */
-type SolveLimb = "leftArm" | "rightArm";
+interface IPitchReach {
+  pitch: number;
+  beyond: number;
+}

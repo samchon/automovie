@@ -29,8 +29,8 @@ import { humanCarriedCouplingPoseAnchor, humanCarriedCouplingPoseKey, humanCarri
 import { humanCarriedCouplingSeatReach, humanCarriedCouplingSeatStand, readHumanCarriedCouplingSeat } from "./HumanCarriedCouplingSeat";
 import type { IHumanCarriedCouplingSeatSeat } from "./HumanCarriedCouplingSeat";
 import type { IHumanCarriedGripGapsPlantedContact, humanCarriedGripGapsGap } from "./HumanCarriedGripGaps";
-import { HumanCarriedNeckClear } from "./HumanCarriedNeckClear";
-import { HumanCarriedPitch } from "./HumanCarriedPitch";
+import { humanCarriedNeckClear } from "./HumanCarriedNeckClear";
+import { humanCarriedPitch } from "./HumanCarriedPitch";
 
 /*
  * The solve of a body borne on others, the solver behind
@@ -208,9 +208,9 @@ export function humanCarriedCouplingCoupleCouple(
         }),
       });
   // The borne body is pitched forward over its supports where its centre
-  // lies behind all of them (`HumanCarriedPitch`), and then its pelvis set
+  // lies behind all of them (`humanCarriedPitch`), and then its pelvis set
   // back off the bearer's neck where the pitched key rests it there
-  // (`HumanCarriedNeckClear`).
+  // (`humanCarriedNeckClear`).
   const {
     read: { fit, mine, theirs },
     held,
@@ -218,10 +218,10 @@ export function humanCarriedCouplingCoupleCouple(
     ? chosen
     : {
         ...chosen,
-        read: HumanCarriedNeckClear(
+        read: humanCarriedNeckClear(
           bearer,
           borne,
-          HumanCarriedPitch(borne, row, chosen.held, chosen.read),
+          humanCarriedPitch(borne, row, chosen.held, chosen.read),
         ),
       };
   // The key frame is the bone the resting region rides on, so the borne

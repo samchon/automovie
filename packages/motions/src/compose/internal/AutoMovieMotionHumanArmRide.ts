@@ -80,7 +80,7 @@ export function humanArmRideRiding(
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion | undefined,
 ): Omit<NonNullable<HumanArmTrajectoryModel.ISite["on"]>, "arm"> {
-  const owner: RidingOwner = bone.endsWith("UpperArm")
+  const owner: "upper" | "lower" | "hand" = bone.endsWith("UpperArm")
     ? "upper"
     : bone.endsWith("LowerArm")
       ? "lower"
@@ -134,8 +134,3 @@ export function humanArmRideRiding(
       : { rotation: AutoMovieEngineQuaternion.multiply(inverse, rotation) }),
   };
 }
-
-/*
- * The alternatives of `RidingOwner`'s site.
- */
-type RidingOwner = "upper" | "lower" | "hand";

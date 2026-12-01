@@ -22,7 +22,7 @@ import { HUMAN_CARRIED_STRADDLE_KNEES } from "./HumanCarriedStraddleData";
  * swing while the bearer walks without pulling a carried knee through a hip.
  * The sternum and the hands still use their own contacts.
  */
-export function HumanCarriedStraddle(
+export function humanCarriedStraddle(
   bearer: IAutoMovieMotionHumanBody,
   borne: IAutoMovieMotionHumanBody,
   reading: IHumanCarriedCouplingFitRead,

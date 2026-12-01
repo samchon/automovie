@@ -58,11 +58,11 @@ export function humanTouchLaidBend(
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-  place: Pick<IAutoMovieMotionHumanTarget.IPlace, BendPlace>,
+  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   tangent: IAutoMovieMotionHumanTouchForm.Tangent,
   along: IAutoMovieMotionHumanTouch.ITouch["lay"] = "tangent",
   facing?: IAutoMovieVector3,
-  elbow: BendElbow = "natural",
+  elbow: "natural" | "level" = "natural",
   lean?: number,
 ): IAutoMovieVector3 {
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -136,7 +136,7 @@ export function humanTouchLaidLaid(
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-  place: Pick<IAutoMovieMotionHumanTarget.IPlace, LaidPlace>,
+  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   tangent: IAutoMovieMotionHumanTouchForm.Tangent,
   hint: IAutoMovieVector3,
   along: IAutoMovieMotionHumanTouch.ITouch["lay"] = "tangent",
@@ -188,10 +188,10 @@ export function humanTouchLaidLaid(
  */
 export function humanTouchLaidRest(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, RestPosture>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-  place: Pick<IAutoMovieMotionHumanTarget.IPlace, RestPlace>,
+  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   tangent: IAutoMovieMotionHumanTouchForm.Tangent,
   hint: IAutoMovieVector3,
   along: IAutoMovieMotionHumanTouch.ITouch["lay"] = "tangent",
@@ -264,7 +264,7 @@ export function humanTouchLaidSettled(
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-  place: Pick<IAutoMovieMotionHumanTarget.IPlace, SettledPlace>,
+  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   tangent: IAutoMovieMotionHumanTouchForm.Tangent,
   elbow: NonNullable<IAutoMovieMotionHumanTouch.ITouch["elbow"]> = "natural",
 ): IAutoMovieVector3 {
@@ -378,7 +378,7 @@ export function humanTouchLaidSettled(
  */
 export function humanTouchLaidLie(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, LiePosture>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   side: AutoMovieHumanSide,
   lay: IAutoMovieMotionHumanTouch.ITouch["lay"],
   point: IAutoMovieVector3,
@@ -462,38 +462,3 @@ export function humanTouchLaidLie(
     AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 1, z: 0 }),
   ];
 }
-
-/*
- * The alternatives of `LiePosture`'s site.
- */
-type LiePosture = "root" | "yaw";
-
-/*
- * The alternatives of `SettledPlace`'s site.
- */
-type SettledPlace = "point" | "normal";
-
-/*
- * The alternatives of `RestPlace`'s site.
- */
-type RestPlace = "point" | "normal";
-
-/*
- * The alternatives of `RestPosture`'s site.
- */
-type RestPosture = "root" | "yaw";
-
-/*
- * The alternatives of `LaidPlace`'s site.
- */
-type LaidPlace = "point" | "normal";
-
-/*
- * The alternatives of `BendElbow`'s site.
- */
-type BendElbow = "natural" | "level";
-
-/*
- * The alternatives of `BendPlace`'s site.
- */
-type BendPlace = "point" | "normal";

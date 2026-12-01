@@ -60,7 +60,7 @@ export const HUMAN_VARIATION_DRAW_ALPHA: readonly (readonly number[])[] = [
  */
 export function humanVariationDrawUniforms(
   draws: IAutoMovieMotionHumanActionContext.ISeries,
-  count: UniformsCount,
+  count: 1 | 2 | 3,
 ): number[] {
   return HUMAN_VARIATION_DRAW_ALPHA[count]!.map((alpha: number, c: number): number => {
     const value: number = draws.random.float(c) + draws.index * alpha;
@@ -76,7 +76,7 @@ export function humanVariationDrawUniforms(
  */
 export function humanVariationDrawNormals(
   draws: IAutoMovieMotionHumanActionContext.ISeries,
-  count: NormalsCount,
+  count: 1 | 2 | 3,
 ): number[] {
   return humanVariationDrawUniforms(draws, count).map((u: number): number =>
     quantile(TAIL + u * (1 - 2 * TAIL)),
@@ -194,16 +194,6 @@ export function humanVariationDrawScalar(
     humanVariationDrawNormals(source.series(key), 1)[0]!
   );
 }
-
-/*
- * The alternatives of `NormalsCount`'s site.
- */
-type NormalsCount = 1 | 2 | 3;
-
-/*
- * The alternatives of `UniformsCount`'s site.
- */
-type UniformsCount = 1 | 2 | 3;
 
 /*
  * The mass of the standard normal below `-TRUNCATE`: `Phi(-2)`.

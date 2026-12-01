@@ -12,13 +12,13 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./AutoMovieMotionHumanArmTrajectory";
 import { humanArmPlayedWritten, prepareHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import { trajectoryHumanElbowPath } from "./trajectoryHumanElbowPath";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 
 /*
  * A law's arm goals fitted along the action's trajectory, each instant's fit
@@ -127,7 +127,7 @@ export function humanArmChainContinued(
       >
     > = { ...near };
     for (const side of sides) {
-      const limb: ContinuedFitLimb = `${side}Arm`;
+      const limb: "leftArm" | "rightArm" = `${side}Arm`;
       arms[side] = humanArmAnglesAngles(solved.pose, side);
       if (at.limbs[limb] === undefined) continue;
       const seed: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"][typeof limb] =
@@ -282,7 +282,7 @@ export function humanArmChainContinued(
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...at.joints };
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...at.limbs };
     for (const side of sides) {
-      const limb: ContinuedLimb = `${side}Arm`;
+      const limb: "leftArm" | "rightArm" = `${side}Arm`;
       if (at.limbs[limb] === undefined) continue;
       const from: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
         before.arms[side] ?? after.arms[side];
@@ -313,19 +313,19 @@ function blend(
   from: IAutoMovieMotionHumanArmAngles.IAngles,
   to: IAutoMovieMotionHumanArmAngles.IAngles,
 ): (share: number) => IAutoMovieMotionHumanArmClearance.IArm {
-  const upper = blendHumanJoint.between(
+  const upper = blendHumanJointBetween(
     body,
     `${side}UpperArm`,
     from.upper,
     to.upper,
   );
-  const lower = blendHumanJoint.between(
+  const lower = blendHumanJointBetween(
     body,
     `${side}LowerArm`,
     from.lower,
     to.lower,
   );
-  const hand = blendHumanJoint.between(
+  const hand = blendHumanJointBetween(
     body,
     `${side}Hand`,
     from.hand,
@@ -348,13 +348,3 @@ interface IInstant {
   >;
   near: IAutoMovieMotionHumanResolveHumanPosture.INear;
 }
-
-/*
- * The alternatives of `ContinuedLimb`'s site.
- */
-type ContinuedLimb = "leftArm" | "rightArm";
-
-/*
- * The alternatives of `ContinuedFitLimb`'s site.
- */
-type ContinuedFitLimb = "leftArm" | "rightArm";

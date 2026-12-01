@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanGazeLayer } from "../../compose/internal/HumanGaze";
+import { humanGazeLayer } from "../../compose/internal/HumanGazeLayer";
 import { HumanProxemics } from "../../everyday/internal/HumanProxemics";
 import { approach } from "../../everyday/internal/approach";
 import { HUMAN_GAIT_CONFRONT } from "../../compose/locomotion/HUMAN_GAIT_CONFRONT";

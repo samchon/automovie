@@ -21,7 +21,6 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { humanLimbGoalClear } from "../../posture/internal/humanLimbGoalClear";
 import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -35,6 +34,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 
 /*
  * Physical observations used by arm planning and target feedback: travel
@@ -167,7 +167,7 @@ export function humanArmObservationReachingGoal(
 ): number {
   const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const limb: ReachingGoalLimb = `${side}Arm`;
+  const limb: "leftArm" | "rightArm" = `${side}Arm`;
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
   delete limbs[limb];
   const base: IAutoMoviePose = resolveHumanPosture(
@@ -235,7 +235,7 @@ export function humanArmObservationMoved(
   seconds: number,
   source?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
-): IMovedResult {
+): IHumanArmObservationMoved {
   const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution(source);
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
@@ -298,7 +298,7 @@ export function humanArmObservationAim(
  * What of an arm's carry its site reads: the side, the skin distance the hand
  * keeps and the contact disc.
  */
-export type IHumanArmObservationSited = Pick<IAutoMovieMotionHumanArmPlanned.IPlanned, Sited>;
+export type IHumanArmObservationSited = Pick<IAutoMovieMotionHumanArmPlanned.IPlanned, "side" | "skinDistance" | "disc">;
 
 /*
  * Convert an arm goal to its physical contact site on the actual pose.
@@ -354,23 +354,13 @@ export function humanArmObservationSite(
 }
 
 /*
- * The alternatives of `Sited`'s site.
+ * A contact site that moved since the plan perceived it.
  */
-type Sited = "side" | "skinDistance" | "disc";
-
-/*
- * The record of `IMovedResult`'s site.
- */
-type IMovedResult = {
+export interface IHumanArmObservationMoved {
   error: IAutoMovieVector3;
   contact: IAutoMovieVector3;
   base: HumanArmTrajectory.IProblem["bases"][number];
-};
-
-/*
- * The alternatives of `ReachingGoalLimb`'s site.
- */
-type ReachingGoalLimb = "leftArm" | "rightArm";
+}
 
 /*
  * The chords an arc of the blend is measured on: a probe at most `R` from the
@@ -423,12 +413,12 @@ function arcs(
   );
   const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution(source);
-  const upper: ReturnType<typeof blendHumanJoint.between> =
-    blendHumanJoint.between(body, `${side}UpperArm`, from.upper, to.upper);
-  const lower: ReturnType<typeof blendHumanJoint.between> =
-    blendHumanJoint.between(body, `${side}LowerArm`, from.lower, to.lower);
-  const hand: ReturnType<typeof blendHumanJoint.between> =
-    blendHumanJoint.between(body, `${side}Hand`, from.hand, to.hand);
+  const upper: ReturnType<typeof blendHumanJointBetween> =
+    blendHumanJointBetween(body, `${side}UpperArm`, from.upper, to.upper);
+  const lower: ReturnType<typeof blendHumanJointBetween> =
+    blendHumanJointBetween(body, `${side}LowerArm`, from.lower, to.lower);
+  const hand: ReturnType<typeof blendHumanJointBetween> =
+    blendHumanJointBetween(body, `${side}Hand`, from.hand, to.hand);
   function points(w: number): IAutoMovieVector3[] {
     const arm: IAutoMovieMotionHumanArmClearance.IArm = {
       upper: upper(w),

@@ -14,19 +14,19 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { HUMAN_GAZE_EYES, HUMAN_GAZE_HEAD, HUMAN_GAZE_TRUNK, humanGazeAim, humanGazeDirection, humanGazeSaccade, humanGazeTurn, splitHumanGaze } from "./HumanGaze";
 
 /*
- * A gaze layer (`humanGazeLayer`): from `from` the eyes, head and trunk turn
+ * A gaze layer: from `from` the eyes, head and trunk turn
  * toward the target on their own timings and track it; from `to` they return. A
  * request that begins while an earlier one still holds the gaze turns the parts
  * on from where that one has them, so the gaze moves from target to target
  * without passing through rest.
  * Parameter requests: The gazes, in time order; each one's `from` after the
  * previous one's `from`.
- * Parameter name: The layer's name.
+ * Parameter name: The layer's name; `gaze` when absent.
  * Returns: The layer.
  */
-export function HumanGazeLayer(
+export function humanGazeLayer(
   requests: readonly IAutoMovieMotionHumanGaze.ILayer[],
-  name: string,
+  name: string = "gaze",
 ): IAutoMovieMotionHumanLayer {
   // The largest eye movement a gaze shift times as a saccade, degrees: twice
   // the eyes' own share, `EYES`, since in large head-free gaze shifts the

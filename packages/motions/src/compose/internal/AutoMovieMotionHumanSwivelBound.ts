@@ -85,7 +85,7 @@ export function humanSwivelBoundAdmits(
         ) - bound.margin
       );
     }
-    const arc: AdmitsArc = AutoMovieEngineSwivelArcs.above(
+    const arc: IAutoMovieSwivelArcs.IArc | "all" | null = AutoMovieEngineSwivelArcs.above(
       AutoMovieEngineSwivelArcs.fitted(
         past(at(0)),
         past(at(90)),
@@ -186,7 +186,7 @@ export function humanSwivelBoundBounded(
   }
   const refused: IAutoMovieSwivelArcs.IArc[] = [];
   for (const bound of bounds) {
-    const arc: BoundedArc = AutoMovieEngineSwivelArcs.above(
+    const arc: IAutoMovieSwivelArcs.IArc | "all" | null = AutoMovieEngineSwivelArcs.above(
       AutoMovieEngineSwivelArcs.fitted(
         past(bound, zero),
         past(bound, quarter),
@@ -197,7 +197,7 @@ export function humanSwivelBoundBounded(
     if (arc === "all") return hint;
     if (arc !== null) refused.push(arc);
   }
-  const merged: BoundedMerged = AutoMovieEngineSwivelArcs.union(refused);
+  const merged: IAutoMovieSwivelArcs.IArc[] | "all" = AutoMovieEngineSwivelArcs.union(refused);
   const end: number | null = AutoMovieEngineSwivelArcs.nearest(merged, 0);
   if (end === null || end === 0) return hint;
 
@@ -216,18 +216,3 @@ export function humanSwivelBoundBounded(
     : inside;
   return AutoMovieEngineVector3.add(shoulder, offset(swivel));
 }
-
-/*
- * The alternatives of `BoundedMerged`'s site.
- */
-type BoundedMerged = IAutoMovieSwivelArcs.IArc[] | "all";
-
-/*
- * The alternatives of `BoundedArc`'s site.
- */
-type BoundedArc = IAutoMovieSwivelArcs.IArc | "all" | null;
-
-/*
- * The alternatives of `AdmitsArc`'s site.
- */
-type AdmitsArc = IAutoMovieSwivelArcs.IArc | "all" | null;

@@ -89,7 +89,7 @@ export function prepareHumanLegArc(
  */
 export function humanLegGoal(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, GoalPosture>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   side: AutoMovieHumanSide,
   placement: IAutoMovieMotionHumanFoot.IPlacement,
   planted: boolean,
@@ -124,7 +124,7 @@ export function prepareHumanLegGoal(
   placement: IAutoMovieMotionHumanFoot.IPlacement,
   planted: boolean,
 ): (
-  posture: Pick<IAutoMovieMotionHumanPosture, PrepareGoalPostureResult>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
 ) => IAutoMovieHumanLimbGoal {
   const point: IAutoMovieVector3 = placement.ankle;
   const rotation: IAutoMovieQuaternion = placement.rotation;
@@ -135,7 +135,7 @@ export function prepareHumanLegGoal(
     planted,
   );
   return (
-    posture: Pick<IAutoMovieMotionHumanPosture, PrepareGoalPosture>,
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   ): IAutoMovieHumanLimbGoal => read(posture, point, rotation, planted);
 }
 
@@ -155,7 +155,7 @@ export function prepareHumanLegPlacement(
   side: AutoMovieHumanSide,
   rotation: IAutoMovieQuaternion,
 ): (
-  posture: Pick<IAutoMovieMotionHumanPosture, PreparePlacementPostureResult>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   placement: IAutoMovieMotionHumanFoot.IPlacement,
   planted: boolean,
 ) => IAutoMovieHumanLimbGoal {
@@ -165,7 +165,7 @@ export function prepareHumanLegPlacement(
     rotation,
   );
   return (
-    posture: Pick<IAutoMovieMotionHumanPosture, PreparePlacementPosture>,
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
     placement: IAutoMovieMotionHumanFoot.IPlacement,
     planted: boolean,
   ): IAutoMovieHumanLimbGoal =>
@@ -180,7 +180,7 @@ export function prepareHumanLegPlacement(
 export function placeHumanLeg(
   props: IAutoMovieMotionHumanLeg.IPlace,
 ): IAutoMovieMotionHumanPrimitive {
-  const limb: PlaceLimb = `${props.side}Leg`;
+  const limb: "leftLeg" | "rightLeg" = `${props.side}Leg`;
   return {
     channels: [limb],
     from: props.from,
@@ -232,36 +232,6 @@ export function humanLegPlant(
 }
 
 /*
- * The alternatives of `PlaceLimb`'s site.
- */
-type PlaceLimb = "leftLeg" | "rightLeg";
-
-/*
- * The alternatives of `PreparePlacementPosture`'s site.
- */
-type PreparePlacementPosture = "root" | "yaw";
-
-/*
- * The alternatives of `PreparePlacementPostureResult`'s site.
- */
-type PreparePlacementPostureResult = "root" | "yaw";
-
-/*
- * The alternatives of `PrepareGoalPosture`'s site.
- */
-type PrepareGoalPosture = "root" | "yaw";
-
-/*
- * The alternatives of `PrepareGoalPostureResult`'s site.
- */
-type PrepareGoalPostureResult = "root" | "yaw";
-
-/*
- * The alternatives of `GoalPosture`'s site.
- */
-type GoalPosture = "root" | "yaw";
-
-/*
  * The original ankle interpolation and parabolic lift, with unchanged grouping.
  */
 function swingAnkle(
@@ -302,10 +272,6 @@ function formed(
     ...(contact === undefined ? {} : { planted: true, contact }),
   };
 }
-/*
- * The alternatives of `GoalAtPosture`'s site.
- */
-type GoalAtPosture = "root" | "yaw";
 
 /*
  * Original cold heading, current knee and actual bearing-contact admission
@@ -313,7 +279,7 @@ type GoalAtPosture = "root" | "yaw";
  */
 function goalAt(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, GoalAtPosture>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   side: AutoMovieHumanSide,
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
@@ -333,15 +299,6 @@ function goalAt(
     planted ? humanFootOffset(body, side, "mtp") : undefined,
   );
 }
-/*
- * The alternatives of `PlacementReaderPosture`'s site.
- */
-type PlacementReaderPosture = "root" | "yaw";
-
-/*
- * The alternatives of `PlacementReaderPostureResult`'s site.
- */
-type PlacementReaderPostureResult = "root" | "yaw";
 
 /*
  * Genuine fixed-rotation producer shared by both actual prepared-placement
@@ -353,7 +310,7 @@ function placementReader(
   fixed: IAutoMovieQuaternion,
   mayPlant: boolean = true,
 ): (
-  posture: Pick<IAutoMovieMotionHumanPosture, PlacementReaderPostureResult>,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   planted: boolean,
@@ -368,7 +325,7 @@ function placementReader(
     ? humanFootOffset(body, side, "mtp")
     : undefined;
   return (
-    posture: Pick<IAutoMovieMotionHumanPosture, PlacementReaderPosture>,
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
     point: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
     planted: boolean,
