@@ -1,5 +1,7 @@
 export * from "./chain";
 export * from "./actions";
+export * from "./everyday";
+export * from "./touch";
 export * from "./body";
 export * from "./posture";
 export * from "./law";
