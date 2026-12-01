@@ -85,7 +85,7 @@ import { equilibrateQuadraticProgram as equilibrateQuadraticProgramImplementatio
 import { fitRigidMeshTransform as fitRigidMeshTransformImplementation } from "./internal/fitRigidMeshTransform";
 import { interpolateTrianglePoint as interpolateTrianglePointImplementation } from "./internal/interpolateTrianglePoint";
 import { kaiserBesselI0 as kaiserBesselI0Implementation } from "./internal/kaiserBesselI0";
-import { linearColorToSrgbHex as linearColorToSrgbHexImplementation } from "./internal/linearColorToSrgbHex";
+import { srgbHexChannel } from "./internal/srgbHexChannel";
 import { measureQuadraticState as measureQuadraticStateImplementation } from "./internal/measureQuadraticState";
 import { midpoint as midpointImplementation } from "./internal/midpoint";
 import { minimizeSimplexQuadratic as minimizeSimplexQuadraticImplementation } from "./internal/minimizeSimplexQuadratic";
@@ -843,7 +843,7 @@ export namespace AutoMovieEngineMath {
   export function linearColorToSrgbHex(
     color: Pick<IAutoMovieColor, "r" | "g" | "b">,
   ): string {
-    return linearColorToSrgbHexImplementation(color);
+    return `#${srgbHexChannel(color.r)}${srgbHexChannel(color.g)}${srgbHexChannel(color.b)}`;
   }
 
   /**
