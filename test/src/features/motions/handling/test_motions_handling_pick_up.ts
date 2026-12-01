@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
@@ -41,7 +41,8 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *    of its own, and asking it a lift refuses on `lift`.
  * 5. A negative lift refuses on `lift`.
  * 6. The carton is brought in upright: at `upright` its up axis lies within the
- *    contact turn tolerance of the vertical it rested on.
+ *    film's contact attitude bound (`AutoMovieEngineFilmTolerance.SITE_ATTITUDE`,
+ *    5 degrees) of the vertical it rested on.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the pick up's instants, its hold, the steadying hand and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the law on a stored body and a stock carton and reads the plan's events, grip windows and holds.
@@ -113,7 +114,7 @@ export async function test_motions_handling_pick_up(): Promise<void> {
   TestValidator.predicate(
     "brought in upright",
     (Math.acos(Math.min(1, up.y)) * 180) / Math.PI <=
-      AutoMovieEngineRomTolerance,
+      AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
   );
   const samples = (p: IAutoMovieMotionHumanActionPlan): string =>
     JSON.stringify([0, 0.25, 0.5, 0.75, 1].map((s: number) => p.posture(s * p.duration)));

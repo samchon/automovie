@@ -3,6 +3,7 @@ import {
   AutoMovieArchetypeFeedingBottle,
 } from "@automovie/archetypes";
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -95,7 +96,12 @@ interface IOutcome {
 
 const HEIGHT: number = 0.27;
 const BASE: number = 0.98;
-const OPENING_TOLERANCE: number = 0.01;
+/*
+ * How far the lifted bottle's origin may lie from the opening: the film's
+ * bound on a held contact site (`AutoMovieEngineFilmTolerance.SITE`, 5 mm), so
+ * an origin that slips in the hand as it is lifted shows here.
+ */
+const OPENING_TOLERANCE: number = AutoMovieEngineFilmTolerance.SITE;
 
 function intents(chain: AutoMovieMotionHumanChain): unknown[] {
   return compositionIntents(chain.node).map(

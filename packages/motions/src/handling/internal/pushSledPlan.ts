@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -370,12 +371,16 @@ export function pushSledPlan(
   // fists closed from the grip on.
   // The walking arms the grips take over from during the settle, solved at
   // knots AutoKnots places over the settle (Vitenti et al. 2024,
-  // arXiv:2412.13423) to a tenth of a degree (`ANGLE`) and read from their
+  // arXiv:2412.13423) to the film's angular refinement
+  // (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`) and read from their
   // course (`prepareHumanSampledCourse`), so a read resolves no posture.
   const settling: (seconds: number) => number[] = prepareHumanSampledCourse({
     from: 0,
     to: pushSled.SETTLE,
-    tolerance: { kind: "absolute", absolute: ANGLE },
+    tolerance: {
+      kind: "absolute",
+      absolute: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+    },
     step: AutoMovieMotionHumanArmCourse.STEP,
     sample: (t: number): number[] => {
       const walked: ReturnType<typeof resolveHumanPosture> =
@@ -482,10 +487,3 @@ export function pushSledPlan(
   };
   return plan;
 }
-
-/*
- * The angle an arm course's knots are refined to, degrees: a tenth of a degree,
- * which moves the end of an arm half a millimetre per 0.3 m of its length,
- * below what the camera reads of a limb.
- */
-const ANGLE: number = 0.1;

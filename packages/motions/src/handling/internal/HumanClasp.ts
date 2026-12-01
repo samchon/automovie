@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
@@ -20,7 +21,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -179,14 +179,14 @@ export namespace HumanClasp {
   /*
    * The largest miss of a fit that still counts as reaching the clasp and the
    * pump's top and bottom, millimetres of the hand (the position's miss plus
-   * the rotation's arc over the hand's length, `HumanGraspSearch`): the slip
-   * the motion audit lets a shown contact make (`AutoMovieMotionHumanAuditLimits`'
-   * `slip`, 5 mm), below which the camera does not read a clasped hand as off
-   * the other. A turn past it leaves the wrist short at one end of the pump
-   * (the wrist's ulnar deviation ends at 30 degrees and the pump takes about
-   * 5.5 more).
+   * the rotation's arc over the hand's length, `HumanGraspSearch`): how far a
+   * held contact site may lie from where it is held on film
+   * (`AutoMovieEngineFilmTolerance.SITE`, 5 mm), below which the camera does
+   * not read a clasped hand as off the other. A turn past it leaves the wrist
+   * short at one end of the pump (the wrist's ulnar deviation ends at 30
+   * degrees and the pump takes about 5.5 more).
    */
-  export const REACHED: number = 1000 * AutoMovieMotionHumanAuditLimits.slip;
+  export const REACHED: number = 1000 * AutoMovieEngineFilmTolerance.SITE;
 
   /*
    * Choose both hands' turns about their palms' normals, with each palm socket

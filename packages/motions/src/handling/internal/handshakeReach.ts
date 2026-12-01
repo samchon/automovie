@@ -1,4 +1,8 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanRefusal,
@@ -91,14 +95,18 @@ export namespace handshakeReach {
       )[0];
     const first: number | undefined = nearest?.[0];
     const last: number | undefined = nearest?.[1];
-    // Each end of the run, bisected over its centimetre to a millimetre, the
-    // finest gap between partners the camera reads.
+    // Each end of the run, bisected over its centimetre to the film's
+    // refinement (`AutoMovieEngineFilmTolerance.REFINEMENT`, 1 mm), the finest
+    // gap between partners the camera reads.
     function edge(inside: number, outside: number): number {
       return AutoMovieEngineMath.bracketedBisection(
         (gap: number): boolean => !meets(gap),
         outside,
         inside,
-        Math.min(Math.abs(inside - outside), EDGE),
+        Math.min(
+          Math.abs(inside - outside),
+          AutoMovieEngineFilmTolerance.REFINEMENT,
+        ),
       );
     }
     const band: IRefusalBand | null =
@@ -230,9 +238,3 @@ interface IMissed {
  * The record of `IRefusalBand`'s site.
  */
 type IRefusalBand = { minimum: number; maximum: number };
-
-/*
- * The finest a refusal band's edge is told, metres: a millimetre of the gap
- * between partners, below what the camera reads of where two people stand.
- */
-const EDGE: number = 0.001;
