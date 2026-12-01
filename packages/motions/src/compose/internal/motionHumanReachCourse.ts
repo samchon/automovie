@@ -21,6 +21,7 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -32,6 +33,7 @@ import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { poseBones } from "../../posture/internal/poseBones";
 import { AutoMovieMotionHumanArmTarget } from "./AutoMovieMotionHumanArmTarget";
 import { motionHumanContactFreedom } from "./motionHumanContactFreedom";
 
@@ -882,10 +884,19 @@ function held(
       reason: `${effector.prop} is not worn on the ${side} hand or forearm, so its point cannot lead the ${side} arm's reach`,
       fix: "wear the prop on this arm in an earlier action, or reach with the arm that wears it",
     });
-  const hand: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "link", link: `${side}Hand` },
-    seconds: 0,
-  });
+  // The hand as the entry displays it, the pose the prop's displayed frame
+  // was carried on: the entry posture leaves out arms a custody displays.
+  const bone: AutoMovieHumanoidBone = `${side}Hand`;
+  const shown: IAutoMovieResolvedBone = poseBones(
+    context.body,
+    context.entry.pose,
+    undefined,
+    new Set<AutoMovieHumanoidBone>([bone]),
+  ).get(bone)!;
+  const hand: IAutoMovieRigidTransform = {
+    position: shown.worldPosition,
+    rotation: shown.worldRotation,
+  };
   const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
     context,
     {
