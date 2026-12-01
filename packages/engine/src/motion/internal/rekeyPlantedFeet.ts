@@ -6,6 +6,7 @@ import type {
   IAutoMovieKeyframe,
   IAutoMovieMotionSample,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
   IAutoMovieSkeletonTopology,
@@ -28,9 +29,7 @@ export function rekeyPlantedFeet(
 ): IAutoMovieKeyframe[] {
   const topology: IAutoMovieSkeletonTopology = props.topology;
   const keyframes: IAutoMovieKeyframe[] = [];
-  const resolution: ReturnType<
-    typeof AutoMovieEngineKinematics.preparePoseResolution
-  > = props.resolution ?? AutoMovieEngineKinematics.preparePoseResolution();
+  const resolution: IAutoMoviePoseResolution = props.resolution ?? AutoMovieEngineKinematics.preparePoseResolution();
   let prior: IAutoMoviePose | undefined;
   props.times.forEach((time: number, index: number): void => {
     const sampled: IAutoMovieMotionSample = props.poses[index]!;
@@ -76,9 +75,7 @@ function plantedJoints(
   referencePose?: IAutoMoviePose,
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  resolution?: ReturnType<
-    typeof AutoMovieEngineKinematics.preparePoseResolution
-  >,
+  resolution?: IAutoMoviePoseResolution,
   poseResolution?: prepareSkeletonPoseResolution.IRig,
 ): IAutoMovieJointPose[] {
   let joints: IAutoMovieJointPose[] = pose.joints;

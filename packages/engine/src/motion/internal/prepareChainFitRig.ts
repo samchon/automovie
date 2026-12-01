@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieFitChainToTargetProps,
+  IAutoMovieHingedArmSwivel,
   IAutoMovieJointPose,
   IAutoMoviePrepareChainRigConstants,
   IAutoMoviePreparedChainPlant,
@@ -31,7 +32,7 @@ export function prepareChainFitRig(
   prepared: IAutoMoviePreparedChainPlant | null,
   fixed?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
 ): AutoMovieEngineMotionKinematics.IHingedChainFitRig {
-  const reference: ReturnType<typeof prepareReferences> =
+  const reference: IPrepareReferencesResult =
     prepareReferences(props);
   if (fixed !== undefined)
     return {
@@ -67,7 +68,7 @@ export function prepareChainFitRig(
   );
   const heldInverse: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(heldRotation);
-  const hingeGeometry: AutoMovieEngineHingedArmSwivel.IPrepared | null =
+  const hingeGeometry: IAutoMovieHingedArmSwivel.IPrepared | null =
     prepared === null
       ? null
       : AutoMovieEngineHingedArmSwivel.prepare(
@@ -103,7 +104,7 @@ export function prepareChainFitRig(
     reference: (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion | null =>
       reference.rotation(bone, rig),
     referenceWeight: reference.weight,
-    hingedGeometry: (): AutoMovieEngineHingedArmSwivel.IPrepared | null =>
+    hingedGeometry: (): IAutoMovieHingedArmSwivel.IPrepared | null =>
       hingeGeometry,
   };
   return rig;

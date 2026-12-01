@@ -11,7 +11,10 @@ import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovie
 import { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
 import type { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
 import { AutoMovieEngineMotionSampling } from "../../AutoMovieEngineMotionSampling";
-import { tabulateAirborneShapeKnots } from "../tabulateAirborneShapeKnots";
+import {
+  type IKnots,
+  tabulateAirborneShapeKnots,
+} from "../tabulateAirborneShapeKnots";
 import { AirborneShapeInertia } from "./AirborneShapeInertia";
 import { AirborneShapeReduction } from "./AirborneShapeReduction";
 import { AirborneShapeStatistics } from "./AirborneShapeStatistics";
@@ -100,7 +103,7 @@ export function AirborneTabulatedShapeHistory(
   const instants: Map<number, IInstant> = new Map();
 
   function build(): ITable {
-    const { times, knots }: ReturnType<typeof tabulateAirborneShapeKnots> =
+    const { times, knots }: IKnots =
       tabulateAirborneShapeKnots(
         { from, to, intervals, turn },
         AirborneTabulatedShapeHistoryData.MAX_KNOTS,

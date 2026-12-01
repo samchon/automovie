@@ -1,4 +1,5 @@
 import type {
+  IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -6,7 +7,6 @@ import type {
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { prepareChainPlant } from "./prepareChainPlant";
 
 /*
  * The swivel at which a hinged chain whose mid segment twists distally (a
@@ -42,10 +42,10 @@ import { prepareChainPlant } from "./prepareChainPlant";
  */
 export function hingedTwistStart(
   prepared: Pick<
-    NonNullable<ReturnType<typeof prepareChainPlant>>,
+    IAutoMoviePreparedChainPlant,
     "upper" | "lowerRotation" | "effectorOffset" | "effectorBaseRotation"
   >,
-  posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+  posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
   wanted: IAutoMovieQuaternion,
 ): number | null {
   const length: number = AutoMovieEngineVector3.length(prepared.effectorOffset);
@@ -55,7 +55,7 @@ export function hingedTwistStart(
     1 / length,
   );
   const zero: ReturnType<
-    ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+    (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult
   > = posed(0);
 
   // P(s) = out upper(s)^-1 into, read at the two swivels that span it.

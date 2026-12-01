@@ -5,7 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { MotionTrajectoryInterval } from "./MotionTrajectoryInterval";
+import {
+  type IMotionTrajectoryIntervalResult,
+  MotionTrajectoryInterval,
+} from "./MotionTrajectoryInterval";
 import { MotionTrajectoryPolynomial } from "./MotionTrajectoryPolynomial";
 import { MotionTrajectoryQuaternion } from "./MotionTrajectoryQuaternion";
 
@@ -168,7 +171,7 @@ export namespace MotionTrajectoryRead {
     end: IAutoMovieIntegrateMotionTrajectory.IState,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
     const times: number[] = [...steps.map((s: IDenseStep): number => s.t), t1];
-    const locate: ReturnType<typeof MotionTrajectoryInterval> =
+    const locate: (time: number) => IMotionTrajectoryIntervalResult | undefined =
       MotionTrajectoryInterval(t0, t1, steps);
     const quaternion: (time: number) => IAutoMovieQuaternion | null =
       MotionTrajectoryQuaternion.dense(locate, end.q);
@@ -181,7 +184,7 @@ export namespace MotionTrajectoryRead {
       orientation: copied(quaternion),
       at: owned((time: number): IAutoMovieIntegrateMotionTrajectory.IState => {
         if (time >= t1) return { x: end.x, q: quaternion(time) };
-        const { step: s, u }: NonNullable<ReturnType<typeof locate>> =
+        const { step: s, u }: IMotionTrajectoryIntervalResult =
           locate(time)!;
         return {
           x:

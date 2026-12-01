@@ -8,7 +8,10 @@ import type {
 import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { resolvePreparedChainEffector } from "./resolvePreparedChainEffector";
-import { resolvePreparedChainLower } from "./resolvePreparedChainLower";
+import {
+  type IResolvePreparedChainLowerProps,
+  resolvePreparedChainLower,
+} from "./resolvePreparedChainLower";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
@@ -20,7 +23,7 @@ import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKi
  */
 export function resolvePreparedChainFrames(props: IProps): IFrames {
   const reading: IReading = read(props);
-  const candidate: Parameters<typeof resolvePreparedChainLower>[0] = {
+  const candidate: IResolvePreparedChainLowerProps = {
     ...props,
     upper: reading.upperJoint ?? {
       bone: props.prepared.chain.upper,
@@ -161,7 +164,7 @@ interface IProps extends Pick<
 /*
  * Mid and effector world frames in the prepared model-metre frame.
  */
-interface IFrames {
+export interface IFrames {
   /*
    * Mid frame used to recover its articulation-free parent and orient the
    * effector.

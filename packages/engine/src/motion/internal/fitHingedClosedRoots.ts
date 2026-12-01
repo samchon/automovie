@@ -4,6 +4,7 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
+  IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
   IAutoMovieRestFrame,
@@ -19,7 +20,6 @@ import { decomposeJointRotationOnBasis } from "../../kinematics/internal/decompo
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
-import { prepareChainPlant } from "./prepareChainPlant";
 
 /*
  * Answer a hinged fit that asks an effector rotation from the swivels its
@@ -104,12 +104,12 @@ export function fitHingedClosedRoots(
     );
   }
   function roots(
-    posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+    posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
   ): number[] {
     const sampled: IAutoMovieQuaternion[] = SAMPLES.map(
       (swivel: number): IAutoMovieQuaternion => {
         const at: ReturnType<
-          ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+          (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult
         > = posed(swivel);
         return local(
           AutoMovieEngineQuaternion.multiply(
@@ -176,13 +176,13 @@ export function fitHingedClosedRoots(
   // The candidates, in the order the general search meets them.
   const candidates: ICandidate[] = [];
   function probe(
-    posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+    posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     stop: IAutoMovieHingedArmSwivel.IStop,
     branch: number,
     swivel: number,
   ): void {
     const at: ReturnType<
-      ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+      (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult
     > = posed(swivel);
     const scored: fitHingedClosedRoots.IScore | null = props.score(
       at.upper,
@@ -225,7 +225,7 @@ export function fitHingedClosedRoots(
     if (near.tolerance <= 0) return null;
     const branch: number = Math.min(near.branch, found.length - 1);
     const stop: IAutoMovieHingedArmSwivel.IStop = found[branch]!;
-    const posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> =
+    const posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult =
       props.geometry.pose(stop.theta);
     for (const angle of roots(posed)) {
       const turn: number = angle - near.swivel;
@@ -252,7 +252,7 @@ export function fitHingedClosedRoots(
           ) !== branch
         )
           return;
-        const posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> =
+        const posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult =
           props.geometry.pose(stop.theta);
         for (const angle of roots(posed)) probe(posed, stop, branch, angle);
       },
@@ -302,13 +302,13 @@ export namespace fitHingedClosedRoots {
      * The chain's preparation, for the upper bone's world rotation and the
      * fixed frame between the upper and the hinged bone.
      */
-    prepared: NonNullable<ReturnType<typeof prepareChainPlant>>;
+    prepared: IAutoMoviePreparedChainPlant;
 
     /*
      * The target's prepared swivel geometry: its hinge branches and each
      * branch's upper and lower rotation by swivel.
      */
-    geometry: AutoMovieEngineHingedArmSwivel.IPreparedTarget;
+    geometry: IAutoMovieHingedArmSwivel.IPreparedTarget;
 
     /*
      * The continuation seed, when the fit continues one.

@@ -25,7 +25,7 @@ export function pinStanceTargets(
 ): IAutoMoviePinStanceTargets.IResult {
   if (props.support !== undefined)
     return pinTimedStanceTargets(props, props.support);
-  const { legs, resolved, times, groundAt, tolerance }: typeof props = props;
+  const { legs, resolved, times, groundAt, tolerance }: IAutoMoviePinStanceTargets.IProps = props;
   const plants: IAutoMovieFootPlant[] = [];
   const targets: Array<Map<AutoMovieHumanoidBone, IAutoMovieVector3>> =
     times.map((): Map<AutoMovieHumanoidBone, IAutoMovieVector3> => new Map());

@@ -8,6 +8,7 @@ import type {
   IAutoMoviePose,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
@@ -148,7 +149,7 @@ function splitPose(
       projection: undefined,
     };
   }
-  const map: ReturnType<typeof resolveBoneMap> | undefined =
+  const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
     prepared === undefined
       ? resolveBoneMap(
           props.skeleton,
@@ -189,9 +190,7 @@ function splitPose(
     normalizeJointAxes(lowerAxes, "splitDistalTwist axes");
   const lowerFrame: IAutoMovieRestFrame | undefined =
     props.restFrames?.[props.chain.lower];
-  const composeLower: ReturnType<
-    typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
-  > = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+  const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
     lowerBasis,
     lowerFrame,
   );
@@ -215,7 +214,7 @@ function splitPose(
           map.get(props.chain.effector)!,
         )
       : (effectorBone?.rest.rotation ?? AutoMovieEngineQuaternion.identity()));
-  const options: Parameters<typeof AutoMovieEngineMotionDistalTwist.solve>[0] =
+  const options: AutoMovieEngineMotionDistalTwist.IProps =
     {
       joint: current,
       effector: held,

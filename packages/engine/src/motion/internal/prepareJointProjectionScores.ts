@@ -3,10 +3,10 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
+import type { IRawReader } from "../../kinematics/internal/jointToQuaternionOnBasis";
 import { readNormalizedQuaternion } from "../../math/internal/readNormalizedQuaternion";
 import type { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMotionJointProjection";
-import { prepareJointProjectionClamp } from "./prepareJointProjectionClamp";
+import type { IJointProjectionClamp } from "./prepareJointProjectionClamp";
 
 /*
  * Rank the analytic box projector's actual admitted candidates under its
@@ -31,7 +31,7 @@ export function prepareJointProjectionScores(
   local: IAutoMovieQuaternion,
   reference: IAutoMovieJointPose,
   pairs: readonly number[],
-  clamp: ReturnType<typeof prepareJointProjectionClamp>,
+  clamp: IJointProjectionClamp,
   requested: boolean,
 ) => IEvaluation {
   const { mobile, clinical, sameJoint }: IProps = props;
@@ -39,7 +39,7 @@ export function prepareJointProjectionScores(
   const second: ClinicalAxis | undefined = mobile[1];
   const unitRoundoff: number = Number.EPSILON / 2;
   const gamma: number = (4 * unitRoundoff) / (1 - 4 * unitRoundoff);
-  const queryStorage: ReturnType<typeof createStorage> = createStorage();
+  const queryStorage: ICreateStorageResult = createStorage();
 
   /*
    * A workspace's scorer, made at its first query and kept with it: the
@@ -124,7 +124,7 @@ export function prepareJointProjectionScores(
     local: IAutoMovieQuaternion,
     reference: IAutoMovieJointPose,
     pairs: readonly number[],
-    clamp: ReturnType<typeof prepareJointProjectionClamp>,
+    clamp: IJointProjectionClamp,
     requested: boolean,
   ): IEvaluation => {
     // Four rounded products followed by three additions give gamma(4):
@@ -242,7 +242,7 @@ interface IProps {
   /*
    * Original query-owned composition factory with fixed rig arithmetic.
    */
-  composition: ReturnType<typeof jointToQuaternionOnBasis.prepareScalarQueries>;
+  composition: () => IRawReader;
   /*
    * Original rig-to-clinical conversion owner, including lazy frame admission.
    */
@@ -256,7 +256,7 @@ interface IProps {
 /*
  * Original joint-only or explicitly requested paired projection output.
  */
-type IEvaluation =
+export type IEvaluation =
   | IAutoMovieJointPose
   | AutoMovieEngineMotionJointProjection.IProjection;
 

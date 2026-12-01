@@ -163,7 +163,7 @@ function placeHingedChainAt(
   );
   const stop: IAutoMovieHingedArmSwivel.IStop = at.branches[index]!;
   const posed: ReturnType<
-    ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+    (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult
   > = AutoMovieEngineHingedArmSwivel.pose(at.chain, stop.theta)(swivel);
   const unclamped: readonly [IAutoMovieJointPose, IAutoMovieJointPose] =
     decomposed(props, at, posed);
@@ -232,7 +232,7 @@ function freeHingedChainAt(
     at.branches.length - 1,
   );
   const posed: ReturnType<
-    ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+    (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult
   > = AutoMovieEngineHingedArmSwivel.pose(
     at.chain,
     at.branches[index]!.theta,
@@ -264,7 +264,7 @@ function freeHingedChainAt(
 function decomposed(
   props: IAutoMovieFitChainToTargetProps,
   at: prepareHingedChainAt.IPrepared,
-  posed: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>>,
+  posed: AutoMovieEngineHingedArmSwivel.IPoseResult,
 ): readonly [IAutoMovieJointPose, IAutoMovieJointPose] {
   return [
     {
@@ -298,7 +298,7 @@ function decomposed(
 function freeEffector(
   props: IAutoMovieFitChainToTargetProps,
   at: prepareHingedChainAt.IPrepared,
-  posed: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>>,
+  posed: AutoMovieEngineHingedArmSwivel.IPoseResult,
 ): IEffector | null {
   if (props.effectorRotation === undefined) return null;
   const effector: IAutoMovieFitChainToTargetProps["chain"]["effector"] =

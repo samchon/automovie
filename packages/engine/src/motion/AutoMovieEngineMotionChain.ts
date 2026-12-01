@@ -1314,7 +1314,7 @@ function clinical(
     AutoMovieEngineKinematics.decomposeJointRotation(q, axes);
   const held: IClinicalAngles = { ...read };
   for (const axis of ["flexion", "abduction", "twist"] as const) {
-    const range: typeof constraint.flexion = constraint[axis];
+    const range: IAutoMovieJointLimitClinical["constraint"]["flexion"] = constraint[axis];
     held[axis] =
       range === null ? 0 : Math.min(range.max, Math.max(range.min, read[axis]));
   }

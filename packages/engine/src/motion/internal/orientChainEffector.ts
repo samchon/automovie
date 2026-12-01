@@ -8,6 +8,7 @@ import type {
   IAutoMoviePose,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
@@ -72,7 +73,7 @@ export function orientChainEffector(
   const pose: IAutoMoviePose = split.pose;
 
   // Full FK remains the standalone admission owner, in authored record order.
-  const map: ReturnType<typeof resolveBoneMap> | undefined =
+  const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
     prepared === undefined
       ? resolveBoneMap(
           props.skeleton,

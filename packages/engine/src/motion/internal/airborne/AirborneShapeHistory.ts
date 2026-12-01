@@ -52,7 +52,7 @@ export function AirborneShapeHistory(
   const poses: Map<number, INode> = new Map();
   const intrinsicMoments: (IAutoMovieVector3 | undefined)[] = [];
   const principalRotations: (IAutoMovieQuaternion | undefined)[] = [];
-  const limits: typeof span =
+  const limits: IAirborneShapeHistorySpan | undefined =
     span === undefined ? undefined : { to: span.to, from: span.from };
   const delta: number =
     limits === undefined

@@ -16,7 +16,7 @@ import type { AutoMovieEngineMotionDistalTwist } from "../AutoMovieEngineMotionD
  */
 export function prepareDistalTwistEffector(
   props: Pick<
-    Parameters<typeof AutoMovieEngineMotionDistalTwist.solve>[0],
+    AutoMovieEngineMotionDistalTwist.IProps,
     "effectorRest" | "effectorBasis" | "effectorFrame"
   >,
 ): AutoMovieEngineMotionDistalTwist.IPrepared {

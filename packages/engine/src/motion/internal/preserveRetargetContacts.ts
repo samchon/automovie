@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotion,
   IAutoMoviePlantChain,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMoviePreserveRetargetContacts,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
@@ -86,12 +87,8 @@ export function preserveRetargetContacts(
 
   // Dynamic ground callbacks can edit borrowed rig or mapping values. Keep
   // complete live FK admission and share only its exact pure arithmetic.
-  const sourceResolution: ReturnType<
-    typeof AutoMovieEngineKinematics.preparePoseResolution
-  > = AutoMovieEngineKinematics.preparePoseResolution();
-  const targetResolution: ReturnType<
-    typeof AutoMovieEngineKinematics.preparePoseResolution
-  > = AutoMovieEngineKinematics.preparePoseResolution();
+  const sourceResolution: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution();
+  const targetResolution: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution();
   const effectors: ReadonlySet<AutoMovieHumanoidBone> = new Set(
     windows.map(
       ({ chain }: IAutoMovieContactWindow): AutoMovieHumanoidBone =>
@@ -100,9 +97,9 @@ export function preserveRetargetContacts(
   );
 
   const frames: IAutoMovieKeyframe[] = props.retargeted.keyframes;
-  const sourceResolved: ReturnType<typeof resolveEffectors>[] =
+  const sourceResolved: Map<AutoMovieHumanoidBone, IPoint>[] =
     props.sourceMotion.keyframes.map(
-      (kf: IAutoMovieKeyframe): ReturnType<typeof resolveEffectors> =>
+      (kf: IAutoMovieKeyframe): Map<AutoMovieHumanoidBone, IPoint> =>
         resolveEffectors(
           props.source,
           kf.pose,
@@ -248,7 +245,7 @@ function correctFrame(props: ICorrectFrameProps): IAutoMovieKeyframe {
   );
 
   let pose: IAutoMoviePose = props.keyframe.pose;
-  let resolved: ReturnType<typeof resolveEffectors> = readFrameEffectors(
+  let resolved: Map<AutoMovieHumanoidBone, IPoint> = readFrameEffectors(
     props,
     pose,
     demanded,
@@ -298,10 +295,10 @@ function correctFrame(props: ICorrectFrameProps): IAutoMovieKeyframe {
  * resolver closure.
  */
 function readFrameEffectors(
-  props: Parameters<typeof correctFrame>[0],
+  props: ICorrectFrameProps,
   pose: IAutoMoviePose,
   requested: ReadonlySet<AutoMovieHumanoidBone>,
-): ReturnType<typeof resolveEffectors> {
+): Map<AutoMovieHumanoidBone, IPoint> {
   return resolveEffectors(
     props.skeleton,
     pose,
@@ -320,12 +317,10 @@ function readFrameEffectors(
 function resolveEffectors(
   skeleton: IAutoMovieSkeleton,
   pose: IAutoMoviePose,
-  topology: ReturnType<typeof indexSkeletonTopology>,
+  topology: IAutoMovieSkeletonTopology,
   axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   frames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  resolution: ReturnType<
-    typeof AutoMovieEngineKinematics.preparePoseResolution
-  >,
+  resolution: IAutoMoviePoseResolution,
   requested: ReadonlySet<AutoMovieHumanoidBone>,
 ): Map<AutoMovieHumanoidBone, IPoint> {
   const map: Map<AutoMovieHumanoidBone, IPoint> = new Map();
@@ -379,7 +374,5 @@ interface ICorrectFrameProps {
   restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
   worst: Map<AutoMovieHumanoidBone, ICorrectFramePropsWorstEntry>;
   referencePose?: IAutoMoviePose;
-  resolution: ReturnType<
-    typeof AutoMovieEngineKinematics.preparePoseResolution
-  >;
+  resolution: IAutoMoviePoseResolution;
 }

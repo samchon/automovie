@@ -1,6 +1,7 @@
 import type {
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieIntegrateMotionTrajectory,
+  IAutoMoviePrincipalTensorFrame,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -37,7 +38,7 @@ export function AirborneMomentumDefect(
   orientation: IAutoMovieQuaternion,
   angularVelocity: IAutoMovieVector3,
 ) => number {
-  const { relative, absolute }: typeof tolerance = tolerance;
+  const { relative, absolute }: MomentumTolerance = tolerance;
   if (relative < 0 || absolute < 0 || relative + absolute <= 0)
     throw new Error(
       "Airborne momentum needs a nonnegative, nonzero physical error budget",
@@ -51,7 +52,7 @@ export function AirborneMomentumDefect(
 
   // A tabulated history reads a new second's numbers and factorisation
   // without issuing an instant; any other history issues its instant.
-  const reading: ReturnType<typeof AirborneTabulatedShapeHistory.reading> =
+  const reading: ((seconds: number) => AirborneTabulatedShapeHistory.NumericReading) | undefined =
     AirborneTabulatedShapeHistory.reading(history);
   return (
     seconds: number,
@@ -326,7 +327,7 @@ export namespace AirborneMomentumDefect {
       const start: IAutoMovieIntegrateAirborneRotation.IInstant = history(
         error.time,
       );
-      const { moments, rotation }: typeof start.inertia = start.inertia;
+      const { moments, rotation }: IAutoMoviePrincipalTensorFrame = start.inertia;
       context.startPrincipalMoments = [moments.x, moments.y, moments.z];
       context.startPrincipalRotation = [
         rotation.x,
@@ -349,7 +350,7 @@ export namespace AirborneMomentumDefect {
       try {
         const end: IAutoMovieIntegrateAirborneRotation.IInstant =
           history(trialEnd);
-        const { moments, rotation }: typeof end.inertia = end.inertia;
+        const { moments, rotation }: IAutoMoviePrincipalTensorFrame = end.inertia;
         context.endPrincipalMoments = [moments.x, moments.y, moments.z];
         context.endPrincipalRotation = [
           rotation.x,
@@ -374,7 +375,7 @@ export namespace AirborneMomentumDefect {
         const instant: IAutoMovieIntegrateAirborneRotation.IInstant = history(
           probe.time,
         );
-        const { moments, rotation }: typeof instant.inertia = instant.inertia;
+        const { moments, rotation }: IAutoMoviePrincipalTensorFrame = instant.inertia;
         context.principalMoments = [moments.x, moments.y, moments.z];
         context.principalRotation = [
           rotation.x,

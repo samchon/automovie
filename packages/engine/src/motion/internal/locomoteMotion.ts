@@ -62,6 +62,4 @@ export function locomoteMotion(
 /*
  * Rotations about the fixed world-up axis.
  */
-const yawRotation: ReturnType<
-  typeof AutoMovieEngineQuaternion.prepareAxisAngle
-> = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+const yawRotation: (angleDeg: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });

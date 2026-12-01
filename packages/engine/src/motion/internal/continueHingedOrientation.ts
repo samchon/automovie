@@ -4,6 +4,7 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMoviePose,
+  IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
@@ -23,7 +24,10 @@ import type { IAutoMovieEngineChainContinuationObserver } from "../IAutoMovieEng
 import { orientChainEffector } from "./orientChainEffector";
 import type { prepareChainFit } from "./prepareChainFit";
 import { readHingeRange } from "./readHingeRange";
-import { resolvePreparedChainFrames } from "./resolvePreparedChainFrames";
+import {
+  type IFrames,
+  resolvePreparedChainFrames,
+} from "./resolvePreparedChainFrames";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
@@ -84,7 +88,7 @@ export function continueHingedOrientation(
     workspace.rig.hingeRange((): { min: number; max: number } | null =>
       readHingeRange(props, prepared, rawAxes, lowerBasis),
     );
-  const target: AutoMovieEngineHingedArmSwivel.IPreparedTarget | undefined =
+  const target: IAutoMovieHingedArmSwivel.IPreparedTarget | undefined =
     workspace.rig.hingedGeometry()?.target(props.target, range ?? undefined);
   if (target?.harmonic === undefined) return null;
   const branches: IAutoMovieHingedArmSwivel.IStop[] | null = target.branches();
@@ -92,7 +96,7 @@ export function continueHingedOrientation(
   const branch: number = Math.min(near.branch, branches.length - 1);
   const stop: IAutoMovieHingedArmSwivel.IStop = branches[branch]!;
   if (stop.shortfall !== 0) return null;
-  const harmonic: AutoMovieEngineHingedArmSwivel.IHarmonic = target.harmonic(
+  const harmonic: IAutoMovieHingedArmSwivel.IHarmonic = target.harmonic(
     stop.theta,
   );
   const lower: IAutoMovieJointPose = workspace.clamp({
@@ -128,7 +132,7 @@ export function continueHingedOrientation(
     AutoMovieEngineQuaternion.multiply(left, conjugate(harmonic.sine)),
     right,
   );
-  const proposed: ReturnType<NonNullable<typeof project.swivelCandidates>> =
+  const proposed: IAutoMoviePrepareJointRotationProjection.ISwivelCandidates =
     project.swivelCandidates(cosine, sine);
   if (proposed === null) return null;
   const angles: readonly number[] =
@@ -137,7 +141,7 @@ export function continueHingedOrientation(
     props.chain.upper,
     "decomposeJointRotation axes",
   );
-  const poseAt: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> =
+  const poseAt: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult =
     harmonic.pose();
   const wanted: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     props.effectorRotation,
@@ -157,7 +161,7 @@ export function continueHingedOrientation(
     trials++;
     observe?.("orientationRootTrial");
     const raw: ReturnType<
-      ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+      (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult
     > = poseAt(swivel);
     const upper: IAutoMovieJointPose = workspace.clamp({
       bone: props.chain.upper,
@@ -174,7 +178,7 @@ export function continueHingedOrientation(
       prepared,
       workspace.rig,
     );
-    const frames: ReturnType<typeof resolvePreparedChainFrames> =
+    const frames: IFrames =
       resolvePreparedChainFrames({
         prepared,
         joints: pose.joints,

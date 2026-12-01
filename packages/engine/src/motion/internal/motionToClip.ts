@@ -40,7 +40,7 @@ import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 export function motionToClip(
   props: IAutoMovieMotionToClip.IProps,
 ): IAutoMovieMotionClipBridge {
-  const { motion, skeleton }: typeof props = props;
+  const { motion, skeleton }: IAutoMovieMotionToClip.IProps = props;
   const prefix: string = props.nodePrefix ?? "";
   const sampleRate: number = props.sampleRate ?? DEFAULT_SAMPLE_RATE;
   if (sampleRate <= 0)

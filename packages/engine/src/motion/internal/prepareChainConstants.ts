@@ -39,7 +39,7 @@ import { prepareChainRigConstants } from "./prepareChainRigConstants";
 export function prepareChainConstants(
   props: IPrepareChainConstantsProps,
 ): IAutoMoviePrepareChainConstants.IConstants | null {
-  const { chain }: typeof props = props;
+  const { chain }: IPrepareChainConstantsProps = props;
   let upper: IAutoMovieBone | undefined;
   let lower: IAutoMovieBone | undefined;
   let effector: IAutoMovieBone | undefined;

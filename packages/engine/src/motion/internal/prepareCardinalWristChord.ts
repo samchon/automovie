@@ -36,11 +36,11 @@ export function prepareCardinalWristChord(
   const flexionKey: "x" | "y" | "z" = AXES[f]!;
   const crossKey: "x" | "y" | "z" = AXES[t]!;
   const sign: number = (a - f + 3) % 3 === 1 ? 1 : -1;
-  const abd: ReturnType<typeof arc> = arc(
+  const abd: ((x: number, y: number) => number) | undefined = arc(
     abduction,
     basis.abduction[abductionKey],
   );
-  const flex: ReturnType<typeof arc> = arc(flexion, basis.flexion[flexionKey]);
+  const flex: ((x: number, y: number) => number) | undefined = arc(flexion, basis.flexion[flexionKey]);
   if (abd === undefined || flex === undefined) return undefined;
 
   return (rotation: IAutoMovieQuaternion): number => {

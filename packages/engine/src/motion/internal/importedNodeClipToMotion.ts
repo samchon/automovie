@@ -14,6 +14,7 @@ import type {
   IAutoMovieRestFrame,
   IAutoMovieSampledChannel,
   IAutoMovieSkeleton,
+  IAutoMovieTrack,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -96,7 +97,7 @@ export function importedNodeClipToMotion(
     mappedBones.add(entry.bone);
   }
 
-  const channelTracks: Map<string, (typeof props.clip.tracks)[number]> =
+  const channelTracks: Map<string, (IAutoMovieTrack[])[number]> =
     new Map();
   let interpolation: AutoMovieInterpolation | null = null;
   for (const track of props.clip.tracks) {
@@ -155,7 +156,7 @@ export function importedNodeClipToMotion(
   const keyTimes: number[] = [
     ...new Set(
       props.clip.tracks.flatMap(
-        (track: (typeof props.clip.tracks)[number]): number[] => track.times,
+        (track: (IAutoMovieTrack[])[number]): number[] => track.times,
       ),
     ),
   ].sort((left: number, right: number): number => left - right);

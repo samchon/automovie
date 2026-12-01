@@ -28,7 +28,7 @@ import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";
 export function MotionTrajectoryDense(
   props: IMotionTrajectoryDenseProps,
 ): IMotionTrajectoryDenseResult | null {
-  const { t, h, x, q, end, stages }: typeof props = props;
+  const { t, h, x, q, end, stages }: IMotionTrajectoryDenseProps = props;
   const terms: number[][] =
     props.empty ??
     x.map((value: number, c: number): number[] => {
@@ -361,7 +361,7 @@ interface IMotionTrajectoryDenseProps {
   defect: IAutoMovieIntegrateMotionTrajectory.IProps["rotationDefect"];
 }
 
-interface IMotionTrajectoryDenseResult {
+export interface IMotionTrajectoryDenseResult {
   /*
    * Numeric continuous extension with no callbacks.
    */

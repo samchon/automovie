@@ -35,7 +35,7 @@ export function prepareInertialTransform(
     ),
     1 / step,
   );
-  const rotation: ReturnType<typeof prepareInertialTransform.rotation> =
+  const rotation: (elapsed: number, rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion =
     prepareInertialTransform.rotation(
       [earlier.rotation, from.rotation],
       [to.rotation, later.rotation],

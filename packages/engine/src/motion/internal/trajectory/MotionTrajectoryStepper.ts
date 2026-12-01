@@ -7,7 +7,10 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
-import { MotionTrajectoryDense } from "./MotionTrajectoryDense";
+import {
+  type IMotionTrajectoryDenseResult,
+  MotionTrajectoryDense,
+} from "./MotionTrajectoryDense";
 import { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";
 
@@ -215,7 +218,7 @@ export namespace MotionTrajectoryStepper {
         AutoMovieEngineMotionTrajectoryFailure["rejection"]
       >["probe"];
       if (norm <= 1) {
-        const built: ReturnType<typeof MotionTrajectoryDense> =
+        const built: IMotionTrajectoryDenseResult | null =
           MotionTrajectoryDense({
             t,
             h,

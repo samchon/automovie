@@ -6,6 +6,7 @@ import type {
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
   IAutoMovieSolveDistalTwist,
+  IAutoMovieSwingTwistResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -171,7 +172,7 @@ export namespace AutoMovieEngineMotionDistalTwist {
    * selected caller-owned result retains no solver, history or handles.
    */
   export function withProjection(
-    props: Parameters<typeof AutoMovieEngineMotionDistalTwist.solve>[0],
+    props: AutoMovieEngineMotionDistalTwist.IProps,
   ): IResult {
     const result: ISolution = solveProjection(props, true);
     return { joint: result.joint, projection: result.projection! };
@@ -192,7 +193,7 @@ export namespace AutoMovieEngineMotionDistalTwist {
    */
   export function prepare(
     props: Pick<
-      Parameters<typeof AutoMovieEngineMotionDistalTwist.solve>[0],
+      AutoMovieEngineMotionDistalTwist.IProps,
       "effectorRest" | "effectorBasis" | "effectorFrame"
     >,
   ): IPrepared {
@@ -249,9 +250,7 @@ export namespace AutoMovieEngineMotionDistalTwist {
      * The mid bone's prepared clinical composition on its basis; absent, the
      * solve composes it directly.
      */
-    composeLower?: ReturnType<
-      typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
-    >;
+    composeLower?: AutoMovieEngineKinematicsJointRotation.IComposer;
 
     /**
      * The effector's fixed-source readers (`prepare`); absent, the solve
@@ -266,7 +265,7 @@ export namespace AutoMovieEngineMotionDistalTwist {
  * projection.
  */
 function solveProjection(
-  props: Parameters<typeof AutoMovieEngineMotionDistalTwist.solve>[0],
+  props: AutoMovieEngineMotionDistalTwist.IProps,
   paired: boolean,
 ): ISolution {
   // Each joint's clamp, handed in by a sweep that resolved it once for all
@@ -276,9 +275,9 @@ function solveProjection(
   const clampEffector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     props.clamps?.effector ??
     preparedClamp(props.skeleton, props.effector.bone);
-  const suppliedProject: typeof props.projectEffector = props.projectEffector;
+  const suppliedProject: ((rotation: IAutoMovieQuaternion) => IAutoMovieJointPose) | undefined = props.projectEffector;
   let project: (rotation: IAutoMovieQuaternion) => IAutoMovieJointPose;
-  let projectWithQuaternion: typeof props.projectEffectorWithQuaternion;
+  let projectWithQuaternion: (( rotation: IAutoMovieQuaternion, ) => AutoMovieEngineMotionJointProjection.IProjection) | undefined;
   if (suppliedProject === undefined) {
     const preparedProject: AutoMovieEngineMotionJointProjection.IProjector =
       preparedProjector(
@@ -311,21 +310,15 @@ function solveProjection(
     props.effectorRestInverse ??
     AutoMovieEngineQuaternion.inverse(props.effectorRest);
   let composeLower:
-    | ReturnType<
-        typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
-      >
+    | AutoMovieEngineKinematicsJointRotation.IComposer
     | undefined = props.composeLower;
 
   /*
    * Keep exact axis factors only for this solve's changing lower joint.
    */
-  const lowerRotation: ReturnType<
-    typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
-  > = (
+  const lowerRotation: AutoMovieEngineKinematicsJointRotation.IComposer = (
     joint: Parameters<
-      ReturnType<
-        typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
-      >
+      AutoMovieEngineKinematicsJointRotation.IComposer
     >[0],
   ): IAutoMovieQuaternion => {
     composeLower ??=
@@ -359,9 +352,7 @@ function solveProjection(
   }
 
   // How far the effector, clamped to its range, shows its asked rotation.
-  const chord: ReturnType<
-    typeof AutoMovieEngineMotionJointProjection.wristChord
-  > = AutoMovieEngineMotionJointProjection.wristChord(projectWithQuaternion);
+  const chord: ((rotation: IAutoMovieQuaternion) => number) | undefined = AutoMovieEngineMotionJointProjection.wristChord(projectWithQuaternion);
   let latestProjection:
     | AutoMovieEngineMotionDistalTwist.IProjection
     | undefined;
@@ -416,7 +407,7 @@ function solveProjection(
         props.effectorFrame,
       ),
     );
-  const { twist }: ReturnType<typeof AutoMovieEngineMath.decomposeSwingTwist> =
+  const { twist }: IAutoMovieSwingTwistResult =
     AutoMovieEngineMath.decomposeSwingTwist(
       AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(

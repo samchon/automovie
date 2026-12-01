@@ -80,7 +80,7 @@ interface IGrid {
 /*
  * Parallel owned arrays of increasing seconds and sampled poses.
  */
-interface IKnots {
+export interface IKnots {
   times: number[];
   knots: AutoMovieEngineKinematics.IPosedBody[];
 }

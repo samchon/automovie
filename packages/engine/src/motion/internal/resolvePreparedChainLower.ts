@@ -20,7 +20,7 @@ import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKi
  * current joint articulations are still converted in their original order on
  * every read.
  */
-export function resolvePreparedChainLower(props: IProps): IAutoMovieChainBone {
+export function resolvePreparedChainLower(props: IResolvePreparedChainLowerProps): IAutoMovieChainBone {
   return resolvePreparedChainLower.fromRotations(
     props.prepared,
     rotation(props, props.upper, props.prepared.chain.upper),
@@ -84,7 +84,7 @@ export namespace resolvePreparedChainLower {
  * per frame read.
  */
 function rotation(
-  props: IProps,
+  props: IResolvePreparedChainLowerProps,
   joint: IAutoMovieJointPose,
   bone: IAutoMovieJointPose["bone"],
 ): IAutoMovieQuaternion {
@@ -104,7 +104,7 @@ function rotation(
 /*
  * Two supplied articulations under one unchanged prepared parent frame.
  */
-interface IProps extends Pick<
+export interface IResolvePreparedChainLowerProps extends Pick<
   IAutoMovieSolvePreparedChainPlantProps,
   "prepared" | "jointAxes" | "restFrames"
 > {

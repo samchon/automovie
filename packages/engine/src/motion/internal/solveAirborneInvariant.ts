@@ -85,7 +85,7 @@ export function solveAirborneInvariant(
   );
 
   if (props.momentumTolerance !== undefined) {
-    const defect: ReturnType<typeof AirborneMomentumDefect> =
+    const defect: ( seconds: number, orientation: IAutoMovieQuaternion, angularVelocity: IAutoMovieVector3, ) => number =
       AirborneMomentumDefect(
         props.history,
         props.momentum,

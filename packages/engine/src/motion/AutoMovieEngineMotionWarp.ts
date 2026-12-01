@@ -317,7 +317,7 @@ export namespace AutoMovieEngineMotionWarp {
 /*
  * A rotation about world +Y, degrees.
  */
-const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+const about: (angleDeg: number) => IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 /*

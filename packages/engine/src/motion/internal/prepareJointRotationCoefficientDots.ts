@@ -101,7 +101,7 @@ export function prepareJointRotationCoefficientDots(
         reference: IAutoMovieJointPose,
         cosine: IAutoMovieQuaternion,
         sine: IAutoMovieQuaternion,
-      ): ReturnType<typeof bilinearQuaternionSwivelRoots> => {
+      ): readonly number[] | "all" | null => {
         if (props.mobile.length !== 2) return null;
         const variant: IVariant = read(reference);
         const dots: readonly IDot[] = variant.dots;

@@ -4,15 +4,15 @@ import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointPose,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { normalizeJointAxes } from "../../kinematics/internal/normalizeJointAxes";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import type { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { getConstraint } from "../../rom/internal/getConstraint";
@@ -33,10 +33,10 @@ export function prepareChainPlant(
     IAutoMovieFitChainToTargetProps,
     "skeleton" | "pose" | "chain" | "topology" | "jointAxes" | "restFrames"
   >,
-  resolution?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
-  poseResolution?: AutoMovieEngineSkeletonPose.IRig,
+  resolution?: IAutoMoviePoseResolution,
+  poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
 ): IAutoMoviePreparedChainPlant | null {
-  const { chain }: typeof props = props;
+  const { chain }: Pick< IAutoMovieFitChainToTargetProps, "skeleton" | "pose" | "chain" | "topology" | "jointAxes" | "restFrames" > = props;
   // The limb at rest under the current parent pose: zero its own articulation
   // so the recovered world rotations carry the torso pose but not the limb's.
   const zeroed: IAutoMoviePose = {

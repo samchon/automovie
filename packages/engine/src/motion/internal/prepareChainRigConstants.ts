@@ -1,4 +1,5 @@
 import type {
+  AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieFitChainToTargetProps,
@@ -149,15 +150,13 @@ export function prepareChainRigConstants(
     jointOf(props.chain.effector).record?.rest.rotation ??
     AutoMovieEngineQuaternion.identity();
   const effector: IJoint = jointOf(props.chain.effector);
-  const project: ReturnType<
-    typeof AutoMovieEngineMotionJointProjection.prepare
-  > = AutoMovieEngineMotionJointProjection.prepare({
+  const project: AutoMovieEngineMotionJointProjection.IProjector = AutoMovieEngineMotionJointProjection.prepare({
     domain: effector.domain,
     basis: effector.basis,
     frame: props.restFrames?.[props.chain.effector],
     clamp: effector.clamp,
   });
-  const distal: ReturnType<typeof AutoMovieEngineMotionDistalTwist.prepare> =
+  const distal: AutoMovieEngineMotionDistalTwist.IPrepared =
     AutoMovieEngineMotionDistalTwist.prepare({
       effectorRest,
       effectorBasis: effector.basis,
@@ -194,7 +193,7 @@ export function prepareChainRigConstants(
     composer: (
       bone: AutoMovieHumanoidBone,
       frame: IAutoMovieRestFrame | undefined,
-    ): ReturnType<typeof jointToQuaternionOnBasis.prepare> => {
+    ): ( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion => {
       const joint: IJoint = jointOf(bone);
       return joint.frame === frame
         ? joint.compose
@@ -221,13 +220,9 @@ export function prepareChainRigConstants(
       bone: AutoMovieHumanoidBone,
     ): ((rotation: IAutoMovieQuaternion) => number) | null =>
       jointOf(bone).rotatedOvershoot,
-    effectorProjection: (): ReturnType<
-      typeof AutoMovieEngineMotionJointProjection.prepare
-    > => project,
+    effectorProjection: (): AutoMovieEngineMotionJointProjection.IProjector => project,
     effectorRestInverse: (): IAutoMovieQuaternion => restInverse,
-    distalTwist: (): ReturnType<
-      typeof AutoMovieEngineMotionDistalTwist.prepare
-    > => distal,
+    distalTwist: (): AutoMovieEngineMotionDistalTwist.IPrepared => distal,
     hingeRange: (
       read: () => IPrepareChainRigConstantsHingeRangeReadResult | null,
     ): IPrepareChainRigConstantsHingeRangeResult | null => read(),
@@ -268,7 +263,7 @@ interface IJoint {
   /*
    * The bone's record composer on that frame.
    */
-  compose: ReturnType<typeof jointToQuaternionOnBasis.prepare>;
+  compose: ( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion;
 
   /*
    * The bone's ROM clamp.

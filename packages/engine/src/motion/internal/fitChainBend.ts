@@ -1,4 +1,5 @@
 import type {
+  AutoMovieClinicalAxis,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieRestFrame,
   IAutoMovieSeededChainFit,
   IAutoMovieSolvePreparedChainPlantProps,
+  IAutoMovieSolvedChainPlant,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -15,7 +17,10 @@ import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuate
 import type { twoBoneChainArticulation } from "../../kinematics/internal/twoBoneChainArticulation";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResidualEpsilon";
-import { fitHingedChainBend } from "./fitHingedChainBend";
+import {
+  type IFitHingedChainBendResult,
+  fitHingedChainBend,
+} from "./fitHingedChainBend";
 import type { prepareChainFit } from "./prepareChainFit";
 import { resolvePreparedChainEffector } from "./resolvePreparedChainEffector";
 import { resolvePreparedChainLower } from "./resolvePreparedChainLower";
@@ -59,9 +64,9 @@ export function fitChainBend(
     | undefined;
   function solve(
     bendNormal?: IAutoMovieVector3,
-  ): ReturnType<typeof solvePreparedChainPlant> {
+  ): IAutoMovieSolvedChainPlant | null {
     if (targetPreparation === undefined) {
-      const source: ReturnType<typeof workspace.articulation> =
+      const source: twoBoneChainArticulation.IPrepared | null =
         workspace.articulation();
       targetPreparation = source === null ? null : source.target(props.target);
     }
@@ -79,7 +84,7 @@ export function fitChainBend(
   // not the reach shorter than 1e-6), whatever the bend plane; a chain
   // without one keeps its pose. The pole candidate itself is solved below,
   // only when the hinged candidate is not the answer.
-  const source: ReturnType<typeof workspace.articulation> =
+  const source: twoBoneChainArticulation.IPrepared | null =
     workspace.articulation();
   targetPreparation = source === null ? null : source.target(props.target);
   if (targetPreparation === null) return { pose: props.pose, seed: null };
@@ -92,13 +97,13 @@ export function fitChainBend(
     continuity: (): number => authoredContinuity,
   };
   let composeUpper:
-    | ReturnType<typeof jointToQuaternionOnBasis.prepare>
+    | (( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion)
     | undefined;
   let composeLower:
-    | ReturnType<typeof jointToQuaternionOnBasis.prepare>
+    | (( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion)
     | undefined;
   function consider(
-    solved: NonNullable<ReturnType<typeof solve>>,
+    solved: IAutoMovieSolvedChainPlant,
   ): IPlantCandidateScore {
     const upper: IAutoMovieJointPose = workspace.clamp(solved.upper);
     const lower: IAutoMovieJointPose = workspace.clamp(solved.lower);
@@ -174,7 +179,7 @@ export function fitChainBend(
   // A hinged chain takes the swivel candidate whenever it reaches, so the
   // choice never alternates between two methods from frame to frame; the
   // hint plane and the sweep remain for a chain the swivel cannot solve.
-  const hinged: ReturnType<typeof fitHingedChainBend> = fitHingedChainBend(
+  const hinged: IFitHingedChainBendResult | null = fitHingedChainBend(
     props,
     workspace,
   );
@@ -188,7 +193,7 @@ export function fitChainBend(
   // Graphical Models 62(5):353): the mid joint is displaced toward the hint's
   // component across the root-to-target axis. Without a hint, the analytic
   // default bends toward world-down and the search below takes over.
-  const pole: NonNullable<ReturnType<typeof solve>> = solve(
+  const pole: IAutoMovieSolvedChainPlant = solve(
     props.bend === undefined
       ? undefined
       : hintNormal(prepared.upper.worldPosition, props.target, props.bend),

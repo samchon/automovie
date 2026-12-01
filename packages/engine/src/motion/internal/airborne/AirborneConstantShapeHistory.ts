@@ -15,6 +15,7 @@ import type { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngin
 import { AirborneShapeInertia } from "./AirborneShapeInertia";
 import { AirborneShapeReduction } from "./AirborneShapeReduction";
 import { AirborneShapeStatistics } from "./AirborneShapeStatistics";
+import type { AutoMovieEngineKinematicsTypes } from "../../../kinematics/AutoMovieEngineKinematicsTypes";
 
 /*
  * Construct a genuinely fixed root-frame shape from copied rig/bone values.
@@ -45,7 +46,7 @@ export function AirborneConstantShapeHistory(
   for (const [name, bone] of source) bones.set(name, structuredClone(bone));
   const local: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
   for (const bone of bones.keys()) local.set(bone, { x: 0, y: 0, z: 0 });
-  const rates: ReturnType<typeof resolveBoneRates> = resolveBoneRates(
+  const rates: | Map< AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate > | undefined = resolveBoneRates(
     indexSkeletonTopology(rig),
     bones,
     local,

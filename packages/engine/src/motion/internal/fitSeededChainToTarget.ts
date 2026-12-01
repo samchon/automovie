@@ -4,20 +4,26 @@ import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointPose,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
+  IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieSeededChainFit,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import type { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
 import type { IAutoMovieEngineChainContinuationObserver } from "../IAutoMovieEngineChainContinuationObserver";
 import { continueHingedOrientation } from "./continueHingedOrientation";
 import { fitChainBend } from "./fitChainBend";
 import { fitHingedChainAt } from "./fitHingedChainAt";
-import { fitHingedChainBend } from "./fitHingedChainBend";
+import {
+  type IFitHingedChainBendResult,
+  fitHingedChainBend,
+} from "./fitHingedChainBend";
 import { orientChainEffector } from "./orientChainEffector";
 import { prepareChainFit } from "./prepareChainFit";
 import { resolveBoneMap } from "./resolveBoneMap";
@@ -95,12 +101,10 @@ export namespace fitSeededChainToTarget {
    */
   export function prepare(
     source: Omit<IAutoMovieFitChainToTargetProps, "target">,
-    readAuthored?: Parameters<typeof prepareChainFit>[1],
-    resolution: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    > = AutoMovieEngineKinematics.preparePoseResolution(),
-    poseResolution?: AutoMovieEngineSkeletonPose.IRig,
-    plant?: Parameters<typeof prepareChainFit>[5],
+    readAuthored?: (() => ReadonlyMap< AutoMovieHumanoidBone, IAutoMovieResolvedBone >) | undefined,
+    resolution: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution(),
+    poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
+    plant?: (() => IAutoMoviePreparedChainPlant | null) | undefined,
   ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
     const workspace: prepareChainFit.IWorkspace = prepareChainFit(
       source,
@@ -131,11 +135,9 @@ export namespace fitSeededChainToTarget {
    */
   export function prepareSource(
     source: AutoMovieEngineMotionKinematics.ISeededChainFitSource,
-    readAuthored?: Parameters<typeof prepareChainFit>[1],
-    resolution: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    > = AutoMovieEngineKinematics.preparePoseResolution(),
-    poseResolution?: AutoMovieEngineSkeletonPose.IRig,
+    readAuthored?: (() => ReadonlyMap< AutoMovieHumanoidBone, IAutoMovieResolvedBone >) | undefined,
+    resolution: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution(),
+    poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
   ): (
     options: AutoMovieEngineMotionKinematics.ISeededChainFitOptions,
   ) => AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
@@ -264,10 +266,8 @@ function twisted(
  */
 function preparedWorkspace(
   workspace: prepareChainFit.IWorkspace,
-  resolution: ReturnType<
-    typeof AutoMovieEngineKinematics.preparePoseResolution
-  >,
-  poseResolution?: AutoMovieEngineSkeletonPose.IRig,
+  resolution: IAutoMoviePoseResolution,
+  poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
 ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
   function finish(
     props: IAutoMovieFitChainToTargetProps,
@@ -319,7 +319,7 @@ function preparedWorkspace(
           target,
           near: prescribed,
         };
-        const placed: ReturnType<typeof fitHingedChainAt.place> = (placing ??=
+        const placed: AutoMovieEngineMotionKinematics.IHingedChainPlacement | null = (placing ??=
           fitHingedChainAt.prepare(request)).place(
           request,
           prescribed.swivel,
@@ -393,7 +393,7 @@ function preparedWorkspace(
       };
       const admitted: boolean =
         near.branch >= 0 && near.branch <= 1 && near.tolerance > 0;
-      let candidate: ReturnType<typeof fitHingedChainBend> = null;
+      let candidate: IFitHingedChainBendResult | null = null;
       if (admitted) {
         // A new curve policy may omit an unused pole candidate, but it
         // cannot bypass the original source's joint/root admission. An

@@ -5,9 +5,12 @@ import type {
   IAutoMovieKeyframe,
   IAutoMovieMotionSample,
   IAutoMoviePinStanceTargets,
+  IAutoMoviePlantChain,
   IAutoMoviePlantedFeet,
+  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieSkeletonTopology,
+  IAutoMovieTimedGround,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -47,16 +50,14 @@ export function plantStanceFeet(
   const topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(
     props.skeleton,
   );
-  const resolution: ReturnType<
-    typeof AutoMovieEngineKinematics.preparePoseResolution
-  > = AutoMovieEngineKinematics.preparePoseResolution();
+  const resolution: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution();
   const demand: prepareSkeletonPoseResolution.IBoneDemand | undefined =
     props.poseResolution?.prepareBones(
       new Set(
         legs.map((leg: IAutoMovieFootLeg): AutoMovieHumanoidBone => leg.foot),
       ),
     );
-  const support: typeof props.support = props.support;
+  const support: IAutoMovieTimedGround | undefined = props.support;
   const times: number[] = sampleStanceTimes(
     props.motion.duration,
     props.sampleRate,
@@ -140,7 +141,7 @@ const DEFAULT_TOLERANCE: number = 0.02;
 const DEFAULT_LEGS: readonly IAutoMovieFootLeg[] =
   AutoMovieEngineHumanoidLegChains.map(
     (
-      chain: (typeof AutoMovieEngineHumanoidLegChains)[number],
+      chain: (readonly IAutoMoviePlantChain[])[number],
     ): IAutoMovieFootLeg => ({
       foot: chain.effector,
       upper: chain.upper,

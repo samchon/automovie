@@ -2,13 +2,13 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { indexSkeletonTopology } from "../../kinematics/internal/indexSkeletonTopology";
 import { resolvePose } from "../../kinematics/internal/resolvePose";
 
@@ -27,7 +27,7 @@ export function resolveBoneMap(
   topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(skeleton),
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  prepared?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+  prepared?: IAutoMoviePoseResolution,
   requested?: ReadonlySet<AutoMovieHumanoidBone>,
 ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
   const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();

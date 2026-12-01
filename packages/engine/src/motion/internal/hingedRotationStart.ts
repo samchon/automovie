@@ -1,8 +1,10 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMoviePreparedChainPlant,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { prepareChainPlant } from "./prepareChainPlant";
 
 /*
  * The swivel at which a hinged chain's end joint needs the least articulation
@@ -30,14 +32,14 @@ import { prepareChainPlant } from "./prepareChainPlant";
  */
 export function hingedRotationStart(
   prepared: Pick<
-    NonNullable<ReturnType<typeof prepareChainPlant>>,
+    IAutoMoviePreparedChainPlant,
     "upper" | "lowerRotation" | "effectorBaseRotation"
   >,
-  posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+  posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
   wanted: IAutoMovieQuaternion,
 ): number | null {
   const zero: ReturnType<
-    ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+    (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult
   > = posed(0);
   const into: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.inverse(prepared.upper.worldRotation),

@@ -704,7 +704,7 @@ export namespace steerAutoMovieCrowdGeometry {
     const ux: number = vx - wx;
     const uz: number = vz - wz;
     const inside: boolean = pieces.every(
-      (piece: (typeof pieces)[number]): boolean =>
+      (piece: (IObstaclePiece[])[number]): boolean =>
         piece.nx * (ux - piece.ax) + piece.nz * (uz - piece.az) <= 0,
     );
     function nearest(reachable: boolean): IObstacleNearestResult | null {

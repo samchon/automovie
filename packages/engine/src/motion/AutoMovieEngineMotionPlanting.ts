@@ -9,8 +9,9 @@ import type {
   IAutoMovieMotion,
   IAutoMoviePinStanceTargets,
   IAutoMoviePlantChain,
-  IAutoMoviePlantedFeet,
   IAutoMoviePlantStanceFeet,
+  IAutoMoviePlantedFeet,
+  IAutoMoviePoseResolution,
   IAutoMoviePrepareChainConstants,
   IAutoMoviePrepareChainRigConstants,
   IAutoMoviePreparedChainPlant,
@@ -20,13 +21,12 @@ import type {
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
   IAutoMovieSkeletonPoseResolution,
-  IAutoMovieSolvedChainPlant,
   IAutoMovieSolvePreparedChainPlantProps,
+  IAutoMovieSolvedChainPlant,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineKinematicsChains } from "../kinematics/AutoMovieEngineKinematicsChains";
-import type { AutoMovieEngineSkeletonPose } from "../kinematics/AutoMovieEngineSkeletonPose";
 import { assemblePlantedFeet as assemblePlantedFeetImplementation } from "./internal/assemblePlantedFeet";
 import { contactMask as contactMaskImplementation } from "./internal/contactMask";
 import { pinStanceTargets as pinStanceTargetsImplementation } from "./internal/pinStanceTargets";
@@ -91,9 +91,7 @@ export namespace AutoMovieEngineMotionPlanting {
     /**
      * Optional same-operation exact FK reader shared with stance detection.
      */
-    resolution?: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    >;
+    resolution?: IAutoMoviePoseResolution;
 
     /**
      * Optional immutable snapshot of this exact rig/topology/clinical tables.
@@ -120,7 +118,7 @@ export namespace AutoMovieEngineMotionPlanting {
     resolution?: ReturnType<
       typeof import("../kinematics/AutoMovieEngineKinematics").AutoMovieEngineKinematics.preparePoseResolution
     >,
-    poseResolution?: AutoMovieEngineSkeletonPose.IRig,
+    poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
   ): IAutoMoviePreparedChainPlant | null {
     return prepareChainPlantImplementation(props, resolution, poseResolution);
   }

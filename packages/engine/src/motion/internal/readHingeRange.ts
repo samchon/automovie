@@ -1,13 +1,13 @@
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
+  IAutoMoviePreparedChainPlant,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { decomposeJointRotationOnBasis } from "../../kinematics/internal/decomposeJointRotationOnBasis";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { prepareChainPlant } from "./prepareChainPlant";
 
 /*
  * The mid joint's flexion range as rotation about its own hinge, radians: what
@@ -25,7 +25,7 @@ import { prepareChainPlant } from "./prepareChainPlant";
  */
 export function readHingeRange(
   props: IAutoMovieFitChainToTargetProps,
-  prepared: NonNullable<ReturnType<typeof prepareChainPlant>>,
+  prepared: IAutoMoviePreparedChainPlant,
   axes: IAutoMovieJointAxes,
   basis: IAutoMovieJointAxes,
 ): IReadHingeRangeResult | null {

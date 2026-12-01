@@ -62,7 +62,7 @@ export function distalTwistRange(
     ),
     carried: (swivel: number): IAutoMovieVector3 => {
       const at: ReturnType<
-        ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+        (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult
       > = props.posed(swivel);
       return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.multiply(
@@ -96,6 +96,6 @@ interface IDistalTwistRangeProps {
   frame: IAutoMovieAxisFrame | undefined;
   flexion: IAutoMovieVector3;
   fixed: AutoMovieEngineMotionDistalTwist.IPrepared;
-  posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>;
+  posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult;
   rotation: IAutoMovieQuaternion;
 }

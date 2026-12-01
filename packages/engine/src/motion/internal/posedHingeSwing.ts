@@ -1,4 +1,5 @@
 import type {
+  AutoMovieClinicalAxis,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
@@ -64,7 +65,7 @@ export function posedHingeSwing(
   );
   let prefix: IAutoMovieQuaternion | undefined;
   let composeLower:
-    | ReturnType<typeof jointToQuaternionOnBasis.prepare>
+    | (( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion)
     | undefined;
 
   /*

@@ -3,6 +3,7 @@ import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointPose,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -52,9 +53,7 @@ export function prepareChainFit(
     AutoMovieHumanoidBone,
     IAutoMovieResolvedBone
   >,
-  resolution: ReturnType<
-    typeof AutoMovieEngineKinematics.preparePoseResolution
-  > = AutoMovieEngineKinematics.preparePoseResolution(),
+  resolution: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution(),
   poseResolution?: prepareSkeletonPoseResolution.IRig,
   fixed?: prepareChainFit.IWorkspace,
   plant?: () => IAutoMoviePreparedChainPlant | null,
@@ -78,7 +77,7 @@ export function prepareChainFit(
   let reading: prepareChainFit.IReading | undefined;
   let referenceLower: IAutoMovieResolvedBone | undefined;
   let articulation:
-    | ReturnType<typeof twoBoneChainArticulation.prepare>
+    | twoBoneChainArticulation.IPrepared | null
     | undefined;
   let authoredContinuity: number | undefined;
   let retainedJoints: readonly IAutoMovieJointPose[] | undefined;
@@ -105,7 +104,7 @@ export function prepareChainFit(
       }),
     articulation:
       fixed?.articulation ??
-      ((): ReturnType<typeof twoBoneChainArticulation.prepare> => {
+      ((): twoBoneChainArticulation.IPrepared | null => {
         if (articulation === undefined)
           articulation =
             prepared === null
@@ -198,7 +197,7 @@ export function prepareChainFit(
         AutoMovieHumanoidBone,
         IAutoMovieJointPose
       > = known?.authoredAngles ?? indexJoints(props.pose.joints);
-      const referencePose: typeof props.pose =
+      const referencePose: IAutoMoviePose =
         props.referencePose ?? props.pose;
       reading = {
         authored:
@@ -321,7 +320,7 @@ export namespace prepareChainFit {
      * Fixed source triangle geometry, read only at the first original analytic
      * solve; each target owns its own reach geometry.
      */
-    articulation(): ReturnType<typeof twoBoneChainArticulation.prepare>;
+    articulation(): twoBoneChainArticulation.IPrepared | null;
 
     /*
      * Fresh pose and joint array with the fixed source's ordered non-bend

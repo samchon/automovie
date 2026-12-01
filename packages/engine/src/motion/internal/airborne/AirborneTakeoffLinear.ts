@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieIntegrateAirborneRotation,
   IAutoMovieQuaternion,
   IAutoMovieSolveAirborneTakeoff,
   IAutoMovieVector3,
@@ -78,7 +79,7 @@ export function AirborneTakeoffLinear(
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   let intoBasis: IAutoMovieVector3[] | undefined;
   function sample(t: number): ISample {
-    const instant: ReturnType<typeof props.history> = props.history(t);
+    const instant: IAutoMovieIntegrateAirborneRotation.IInstant = props.history(t);
     const factor: physicalInertiaFactor.IPrepared | undefined =
       AirborneShapeHistory.factor(instant);
     if (factor !== undefined) {
@@ -110,7 +111,7 @@ export function AirborneTakeoffLinear(
         ),
       };
     }
-    const { inertia, relative }: typeof instant = instant;
+    const { inertia, relative }: IAutoMovieIntegrateAirborneRotation.IInstant = instant;
     const { x, y, z }: IAutoMovieVector3 = inertia.moments;
     const inverse: number[][] = AutoMovieEnginePhysicalInertiaTensor.compute(
       [

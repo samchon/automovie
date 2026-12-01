@@ -138,9 +138,7 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 /*
  * Rotations about the fixed world-up axis.
  */
-const yawRotation: ReturnType<
-  typeof AutoMovieEngineQuaternion.prepareAxisAngle
-> = AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+const yawRotation: (angleDeg: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(UP);
 
 const RAD2DEG: number = 180 / Math.PI;
 

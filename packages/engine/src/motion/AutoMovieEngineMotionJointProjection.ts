@@ -1,10 +1,12 @@
 import type {
   IAutoMovieAngleRange,
+  IAutoMovieAxisFrame,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMovieJointRotationDomain,
   IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
@@ -16,8 +18,14 @@ import { readNormalizedQuaternion } from "../math/internal/readNormalizedQuatern
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
 import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
 import { prepareCardinalWristChord } from "./internal/prepareCardinalWristChord";
-import { prepareJointProjectionClamp } from "./internal/prepareJointProjectionClamp";
-import { prepareJointProjectionScores } from "./internal/prepareJointProjectionScores";
+import {
+  type IJointProjectionClamp,
+  prepareJointProjectionClamp,
+} from "./internal/prepareJointProjectionClamp";
+import {
+  type IEvaluation,
+  prepareJointProjectionScores,
+} from "./internal/prepareJointProjectionScores";
 import { prepareJointRotationCoefficientDots } from "./internal/prepareJointRotationCoefficientDots";
 
 /** Same-query access to the selected joint's already completed composition. */
@@ -137,9 +145,7 @@ export namespace AutoMovieEngineMotionJointProjection {
         : props.basis.twistPlacement === "distal"
           ? ["abduction", "flexion", "twist"]
           : ["twist", "abduction", "flexion"];
-    const coefficientDots: ReturnType<
-      typeof prepareJointRotationCoefficientDots
-    > | null =
+    const coefficientDots: prepareJointRotationCoefficientDots.IReader | null =
       box && mobile.length > 0
         ? prepareJointRotationCoefficientDots({
             basis: props.basis,
@@ -151,35 +157,27 @@ export namespace AutoMovieEngineMotionJointProjection {
             fixedRigAngles,
           })
         : null;
-    const candidateBox: ReturnType<
-      typeof bilinearAngleBoxCandidates.prepare
-    > | null =
+    const candidateBox: bilinearAngleBoxCandidates.IPrepared | null =
       box && mobile.length > 0
         ? bilinearAngleBoxCandidates.prepare([
             ranges[0]!,
             ranges[1] ?? { min: 0, max: 0 },
           ])
         : null;
-    const prepareComposition: ReturnType<
-      typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasisQueries
-    > =
+    const prepareComposition: () => AutoMovieEngineKinematicsJointRotation.IComposer =
       AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasisQueries(
         props.basis,
         props.frame,
         box ? fixedRigAngles : undefined,
       );
-    const prepareScalarComposition: ReturnType<
-      typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasisScalarQueries
-    > =
+    const prepareScalarComposition: () => AutoMovieEngineKinematicsJointRotation.IRawReader =
       AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasisScalarQueries(
         props.basis,
         props.frame,
         box ? fixedRigAngles : undefined,
       );
     const readJointRotation: ReturnType<
-      ReturnType<
-        typeof AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotationQueries
-      >
+      () => (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles
     > =
       AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotationQueries(
         props.basis,
@@ -187,7 +185,7 @@ export namespace AutoMovieEngineMotionJointProjection {
       )();
     const clinicalReaders: Record<
       ClinicalAxis,
-      ReturnType<typeof AutoMovieEngineClinicalAngle.prepareToClinicalAngle>
+      ( rig: number | null, frame: IAutoMovieAxisFrame | undefined, ) => number | null
     > = {
       flexion: AutoMovieEngineClinicalAngle.prepareToClinicalAngle(),
       abduction: AutoMovieEngineClinicalAngle.prepareToClinicalAngle(),
@@ -234,7 +232,7 @@ export namespace AutoMovieEngineMotionJointProjection {
       reference: IAutoMovieJointPose,
       requested: boolean,
       clamp: (
-        callback: typeof props.clamp,
+        callback: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
         joint: IAutoMovieJointPose,
       ) => IAutoMovieJointPose,
     ): IEvaluation {
@@ -244,9 +242,7 @@ export namespace AutoMovieEngineMotionJointProjection {
       let firstReading: IComposed | undefined;
       let secondReading: IComposed | undefined;
       if (admitted(effector, raw)) return finish(effector, requested);
-      const compose: ReturnType<
-        typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
-      > = prepareComposition();
+      const compose: AutoMovieEngineKinematicsJointRotation.IComposer = prepareComposition();
       function normalizedError(
         x: number,
         y: number,
@@ -441,7 +437,7 @@ export namespace AutoMovieEngineMotionJointProjection {
     /*
      * Analytic ranking owns its bounded scratch; generic queries never enter it.
      */
-    const scoreBox: ReturnType<typeof prepareJointProjectionScores> | null =
+    const scoreBox: (( local: IAutoMovieQuaternion, reference: IAutoMovieJointPose, pairs: readonly number[], clamp: IJointProjectionClamp, requested: boolean, ) => IEvaluation) | null =
       box && mobile.length > 0
         ? prepareJointProjectionScores({
             mobile,
@@ -464,7 +460,7 @@ export namespace AutoMovieEngineMotionJointProjection {
         bone: props.domain.bone,
         ...readJointRotation(local),
       };
-      const clamp: ReturnType<typeof prepareJointProjectionClamp> =
+      const clamp: IJointProjectionClamp =
         prepareJointProjectionClamp(props, raw);
       const reference: IAutoMovieJointPose = clamp.reference;
       if (!box) return general(local, raw, reference, requested, clamp.project);
@@ -476,7 +472,7 @@ export namespace AutoMovieEngineMotionJointProjection {
       if (admitted(reference, raw)) return finish(reference, requested);
       const first: ClinicalAxis = mobile[0]!;
       const second: ClinicalAxis | undefined = mobile[1];
-      const dots: ReturnType<NonNullable<typeof coefficientDots>> =
+      const dots: ReturnType<prepareJointRotationCoefficientDots.IReader> =
         coefficientDots!(reference);
       const pairs: number[] | null = candidateBox!.fromScalarsFlat(
         dots[0]!(local),
@@ -632,10 +628,3 @@ interface IComposed {
    */
   error: number;
 }
-
-/*
- * Direct joint output, or the explicitly requested joint/raw-quaternion pair.
- */
-type IEvaluation =
-  | IAutoMovieJointPose
-  | AutoMovieEngineMotionJointProjection.IProjection;

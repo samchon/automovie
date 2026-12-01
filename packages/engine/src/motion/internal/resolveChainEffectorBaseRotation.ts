@@ -5,13 +5,13 @@ import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
+  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieRestFrame,
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
 import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import type { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
@@ -94,7 +94,7 @@ export namespace resolveChainEffectorBaseRotation {
     lower: IAutoMovieChainBone,
     end: IAutoMovieChainBone,
     inverseLower?: IAutoMovieQuaternion,
-    resolution?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+    resolution?: IAutoMoviePoseResolution,
     poseResolution?: prepareSkeletonPoseResolution.IRig,
   ): IAutoMovieQuaternion {
     let joint: IAutoMovieJointPose | undefined;

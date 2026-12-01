@@ -1,4 +1,5 @@
 import type {
+  AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieFitChainToTargetProps,
@@ -41,7 +42,7 @@ import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKi
  */
 export function fitHingedRotationError(
   props: IAutoMovieFitChainToTargetProps,
-  prepared: NonNullable<IAutoMoviePreparedChainPlant | null>,
+  prepared: IAutoMoviePreparedChainPlant,
   axes: IAutoMovieJointAxes,
   rotation: IAutoMovieQuaternion,
   rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
@@ -119,15 +120,15 @@ export function fitHingedRotationError(
   let heldRotation: IAutoMovieQuaternion | undefined;
   let heldInverse: IAutoMovieQuaternion | undefined;
   let composeLower:
-    | ReturnType<typeof jointToQuaternionOnBasis.prepare>
+    | (( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion)
     | undefined;
   let preparedEffector: AutoMovieEngineMotionDistalTwist.IPrepared | undefined;
 
   /*
    * Share pure lower-axis factors only inside this target's scorer.
    */
-  const lowerRotation: ReturnType<typeof jointToQuaternionOnBasis.prepare> = (
-    joint: Parameters<ReturnType<typeof jointToQuaternionOnBasis.prepare>>[0],
+  const lowerRotation: ( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion = (
+    joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
   ): IAutoMovieQuaternion => {
     composeLower ??= jointToQuaternionOnBasis.prepare(lowerBasis, lowerFrame);
     return composeLower(joint);
@@ -162,7 +163,7 @@ export function fitHingedRotationError(
       },
     };
   }
-  let lowerReadings: ReturnType<typeof prepareLowerReadings> | undefined;
+  let lowerReadings: Pick< AutoMovieEngineMotionDistalTwist.IProps, "readArticulated" | "readUntwisted" > | undefined;
 
   /*
    * Read source-only held rotation at the solver's original first-use site.

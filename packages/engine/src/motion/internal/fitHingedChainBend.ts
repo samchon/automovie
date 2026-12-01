@@ -79,7 +79,7 @@ export function fitHingedChainBend(
   };
 }
 
-interface IFitHingedChainBendResult {
+export interface IFitHingedChainBendResult {
   candidate: IAutoMovieSolvedChainPlant;
   fitted: IAutoMovieSeededChainFit | null;
 }

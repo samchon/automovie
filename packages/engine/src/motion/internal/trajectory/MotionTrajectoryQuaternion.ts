@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { rotationVectorJacobian } from "../../../math/internal/rotationVectorJacobian";
 import { AutoMovieEngineMotionSampling } from "../../AutoMovieEngineMotionSampling";
-import { MotionTrajectoryInterval } from "./MotionTrajectoryInterval";
+import type { IMotionTrajectoryIntervalResult } from "./MotionTrajectoryInterval";
 import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";
 
@@ -70,13 +70,13 @@ export namespace MotionTrajectoryQuaternion {
    * Project accepted dense rotation coefficients without the vector block.
    */
   export function dense(
-    locate: ReturnType<typeof MotionTrajectoryInterval>,
+    locate: (time: number) => IMotionTrajectoryIntervalResult | undefined,
     end: IAutoMovieQuaternion | null,
   ): (time: number) => IAutoMovieQuaternion | null {
     return remembered((time: number): IAutoMovieQuaternion | null => {
-      const located: ReturnType<typeof locate> = locate(time);
+      const located: IMotionTrajectoryIntervalResult | undefined = locate(time);
       if (located === undefined) return end;
-      const { step, u }: typeof located = located;
+      const { step, u }: IMotionTrajectoryIntervalResult | undefined = located;
       return step.q === null
         ? null
         : MotionTrajectoryRotation.turn(

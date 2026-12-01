@@ -18,10 +18,10 @@ export function MotionTrajectoryInterval(
   let previous: number | undefined;
   let entered: boolean = false;
   let value: IMotionTrajectoryIntervalValue | undefined;
-  let location: typeof value;
-  return (time: number): typeof value => {
+  let location: IMotionTrajectoryIntervalValue | undefined;
+  return (time: number): IMotionTrajectoryIntervalValue | undefined => {
     if (entered && Object.is(time, previous)) return value;
-    let located: typeof value = undefined;
+    let located: IMotionTrajectoryIntervalValue | undefined = undefined;
     if (time < t1) {
       const at: number = Math.max(t0, time);
       let lo: number = 0;
@@ -47,7 +47,7 @@ export function MotionTrajectoryInterval(
   };
 }
 
-interface IMotionTrajectoryIntervalResult {
+export interface IMotionTrajectoryIntervalResult {
   /*
    * The internally borrowed accepted step.
    */

@@ -24,41 +24,17 @@ import type { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMot
  */
 export function prepareJointProjectionClamp(
   props: Pick<
-    Parameters<typeof AutoMovieEngineMotionJointProjection.prepare>[0],
+    AutoMovieEngineMotionJointProjection.IProps,
     "clamp"
   >,
   raw: IAutoMovieJointPose,
-): {
-  /*
-   * First numerical result; unknown callback outputs are copied by four fields.
-   */
-  reference: IAutoMovieJointPose;
-  /*
-   * Retain one generic result; caller captures callback before its original
-   * input spread.
-   */
-  project: (
-    clamp: typeof props.clamp,
-    joint: IAutoMovieJointPose,
-  ) => IAutoMovieJointPose;
-  /*
-   * Admit a completed rig-degree X/Y pair in original clinical order, returning
-   * stable ownership.
-   */
-  candidate: (
-    first: Axis,
-    second: Axis | undefined,
-    x: number,
-    y: number,
-    clinical: (axis: Axis, angle: number) => number,
-  ) => IAutoMovieJointPose;
-} {
-  const initial: typeof props.clamp = props.clamp;
+): IJointProjectionClamp {
+  const initial: (joint: IAutoMovieJointPose) => IAutoMovieJointPose = props.clamp;
   const nativeInitial: boolean =
     AutoMovieEngineKinematics.borrowClampJoint(initial) !== undefined;
   let args: [IAutoMovieJointPose] | undefined;
   function read(
-    clamp: typeof props.clamp,
+    clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
     joint: IAutoMovieJointPose,
   ): IAutoMovieJointPose {
     const native: boolean =
@@ -87,7 +63,7 @@ export function prepareJointProjectionClamp(
       const candidate: IAutoMovieJointPose = scratch ?? { ...reference };
       candidate[first] = clinical(first, x);
       if (second !== undefined) candidate[second] = clinical(second, y);
-      const current: typeof props.clamp = props.clamp;
+      const current: (joint: IAutoMovieJointPose) => IAutoMovieJointPose = props.clamp;
       const input: IAutoMovieJointPose =
         scratch !== undefined &&
         current !== initial &&
@@ -103,9 +79,40 @@ export function prepareJointProjectionClamp(
 }
 
 /*
+ * One query's stable reference clamp and its retained candidate readers.
+ */
+export interface IJointProjectionClamp {
+  /*
+   * First numerical result; unknown callback outputs are copied by four fields.
+   */
+  readonly reference: IAutoMovieJointPose;
+
+  /*
+   * Retain one generic result; caller captures callback before its original
+   * input spread.
+   */
+  readonly project: (
+    clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
+    joint: IAutoMovieJointPose,
+  ) => IAutoMovieJointPose;
+
+  /*
+   * Admit a completed rig-degree X/Y pair in original clinical order, returning
+   * stable ownership.
+   */
+  readonly candidate: (
+    first: Axis,
+    second: Axis | undefined,
+    x: number,
+    y: number,
+    clinical: (axis: Axis, angle: number) => number,
+  ) => IAutoMovieJointPose;
+}
+
+/*
  * Original F/A/T coordinate names, with no alternate angular convention.
  */
-type Axis = "flexion" | "abduction" | "twist";
+export type Axis = "flexion" | "abduction" | "twist";
 
 /*
  * Preserve the actual returned clinical values without reading unused metadata.
