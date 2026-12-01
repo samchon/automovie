@@ -45,7 +45,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMathDelaunay } from "./internal/AutoMovieEngineMathDelaunay";
-import { AutoMovieEngineMathLinearSystem } from "./internal/AutoMovieEngineMathLinearSystem";
+import { prepareDenseSolver } from "./internal/prepareDenseSolver";
+import { solveDenseSystem } from "./internal/solveDenseSystem";
 import { AutoMovieEngineMathPinnedElastica } from "./internal/AutoMovieEngineMathPinnedElastica";
 import { AutoMovieEngineMathRotation } from "./internal/AutoMovieEngineMathRotation";
 import { AutoMovieEngineMathSwingTwist } from "./internal/AutoMovieEngineMathSwingTwist";
@@ -1875,7 +1876,7 @@ export namespace AutoMovieEngineMath {
   export function prepareLinearSystem(
     rows: readonly (readonly number[])[],
   ): ((right: readonly number[]) => number[]) | null {
-    return AutoMovieEngineMathLinearSystem.prepare(rows);
+    return prepareDenseSolver(rows);
   }
 
   /**
@@ -1889,7 +1890,7 @@ export namespace AutoMovieEngineMath {
     rows: readonly (readonly number[])[],
     right: readonly number[],
   ): number[] | null {
-    return AutoMovieEngineMathLinearSystem.solve(rows, right);
+    return solveDenseSystem(rows, right);
   }
 
   /**
