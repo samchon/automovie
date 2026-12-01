@@ -209,13 +209,13 @@ export namespace AutoMovieMotionHumanPhases {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPhases.ISequence<Name, Alias>,
   ): IAutoMovieMotionHumanPhases<Name | "start" | "end" | Alias> {
-    const taken: Set<string> = new Set<string>();
+    const taken: string[] = [];
     const holds: string[] = [];
     const fixed: string[] = [];
     const silent: string[] = [];
     const lengths: IAxis[] = props.phases.map(
       (phase: IAutoMovieMotionHumanPhases.IPhase<Name>, i: number): IAxis => {
-        if (RESERVED.includes(phase.name) || taken.has(phase.name))
+        if (RESERVED.includes(phase.name) || taken.includes(phase.name))
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: `phases[${i}].name`,
@@ -225,7 +225,7 @@ export namespace AutoMovieMotionHumanPhases {
               : `"${phase.name}" names an earlier phase too`,
             fix: "give each phase its own name other than start and end",
           });
-        taken.add(phase.name);
+        taken.push(phase.name);
         if (phase.still === true) holds.push(phase.name);
         else if (phase.fixed === true) fixed.push(phase.name);
         if (phase.event === false) silent.push(phase.name);
@@ -487,13 +487,17 @@ function read<Instant extends string>(
   clock: IAutoMovieMotionClock,
   props: IReadProps,
 ): IAutoMovieMotionHumanPhases<Instant> {
-  const aliases: Map<string, string> = new Map<string, string>(
-    props.aliases.map(
-      (pair: readonly [string, string]): [string, string] => [pair[0], pair[1]],
-    ),
-  );
-  const name = (instant: Instant): string => aliases.get(instant) ?? instant;
-  const at = (instant: Instant): number => clock.at(name(instant));
+  // The instant an alias names, or the instant itself.
+  function name(instant: Instant): string {
+    return (
+      props.aliases.find(
+        (pair: readonly [string, string]): boolean => pair[0] === instant,
+      )?.[1] ?? instant
+    );
+  }
+  function at(instant: Instant): number {
+    return clock.at(name(instant));
+  }
   return {
     clock,
     duration: clock.duration,
@@ -703,15 +707,15 @@ function named(
   clock: IAutoMovieMotionClock,
   instants: Readonly<Record<string, string>>,
 ): [string, string][] {
-  const taken: Set<string> = new Set<string>([
+  const taken: string[] = [
     MOTION_CLOCK_START,
     MOTION_CLOCK_END,
     ...clock.instants.map((i: IAutoMovieMotionClockInstant): string => i.name),
     ...Object.keys(instants),
-  ]);
+  ];
   return Object.entries(names).map(
     ([instant, alias]: [string, string | undefined]): [string, string] => {
-      if (alias === undefined || taken.has(alias))
+      if (alias === undefined || taken.includes(alias))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: `${axis}.${instant}`,
@@ -719,7 +723,7 @@ function named(
           reason: `"${alias}" already names an instant`,
           fix: "give each added name a word no instant of the phases takes",
         });
-      taken.add(alias);
+      taken.push(alias);
       return [alias, instants[instant] ?? instant];
     },
   );
@@ -957,8 +961,10 @@ function span(
   read: IAutoMovieMotionCycle,
   opening: number,
 ): number {
-  const turns: (seconds: number) => number = (seconds: number): number =>
-    read.count(seconds) + read.phase(seconds);
+  // The cycles turned by a second: completed cycles plus the phase.
+  function turns(seconds: number): number {
+    return read.count(seconds) + read.phase(seconds);
+  }
   const start: number = turns(opening);
   const target: number = Math.ceil(start - spec.from - 1e-9) + spec.to;
   let seconds: number = opening;

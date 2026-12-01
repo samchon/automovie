@@ -108,7 +108,7 @@ export namespace AutoMovieMotionHumanBend {
       body,
       bones,
     ).filter((segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-      TRUNK.has(segment.bone),
+      TRUNK.includes(segment.bone),
     );
     const arms: Record<AutoMovieHumanSide, IArm> = {
       left: crossedArm(body, bones, "left"),
@@ -969,14 +969,13 @@ function basis(
 /*
  * The trunk's bones, whose colliders the crossed forearms clear.
  */
-const TRUNK: ReadonlySet<AutoMovieHumanoidBone> =
-  new Set<AutoMovieHumanoidBone>([
-    "hips",
-    "spine",
-    "chest",
-    "upperChest",
-    "neck",
-  ]);
+const TRUNK: readonly AutoMovieHumanoidBone[] = [
+  "hips",
+  "spine",
+  "chest",
+  "upperChest",
+  "neck",
+];
 
 /*
  * Both sides, in placing order.
