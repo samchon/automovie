@@ -66,7 +66,7 @@ const PUSH_HANDLES: readonly (readonly [string, AutoMovieHumanoidSocket])[] = [
  *    authored grip holds its hand.
  * 2. Through the trolley push both wrists stay on their handle rods.
  * 3. The vehicle travels and stands still for its last 0.3 s. The car's driver
- *    door is open at 3.8 s and shut at the end; the bicycle ride begins and
+ *    door is open at 4.6 s and shut at the end; the bicycle ride begins and
  *    ends with a stopped transfer.
  * 4. A bicycle course that starts during the transfer refuses.
  *
@@ -292,7 +292,7 @@ function checkTravel(
     label,
   );
   if (label === "car-trip") {
-    assert.equal(performance.state(subject, 3.8).driverDoor, 45);
+    assert.equal(performance.state(subject, 4.6).driverDoor, 45);
     assert.equal(
       performance.state(subject, performance.duration).driverDoor,
       0,
