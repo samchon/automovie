@@ -57,8 +57,8 @@ export function prepareRefitHumanPosture(
     leftLeg: prepareSeededAt(body, "leftLeg"),
     rightLeg: prepareSeededAt(body, "rightLeg"),
   };
-  const leftWorld = prepareHumanLimbGoalWorld(body, "leftArm");
-  const rightWorld = prepareHumanLimbGoalWorld(body, "rightArm");
+  const leftRival = prepareRival(body, "leftArm");
+  const rightRival = prepareRival(body, "rightArm");
   return (pose, limbs, near, live = {}) => {
     if (
       limbs.leftLeg === undefined &&
@@ -127,11 +127,11 @@ export function prepareRefitHumanPosture(
           limb === "leftArm"
             ? rightArm === undefined || at.placed.includes("right")
               ? undefined
-              : prepareRival(body, rightWorld)(at.pose, rightArm)
+              : rightRival(at.pose, rightArm)
             : limb === "rightArm"
               ? leftArm === undefined || at.placed.includes("left")
                 ? undefined
-                : prepareRival(body, leftWorld)(at.pose, leftArm)
+                : leftRival(at.pose, leftArm)
               : undefined;
         return advance(
           at,
@@ -233,8 +233,9 @@ const ridesRight = prepareRiding("right");
  */
 function prepareRival(
   body: IAutoMovieMotionHumanBody,
-  world: ReturnType<typeof prepareHumanLimbGoalWorld>,
+  limb: AutoMovieHumanLimb,
 ): (pose: IAutoMoviePose, coming: IAutoMovieHumanLimbGoal) => IAutoMovieVector3 {
+  const world = prepareHumanLimbGoalWorld(body, limb);
   return (
     pose: IAutoMoviePose,
     coming: IAutoMovieHumanLimbGoal,

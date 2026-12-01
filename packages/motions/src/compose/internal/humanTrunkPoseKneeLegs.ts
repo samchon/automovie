@@ -112,16 +112,21 @@ export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): 
 
   // A leg held by joint angles alone has no goal to read its foot from: its
   // foot is planted where the posture at the window's opening puts it.
-  const stood: Record<
-    AutoMovieHumanSide,
-    IAutoMovieMotionHumanFoot.IPlacement
-  > = prepareHumanTrunkPoseFooting(body)(standing);
+  const footing: ReturnType<typeof prepareHumanTrunkPoseFooting> =
+    prepareHumanTrunkPoseFooting(body);
+  const stood:
+    | Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
+    | undefined =
+    standing.limbs.leftLeg === undefined ||
+    standing.limbs.rightLeg === undefined
+      ? footing(standing)
+      : undefined;
 
   // The feet at the ankle's ratio: each pivots about its toes' joint by the
   // heel's lift there.
   function prepareFoot(
     side: AutoMovieHumanSide,
-    rest: IAutoMovieMotionHumanFoot.IPlacement,
+    rest: () => IAutoMovieMotionHumanFoot.IPlacement,
   ): (
     goal: IAutoMovieHumanLimbGoal | undefined,
     ankle: number,
@@ -130,7 +135,7 @@ export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): 
       goal: IAutoMovieHumanLimbGoal | undefined,
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return goal === undefined
-        ? rest
+        ? rest()
         : { ankle: goal.point, rotation: goal.rotation ?? heading };
     }
     if (heel === 0) return flat;
@@ -159,11 +164,15 @@ export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): 
   }
   const leftFoot: ReturnType<typeof prepareFoot> = prepareFoot(
     "left",
-    stood.left,
+    stood === undefined
+      ? (): IAutoMovieMotionHumanFoot.IPlacement => footing(standing).left
+      : (): IAutoMovieMotionHumanFoot.IPlacement => stood.left,
   );
   const rightFoot: ReturnType<typeof prepareFoot> = prepareFoot(
     "right",
-    stood.right,
+    stood === undefined
+      ? (): IAutoMovieMotionHumanFoot.IPlacement => footing(standing).right
+      : (): IAutoMovieMotionHumanFoot.IPlacement => stood.right,
   );
   function placements(
     posture: IAutoMovieMotionHumanPosture,

@@ -99,31 +99,27 @@ export function parametrizeHumanKnots(
         stations[j + 1]! - stations[j]!,
       ),
     );
+  const at = prepareHumanLastAtOrBelow(stations, path.length - 1);
+  const states = path.map((segment) => prepareHumanQuinticSegmentState(segment));
   function curve(s: number): IHumanQuinticSegmentState {
-    const j: number = humanLastAtOrBelow(stations, s, path.length - 1);
-    return humanQuinticSegmentState(path[j]!, s - stations[j]!);
+    const j: number = at(s);
+    return states[j]!(s - stations[j]!);
   }
   const gridpoints: number[] = propose(stations, curve, problem.precision);
+  const solve = prepareSolve(problem, stations, curve);
 
   // TOPP-RA holds the limits at the gridpoints; bisect every interval whose
   // excess between them (`humanKnotTimingExcess`) passes the requirement and
   // whose halves stay above the floor, and solve again, until none does.
   const least: number = floorHumanKnotTiming(stations[stations.length - 1]!);
   for (let pass: number = 0; ; ++pass) {
-    const timed: IHumanPathParameterizationTimed = solve(
-      problem,
-      stations,
-      curve,
-      gridpoints,
-    );
+    const timed: IHumanPathParameterizationTimed = solve(gridpoints);
     const split: number[] = [];
+    // The interval of each gridpoint, walked with the ascending gridpoints.
+    let j: number = 0;
     for (let i: number = 0; i + 1 < gridpoints.length; ++i) {
+      while (j + 1 < path.length && stations[j + 1]! <= gridpoints[i]!) ++j;
       if ((gridpoints[i + 1]! - gridpoints[i]!) / 2 < least) continue;
-      const j: number = humanLastAtOrBelow(
-        stations,
-        gridpoints[i]!,
-        path.length - 1,
-      );
       const limit: IHumanKnotTimingLimit = segments[j]!;
       const bound: IHumanKnotTimingExcessExcess = humanKnotTimingExcess(
         path[j]!,

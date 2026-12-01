@@ -4,12 +4,11 @@ import type {
   AutoMovieMotionHumanTouchEffectorAxis,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchEffectorDirectionChoice,
-  IAutoMovieMotionHumanTouchEffectorWeights,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanTouchEffectorAxis } from "./humanTouchEffectorAxis";
+import { prepareHumanTouchEffectorAxis } from "./humanTouchEffectorAxis";
 
 /*
  * What touches in a touch: a hand surface, or the tip of a tool the hand holds,
@@ -38,40 +37,53 @@ const HUMAN_TOUCH_EFFECTOR_AXES = [
 /*
  * A direction of the hand in its rest frame.
  * Parameter side: The hand.
- * Parameter direction: An axis, or weights on the three anatomical axes.
- * Returns: The unit vector.
+ * Returns: The reader of the unit vector of an axis, or of weights on the three
+ * anatomical axes.
  * A `parameter` refusal on `direction` that lists the
  * hand's axes, when every weight is zero.
  */
-export function humanTouchEffectorDirection(
+export function prepareHumanTouchEffectorDirection(
   side: AutoMovieHumanSide,
+): (
   direction: IAutoMovieMotionHumanTouchEffector.Direction,
-): IAutoMovieVector3 {
-  const mode: IAutoMovieMotionHumanTouchEffectorDirectionChoice =
-    readDirection(direction);
-  if (mode.type === "axis") return humanTouchEffectorAxis(side, mode.axis);
-  let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  for (const name of WEIGHT_AXES) {
-    const weight: number | undefined = mode.weights[name];
-    sum = AutoMovieEngineVector3.add(
-      sum,
-      AutoMovieEngineVector3.scale(humanTouchEffectorAxis(side, name), weight ?? 0),
+) => IAutoMovieVector3 {
+  const axisOf: ReturnType<typeof prepareHumanTouchEffectorAxis> =
+    prepareHumanTouchEffectorAxis(side);
+  const fingers: IAutoMovieVector3 = axisOf("fingers");
+  const palm: IAutoMovieVector3 = axisOf("palm");
+  const thumb: IAutoMovieVector3 = axisOf("thumb");
+  return (
+    direction: IAutoMovieMotionHumanTouchEffector.Direction,
+  ): IAutoMovieVector3 => {
+    const mode: IAutoMovieMotionHumanTouchEffectorDirectionChoice =
+      readDirection(direction);
+    if (mode.type === "axis") return axisOf(mode.axis);
+    const { weights } = mode;
+    const sum: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(
+          { x: 0, y: 0, z: 0 },
+          AutoMovieEngineVector3.scale(fingers, weights.fingers ?? 0),
+        ),
+        AutoMovieEngineVector3.scale(palm, weights.palm ?? 0),
+      ),
+      AutoMovieEngineVector3.scale(thumb, weights.thumb ?? 0),
     );
-  }
-  if (AutoMovieEngineVector3.length(sum) <= 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "direction",
-      value: direction,
-      feasible: {
-        kind: "alternatives",
-        values: HUMAN_TOUCH_EFFECTOR_AXES,
-      },
-      reason:
-        "a direction of the hand weighs its three axes, and every weight given is 0, so it points nowhere",
-      fix: "name one of the hand's axes, or give at least one axis a weight that is not 0",
-    });
-  return AutoMovieEngineVector3.normalize(sum);
+    if (AutoMovieEngineVector3.length(sum) <= 1e-9)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "direction",
+        value: direction,
+        feasible: {
+          kind: "alternatives",
+          values: HUMAN_TOUCH_EFFECTOR_AXES,
+        },
+        reason:
+          "a direction of the hand weighs its three axes, and every weight given is 0, so it points nowhere",
+        fix: "name one of the hand's axes, or give at least one axis a weight that is not 0",
+      });
+    return AutoMovieEngineVector3.normalize(sum);
+  };
 }
 
 /*
@@ -85,5 +97,3 @@ function readDirection(
   if (typeof input === "string") return { type: "axis", axis: input };
   return "type" in input ? input : { type: "weights", weights: input };
 }
-
-const WEIGHT_AXES: readonly (keyof IAutoMovieMotionHumanTouchEffectorWeights)[] = ["fingers", "palm", "thumb"];

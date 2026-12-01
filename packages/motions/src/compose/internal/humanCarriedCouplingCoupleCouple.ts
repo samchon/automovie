@@ -195,18 +195,18 @@ export function humanCarriedCouplingCoupleCouple(
     // borne body, its palms under the regions its locks carry.
     const own: readonly IHumanCarriedCouplingSeatSeat[] =
       second.keyed.seats ?? [];
+    const palms: readonly IPalmSeat[] = seatedOn(second.body, own, elbow);
     const placed: {
       rotation: IAutoMovieQuaternion;
       position: IAutoMovieVector3;
-    } = prepareHumanCarriedCouplingSeatStand(second.body)(
-      own.map((seat: IHumanCarriedCouplingSeatSeat) => ({
-        hand: seat.hand,
+    } = prepareHumanCarriedCouplingSeatStand()(
+      palms.map((seat: IPalmSeat) => ({
         placed: fit.place(
           prepareHumanCarriedCouplingPoseRegion(borne, seat.at)(mine),
         ),
+        point: seat.point,
       })),
       row.turn - second.keyed.row.turn,
-      elbow,
     );
     const bone: AutoMovieHumanoidBone = prepareHumanCarriedCouplingPoseAnchor(
       second.body,
@@ -235,7 +235,7 @@ export function humanCarriedCouplingCoupleCouple(
       role: roles.SECOND,
       row: second.keyed.row,
       held: [null, null],
-      seats: seatedOn(second.body, own, elbow).map(
+      seats: palms.map(
         (seat: IPalmSeat): ISeated => ({
           ...seat,
           point: AutoMovieEngineVector3.add(
@@ -466,6 +466,7 @@ function seatedOn(
   seats: readonly IHumanCarriedCouplingSeatSeat[],
   elbow: number,
 ): IPalmSeat[] {
+  if (seats.length === 0) return [];
   const reach: ReturnType<typeof prepareHumanCarriedCouplingSeatReach> =
     prepareHumanCarriedCouplingSeatReach(bearer);
   return seats.map(
@@ -495,8 +496,13 @@ function prepareReaches(
   function prepareHand(
     hand: AutoMovieHumanSide,
     hold: IAutoMovieMotionHumanCarried.IRow["holds"][number],
+    regions: readonly (HeldRegion | undefined)[],
   ): (region: HeldRegion) => boolean {
-    if (hold === null) return (): boolean => true;
+    if (
+      hold === null ||
+      regions.every((region) => region === null || region === undefined)
+    )
+      return (): boolean => true;
     const gap: ReturnType<typeof prepareHumanCarriedGripGapsGap> =
       prepareHumanCarriedGripGapsGap(helper.body, hand, hold?.shape);
     const fingers: IAutoMovieVector3 | undefined = hold?.fingers;
@@ -536,10 +542,12 @@ function prepareReaches(
   const left: (region: HeldRegion) => boolean = prepareHand(
     "left",
     helper.keyed.row.holds[0],
+    helper.keyed.grips.map((grip) => grip[0]),
   );
   const right: (region: HeldRegion) => boolean = prepareHand(
     "right",
     helper.keyed.row.holds[1],
+    helper.keyed.grips.map((grip) => grip[1]),
   );
   return (
     grip: readonly [

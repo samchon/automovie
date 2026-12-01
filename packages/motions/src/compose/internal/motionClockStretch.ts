@@ -8,16 +8,20 @@ import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
  * runs from one instant to the next in time order and is named by the instant
  * that opens it; the first span is opened by `start`.
  * Parameter clock: The clock.
- * Parameter factor: The factor of the span an instant opens; positive.
+ * Parameter factors: Each span's factor, in time order; positive.
  * Returns: The stretched clock, with the same instant names.
  * On a factor that is not positive.
  */
 export function motionClockStretch(
   clock: IAutoMovieMotionClock,
-  factor: (opening: string) => number,
+  factors: readonly number[],
 ): IAutoMovieMotionClock {
-  function span(opening: string, start: number, end: number): number {
-    const f: number = factor(opening);
+  function span(
+    opening: string,
+    start: number,
+    end: number,
+    f: number,
+  ): number {
     if (f <= 0)
       throw new Error(
         `The span "${opening}" opens is stretched by a positive factor`,
@@ -30,13 +34,19 @@ export function motionClockStretch(
     seconds: 0,
   };
   let time: number = 0;
-  for (const instant of clock.instants) {
-    time += span(opener.name, opener.seconds, instant.seconds);
+  for (const [k, instant] of clock.instants.entries()) {
+    time += span(opener.name, opener.seconds, instant.seconds, factors[k]!);
     instants.push({ name: instant.name, seconds: time });
     opener = instant;
   }
   return motionClock(
-    time + span(opener.name, opener.seconds, clock.duration),
+    time +
+      span(
+        opener.name,
+        opener.seconds,
+        clock.duration,
+        factors[clock.instants.length]!,
+      ),
     instants,
   );
 }

@@ -14,7 +14,7 @@ import type {
 
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
 import { humanGap } from "../../authoring/internal/humanGap";
-import { humanStandoff } from "../../authoring/internal/humanGap";
+import { prepareHumanStandoff } from "../../authoring/internal/humanGap";
 import { solveHumanTrunkRegion } from "../internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareApproachAbeam } from "./approachAbeam";
@@ -26,7 +26,7 @@ import { walkDelayed } from "./walkDelayed";
 import { walkStation } from "./walkStation";
 import { standPosture } from "./stand";
 import { prepareWalkClearBetween } from "./walkClear";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
@@ -147,14 +147,13 @@ export function planWalkApproach(
   // stays ahead of them however they face.
   const turned: number = turnBetween(began.yaw, last.yaw);
   const there: IAutoMovieMotionHumanApproach.IAim = {
-    point: humanFramePoint(
-      { origin: last.position, yaw: turned },
+    point: prepareHumanFramePoint({ origin: last.position, yaw: turned })(
       AutoMovieEngineVector3.subtract(aimed.point, began.position),
     ),
-    normal: humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: turned },
-      aimed.normal,
-    ),
+    normal: prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: turned,
+    })(aimed.normal),
   };
 
   // Where the person's way bends, the walk goes by the places they passed, so it takes their turns instead of cutting across them: four of their places evenly spaced in time, kept when the way leaves the straight line by more than `BEND` and the place is not within `BEND` of either end.
@@ -292,7 +291,7 @@ function to(
         reason: `the target is ${now.toFixed(3)} m from the chest, nearer than the requested gap ${gap.toFixed(3)} m`,
         fix: "request a gap no larger than the present distance, or walk away from the target first",
       });
-    stop = humanStandoff(feet, point, gap, lead);
+    stop = prepareHumanStandoff(gap, lead)(feet, point);
   } else {
     if (target.kind !== "person")
       throw new AutoMovieMotionHumanRefusal({
@@ -312,10 +311,10 @@ function to(
           : p.from === "right"
             ? -90
             : 180;
-    const out: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: facing + turn },
-      { x: 0, y: 0, z: 1 },
-    );
+    const out: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: facing + turn,
+    })({ x: 0, y: 0, z: 1 });
     const at: IAutoMovieVector3 = {
       x: point.x + out.x * (gap + lead),
       y: 0,

@@ -36,41 +36,37 @@ const HUMAN_CLEARANCE_SPACING: number = 0.001;
  * Parameter to: Where it ends; farther along the step than `from`.
  * Parameter required: The least height at a distance along the step, metres; read
  * strictly between the two ends.
- * Returns: The path's point at a share of its arc length in [0, 1], with the
- * share at which it first stands a height above its start
+ * Returns: The path's point at a ratio of its arc length in [0, 1], with the
+ * ratio at which it first stands a height above its start
  * (`IPath.lifted`).
  */
-export function humanClearancePath(
+export function prepareHumanClearancePath(
   from: IAutoMovieMotionHumanClearance.IPoint,
   to: IAutoMovieMotionHumanClearance.IPoint,
   required: (z: number) => number,
 ): IHumanClearancePath {
   const span: number = to.z - from.z;
-  if (span <= 1e-6)
+  if (span <= 1e-6) {
+    const rise: number = to.y - from.y;
     return Object.assign(
-      (share: number): IAutoMovieMotionHumanClearance.IPoint => ({
-        z: from.z + span * share,
-        y: from.y + (to.y - from.y) * share,
+      (ratio: number): IAutoMovieMotionHumanClearance.IPoint => ({
+        z: from.z + span * ratio,
+        y: from.y + rise * ratio,
       }),
       {
         lifted: (height: number): number =>
-          to.y - from.y >= height ? Math.min(1, height / (to.y - from.y)) : 1,
+          rise >= height ? Math.min(1, height / rise) : 1,
       },
     );
+  }
 
   // The upper hull of the ends and the profile between them.
   const count: number = Math.ceil(span / HUMAN_CLEARANCE_SPACING);
   const hull: IAutoMovieMotionHumanClearance.IPoint[] = [];
   for (let i: number = 0; i <= count; i++) {
+    const z: number = from.z + (span * i) / count;
     const p: IAutoMovieMotionHumanClearance.IPoint =
-      i === 0
-        ? from
-        : i === count
-          ? to
-          : ((z: number): IAutoMovieMotionHumanClearance.IPoint => ({
-              z,
-              y: required(z),
-            }))(from.z + (span * i) / count);
+      i === 0 ? from : i === count ? to : { z, y: required(z) };
     while (hull.length >= 2) {
       const a: IAutoMovieMotionHumanClearance.IPoint = hull[hull.length - 2]!;
       const b: IAutoMovieMotionHumanClearance.IPoint = hull[hull.length - 1]!;
@@ -89,65 +85,65 @@ export function humanClearancePath(
     const before: number = Math.hypot(v.z - back.z, v.y - back.y);
     const after: number = Math.hypot(ahead.z - v.z, ahead.y - v.y);
     const r: number = Math.min(HUMAN_CLEARANCE_RADIUS, before / 2, after / 2);
-    const p0: IAutoMovieMotionHumanClearance.IPoint = toward(
+    const p0: IAutoMovieMotionHumanClearance.IPoint = prepareToward(
       v,
       back,
-      r / before,
-    );
-    const p2: IAutoMovieMotionHumanClearance.IPoint = toward(
+    )(r / before);
+    const p2: IAutoMovieMotionHumanClearance.IPoint = prepareToward(
       v,
       ahead,
-      r / after,
-    );
+    )(r / after);
     for (let k: number = 0; k <= ARC; k++) {
-      const t: number = k / ARC;
+      const u: number = k / ARC;
       line.push({
-        z: (1 - t) * (1 - t) * p0.z + 2 * t * (1 - t) * v.z + t * t * p2.z,
-        y: (1 - t) * (1 - t) * p0.y + 2 * t * (1 - t) * v.y + t * t * p2.y,
+        z: (1 - u) * (1 - u) * p0.z + 2 * u * (1 - u) * v.z + u * u * p2.z,
+        y: (1 - u) * (1 - u) * p0.y + 2 * u * (1 - u) * v.y + u * u * p2.y,
       });
     }
   }
   line.push(hull[hull.length - 1]!);
 
-  const lengths: number[] = [0];
-  for (let i: number = 1; i < line.length; i++)
-    lengths.push(
-      lengths[i - 1]! +
-        Math.hypot(line[i]!.z - line[i - 1]!.z, line[i]!.y - line[i - 1]!.y),
-    );
-  const total: number = lengths[lengths.length - 1]!;
+  let total: number = 0;
+  const pieces: IPiece[] = [];
+  for (let i: number = 1; i < line.length; i++) {
+    const a: IAutoMovieMotionHumanClearance.IPoint = line[i - 1]!;
+    const b: IAutoMovieMotionHumanClearance.IPoint = line[i]!;
+    const start: number = total;
+    total = start + Math.hypot(b.z - a.z, b.y - a.y);
+    pieces.push({
+      start,
+      length: total - start,
+      before: a.y - from.y,
+      rise: b.y - from.y,
+      point: prepareToward(a, b),
+    });
+  }
+  const whole: number = total;
   return Object.assign(
-    (share: number): IAutoMovieMotionHumanClearance.IPoint => {
-      const s: number = Math.max(0, Math.min(1, share)) * total;
+    (ratio: number): IAutoMovieMotionHumanClearance.IPoint => {
+      const s: number = Math.max(0, Math.min(1, ratio)) * whole;
       let lo: number = 0;
-      let hi: number = line.length - 1;
+      let hi: number = pieces.length;
       while (hi - lo > 1) {
         const mid: number = (lo + hi) >> 1;
-        if (lengths[mid]! <= s) lo = mid;
+        if (pieces[mid]!.start <= s) lo = mid;
         else hi = mid;
       }
-      const piece: number = lengths[hi]! - lengths[lo]!;
-      return toward(
-        line[lo]!,
-        line[hi]!,
-        piece > 0 ? (s - lengths[lo]!) / piece : 0,
+      const piece: IPiece = pieces[lo]!;
+      return piece.point(
+        piece.length > 0 ? (s - piece.start) / piece.length : 0,
       );
     },
     {
-      // The first share of arc length at which the path stands `height`
+      // The first ratio of arc length at which the path stands `height`
       // above its start: one walk along the rounded polyline to the first
       // piece that reaches it, interpolated within that piece.
       lifted: (height: number): number => {
-        for (let i: number = 1; i < line.length; i++) {
-          const rise: number = line[i]!.y - from.y;
+        for (const { start, length, before, rise } of pieces) {
           if (rise < height) continue;
-          const before: number = line[i - 1]!.y - from.y;
-          const within: number =
+          const u: number =
             rise > before ? (height - before) / (rise - before) : 0;
-          return total > 0
-            ? (lengths[i - 1]! + within * (lengths[i]! - lengths[i - 1]!)) /
-                total
-            : 1;
+          return whole > 0 ? (start + u * length) / whole : 1;
         }
         return 1;
       },
@@ -156,20 +152,33 @@ export function humanClearancePath(
 }
 
 /*
+ * A piece of the rounded polyline: the arc length it starts at and runs, the
+ * heights of its two ends above the path's start, and its point.
+ */
+interface IPiece {
+  start: number;
+  length: number;
+  before: number;
+  rise: number;
+  point: (u: number) => IAutoMovieMotionHumanClearance.IPoint;
+}
+
+/*
  * Segments of a corner's arc.
  */
 const ARC: number = 8;
 
 /*
- * A point a share of the way from one point to another.
+ * A point a ratio of the way from one point to another.
  */
-function toward(
+function prepareToward(
   a: IAutoMovieMotionHumanClearance.IPoint,
   b: IAutoMovieMotionHumanClearance.IPoint,
-  share: number,
-): IAutoMovieMotionHumanClearance.IPoint {
-  return {
-    z: a.z + (b.z - a.z) * share,
-    y: a.y + (b.y - a.y) * share,
-  };
+): (u: number) => IAutoMovieMotionHumanClearance.IPoint {
+  const z: number = b.z - a.z;
+  const y: number = b.y - a.y;
+  return (u: number): IAutoMovieMotionHumanClearance.IPoint => ({
+    z: a.z + z * u,
+    y: a.y + y * u,
+  });
 }

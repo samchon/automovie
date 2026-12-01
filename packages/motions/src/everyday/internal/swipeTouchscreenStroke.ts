@@ -15,17 +15,17 @@ import { humanTimingTransport } from "../../compose/internal/humanTimingTranspor
  * phases remain distinct at the action's actual film time.
  * Parameter props: The entry, authored stroke points and chosen timing.
  * Returns: The phrase's clock, the contact's endpoints in local seconds and
- * the point of the stroke at a progress share.
+ * the point of the stroke at a ratio.
  * If the film clock cannot distinguish the three phases.
  */
-export function swipeTouchscreenStroke(
+export function prepareSwipeTouchscreenStroke(
   props: swipeTouchscreenStroke.IProps,
 ): swipeTouchscreenStroke.IStroke {
   const {
     first,
     last,
     rest,
-    seconds,
+    duration,
     start,
     tempo,
   }: swipeTouchscreenStroke.IProps = props;
@@ -37,8 +37,8 @@ export function swipeTouchscreenStroke(
   }
   const clock: IAutoMovieMotionClock = motionClockPhrase({
     prepare: travel(first),
-    attack: (tempo * seconds) / 2,
-    follow: (tempo * seconds) / 2,
+    attack: (tempo * duration) / 2,
+    follow: (tempo * duration) / 2,
     retract: travel(last),
   });
   const touchIn: number = clock.at("strokeStart");
@@ -47,8 +47,8 @@ export function swipeTouchscreenStroke(
     const a: number = start + clock.at(from);
     const b: number = start + clock.at(to);
     const middle: number = a + (b - a) / 2;
-    const progress: number = clock.progress(from, to, middle - start);
-    return a < middle && middle < b && 0 < progress && progress < 1;
+    const ratio: number = clock.progress(from, to, middle - start);
+    return a < middle && middle < b && 0 < ratio && ratio < 1;
   }
   if (
     !moves("start", "ready") ||
@@ -60,7 +60,7 @@ export function swipeTouchscreenStroke(
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "duration",
-      value: seconds,
+      value: duration,
       reason:
         "the clock must distinguish reach, screen contact and complete withdrawal",
       fix: "choose a contact duration that preserves the reach and withdrawal on the film clock",
@@ -69,8 +69,7 @@ export function swipeTouchscreenStroke(
     clock,
     touchIn,
     touchOut,
-    point: (progress: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.lerp(first, last, progress),
+    point: AutoMovieEngineVector3.prepareLerp(first, last),
   };
 }
 
@@ -100,7 +99,7 @@ export namespace swipeTouchscreenStroke {
     /*
      * The chosen contact duration before tempo, seconds.
      */
-    seconds: number;
+    duration: number;
 
     /*
      * Action start in the film, seconds.
@@ -133,16 +132,16 @@ export namespace swipeTouchscreenStroke {
     touchOut: number;
 
     /*
-     * Place the linear stroke at its local progress.
+     * Place the linear stroke at its local ratio.
      */
-    point(progress: number): IAutoMovieVector3;
+    point(ratio: number): IAutoMovieVector3;
   }
 
   /*
    * Admit the authored contact seconds or use Jeong's measured duration.
    */
-  export function seconds(duration?: number): number {
-    return AutoMovieMotionHumanRefusal.Bound.above("duration", duration ?? SWIPE_SECONDS, 0, "s");
+  export function duration(request?: number): number {
+    return AutoMovieMotionHumanRefusal.Bound.above("duration", request ?? SWIPE_SECONDS, 0, "s");
   }
 }
 

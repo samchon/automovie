@@ -357,7 +357,7 @@ function preparePath(
           state: (q: readonly number[]): HumanArmMotionBound.ICompared =>
             compared(configuration(q)),
         },
-        seconds: Math.abs(end - start),
+        scale: Math.abs(end - start),
         velocities: from.flatMap(
           (): readonly number[] => HUMAN_ARM_COORDINATE_RATES,
         ),

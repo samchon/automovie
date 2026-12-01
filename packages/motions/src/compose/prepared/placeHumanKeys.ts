@@ -14,37 +14,37 @@ import type { IHumanKeyPlacement } from "./IHumanKeyPlacement";
 export function placeHumanKeys(props: IHumanKeyPlacement): number[] {
   const times: number[] = [...props.times];
   for (;;) {
-    const error: (seconds: number) => number = props.error(times);
+    const error: (t: number) => number = props.error(times);
     let deepest: number = 1;
-    let at: number | undefined;
+    let placed: number | undefined;
+    let after: number = 0;
     for (let i: number = 0; i + 1 < times.length; ++i)
-      for (const share of [0.25, 0.5, 0.75]) {
-        const seconds: number = times[i]! + (times[i + 1]! - times[i]!) * share;
-        const read: number = error(seconds);
+      for (const u of [0.25, 0.5, 0.75]) {
+        const t: number = times[i]! + (times[i + 1]! - times[i]!) * u;
+        const read: number = error(t);
         if (read <= deepest) continue;
         deepest = read;
-        at = seconds;
+        placed = t;
+        after = i + 1;
       }
-    if (at === undefined) return times;
-    const placed: number = at;
-    const after: number = times.findIndex(
-      (time: number): boolean => time > placed,
-    );
-    if (times[after]! - times[after - 1]! < 2 * HUMAN_PATH_FINEST)
+    if (placed === undefined) return times;
+    const start: number = times[after - 1]!;
+    const end: number = times[after]!;
+    if (end - start < 2 * HUMAN_PATH_FINEST)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
         value: placed,
         feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
-        reason: `the path turns too sharply at ${placed.toFixed(3)} s: its curve misses it by ${deepest.toFixed(2)} of its bound between keys ${(times[after]! - times[after - 1]!).toFixed(3)} s apart`,
+        reason: `the path turns too sharply at ${placed.toFixed(3)} s: its curve misses it by ${deepest.toFixed(2)} of its bound between keys ${(end - start).toFixed(3)} s apart`,
         fix: "give the path more time",
       });
     times.splice(
       after,
       0,
       Math.min(
-        Math.max(placed, times[after - 1]! + HUMAN_PATH_FINEST),
-        times[after]! - HUMAN_PATH_FINEST,
+        Math.max(placed, start + HUMAN_PATH_FINEST),
+        end - HUMAN_PATH_FINEST,
       ),
     );
   }

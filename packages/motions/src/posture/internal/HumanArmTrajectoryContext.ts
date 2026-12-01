@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanArmFrame } from "./HumanArmFrame";

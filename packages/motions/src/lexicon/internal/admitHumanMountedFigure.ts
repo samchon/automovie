@@ -20,8 +20,8 @@ import { HumanMountedSeats } from "./HumanMountedSeats";
  * Parameter figures: Every figure, in order.
  * Parameter index: The figure admitted.
  * Parameter parts: Every supporting part, in the order the law lists them.
- * Parameter hands: The contact each hand holds so far, filled as figures are
- * admitted.
+ * Parameter hands: The contact each hand holds before this figure.
+ * Returns: The contact each hand holds once this figure is admitted.
  * Parameter planted: Whether each entry foot stands on something.
  * Parameter stride: The performance's stride, seconds, when given.
  * For a transfer of no time, a negative hold, a support

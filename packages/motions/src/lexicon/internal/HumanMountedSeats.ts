@@ -18,6 +18,7 @@ import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
@@ -175,11 +176,10 @@ export namespace HumanMountedSeats {
       ) *
         180) /
       Math.PI;
-    const {
-      leftArm: _leftArm,
-      rightArm: _rightArm,
-      ...limbs
-    }: IAutoMovieMotionHumanPosture["limbs"] = context.entry.limbs;
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = prepareOmitHumanLimbs([
+      "leftArm",
+      "rightArm",
+    ])(context.entry.limbs);
     return {
       ...context.entry,
       limbs,

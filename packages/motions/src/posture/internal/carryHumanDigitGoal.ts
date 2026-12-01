@@ -17,12 +17,18 @@ import type { IHumanDigitCarried } from "./IHumanDigitCarried";
 /*
  * A goal's point and normal carried from a bone's posed frame into the world.
  */
-export function carryHumanDigitGoal(
+export function prepareCarryHumanDigitGoal(
   body: IAutoMovieMotionHumanBody,
+): (
   pose: IAutoMoviePose,
   bone: AutoMovieHumanoidBone,
   goal: IAutoMovieHumanDigitGoal,
-): IHumanDigitCarried {
+) => IHumanDigitCarried {
+  return (
+    pose: IAutoMoviePose,
+    bone: AutoMovieHumanoidBone,
+    goal: IAutoMovieHumanDigitGoal,
+  ): IHumanDigitCarried => {
   const placed: IAutoMovieResolvedBone = poseBones(
     body,
     pose,
@@ -44,5 +50,6 @@ export function carryHumanDigitGoal(
             goal.normal,
           ),
         }),
+  };
   };
 }

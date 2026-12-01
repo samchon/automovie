@@ -12,21 +12,34 @@ import { HUMAN_ARM_TRAJECTORY_RANGE } from "./HUMAN_ARM_TRAJECTORY_RANGE";
  * the knots keep.
  * Parameter c: The context.
  * Parameter a: The arm.
- * Parameter v: Its coordinates at the frame.
  * Parameter swing: The chart's disc radius (`HumanArmTrajectoryModel.swing`).
- * Returns: The largest excess, in tolerance units.
+ * Returns: The reader of the largest excess, in tolerance units, at its
+ * coordinates at a frame.
  */
-export function HumanArmTrajectoryRangeExcess(
+export function prepareHumanArmTrajectoryRangeExcess(
   c: Pick<HumanArmTrajectoryModel.IContext, "free" | "bounds">,
   a: number,
-  v: readonly number[],
   swing: number,
-): number {
-  let excess: number = Math.hypot(v[0]!, v[1]!) - swing;
-  for (const d of c.free[a]!) {
+): (v: readonly number[]) => number {
+  const bounded: IBounded[] = c.free[a]!.flatMap((d: number): IBounded[] => {
     const b: [number, number] | null | undefined = c.bounds[a]![d];
-    if (b !== null && b !== undefined)
-      excess = Math.max(excess, b[0] - v[d]!, v[d]! - b[1]);
-  }
-  return HUMAN_ARM_TRAJECTORY_RANGE * excess;
+    return b === null || b === undefined
+      ? []
+      : [{ d, low: b[0], high: b[1] }];
+  });
+  return (v: readonly number[]): number => {
+    let excess: number = Math.hypot(v[0]!, v[1]!) - swing;
+    for (const { d, low, high } of bounded)
+      excess = Math.max(excess, low - v[d]!, v[d]! - high);
+    return HUMAN_ARM_TRAJECTORY_RANGE * excess;
+  };
+}
+
+/*
+ * A bounded free coordinate and its box.
+ */
+interface IBounded {
+  d: number;
+  low: number;
+  high: number;
 }

@@ -13,16 +13,20 @@ import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 export function searchHumanArmPlannedAxis(
   axis: IAutoMovieHumanLimbGoal.IAxis,
   admits: (value: number) => boolean,
-): number | undefined {
+): IHumanArmPlannedAxisFound {
+  let lays: number = 0;
   if ("values" in axis) {
-    for (const value of axis.values.slice(1)) if (admits(value)) return value;
-    return undefined;
+    for (const value of axis.values.slice(1)) {
+      ++lays;
+      if (admits(value)) return { value, lays };
+    }
+    return { lays };
   }
   const span: number = axis.to - axis.from;
   const signs: number[] = axis.symmetric === true ? [1, -1] : [1];
   for (let level: number = 0; ; ++level) {
     const step: number = Math.abs(span) / 2 ** level;
-    if (level > 0 && step < axis.resolution) return undefined;
+    if (level > 0 && step < axis.resolution) return { lays };
     // This level's new points: the odd multiples of the step (the far end
     // alone at the first level), nearest the preferred end first.
     const offsets: number[] = [];
@@ -30,23 +34,40 @@ export function searchHumanArmPlannedAxis(
     else
       for (let k: number = 1; k < 2 ** level; k += 2)
         offsets.push(k / 2 ** level);
-    for (const share of offsets)
+    for (const offset of offsets)
       for (const sign of signs) {
         // A periodic axis's two far ends are one value, read once.
         if (level === 0 && sign < 0 && axis.periodic === true) continue;
-        const value: number = axis.from + sign * share * span;
+        const value: number = axis.from + sign * offset * span;
+        ++lays;
         if (!admits(value)) continue;
         // Its neighbour on the preferred side was refused (or is the
         // preferred end itself): bisect between the two.
         let refused: number =
-          axis.from + sign * (share - 1 / 2 ** level) * span;
+          axis.from + sign * (offset - 1 / 2 ** level) * span;
         let admitted: number = value;
         while (Math.abs(admitted - refused) > axis.resolution) {
           const middle: number = (refused + admitted) / 2;
+          ++lays;
           if (admits(middle)) admitted = middle;
           else refused = middle;
         }
-        return admitted;
+        return { value: admitted, lays };
       }
   }
+}
+
+/*
+ * What an axis's search found.
+ */
+export interface IHumanArmPlannedAxisFound {
+  /*
+   * The admitted value; absent where none admits.
+   */
+  value?: number;
+
+  /*
+   * How many values it read.
+   */
+  lays: number;
 }

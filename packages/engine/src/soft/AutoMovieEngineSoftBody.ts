@@ -76,8 +76,8 @@ const EMPTY: readonly (IAutoMovieVector3 | undefined)[] = [];
 /** Public operations for Auto Movie Engine Soft Body. */
 export namespace AutoMovieEngineSoftBody {
   /**
-   * Apply Coulomb friction to one particle a collider has just pushed out, in
-   * place: the position-based friction of Macklin, Müller, Chentanez and Kim
+   * Prepare Coulomb friction for one particle a collider has just pushed out,
+   * in place: the position-based friction of Macklin, Müller, Chentanez and Kim
    * 2014 ("Unified particle physics for real-time applications", ACM TOG
    * 33(4):153, section 6.1), with one coefficient for sticking and sliding.
    *
@@ -92,79 +92,96 @@ export namespace AutoMovieEngineSoftBody {
    * capsule's own travel is not subtracted, so friction against a moving limb
    * drags the cloth toward rest rather than along with the limb.
    *
-   * @param props The particle, the buffers, its position before projection and
-   *   the coefficient.
+   * @param friction The coefficient.
+   * @returns The friction of one particle, given the buffers and its position
+   *   before projection.
    */
-  export function applySoftBodyFriction(
-    props: IAutoMovieApplySoftBodyFriction.IProps,
-  ): void {
-    if (props.friction === 0) return;
-    const base: number = props.particle * 3;
-    const push: number[] = [0, 1, 2].map(
-      (axis: number): number =>
-        props.predicted[base + axis] - props.before[axis]!,
-    );
-    const depth: number = Math.hypot(push[0]!, push[1]!, push[2]!);
-    if (depth === 0) return;
-    const n: number[] = push.map((v: number): number => v / depth);
-    const travel: number[] = [0, 1, 2].map(
-      (axis: number): number =>
-        props.predicted[base + axis] - props.position[base + axis],
-    );
-    const along: number =
-      travel[0]! * n[0]! + travel[1]! * n[1]! + travel[2]! * n[2]!;
-    const tangent: number[] = travel.map(
-      (v: number, axis: number): number => v - along * n[axis]!,
-    );
-    const slide: number = Math.hypot(tangent[0]!, tangent[1]!, tangent[2]!);
-    if (slide === 0) return;
-    const limit: number = props.friction * depth;
-    const keep: number = slide < limit ? 1 : limit / slide;
-    for (let axis: number = 0; axis < 3; ++axis)
-      props.predicted[base + axis] -= keep * tangent[axis]!;
+  export function prepareApplySoftBodyFriction(
+    friction: number,
+  ): (
+    moment: Omit<IAutoMovieApplySoftBodyFriction.IProps, "friction">,
+  ) => void {
+    return (
+      moment: Omit<IAutoMovieApplySoftBodyFriction.IProps, "friction">,
+    ): void => {
+      if (friction === 0) return;
+      const { predicted, position, before }: typeof moment = moment;
+      const base: number = moment.particle * 3;
+      const push: number[] = [0, 1, 2].map(
+        (axis: number): number => predicted[base + axis] - before[axis]!,
+      );
+      const depth: number = Math.hypot(push[0]!, push[1]!, push[2]!);
+      if (depth === 0) return;
+      const n: number[] = push.map((v: number): number => v / depth);
+      const travel: number[] = [0, 1, 2].map(
+        (axis: number): number => predicted[base + axis] - position[base + axis],
+      );
+      const along: number =
+        travel[0]! * n[0]! + travel[1]! * n[1]! + travel[2]! * n[2]!;
+      const tangent: number[] = travel.map(
+        (v: number, axis: number): number => v - along * n[axis]!,
+      );
+      const slide: number = Math.hypot(tangent[0]!, tangent[1]!, tangent[2]!);
+      if (slide === 0) return;
+      const limit: number = friction * depth;
+      const keep: number = slide < limit ? 1 : limit / slide;
+      for (let axis: number = 0; axis < 3; ++axis)
+        predicted[base + axis] -= keep * tangent[axis]!;
+    };
   }
 
   /**
-   * Write one simultaneous Jacobi distance-constraint correction for every
+   * Prepare one simultaneous Jacobi distance-constraint correction for every
    * particle.
+   *
+   * @param props The lattice, its valences, its rest lengths and its
+   *   stiffnesses.
+   * @returns Each particle's correction, row-major `[x, y, z, ...]`, at given
+   *   predicted positions and inverse masses.
    */
-  export function gatherSoftBodyCorrections(
-    props: IAutoMovieGatherSoftBodyCorrections.IProps,
-  ): void {
-    const { columns, rows, predicted, correction, inverseMass }: typeof props =
-      props;
-    // Six mirror-partner slots of three components each, in the order the family
-    // fold below adds them: structural along the lattice's two axes, the lower
-    // and upper diagonal pairs, and bending along the two axes.
-    const fold: Float64Array<ArrayBuffer> = new Float64Array(18);
-    for (let row: number = 0; row < rows; ++row)
-      for (let column: number = 0; column < columns; ++column) {
-        const particle: number = row * columns + column;
+  export function prepareGatherSoftBodyCorrections(
+    props: Pick<
+      IAutoMovieGatherSoftBodyCorrections.IProps,
+      "columns" | "rows" | "valence" | "restLength" | "stiffness"
+    >,
+  ): (
+    moment: Pick<
+      IAutoMovieGatherSoftBodyCorrections.IProps,
+      "predicted" | "inverseMass"
+    >,
+  ) => Float64Array<ArrayBufferLike> {
+    const edges: ISoftBodyEdge[][] = softBodyEdges(
+      props.columns,
+      props.rows,
+      props.restLength,
+    );
+    const inverses: number[] = edges.map(
+      (_: ISoftBodyEdge[], particle: number): number =>
+        props.valence[particle] === 0 ? 0 : 1 / props.valence[particle],
+    );
+    const slots: number[] = AutoMovieEngineSoftBodyNeighbours.map(
+      (neighbour): number => 3 * foldSlot(neighbour),
+    );
+    return (
+      moment: Pick<
+        IAutoMovieGatherSoftBodyCorrections.IProps,
+        "predicted" | "inverseMass"
+      >,
+    ): Float64Array<ArrayBufferLike> => {
+      const { predicted, inverseMass }: typeof moment = moment;
+      const correction: Float64Array<ArrayBuffer> = new Float64Array(
+        edges.length * 3,
+      );
+      // Six mirror-partner slots of three components each, in the order the family
+      // fold below adds them: structural along the lattice's two axes, the lower
+      // and upper diagonal pairs, and bending along the two axes.
+      const fold: Float64Array<ArrayBuffer> = new Float64Array(18);
+      for (const [particle, around] of edges.entries()) {
         const base: number = particle * 3;
-        if (inverseMass[particle] === 0 || props.valence[particle] === 0) {
-          correction[base] = 0;
-          correction[base + 1] = 0;
-          correction[base + 2] = 0;
-          continue;
-        }
+        const inverse: number = inverses[particle]!;
+        if (inverseMass[particle] === 0 || inverse === 0) continue;
         fold.fill(0);
-        for (
-          let at: number = 0;
-          at < AutoMovieEngineSoftBodyNeighbours.length;
-          ++at
-        ) {
-          const rest: number =
-            props.restLength[
-              particle * AutoMovieEngineSoftBodyNeighbours.length + at
-            ];
-          if (rest < 0) continue;
-          const other: number = softBodyNeighbourOf(
-            columns,
-            rows,
-            column,
-            row,
-            at,
-          );
+        for (const { at, other, rest, family } of around) {
           const dx: number = predicted[other * 3] - predicted[base];
           const dy: number = predicted[other * 3 + 1] - predicted[base + 1];
           const dz: number = predicted[other * 3 + 2] - predicted[base + 2];
@@ -173,17 +190,12 @@ export namespace AutoMovieEngineSoftBody {
           const share: number =
             inverseMass[particle] / (inverseMass[particle] + inverseMass[other]);
           const factor: number =
-            (props.stiffness[AutoMovieEngineSoftBodyNeighbours[at][2]] *
-              share *
-              (length - rest)) /
-            length;
-          const slot: number =
-            3 * foldSlot(AutoMovieEngineSoftBodyNeighbours[at]);
+            (props.stiffness[family] * share * (length - rest)) / length;
+          const slot: number = slots[at]!;
           fold[slot] += factor * dx;
           fold[slot + 1] += factor * dy;
           fold[slot + 2] += factor * dz;
         }
-        const inverse: number = 1 / props.valence[particle];
         for (let axis: number = 0; axis < 3; ++axis)
           correction[base + axis] =
             (fold[axis] +
@@ -192,6 +204,8 @@ export namespace AutoMovieEngineSoftBody {
               (fold[12 + axis] + fold[15 + axis])) *
             inverse;
       }
+      return correction;
+    };
   }
 
   /**
@@ -215,9 +229,10 @@ export namespace AutoMovieEngineSoftBody {
   }
 
   /**
-   * Project detected nonadjacent cord-segment penetrations along the line
-   * between their closest points, with Coulomb friction, in place on predicted
-   * positions. One ordered pass does not certify separation of every pair.
+   * Prepare the projection of detected nonadjacent cord-segment penetrations
+   * along the line between their closest points, with Coulomb friction, in place
+   * on predicted positions. One ordered pass does not certify separation of
+   * every pair.
    *
    * A cord is a one-wide lattice, its particles in index order along it and
    * segment s joining particles s and s + 1. Each segment is a capsule of the
@@ -250,60 +265,72 @@ export namespace AutoMovieEngineSoftBody {
    * projection is not continuous collision detection and cannot rule out
    * tunnelling.
    *
-   * @param props The cord's particles, its previous and predicted positions,
-   *   inverse masses and contact.
-   * @returns How many pairs were in contact.
+   * @param props The cord's particle count and its contact.
+   * @returns How many pairs were in contact, given the previous and predicted
+   *   positions and the inverse masses.
    */
-  export function projectSoftCordSelfContact(
-    props: IAutoMovieProjectSoftCordSelfContact.IProps,
-  ): number {
-    // The pair projection reads the positions and the inverse masses from
-    // `props`; the grid needs only the predicted positions.
-    const { count, predicted }: typeof props = props;
-    const segments: number = count - 1;
-    if (segments < 3) return 0;
+  export function prepareProjectSoftCordSelfContact(
+    props: Pick<
+      IAutoMovieProjectSoftCordSelfContact.IProps,
+      "count" | "radius" | "friction"
+    >,
+  ): (
+    moment: Pick<
+      IAutoMovieProjectSoftCordSelfContact.IProps,
+      "position" | "predicted" | "inverseMass"
+    >,
+  ) => number {
+    const segments: number = props.count - 1;
     const reach: number = 2 * props.radius;
+    const separate: (moment: IPair, a: number, b: number) => boolean =
+      prepareSeparate(reach, props.friction);
+    return (
+      moment: Pick<
+        IAutoMovieProjectSoftCordSelfContact.IProps,
+        "position" | "predicted" | "inverseMass"
+      >,
+    ): number => {
+      // The pair projection reads the positions and the inverse masses from
+      // `moment`; the grid needs only the predicted positions.
+      const { predicted }: typeof moment = moment;
+      if (segments < 3) return 0;
 
-    // The grid: a cell the longest segment plus two radii wide.
-    let longest: number = 0;
-    for (let s: number = 0; s < segments; ++s)
-      longest = Math.max(longest, distance(predicted, s, s + 1));
-    const cell: number = longest + reach;
-    function index(s: number, axis: number): number {
-      return Math.floor(
-        (predicted[s * 3 + axis] + predicted[(s + 1) * 3 + axis]) / 2 / cell,
-      );
-    }
-    // Each segment's cell before any pair is separated, three coordinates.
-    const cells: Float64Array = new Float64Array(3 * segments);
-    for (let s: number = 0; s < segments; ++s)
-      for (let axis: number = 0; axis < 3; ++axis)
-        cells[3 * s + axis] = index(s, axis);
+      // The grid: a cell the longest segment plus two radii wide.
+      let longest: number = 0;
+      for (let s: number = 0; s < segments; ++s)
+        longest = Math.max(longest, distance(predicted, s, s + 1));
+      const cell: number = longest + reach;
+      // Each segment's cell before any pair is separated, three coordinates.
+      const cells: Float64Array = new Float64Array(3 * segments);
+      for (let s: number = 0; s < segments; ++s)
+        for (let axis: number = 0; axis < 3; ++axis)
+          cells[3 * s + axis] = cellIndex(predicted, cell, s, axis);
 
-    let contacts: number = 0;
-    for (let a: number = 0; a < segments; ++a) {
-      const cx: number = index(a, 0);
-      const cy: number = index(a, 1);
-      const cz: number = index(a, 2);
-      for (let b: number = a + 2; b < segments; ++b)
-        if (
-          Math.abs(cells[3 * b]! - cx) <= 1 &&
-          Math.abs(cells[3 * b + 1]! - cy) <= 1 &&
-          Math.abs(cells[3 * b + 2]! - cz) <= 1 &&
-          separate(props, a, b, reach)
-        )
-          ++contacts;
-    }
-    return contacts;
+      let contacts: number = 0;
+      for (let a: number = 0; a < segments; ++a) {
+        const cx: number = cellIndex(predicted, cell, a, 0);
+        const cy: number = cellIndex(predicted, cell, a, 1);
+        const cz: number = cellIndex(predicted, cell, a, 2);
+        for (let b: number = a + 2; b < segments; ++b)
+          if (
+            Math.abs(cells[3 * b]! - cx) <= 1 &&
+            Math.abs(cells[3 * b + 1]! - cy) <= 1 &&
+            Math.abs(cells[3 * b + 2]! - cz) <= 1 &&
+            separate(moment, a, b)
+          )
+            ++contacts;
+      }
+      return contacts;
+    };
   }
 
   /**
-   * Keeps a sheet from passing through itself over one step, in place on
-   * predicted positions.
+   * Prepare what keeps a sheet from passing through itself over one step, in
+   * place on predicted positions.
    *
    * It stops points at triangles and edges at edges, at their first touch
    * within the step, with friction. For a cord use
-   * `projectSoftCordSelfContact`. No refusal.
+   * `prepareProjectSoftCordSelfContact`. No refusal.
    *
    * Skill and seed change nothing here.
    *
@@ -311,20 +338,29 @@ export namespace AutoMovieEngineSoftBody {
    * Bridson, Fedkiw and Anderson 2002, "Robust treatment of collisions, contact
    * and friction for cloth animation".
    *
-   * @param props The sheet's particles and contact.
-   * @returns The contacts projected.
+   * @param props The sheet's lattice and contact.
+   * @returns The contacts projected, given its particles.
    * @todo Not implemented: the call throws until its body lands.
    */
-  export function projectSoftClothSelfContact(
-    props: IAutoMovieProjectSoftClothSelfContact.IProps,
-  ): IAutoMovieProjectSoftClothSelfContact.IResult {
-    return pendingKernel("AutoMovieEngineSoftBody.projectSoftClothSelfContact", [
-      props,
-    ]);
+  export function prepareProjectSoftClothSelfContact(
+    props: Pick<
+      IAutoMovieProjectSoftClothSelfContact.IProps,
+      "columns" | "rows" | "thickness" | "friction"
+    >,
+  ): (
+    moment: Pick<
+      IAutoMovieProjectSoftClothSelfContact.IProps,
+      "position" | "predicted" | "inverseMass"
+    >,
+  ) => IAutoMovieProjectSoftClothSelfContact.IResult {
+    return pendingKernel(
+      "AutoMovieEngineSoftBody.prepareProjectSoftClothSelfContact",
+      [props],
+    );
   }
 
   /**
-   * Reads the volume a closed sheet encloses, as a balloon's.
+   * Prepare the volume a closed sheet encloses, as a balloon's.
    *
    * Its pressure is `pressure.amount` over this volume. No refusal.
    *
@@ -334,17 +370,15 @@ export namespace AutoMovieEngineSoftBody {
    * `Jolt/Physics/SoftBody/SoftBodyMotionProperties.cpp`, MIT.
    *
    * @param domain The domain, with its `pressure`'s closure.
-   * @param position Packed particle positions, world metres.
-   * @returns Cubic metres, negative for an inside-out sheet.
+   * @returns Cubic metres, negative for an inside-out sheet, given the packed
+   *   particle positions, world metres.
    */
-  export function softBodyVolume(
+  export function prepareSoftBodyVolume(
     domain: IAutoMovieSoftBodyDomain,
-    position: ArrayLike<number>,
-  ): number {
-    return softBodyClosedVolume(
+  ): (position: ArrayLike<number>) => number {
+    return prepareSoftBodyClosedVolume(
       domain.lattice.columns,
       domain.lattice.rows,
-      position,
     );
   }
 
@@ -356,15 +390,12 @@ export namespace AutoMovieEngineSoftBody {
   export function readProductionLiveWearableSoftBodies(
     selected: readonly string[],
   ): string[] {
-    const output: string[] = [];
-    for (const entry of selected) {
-      if (output.includes(entry))
+    for (const [index, entry] of selected.entries())
+      if (selected.slice(0, index).includes(entry))
         throw new Error(
           `simulation.liveWearableSoftBodies repeats domain id "${entry}".`,
         );
-      output.push(entry);
-    }
-    return output;
+    return [...selected];
   }
 
   /**
@@ -400,22 +431,23 @@ export namespace AutoMovieEngineSoftBody {
   }
 
   /**
-   * Resolve admitted node/bone moving anchors, body capsules and the skin
-   * actor's bones from complete absolute primary-motion snapshots, then replay
-   * cloth. This exported resolver currently has portable test consumers and no
-   * production/viewer live host.
+   * Prepare the resolution of admitted node/bone moving anchors, body capsules
+   * and the skin actor's bones from complete absolute primary-motion snapshots,
+   * and the replay of cloth over them. This exported resolver currently has
+   * portable test consumers and no production/viewer live host.
+   *
+   * @param props The domain, its held state and its place in the budget.
+   * @returns The solve at an absolute step, given the frames from zero to it.
    */
-  export function simulateAutoMovieWearableSoftBody(
-    props: IAutoMovieSimulateWearableSoftBody.IProps,
-  ): IAutoMovieWearableSoftResult {
+  export function prepareSimulateAutoMovieWearableSoftBody(
+    props: Omit<IAutoMovieSimulateWearableSoftBody.IProps, "step" | "frames">,
+  ): (
+    moment: Pick<
+      IAutoMovieSimulateWearableSoftBody.IProps,
+      "step" | "frames"
+    >,
+  ) => IAutoMovieWearableSoftResult {
     assertAdmission(props.subjectIndex, props.maxSubjects);
-    if (props.step < 0)
-      throw new Error("wearable soft step must be a non-negative integer");
-    if (props.frames.length !== props.step + 1)
-      throw new Error(
-        `wearable soft solve needs primary-motion frames 0 through ${props.step}`,
-      );
-
     const movingAnchors: IAutoMovieSoftAnchor[] = props.domain.anchors.filter(
       (anchor: IAutoMovieSoftAnchor): boolean => anchor.binding !== undefined,
     );
@@ -436,128 +468,106 @@ export namespace AutoMovieEngineSoftBody {
         `soft body "${props.domain.id}" declares no moving boundary; use the static solver`,
       );
 
-    const boundaries: IAutoMovieSoftBodyBoundarySample[] = props.frames.map(
-      (
-        frame: IAutoMovieWearableSoftFrame,
-        index: number,
-      ): IAutoMovieSoftBodyBoundarySample => {
-        if (frame.step !== index)
-          throw new Error(
-            `wearable soft frame[${index}] must name absolute step ${index}`,
-          );
-        refuseRepeated(
-          frame.nodes.map((node: IAutoMovieSoftNodeTransform): string => node.node),
-          "node",
-          index,
-        );
-        refuseRepeated(
-          frame.actors.map(
-            (actor: IAutoMovieWearableSoftActorPose): string => actor.actor,
-          ),
-          "actor",
-          index,
-        );
-        return {
-          step: index,
-          anchors: movingAnchors.map(
-            (
-              anchor: IAutoMovieSoftAnchor,
-            ): { particle: number; position: IAutoMovieVector3 } => {
-              const binding: IAutoMovieSoftAnchorBinding = anchor.binding!;
-              if (binding.kind === "node") {
-                const node: IAutoMovieSoftNodeTransform | undefined = frame.nodes.find(
-                  (candidate): boolean => candidate.node === binding.node,
-                );
-                if (node === undefined)
-                  throw new Error(
-                    `wearable soft frame[${index}] is missing node "${binding.node}"`,
-                  );
-                return {
-                  particle: anchor.particle,
-                  position: resolveLocalPoint(
-                    node.worldPosition,
-                    node.worldRotation,
-                    binding.offset,
-                  ),
-                };
-              }
-              const actor: IAutoMovieWearableSoftActorPose | undefined =
-                frame.actors.find(
-                  (candidate): boolean => candidate.actor === binding.actor,
-                );
-              if (actor === undefined)
-                throw new Error(
-                  `wearable soft frame[${index}] is missing actor "${binding.actor}"`,
-                );
-              const bone: IAutoMovieResolvedBone = resolvedBone(
-                actor.bones,
-                binding.bone,
-                index,
-              );
-              return {
-                particle: anchor.particle,
-                position: resolveLocalPoint(
-                  bone.worldPosition,
-                  bone.worldRotation,
-                  binding.offset,
-                ),
-              };
-            },
-          ),
-          capsules: bodyCapsules.map(
-            (
-              collider: IAutoMovieSoftColliderBodyCapsule,
-            ): {
-              id: string;
-              from: { x: number; y: number; z: number };
-              to: { x: number; y: number; z: number };
-              radius: number;
-            } => {
-              const actor: IAutoMovieWearableSoftActorPose | undefined =
-                frame.actors.find(
-                  (candidate): boolean => candidate.actor === collider.actor,
-                );
-              if (actor === undefined)
-                throw new Error(
-                  `wearable soft frame[${index}] is missing capsule actor "${collider.actor}"`,
-                );
-              return {
-                id: collider.id,
-                from: {
-                  ...resolvedBone(actor.bones, collider.capsule.from, index)
-                    .worldPosition,
-                },
-                to: {
-                  ...resolvedBone(actor.bones, collider.capsule.to, index)
-                    .worldPosition,
-                },
-                radius: collider.capsule.radius,
-              };
-            },
-          ),
-          ...(skin === null
-            ? {}
-            : { bones: skinPose(frame.actors, skin.actor, skinBones, index) }),
-        };
-      },
+    const refuseRepeatedNode: (ids: readonly string[], step: number) => void =
+      prepareRefuseRepeated("node");
+    const refuseRepeatedActor: (ids: readonly string[], step: number) => void =
+      prepareRefuseRepeated("actor");
+    const anchors: ((
+      frame: IAutoMovieWearableSoftFrame,
+      step: number,
+    ) => IAutoMovieSoftBodyResolvedAnchor)[] = movingAnchors.map(
+      prepareWearableAnchor,
     );
-    return {
-      state: simulateSoftBodyWithBoundaries(
-        props.domain,
-        props.step,
-        boundaries,
-        props.state ?? null,
-      ),
-      budget: {
-        subjectIndex: props.subjectIndex,
-        maxSubjects: props.maxSubjects,
-        anchorsPerStep: movingAnchors.length,
-        capsulesPerStep: bodyCapsules.length,
-        bonesPerStep: skinBones.length,
-        boundaryRecords:
-          boundaries.length *
-          (movingAnchors.length + bodyCapsules.length + skinBones.length),
-      },
+    const capsules: ((
+      frame: IAutoMovieWearableSoftFrame,
+      step: number,
+    ) => IAutoMovieSoftBodyResolvedCapsule)[] = bodyCapsules.map(
+      prepareWearableCapsule,
+    );
+    const skinPose:
+      | ((
+          actors: readonly IAutoMovieWearableSoftActorPose[],
+          step: number,
+        ) => IAutoMovieResolvedBone[])
+      | null = skin === null ? null : prepareSkinPose(skin.actor, skinBones);
+    const simulate: (
+      step: number,
+      boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
+    ) => IAutoMovieSoftBodyState = prepareSimulateSoftBodyWithBoundaries(
+      props.domain,
+      props.state ?? null,
+    );
+    return (
+      moment: Pick<
+        IAutoMovieSimulateWearableSoftBody.IProps,
+        "step" | "frames"
+      >,
+    ): IAutoMovieWearableSoftResult => {
+      const { step, frames }: typeof moment = moment;
+      if (step < 0)
+        throw new Error("wearable soft step must be a non-negative integer");
+      if (frames.length !== step + 1)
+        throw new Error(
+          `wearable soft solve needs primary-motion frames 0 through ${step}`,
+        );
+      const boundaries: IAutoMovieSoftBodyBoundarySample[] = frames.map(
+        (
+          frame: IAutoMovieWearableSoftFrame,
+          index: number,
+        ): IAutoMovieSoftBodyBoundarySample => {
+          if (frame.step !== index)
+            throw new Error(
+              `wearable soft frame[${index}] must name absolute step ${index}`,
+            );
+          refuseRepeatedNode(
+            frame.nodes.map(
+              (node: IAutoMovieSoftNodeTransform): string => node.node,
+            ),
+            index,
+          );
+          refuseRepeatedActor(
+            frame.actors.map(
+              (actor: IAutoMovieWearableSoftActorPose): string => actor.actor,
+            ),
+            index,
+          );
+          return {
+            step: index,
+            anchors: anchors.map(
+              (
+                read: (
+                  frame: IAutoMovieWearableSoftFrame,
+                  step: number,
+                ) => IAutoMovieSoftBodyResolvedAnchor,
+              ): IAutoMovieSoftBodyResolvedAnchor => read(frame, index),
+            ),
+            capsules: capsules.map(
+              (
+                read: (
+                  frame: IAutoMovieWearableSoftFrame,
+                  step: number,
+                ) => IAutoMovieSoftBodyResolvedCapsule,
+              ): IAutoMovieSoftBodyResolvedCapsule => read(frame, index),
+            ),
+            ...(skinPose === null
+              ? {}
+              : { bones: skinPose(frame.actors, index) }),
+          };
+        },
+      );
+      return {
+        state: simulate(step, boundaries),
+        budget: {
+          subjectIndex: props.subjectIndex,
+          maxSubjects: props.maxSubjects,
+          anchorsPerStep: movingAnchors.length,
+          capsulesPerStep: bodyCapsules.length,
+          bonesPerStep: skinBones.length,
+          boundaryRecords:
+            boundaries.length *
+            (movingAnchors.length + bodyCapsules.length + skinBones.length),
+        },
+      };
     };
   }
 
@@ -644,9 +654,9 @@ export namespace AutoMovieEngineSoftBody {
   }
 
   /**
-   * The force each held particle (an anchor, of zero inverse mass) bears from
-   * the compliant constraints that tie it to the rest of the lattice, at the
-   * end of a step: the pull a hand holding a cord's end feels.
+   * Prepare the force each held particle (an anchor, of zero inverse mass) bears
+   * from the compliant constraints that tie it to the rest of the lattice, at
+   * the end of a step: the pull a hand holding a cord's end feels.
    *
    * In XPBD a constraint's force is its gradient times its multiplier over the
    * step squared (Macklin, Müller and Chentanez 2016, MIG 2016, equation 9's
@@ -658,114 +668,143 @@ export namespace AutoMovieEngineSoftBody {
    * grad / dt^2. Every direction is read at the step's final positions, where
    * the last sweep left the constraint.
    *
-   * @param props The lattice, the step's positions, the inverse masses, the
-   *   rest lengths, the multipliers, the step, and the tethers and bends when
+   * @param props The lattice, the rest lengths, the step, and the bends when
    *   declared.
    * @returns The force on every held particle that a constraint pulls, newtons,
-   *   world frame, by particle.
+   *   world frame, by particle, given the step's positions, the inverse masses,
+   *   the multipliers, and the tethers when declared.
    */
-  export function softBodyHeldLoads(
-    props: IAutoMovieSoftBodyHeldLoads.IProps,
-  ): readonly (IAutoMovieVector3 | undefined)[] {
-    const { columns, rows, position, inverseMass }: typeof props = props;
+  export function prepareSoftBodyHeldLoads(
+    props: ISoftBodyHeldLoadsProps,
+  ): (moment: ISoftBodyHeldLoadsMoment) => readonly (
+    | IAutoMovieVector3
+    | undefined
+  )[] {
     const scale: number = 1 / (props.dt * props.dt);
-    const out: (IAutoMovieVector3 | undefined)[] = [];
-    function add(particle: number, x: number, y: number, z: number): void {
-      const was: IAutoMovieVector3 = out[particle] ?? { x: 0, y: 0, z: 0 };
-      out[particle] = { x: was.x + x, y: was.y + y, z: was.z + z };
-    }
-    for (let row: number = 0; row < rows; ++row)
-      for (let column: number = 0; column < columns; ++column) {
-        const particle: number = row * columns + column;
-        for (let at: number = 0; at < AutoMovieEngineSoftBodyNeighbours.length; ++at) {
-          if (props.restLength[particle * AutoMovieEngineSoftBodyNeighbours.length + at] < 0) continue;
-          const other: number = softBodyNeighbourOf(
-            columns,
-            rows,
-            column,
-            row,
-            at,
-          );
+    const edges: ISoftBodyEdge[][] = softBodyEdges(
+      props.columns,
+      props.rows,
+      props.restLength,
+    );
+    const vertices: ArrayLike<number> = props.vertices ?? [];
+    const bends: IHeldBend[] = [];
+    for (let at: number = 0; at * 4 < vertices.length; ++at)
+      bends.push({
+        vertices: [
+          vertices[at * 4],
+          vertices[at * 4 + 1],
+          vertices[at * 4 + 2],
+          vertices[at * 4 + 3],
+        ],
+        gradient: prepareSoftBodyDihedralGradient(
+          vertices[at * 4],
+          vertices[at * 4 + 1],
+          vertices[at * 4 + 2],
+          vertices[at * 4 + 3],
+        ),
+      });
+    return (
+      moment: ISoftBodyHeldLoadsMoment,
+    ): readonly (IAutoMovieVector3 | undefined)[] => {
+      const { position, inverseMass }: typeof moment = moment;
+      const pulls: IHeldPull[] = [];
+      for (const [particle, around] of edges.entries())
+        for (const { slot, other } of around) {
           if (other < particle) continue;
           const heldI: boolean = inverseMass[particle] === 0;
           const heldK: boolean = inverseMass[other] === 0;
           if (heldI === heldK) continue;
           const dx: number = position[particle * 3] - position[other * 3];
-          const dy: number = position[particle * 3 + 1] - position[other * 3 + 1];
-          const dz: number = position[particle * 3 + 2] - position[other * 3 + 2];
+          const dy: number =
+            position[particle * 3 + 1] - position[other * 3 + 1];
+          const dz: number =
+            position[particle * 3 + 2] - position[other * 3 + 2];
           const length: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
           if (length === 0) continue;
-          const f: number =
-            (props.lambda[particle * AutoMovieEngineSoftBodyNeighbours.length + at] * scale) / length;
+          const f: number = (moment.lambda[slot] * scale) / length;
 
           // On i the force is +lambda n / dt^2, on k it is -lambda n / dt^2.
-          if (heldI) add(particle, f * dx, f * dy, f * dz);
-          else add(other, -f * dx, -f * dy, -f * dz);
+          pulls.push(
+            heldI
+              ? { particle, x: f * dx, y: f * dy, z: f * dz }
+              : { particle: other, x: -f * dx, y: -f * dy, z: -f * dz },
+          );
         }
-      }
 
-    const tethers: IAutoMovieSoftBodyHeldLoads.ITethers | null =
-      props.tethers ?? null;
-    if (tethers !== null)
-      for (let particle: number = 0; particle < tethers.root.length; ++particle) {
-        const root: number = tethers.root[particle];
-        // A particle a boundary held after the tethers were built bears no
-        // tether, and an untouched tether has no multiplier.
-        if (
-          root < 0 ||
-          inverseMass[particle] === 0 ||
-          tethers.lambda[particle] === 0
-        )
-          continue;
-        const dx: number = position[particle * 3] - position[root * 3];
-        const dy: number = position[particle * 3 + 1] - position[root * 3 + 1];
-        const dz: number = position[particle * 3 + 2] - position[root * 3 + 2];
-        const length: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (length === 0) continue;
-        const f: number = (-tethers.lambda[particle] * scale) / length;
-        add(root, f * dx, f * dy, f * dz);
-      }
+      const tethers: IAutoMovieSoftBodyHeldLoads.ITethers | null =
+        moment.tethers ?? null;
+      if (tethers !== null)
+        for (
+          let particle: number = 0;
+          particle < tethers.root.length;
+          ++particle
+        ) {
+          const root: number = tethers.root[particle];
+          // A particle a boundary held after the tethers were built bears no
+          // tether, and an untouched tether has no multiplier.
+          if (
+            root < 0 ||
+            inverseMass[particle] === 0 ||
+            tethers.lambda[particle] === 0
+          )
+            continue;
+          const dx: number = position[particle * 3] - position[root * 3];
+          const dy: number =
+            position[particle * 3 + 1] - position[root * 3 + 1];
+          const dz: number =
+            position[particle * 3 + 2] - position[root * 3 + 2];
+          const length: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if (length === 0) continue;
+          const f: number = (-tethers.lambda[particle] * scale) / length;
+          pulls.push({ particle: root, x: f * dx, y: f * dy, z: f * dz });
+        }
 
-    const bends: IAutoMovieSoftBodyHeldLoads.IBends | null = props.bends ?? null;
-    if (bends !== null) {
-      const gradient: Float64Array<ArrayBuffer> = new Float64Array(12);
-      for (let at: number = 0; at < bends.lambda.length; ++at) {
-        const vertices: readonly number[] = [
-          bends.vertices[at * 4],
-          bends.vertices[at * 4 + 1],
-          bends.vertices[at * 4 + 2],
-          bends.vertices[at * 4 + 3],
-        ];
+      for (const [at, bend] of bends.entries()) {
+        const lambda: number = moment.bendLambda[at];
         // As for an edge, a bend wholly free or wholly held ties no held
         // particle to the cloth.
-        const held: number = vertices.filter(
+        const held: number = bend.vertices.filter(
           (vertex: number): boolean => inverseMass[vertex] === 0,
         ).length;
-        if (bends.lambda[at] === 0 || held === 0 || held === 4) continue;
-        if (
-          !softBodyDihedralGradient(
-            position,
-            vertices[0]!,
-            vertices[1]!,
-            vertices[2]!,
-            vertices[3]!,
-            gradient,
-          )
-        )
-          continue;
-        const f: number = bends.lambda[at] * scale;
-        vertices.forEach((vertex: number, k: number): void => {
+        if (lambda === 0 || held === 0 || held === 4) continue;
+        const gradient: readonly number[] | null = bend.gradient(position);
+        if (gradient === null) continue;
+        const f: number = lambda * scale;
+        for (const [k, vertex] of bend.vertices.entries())
           if (inverseMass[vertex] === 0)
-            add(
-              vertex,
-              f * gradient[k * 3],
-              f * gradient[k * 3 + 1],
-              f * gradient[k * 3 + 2],
-            );
-        });
+            pulls.push({
+              particle: vertex,
+              x: f * gradient[k * 3]!,
+              y: f * gradient[k * 3 + 1]!,
+              z: f * gradient[k * 3 + 2]!,
+            });
       }
-    }
-    return out;
+
+      const out: (IAutoMovieVector3 | undefined)[] = [];
+      for (const { particle, x, y, z } of pulls) {
+        const was: IAutoMovieVector3 = out[particle] ?? { x: 0, y: 0, z: 0 };
+        out[particle] = { x: was.x + x, y: was.y + y, z: was.z + z };
+      }
+      return out;
+    };
+  }
+
+  /** What every step of a held load shares. */
+  export interface ISoftBodyHeldLoadsProps extends Pick<
+    IAutoMovieSoftBodyHeldLoads.IProps,
+    "columns" | "rows" | "restLength" | "dt"
+  > {
+    /** The dihedral bends' particles, four a bend; null without bends. */
+    vertices: Int32Array<ArrayBufferLike> | null;
+  }
+
+  /** What one step of a held load reads. */
+  export interface ISoftBodyHeldLoadsMoment extends Pick<
+    IAutoMovieSoftBodyHeldLoads.IProps,
+    "position" | "inverseMass" | "lambda" | "tethers"
+  > {
+    /** The dihedral bends' multipliers, one a bend. */
+    bendLambda: Float64Array<ArrayBufferLike>;
   }
 
   /**
@@ -828,35 +867,35 @@ export namespace AutoMovieEngineSoftBody {
   }
 
   /**
-   * Convert shot seconds to a nonnegative absolute step. A fixed 1e-9
-   * step-space allowance handles near-boundary floating rounding; the caller
-   * admits positive clock spacing and checks the step budget, which also
+   * Prepare the conversion of shot seconds to a nonnegative absolute step. A
+   * fixed 1e-9 step-space allowance handles near-boundary floating rounding; the
+   * caller admits positive clock spacing and checks the step budget, which also
    * refuses an unbounded time.
    */
-  export function softBodyStepAt(
+  export function prepareSoftBodyStepAt(
     domain: IAutoMovieSoftBodyDomain,
-    time: number,
-  ): number {
-    // Pre-roll seconds contribute no elapsed time to the fixed clock.
-    const elapsed: number = time - Math.min(time, 0);
-    return Math.floor(elapsed / domain.solver.fixedStepSeconds + 1e-9);
+  ): (t: number) => number {
+    const dt: number = domain.solver.fixedStepSeconds;
+    return (t: number): number =>
+      // Pre-roll seconds contribute no elapsed time to the fixed clock.
+      Math.floor((t - Math.min(t, 0)) / dt + 1e-9);
   }
 
   /**
-   * Derive fresh panel mesh arrays from a solved row-major particle field. Two
+   * Prepare fresh panel mesh arrays of a solved row-major particle field. Two
    * fixed triangles cover each lattice quad, UVs follow lattice coordinates and
    * zero accumulated normals use +Y. Bounds include indexed triangle vertices;
    * a cord or point with no quads returns null bounds.
    */
-  export function softBodySurfaceGeometry(
-    props: IAutoMovieSoftBodySurfaceGeometry.IProps,
-  ): IAutoMovieSoftBodySurface {
-    const { domain, state }: typeof props = props;
+  export function prepareSoftBodySurfaceGeometry(
+    domain: IAutoMovieSoftBodySurfaceGeometry.IProps["domain"],
+  ): (
+    state: IAutoMovieSoftBodySurfaceGeometry.IProps["state"],
+  ) => IAutoMovieSoftBodySurface {
     const columns: number = domain.lattice.columns;
     const rows: number = domain.lattice.rows;
     const count: number = columns * rows;
 
-    const positions: number[] = state.positions.slice();
     const uvs: number[] = [];
     for (let row: number = 0; row < rows; ++row)
       for (let column: number = 0; column < columns; ++column)
@@ -873,63 +912,76 @@ export namespace AutoMovieEngineSoftBody {
         indices.push(here, ahead, here + 1, here + 1, ahead, ahead + 1);
       }
 
-    const accumulated: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
-    for (let at: number = 0; at < indices.length; at += 3) {
-      const a: number = indices[at];
-      const b: number = indices[at + 1];
-      const c: number = indices[at + 2];
-      const ux: number = positions[b * 3] - positions[a * 3];
-      const uy: number = positions[b * 3 + 1] - positions[a * 3 + 1];
-      const uz: number = positions[b * 3 + 2] - positions[a * 3 + 2];
-      const vx: number = positions[c * 3] - positions[a * 3];
-      const vy: number = positions[c * 3 + 1] - positions[a * 3 + 1];
-      const vz: number = positions[c * 3 + 2] - positions[a * 3 + 2];
-      const nx: number = uy * vz - uz * vy;
-      const ny: number = uz * vx - ux * vz;
-      const nz: number = ux * vy - uy * vx;
-      for (const vertex of [a, b, c]) {
-        accumulated[vertex * 3] += nx;
-        accumulated[vertex * 3 + 1] += ny;
-        accumulated[vertex * 3 + 2] += nz;
+    return (
+      state: IAutoMovieSoftBodySurfaceGeometry.IProps["state"],
+    ): IAutoMovieSoftBodySurface => {
+      const positions: number[] = state.positions.slice();
+      const accumulated: Float64Array<ArrayBuffer> = new Float64Array(
+        count * 3,
+      );
+      for (let at: number = 0; at < indices.length; at += 3) {
+        const a: number = indices[at];
+        const b: number = indices[at + 1];
+        const c: number = indices[at + 2];
+        const ux: number = positions[b * 3] - positions[a * 3];
+        const uy: number = positions[b * 3 + 1] - positions[a * 3 + 1];
+        const uz: number = positions[b * 3 + 2] - positions[a * 3 + 2];
+        const vx: number = positions[c * 3] - positions[a * 3];
+        const vy: number = positions[c * 3 + 1] - positions[a * 3 + 1];
+        const vz: number = positions[c * 3 + 2] - positions[a * 3 + 2];
+        const nx: number = uy * vz - uz * vy;
+        const ny: number = uz * vx - ux * vz;
+        const nz: number = ux * vy - uy * vx;
+        for (const vertex of [a, b, c]) {
+          accumulated[vertex * 3] += nx;
+          accumulated[vertex * 3 + 1] += ny;
+          accumulated[vertex * 3 + 2] += nz;
+        }
       }
-    }
-    const normals: number[] = [];
-    for (let vertex: number = 0; vertex < count; ++vertex) {
-      const nx: number = accumulated[vertex * 3];
-      const ny: number = accumulated[vertex * 3 + 1];
-      const nz: number = accumulated[vertex * 3 + 2];
-      const length: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
-      if (length === 0) normals.push(0, 1, 0);
-      else normals.push(nx / length, ny / length, nz / length);
-    }
+      const normals: number[] = [];
+      for (let vertex: number = 0; vertex < count; ++vertex) {
+        const nx: number = accumulated[vertex * 3];
+        const ny: number = accumulated[vertex * 3 + 1];
+        const nz: number = accumulated[vertex * 3 + 2];
+        const length: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (length === 0) normals.push(0, 1, 0);
+        else normals.push(nx / length, ny / length, nz / length);
+      }
 
-    const low: ISoftBodySurfaceGeometryLow = {
-      x: Infinity,
-      y: Infinity,
-      z: Infinity,
-    };
-    const high: ISoftBodySurfaceGeometryHigh = {
-      x: -Infinity,
-      y: -Infinity,
-      z: -Infinity,
-    };
-    for (const index of indices) {
-      const x: number = positions[index * 3];
-      const y: number = positions[index * 3 + 1];
-      const z: number = positions[index * 3 + 2];
-      low.x = Math.min(low.x, x);
-      low.y = Math.min(low.y, y);
-      low.z = Math.min(low.z, z);
-      high.x = Math.max(high.x, x);
-      high.y = Math.max(high.y, y);
-      high.z = Math.max(high.z, z);
-    }
+      const low: ISoftBodySurfaceGeometryLow = {
+        x: Infinity,
+        y: Infinity,
+        z: Infinity,
+      };
+      const high: ISoftBodySurfaceGeometryHigh = {
+        x: -Infinity,
+        y: -Infinity,
+        z: -Infinity,
+      };
+      for (const index of indices) {
+        const x: number = positions[index * 3];
+        const y: number = positions[index * 3 + 1];
+        const z: number = positions[index * 3 + 2];
+        low.x = Math.min(low.x, x);
+        low.y = Math.min(low.y, y);
+        low.z = Math.min(low.z, z);
+        high.x = Math.max(high.x, x);
+        high.y = Math.max(high.y, y);
+        high.z = Math.max(high.z, z);
+      }
 
-    return {
-      domain: domain.id,
-      step: state.step,
-      mesh: { positions, normals, uvs, indices, skin: null },
-      bounds: indices.length === 0 ? null : { min: low, max: high },
+      return {
+        domain: domain.id,
+        step: state.step,
+        mesh: {
+          positions,
+          normals,
+          uvs: [...uvs],
+          indices: [...indices],
+          skin: null,
+        },
+        bounds: indices.length === 0 ? null : { min: low, max: high },
+      };
     };
   }
 
@@ -947,7 +999,7 @@ export namespace AutoMovieEngineSoftBody {
   }
 
   /**
-   * Run one sweep of compliant distance constraints over a lattice, in place:
+   * Prepare the sweep of compliant distance constraints over a lattice, in place:
    * every edge of the lattice, its row and column neighbours, its diagonals and
    * its second neighbours, projected one after another with its Lagrange
    * multiplier, the extended position-based dynamics of Macklin, Müller and
@@ -977,33 +1029,43 @@ export namespace AutoMovieEngineSoftBody {
    * solve is deterministic. `lambda` holds one multiplier per particle and
    * neighbour slot and is reset by the caller at the start of each step.
    *
-   * @param props The lattice, the working buffers and the step.
+   * @param props The lattice, its rest lengths, its compliances and the step.
+   * @returns One sweep over the working buffers.
    */
-  export function solveSoftBodyCompliantSweep(
-    props: IAutoMovieSolveSoftBodyCompliantSweep.IProps,
-  ): void {
-    const { columns, rows, predicted, inverseMass, lambda }: typeof props = props;
+  export function prepareSolveSoftBodyCompliantSweep(
+    props: Pick<
+      IAutoMovieSolveSoftBodyCompliantSweep.IProps,
+      "columns" | "rows" | "restLength" | "compliance" | "dt"
+    >,
+  ): (
+    moment: Pick<
+      IAutoMovieSolveSoftBodyCompliantSweep.IProps,
+      "predicted" | "inverseMass" | "lambda"
+    >,
+  ) => void {
     const scale: number = 1 / (props.dt * props.dt);
-    for (let row: number = 0; row < rows; ++row)
-      for (let column: number = 0; column < columns; ++column) {
-        const particle: number = row * columns + column;
-        for (let at: number = 0; at < AutoMovieEngineSoftBodyNeighbours.length; ++at) {
-          const rest: number = props.restLength[particle * AutoMovieEngineSoftBodyNeighbours.length + at];
-          if (rest < 0) continue;
-          const other: number = softBodyNeighbourOf(
-            columns,
-            rows,
-            column,
-            row,
-            at,
-          );
-
+    const edges: ISoftBodyEdge[][] = softBodyEdges(
+      props.columns,
+      props.rows,
+      props.restLength,
+    );
+    const tildes: number[] = props.compliance.map(
+      (compliance: number): number => compliance * scale,
+    );
+    return (
+      moment: Pick<
+        IAutoMovieSolveSoftBodyCompliantSweep.IProps,
+        "predicted" | "inverseMass" | "lambda"
+      >,
+    ): void => {
+      const { predicted, inverseMass, lambda }: typeof moment = moment;
+      for (const [particle, around] of edges.entries())
+        for (const { slot, other, rest, family } of around) {
           // Each edge once: from the particle with the lower index.
           if (other < particle) continue;
           const wi: number = inverseMass[particle];
           const wk: number = inverseMass[other];
-          const tilde: number =
-            props.compliance[AutoMovieEngineSoftBodyNeighbours[at][2]] * scale;
+          const tilde: number = tildes[family]!;
           if (wi + wk + tilde === 0) continue;
           const dx: number = predicted[particle * 3] - predicted[other * 3];
           const dy: number =
@@ -1012,7 +1074,6 @@ export namespace AutoMovieEngineSoftBody {
             predicted[particle * 3 + 2] - predicted[other * 3 + 2];
           const length: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
           if (length === 0) continue;
-          const slot: number = particle * AutoMovieEngineSoftBodyNeighbours.length + at;
           const delta: number =
             (-(length - rest) - tilde * lambda[slot]) / (wi + wk + tilde);
           lambda[slot] += delta;
@@ -1026,7 +1087,7 @@ export namespace AutoMovieEngineSoftBody {
           predicted[other * 3 + 1] -= wk * delta * ny;
           predicted[other * 3 + 2] -= wk * delta * nz;
         }
-      }
+    };
   }
 
   /**
@@ -1215,11 +1276,19 @@ export namespace AutoMovieEngineSoftBody {
       domain.colliders.length,
       AutoMovieEngineSoftMaxColliders,
     );
-    const colliderIds: string[] = [];
+    const colliderIds: string[] = domain.colliders.map(
+      (collider: IAutoMovieSoftCollider): string => collider.id,
+    );
     domain.colliders.forEach(
       (collider: IAutoMovieSoftCollider, index: number): void => {
         const path: string = `${root}.colliders[${index}]`;
-        validateSoftIdentity(out, path, "collider", collider.id, colliderIds);
+        validateSoftIdentity(
+          out,
+          path,
+          "collider",
+          collider.id,
+          colliderIds.slice(0, index),
+        );
         if (collider.kind === "plane") {
           validateSoftVector(out, `${path}.normal`, collider.normal);
           if (magnitude(collider.normal) === 0)
@@ -1444,17 +1513,16 @@ export namespace AutoMovieEngineSoftBody {
       );
   }
 
-  /** Report a duplicate sibling identity, then record the identity as seen. */
+  /** Report an identity that repeats one of its earlier siblings'. */
   export function validateSoftIdentity(
     out: IAutoMovieViolationAppendSink,
     path: string,
     label: string,
     id: string,
-    seen: string[],
+    earlier: readonly string[],
   ): void {
-    if (seen.includes(id))
+    if (earlier.includes(id))
       out.push("type", `${path}.id`, `${label} id "${id}" is duplicated`, id);
-    seen.push(id);
   }
 
   /** Append a type violation for a value outside a safe-integer interval. */
@@ -1541,50 +1609,92 @@ export namespace AutoMovieEngineSoftBody {
   }
 
   /**
-   * Project one unanchored particle through authored static colliders, then
-   * resolved moving capsules, preserving the running contact count.
+   * Prepare the projection of one unanchored particle through authored static
+   * colliders, then a step's resolved moving capsules, preserving the running
+   * contact count.
    */
-  export function projectSoftBodyContacts(
-    colliders: IAutoMovieSoftCollider[],
+  export function prepareProjectSoftBodyContacts(
+    colliders: readonly IAutoMovieSoftCollider[],
+  ): (
     capsules: readonly IAutoMovieSoftBodyResolvedCapsule[] | null,
+  ) => (
     predicted: Float64Array<ArrayBufferLike>,
     particle: number,
     contacts: number,
-  ): number {
-    let total: number = contacts;
-    total += resolveContacts(colliders, predicted, particle);
-    if (capsules !== null)
-      total += resolveCapsuleContacts(capsules, predicted, particle);
-    return total;
+  ) => number {
+    const still: SoftBodyEscape[] = colliders.flatMap(
+      (collider: IAutoMovieSoftCollider): SoftBodyEscape[] =>
+        collider.kind === "plane"
+          ? [prepareEscapePlane(collider)]
+          : collider.kind === "sphere"
+            ? [prepareEscapeSphere(collider)]
+            : collider.kind === "box"
+              ? [prepareEscapeBox(collider)]
+              : [],
+    );
+    return (
+      capsules: readonly IAutoMovieSoftBodyResolvedCapsule[] | null,
+    ): ((
+      predicted: Float64Array<ArrayBufferLike>,
+      particle: number,
+      contacts: number,
+    ) => number) => {
+      const escapes: SoftBodyEscape[] = [
+        ...still,
+        ...(capsules ?? []).map(prepareEscapeCapsule),
+      ];
+      return (
+        predicted: Float64Array<ArrayBufferLike>,
+        particle: number,
+        contacts: number,
+      ): number => {
+        const base: number = particle * 3;
+        let total: number = contacts;
+        // A projection counts when any coordinate changes.
+        for (const escape of escapes) {
+          const wasX: number = predicted[base];
+          const wasY: number = predicted[base + 1];
+          const wasZ: number = predicted[base + 2];
+          escape(predicted, base);
+          if (
+            predicted[base] !== wasX ||
+            predicted[base + 1] !== wasY ||
+            predicted[base + 2] !== wasZ
+          )
+            ++total;
+        }
+        return total;
+      };
+    };
   }
 
   /**
-   * Sample the static cloth trajectory at a shot second by snapping to its
-   * fixed-clock step. Negative time samples rest. This public sampling API
+   * Prepare the static cloth trajectory, sampled at a shot second by snapping to
+   * its fixed-clock step. Negative time samples rest. This public sampling API
    * currently has no production/viewer caller.
    */
-  export function sampleSoftBody(
+  export function prepareSampleSoftBody(
     domain: IAutoMovieSoftBodyDomain,
-    time: number,
     state: string | null = null,
-  ): IAutoMovieSoftBodyState {
-    const step: number = softBodyStepAt(domain, time);
-    return simulateSoftBody(domain, step, state);
+  ): (t: number) => IAutoMovieSoftBodyState {
+    const stepAt: (t: number) => number = prepareSoftBodyStepAt(domain);
+    const simulate: (step: number) => IAutoMovieSoftBodyState =
+      prepareSimulateSoftBody(domain, state);
+    return (t: number): IAutoMovieSoftBodyState => simulate(stepAt(t));
   }
 
   /**
-   * Replay one admitted cloth domain without resolved moving samples to an
-   * absolute fixed-clock step. Body capsules and a skin are refused; moving
-   * anchor binding metadata is currently ignored in favor of static/rest
-   * targets. Domain admission is the caller's responsibility. No
+   * Prepare the replay of one admitted cloth domain without resolved moving
+   * samples, read at an absolute fixed-clock step. Body capsules and a skin are
+   * refused; moving anchor binding metadata is currently ignored in favor of
+   * static/rest targets. Domain admission is the caller's responsibility. No
    * production/viewer consumer currently invokes this public solver, while
    * portable unit cases exercise its numerical output.
    */
-  export function simulateSoftBody(
+  export function prepareSimulateSoftBody(
     domain: IAutoMovieSoftBodyDomain,
-    step: number,
     state: string | null = null,
-  ): IAutoMovieSoftBodyState {
+  ): (step: number) => IAutoMovieSoftBodyState {
     if (
       domain.colliders.some(
         (collider: IAutoMovieSoftCollider): boolean =>
@@ -1598,46 +1708,42 @@ export namespace AutoMovieEngineSoftBody {
       throw new Error(
         `soft body "${domain.id}" needs resolved moving boundaries for its skin`,
       );
-    return simulateSoftBodyCore(domain, step, state, null);
+    const simulate: (
+      step: number,
+      boundaries: readonly IAutoMovieSoftBodyBoundarySample[] | null,
+    ) => IAutoMovieSoftBodyState = prepareSimulateSoftBodyCore(domain, state);
+    return (step: number): IAutoMovieSoftBodyState => simulate(step, null);
   }
 
   /**
-   * Integrate an admitted cloth lattice from its authored rest boundary to one
-   * absolute fixed step. Without declared compliance and contact the solve is
-   * the plain position-based one, operation for operation. With compliance,
-   * each sweep projects the lattice's edges as compliant constraints with their
-   * own multipliers (`solveSoftBodyCompliantSweep`); with contact, a collider's
-   * push is followed by Coulomb friction (`applySoftBodyFriction`) and a cord
+   * Prepare the integration of an admitted cloth lattice from its authored rest
+   * boundary, read at one absolute fixed step. Without declared compliance and
+   * contact the solve is the plain position-based one, operation for operation.
+   * With compliance, each sweep projects the lattice's edges as compliant
+   * constraints with their own multipliers
+   * (`prepareSolveSoftBodyCompliantSweep`); with contact, a collider's push is
+   * followed by Coulomb friction (`prepareApplySoftBodyFriction`) and a cord
    * that asks for self-collision keeps its segments apart after each sweep
-   * (`projectSoftCordSelfContact`). A moving anchor a boundary sample lists as
-   * released regains its mass for that step, leaving with the velocity its
-   * target last moved at. Each position and rate must be representable at the
-   * step boundary. An observer reads every completed step, with the force each
-   * held particle bears from the compliant distance constraints when the solve
-   * is compliant.
+   * (`prepareProjectSoftCordSelfContact`). A moving anchor a boundary sample
+   * lists as released regains its mass for that step, leaving with the velocity
+   * its target last moved at. Each position and rate must be representable at
+   * the step boundary. An observer reads every completed step, with the force
+   * each held particle bears from the compliant distance constraints when the
+   * solve is compliant.
    *
    * A domain's tethers, a sheet's dihedral bends and a skin join each sweep in
    * a fixed order: dihedral bends, the distance sweep, tethers, the cord's
    * self-contact, then the skin, so a back stop holds at the end of every
    * sweep. A skin needs `boundaries`.
    */
-  export function simulateSoftBodyCore(
+  export function prepareSimulateSoftBodyCore(
     domain: IAutoMovieSoftBodyDomain,
-    step: number,
     state: string | null,
+  ): (
+    step: number,
     boundaries: readonly IAutoMovieSoftBodyBoundarySample[] | null,
-    observer: IAutoMovieSoftBodyObserver | null = null,
-  ): IAutoMovieSoftBodyState {
-    const ticks: number = Math.floor(step);
-    if (ticks < 0 || ticks !== step)
-      throw new Error(
-        `soft body "${domain.id}" cannot be seeked to step ${step}: an absolute step must be a non-negative integer`,
-      );
-    if (ticks > domain.solver.maxSteps)
-      throw new Error(
-        `soft body "${domain.id}" cannot be seeked to step ${step}: the declared budget stops at ${domain.solver.maxSteps}`,
-      );
-
+    observer?: IAutoMovieSoftBodyObserver | null,
+  ) => IAutoMovieSoftBodyState {
     const columns: number = domain.lattice.columns;
     const rows: number = domain.lattice.rows;
     const count: number = columns * rows;
@@ -1651,24 +1757,19 @@ export namespace AutoMovieEngineSoftBody {
 
     // Anchors are resolved once: a named state is a boundary condition held for
     // the whole solve, not a keyframe that moves while it is being integrated.
-    const position: Float64Array<ArrayBufferLike> = softBodyRestBuffer(
+    const initial: Float64Array<ArrayBufferLike> = softBodyRestBuffer(
       domain,
       state,
     );
-    if (boundaries !== null)
-      applyResolvedAnchors(position, boundaries[0]!.anchors);
-    const velocity: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
-    const predicted: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
-    const correction: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
-    const inverseMass: Float64Array<ArrayBuffer> = new Float64Array(count);
+    const anchoredMass: Float64Array<ArrayBuffer> = new Float64Array(count);
     const valence: Int32Array<ArrayBuffer> = new Int32Array(count);
     const restLength: Float64Array<ArrayBuffer> = new Float64Array(
       count * AutoMovieEngineSoftBodyNeighbours.length,
     );
 
     for (let particle: number = 0; particle < count; ++particle)
-      inverseMass[particle] = 1 / domain.mass[particle];
-    for (const anchor of domain.anchors) inverseMass[anchor.particle] = 0;
+      anchoredMass[particle] = 1 / domain.mass[particle];
+    for (const anchor of domain.anchors) anchoredMass[anchor.particle] = 0;
 
     for (let row: number = 0; row < rows; ++row)
       for (let column: number = 0; column < columns; ++column) {
@@ -1705,10 +1806,6 @@ export namespace AutoMovieEngineSoftBody {
       declared === null
         ? null
         : [declared.structural, declared.shear, declared.bend];
-    const lambda: Float64Array<ArrayBuffer> | null =
-      compliance === null
-        ? null
-        : new Float64Array(count * AutoMovieEngineSoftBodyNeighbours.length);
 
     // A sheet's dihedral bends replace its second-neighbour distance bend, as
     // Jolt's dihedral bend type creates no distance bend edge; marking those
@@ -1721,16 +1818,12 @@ export namespace AutoMovieEngineSoftBody {
       bends === null ? 0 : bends.length / 4,
     );
     for (let at: number = 0; at < restAngle.length; ++at)
-      restAngle[at] = softBodyDihedralAngle(
-        domain.rest,
+      restAngle[at] = prepareSoftBodyDihedralAngle(
         bends![at * 4],
         bends![at * 4 + 1],
         bends![at * 4 + 2],
         bends![at * 4 + 3],
-      );
-    const bendLambda: Float64Array<ArrayBuffer> = new Float64Array(
-      restAngle.length,
-    );
+      )(domain.rest);
     if (bends !== null)
       for (let particle: number = 0; particle < count; ++particle)
         for (
@@ -1743,56 +1836,94 @@ export namespace AutoMovieEngineSoftBody {
               -1;
 
     const tethers: IAutoMovieSoftTethers | null = domain.tethers ?? null;
-    const tetherRoot: Int32Array<ArrayBuffer> = new Int32Array(count);
-    const tetherLength: Float64Array<ArrayBuffer> = new Float64Array(count);
-    const tetherLambda: Float64Array<ArrayBuffer> = new Float64Array(
-      tethers === null ? 0 : count,
-    );
-    // The held moving anchors the tethers were last built for; null before the
-    // first build.
-    let tethered: string | null = null;
+    const tether:
+      | ((
+          inverseMass: Float64Array<ArrayBufferLike>,
+        ) => prepareSoftBodyTethers.IResult)
+      | null = tethers === null ? null : prepareSoftBodyTethers(domain, tethers);
 
     // The skin binds to the actor's bones at step 0 and follows them at every
     // later step's boundary.
     const skin: IAutoMovieSoftSkin | null = domain.skin ?? null;
-    if (skin !== null && boundaries === null)
-      throw new Error(
-        `soft body "${domain.id}" needs resolved moving boundaries for its skin`,
-      );
     const skinSlot: Int32Array<ArrayBuffer> = new Int32Array(count).fill(-1);
-    skin?.particles.forEach(
-      (entry: IAutoMovieSoftSkin.IParticle, index: number): void => {
-        skinSlot[entry.particle] = index;
-      },
-    );
-    const skinOffsets: Float64Array<ArrayBuffer> = new Float64Array(
+    for (const [index, entry] of (skin?.particles ?? []).entries())
+      skinSlot[entry.particle] = index;
+    const skinned: ISoftBodySkinned | null =
       skin === null
-        ? 0
-        : 3 *
-            skin.particles.reduce(
-              (sum: number, entry: IAutoMovieSoftSkin.IParticle): number =>
-                sum + entry.weights.length,
-              0,
-            ),
-    );
-    if (skin !== null)
-      softBodySkinOffsets(
-        domain.rest,
-        skin,
-        bonesByIndex(boundaries![0]!.bones!),
-        skinOffsets,
-      );
-    const skinTarget: Float64Array<ArrayBuffer> = new Float64Array(
-      skin === null ? 0 : skin.particles.length * 3,
-    );
-    const skinNormal: Float64Array<ArrayBuffer> = new Float64Array(
-      skinTarget.length,
-    );
+        ? null
+        : {
+            offsets: prepareSoftBodySkinOffsets(domain.rest, skin),
+            targets: prepareSoftBodySkinTargets(columns, rows, skin, skinSlot),
+            projection: prepareProjectSoftBodySkin(skin),
+          };
     const contact: IAutoMovieSoftContact | null = domain.contact ?? null;
     const friction: number = contact?.friction ?? 0;
-    const cord: boolean =
-      contact !== null && domain.selfCollision && (columns === 1 || rows === 1);
-    const before: [number, number, number] = [0, 0, 0];
+    const applyFriction: (
+      moment: Omit<IAutoMovieApplySoftBodyFriction.IProps, "friction">,
+    ) => void = prepareApplySoftBodyFriction(friction);
+    const projectSelfContact:
+      | ((
+          moment: Pick<
+            IAutoMovieProjectSoftCordSelfContact.IProps,
+            "position" | "predicted" | "inverseMass"
+          >,
+        ) => number)
+      | null =
+      contact !== null && domain.selfCollision && (columns === 1 || rows === 1)
+        ? prepareProjectSoftCordSelfContact({
+            count,
+            radius: contact.thickness,
+            friction,
+          })
+        : null;
+    const projectContacts: (
+      capsules: readonly IAutoMovieSoftBodyResolvedCapsule[] | null,
+    ) => (
+      predicted: Float64Array<ArrayBufferLike>,
+      particle: number,
+      contacts: number,
+    ) => number = prepareProjectSoftBodyContacts(domain.colliders);
+    const sweepBends:
+      | ((
+          predicted: Float64Array<ArrayBufferLike>,
+          inverseMass: Float64Array<ArrayBufferLike>,
+          lambda: Float64Array<ArrayBufferLike>,
+        ) => void)
+      | null =
+      bends === null
+        ? null
+        : prepareSolveSoftBodyDihedralSweep(bends, restAngle, dihedral!, dt);
+    const compliant: ISoftBodyCompliant | null =
+      compliance === null
+        ? null
+        : {
+            sweep: prepareSolveSoftBodyCompliantSweep({
+              columns,
+              rows,
+              restLength,
+              compliance,
+              dt,
+            }),
+            loads: prepareSoftBodyHeldLoads({
+              columns,
+              rows,
+              restLength,
+              dt,
+              vertices: bends,
+            }),
+          };
+    const gatherCorrections: (
+      moment: Pick<
+        IAutoMovieGatherSoftBodyCorrections.IProps,
+        "predicted" | "inverseMass"
+      >,
+    ) => Float64Array<ArrayBufferLike> = prepareGatherSoftBodyCorrections({
+      columns,
+      rows,
+      valence,
+      restLength,
+      stiffness,
+    });
 
     // A moving anchor a boundary releases regains its mass and leaves with
     // the velocity its target last moved at, so a dropped corner keeps the
@@ -1802,68 +1933,121 @@ export namespace AutoMovieEngineSoftBody {
         (anchor: IAutoMovieSoftAnchor): boolean => anchor.binding !== undefined,
       )
       .map((anchor: IAutoMovieSoftAnchor): number => anchor.particle);
-    const carried: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
-    const free: Uint8Array<ArrayBuffer> = new Uint8Array(count);
 
     const gravity: IAutoMovieVector3 = domain.solver.gravity;
     const draught: IAutoMovieVector3 = windAxis(domain);
+    const windAcceleration: (t: number) => number =
+      prepareWindAcceleration(domain);
+    // The structural edges, the first four neighbour slots; strain is a
+    // statement about stretch, and a diagonal or a second neighbour bending is
+    // not stretch.
+    const structural: ISoftBodyEdge[][] = softBodyEdges(
+      columns,
+      rows,
+      restLength,
+    ).map((around: ISoftBodyEdge[]): ISoftBodyEdge[] =>
+      around.filter((edge: ISoftBodyEdge): boolean => edge.at < 4),
+    );
+
+    return (
+      step: number,
+      boundaries: readonly IAutoMovieSoftBodyBoundarySample[] | null,
+      observer: IAutoMovieSoftBodyObserver | null = null,
+    ): IAutoMovieSoftBodyState => {
+    const ticks: number = Math.floor(step);
+    if (ticks < 0 || ticks !== step)
+      throw new Error(
+        `soft body "${domain.id}" cannot be seeked to step ${step}: an absolute step must be a non-negative integer`,
+      );
+    if (ticks > domain.solver.maxSteps)
+      throw new Error(
+        `soft body "${domain.id}" cannot be seeked to step ${step}: the declared budget stops at ${domain.solver.maxSteps}`,
+      );
+    if (skinned !== null && boundaries === null)
+      throw new Error(
+        `soft body "${domain.id}" needs resolved moving boundaries for its skin`,
+      );
+
+    const position: Float64Array<ArrayBuffer> = Float64Array.from(initial);
+    if (boundaries !== null)
+      applyResolvedAnchors(position, boundaries[0]!.anchors);
+    const velocity: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
+    const predicted: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
+    const inverseMass: Float64Array<ArrayBuffer> = Float64Array.from(anchoredMass);
+    const lambda: Float64Array<ArrayBuffer> = new Float64Array(
+      compliant === null ? 0 : restLength.length,
+    );
+    const bendLambda: Float64Array<ArrayBuffer> = new Float64Array(
+      restAngle.length,
+    );
+    const tetherLambda: Float64Array<ArrayBuffer> = new Float64Array(
+      tether === null ? 0 : count,
+    );
+    const carried: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
+    const free: Uint8Array<ArrayBuffer> = new Uint8Array(count);
+    const skinTargets:
+      | ((bones: IAutoMovieResolvedBones) => prepareSoftBodySkinTargets.IResult)
+      | null =
+      skinned === null
+        ? null
+        : skinned.targets(
+            skinned.offsets(bonesByIndex(boundaries![0]!.bones!)),
+          );
     let contacts: number = 0;
+    let tethered: ISoftBodyTethered | null = null;
 
     for (let index: number = 0; index < ticks; ++index) {
       const boundary: IAutoMovieSoftBodyBoundarySample | null =
         boundaries?.[index + 1] ?? null;
+      // The step's moving anchors by particle, the first where one repeats.
+      const anchors: (IAutoMovieSoftBodyResolvedAnchor | undefined)[] =
+        new Array<IAutoMovieSoftBodyResolvedAnchor | undefined>(count).fill(
+          undefined,
+        );
+      let changed: boolean = false;
       if (boundary !== null) {
         for (const anchor of boundary.anchors) {
+          if (anchors[anchor.particle] === undefined)
+            anchors[anchor.particle] = anchor;
           const base: number = anchor.particle * 3;
           carried[base] = (anchor.position.x - position[base]) / dt;
           carried[base + 1] = (anchor.position.y - position[base + 1]) / dt;
           carried[base + 2] = (anchor.position.z - position[base + 2]) / dt;
         }
         applyResolvedAnchors(position, boundary.anchors);
-        const released: readonly number[] = boundary.released ?? [];
+        const released: Uint8Array<ArrayBuffer> = new Uint8Array(count);
+        for (const particle of boundary.released ?? []) released[particle] = 1;
         for (const particle of moving) {
-          const now: number = released.includes(particle) ? 1 : 0;
+          const now: number = released[particle];
           if (now === 1 && free[particle] === 0)
             for (let axis: number = 0; axis < 3; ++axis)
               velocity[particle * 3 + axis] = carried[particle * 3 + axis];
+          changed = changed || now !== free[particle];
           free[particle] = now;
           inverseMass[particle] = now === 1 ? 1 / domain.mass[particle] : 0;
         }
       }
-      if (tethers !== null) {
-        const held: string = moving
-          .filter((particle: number): boolean => free[particle] === 0)
-          .join(",");
-        if (held !== tethered) {
-          softBodyTethers(domain, tethers, inverseMass, tetherRoot, tetherLength);
-          tethered = held;
-        }
+      // The tethers are built again when a moving anchor is held or released.
+      if (tether !== null && (tethered === null || changed)) {
+        const { root, length }: prepareSoftBodyTethers.IResult =
+          tether(inverseMass);
+        tethered = { root, project: prepareProjectSoftBodyTethers(root, length) };
       }
-      if (skin !== null)
-        softBodySkinTargets(
-          columns,
-          rows,
-          skin,
-          skinSlot,
-          skinOffsets,
-          bonesByIndex(boundary!.bones!),
-          skinTarget,
-          skinNormal,
-        );
-      const gust: number = windAcceleration(domain, index * dt);
+      const posed: prepareSoftBodySkinTargets.IResult | null =
+        skinTargets === null
+          ? null
+          : skinTargets(bonesByIndex(boundary!.bones!));
+      const gust: number = windAcceleration(index * dt);
       contacts = 0;
 
       for (let particle: number = 0; particle < count; ++particle) {
         const base: number = particle * 3;
         if (inverseMass[particle] === 0) {
-          const moving: IAutoMovieSoftBodyResolvedAnchor | undefined =
-            boundary?.anchors.find(
-              (anchor: IAutoMovieSoftBodyResolvedAnchor): boolean =>
-                anchor.particle === particle,
-            );
-          predicted[base] = moving?.position.x ?? position[base];
-          predicted[base + 1] = moving?.position.y ?? position[base + 1];
-          predicted[base + 2] = moving?.position.z ?? position[base + 2];
+          const anchor: IAutoMovieSoftBodyResolvedAnchor | undefined =
+            anchors[particle];
+          predicted[base] = anchor?.position.x ?? position[base];
+          predicted[base + 1] = anchor?.position.y ?? position[base + 1];
+          predicted[base + 2] = anchor?.position.z ?? position[base + 2];
           continue;
         }
         velocity[base] =
@@ -1887,92 +2071,50 @@ export namespace AutoMovieEngineSoftBody {
           );
       }
 
-      if (lambda !== null) lambda.fill(0);
+      lambda.fill(0);
       bendLambda.fill(0);
       tetherLambda.fill(0);
       for (let sweep: number = 0; sweep < domain.solver.iterations; ++sweep) {
-        if (bends !== null)
-          solveSoftBodyDihedralSweep(
-            predicted,
-            inverseMass,
-            bends,
-            restAngle,
-            dihedral!,
-            bendLambda,
-            dt,
-          );
-        if (lambda !== null)
-          solveSoftBodyCompliantSweep({
-            columns,
-            rows,
-            predicted,
-            inverseMass,
-            restLength,
-            compliance: compliance!,
-            lambda,
-            dt,
-          });
+        if (sweepBends !== null)
+          sweepBends(predicted, inverseMass, bendLambda);
+        if (compliant !== null)
+          compliant.sweep({ predicted, inverseMass, lambda });
         else {
-          gatherSoftBodyCorrections({
-            columns,
-            rows,
+          const correction: Float64Array<ArrayBufferLike> = gatherCorrections({
             predicted,
-            correction,
             inverseMass,
-            valence,
-            restLength,
-            stiffness,
           });
           for (let value: number = 0; value < predicted.length; ++value)
             predicted[value] += correction[value];
         }
-        if (tethers !== null)
-          projectSoftBodyTethers(
+        if (tethered !== null)
+          tethered.project(predicted, inverseMass, tetherLambda);
+        if (projectSelfContact !== null)
+          projectSelfContact({ position, predicted, inverseMass });
+        if (skinned !== null)
+          skinned.projection.project(
             predicted,
             inverseMass,
-            tetherRoot,
-            tetherLength,
-            tetherLambda,
-          );
-        if (cord)
-          projectSoftCordSelfContact({
-            count,
-            position,
-            predicted,
-            inverseMass,
-            radius: contact!.thickness,
-            friction,
-          });
-        if (skin !== null)
-          projectSoftBodySkin(
-            predicted,
-            inverseMass,
-            skin,
-            skinTarget,
-            skinNormal,
+            posed!.target,
+            posed!.normal,
           );
       }
 
+      const resolve: (
+        predicted: Float64Array<ArrayBufferLike>,
+        particle: number,
+        contacts: number,
+      ) => number = projectContacts(boundary?.capsules ?? null);
       for (let particle: number = 0; particle < count; ++particle) {
         if (inverseMass[particle] === 0) continue;
-        before[0] = predicted[particle * 3];
-        before[1] = predicted[particle * 3 + 1];
-        before[2] = predicted[particle * 3 + 2];
-        contacts = projectSoftBodyContacts(
-          domain.colliders,
-          boundary?.capsules ?? null,
-          predicted,
-          particle,
-          contacts,
-        );
+        const before: readonly [number, number, number] = [
+          predicted[particle * 3],
+          predicted[particle * 3 + 1],
+          predicted[particle * 3 + 2],
+        ];
+        contacts = resolve(predicted, particle, contacts);
         if (friction > 0)
-          applySoftBodyFriction({
-            particle,
-            position,
-            predicted,
-            before,
-            friction,
-          });
+          applyFriction({ particle, position, predicted, before });
         // A collider push can carry a skinned particle back into its back stop,
         // so a particle a collider moved takes its skin once more and the back
         // stop holds at the end of the step. A particle no collider moved
@@ -1984,12 +2126,10 @@ export namespace AutoMovieEngineSoftBody {
             predicted[particle * 3 + 1] !== before[1] ||
             predicted[particle * 3 + 2] !== before[2])
         )
-          projectSoftBodySkinParticle(
+          skinned!.projection.particles[slot]!(
             predicted,
-            skin!.particles[slot]!,
-            slot,
-            skinTarget,
-            skinNormal,
+            posed!.target,
+            posed!.normal,
           );
       }
 
@@ -2015,22 +2155,17 @@ export namespace AutoMovieEngineSoftBody {
         index + 1,
         position,
         velocity,
-        lambda === null
+        compliant === null
           ? EMPTY
-          : softBodyHeldLoads({
-              columns,
-              rows,
+          : compliant.loads({
               position,
               inverseMass,
-              restLength,
               lambda,
-              dt,
               tethers:
-                tethers === null
+                tethered === null
                   ? null
-                  : { root: tetherRoot, lambda: tetherLambda },
-              bends:
-                bends === null ? null : { vertices: bends, lambda: bendLambda },
+                  : { root: tethered.root, lambda: tetherLambda },
+              bendLambda,
             }),
       );
     }
@@ -2047,28 +2182,12 @@ export namespace AutoMovieEngineSoftBody {
     }
 
     let maxStrain: number = 0;
-    for (let row: number = 0; row < rows; ++row)
-      for (let column: number = 0; column < columns; ++column) {
-        const particle: number = row * columns + column;
-        // The first four neighbour slots are the structural family; strain is a
-        // statement about stretch, and a diagonal or a second neighbour bending
-        // is not stretch.
-        for (let at: number = 0; at < 4; ++at) {
-          const rest: number =
-            restLength[particle * AutoMovieEngineSoftBodyNeighbours.length + at];
-          if (rest < 0) continue;
-          const other: number = softBodyNeighbourOf(
-            columns,
-            rows,
-            column,
-            row,
-            at,
-          );
-          const strain: number =
-            Math.abs(softBodyParticleDistance(position, particle, other) - rest) /
-            rest;
-          if (strain > maxStrain) maxStrain = strain;
-        }
+    for (const [particle, around] of structural.entries())
+      for (const { other, rest } of around) {
+        const strain: number =
+          Math.abs(softBodyParticleDistance(position, particle, other) - rest) /
+          rest;
+        if (strain > maxStrain) maxStrain = strain;
       }
 
     return {
@@ -2082,10 +2201,11 @@ export namespace AutoMovieEngineSoftBody {
       maxStrain,
       contacts,
     };
+    };
   }
 
   /**
-   * Replay cloth against a complete resolved moving boundary for every absolute
+   * Prepare the replay of cloth against a complete resolved moving boundary for every absolute
    * step from zero through the target. Static colliders remain active. Each
    * sample holds every authored moving anchor or releases it, and carries each
    * skin bone once when the domain declares a skin; an observer reads every

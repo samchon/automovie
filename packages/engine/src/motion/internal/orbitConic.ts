@@ -76,26 +76,28 @@ export namespace orbitConic {
    * The position and velocity at a true anomaly, `rv_pqw` turned by the
    * perifocal axes.
    */
-  export function state(
+  export function prepareState(
     mu: number,
     p: number,
     ecc: number,
     axes: IPerifocal,
-    nu: number,
-  ): IState {
-    const c: number = Math.cos(nu);
-    const s: number = Math.sin(nu);
-    const r: number = p / (1 + ecc * c);
+  ): (nu: number) => IState {
     const v: number = Math.sqrt(mu / p);
-    return {
-      position: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(axes.periapsis, r * c),
-        AutoMovieEngineVector3.scale(axes.quadrature, r * s),
-      ),
-      velocity: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(axes.periapsis, -v * s),
-        AutoMovieEngineVector3.scale(axes.quadrature, v * (ecc + c)),
-      ),
+    const back: number = -v;
+    return (nu: number): IState => {
+      const c: number = Math.cos(nu);
+      const s: number = Math.sin(nu);
+      const r: number = p / (1 + ecc * c);
+      return {
+        position: AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(axes.periapsis, r * c),
+          AutoMovieEngineVector3.scale(axes.quadrature, r * s),
+        ),
+        velocity: AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(axes.periapsis, back * s),
+          AutoMovieEngineVector3.scale(axes.quadrature, v * (ecc + c)),
+        ),
+      };
     };
   }
 
@@ -106,85 +108,89 @@ export namespace orbitConic {
    * +Z (the longitude of periapsis), and one both from +Z (the true
    * longitude).
    */
-  export function elements(
+  export function prepareElements(
     mu: number,
-    position: IAutoMovieVector3,
-    velocity: IAutoMovieVector3,
-  ): IElements {
+  ): (position: IAutoMovieVector3, velocity: IAutoMovieVector3) => IElements {
     const tol: number = 1e-8;
-    const r: IAutoMovieVector3 = standard(position);
-    const v: IAutoMovieVector3 = standard(velocity);
-    const h: IAutoMovieVector3 = AutoMovieEngineVector3.cross(r, v);
-    const n: IAutoMovieVector3 = { x: -h.y, y: h.x, z: 0 };
-    const rNorm: number = AutoMovieEngineVector3.length(r);
-    const hNorm: number = AutoMovieEngineVector3.length(h);
-    const rv: number = AutoMovieEngineVector3.dot(r, v);
-    const vv: number = AutoMovieEngineVector3.dot(v, v);
-    const e: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.scale(r, vv - mu / rNorm),
-        AutoMovieEngineVector3.scale(v, rv),
-      ),
-      1 / mu,
-    );
-    const ecc: number = AutoMovieEngineVector3.length(e);
-    const p: number = (hNorm * hNorm) / mu;
-    const inc: number = Math.acos(h.z / hNorm);
-    const circular: boolean = ecc < tol;
-    const equatorial: boolean = Math.abs(inc) < tol;
-    const turn: number = 2 * Math.PI;
-    let raan: number;
-    let argp: number;
-    let nu: number;
-    if (equatorial && !circular) {
-      raan = 0;
-      argp = AutoMovieEngineMath.positiveModulo(Math.atan2(e.y, e.x), turn);
-      nu = Math.atan2(
-        AutoMovieEngineVector3.dot(h, AutoMovieEngineVector3.cross(e, r)) /
-          hNorm,
-        AutoMovieEngineVector3.dot(r, e),
+    return (
+      position: IAutoMovieVector3,
+      velocity: IAutoMovieVector3,
+    ): IElements => {
+      const r: IAutoMovieVector3 = standard(position);
+      const v: IAutoMovieVector3 = standard(velocity);
+      const h: IAutoMovieVector3 = AutoMovieEngineVector3.cross(r, v);
+      const n: IAutoMovieVector3 = { x: -h.y, y: h.x, z: 0 };
+      const rNorm: number = AutoMovieEngineVector3.length(r);
+      const hNorm: number = AutoMovieEngineVector3.length(h);
+      const rv: number = AutoMovieEngineVector3.dot(r, v);
+      const vv: number = AutoMovieEngineVector3.dot(v, v);
+      const e: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.scale(r, vv - mu / rNorm),
+          AutoMovieEngineVector3.scale(v, rv),
+        ),
+        1 / mu,
       );
-    } else if (!equatorial && circular) {
-      raan = AutoMovieEngineMath.positiveModulo(Math.atan2(n.y, n.x), turn);
-      argp = 0;
-      nu = Math.atan2(
-        AutoMovieEngineVector3.dot(r, AutoMovieEngineVector3.cross(h, n)) /
-          hNorm,
-        AutoMovieEngineVector3.dot(r, n),
-      );
-    } else if (equatorial && circular) {
-      raan = 0;
-      argp = 0;
-      nu = AutoMovieEngineMath.positiveModulo(Math.atan2(r.y, r.x), turn);
-    } else {
-      const a: number = p / (1 - ecc * ecc);
-      const ka: number = mu * a;
-      if (a > 0) {
-        const eSe: number = rv / Math.sqrt(ka);
-        const eCe: number = (rNorm * vv) / mu - 1;
-        nu = orbitAnomaly.trueAnomalyOfEccentric(Math.atan2(eSe, eCe), ecc);
-      } else {
-        const eSh: number = rv / Math.sqrt(-ka);
-        const eCh: number = (rNorm * vv) / mu - 1;
-        nu = orbitAnomaly.trueAnomalyOfHyperbolic(
-          Math.log((eCh + eSh) / (eCh - eSh)) / 2,
-          ecc,
+      const ecc: number = AutoMovieEngineVector3.length(e);
+      const p: number = (hNorm * hNorm) / mu;
+      const inc: number = Math.acos(h.z / hNorm);
+      const circular: boolean = ecc < tol;
+      const equatorial: boolean = Math.abs(inc) < tol;
+      const turn: number = 2 * Math.PI;
+      let raan: number;
+      let argp: number;
+      let nu: number;
+      if (equatorial && !circular) {
+        raan = 0;
+        argp = AutoMovieEngineMath.positiveModulo(Math.atan2(e.y, e.x), turn);
+        nu = Math.atan2(
+          AutoMovieEngineVector3.dot(h, AutoMovieEngineVector3.cross(e, r)) /
+            hNorm,
+          AutoMovieEngineVector3.dot(r, e),
         );
+      } else if (!equatorial && circular) {
+        raan = AutoMovieEngineMath.positiveModulo(Math.atan2(n.y, n.x), turn);
+        argp = 0;
+        nu = Math.atan2(
+          AutoMovieEngineVector3.dot(r, AutoMovieEngineVector3.cross(h, n)) /
+            hNorm,
+          AutoMovieEngineVector3.dot(r, n),
+        );
+      } else if (equatorial && circular) {
+        raan = 0;
+        argp = 0;
+        nu = AutoMovieEngineMath.positiveModulo(Math.atan2(r.y, r.x), turn);
+      } else {
+        const a: number = p / (1 - ecc * ecc);
+        const ka: number = mu * a;
+        if (a > 0) {
+          const eSe: number = rv / Math.sqrt(ka);
+          const eCe: number = (rNorm * vv) / mu - 1;
+          nu = orbitAnomaly.prepareTrueAnomalyOfEccentric(ecc)(
+            Math.atan2(eSe, eCe),
+          );
+        } else {
+          const eSh: number = rv / Math.sqrt(-ka);
+          const eCh: number = (rNorm * vv) / mu - 1;
+          nu = orbitAnomaly.prepareTrueAnomalyOfHyperbolic(ecc)(
+            Math.log((eCh + eSh) / (eCh - eSh)) / 2,
+          );
+        }
+        raan = AutoMovieEngineMath.positiveModulo(Math.atan2(n.y, n.x), turn);
+        const px: number = AutoMovieEngineVector3.dot(r, n);
+        const py: number =
+          AutoMovieEngineVector3.dot(r, AutoMovieEngineVector3.cross(h, n)) /
+          hNorm;
+        argp = AutoMovieEngineMath.positiveModulo(Math.atan2(py, px) - nu, turn);
       }
-      raan = AutoMovieEngineMath.positiveModulo(Math.atan2(n.y, n.x), turn);
-      const px: number = AutoMovieEngineVector3.dot(r, n);
-      const py: number =
-        AutoMovieEngineVector3.dot(r, AutoMovieEngineVector3.cross(h, n)) /
-        hNorm;
-      argp = AutoMovieEngineMath.positiveModulo(Math.atan2(py, px) - nu, turn);
-    }
-    return {
-      p,
-      ecc,
-      inc,
-      raan,
-      argp,
-      nu: AutoMovieEngineMath.positiveModulo(nu + Math.PI, turn) - Math.PI,
+      return {
+        p,
+        ecc,
+        inc,
+        raan,
+        argp,
+        nu: AutoMovieEngineMath.positiveModulo(nu + Math.PI, turn) - Math.PI,
+      };
     };
   }
 }

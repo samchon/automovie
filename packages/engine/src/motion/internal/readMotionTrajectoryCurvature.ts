@@ -3,19 +3,18 @@ import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
 import { blossCurvatureShare } from "./blossCurvatureShare";
 
 /*
- * A clothoid or Bloss row's curvature at a ground distance into it, one over
- * metres.
+ * A reader of a clothoid or Bloss row's curvature at a ground distance into
+ * it, one over metres.
  */
-export function readMotionTrajectoryCurvature(
-  shape: IMotionTrajectoryPathCurve,
-  ground: number,
-): number {
-  const bloss: IMotionTrajectoryPathBloss | undefined = shape.bloss;
-  if (bloss === undefined) return shape.start + shape.rate * ground;
-  return (
-    shape.start +
-    bloss.change *
-      (blossCurvatureShare((bloss.offset + ground) / bloss.full) -
-        blossCurvatureShare(bloss.offset / bloss.full))
-  );
+export function prepareMotionTrajectoryCurvature({
+  start,
+  rate,
+  bloss,
+}: IMotionTrajectoryPathCurve): (ground: number) => number {
+  if (bloss === undefined)
+    return (ground: number): number => start + rate * ground;
+  const { offset, full, change }: IMotionTrajectoryPathBloss = bloss;
+  const before: number = blossCurvatureShare(offset / full);
+  return (ground: number): number =>
+    start + change * (blossCurvatureShare((offset + ground) / full) - before);
 }

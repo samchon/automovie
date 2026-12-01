@@ -6,7 +6,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditTangle,
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
@@ -63,8 +62,8 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
    * the reading of `AutoMovieMotionHumanAuditTangle.pose`.
    *
    * A caller that certifies pairs across the instants of a motion passes
-   * `read`: a pair whose index (`i * parts + j`, `i < j`) is not `due` is not
-   * read, and every pair read is `heard`: with `apart`, the gap between its
+   * `due`: a pair whose index (`i * parts + j`, `i < j`) is not due is not
+   * read. Every pair read gives a reading: with `apart`, the gap between its
    * bounding spheres, which is its margin, when they do not meet; otherwise
    * with its base (the least of its two directions' `own` bases and its
    * `exact` base) and the depth it read, the greatest of its probes' excess
@@ -72,67 +71,101 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
    * passed into the other. The pair's record is the greatest such depth above
    * the nanometre.
    * Parameter m: The body's model.
-   * Parameter placed: The body's placed segments.
-   * Parameter skip: Unordered pair keys not to read.
-   * Parameter pressed: Unordered pair keys read only beyond a depth, metres.
-   * Parameter key: The unordered pair key
-   * (`AutoMovieMotionHumanAuditTangle.unordered`).
-   * Parameter read: The certifying caller's gate and listener; every pair within
-   * reach is read when absent.
-   * Returns: The pairs, `a` the segment whose probe lies deeper, with `seconds`
-   * zero.
+   * Parameter exempt: The declared contacts not to read, or to read only beyond
+   * a depth.
+   * Returns: The reader on the body's placed segments, with whether each of the
+   * exempt contacts holds there, and the certifying caller's gate, every pair
+   * within reach read when absent: the readings, each with its pair where it
+   * passes, `a` the segment whose probe lies deeper, with `seconds` zero.
    */
-  export function within(
+  export function prepareWithin(
     m: IAutoMovieMotionHumanAuditTangleModel.IModel,
-    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     exempt: readonly IAutoMovieMotionHumanAuditExemption[],
-    key: (a: AutoMovieHumanoidBone, b: AutoMovieHumanoidBone) => string,
-    read?: IWithinRead,
-  ): IAutoMovieMotionHumanAuditTangle.IPair[] {
-    const out: IAutoMovieMotionHumanAuditTangle.IPair[] = [];
-    const centres: IAutoMovieVector3[] = placed.map(
-      (
-        p: IAutoMovieMotionHumanColliders.IPlaced,
-        i: number,
-      ): IAutoMovieVector3 =>
-        AutoMovieMotionHumanAuditTangleModel.centre(p, m.parts[i]!),
+  ): (
+    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+    holds: readonly boolean[],
+    due?: Due,
+  ) => IReading[] {
+    const count: number = m.parts.length;
+    const centred: readonly Centre[] = m.parts.map(
+      AutoMovieMotionHumanAuditTangleModel.prepareCentre,
     );
-
-    // Each segment read in is prepared once for this placement.
-    const targets: NonNullable<
-      Parameters<typeof AutoMovieMotionHumanAuditTangleModel.beyond>[4]
-    > = [];
-    for (let i: number = 0; i < placed.length; i++)
-      for (let j: number = i + 1; j < placed.length; j++) {
+    const targeted: readonly Depths[] = m.parts.map(
+      (part: IAutoMovieMotionHumanAuditTangleModel.IPart): Depths =>
+        prepareMotionHumanAuditDepths(part.shapes),
+    );
+    const pairs: IWithinPair[] = [];
+    for (let i: number = 0; i < count; i++)
+      for (let j: number = i + 1; j < count; j++) {
         if (m.related[i]![j]!) continue;
-        const index: number = i * placed.length + j;
-        if (read !== undefined && !read.due(index)) continue;
+        const a: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[i]!;
+        const b: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[j]!;
+        pairs.push({
+          i,
+          j,
+          index: i * count + j,
+          reach: a.radius + b.radius,
+          contacts: exempt.flatMap(
+            (
+              e: IAutoMovieMotionHumanAuditExemption,
+              place: number,
+            ): IWithinContact[] =>
+              e.pairs.some(
+                ([one, other]: IAutoMovieMotionHumanAuditExemption.Pair): boolean =>
+                  (one === a.bone && other === b.bone) ||
+                  (one === b.bone && other === a.bone),
+              )
+                ? [{ place, depth: e.depth }]
+                : [],
+          ),
+          forward: prepareOwn(m, i, j),
+          backward: prepareOwn(m, j, i),
+          exact: prepareExact(m, i, j),
+        });
+      }
+    return (
+      placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+      holds: readonly boolean[],
+      due?: Due,
+    ): IReading[] => {
+      const out: IReading[] = [];
+      const centres: IAutoMovieVector3[] = placed.map(
+        (
+          p: IAutoMovieMotionHumanColliders.IPlaced,
+          i: number,
+        ): IAutoMovieVector3 => centred[i]!(p),
+      );
+
+      // Each segment read in is placed once for this placement.
+      const targets: readonly AutoMovieMotionHumanAuditTangleModel.Target[] =
+        placed.map(
+          (
+            p: IAutoMovieMotionHumanColliders.IPlaced,
+            j: number,
+          ): AutoMovieMotionHumanAuditTangleModel.Target => targeted[j]!(p),
+        );
+      for (const pair of pairs) {
+        const { i, j, index, reach }: IWithinPair = pair;
+        if (due !== undefined && !due(index)) continue;
 
         // Two segments whose bounding spheres are apart are not read, and
         // their spheres stay apart while the two travel less than the gap
         // (each centre lies within the segment's extent), so the gap itself
         // is the margin.
-        const reach: number = m.parts[i]!.radius + m.parts[j]!.radius;
         const apart: number = AutoMovieEngineVector3.distance(
           centres[i]!,
           centres[j]!,
         );
         if (apart >= reach) {
-          read?.heard(index, apart - reach, true, 0);
+          out.push({ index, base: apart - reach, apart: true, depth: 0 });
           continue;
         }
-
-        // A pair's key is built only where some contact is declared.
-        const contacts: readonly IAutoMovieMotionHumanAuditExemption[] =
-          exempt.length === 0
-            ? exempt
-            : exempt.filter((e: IAutoMovieMotionHumanAuditExemption): boolean =>
-                e.pairs.includes(key(placed[i]!.bone, placed[j]!.bone)),
-              );
+        const contacts: readonly IWithinContact[] = pair.contacts.filter(
+          (contact: IWithinContact): boolean => holds[contact.place]!,
+        );
         if (
           contacts.some(
-            (e: IAutoMovieMotionHumanAuditExemption): boolean =>
-              e.depth === undefined,
+            (contact: IWithinContact): boolean => contact.depth === undefined,
           )
         )
           continue;
@@ -148,39 +181,79 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
           m.parts[j]!,
         );
         if (clear > 0) {
-          read?.heard(index, clear, true, 0);
+          out.push({ index, base: clear, apart: true, depth: 0 });
           continue;
         }
-        const forward: IWithinForward = own(m, placed, i, j, targets);
-        const backward: IWithinBackward = own(m, placed, j, i, targets);
+        const forward: IOwnResult = pair.forward(placed[i]!, targets[j]!);
+        const backward: IOwnResult = pair.backward(placed[j]!, targets[i]!);
         // The probes screen the pair; its two segments' exact convex depth is
         // read wherever they do, so a face passing between corners is not
-        // undercounted (`exact`).
-        const whole: IOwnResult = exact(m, placed, i, j);
+        // undercounted (`prepareExact`).
+        const whole: IOwnResult = pair.exact(placed[i]!, placed[j]!);
         const depth: number =
           Math.max(forward.excess, backward.excess, whole.excess) -
           Math.max(
             0,
             ...contacts.map(
-              (e: IAutoMovieMotionHumanAuditExemption): number => e.depth ?? 0,
+              (contact: IWithinContact): number => contact.depth ?? 0,
             ),
           );
-        read?.heard(
+        out.push({
           index,
-          Math.min(forward.base, backward.base, whole.base),
-          false,
+          base: Math.min(forward.base, backward.base, whole.base),
+          apart: false,
           depth,
-        );
-        if (depth > NANOMETRE)
-          out.push({
-            a: placed[forward.excess >= backward.excess ? i : j]!.bone,
-            b: placed[forward.excess >= backward.excess ? j : i]!.bone,
-            depth,
-            seconds: 0,
-          });
+          ...(depth > NANOMETRE
+            ? {
+                pair: {
+                  a: placed[forward.excess >= backward.excess ? i : j]!.bone,
+                  b: placed[forward.excess >= backward.excess ? j : i]!.bone,
+                  depth,
+                  seconds: 0,
+                },
+              }
+            : {}),
+        });
       }
-    return out;
+      return out;
+    };
   }
+
+  /*
+   * What one pair of segments read at an instant.
+   */
+  export interface IReading {
+    /*
+     * The pair's index.
+     */
+    index: number;
+
+    /*
+     * How far the two can travel, beyond the depth recorded for the pair, before
+     * it can add to its record, metres.
+     */
+    base: number;
+
+    /*
+     * Whether the two are apart, the base then their gap alone.
+     */
+    apart: boolean;
+
+    /*
+     * The depth it read, metres.
+     */
+    depth: number;
+
+    /*
+     * The pair, where its depth passes the nanometre.
+     */
+    pair?: IAutoMovieMotionHumanAuditTangle.IPair;
+  }
+
+  /*
+   * Whether a pair is read at the instant, by its index.
+   */
+  export type Due = (index: number) => boolean;
 
   /*
    * Every segment of one placed body that passes into a segment of another, at
@@ -188,127 +261,171 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
    * segments already placed.
    *
    * A caller that certifies pairs across the instants of a motion
-   * (`AutoMovieMotionHumanAuditPartner`) passes `read`: a pair whose index (`i
-   *
-   * - Other's parts + j`) is not `due`is not read, and every pair read
-   *   is`heard`as`within`hears it, its base being`across`'s.
+   * (`AutoMovieMotionHumanAuditPartner`) passes `due`
+   * (`prepareEnteringReadings`).
    * Parameter m: The model of the body whose probes are read.
-   * Parameter mine: Its placed segments.
    * Parameter o: The model of the body they are read against.
-   * Parameter theirs: That body's placed segments.
-   * Parameter read: The certifying caller's gate and listener; every pair within
-   * reach is read when absent.
-   * Returns: The pairs, `a` of the first body in `b` of the other, with
-   * `seconds` zero.
+   * Returns: The reader on the two bodies' placed segments, with the gate of the
+   * pairs, every pair within reach read when absent: the pairs, `a` of the
+   * first body in `b` of the other, with `seconds` zero.
    */
-  export function entering(
+  export function prepareEntering(
     m: IAutoMovieMotionHumanAuditTangleModel.IModel,
-    mine: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     o: IAutoMovieMotionHumanAuditTangleModel.IModel,
+  ): (
+    mine: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     theirs: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-    read?: IEnteringRead,
-  ): IAutoMovieMotionHumanAuditTangle.IPair[] {
-    return enteringPrepared(
-      enteringFrame(m, mine),
-      enteringFrame(o, theirs),
-      read,
-    );
+    due?: Due,
+  ) => IAutoMovieMotionHumanAuditTangle.IPair[] {
+    const frame: EnteringFrame = prepareEnteringFrame(m);
+    const other: EnteringFrame = prepareEnteringFrame(o);
+    const readings: (
+      from: IEnteringFrame,
+      to: IEnteringFrame,
+      due?: Due,
+    ) => IReading[] = prepareEnteringReadings(m, o);
+    return (
+      mine: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+      theirs: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+      due?: Due,
+    ): IAutoMovieMotionHumanAuditTangle.IPair[] =>
+      readings(frame(mine), other(theirs), due).flatMap(
+        ({ pair }: IReading): IAutoMovieMotionHumanAuditTangle.IPair[] =>
+          pair === undefined ? [] : [pair],
+      );
   }
 
-  /* A placed body's bounds and lazily prepared depths for cross-body queries. */
+  /* A placed body's bounds and placed depths for cross-body queries. */
   export interface IEnteringFrame {
-    readonly model: IAutoMovieMotionHumanAuditTangleModel.IModel;
     readonly placed: readonly IAutoMovieMotionHumanColliders.IPlaced[];
     readonly centres: readonly IAutoMovieVector3[];
-    readonly targets: readonly ReturnType<
-      typeof prepareMotionHumanAuditDepths
-    >[];
+    readonly targets: readonly AutoMovieMotionHumanAuditTangleModel.Target[];
+  }
+
+  /* The bounds and placed depths of one placement of a body. */
+  export type EnteringFrame = (
+    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+  ) => IEnteringFrame;
+
+  /*
+   * Compute bounds once per placement, as FCL computes an object's world AABB
+   * in CollisionObject::computeAABB and reuses it through getAABB.
+   */
+  export function prepareEnteringFrame(
+    model: IAutoMovieMotionHumanAuditTangleModel.IModel,
+  ): EnteringFrame {
+    const centred: readonly Centre[] = model.parts.map(
+      AutoMovieMotionHumanAuditTangleModel.prepareCentre,
+    );
+    const targeted: readonly Depths[] = model.parts.map(
+      (part: IAutoMovieMotionHumanAuditTangleModel.IPart): Depths =>
+        prepareMotionHumanAuditDepths(part.shapes),
+    );
+    return (
+      placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+    ): IEnteringFrame => ({
+      placed,
+      centres: placed.map(
+        (
+          p: IAutoMovieMotionHumanColliders.IPlaced,
+          i: number,
+        ): IAutoMovieVector3 => centred[i]!(p),
+      ),
+      targets: placed.map(
+        (
+          p: IAutoMovieMotionHumanColliders.IPlaced,
+          j: number,
+        ): AutoMovieMotionHumanAuditTangleModel.Target => targeted[j]!(p),
+      ),
+    });
   }
 
   /*
-   * Prepare bounds once per placement, as FCL computes an object's world AABB
-   * in CollisionObject::computeAABB and reuses it through getAABB. Prepare a
-   * segment's depth reader only when a query reaches it.
+   * Read the due pairs of two frames in their original order. A pair's index is
+   * `i * other's parts + j`; one that is not `due` is not read, and every pair
+   * read gives a reading as `prepareWithin` does, its base being
+   * `prepareAcross`'s.
    */
-  export function enteringFrame(
-    model: IAutoMovieMotionHumanAuditTangleModel.IModel,
-    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  ): IEnteringFrame {
-    const centres: IAutoMovieVector3[] = placed.map(
+  export function prepareEnteringReadings(
+    m: IAutoMovieMotionHumanAuditTangleModel.IModel,
+    o: IAutoMovieMotionHumanAuditTangleModel.IModel,
+  ): (from: IEnteringFrame, to: IEnteringFrame, due?: Due) => IReading[] {
+    const pairs: readonly EnteringPair[] = m.parts.flatMap(
       (
-        p: IAutoMovieMotionHumanColliders.IPlaced,
+        _: IAutoMovieMotionHumanAuditTangleModel.IPart,
         i: number,
-      ): IAutoMovieVector3 =>
-        AutoMovieMotionHumanAuditTangleModel.centre(p, model.parts[i]!),
+      ): EnteringPair[] =>
+        o.parts.map(
+          (
+            _other: IAutoMovieMotionHumanAuditTangleModel.IPart,
+            j: number,
+          ): EnteringPair => prepareEnteringPair(m, i, o, j),
+        ),
     );
-    return {
-      model,
-      placed,
-      centres,
-      targets: placed.map(prepareMotionHumanAuditDepths),
+    return (
+      from: IEnteringFrame,
+      to: IEnteringFrame,
+      due?: Due,
+    ): IReading[] => {
+      const out: IReading[] = [];
+      for (let index: number = 0; index < pairs.length; ++index)
+        if (due === undefined || due(index)) out.push(pairs[index]!(from, to));
+      return out;
     };
   }
 
-  /* Read the due pairs of two prepared frames in their original order. */
-  export function enteringPrepared(
+  /* The reading of one pair of two frames. */
+  export type EnteringPair = (
     from: IEnteringFrame,
     to: IEnteringFrame,
-    read?: IEnteringRead,
-  ): IAutoMovieMotionHumanAuditTangle.IPair[] {
-    const out: IAutoMovieMotionHumanAuditTangle.IPair[] = [];
-    for (let i: number = 0; i < from.placed.length; i++)
-      for (let j: number = 0; j < to.placed.length; j++) {
-        const index: number = i * to.placed.length + j;
-        if (read !== undefined && !read.due(index)) continue;
-        const depth: number = enteringPair(from, i, to, j, read);
-        if (depth > NANOMETRE)
-          out.push({
-            a: from.placed[i]!.bone,
-            b: to.placed[j]!.bone,
-            depth,
-            seconds: 0,
-          });
-      }
-    return out;
-  }
+  ) => IReading;
 
   /*
    * Read an addressed pair directly, like Bullet's contactPairTest. The
    * sphere and link certificates and the probe depth are shared with the grid.
    */
-  export function enteringPair(
-    from: IEnteringFrame,
+  export function prepareEnteringPair(
+    m: IAutoMovieMotionHumanAuditTangleModel.IModel,
     i: number,
-    to: IEnteringFrame,
+    o: IAutoMovieMotionHumanAuditTangleModel.IModel,
     j: number,
-    read?: IEnteringRead,
-  ): number {
-    const index: number = i * to.placed.length + j;
-    const a: IAutoMovieMotionHumanAuditTangleModel.IPart = from.model.parts[i]!;
-    const b: IAutoMovieMotionHumanAuditTangleModel.IPart = to.model.parts[j]!;
+  ): EnteringPair {
+    const index: number = i * o.parts.length + j;
+    const a: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[i]!;
+    const b: IAutoMovieMotionHumanAuditTangleModel.IPart = o.parts[j]!;
     const reach: number = a.radius + b.radius;
-    const apart: number = AutoMovieEngineVector3.distance(
-      from.centres[i]!,
-      to.centres[j]!,
-    );
-    if (apart >= reach) {
-      read?.heard(index, apart - reach, true, 0);
-      return 0;
-    }
-    const mine: IAutoMovieMotionHumanColliders.IPlaced = from.placed[i]!;
-    const clear: number = humanLinkCertificateClearance(
-      mine,
-      a,
-      to.placed[j]!,
-      b,
-    );
-    if (clear > 0) {
-      read?.heard(index, clear, true, 0);
-      return 0;
-    }
-    const reading: IEnteringReading = across(a.probes, mine, to.targets[j]!);
-    read?.heard(index, reading.base, false, reading.depth);
-    return reading.depth;
+    const across: (
+      mine: IAutoMovieMotionHumanColliders.IPlaced,
+      target: AutoMovieMotionHumanAuditTangleModel.Target,
+    ) => IAcrossResult = prepareAcross(a.probes);
+    return (from: IEnteringFrame, to: IEnteringFrame): IReading => {
+      const apart: number = AutoMovieEngineVector3.distance(
+        from.centres[i]!,
+        to.centres[j]!,
+      );
+      if (apart >= reach)
+        return { index, base: apart - reach, apart: true, depth: 0 };
+      const mine: IAutoMovieMotionHumanColliders.IPlaced = from.placed[i]!;
+      const clear: number = humanLinkCertificateClearance(
+        mine,
+        a,
+        to.placed[j]!,
+        b,
+      );
+      if (clear > 0) return { index, base: clear, apart: true, depth: 0 };
+      const { depth, base }: IAcrossResult = across(mine, to.targets[j]!);
+      return {
+        index,
+        base,
+        apart: false,
+        depth,
+        ...(depth > NANOMETRE
+          ? {
+              pair: { a: mine.bone, b: to.placed[j]!.bone, depth, seconds: 0 },
+            }
+          : {}),
+      };
+    };
   }
 
   /*
@@ -316,44 +433,52 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
    * their reference depths, and how far that can grow before it exceeds a depth
    * already recorded.
    * Parameter m: The body's model.
-   * Parameter placed: The body's placed segments.
    * Parameter i: The segment whose probes are read.
    * Parameter j: The segment they are read in.
-   * Parameter targets: The caller's list of prepared segments for this reading of
-   * `placed` (`AutoMovieMotionHumanAuditTangleModel.beyond`).
-   * Returns: `excess`, the model's `excess` of the pair, metres, zero when no
-   * probe lies deeper than its reference; `base`, metres, such that while the
-   * two segments travel less than `base + K` the excess stays at or below any
-   * `K` of zero or more.
+   * Returns: The reader, at segment `i`'s placement and segment `j`'s depths at
+   * the same pose (`AutoMovieMotionHumanAuditTangleModel.prepareBeyond`), of
+   * `excess`, the model's excess of the pair, metres, zero when no probe lies
+   * deeper than its reference; `base`, metres, such that while the two segments
+   * travel less than `base + K` the excess stays at or below any `K` of zero or
+   * more.
    */
-  export function own(
+  export function prepareOwn(
     m: IAutoMovieMotionHumanAuditTangleModel.IModel,
-    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     i: number,
     j: number,
-    targets: Parameters<typeof AutoMovieMotionHumanAuditTangleModel.beyond>[4],
-  ): IOwnResult {
-    const room: Float64Array = new Float64Array(m.parts[i]!.probes.length);
-    const over: Float64Array = AutoMovieMotionHumanAuditTangleModel.beyond(
+  ): (
+    placed: IAutoMovieMotionHumanColliders.IPlaced,
+    target: AutoMovieMotionHumanAuditTangleModel.Target,
+  ) => IOwnResult {
+    const count: number = m.parts[i]!.probes.length;
+    const beyond: (
+      placed: IAutoMovieMotionHumanColliders.IPlaced,
+      target: AutoMovieMotionHumanAuditTangleModel.Target,
+      room?: Float64Array,
+    ) => Float64Array = AutoMovieMotionHumanAuditTangleModel.prepareBeyond(
       m,
-      placed,
       i,
       j,
-      targets,
-      room,
     );
     const reference: Float64Array =
       AutoMovieMotionHumanAuditTangleModel.reference(m, i, j);
-    let excess: number = 0;
-    let grows: number = -Infinity;
-    for (let k: number = 0; k < over.length; k++) {
-      excess = Math.max(excess, over[k]!);
+    return (
+      placed: IAutoMovieMotionHumanColliders.IPlaced,
+      target: AutoMovieMotionHumanAuditTangleModel.Target,
+    ): IOwnResult => {
+      const room: Float64Array = new Float64Array(count);
+      const over: Float64Array = beyond(placed, target, room);
+      let excess: number = 0;
+      let grows: number = -Infinity;
+      for (let k: number = 0; k < over.length; k++) {
+        excess = Math.max(excess, over[k]!);
 
-      // How far above its reference the probe can be read now: its excess,
-      // and never above its room less the reference.
-      grows = Math.max(grows, Math.min(over[k]!, room[k]! - reference[k]!));
-    }
-    return { excess, base: -grows };
+        // How far above its reference the probe can be read now: its excess,
+        // and never above its room less the reference.
+        grows = Math.max(grows, Math.min(over[k]!, room[k]! - reference[k]!));
+      }
+      return { excess, base: -grows };
+    };
   }
 
   /*
@@ -374,23 +499,31 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
    * so its excess stays at or below `K` while they travel less than the signed
    * distance plus the reference plus `K`.
    * Parameter m: The body's model.
-   * Parameter placed: The body's placed segments.
    * Parameter i: One segment.
    * Parameter j: The other.
-   * Returns: `excess`, metres, the exact depth less its reference, negative
-   * when shallower; `base`, metres, its travel margin; `-Infinity` and
-   * `Infinity` for a pair left to its probes.
+   * Returns: The reader at the two segments' placements of `excess`, metres, the
+   * exact depth less its reference, negative when shallower; `base`, metres,
+   * its travel margin; `-Infinity` and `Infinity` for a pair left to its
+   * probes.
    */
-  export function exact(
+  export function prepareExact(
     m: IAutoMovieMotionHumanAuditTangleModel.IModel,
-    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     i: number,
     j: number,
-  ): IOwnResult {
+  ): (
+    a: IAutoMovieMotionHumanColliders.IPlaced,
+    b: IAutoMovieMotionHumanColliders.IPlaced,
+  ) => IOwnResult {
     const reference: number = exactReference(m, i, j);
-    if (reference === Infinity) return { excess: -Infinity, base: Infinity };
-    const distance: number = signedDistance(placed[i]!, placed[j]!);
-    return { excess: -distance - reference, base: distance + reference };
+    if (reference === Infinity)
+      return (): IOwnResult => ({ excess: -Infinity, base: Infinity });
+    return (
+      a: IAutoMovieMotionHumanColliders.IPlaced,
+      b: IAutoMovieMotionHumanColliders.IPlaced,
+    ): IOwnResult => {
+      const distance: number = signedDistance(a, b);
+      return { excess: -distance - reference, base: distance + reference };
+    };
   }
 
   /*
@@ -398,49 +531,61 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
    * which shares no reference with it, and how far that can grow before it
    * exceeds a depth already recorded.
    * Parameter probes: Segment `i`'s probes, in its frame.
-   * Parameter mine: Segment `i` as placed.
-   * Parameter read: The other segment's prepared depth reader for this pose.
-   * Returns: `depth`, metres, the deepest probe, zero outside; `base`, metres,
-   * such that while the two segments travel less than `base + K` the depth
-   * stays at or below any `K` of zero or more.
+   * Returns: The reader, at segment `i` as placed and the other segment's depths
+   * at the same pose, of `depth`, metres, the deepest probe, zero outside;
+   * `base`, metres, such that while the two segments travel less than `base +
+   * K` the depth stays at or below any `K` of zero or more.
    */
-  export function across(
+  export function prepareAcross(
     probes: readonly IAutoMovieVector3[],
+  ): (
     mine: IAutoMovieMotionHumanColliders.IPlaced,
-    read: ReturnType<typeof prepareMotionHumanAuditDepths>,
-  ): IAcrossResult {
-    const room: Float64Array = new Float64Array(probes.length);
-    const depths: Float64Array = read(probes, mine, room);
-    let depth: number = 0;
-    let grows: number = -Infinity;
-    for (let k: number = 0; k < depths.length; k++) {
-      depth = Math.max(depth, depths[k]!);
-      grows = Math.max(grows, Math.min(depths[k]!, room[k]!));
-    }
-    return { depth, base: -grows };
+    target: AutoMovieMotionHumanAuditTangleModel.Target,
+  ) => IAcrossResult {
+    return (
+      mine: IAutoMovieMotionHumanColliders.IPlaced,
+      target: AutoMovieMotionHumanAuditTangleModel.Target,
+    ): IAcrossResult => {
+      const room: Float64Array = new Float64Array(probes.length);
+      const depths: Float64Array = target(probes, mine, room);
+      let depth: number = 0;
+      let grows: number = -Infinity;
+      for (let k: number = 0; k < depths.length; k++) {
+        depth = Math.max(depth, depths[k]!);
+        grows = Math.max(grows, Math.min(depths[k]!, room[k]!));
+      }
+      return { depth, base: -grows };
+    };
   }
 
   /*
    * How far any point of each segment of a body moved from a motion's first
    * grid instant to each later one, at most.
    * Parameter m: The body's model.
-   * Parameter frames: The body's placed segments at each grid instant, in grid
-   * order.
-   * Returns: Per instant, per segment, metres: the sum over the grid steps
+   * Returns: The reader on the body's placed segments at each grid instant, in
+   * grid order: per instant, per segment, metres: the sum over the grid steps
    * before it of the segment's travel over that step; zero at the first
    * instant. Between instants `a < b` a segment's points moved no more than
    * its value at `b` less its value at `a`.
    */
-  export function travel(
+  export function prepareTravel(
     m: IAutoMovieMotionHumanAuditTangleModel.IModel,
+  ): (
     frames: readonly (readonly IAutoMovieMotionHumanColliders.IPlaced[])[],
-  ): Float64Array[] {
+  ) => Float64Array[] {
+    const extents: readonly number[] = m.parts.map(
+      (part: IAutoMovieMotionHumanAuditTangleModel.IPart): number =>
+        part.extent,
+    );
+    return (
+      frames: readonly (readonly IAutoMovieMotionHumanColliders.IPlaced[])[],
+    ): Float64Array[] => {
     const out: Float64Array[] = [];
     for (let k: number = 0; k < frames.length; k++) {
-      const sum: Float64Array = new Float64Array(m.parts.length);
+      const sum: Float64Array = new Float64Array(extents.length);
       if (k > 0) {
         const before: Float64Array = out[k - 1]!;
-        for (let s: number = 0; s < m.parts.length; s++) {
+        for (let s: number = 0; s < extents.length; s++) {
           const a: IAutoMovieMotionHumanColliders.IPlaced = frames[k - 1]![s]!;
           const b: IAutoMovieMotionHumanColliders.IPlaced = frames[k]![s]!;
           const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -450,14 +595,87 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
           sum[s] =
             before[s]! +
             AutoMovieEngineVector3.distance(a.pose.position, b.pose.position) +
-            2 * Math.hypot(turn.x, turn.y, turn.z) * m.parts[s]!.extent;
+            2 * Math.hypot(turn.x, turn.y, turn.z) * extents[s]!;
         }
       }
       out.push(sum);
     }
     return out;
+    };
   }
 }
+
+/*
+ * A pair of one body's segments that are neither one part nor joined.
+ */
+interface IWithinPair {
+  /*
+   * One segment.
+   */
+  i: number;
+
+  /*
+   * The other, after it.
+   */
+  j: number;
+
+  /*
+   * The pair's index.
+   */
+  index: number;
+
+  /*
+   * The distance of their centres at which their bounding spheres meet.
+   */
+  reach: number;
+
+  /*
+   * The declared contacts that name the pair.
+   */
+  contacts: readonly IWithinContact[];
+
+  /*
+   * The first's probes in the second.
+   */
+  forward: ReturnType<typeof AutoMovieMotionHumanAuditTangleMargin.prepareOwn>;
+
+  /*
+   * The second's probes in the first.
+   */
+  backward: ReturnType<typeof AutoMovieMotionHumanAuditTangleMargin.prepareOwn>;
+
+  /*
+   * Their exact convex depth.
+   */
+  exact: ReturnType<typeof AutoMovieMotionHumanAuditTangleMargin.prepareExact>;
+}
+
+/*
+ * A declared contact of a pair.
+ */
+interface IWithinContact {
+  /*
+   * Its place among the declared contacts.
+   */
+  place: number;
+
+  /*
+   * The depth it allows; absent when the pair is not read.
+   */
+  depth: number | undefined;
+}
+
+/*
+ * A segment's bounding-sphere centre at its placement.
+ */
+type Centre = ReturnType<
+  typeof AutoMovieMotionHumanAuditTangleModel.prepareCentre
+>;
+
+/*
+ * A segment's depth reader by its placement.
+ */
+type Depths = ReturnType<typeof prepareMotionHumanAuditDepths>;
 
 /*
  * The least signed distance between two placed segments' shapes, metres:
@@ -507,33 +725,3 @@ type IAcrossResult = { depth: number; base: number };
  */
 type IOwnResult = { excess: number; base: number };
 
-/*
- * The record of `IEnteringReading`'s site.
- */
-type IEnteringReading = { depth: number; base: number };
-
-/*
- * The record of `IEnteringRead`'s site.
- */
-type IEnteringRead = {
-  due: (index: number) => boolean;
-  heard: (index: number, base: number, apart: boolean, depth: number) => void;
-};
-
-/*
- * The record of `IWithinBackward`'s site.
- */
-type IWithinBackward = { excess: number; base: number };
-
-/*
- * The record of `IWithinForward`'s site.
- */
-type IWithinForward = { excess: number; base: number };
-
-/*
- * The record of `IWithinRead`'s site.
- */
-type IWithinRead = {
-  due: (index: number) => boolean;
-  heard: (index: number, base: number, apart: boolean, depth: number) => void;
-};

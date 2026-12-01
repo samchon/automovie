@@ -16,7 +16,7 @@ import type {
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { seated } from "../everyday/internal/seated";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { humanFrameScope } from "./internal/humanFrameScope";
+import { prepareHumanFrameScope } from "./internal/humanFrameScope";
 import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
 
 /**
@@ -81,7 +81,10 @@ export namespace AutoMovieMotionHumanSlot {
     const holder: IAutoMovieMotionSlot.IHolder =
       props.side === undefined
         ? { entity: context.subject }
-        : { entity: context.subject, effector: `${props.side}Hand` };
+        : {
+            entity: context.subject,
+            effector: props.side === "left" ? "leftHand" : "rightHand",
+          };
     const claimed: IAutoMovieMotionSlot.IClaim = {
       entity: props.entity,
       site: props.site,
@@ -136,11 +139,11 @@ export namespace AutoMovieMotionHumanSlot {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanSlot.IFrame,
   ): IAutoMovieRigidTransform {
-    const site: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
-      humanFrameScope(context),
-      { type: "site", entity: props.entity, site: props.site },
-      context.start,
-    );
+    const site: IAutoMovieRigidTransform =
+      AutoMovieEngineMotionFrame.prepareTransform(
+        prepareHumanFrameScope(context)(),
+        { type: "site", entity: props.entity, site: props.site },
+      )(context.start);
     if (props.posture === "seat") {
       const heading: Pick<
         IAutoMovieMotionHumanPosture,

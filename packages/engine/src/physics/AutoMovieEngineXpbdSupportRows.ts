@@ -41,20 +41,19 @@ export namespace AutoMovieEngineXpbdSupportRows {
   /**
    * The tree's pressed and touching supports on non-dynamic bodies, as rows.
    *
-   * @param tree The tree.
-   * @param contacts The step's contacts.
    * @param h The substep, seconds.
    * @param torsion Whether each patch also gives its torsional row.
-   * @returns The rows and patches, normals then tangents then the torsional row
-   *   per patch.
+   * @returns The rows and patches of a tree and the step's contacts, normals
+   *   then tangents then the torsional row per patch.
    */
-  export function collect(
-    tree: AutoMovieEngineXpbdArticulation.ITree,
-    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+  export function prepareCollect(
     h: number,
     torsion: boolean = false,
-  ): AutoMovieEngineXpbdArticulation.ISet {
-    return readXpbdArticulationSupportRows.collect(tree, contacts, h, torsion);
+  ): (
+    tree: AutoMovieEngineXpbdArticulation.ITree,
+    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+  ) => AutoMovieEngineXpbdArticulation.ISet {
+    return readXpbdArticulationSupportRows.prepareCollect(h, torsion);
   }
 
   /**
@@ -417,7 +416,8 @@ export namespace AutoMovieEngineXpbdSupportRows {
           solveXpbdSupportLevels.REGULARIZATION * Math.sqrt(AutoMovieEngineXpbdSupportRows.product(functional, functional))
         ) {
           basis.push(rest.map((value: number): number => value / left));
-          if (!result.includes(r)) result.push(r);
+          // A row stands in one patch, once.
+          result.push(r);
         }
       }
     }

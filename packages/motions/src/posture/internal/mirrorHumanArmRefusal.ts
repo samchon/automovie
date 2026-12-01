@@ -13,8 +13,20 @@ export function mirrorHumanArmRefusal(
 ): AutoMovieMotionHumanRefusal {
   function swap(text: string): string {
     return text.replace(
-      /left|right|Left|Right/g,
-      (side: string): string => SWAP[side]!,
+      /(left)|(right)|(Left)|Right/g,
+      (
+        _side: string,
+        left: string | undefined,
+        right: string | undefined,
+        title: string | undefined,
+      ): string =>
+        left !== undefined
+          ? "right"
+          : right !== undefined
+            ? "left"
+            : title !== undefined
+              ? "Right"
+              : "Left",
     );
   }
   return new AutoMovieMotionHumanRefusal({
@@ -29,14 +41,3 @@ export function mirrorHumanArmRefusal(
     fix: swap(refusal.fix),
   });
 }
-
-
-/*
- * A side's name and its mirror's.
- */
-const SWAP: Readonly<Record<string, string>> = {
-  left: "right",
-  right: "left",
-  Left: "Right",
-  Right: "Left",
-};

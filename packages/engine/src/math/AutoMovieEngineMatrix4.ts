@@ -258,7 +258,14 @@ export namespace AutoMovieEngineMatrix4 {
     const after: number = (weak + 2) % 3;
     if (scales[next] === 0 && scales[after] === 0) return result;
 
-    const missing: number = columns.indexOf(null);
+    const missing: number =
+      columns[0] === null
+        ? 0
+        : columns[1] === null
+          ? 1
+          : columns[2] === null
+            ? 2
+            : -1;
     if (missing < 0) {
       const alignment: number = AutoMovieEngineVector3.dot(
         columns[next]!,

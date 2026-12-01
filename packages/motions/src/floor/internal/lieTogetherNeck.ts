@@ -39,30 +39,44 @@ export namespace lieTogetherNeck {
   export const NONE: INeck = { flexion: 0, tilt: 0 };
 
   /*
-   * The neck's side bend and flexion at a share, added over the posture's own.
-   * Parameter posture: The posture.
+   * Prepare the neck's side bend and flexion at a ratio, added over a
+   * posture's own.
    * Parameter n: The lift.
-   * Parameter k: The share.
-   * Returns: The posture with the lift added.
+   * Returns: A reader of the posture with the lift added, from the posture and
+   * the ratio.
    */
-  export function apply(
-    posture: IAutoMovieMotionHumanPosture,
+  export function prepareApply(
     n: INeck,
-    k: number,
-  ): IAutoMovieMotionHumanPosture {
-    const flexion: IAutoMovieMotionHumanJoints.Angles =
-      humanHeadShare(0, n.flexion * k);
-    const bend: IAutoMovieMotionHumanJoints.Angles =
-      humanHeadShare(1, n.tilt * k);
-    function added(bone: NeckBone): readonly [number, number, number] {
-      const held: readonly [number, number, number] = posture.joints[bone] ?? [
-        0, 0, 0,
-      ];
-      return [held[0] + flexion[bone]![0], held[1] + bend[bone]![1], held[2]];
-    }
-    return {
-      ...posture,
-      joints: { ...posture.joints, neck: added("neck"), head: added("head") },
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    ratio: number,
+  ) => IAutoMovieMotionHumanPosture {
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      ratio: number,
+    ): IAutoMovieMotionHumanPosture => {
+      const flexion: IAutoMovieMotionHumanJoints.Angles = humanHeadShare(
+        0,
+        n.flexion * ratio,
+      );
+      const bend: IAutoMovieMotionHumanJoints.Angles = humanHeadShare(
+        1,
+        n.tilt * ratio,
+      );
+      function added(bone: NeckBone): readonly [number, number, number] {
+        const held: readonly [number, number, number] = posture.joints[
+          bone
+        ] ?? [0, 0, 0];
+        return [
+          held[0] + flexion[bone]![0],
+          held[1] + bend[bone]![1],
+          held[2],
+        ];
+      }
+      return {
+        ...posture,
+        joints: { ...posture.joints, neck: added("neck"), head: added("head") },
+      };
     };
   }
 
@@ -87,46 +101,56 @@ export namespace lieTogetherNeck {
       return AutoMovieEngineVector3.distance(
         solveHumanTrunkRegion({
           body,
-          posture: apply(posture, n, 1),
+          posture: prepareApply(n)(posture, 1),
           region: own,
         }).point,
         target,
       );
     }
-    let best: INeck = NONE;
-    let least: number = miss(best);
-    function visit(n: INeck): void {
-      const m: number = miss(n);
-      if (m < least) {
-        least = m;
-        best = n;
+    // The candidate nearest the point, a first candidate kept over any later
+    // one as near.
+    function nearest(
+      candidates: readonly INeck[],
+      held: INearest,
+    ): INearest {
+      let best: INearest = held;
+      for (const n of candidates) {
+        const m: number = miss(n);
+        if (m < best.miss) best = { n, miss: m };
       }
+      return best;
     }
+    const coarseGrid: INeck[] = [];
     for (let flexion: number = -30; flexion <= 45; flexion += 5)
       for (let tilt: number = -40; tilt <= 40; tilt += 4)
-        visit({ flexion, tilt });
-    const coarse: INeck = best;
+        coarseGrid.push({ flexion, tilt });
+    const coarse: INearest = nearest(coarseGrid, {
+      n: NONE,
+      miss: miss(NONE),
+    });
+    const fineGrid: INeck[] = [];
     for (
-      let flexion: number = Math.max(-30, coarse.flexion - 4);
-      flexion <= Math.min(45, coarse.flexion + 4);
+      let flexion: number = Math.max(-30, coarse.n.flexion - 4);
+      flexion <= Math.min(45, coarse.n.flexion + 4);
       ++flexion
     )
       for (
-        let tilt: number = Math.max(-40, coarse.tilt - 3);
-        tilt <= Math.min(40, coarse.tilt + 3);
+        let tilt: number = Math.max(-40, coarse.n.tilt - 3);
+        tilt <= Math.min(40, coarse.n.tilt + 3);
         ++tilt
       )
-        visit({ flexion, tilt });
-    if (least > NEAR)
+        fineGrid.push({ flexion, tilt });
+    const found: INearest = nearest(fineGrid, coarse);
+    if (found.miss > NEAR)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "way",
         value: "chest",
         feasible: { kind: "range", minimum: null, maximum: NEAR, unit: "m" },
-        reason: `the ${own} stays ${(least * 1000).toFixed(0)} mm from the partner's chest with the neck flexed ${best.flexion} and bent ${best.tilt} degrees`,
+        reason: `the ${own} stays ${(found.miss * 1000).toFixed(0)} mm from the partner's chest with the neck flexed ${found.n.flexion} and bent ${found.n.tilt} degrees`,
         fix: "lie nearer the partner's chest, or spoon instead",
       });
-    return best;
+    return found.n;
   }
 }
 
@@ -135,6 +159,14 @@ export namespace lieTogetherNeck {
  * skin contact, as `headRest`'s).
  */
 const NEAR: number = 0.01;
+
+/*
+ * A candidate lift and its miss of the point, metres.
+ */
+interface INearest {
+  n: lieTogetherNeck.INeck;
+  miss: number;
+}
 
 /*
  * The neck's two bones a resting head bends over.

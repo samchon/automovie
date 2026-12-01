@@ -1,37 +1,49 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_KNEE } from "./HUMAN_POSTURE_KNEE";
-import { lowerHumanPostureToPlants } from "./lowerHumanPostureToPlants";
+import { prepareLowerHumanPostureToPlants } from "./lowerHumanPostureToPlants";
 import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 
 /*
- * Bind the actual unchanged body and minimum knee degrees for repeated
- * current-posture lowering (`lowerHumanPosture`). Every query still collects
- * its world plants, resolves current hips with its own optional synchronous FK
- * loan and runs the greatest-drop law. The fixed reach is prepared here, once,
- * through `prepareHumanPostureShort`; a no-plant query reads no FK supplier.
- * Body dimensions and knee must remain unchanged or be prepared again.
+ * A posture with its root lowered along gravity to the highest height at which
+ * every planted leg reaches its goal with at least `knee` degrees of knee
+ * flexion: a standing body bends its knees rather than letting a foot leave its
+ * plant, the root adjustment of footskate cleanup (Kovar, Schreiner and
+ * Gleicher 2002). The hip joints are read from the posture's root, heading and
+ * trunk joints, so a turned or listed pelvis counts. A leg whose goal lies
+ * horizontally beyond its reach cannot be helped by lowering and is left to the
+ * audits.
+ *
+ * Every query collects its world plants, resolves current hips and runs the
+ * greatest-drop law. The fixed reach is prepared once, through
+ * `prepareHumanPostureShort`. Body dimensions and knee must remain unchanged or
+ * be prepared again.
  * Parameter body: The performer's body.
- * Parameter knee: The least knee flexion, degrees.
- * Parameter step: The hip's largest vertical step a frame, metres, for the soft
- * band; absent, the reach is hard.
- * Returns: The lowering of a posture.
+ * Returns: The stage of the least knee flexion, degrees, a planted leg's
+ * (`HUMAN_POSTURE_KNEE`) when absent, and the hip's largest vertical step a
+ * frame of the audit's rate in the motion the posture is read from, metres (its
+ * law's planned hip trajectory); given, the reach is eased over the soft band
+ * that step asks (`solveHumanPostureReach`), so the knee straightens
+ * continuously; absent, the reach is hard. Its reader gives the posture, its
+ * root lowered when needed; legs with `planted` goals are kept reachable.
  */
 export function prepareLowerHumanPosture(
   body: IAutoMovieMotionHumanBody,
-  knee: number = HUMAN_POSTURE_KNEE,
-  step?: number,
 ): (
+  knee?: number,
+  step?: number,
+) => (
   posture: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieMotionHumanPosture {
-  const short: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
-    prepareHumanPostureShort(body, knee, step);
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture =>
-    lowerHumanPostureToPlants(body, posture, short);
+  const reach = prepareHumanPostureShort(body);
+  const lower = prepareLowerHumanPostureToPlants(body);
+  return (knee: number = HUMAN_POSTURE_KNEE, step?: number) => {
+    const short = reach(knee, step);
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture => lower(posture, short);
+  };
 }

@@ -7,31 +7,37 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
-import { clampHumanArmJoint } from "./clampHumanArmJoint";
+import { prepareClampHumanArmJoint } from "./clampHumanArmJoint";
 import { readHumanArmJointRotation } from "./readHumanArmJointRotation";
 
 /*
  * An arm's coordinates.
  * Parameter setup: The arm.
- * Parameter arm: Its clinical triples.
- * Returns: The coordinates.
+ * Returns: The reader of the coordinates at its clinical triples.
  */
-export function encodeHumanArm(
+export function prepareEncodeHumanArm(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-  arm: IAutoMovieMotionHumanArmClearance.IArm,
-): number[] {
-  const place: { x: number; y: number; twist: number } =
-    AutoMovieEngineSwingTwistRange.chart(
-      readHumanArmJointRotation(setup, setup.bones.upper, arm.upper),
+): (arm: IAutoMovieMotionHumanArmClearance.IArm) => number[] {
+  const chart: ReturnType<typeof AutoMovieEngineSwingTwistRange.prepareChart> =
+    AutoMovieEngineSwingTwistRange.prepareChart(
       setup.constraint.upper,
       setup.joint,
     );
-  // An arm already past a range enters as it is shown, clamped.
-  return [
-    place.x * HUMAN_ARM_CHART_SCALE,
-    place.y * HUMAN_ARM_CHART_SCALE,
-    place.twist,
-    ...clampHumanArmJoint(setup, setup.bones.lower, arm.lower),
-    ...clampHumanArmJoint(setup, setup.bones.hand, arm.hand),
-  ];
+  const lower: ReturnType<typeof prepareClampHumanArmJoint> =
+    prepareClampHumanArmJoint(setup, setup.bones.lower);
+  const hand: ReturnType<typeof prepareClampHumanArmJoint> =
+    prepareClampHumanArmJoint(setup, setup.bones.hand);
+  return (arm: IAutoMovieMotionHumanArmClearance.IArm): number[] => {
+    const place: { x: number; y: number; twist: number } = chart(
+      readHumanArmJointRotation(setup, setup.bones.upper, arm.upper),
+    );
+    // An arm already past a range enters as it is shown, clamped.
+    return [
+      place.x * HUMAN_ARM_CHART_SCALE,
+      place.y * HUMAN_ARM_CHART_SCALE,
+      place.twist,
+      ...lower(arm.lower),
+      ...hand(arm.hand),
+    ];
+  };
 }

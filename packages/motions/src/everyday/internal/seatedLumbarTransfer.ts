@@ -14,7 +14,7 @@ import type {
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { seatedPairDepth } from "./seatedPairDepth";
+import { prepareSeatedPairDepth } from "./seatedPairDepth";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
@@ -46,12 +46,9 @@ export function seatedLumbarTransfer(
     )?.flexion?.max ?? chest[0];
   const limit: number = Math.min(spine[0], maximum - chest[0]);
   if (limit <= 0) return 0;
-  const left: ReturnType<typeof seatedPairDepth> = seatedPairDepth(
-    body,
-    "spine",
-    "leftUpperLeg",
-  );
-  const right: ReturnType<typeof seatedPairDepth> = seatedPairDepth(
+  const left: ReturnType<typeof prepareSeatedPairDepth> =
+    prepareSeatedPairDepth(body, "spine", "leftUpperLeg");
+  const right: ReturnType<typeof prepareSeatedPairDepth> = prepareSeatedPairDepth(
     body,
     "spine",
     "rightUpperLeg",

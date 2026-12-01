@@ -16,8 +16,8 @@ import { plantHumanShuffleFoot } from "./plantHumanShuffleFoot";
 import { prepareHumanLegTrack } from "./prepareHumanLegTrack";
 import { prepareHumanPart } from "./prepareHumanPart";
 import { prepareHumanShuffleRoot } from "./prepareHumanShuffleRoot";
-import { stepHumanShuffle } from "./stepHumanShuffle";
-import { windowHumanShuffle } from "./windowHumanShuffle";
+import { prepareStepHumanShuffle } from "./stepHumanShuffle";
+import { prepareWindowHumanShuffle } from "./windowHumanShuffle";
 
 /*
  * Fighting-stance steps as tracks (`AutoMovieMotionHumanStep.shuffle`): every
@@ -34,15 +34,17 @@ export function prepareHumanShuffle<Instant extends string>(
   const feet: IHumanShuffleFeet[] = [
     { left: shuffle.entry.left, right: shuffle.entry.right },
   ];
+  const land: (feet: IHumanShuffleFeet, index: number) => IHumanShuffleFeet =
+    prepareStepHumanShuffle(context.body, shuffle);
   for (let step: number = 0; step < shuffle.count; ++step)
-    feet.push(stepHumanShuffle(context.body, shuffle, feet[step]!, step));
+    feet.push(land(feet[step]!, step));
   const legs: readonly IAutoMovieMotionHumanPreparedLimb[] = (
     ["left", "right"] as const
   )
     .filter(
       (side: AutoMovieHumanSide): boolean =>
         side !== shuffle.free &&
-        windowHumanShuffle(shuffle, side, 0) !== undefined,
+        prepareWindowHumanShuffle(shuffle, side)(0) !== undefined,
     )
     .map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedLimb =>

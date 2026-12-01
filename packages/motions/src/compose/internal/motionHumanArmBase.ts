@@ -19,76 +19,95 @@ import { clearHumanLimbGoal, clearHumanLimbGoalExternal } from "../../posture/in
  * palm's presented hand, which the ring hand slides onto); the other arm
  * itself is the crossing pair, read on its own trajectory.
  * Parameter pose: The pose at the instant.
- * Parameter goals: Each arm's goal at the instant.
- * Parameter holding: Whether each arm is on its hold at the instant.
+ * Parameter arms: Each arm's goal at the instant and whether it is on its hold.
  * Returns: The base.
  */
 export function motionHumanArmBase(
   pose: IAutoMoviePose,
-  goals: readonly IAutoMovieHumanLimbGoal[],
-  holding: readonly boolean[],
+  arms: readonly IMotionHumanArmBaseArm[],
 ): HumanArmTrajectory.IProblem["bases"][number] {
-  const externals: IAutoMovieMotionHumanColliders.IExternal[] = goals.flatMap(
-    (
-      goal: IAutoMovieHumanLimbGoal,
-    ): IAutoMovieMotionHumanColliders.IExternal[] => [
+  const externals: IAutoMovieMotionHumanColliders.IExternal[] = arms.flatMap(
+    ({
+      goal,
+    }: IMotionHumanArmBaseArm): IAutoMovieMotionHumanColliders.IExternal[] => [
       ...clearHumanLimbGoalExternal(goal),
     ],
   );
-  const cleared: IAutoMovieMotionHumanColliders.IPlaced[] = goals.flatMap(
-    (
-      goal: IAutoMovieHumanLimbGoal,
-    ): IAutoMovieMotionHumanColliders.IPlaced[] => [
+  const cleared: IAutoMovieMotionHumanColliders.IPlaced[] = arms.flatMap(
+    ({
+      goal,
+    }: IMotionHumanArmBaseArm): IAutoMovieMotionHumanColliders.IPlaced[] => [
       ...clearHumanLimbGoal(goal),
     ],
   );
-  function rested(
-    a: number,
-  ): readonly IAutoMovieMotionHumanColliders.IPlaced[] {
-    return holding[a] === true ? (goals[a]!.rests ?? []) : [];
-  }
-  function owned(a: number): IAutoMovieHumanLimbGoal.OwnRests {
-    return holding[a] === true ? (goals[a]!.restsOwn ?? []) : [];
-  }
-  const rests: IAutoMovieMotionHumanColliders.IPlaced[] = goals.flatMap(
+  const rests: IAutoMovieMotionHumanColliders.IPlaced[] = arms.flatMap(
     (
-      _: IAutoMovieHumanLimbGoal,
-      a: number,
-    ): IAutoMovieMotionHumanColliders.IPlaced[] => [...rested(a)],
+      arm: IMotionHumanArmBaseArm,
+    ): IAutoMovieMotionHumanColliders.IPlaced[] => [...rested(arm)],
   );
-  const restsOwn: AutoMovieHumanoidBone[] = goals.flatMap(
-    (_: IAutoMovieHumanLimbGoal, a: number): AutoMovieHumanoidBone[] => [
-      ...owned(a),
-    ],
+  const restsOwn: AutoMovieHumanoidBone[] = arms.flatMap(
+    (arm: IMotionHumanArmBaseArm): AutoMovieHumanoidBone[] => [...owned(arm)],
   );
   const union: HumanArmTrajectory.IProblem["bases"][number] = {
     pose,
     others: [
       ...cleared,
-      ...goals.flatMap(
-        (
-          goal: IAutoMovieHumanLimbGoal,
-        ): IAutoMovieMotionHumanColliders.IPlaced[] => [...(goal.rests ?? [])],
+      ...arms.flatMap(
+        ({
+          goal,
+        }: IMotionHumanArmBaseArm): IAutoMovieMotionHumanColliders.IPlaced[] => [
+          ...(goal.rests ?? []),
+        ],
       ),
     ],
     ...(rests.length === 0 ? {} : { rests }),
     ...(restsOwn.length === 0 ? {} : { restsOwn }),
     ...(externals.length === 0 ? {} : { externals }),
   };
-  if (goals.length < 2) return union;
+  if (arms.length < 2) return union;
   return {
     ...union,
-    arms: goals.map(
+    arms: arms.map(
       (
-        goal: IAutoMovieHumanLimbGoal,
-        a: number,
+        arm: IMotionHumanArmBaseArm,
       ): HumanArmTrajectory.IProblem["bases"][number] => ({
         pose,
-        others: [...cleared, ...(goal.rests ?? [])],
-        ...(rested(a).length === 0 ? {} : { rests: rested(a) }),
-        ...(owned(a).length === 0 ? {} : { restsOwn: owned(a) }),
+        others: [...cleared, ...(arm.goal.rests ?? [])],
+        ...(rested(arm).length === 0 ? {} : { rests: rested(arm) }),
+        ...(owned(arm).length === 0 ? {} : { restsOwn: owned(arm) }),
         ...(externals.length === 0 ? {} : { externals }),
       }),
     ),
   };
+}
+
+/*
+ * One arm's goal at an instant.
+ */
+export interface IMotionHumanArmBaseArm {
+  /*
+   * The goal.
+   */
+  goal: IAutoMovieHumanLimbGoal;
+
+  /*
+   * Whether the arm is on its hold.
+   */
+  holding: boolean;
+}
+
+/*
+ * Another body's segments an arm's hand rests on, on its hold.
+ */
+function rested(
+  arm: IMotionHumanArmBaseArm,
+): readonly IAutoMovieMotionHumanColliders.IPlaced[] {
+  return arm.holding ? (arm.goal.rests ?? []) : [];
+}
+
+/*
+ * The performer's own segments an arm's hand rests on, on its hold.
+ */
+function owned(arm: IMotionHumanArmBaseArm): IAutoMovieHumanLimbGoal.OwnRests {
+  return arm.holding ? (arm.goal.restsOwn ?? []) : [];
 }

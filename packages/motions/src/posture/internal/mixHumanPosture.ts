@@ -31,100 +31,169 @@ import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
  * identity turn about the other's point.
  * Parameter from: The posture at weight 0.
  * Parameter to: The posture at weight 1.
- * Parameter weight: The weight in [0, 1].
- * Returns: The mixed posture; `from` itself at 0 and `to` itself at 1.
+ * Returns: The reader of the mixed posture, `from` itself at 0 and `to` itself at
+ * 1, from the weight in [0, 1].
  */
-export function mixHumanPosture(
+export function prepareMixHumanPosture(
   from: IAutoMovieMotionHumanPosture,
   to: IAutoMovieMotionHumanPosture,
-  weight: number,
-): IAutoMovieMotionHumanPosture {
-  if (weight <= 0) return from;
-  if (weight >= 1) return to;
-  function lerp(a: number, b: number): number {
-    return a + (b - a) * weight;
-  }
-  function move(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      a,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(b, a),
-        weight,
-      ),
-    );
-  }
-  const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const bone of [
-    ...Object.keys(from.joints),
-    ...Object.keys(to.joints),
-  ].filter(
-(value: string, at: number, list: readonly string[]): boolean => list.indexOf(value) === at,
-) as AutoMovieHumanoidBone[]) {
-    const a: readonly [number, number, number] = from.joints[bone] ?? [0, 0, 0];
-    const b: readonly [number, number, number] = to.joints[bone] ?? [0, 0, 0];
-    joints[bone] = [lerp(a[0], b[0]), lerp(a[1], b[1]), lerp(a[2], b[2])];
-  }
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-  for (const limb of ["leftArm", "rightArm", "leftLeg", "rightLeg"] as const) {
-    const a: IAutoMovieHumanLimbGoal | undefined = from.limbs[limb];
-    const b: IAutoMovieHumanLimbGoal | undefined = to.limbs[limb];
-    const goal: IAutoMovieHumanLimbGoal | undefined =
-      a === undefined || b === undefined
-        ? (a ?? b)
-        : {
-            ...a,
-            point: move(a.point, b.point),
-            bend: move(a.bend, b.bend),
-          };
-    if (goal !== undefined) limbs[limb] = goal;
-  }
+): (weight: number) => IAutoMovieMotionHumanPosture {
+  const joints = prepareJoints(from.joints, to.joints);
+  const limbs = (["leftArm", "rightArm", "leftLeg", "rightLeg"] as const)
+    .map((limb) => ({
+      limb,
+      read: prepareLimb(from.limbs[limb], to.limbs[limb]),
+    }));
 
   // A digit goal either posture holds is kept through the mix, as a limb
   // goal is: a grip dropped between the ends would open the hand mid-blend.
-  let digits: IAutoMovieMotionHumanPosture["digits"];
-  if (from.digits !== undefined || to.digits !== undefined) {
-    digits = {};
-    for (const digit of HUMAN_POSTURE_DIGITS) {
-      const a: IAutoMovieHumanDigitGoal | undefined = from.digits?.[digit];
-      const b: IAutoMovieHumanDigitGoal | undefined = to.digits?.[digit];
-      const goal: IAutoMovieHumanDigitGoal | undefined =
-        a === undefined || b === undefined
-          ? (a ?? b)
-          : { ...a, point: move(a.point, b.point) };
-      if (goal !== undefined) digits[digit] = goal;
-    }
-  }
+  const digits =
+    from.digits === undefined && to.digits === undefined
+      ? undefined
+      : HUMAN_POSTURE_DIGITS.map((digit) => ({
+          digit,
+          read: prepareDigit(from.digits?.[digit], to.digits?.[digit]),
+        }));
 
   // A whole-body turn blends as a rotation: the shorter-arc slerp of the two
   // turns and a line between their points, a missing one the identity turn
   // about the other's point.
-  const a: IAutoMovieHumanPostureRotation | undefined = from.rotation;
-  const b: IAutoMovieHumanPostureRotation | undefined = to.rotation;
-  const rotation: IAutoMovieHumanPostureRotation | undefined =
-    a === undefined && b === undefined
-      ? undefined
-      : {
-          about: move((a ?? b)!.about, (b ?? a)!.about),
-          turn: AutoMovieEngineQuaternion.slerp(
-            a?.turn ?? AutoMovieEngineQuaternion.identity(),
-            b?.turn ?? AutoMovieEngineQuaternion.identity(),
-            weight,
-          ),
-        };
+  const rotation = prepareRotation(from.rotation, to.rotation);
+
   // The chest's compression blends linearly, absent reading as none.
-  const compression: number | undefined =
+  const compression =
     from.compression === undefined && to.compression === undefined
       ? undefined
-      : lerp(from.compression ?? 0, to.compression ?? 0);
-  return {
-    root: move(from.root, to.root),
-    yaw: lerp(from.yaw, to.yaw),
-    pitch: lerp(from.pitch, to.pitch),
-    roll: lerp(from.roll, to.roll),
-    joints,
-    limbs,
-    ...(rotation === undefined ? {} : { rotation }),
-    ...(digits === undefined ? {} : { digits }),
-    ...(compression === undefined ? {} : { compression }),
+      : prepareLerp(from.compression ?? 0, to.compression ?? 0);
+  const root = prepareMove(from.root, to.root);
+  const yaw = prepareLerp(from.yaw, to.yaw);
+  const pitch = prepareLerp(from.pitch, to.pitch);
+  const roll = prepareLerp(from.roll, to.roll);
+  return (weight: number): IAutoMovieMotionHumanPosture => {
+    if (weight <= 0) return from;
+    if (weight >= 1) return to;
+    const held: IAutoMovieMotionHumanPosture["limbs"] = {};
+    for (const { limb, read } of limbs) {
+      const goal: IAutoMovieHumanLimbGoal | undefined = read(weight);
+      if (goal !== undefined) held[limb] = goal;
+    }
+    const gripped: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
+    for (const { digit, read } of digits ?? []) {
+      const goal: IAutoMovieHumanDigitGoal | undefined = read(weight);
+      if (goal !== undefined) gripped[digit] = goal;
+    }
+    return {
+      root: root(weight),
+      yaw: yaw(weight),
+      pitch: pitch(weight),
+      roll: roll(weight),
+      joints: joints(weight),
+      limbs: held,
+      ...(rotation === undefined ? {} : { rotation: rotation(weight) }),
+      ...(digits === undefined ? {} : { digits: gripped }),
+      ...(compression === undefined
+        ? {}
+        : { compression: compression(weight) }),
+    };
   };
+}
+
+/*
+ * A number between two, by weight.
+ */
+function prepareLerp(a: number, b: number): (weight: number) => number {
+  const apart: number = b - a;
+  return (weight: number): number => a + apart * weight;
+}
+
+/*
+ * A point between two, by weight.
+ */
+function prepareMove(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+): (weight: number) => IAutoMovieVector3 {
+  const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
+  return (weight: number): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(apart, weight));
+}
+
+/*
+ * The joints either posture sets, the other's an absent zero: the first's, then
+ * those the second alone sets.
+ */
+function prepareJoints(
+  from: IAutoMovieMotionHumanPosture["joints"],
+  to: IAutoMovieMotionHumanPosture["joints"],
+): (weight: number) => IAutoMovieMotionHumanPosture["joints"] {
+  const bones = Object.keys({ ...from, ...to }) as AutoMovieHumanoidBone[];
+  const joints = bones.map((bone) => {
+    const a: readonly [number, number, number] = from[bone] ?? [0, 0, 0];
+    const b: readonly [number, number, number] = to[bone] ?? [0, 0, 0];
+    return {
+      bone,
+      flexion: prepareLerp(a[0], b[0]),
+      abduction: prepareLerp(a[1], b[1]),
+      twist: prepareLerp(a[2], b[2]),
+    };
+  });
+  return (weight: number): IAutoMovieMotionHumanPosture["joints"] => {
+    const out: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const { bone, flexion, abduction, twist } of joints)
+      out[bone] = [flexion(weight), abduction(weight), twist(weight)];
+    return out;
+  };
+}
+
+/*
+ * A limb goal both postures set, moved by the weight; the one that is set where
+ * only one of them sets it.
+ */
+function prepareLimb(
+  a: IAutoMovieHumanLimbGoal | undefined,
+  b: IAutoMovieHumanLimbGoal | undefined,
+): (weight: number) => IAutoMovieHumanLimbGoal | undefined {
+  if (a === undefined || b === undefined)
+    return (): IAutoMovieHumanLimbGoal | undefined => a ?? b;
+  const point = prepareMove(a.point, b.point);
+  const bend = prepareMove(a.bend, b.bend);
+  return (weight: number): IAutoMovieHumanLimbGoal => ({
+    ...a,
+    point: point(weight),
+    bend: bend(weight),
+  });
+}
+
+/*
+ * A digit goal both postures set, moved by the weight; the one that is set where
+ * only one of them sets it.
+ */
+function prepareDigit(
+  a: IAutoMovieHumanDigitGoal | undefined,
+  b: IAutoMovieHumanDigitGoal | undefined,
+): (weight: number) => IAutoMovieHumanDigitGoal | undefined {
+  if (a === undefined || b === undefined)
+    return (): IAutoMovieHumanDigitGoal | undefined => a ?? b;
+  const point = prepareMove(a.point, b.point);
+  return (weight: number): IAutoMovieHumanDigitGoal => ({
+    ...a,
+    point: point(weight),
+  });
+}
+
+/*
+ * A whole-body turn between two.
+ */
+function prepareRotation(
+  a: IAutoMovieHumanPostureRotation | undefined,
+  b: IAutoMovieHumanPostureRotation | undefined,
+): ((weight: number) => IAutoMovieHumanPostureRotation) | undefined {
+  if (a === undefined && b === undefined) return undefined;
+  const about = prepareMove((a ?? b)!.about, (b ?? a)!.about);
+  const first = a?.turn ?? AutoMovieEngineQuaternion.identity();
+  const second = b?.turn ?? AutoMovieEngineQuaternion.identity();
+  return (weight: number): IAutoMovieHumanPostureRotation => ({
+    about: about(weight),
+    turn: AutoMovieEngineQuaternion.slerp(first, second, weight),
+  });
 }

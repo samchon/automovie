@@ -1,17 +1,21 @@
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
+import type { IHumanMersenneTwisterDrawn } from "./humanMersenneTwisterNext";
 import { humanMersenneTwisterUniform01 } from "./humanMersenneTwisterUniform01";
 
 /*
  * A double on [lower, upper) (`RNG::uniformReal`).
- * Parameter state: The generator.
  * Parameter lower: The least value.
  * Parameter upper: The bound above every value.
- * Returns: The draw.
+ * Returns: The reader of the draw, and the generator advanced, from the
+ * generator.
  */
-export function humanMersenneTwisterUniformReal(
-  state: IHumanMersenneTwisterState,
+export function prepareHumanMersenneTwisterUniformReal(
   lower: number,
   upper: number,
-): number {
-  return (upper - lower) * humanMersenneTwisterUniform01(state) + lower;
+): (state: IHumanMersenneTwisterState) => IHumanMersenneTwisterDrawn {
+  const width: number = upper - lower;
+  return (state: IHumanMersenneTwisterState): IHumanMersenneTwisterDrawn => {
+    const u: IHumanMersenneTwisterDrawn = humanMersenneTwisterUniform01(state);
+    return { value: width * u.value + lower, state: u.state };
+  };
 }

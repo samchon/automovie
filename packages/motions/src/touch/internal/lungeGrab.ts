@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanLungeGrab,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -141,19 +142,24 @@ export namespace lungeGrab {
       ...entry.posture,
       root: AutoMovieEngineVector3.add(entry.posture.root, travel),
     };
+    // The leading foot steps from where it stands to where it lands; the
+    // rear foot stays.
+    const leading: IAutoMovieMotionHumanEntryState["feet"][AutoMovieHumanSide] =
+      entry.feet[side];
+    const trailing: IAutoMovieMotionHumanEntryState["feet"][AutoMovieHumanSide] =
+      entry.feet[rear];
+    const from: IAutoMovieVector3 = leading.ankle;
+    const to: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      from,
+      AutoMovieEngineVector3.scale(travel, STRIDE),
+    );
     const lunged: IAutoMovieMotionHumanEntryState = {
       ...entry,
       posture: arrived,
       pose: resolveHumanPosture(context.body, arrived, { base: entry.pose }).pose,
       feet: {
         ...entry.feet,
-        [side]: {
-          ...entry.feet[side],
-          ankle: AutoMovieEngineVector3.add(
-            entry.feet[side].ankle,
-            AutoMovieEngineVector3.scale(travel, STRIDE),
-          ),
-        },
+        [side]: { ...leading, ankle: to },
       },
     };
     const grab: IAutoMovieMotionHumanTouch.IParams = {
@@ -180,12 +186,7 @@ export namespace lungeGrab {
       AutoMovieMotionHumanDefaults.number(context, { key: "step.period" }).value,
       duration - SHIFT,
     );
-    const from: IAutoMovieVector3 = entry.feet[side].ankle;
-    const to: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      from,
-      AutoMovieEngineVector3.scale(travel, STRIDE),
-    );
-    const stay: IAutoMovieVector3 = entry.feet[rear].ankle;
+    const stay: IAutoMovieVector3 = trailing.ankle;
     // How far the hips sink for the lunge's stance: the leg, hip to ankle,
     // spans half the feet's spread at the depth it leaves.
     const hip: number = context.body.measure.hipHeight;
@@ -209,10 +210,11 @@ export namespace lungeGrab {
     const foreLeg: `${AutoMovieHumanSide}Leg` = `${side}Leg`;
     const rearLeg: `${AutoMovieHumanSide}Leg` = `${rear}Leg`;
     const landing: number = (SHIFT + lunge) / duration;
-    const feet: IAutoMovieMotionHumanContactWindow["part"][] = [
-      "leftFoot",
-      "rightFoot",
-    ];
+    // The two feet's contacts, and the rotations they plant at.
+    const foreFoot: `${AutoMovieHumanSide}Foot` = `${side}Foot`;
+    const rearFoot: `${AutoMovieHumanSide}Foot` = `${rear}Foot`;
+    const foreRotation: IAutoMovieQuaternion = leading.rotation;
+    const rearRotation: IAutoMovieQuaternion = trailing.rotation;
     // The grab's own stance base stood on the lunged feet from its start;
     // the lunge's feet are its contacts below, so the base is left out.
     const { base: _base, ...grabbing }: IAutoMovieMotionHumanActionPlan =
@@ -226,17 +228,17 @@ export namespace lungeGrab {
       contacts: [
         ...grabbed.contacts.filter(
           (c: IAutoMovieMotionHumanContactWindow): boolean =>
-            !feet.includes(c.part),
+            c.part !== foreFoot && c.part !== rearFoot,
         ),
         {
-          part: `${rear}Foot`,
+          part: rearFoot,
           kind: "plant",
           from: 0,
           to: 1,
           support: { kind: "ground" },
         },
         {
-          part: `${side}Foot`,
+          part: foreFoot,
           kind: "plant",
           from: landing,
           to: 1,
@@ -280,13 +282,13 @@ export namespace lungeGrab {
             ...shown.limbs,
             [foreLeg]: {
               point: lead,
-              rotation: entry.feet[side].rotation,
+              rotation: foreRotation,
               bend: knee(lead),
               planted: s >= 1,
             },
             [rearLeg]: {
               point: stay,
-              rotation: entry.feet[rear].rotation,
+              rotation: rearRotation,
               bend: stayKnee,
               planted: true,
             },

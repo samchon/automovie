@@ -1,5 +1,7 @@
 import type { IAutoMovieSpeedProfile } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
+
 /*
  * A trajectory's speed profile with its jerk capped: the trapezoid profile's
  * distance averaged over the trailing window `τ`, in closed form.
@@ -24,13 +26,13 @@ export namespace motionTrajectoryJerk {
     /* The window, seconds. */
     window: number;
 
-    /* The film second the entity comes to rest. */
+    /* The second of the film's clock the entity comes to rest. */
     end: number;
 
-    /* The state at a film second. */
-    at(seconds: number): IState;
+    /* The state at a second of the film's clock. */
+    at(t: number): IState;
 
-    /* The first film second a distance is reached. */
+    /* The first second of the film's clock a distance is reached. */
     when(distance: number): number;
   }
 
@@ -60,7 +62,7 @@ export namespace motionTrajectoryJerk {
   /*
    * Average a profile that starts and ends at rest over a trailing window.
    */
-  export function smooth(
+  export function prepareSmooth(
     profile: IAutoMovieSpeedProfile.IProfile,
     window: number,
   ): ISmoothed {
@@ -72,45 +74,60 @@ export namespace motionTrajectoryJerk {
           ? phase.speed
           : phase.speed - phase.acceleration * (phase.end - phase.start),
     );
+    if (window === 0)
+      return {
+        window,
+        end: profile.end + window,
+        at: (t: number): IState => ({ ...profile.at(t), jerk: 0 }),
+        when: (distance: number): number =>
+          profile.when(Math.min(profile.length, Math.max(0, distance))),
+      };
+    const areas: readonly ((span: number) => number)[] = phases.map(
+      (
+        phase: IAutoMovieSpeedProfile.IPhase,
+        k: number,
+      ): ((span: number) => number) => prepareArea(phase, speeds[k]!),
+    );
     const before: number[] = [0];
     phases.forEach((phase: IAutoMovieSpeedProfile.IPhase, k: number): void => {
-      before.push(
-        before[k]! + area(phase, speeds[k]!, phase.end - phase.start),
-      );
+      before.push(before[k]! + areas[k]!(phase.end - phase.start));
     });
-    function integral(seconds: number): number {
-      if (seconds <= profile.start || phases.length === 0) return 0;
-      if (seconds >= profile.end)
-        return (
-          before[phases.length]! + profile.length * (seconds - profile.end)
-        );
-      const k: number = find(phases, seconds);
-      return (
-        before[k]! + area(phases[k]!, speeds[k]!, seconds - phases[k]!.start)
+    const total: number = before[phases.length]!;
+    // The phase holding a second: the last whose start is at or before it.
+    const locate: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        phases.length + 1,
+        (index: number): number => phases[index]!.start,
+        "next",
       );
-    }
+    const integral: (t: number) => number =
+      phases.length === 0
+        ? (): number => 0
+        : (t: number): number => {
+            if (t <= profile.start) return 0;
+            if (t >= profile.end)
+              return total + profile.length * (t - profile.end);
+            const k: number = locate(t);
+            return before[k]! + areas[k]!(t - phases[k]!.start);
+          };
     const end: number = profile.end + window;
-    function at(seconds: number): IState {
-      if (window === 0) return { ...profile.at(seconds), jerk: 0 };
-      if (seconds <= profile.start)
+    function at(t: number): IState {
+      if (t <= profile.start)
         return { distance: 0, speed: 0, acceleration: 0, jerk: 0 };
-      if (seconds >= end)
+      if (t >= end)
         return { distance: profile.length, speed: 0, acceleration: 0, jerk: 0 };
       // The trapezoid rests at its start before it and at its end after it,
       // which its own `at` gives, so its states are read across the window.
-      const now: IAutoMovieSpeedProfile.IState = profile.at(seconds);
-      const then: IAutoMovieSpeedProfile.IState = profile.at(seconds - window);
+      const here: IAutoMovieSpeedProfile.IState = profile.at(t);
+      const back: IAutoMovieSpeedProfile.IState = profile.at(t - window);
       return {
         distance: Math.min(
           profile.length,
-          Math.max(
-            0,
-            (integral(seconds) - integral(seconds - window)) / window,
-          ),
+          Math.max(0, (integral(t) - integral(t - window)) / window),
         ),
-        speed: (now.distance - then.distance) / window,
-        acceleration: (now.speed - then.speed) / window,
-        jerk: (now.acceleration - then.acceleration) / window,
+        speed: (here.distance - back.distance) / window,
+        acceleration: (here.speed - back.speed) / window,
+        jerk: (here.acceleration - back.acceleration) / window,
       };
     }
     return {
@@ -119,7 +136,6 @@ export namespace motionTrajectoryJerk {
       at,
       when: (distance: number): number => {
         const goal: number = Math.min(profile.length, Math.max(0, distance));
-        if (window === 0) return profile.when(goal);
         if (goal <= 0) return profile.start;
         // A distance the trapezoid comes to rest at is reached exactly a window
         // after it arrives: the average approaches it as a cubic, which a
@@ -145,31 +161,13 @@ export namespace motionTrajectoryJerk {
  * The distance integral over the first `span` seconds of a phase:
  * `from Δ + v0 Δ² / 2 + a Δ³ / 6`.
  */
-function area(
+function prepareArea(
   phase: IAutoMovieSpeedProfile.IPhase,
   speed: number,
-  span: number,
-): number {
-  return (
+): (span: number) => number {
+  return (span: number): number =>
     phase.from * span +
     (speed * span * span) / 2 +
-    (phase.acceleration * span * span * span) / 6
-  );
+    (phase.acceleration * span * span * span) / 6;
 }
 
-/*
- * The phase holding a second: the last whose start is at or before it.
- */
-function find(
-  phases: readonly IAutoMovieSpeedProfile.IPhase[],
-  seconds: number,
-): number {
-  let low: number = 0;
-  let high: number = phases.length;
-  while (high - low > 1) {
-    const middle: number = (low + high) >>> 1;
-    if (phases[middle]!.start <= seconds) low = middle;
-    else high = middle;
-  }
-  return low;
-}

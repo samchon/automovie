@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { fitHumanDigits } from "./fitHumanDigits";
+import { prepareFitHumanDigits } from "./fitHumanDigits";
 import type { IHumanPostureRoute } from "./IHumanPostureRoute";
-import { refitHumanPosture } from "./refitHumanPosture";
-import { selectHumanPostureGoals } from "./selectHumanPostureGoals";
+import { prepareRefitHumanPosture } from "./refitHumanPosture";
+import { prepareSelectHumanPostureGoals } from "./selectHumanPostureGoals";
 
 /*
  * Fit an assembly's limb goals in order, then its digits. The assembly's
@@ -16,39 +16,50 @@ import { selectHumanPostureGoals } from "./selectHumanPostureGoals";
  * written. To fit other goals on the same assembly, give it those goals as its
  * `limbs`, turned into the world (`turnHumanPosture`).
  * Parameter body: The performer's body.
- * Parameter assembled: The assembly; left unchanged.
- * Parameter near: Each limb's nearby fit to continue.
  * Parameter requested: The bones demanded; absent, all. A demand with no nearby
  * fit leaves the goals no demanded bone depends on unfitted.
  * Parameter route: How the limbs are solved; a base-free assembly by the
  * ordinary fit when absent.
- * Returns: The pose with the goals and digits fitted, and each fitted limb's
- * seed and value.
+ * Returns: The reader, at an assembly, left unchanged, each limb's nearby fit
+ * to continue and what the route reads live, of the pose with the goals and
+ * digits fitted, and each fitted limb's seed and value.
  */
-export function fitHumanPosture(
+export function prepareFitHumanPosture(
   body: IAutoMovieMotionHumanBody,
-  assembled: IAutoMovieMotionHumanPosture.IAssembled,
-  near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
   requested?: readonly AutoMovieHumanoidBone[],
-  route: IHumanPostureRoute = { assembled: true },
-): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
-  const posture: IAutoMovieMotionHumanPosture = {
-    ...assembled.posture,
-    limbs: assembled.limbs,
-  };
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] =
-    requested === undefined || Object.keys(near).length !== 0
-      ? posture.limbs
-      : selectHumanPostureGoals(body, posture, requested);
-  const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    refitHumanPosture(body, assembled.pose, limbs, near, route);
-  return {
-    ...solved,
-    pose: fitHumanDigits(
-      body,
-      solved.pose,
-      posture.digits,
-      requested,
-    ),
+  route: Pick<IHumanPostureRoute, "assembled" | "policy"> = { assembled: true },
+): (
+  assembled: IAutoMovieMotionHumanPosture.IAssembled,
+  near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
+  live?: Pick<IHumanPostureRoute, "assess" | "incumbents">,
+) => IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
+  const select: ReturnType<typeof prepareSelectHumanPostureGoals> | undefined =
+    requested === undefined
+      ? undefined
+      : prepareSelectHumanPostureGoals(body, requested);
+  const refit: ReturnType<typeof prepareRefitHumanPosture> =
+    prepareRefitHumanPosture(body, route);
+  const digits: ReturnType<typeof prepareFitHumanDigits> =
+    prepareFitHumanDigits(body, requested);
+  return (
+    assembled: IAutoMovieMotionHumanPosture.IAssembled,
+    near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
+    live?: Pick<IHumanPostureRoute, "assess" | "incumbents">,
+  ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
+    const posture: IAutoMovieMotionHumanPosture = {
+      ...assembled.posture,
+      limbs: assembled.limbs,
+    };
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] =
+      select === undefined || Object.keys(near).length !== 0
+        ? posture.limbs
+        : select(posture);
+    const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = refit(
+      assembled.pose,
+      limbs,
+      near,
+      live,
+    );
+    return { ...solved, pose: digits(solved.pose, posture.digits) };
   };
 }

@@ -1,27 +1,32 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import type { IHumanPosturePreparationSource } from "./IHumanPosturePreparationSource";
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
-import { humanPostureRawTranslated } from "./humanPostureRawTranslated";
-import { humanPosturePreparationPlacedAt } from "./humanPosturePreparationPlacedAt";
+import { prepareHumanPostureRawTranslated } from "./humanPostureRawTranslated";
+import { prepareHumanPosturePreparationPlacedAt } from "./humanPosturePreparationPlacedAt";
 
 /*
  * Construct the same rigid shape, declining a source that is not placeable or
  * has limb goals.
  */
-export function humanPosturePreparationTryRigid(
+export function prepareHumanPosturePreparationTryRigid(
   prepared: IHumanPosturePreparationPrepared,
+): (
   root: IAutoMovieVector3,
   yaw: number,
   pitch: number,
   roll: number,
-): IHumanPosturePreparationPlaced | undefined {
+) => IHumanPosturePreparationPlaced | undefined {
   const source: IHumanPosturePreparationSource = prepared.source;
   if (!source.placeable || Object.keys(source.raw.limbs).length !== 0)
-    return undefined;
-  const raw: IAutoMovieMotionHumanPosture = humanPostureRawTranslated(source.raw, root);
-  raw.yaw = yaw;
-  raw.pitch = pitch;
-  raw.roll = roll;
-  return humanPosturePreparationPlacedAt(source, raw);
+    return (): undefined => undefined;
+  const translated = prepareHumanPostureRawTranslated(source.raw);
+  const placed = prepareHumanPosturePreparationPlacedAt(source);
+  return (
+    root: IAutoMovieVector3,
+    yaw: number,
+    pitch: number,
+    roll: number,
+  ): IHumanPosturePreparationPlaced =>
+    placed({ ...translated(root), yaw, pitch, roll });
 }

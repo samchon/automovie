@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IHumanPathKey } from "./IHumanPathKey";
-import { keyHumanPath } from "./keyHumanPath";
+import { prepareKeyHumanPath } from "./keyHumanPath";
 import { placeHumanKeys } from "./placeHumanKeys";
 import { prepareHumanPathError } from "./prepareHumanPathError";
 
@@ -11,16 +11,14 @@ import { prepareHumanPathError } from "./prepareHumanPathError";
  * refinement.
  */
 export function prepareHumanPathKeys(
-  path: (seconds: number) => IAutoMovieRigidTransform,
-  from: number,
-  to: number,
+  path: (t: number) => IAutoMovieRigidTransform,
+  start: number,
+  end: number,
 ): IHumanPathKey[] {
-  return keyHumanPath(
-    path,
+  return prepareKeyHumanPath(path)(
     placeHumanKeys({
-      times: [from, to],
-      error: (times: readonly number[]): ((seconds: number) => number) =>
-        prepareHumanPathError(path, times),
+      times: [start, end],
+      error: prepareHumanPathError(path),
     }),
   );
 }

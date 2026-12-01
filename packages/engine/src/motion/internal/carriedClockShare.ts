@@ -1,13 +1,15 @@
 /*
- * The clamped clock share both carried quintic terms read. A positive duration
- * is the terms' domain; an infinite one reads as a cut that never ends.
+ * A reader of the clamped clock ratio both carried quintic terms read, by the
+ * seconds since the cut. A positive duration is the terms' domain; an infinite
+ * one reads as a cut that never ends.
  */
-export function carriedClockShare(
+export function prepareCarriedClockShare(
   duration: number,
-  elapsed: number,
   term: "rate" | "acceleration",
-): number {
+): (t: number) => number {
   if (duration <= 0)
-    throw new Error(`A carried ${term} needs a positive duration`);
-  return Math.min(1, Math.max(0, elapsed / duration));
+    return (): never => {
+      throw new Error(`A carried ${term} needs a positive duration`);
+    };
+  return (t: number): number => Math.min(1, Math.max(0, t / duration));
 }

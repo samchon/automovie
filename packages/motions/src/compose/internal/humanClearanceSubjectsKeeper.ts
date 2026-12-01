@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
-import { humanClearanceSubjectsLay } from "./humanClearanceSubjectsLay";
+import { prepareHumanClearanceSubjectsLay } from "./humanClearanceSubjectsLay";
 
 /*
  * An arm's kept subjects laid on its goals (`IAutoMovieMotionHumanReach.IArm`'s
@@ -21,17 +21,18 @@ import { humanClearanceSubjectsLay } from "./humanClearanceSubjectsLay";
  * Returns: The goal at a second with the subjects laid on it.
  * Refuses as `framed`, when a goal is first read at a second.
  */
-export function humanClearanceSubjectsKeeper(
+export function prepareHumanClearanceSubjectsKeeper(
   context: IAutoMovieMotionHumanActionContext,
   keep: IAutoMovieMotionHumanReach.IKeep,
-): (goal: IAutoMovieHumanLimbGoal, seconds: number) => IAutoMovieHumanLimbGoal {
-  function at(seconds: number): IHumanClearanceSubjectsLaid {
-    const film: number = context.start + seconds;
-    const each: readonly IHumanClearanceSubjectsLaid[] = keep.subjects.map(
-      (
-        subject: IAutoMovieMotionHumanReach.IKeep["subjects"][number],
-      ): IHumanClearanceSubjectsLaid =>
-        humanClearanceSubjectsLay(context, subject, film),
+): (goal: IAutoMovieHumanLimbGoal, t: number) => IAutoMovieHumanLimbGoal {
+  const lays: readonly ((t: number) => IHumanClearanceSubjectsLaid)[] =
+    keep.subjects.map(
+      (subject: IAutoMovieMotionHumanReach.IKeep["subjects"][number]) =>
+        prepareHumanClearanceSubjectsLay(context, subject),
+    );
+  function at(film: number): IHumanClearanceSubjectsLaid {
+    const each: readonly IHumanClearanceSubjectsLaid[] = lays.map(
+      (lay): IHumanClearanceSubjectsLaid => lay(film),
     );
     return {
       clear: each.flatMap(
@@ -48,9 +49,9 @@ export function humanClearanceSubjectsKeeper(
   }
   return (
     goal: IAutoMovieHumanLimbGoal,
-    seconds: number,
+    t: number,
   ): IAutoMovieHumanLimbGoal => {
-    const laid: IHumanClearanceSubjectsLaid = at(seconds);
+    const laid: IHumanClearanceSubjectsLaid = at(context.start + t);
     return {
       ...goal,
       ...(laid.clear.length === 0

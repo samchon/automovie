@@ -6,7 +6,8 @@ import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArti
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 
 export namespace solveXpbdArticulationResponse {
-  export function factor(tree: ITree, h: number): IFactor | null {
+  export function prepareFactor(h: number): (tree: ITree) => IFactor | null {
+    return (tree) => {
     const inertia: number[][] = tree.states.map(
       (state: IState): number[] => state.own,
     );
@@ -78,15 +79,25 @@ export namespace solveXpbdArticulationResponse {
         SIX.map((r: number): number[] => inertia[0]!.slice(r * 6, r * 6 + 6)),
       );
     return root === null ? null : { edges, root };
+    };
   }
 
-  export function propagate(
+  export function preparePropagate(
     tree: ITree,
     factored: IFactor,
     drive: boolean,
-    external?: IExternal,
-    joint?: IJointImpulse,
-  ): IResponse {
+  ): (external?: IExternal, joint?: IJointImpulse) => IResponse {
+    // A locked axis moves by its prescribed rate change (with the motors'
+    // impulses, else none).
+    const prescriptions: readonly number[][] = tree.edges.map(
+      (edge: IEdge, index: number): number[] =>
+        edge.axes.map((axis: IAxis, k: number): number =>
+          axis.locked === true && drive
+            ? factored.edges[index]!.impulse[k]!
+            : 0,
+        ),
+    );
+    return (external, joint) => {
     const bias: number[][] = tree.states.map((): number[] => ZERO);
     if (external !== undefined)
       bias[external.state] = external.impulse.map(
@@ -96,13 +107,9 @@ export namespace solveXpbdArticulationResponse {
     for (let index: number = tree.edges.length - 1; index >= 0; --index) {
       const edge: IEdge = tree.edges[index]!;
       const f: IEdgeFactor = factored.edges[index]!;
-      // A locked axis moves by its prescribed rate change (with the motors'
-      // impulses, else none): the child's articulated momentum gains `I^A s`
-      // times it before the free axes and the parent read it.
-      const prescribed: number[] = edge.axes.map(
-        (axis: IAxis, k: number): number =>
-          axis.locked === true && drive ? f.impulse[k]! : 0,
-      );
+      // The child's articulated momentum gains `I^A s` times a locked axis's
+      // prescribed rate change before the free axes and the parent read it.
+      const prescribed: number[] = prescriptions[index]!;
       const child: number[] = bias[edge.child]!.map(
         (value: number, r: number): number => {
           let sum: number = value;
@@ -153,6 +160,7 @@ export namespace solveXpbdArticulationResponse {
       });
     });
     return { change, rates };
+    };
   }
 
   export function spatialInertia(
@@ -169,9 +177,7 @@ export namespace solveXpbdArticulationResponse {
     const offset: number[] = [c.x, c.y, c.z];
     const cross: number[] = [0, -c.z, c.y, c.z, 0, -c.x, -c.y, c.x, 0];
     for (let col: number = 0; col < 3; ++col) {
-      const rotational: IAutoMovieVector3 = body.worldInertia(
-        vector(IDENTITY, col * 3),
-      );
+      const rotational: IAutoMovieVector3 = body.worldInertia(AXES[col]!);
       const values: number[] = [rotational.x, rotational.y, rotational.z];
       for (let row: number = 0; row < 3; ++row) {
         const shift: number =
@@ -191,8 +197,11 @@ export namespace solveXpbdArticulationResponse {
     point: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
-      vector(change, 3),
-      AutoMovieEngineVector3.cross(vector(change, 0), point),
+      { x: change[3]!, y: change[4]!, z: change[5]! },
+      AutoMovieEngineVector3.cross(
+        { x: change[0]!, y: change[1]!, z: change[2]! },
+        point,
+      ),
     );
   }
 
@@ -216,12 +225,6 @@ export namespace solveXpbdArticulationResponse {
     return sum;
   }
 
-  /*
-   * Three entries of an array from `offset`.
-   */
-  function vector(v: readonly number[], offset: number): IAutoMovieVector3 {
-    return { x: v[offset]!, y: v[offset + 1]!, z: v[offset + 2]! };
-  }
 
   /*
    * The spatial coordinates' indices.
@@ -234,9 +237,13 @@ export namespace solveXpbdArticulationResponse {
   const ZERO: number[] = [0, 0, 0, 0, 0, 0];
 
   /*
-   * The 3x3 identity's columns, concatenated.
+   * The 3x3 identity's columns.
    */
-  const IDENTITY: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const AXES: readonly IAutoMovieVector3[] = [
+    { x: 1, y: 0, z: 0 },
+    { x: 0, y: 1, z: 0 },
+    { x: 0, y: 0, z: 1 },
+  ];
 }
 
 type ITree = AutoMovieEngineXpbdArticulation.ITree;

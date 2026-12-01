@@ -522,14 +522,14 @@ interface IForm {
  * a scratch 0.08; a press, a squeeze and a hold rest still.
  */
 const FORMS: Readonly<Record<IAutoMovieMotionHumanTouchForm.Kind, IForm>> = {
-  tap: { lift: 0.25, travel: 0 },
-  pat: { lift: 0.5, travel: 0 },
-  stroke: { lift: 0, travel: 0.2 },
-  rub: { lift: 0, travel: 0.25 },
-  press: { lift: 0, travel: 0 },
-  squeeze: { lift: 0, travel: 0 },
-  hold: { lift: 0, travel: 0 },
-  scratch: { lift: 0, travel: 0.08 },
+  tap: { lift: 0.25, travel: 0, still: false },
+  pat: { lift: 0.5, travel: 0, still: false },
+  stroke: { lift: 0, travel: 0.2, still: false },
+  rub: { lift: 0, travel: 0.25, still: false },
+  press: { lift: 0, travel: 0, still: true },
+  squeeze: { lift: 0, travel: 0, still: true },
+  hold: { lift: 0, travel: 0, still: true },
+  scratch: { lift: 0, travel: 0.08, still: false },
 };
 
 /*

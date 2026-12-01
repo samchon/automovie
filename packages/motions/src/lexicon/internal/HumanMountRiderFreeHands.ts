@@ -8,6 +8,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanMountRider } from "./HumanMountRider";

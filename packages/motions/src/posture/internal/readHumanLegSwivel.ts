@@ -22,55 +22,63 @@ import { prepareHumanLegGeometry } from "./prepareHumanLegGeometry";
  * The branch and swivel of a leg as shown.
  * Parameter body: The body.
  * Parameter side: The leg.
- * Parameter bones: The shown bones, world frame.
- * Returns: The branch and swivel.
+ * Returns: The reader of the branch and swivel from the shown bones, world
+ * frame.
  */
-export function readHumanLegSwivel(
+export function prepareReadHumanLegSwivel(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  bones: IAutoMovieResolvedBones,
-): IAutoMovieMotionHumanLegChain.ISwivel {
-  const thigh: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!;
-  const shank: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!;
-  const chain: IAutoMovieHingedChainGeometry = prepareHumanLegGeometry(
-    body,
-    side,
-    bones[AutoMovieEngineBoneIndex.hips]!.worldRotation,
-    thigh.worldPosition,
-    bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
-  );
-  const upper: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(chain.upper.worldRotation),
-    thigh.worldRotation,
-  );
-  const lower: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(
-      AutoMovieEngineQuaternion.multiply(thigh.worldRotation, chain.midRest),
-    ),
-    shank.worldRotation,
-  );
-  const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    chain.hinge,
-  );
-  const theta: number =
-    2 *
-    Math.atan2(
-      lower.x * hinge.x + lower.y * hinge.y + lower.z * hinge.z,
-      lower.w,
+): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanLegChain.ISwivel {
+  const pelvis: number = AutoMovieEngineBoneIndex.hips;
+  const hip: number = AutoMovieEngineBoneIndex[`${side}UpperLeg`];
+  const knee: number = AutoMovieEngineBoneIndex[`${side}LowerLeg`];
+  const ankle: number = AutoMovieEngineBoneIndex[`${side}Foot`];
+  const geometry = prepareHumanLegGeometry(body, side);
+  return (
+    bones: IAutoMovieResolvedBones,
+  ): IAutoMovieMotionHumanLegChain.ISwivel => {
+    const thigh: IAutoMovieResolvedBone = bones[hip]!;
+    const shank: IAutoMovieResolvedBone = bones[knee]!;
+    const chain: IAutoMovieHingedChainGeometry = geometry(
+      bones[pelvis]!.worldRotation,
+      thigh.worldPosition,
+      bones[ankle]!.worldPosition,
     );
-  const stops: IAutoMovieHingedArmSwivel.IStop[] =
-    AutoMovieEngineHingedArmSwivel.branches(chain) ?? [
-      { theta, shortfall: 0 },
-    ];
-  function apart(a: number): number {
-    return Math.abs(Math.atan2(Math.sin(a - theta), Math.cos(a - theta)));
-  }
-  let branch: number = 0;
-  stops.forEach((stop: IAutoMovieHingedArmSwivel.IStop, i: number): void => {
-    if (apart(stop.theta) < apart(stops[branch]!.theta)) branch = i;
-  });
-  return {
-    branch,
-    swivel: AutoMovieEngineHingedArmSwivel.read(chain, upper, theta),
+    const upper: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.inverse(chain.upper.worldRotation),
+      thigh.worldRotation,
+    );
+    const lower: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.inverse(
+        AutoMovieEngineQuaternion.multiply(thigh.worldRotation, chain.midRest),
+      ),
+      shank.worldRotation,
+    );
+    const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      chain.hinge,
+    );
+    const theta: number =
+      2 *
+      Math.atan2(
+        lower.x * hinge.x + lower.y * hinge.y + lower.z * hinge.z,
+        lower.w,
+      );
+    const stops: IAutoMovieHingedArmSwivel.IStop[] =
+      AutoMovieEngineHingedArmSwivel.branches(chain) ?? [
+        { theta, shortfall: 0 },
+      ];
+    const apart: number[] = stops.map((stop): number =>
+      Math.abs(
+        Math.atan2(Math.sin(stop.theta - theta), Math.cos(stop.theta - theta)),
+      ),
+    );
+    return {
+      branch: apart.reduce(
+        (best: number, d: number, i: number): number =>
+          d < apart[best]! ? i : best,
+        0,
+      ),
+      swivel: AutoMovieEngineHingedArmSwivel.read(chain, upper, theta),
+    };
   };
 }

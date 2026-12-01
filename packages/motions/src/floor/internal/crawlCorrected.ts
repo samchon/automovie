@@ -30,14 +30,13 @@ export function crawlCorrected(
   // crawl at a second is its primitive over that posture.
   const trajectory: ReturnType<typeof prepareHumanPostureCorrection> =
     prepareHumanPostureCorrection(
-      (seconds: number): IAutoMovieMotionHumanPosture =>
-        whole.write(standing, seconds),
+      (t: number): IAutoMovieMotionHumanPosture => whole.write(standing, t),
       window,
       [],
       (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieMotionHumanPosture => adjust(posture, seconds),
+        t: number,
+      ): IAutoMovieMotionHumanPosture => adjust(posture, t),
       {
         root: HUMAN_BALANCE_TOLERANCE,
         angle: AutoMovieEngineRomTolerance,

@@ -129,6 +129,11 @@ export function prepareStaggerAdmission(
     const schedule: staggerRecover.ISchedule = staggerRecover.prepareSchedule(
       walk.steps,
     );
+    function placementAt(
+      place: number | undefined,
+    ): IAutoMovieMotionHumanFoot.IPlacement | undefined {
+      return place === undefined ? undefined : walk.steps[place]!.to;
+    }
     return (instants: readonly number[], crossing: boolean): boolean => {
       for (const t of instants) {
         // The feet as the steps schedule them, a swinging foot read where it
@@ -138,21 +143,18 @@ export function prepareStaggerAdmission(
           IAutoMovieMotionHumanWalkFoot.IScheduled
         > = {
           left: {
-            placement: schedule.landed("left", t, 1e-9)?.to ?? entered.left,
+            placement: placementAt(schedule.landed("left", t, 1e-9)) ?? entered.left,
             toes: 0,
           },
           right: {
-            placement: schedule.landed("right", t, 1e-9)?.to ?? entered.right,
+            placement: placementAt(schedule.landed("right", t, 1e-9)) ?? entered.right,
             toes: 0,
           },
         };
         for (const side of ["left", "right"] as const) {
-          const step: staggerRecover.IStep | undefined = schedule.swinging(
-            side,
-            t,
-            1e-9,
-          );
-          if (step !== undefined)
+          const place: number | undefined = schedule.swinging(side, t, 1e-9);
+          if (place !== undefined) {
+            const step: staggerRecover.IStep = walk.steps[place]!;
             feet[side] = {
               placement: step.from,
               toes: 0,
@@ -162,6 +164,7 @@ export function prepareStaggerAdmission(
                 on: step.land,
               },
             };
+          }
         }
 
         // The pelvis on the centre of mass's trajectory less the trunk's shift of

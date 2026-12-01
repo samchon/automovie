@@ -11,31 +11,39 @@ import { HUMAN_TOUCH_UPRIGHT_STEP } from "./HUMAN_TOUCH_UPRIGHT_STEP";
  * hand's side decides which comes first, a left hand's the mirror image of a
  * right hand's, so a scene and its mirror image search mirrored facings in
  * one order.
- * Parameter normal: The region's outward normal, world.
- * Parameter level: The length of the normal's level part.
  * Parameter span: The turn either way of head on, degrees, a multiple of `STEP`;
  * `SPAN` when absent. A search whose vessel's side about its own axis is
  * free as well (`handToFaceVessel`) needs only the turn between two sides.
  * Parameter side: The hand the vessel is in; the right when absent.
- * Returns: The level unit directions, world.
+ * Returns: The reader of the level unit directions, world, from the region's
+ * outward normal, world, and the length of the normal's level part.
  */
-export function humanTouchUprightFacings(
-  normal: IAutoMovieVector3,
-  level: number,
+export function prepareHumanTouchUprightFacings(
   span: number = HUMAN_TOUCH_UPRIGHT_SPAN,
   side: AutoMovieHumanSide = "right",
-): IAutoMovieVector3[] {
+): (normal: IAutoMovieVector3, level: number) => IAutoMovieVector3[] {
   const first: 1 | -1 = side === "left" ? -1 : 1;
-  const out: IAutoMovieVector3[] = [];
+  const turns: ITurn[] = [];
   for (let k: number = 0; k <= 2 * Math.floor(span / HUMAN_TOUCH_UPRIGHT_STEP + 1e-9); k++) {
     const turn: number =
       ((k % 2 === 0 ? 1 : -1) * first * Math.ceil(k / 2) * HUMAN_TOUCH_UPRIGHT_STEP * Math.PI) /
       180;
-    out.push({
-      x: (normal.x * Math.cos(turn) + normal.z * Math.sin(turn)) / level,
-      y: 0,
-      z: (normal.z * Math.cos(turn) - normal.x * Math.sin(turn)) / level,
-    });
+    turns.push({ cos: Math.cos(turn), sin: Math.sin(turn) });
   }
-  return out;
+  return (normal: IAutoMovieVector3, level: number): IAutoMovieVector3[] =>
+    turns.map(
+      ({ cos, sin }: ITurn): IAutoMovieVector3 => ({
+        x: (normal.x * cos + normal.z * sin) / level,
+        y: 0,
+        z: (normal.z * cos - normal.x * sin) / level,
+      }),
+    );
+}
+
+/*
+ * A turn's cosine and sine.
+ */
+interface ITurn {
+  cos: number;
+  sin: number;
 }

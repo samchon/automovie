@@ -1,20 +1,22 @@
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { poseBones } from "./poseBones";
+import { preparePoseBones } from "./preparePoseBones";
 
 /*
  * Observe a preparation's solve through FK without exposing its pose.
+ * Parameter body: The body the preparations are solved on.
+ * Parameter requested: The bones observed; every bone when absent.
+ * Returns: The reader of a preparation's bones.
  */
-export function humanPosturePreparationBones(
-  prepared: IHumanPosturePreparationPrepared,
+export function prepareHumanPosturePreparationBones(
+  body: IAutoMovieMotionHumanBody,
   requested?: readonly AutoMovieHumanoidBone[],
-): IAutoMovieResolvedBones {
-  return poseBones(
-    prepared.source.body,
-    prepared.source.solved.pose,
-    requested,
-  );
+): (prepared: IHumanPosturePreparationPrepared) => IAutoMovieResolvedBones {
+  const bones = preparePoseBones(body, requested);
+  return (prepared: IHumanPosturePreparationPrepared): IAutoMovieResolvedBones =>
+    bones(prepared.source.solved.pose);
 }

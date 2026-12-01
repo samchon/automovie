@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { limitMonotoneTangents } from "./limitMonotoneTangents";
@@ -59,23 +60,21 @@ export namespace motionTrajectoryTimed {
   export function plan(
     samples: readonly IAutoMovieMotionTrajectory.ISample[],
   ): IAutoMovieMotionTrajectory.IPlan {
-    function refuse(
-      axis: string,
-      value: unknown,
-      reason: string,
-      fix: string = "give at least two samples of points at strictly increasing seconds",
-    ): never {
-      return refuseTrajectory(axis, value, reason, fix);
-    }
     if (samples.length < 2)
-      refuse("samples", samples.length, "a timed trajectory needs two samples");
+      refuseTrajectory(
+        "samples",
+        samples.length,
+        "a timed trajectory needs two samples",
+        FIX,
+      );
     samples.forEach(
       (sample: IAutoMovieMotionTrajectory.ISample, i: number): void => {
         if (i > 0 && sample.seconds <= samples[i - 1]!.seconds)
-          refuse(
+          refuseTrajectory(
             `samples[${i}].seconds`,
             sample.seconds,
             `a sample's second must come after ${samples[i - 1]!.seconds}`,
+            FIX,
           );
       },
     );
@@ -105,7 +104,7 @@ export namespace motionTrajectoryTimed {
         1 / (times[i + 1]! - times[i]!),
       );
     }
-    const tangents: IAutoMovieVector3[] = points.map(
+    const parabolas: readonly IAutoMovieVector3[] = points.map(
       (_: IAutoMovieVector3, i: number): IAutoMovieVector3 => {
         if (held[i - 1] || held[i]) return zero;
         if (n === 2) return chord(0);
@@ -144,89 +143,82 @@ export namespace motionTrajectoryTimed {
     );
 
     // Fritsch and Carlson's monotone limit: a start out of a hold never overshoots backward.
-    limitMonotoneTangents(times, points, held, tangents);
+    const tangents: readonly IAutoMovieVector3[] = limitMonotoneTangents(
+      times,
+      points,
+      held,
+      parabolas,
+    );
+    const first: number = times[0]!;
+    const last: number = times[n - 1]!;
 
-    // Position, velocity, acceleration and jerk at a share of an interval.
-    function interval(seconds: number): number {
-      let low: number = 0;
-      let high: number = n - 1;
-      while (high - low > 1) {
-        const middle: number = (low + high) >> 1;
-        if (times[middle]! <= seconds) low = middle;
-        else high = middle;
-      }
-      return low;
-    }
-    function evaluate(seconds: number): IEvaluation {
-      const t: number = Math.max(times[0]!, Math.min(times[n - 1]!, seconds));
-      const i: number = interval(t);
-      return evaluateIn(i, (t - times[i]!) / (times[i + 1]! - times[i]!));
-    }
-    function evaluateIn(i: number, u: number): IEvaluation {
-      if (held[i])
-        return {
-          point: points[i]!,
-          velocity: zero,
-          acceleration: zero,
-          jerk: zero,
-          interval: i,
-        };
-      const h: number = times[i + 1]! - times[i]!;
-      const u2: number = u * u;
-      const u3: number = u2 * u;
-      const p0: IAutoMovieVector3 = points[i]!;
-      const p1: IAutoMovieVector3 = points[i + 1]!;
-      const m0: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        tangents[i]!,
-        h,
-      );
-      const m1: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        tangents[i + 1]!,
-        h,
-      );
-      function mix(
-        a: number,
-        b: number,
-        c: number,
-        d: number,
-      ): IAutoMovieVector3 {
-        return AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(p0, a),
-            AutoMovieEngineVector3.scale(m0, b),
-          ),
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(p1, c),
-            AutoMovieEngineVector3.scale(m1, d),
-          ),
+    // Position, velocity, acceleration and jerk inside an interval.
+    const intervals: readonly ((u: number) => IEvaluation)[] = held.map(
+      (still: boolean, i: number): ((u: number) => IEvaluation) => {
+        if (still)
+          return (): IEvaluation => ({
+            point: points[i]!,
+            velocity: zero,
+            acceleration: zero,
+            jerk: zero,
+            interval: i,
+          });
+        const h: number = times[i + 1]! - times[i]!;
+        const mix = prepareMix(
+          points[i]!,
+          AutoMovieEngineVector3.scale(tangents[i]!, h),
+          points[i + 1]!,
+          AutoMovieEngineVector3.scale(tangents[i + 1]!, h),
         );
-      }
-      return {
-        point: mix(
-          2 * u3 - 3 * u2 + 1,
-          u3 - 2 * u2 + u,
-          -2 * u3 + 3 * u2,
-          u3 - u2,
-        ),
-        velocity: AutoMovieEngineVector3.scale(
-          mix(
-            6 * u2 - 6 * u,
-            3 * u2 - 4 * u + 1,
-            -6 * u2 + 6 * u,
-            3 * u2 - 2 * u,
-          ),
-          1 / h,
-        ),
-        acceleration: AutoMovieEngineVector3.scale(
-          mix(12 * u - 6, 6 * u - 4, -12 * u + 6, 6 * u - 2),
-          1 / (h * h),
-        ),
-        jerk: AutoMovieEngineVector3.scale(mix(12, 6, -12, 6), 1 / (h * h * h)),
-        interval: i,
-      };
+        const first: number = 1 / h;
+        const second: number = 1 / (h * h);
+        const jerk: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          mix(12, 6, -12, 6),
+          1 / (h * h * h),
+        );
+        return (u: number): IEvaluation => {
+          const u2: number = u * u;
+          const u3: number = u2 * u;
+          return {
+            point: mix(
+              2 * u3 - 3 * u2 + 1,
+              u3 - 2 * u2 + u,
+              -2 * u3 + 3 * u2,
+              u3 - u2,
+            ),
+            velocity: AutoMovieEngineVector3.scale(
+              mix(
+                6 * u2 - 6 * u,
+                3 * u2 - 4 * u + 1,
+                -6 * u2 + 6 * u,
+                3 * u2 - 2 * u,
+              ),
+              first,
+            ),
+            acceleration: AutoMovieEngineVector3.scale(
+              mix(12 * u - 6, 6 * u - 4, -12 * u + 6, 6 * u - 2),
+              second,
+            ),
+            jerk,
+            interval: i,
+          };
+        };
+      },
+    );
+    const clamp = (t: number): number => Math.max(first, Math.min(last, t));
+    const locate: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        n,
+        (index: number): number => times[index]!,
+        "next",
+      );
+    function evaluate(t: number): IEvaluation {
+      const inside: number = clamp(t);
+      const i: number = locate(inside);
+      return intervals[i]!((inside - times[i]!) / (times[i + 1]! - times[i]!));
     }
-    function speedAt(seconds: number): number {
-      return AutoMovieEngineVector3.length(evaluate(seconds).velocity);
+    function speedAt(t: number): number {
+      return AutoMovieEngineVector3.length(evaluate(t).velocity);
     }
     // The signed curvature seen from above, zero where the root stands.
     function curvatureOf(at: IEvaluation): number {
@@ -239,9 +231,9 @@ export namespace motionTrajectoryTimed {
     }
 
     // The arc length at the end of every piece, by Gauss-Legendre quadrature of the speed.
-    function integrate(from: number, to: number): number {
-      const half: number = (to - from) / 2;
-      const middle: number = (to + from) / 2;
+    function integrate(start: number, end: number): number {
+      const half: number = (end - start) / 2;
+      const middle: number = (end + start) / 2;
       let sum: number = 0;
       for (const [node, weight] of GAUSS)
         sum += weight * speedAt(middle + half * node);
@@ -256,31 +248,34 @@ export namespace motionTrajectoryTimed {
     for (let k: number = 1; k < knots.length; k++)
       arcs.push(arcs[k - 1]! + integrate(knots[k - 1]!, knots[k]!));
     const total: number = arcs[arcs.length - 1]!;
-    function distanceAt(seconds: number): number {
-      const t: number = Math.max(times[0]!, Math.min(times[n - 1]!, seconds));
-      let low: number = 0;
-      let high: number = knots.length - 1;
-      while (high - low > 1) {
-        const middle: number = (low + high) >> 1;
-        if (knots[middle]! <= t) low = middle;
-        else high = middle;
-      }
-      return arcs[low]! + integrate(knots[low]!, t);
+    const locatePiece: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        knots.length,
+        (index: number): number => knots[index]!,
+        "next",
+      );
+    function distanceAt(t: number): number {
+      const inside: number = clamp(t);
+      const piece: number = locatePiece(inside);
+      return arcs[piece]! + integrate(knots[piece]!, inside);
     }
 
     // A heading for every second: the velocity's, or, at rest, the chord's the root rests on, the nearest moving chord, or the start's facing of +Z.
-    function chordHeading(i: number): number | null {
-      for (let step: number = 0; step < n - 1; step++)
-        for (const j of [i - step, i + step]) {
-          if (j < 0 || j > n - 2) continue;
-          const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            points[j + 1]!,
-            points[j]!,
-          );
-          if (Math.hypot(d.x, d.z) > 1e-9) return Math.atan2(d.x, d.z) / DEGREE;
-        }
-      return null;
-    }
+    const chordHeadings: readonly number[] = held.map(
+      (_: boolean, i: number): number => {
+        for (let step: number = 0; step < n - 1; step++)
+          for (const j of [i - step, i + step]) {
+            if (j < 0 || j > n - 2) continue;
+            const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+              points[j + 1]!,
+              points[j]!,
+            );
+            if (Math.hypot(d.x, d.z) > 1e-9)
+              return Math.atan2(d.x, d.z) / DEGREE;
+          }
+        return 0;
+      },
+    );
     // At a zero tangent, the one-sided velocity direction tends to the
     // acceleration leaving the start or to the negated acceleration at arrival.
     function boundaryDirection(i: number, leaving: boolean): IAutoMovieVector3 {
@@ -296,40 +291,50 @@ export namespace motionTrajectoryTimed {
       if (Math.hypot(limit.x, limit.z) > 1e-9) return limit;
       if (Math.hypot(displacement.x, displacement.z) > 1e-9)
         return displacement;
-      const heading: number = (chordHeading(i) ?? 0) * DEGREE;
+      const heading: number = chordHeadings[i]! * DEGREE;
       return { x: Math.sin(heading), y: 0, z: Math.cos(heading) };
     }
     const firstMotion: number = held.findIndex(
       (paused: boolean): boolean => !paused,
     );
-    let holdDirection: IAutoMovieVector3 =
+    const startDirection: IAutoMovieVector3 =
       firstMotion > 0
         ? boundaryDirection(firstMotion, true)
         : { x: 0, y: 0, z: 1 };
-    // The facing each held interval keeps, by its index.
-    const holdDirections: (IAutoMovieVector3 | undefined)[] = [];
-    held.forEach((paused: boolean, i: number): void => {
-      if (paused) {
-        holdDirections[i] = holdDirection;
-        return;
-      }
-      if (i > firstMotion && held[i - 1]) {
-        const before: IAutoMovieVector3 =
-          AutoMovieEngineVector3.normalize(holdDirection);
-        const after: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          boundaryDirection(i, true),
+    // The direction each held interval keeps, by its index: the one the root
+    // arrived by, or the start's.
+    const holdDirections: readonly (IAutoMovieVector3 | undefined)[] =
+      held.reduce(
+        (
+          directions: readonly (IAutoMovieVector3 | undefined)[],
+          still: boolean,
+          i: number,
+        ): readonly (IAutoMovieVector3 | undefined)[] => [
+          ...directions,
+          !still
+            ? undefined
+            : i === 0
+              ? startDirection
+              : (directions[i - 1] ?? boundaryDirection(i - 1, false)),
+        ],
+        [],
+      );
+    held.forEach((still: boolean, i: number): void => {
+      const held: IAutoMovieVector3 | undefined = holdDirections[i - 1];
+      if (still || i <= firstMotion || held === undefined) return;
+      const before: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(held);
+      const after: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        boundaryDirection(i, true),
+      );
+      if (AutoMovieEngineVector3.distance(before, after) > 1e-8)
+        refuseTrajectory(
+          "samples[" + i + "]",
+          samples[i],
+          "the departure changes the trajectory facing after a hold at " +
+            times[i] +
+            " s",
+          "give the stop a common approach and departure direction or author a continuous turn",
         );
-        if (AutoMovieEngineVector3.distance(before, after) > 1e-8)
-          refuse(
-            "samples[" + i + "]",
-            samples[i],
-            "the departure changes the trajectory facing after a hold at " +
-              times[i] +
-              " s",
-            "give the stop a common approach and departure direction or author a continuous turn",
-          );
-      }
-      if (held[i + 1]) holdDirection = boundaryDirection(i, false);
     });
     function facingOf(direction: IAutoMovieVector3): IFacing {
       return {
@@ -340,32 +345,47 @@ export namespace motionTrajectoryTimed {
       };
     }
 
-    function state(seconds: number): IAutoMovieMotionTrajectory.IState {
-      const at: IEvaluation = evaluate(seconds);
+    // The facing each interval keeps where its root stands: its hold's, else
+    // its chord's.
+    const stands: readonly IFacing[] = chordHeadings.map(
+      (heading: number, i: number): IFacing =>
+        holdDirections[i] === undefined
+          ? { heading, climb: 0 }
+          : facingOf(holdDirections[i]),
+    );
+    // The same at an interval's first second, which a hold before it ends at.
+    const arrives: readonly IFacing[] = stands.map(
+      (facing: IFacing, i: number): IFacing =>
+        holdDirections[i] === undefined && holdDirections[i - 1] !== undefined
+          ? facingOf(holdDirections[i - 1]!)
+          : facing,
+    );
+    const besideHold: readonly boolean[] = held.map(
+      (_: boolean, i: number): boolean =>
+        held[i - 1] === true || held[i + 1] === true,
+    );
+
+    function state(t: number): IAutoMovieMotionTrajectory.IState {
+      const at: IEvaluation = evaluate(t);
       const v: IAutoMovieVector3 = at.velocity;
       const a: IAutoMovieVector3 = at.acceleration;
       const ground: number = Math.hypot(v.x, v.z);
       const moving: boolean = ground > 1e-9;
-      const besideHold: boolean =
-        held[at.interval - 1] === true || held[at.interval + 1] === true;
 
       // A moving root, or one leaving a hold, faces its velocity; a held one
       // its hold's facing, also at the second the hold ends; else its chord.
       const facing: IFacing =
-        moving || (besideHold && ground > 0)
+        moving || (besideHold[at.interval]! && ground > 0)
           ? facingOf(v)
-          : holdDirections[at.interval] !== undefined
-            ? facingOf(holdDirections[at.interval]!)
-            : seconds === times[at.interval] &&
-                holdDirections[at.interval - 1] !== undefined
-              ? facingOf(holdDirections[at.interval - 1]!)
-              : { heading: chordHeading(at.interval) ?? 0, climb: 0 };
+          : t === times[at.interval]
+            ? arrives[at.interval]!
+            : stands[at.interval]!;
       const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
         { x: 0, y: 1, z: 0 },
         facing.heading,
       );
       const climb: number = facing.climb;
-      const distance: number = distanceAt(seconds);
+      const distance: number = distanceAt(t);
       const speed: number = AutoMovieEngineVector3.length(v);
       const curvature: number = curvatureOf(at);
       // κ = c / g³ with c = (a × v)_y and g the ground speed, so with P = (v ·
@@ -387,7 +407,7 @@ export namespace motionTrajectoryTimed {
             (ground * ground) +
           (15 * curvature * P * P) / (ground * ground * ground * ground)
         : 0;
-      const inside: boolean = seconds >= times[0]! && seconds <= times[n - 1]!;
+      const inside: boolean = clamp(t) === t;
       const along: number =
         inside && speed > 0 ? AutoMovieEngineVector3.dot(a, v) / speed : 0;
       return {
@@ -435,20 +455,20 @@ export namespace motionTrajectoryTimed {
     let peak: number = 0;
     for (let i: number = 0; i < n - 1; i++) {
       let sharpest: IAutoMovieMotionTrajectory.IState | null = null;
-      let sharpestAt: number = times[i]!;
+      let sharpestTime: number = times[i]!;
       let pulling: IAutoMovieMotionTrajectory.IState | null = null;
-      let pullingAt: number = times[i]!;
+      let pullingTime: number = times[i]!;
       for (let k: number = 0; k <= PIECES; k++) {
-        const seconds: number =
+        const time: number =
           times[i]! + ((times[i + 1]! - times[i]!) * k) / PIECES;
-        const s: IAutoMovieMotionTrajectory.IState = state(seconds);
+        const s: IAutoMovieMotionTrajectory.IState = state(time);
         peak = Math.max(peak, s.speed);
         if (
           sharpest === null ||
           Math.abs(s.curvature) > Math.abs(sharpest.curvature)
         ) {
           sharpest = s;
-          sharpestAt = seconds;
+          sharpestTime = time;
         }
         if (
           pulling === null ||
@@ -456,29 +476,32 @@ export namespace motionTrajectoryTimed {
             pulling.speed * pulling.speed * Math.abs(pulling.curvature)
         ) {
           pulling = s;
-          pullingAt = seconds;
+          pullingTime = time;
         }
       }
-      for (const [worst, seconds] of [
-        [sharpest!, sharpestAt],
-        [pulling!, pullingAt],
-      ] as const)
+      const addBend = (
+        worst: IAutoMovieMotionTrajectory.IState,
+        time: number,
+      ): void => {
         if (Math.abs(worst.curvature) > 0)
           bends.push({
             radiusField: `samples[${i}]`,
             speedField: `samples[${i}]`,
             radius: 1 / Math.abs(worst.curvature),
             speed: worst.speed,
-            seconds,
+            seconds: time,
           });
+      };
+      addBend(sharpest!, sharpestTime);
+      addBend(pulling!, pullingTime);
     }
 
     // The interior knots where the cubic pieces meet with different curvature.
     const steps: IAutoMovieMotionTrajectory.IStep[] = [];
     for (let i: number = 1; i < n - 1; i++) {
       if (held[i - 1] || held[i]) continue;
-      const left: IEvaluation = evaluateIn(i - 1, 1);
-      const right: IEvaluation = evaluateIn(i, 0);
+      const left: IEvaluation = intervals[i - 1]!(1);
+      const right: IEvaluation = intervals[i]!(0);
       const before: number = curvatureOf(left);
       const after: number = curvatureOf(right);
       if (before !== after)
@@ -493,16 +516,17 @@ export namespace motionTrajectoryTimed {
     }
 
     // Newton's method on the arc length, inside the piece that holds the distance.
+    const locateArc: (distance: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        knots.length,
+        (index: number): number => arcs[index]!,
+        "previous",
+      );
     function when(distance: number): number {
-      if (distance > total) return times[n - 1]!;
+      if (distance > total) return last;
       const d: number = Math.max(0, distance);
-      let low: number = 0;
-      let high: number = knots.length - 1;
-      while (high - low > 1) {
-        const middle: number = (low + high) >> 1;
-        if (arcs[middle]! < d) low = middle;
-        else high = middle;
-      }
+      const low: number = locateArc(d);
+      const high: number = low + 1;
       let left: number = knots[low]!;
       let right: number = knots[high]!;
       let t: number =
@@ -527,11 +551,11 @@ export namespace motionTrajectoryTimed {
       kind: "plan",
       trajectory: { kind: "timed", samples },
       length: total,
-      duration: times[n - 1]!,
+      duration: last,
       peak,
       instants: [
-        { seconds: times[0]!, label: "depart" },
-        { seconds: times[n - 1]!, label: "stop" },
+        { seconds: first, label: "depart" },
+        { seconds: last, label: "stop" },
       ],
       bends,
 
@@ -555,8 +579,35 @@ export namespace motionTrajectoryTimed {
   }
 }
 
+/*
+ * A reader of an interval's two points and two tangents, each scaled by its
+ * coefficient and added.
+ */
+function prepareMix(
+  p0: IAutoMovieVector3,
+  m0: IAutoMovieVector3,
+  p1: IAutoMovieVector3,
+  m1: IAutoMovieVector3,
+): (a: number, b: number, c: number, d: number) => IAutoMovieVector3 {
+  return (a: number, b: number, c: number, d: number): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(p0, a),
+        AutoMovieEngineVector3.scale(m0, b),
+      ),
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(p1, c),
+        AutoMovieEngineVector3.scale(m1, d),
+      ),
+    );
+}
+
 /* Radians per degree. */
 const DEGREE: number = Math.PI / 180;
+
+/* What mends samples that make no timed trajectory. */
+const FIX: string =
+  "give at least two samples of points at strictly increasing seconds";
 
 /*
  * Which way a trajectory's root faces: its heading about `+Y` and its climb, both

@@ -10,20 +10,20 @@ import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
  * rest read the site as before.
  * Parameter reader: The prop's reader the site was prepared from.
  * Parameter site: The prepared site.
- * Parameter seconds: The film second the site was prepared at.
- * Parameter through: The last film second a caller reads.
- * Returns: The site to read.
+ * Returns: The stage of the film second the site was prepared at and the last
+ * film second a caller reads, giving the site to read.
  */
-export function humanMaterialContactStill(
+export function prepareHumanMaterialContactStill(
   reader: IAutoMovieMotionHumanPropReader,
   site: IHumanMaterialContactSite,
-  seconds: number,
-  through: number,
-): IHumanMaterialContactSite {
-  if (reader.restsThrough?.(through) !== true) return site;
-  const face: IHumanMaterialContactFace = site.at(seconds);
-  return {
-    support: site.support,
-    at: (time: number): IHumanMaterialContactFace => (time <= through ? face : site.at(time)),
+): (start: number, end: number) => IHumanMaterialContactSite {
+  return (start: number, end: number): IHumanMaterialContactSite => {
+    if (reader.restsThrough?.(end) !== true) return site;
+    const face: IHumanMaterialContactFace = site.at(start);
+    return {
+      support: site.support,
+      at: (t: number): IHumanMaterialContactFace =>
+        t < end ? face : site.at(t),
+    };
   };
 }

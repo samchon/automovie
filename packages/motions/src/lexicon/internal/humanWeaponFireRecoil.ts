@@ -27,12 +27,14 @@ export function prepareHumanWeaponFireRecoil(
     AutoMovieEngineVector3.length(across) < 1e-6
       ? AutoMovieEngineQuaternion.rotateVector(rotation, AutoMovieEngineVector3.cross(axis, edge))
       : AutoMovieEngineVector3.normalize(across);
+  const turning: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(about);
   return {
     bore,
     about,
     turned: (ratio: number): IAutoMovieQuaternion =>
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(about, rise * Math.min(1, ratio)),
+        turning(rise * Math.min(1, ratio)),
         rotation,
       ),
   };

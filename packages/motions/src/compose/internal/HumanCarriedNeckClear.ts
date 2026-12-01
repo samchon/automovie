@@ -32,14 +32,22 @@ import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
  * A body clear of the neck is left where the fit put it.
  * Parameter bearer: The bearer's body.
  * Parameter borne: The borne body.
- * Parameter read: The fitted key: the placement and both bodies' key bones.
- * Returns: The key, its placement set back when the pelvis meets the neck.
+ * Returns: The reader, at the fitted key, its placement and both bodies' key
+ * bones, of the key, its placement set back when the pelvis meets the neck.
  */
-export function humanCarriedNeckClear(
+export function prepareHumanCarriedNeckClear(
   bearer: IAutoMovieMotionHumanBody,
   borne: IAutoMovieMotionHumanBody,
-  read: IHumanCarriedCouplingFitRead,
-): IHumanCarriedCouplingFitRead {
+): (read: IHumanCarriedCouplingFitRead) => IHumanCarriedCouplingFitRead {
+  const pelvicOf: ReturnType<typeof prepareShapes> = prepareShapes(
+    borne,
+    "hips",
+  );
+  const neckOf: ReturnType<typeof prepareShapes> = prepareShapes(
+    bearer,
+    "neck",
+  );
+  return (read: IHumanCarriedCouplingFitRead): IHumanCarriedCouplingFitRead => {
   const pelvis: IAutoMovieResolvedBone | undefined =
     read.mine[AutoMovieEngineBoneIndex.hips];
   const neck: IAutoMovieResolvedBone | undefined =
@@ -63,24 +71,9 @@ export function humanCarriedNeckClear(
         ),
       },
   );
-  function shapes(
-    body: IAutoMovieMotionHumanBody,
-    bones: IAutoMovieResolvedBones,
-    bone: AutoMovieHumanoidBone,
-  ): IAutoMovieMotionHumanColliders.IPlaced[] {
-    return HumanColliderPlacement(body, bones).filter(
-      (s: IAutoMovieMotionHumanColliders.IPlaced): boolean => s.bone === bone,
-    );
-  }
-  const pelvic: IAutoMovieMotionHumanColliders.IPlaced[] = shapes(
-    borne,
-    placed,
-    "hips",
-  );
-  const neckShapes: IAutoMovieMotionHumanColliders.IPlaced[] = shapes(
-    bearer,
+  const pelvic: IAutoMovieMotionHumanColliders.IPlaced[] = pelvicOf(placed);
+  const neckShapes: IAutoMovieMotionHumanColliders.IPlaced[] = neckOf(
     read.theirs,
-    "neck",
   );
   // The least signed distance between the pelvis, moved by an offset, and
   // the neck.
@@ -125,12 +118,29 @@ export function humanCarriedNeckClear(
     backward,
     slope > 0 ? -gap / slope : probe,
   );
+  const { place }: IHumanCarriedCouplingFitRead["fit"] = read.fit;
   return {
     ...read,
     fit: {
       ...read.fit,
       place: (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(read.fit.place(point), back),
+        AutoMovieEngineVector3.add(place(point), back),
     },
   };
+  };
+}
+
+/*
+ * A body's colliders on one bone, placed at its bones.
+ */
+function prepareShapes(
+  body: IAutoMovieMotionHumanBody,
+  bone: AutoMovieHumanoidBone,
+): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanColliders.IPlaced[] {
+  return (
+    bones: IAutoMovieResolvedBones,
+  ): IAutoMovieMotionHumanColliders.IPlaced[] =>
+    HumanColliderPlacement(body, bones).filter(
+      (s: IAutoMovieMotionHumanColliders.IPlaced): boolean => s.bone === bone,
+    );
 }

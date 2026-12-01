@@ -25,89 +25,105 @@ const HUMAN_DRINKING_LEAN_COARSE: number = 15;
  * tried at once, nearest it first: the window an arm is admitted in is two
  * steps wide and may hold no coarse lean, and past it the miss grows again,
  * so the coarse walk alone steps over it.
- * Parameter attempt: One lean's admission: its answer, or none.
- * Parameter off: After an attempt, the least miss of the vessel's axis among the
- * arms it tried that drink, degrees; none when no arm it tried drinks.
- * Returns: The answer at the least lean admitted; none when no lean tried
- * admits.
+ * Parameter attempt: One lean's admission, from the lean and what the attempts
+ * before it kept: its answer, or none, the least miss of the vessel's axis
+ * among the arms it tried that drink, degrees (none when no arm it tried
+ * drinks), and what it keeps.
+ * Returns: The search, from what is kept before its first attempt, of the
+ * answer at the least lean admitted, none when no lean tried admits, and what
+ * the last attempt kept.
  */
-export function humanDrinkingLeanLeast<T>(
-  attempt: (lean: number) => T | undefined,
-  off: () => number | undefined,
-): T | undefined {
-  const tried: number[] = [];
-  function once(lean: number): T | undefined {
-    tried.push(lean);
-    return attempt(lean);
-  }
-  let before: number | undefined;
-  for (
-    let coarse: number = 0;
-    coarse <= HUMAN_DRINKING_LEAN_MOST + 1e-9;
-    coarse += HUMAN_DRINKING_LEAN_COARSE
-  ) {
-    if (tried.includes(coarse)) continue;
-    const found: T | undefined = once(coarse);
-    if (found === undefined) {
-      const miss: number | undefined = off();
-      if (miss === undefined || miss <= HUMAN_DRINKING_LEAN_STEP) {
-        before = undefined;
+export function prepareHumanDrinkingLeanLeast<T, K>(
+  attempt: (lean: number, kept: K) => IAttempt<T, K>,
+): (kept: K) => { found: T | undefined; kept: K } {
+  return (first: K): { found: T | undefined; kept: K } => {
+    const tried: number[] = [];
+    let kept: K = first;
+    let before: number | undefined;
+    for (
+      let coarse: number = 0;
+      coarse <= HUMAN_DRINKING_LEAN_MOST + 1e-9;
+      coarse += HUMAN_DRINKING_LEAN_COARSE
+    ) {
+      if (tried.includes(coarse)) continue;
+      tried.push(coarse);
+      const at: IAttempt<T, K> = attempt(coarse, kept);
+      kept = at.kept;
+      if (at.found === undefined) {
+        const miss: number | undefined = at.miss;
+        if (miss === undefined || miss <= HUMAN_DRINKING_LEAN_STEP) {
+          before = undefined;
+          continue;
+        }
+
+        // The zero is trusted only when two coarse leans in a row place it
+        // within a step of each other: that is what a miss falling a degree
+        // a degree of lean gives, and a hand that misses for another reason
+        // costs no attempt beyond the coarse ones.
+        const exact: number = coarse + miss;
+        const agreed: boolean =
+          before !== undefined &&
+          Math.abs(exact - before) <= HUMAN_DRINKING_LEAN_STEP;
+        before = exact;
+        if (!agreed) continue;
+
+        // The grid's lean nearest the zero first: a hand at its joint's end
+        // shows the vessel at the zero's lean whatever is asked, so the lean
+        // asked nearest it is the one the hand holds as asked, and a lean a
+        // step short of it only adds that step to the goal's own miss (the
+        // vessel's point then stands off its region by the miss times its
+        // distance from the wrist, which the arm's plan cannot close).
+        const window: number[] = [];
+        for (
+          let fine: number =
+            Math.ceil(
+              (exact - HUMAN_DRINKING_LEAN_STEP) / HUMAN_DRINKING_LEAN_STEP -
+                1e-9,
+            ) * HUMAN_DRINKING_LEAN_STEP;
+          fine <=
+          Math.min(HUMAN_DRINKING_LEAN_MOST, exact + HUMAN_DRINKING_LEAN_STEP) +
+            1e-9;
+          fine += HUMAN_DRINKING_LEAN_STEP
+        )
+          if (fine > coarse && !tried.includes(fine)) window.push(fine);
+        window.sort(
+          (a: number, b: number): number =>
+            Math.abs(a - exact) - Math.abs(b - exact) || a - b,
+        );
+        for (const fine of window) {
+          tried.push(fine);
+          const reached: IAttempt<T, K> = attempt(fine, kept);
+          kept = reached.kept;
+          if (reached.found !== undefined)
+            return { found: reached.found, kept };
+        }
         continue;
       }
-
-      // The zero is trusted only when two coarse leans in a row place it
-      // within a step of each other: that is what a miss falling a degree
-      // a degree of lean gives, and a hand that misses for another reason
-      // costs no attempt beyond the coarse ones.
-      const exact: number = coarse + miss;
-      const agreed: boolean =
-        before !== undefined &&
-        Math.abs(exact - before) <= HUMAN_DRINKING_LEAN_STEP;
-      before = exact;
-      if (!agreed) continue;
-
-      // The grid's lean nearest the zero first: a hand at its joint's end
-      // shows the vessel at the zero's lean whatever is asked, so the lean
-      // asked nearest it is the one the hand holds as asked, and a lean a
-      // step short of it only adds that step to the goal's own miss (the
-      // vessel's point then stands off its region by the miss times its
-      // distance from the wrist, which the arm's plan cannot close).
-      const window: number[] = [];
       for (
-        let fine: number =
-          Math.ceil(
-            (exact - HUMAN_DRINKING_LEAN_STEP) / HUMAN_DRINKING_LEAN_STEP -
-              1e-9,
-          ) * HUMAN_DRINKING_LEAN_STEP;
-        fine <=
-        Math.min(HUMAN_DRINKING_LEAN_MOST, exact + HUMAN_DRINKING_LEAN_STEP) +
-          1e-9;
+        let fine: number = Math.max(
+          0,
+          coarse - HUMAN_DRINKING_LEAN_COARSE + HUMAN_DRINKING_LEAN_STEP,
+        );
+        fine < coarse - 1e-9;
         fine += HUMAN_DRINKING_LEAN_STEP
-      )
-        if (fine > coarse && !tried.includes(fine)) window.push(fine);
-      window.sort(
-        (a: number, b: number): number =>
-          Math.abs(a - exact) - Math.abs(b - exact) || a - b,
-      );
-      for (const fine of window) {
-        const reached: T | undefined = once(fine);
-        if (reached !== undefined) return reached;
+      ) {
+        if (tried.includes(fine)) continue;
+        const finer: IAttempt<T, K> = attempt(fine, kept);
+        kept = finer.kept;
+        if (finer.found !== undefined) return { found: finer.found, kept };
       }
-      continue;
+      return { found: at.found, kept };
     }
-    for (
-      let fine: number = Math.max(
-        0,
-        coarse - HUMAN_DRINKING_LEAN_COARSE + HUMAN_DRINKING_LEAN_STEP,
-      );
-      fine < coarse - 1e-9;
-      fine += HUMAN_DRINKING_LEAN_STEP
-    ) {
-      if (tried.includes(fine)) continue;
-      const finer: T | undefined = once(fine);
-      if (finer !== undefined) return finer;
-    }
-    return found;
-  }
-  return undefined;
+    return { found: undefined, kept };
+  };
+}
+
+/*
+ * One lean's admission: its answer, the least miss of the arms it tried and
+ * what it keeps for the next.
+ */
+interface IAttempt<T, K> {
+  found: T | undefined;
+  miss: number | undefined;
+  kept: K;
 }

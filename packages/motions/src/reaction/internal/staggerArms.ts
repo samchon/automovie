@@ -26,16 +26,16 @@ import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
  * Parameter entry: The entry state the arms abduct from.
  * Parameter recovery: The recovery whose first and last landings time the arms.
  * Parameter duration: The stagger's seconds.
- * Parameter carried: Returns the plan's let-out reader, degrees by side; none
- * before the plan has read it.
+ * Parameter carried: The plan's let-out reader, degrees by side; none before the
+ * plan has read it.
  * Returns: The arms' primitive over the whole stagger.
  */
-export function staggerArms(
+export function prepareStaggerArms(
   body: IAutoMovieMotionHumanBody,
   entry: IAutoMovieMotionHumanEntryState,
   recovery: staggerRecover.IRecovery,
   duration: number,
-  carried: () => ((seconds: number) => readonly number[]) | undefined,
+  carried: ((t: number) => readonly number[]) | undefined,
 ): IAutoMovieMotionHumanPrimitive {
   const swing: number = recovery.steps[0]!.land;
   const held: Record<
@@ -46,13 +46,13 @@ export function staggerArms(
     right: humanArmAnglesAngles(entry.pose, "right"),
   };
   const onset: number = humanTimingSeconds(staggerBounds.ONSET);
-  function raised(seconds: number): number {
-    const end: number = recovery.steps.at(-1)!.land;
+  const end: number = recovery.steps.at(-1)!.land;
+  function raised(t: number): number {
     const rise: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (seconds - onset) / (swing - onset))),
+      Math.min(1, Math.max(0, (t - onset) / (swing - onset))),
     );
     const fall: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (seconds - end) / (duration - end))),
+      Math.min(1, Math.max(0, (t - end) / (duration - end))),
     );
     return staggerBounds.ABDUCTION * Math.max(0, rise - fall);
   }
@@ -62,13 +62,11 @@ export function staggerArms(
     to: duration,
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanPosture => {
-      const more: number = raised(seconds);
-      const series: ((seconds: number) => readonly number[]) | undefined =
-        carried();
+      const more: number = raised(t);
       const letOut: readonly number[] =
-        series === undefined ? [0, 0] : series(seconds);
+        carried === undefined ? [0, 0] : carried(t);
       function out(side: AutoMovieHumanSide): number {
         return letOut[side === "left" ? 0 : 1]!;
       }

@@ -9,9 +9,9 @@ import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIn
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /*
- * Carry each skinned particle's rest position into the frame of every bone it
- * is weighted to, at the bind, writing the offsets in skin order (particles,
- * then their weights), three coordinates each.
+ * Prepare a skin's bind. It carries each skinned particle's rest position into the frame of every bone it
+ * is weighted to, at the bind: the offsets in skin order (particles, then their
+ * weights), three coordinates each.
  *
  * This is the inverse bind of Jolt Physics' (MIT)
  * `SoftBodySharedSettings::InvBind`: Jolt stores each joint's inverse bind
@@ -19,26 +19,41 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
  * the bone-local offset q0^-1 (rest - t0) of every weight is fixed once per
  * solve. The bones are rigid frames, so a skinned position never scales.
  */
-export function softBodySkinOffsets(
+export function prepareSoftBodySkinOffsets(
   rest: ArrayLike<number>,
   skin: IAutoMovieSoftSkin,
-  bind: IAutoMovieResolvedBones,
-  offsets: Float64Array<ArrayBufferLike>,
-): void {
-  let at: number = 0;
-  for (const entry of skin.particles)
-    for (const weight of entry.weights) {
-      const bone: IAutoMovieResolvedBone = bind[AutoMovieEngineBoneIndex[weight.bone]]!;
+): (bind: IAutoMovieResolvedBones) => number[] {
+  const weights: IWeight[] = skin.particles.flatMap(
+    (entry: IAutoMovieSoftSkin.IParticle): IWeight[] =>
+      entry.weights.map((weight: IAutoMovieSoftSkin.IWeight): IWeight => ({
+        bone: AutoMovieEngineBoneIndex[weight.bone],
+        rest: {
+          x: rest[entry.particle * 3],
+          y: rest[entry.particle * 3 + 1],
+          z: rest[entry.particle * 3 + 2],
+        },
+      })),
+  );
+  return (bind: IAutoMovieResolvedBones): number[] =>
+    weights.flatMap((weight: IWeight): number[] => {
+      const bone: IAutoMovieResolvedBone = bind[weight.bone]!;
       const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(bone.worldRotation),
         {
-          x: rest[entry.particle * 3] - bone.worldPosition.x,
-          y: rest[entry.particle * 3 + 1] - bone.worldPosition.y,
-          z: rest[entry.particle * 3 + 2] - bone.worldPosition.z,
+          x: weight.rest.x - bone.worldPosition.x,
+          y: weight.rest.y - bone.worldPosition.y,
+          z: weight.rest.z - bone.worldPosition.z,
         },
       );
-      offsets[at++] = local.x;
-      offsets[at++] = local.y;
-      offsets[at++] = local.z;
-    }
+      return [local.x, local.y, local.z];
+    });
+}
+
+/*
+ * One weight of a skinned particle: its bone's index and the particle's rest
+ * position.
+ */
+interface IWeight {
+  bone: number;
+  rest: IAutoMovieVector3;
 }

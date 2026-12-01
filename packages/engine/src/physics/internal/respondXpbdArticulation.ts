@@ -13,9 +13,7 @@ import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulat
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
-import { reachesXpbdJointBound } from "./reachesXpbdJointBound";
-import { readXpbdJointCoordinate } from "./readXpbdJointCoordinate";
-import { readXpbdJointDirections } from "./readXpbdJointDirections";
+
 import { readXpbdJointRelation } from "./readXpbdJointRelation";
 import { solveXpbdArticulation } from "./solveXpbdArticulation";
 import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
@@ -38,13 +36,20 @@ import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
  * in joint space: the root by its change and every other body placed from its
  * parent by the joint transform at the moved coordinates (`place`).
  * Parameter joints: The world's joints, in creation order.
- * Parameter contacts: The pass's contacts; only the trees they touch are prepared.
- * Returns: The responder for one position pass.
+ * Returns: The responder for one position pass over its contacts; only the
+ * trees they touch are prepared.
  */
-export function respondXpbdArticulation(
+export function prepareRespondXpbdArticulation(
   joints: readonly AutoMovieEngineXpbdJoint[],
+): (
   contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-): AutoMovieEngineXpbdWorld.IArticulationResponder {
+) => AutoMovieEngineXpbdWorld.IArticulationResponder {
+  // An instant's impulse: no motor damps it.
+  const factor: Factor = solveXpbdArticulationResponse.prepareFactor(0);
+  // Each joint's placing, by the joint's handle.
+  const placing: Place[] = [];
+  for (const joint of joints) placing[joint.handle] = preparePlace(joint);
+  return (contacts) => {
   const kept: AutoMovieEngineXpbdArticulation.IForest =
     solveXpbdArticulation.forest(joints);
 
@@ -60,23 +65,31 @@ export function respondXpbdArticulation(
       const top: AutoMovieEngineXpbdArticulation.INode =
         AutoMovieEngineXpbdArticulation.root(node);
       if (owners[top.body.handle] !== undefined) continue;
-      const prepared: IPrepared | null = prepare(top);
+      const prepared: IPrepared | null = build(top, factor);
       owners[top.body.handle] = touched.length;
       for (const { body: member } of prepared?.tree.states ?? [])
         owners[member.handle] = touched.length;
       touched.push({ prepared });
     }
   return {
-    has: (body: AutoMovieEngineXpbdBody): boolean =>
+    has: (body): boolean =>
       body.dynamic &&
       owners[body.handle] !== undefined &&
       touched[owners[body.handle]!]!.prepared !== null,
-    respond: (
-      impulses: readonly AutoMovieEngineXpbdWorld.IPointImpulse[],
-    ): AutoMovieEngineXpbdWorld.IPointResponse | null =>
-      respond(touched, owners, impulses),
+    respond: prepareRespond(factor, placing, touched, owners),
+  };
   };
 }
+
+/*
+ * A tree's factor for an instant's impulse.
+ */
+type Factor = ReturnType<typeof solveXpbdArticulationResponse.prepareFactor>;
+
+/*
+ * A joint's placing of its child from its parent's present pose.
+ */
+type Place = (before: IRelation, changes: readonly number[]) => void;
 
 /*
  * A tree a contact touches, by its preparation: null once it cannot be
@@ -95,10 +108,6 @@ interface IPrepared {
    */
   tree: AutoMovieEngineXpbdArticulation.ITree;
 
-  /*
-   * Its edges' joints, in the tree's edge order.
-   */
-  joints: AutoMovieEngineXpbdJoint[];
 
   /*
    * Its factor at `h = 0`, with the axes held so far.
@@ -146,28 +155,21 @@ interface IRelation {
 /*
  * Build and factor one tree for a position pass; none when singular.
  */
-function prepare(top: AutoMovieEngineXpbdArticulation.INode): IPrepared | null {
-  const joints: AutoMovieEngineXpbdJoint[] = [];
-  const tree: AutoMovieEngineXpbdArticulation.ITree = solveXpbdArticulation.build(
-    top,
-    joints,
-  );
-  const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
-    solveXpbdArticulationResponse.factor(tree, 0);
+function build(
+  top: AutoMovieEngineXpbdArticulation.INode,
+  factor: Factor,
+): IPrepared | null {
+  const tree: AutoMovieEngineXpbdArticulation.ITree =
+    solveXpbdArticulation.build(top);
+  const factored: AutoMovieEngineXpbdArticulation.IFactor | null = factor(tree);
   if (factored === null) return null;
   return {
     tree,
-    joints,
     factored,
-    coordinates: joints.map(
-      (joint: AutoMovieEngineXpbdJoint): (number | null)[] => {
-        const relative: IAutoMovieQuaternion = readXpbdJointRelation(joint);
-        return joint.joint.axes.map(
-          (declared: IAutoMoviePhysicalJointAxis): number | null =>
-            readXpbdJointCoordinate(joint.joint, relative, declared),
-        );
-      },
-    ),
+    coordinates: tree.edges.map(({ joint }): (number | null)[] => {
+      const relative: IAutoMovieQuaternion = readXpbdJointRelation(joint);
+      return joint.axes.map((axis): number | null => axis.coordinate(relative));
+    }),
   };
 }
 
@@ -176,11 +178,15 @@ function prepare(top: AutoMovieEngineXpbdArticulation.INode): IPrepared | null {
  * propagation per impulse through its tree's factor, summed per tree, and the
  * row's generalised inverse mass read from the sum.
  */
-function respond(
+function prepareRespond(
+  factor: Factor,
+  placing: readonly Place[],
   touched: readonly ITouched[],
   owners: readonly (number | undefined)[],
+): (
   impulses: readonly AutoMovieEngineXpbdWorld.IPointImpulse[],
-): AutoMovieEngineXpbdWorld.IPointResponse | null {
+) => AutoMovieEngineXpbdWorld.IPointResponse | null {
+  return (impulses) => {
   // Each impulse's tree; a body no prepared tree holds has none.
   const trees: number[] = [];
   const ready: IPrepared[] = [];
@@ -201,7 +207,11 @@ function respond(
   impulses.forEach(
     (impulse: AutoMovieEngineXpbdWorld.IPointImpulse, i: number): void => {
       const response: AutoMovieEngineXpbdArticulation.IResponse =
-        solveXpbdArticulationResponse.propagate(ready[i]!.tree, ready[i]!.factored, false, {
+        solveXpbdArticulationResponse.preparePropagate(
+          ready[i]!.tree,
+          ready[i]!.factored,
+          false,
+        )({
           state: states[i]!,
           impulse: AutoMovieEngineXpbdArticulation.spatialImpulse(
             AutoMovieEngineVector3.subtract(
@@ -238,11 +248,9 @@ function respond(
   );
   return {
     weight,
-    limit: (scale: number): boolean => limit(touched, moves, scale),
-    apply: (scale: number): void => {
-      for (const [at, move] of moves.entries())
-        if (move !== undefined) advance(touched[at]!.prepared!, move, scale);
-    },
+    limit: prepareLimit(factor, touched, moves),
+    apply: prepareAdvance(placing, touched, moves),
+  };
   };
 }
 
@@ -251,11 +259,12 @@ function respond(
  * its bounds and factor its tree again; a tree that turns singular answers none
  * for the rest of the pass. True when any axis was newly held.
  */
-function limit(
+function prepareLimit(
+  factor: Factor,
   touched: readonly ITouched[],
   moves: readonly (IMove | undefined)[],
-  scale: number,
-): boolean {
+): (scale: number) => boolean {
+  return (scale) => {
   let held: boolean = false;
   for (const [at, move] of moves.entries()) {
     if (move === undefined) continue;
@@ -269,10 +278,7 @@ function limit(
             if (
               axis.locked !== true &&
               q !== null &&
-              reachesXpbdJointBound(
-                tree.joints[e]!.joint.axes[k]!,
-                q + move.rates[e]![k]! * scale,
-              )
+              edge.joint.axes[k]!.reaches(q + move.rates[e]![k]! * scale)
             ) {
               axis.locked = true;
               newly = true;
@@ -282,24 +288,33 @@ function limit(
     );
     if (!newly) continue;
     const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
-      solveXpbdArticulationResponse.factor(tree.tree, 0);
+      factor(tree.tree);
     if (factored === null) touched[at]!.prepared = null;
     else tree.factored = factored;
     held = true;
   }
   return held;
+  };
 }
 
 /*
- * Take one tree's move by a multiplier in joint space: the root by its own
+ * Take each tree's move by a multiplier in joint space: the root by its own
  * change, every other body placed by its joint's model at its new position
  * variables, parents first (Featherstone 2008, chapter 4: a body's pose is its
  * parent's composed with the joint transform `X_J(q)`), and each free
  * coordinate advanced by its rate.
  */
-function advance(tree: IPrepared, move: IMove, scale: number): void {
+function prepareAdvance(
+  placing: readonly Place[],
+  touched: readonly ITouched[],
+  moves: readonly (IMove | undefined)[],
+): (scale: number) => void {
+  return (scale) => {
+  for (const [at, move] of moves.entries()) {
+  if (move === undefined) continue;
+  const tree: IPrepared = touched[at]!.prepared!;
   // The joints' present relations, read before any body moves.
-  const before: IRelation[] = tree.joints.map(relate);
+  const before: IRelation[] = tree.tree.edges.map((edge) => relate(edge.joint));
   const c: number[] = move.change[0]!;
   const top: AutoMovieEngineXpbdBody = tree.tree.states[0]!.body;
   AutoMovieEngineXpbdMath.displace(
@@ -313,9 +328,8 @@ function advance(tree: IPrepared, move: IMove, scale: number): void {
     ),
     { x: c[0]! * scale, y: c[1]! * scale, z: c[2]! * scale },
   );
-  tree.joints.forEach((joint: AutoMovieEngineXpbdJoint, e: number): void =>
-    place(
-      joint,
+  tree.tree.edges.forEach(({ joint }, e: number): void =>
+    placing[joint.handle]!(
       before[e]!,
       move.rates[e]!.map((rate: number): number => rate * scale),
     ),
@@ -327,6 +341,8 @@ function advance(tree: IPrepared, move: IMove, scale: number): void {
       if (q !== null) row[k] = q + move.rates[e]![k]! * scale;
     }),
   );
+  }
+  };
 }
 
 /*
@@ -366,15 +382,16 @@ function anchor(
  * without a chart, the relative rotation turned by the changes about its
  * frame's axes; the anchor gap is kept as it was.
  */
-function place(
-  joint: AutoMovieEngineXpbdJoint,
-  before: IRelation,
-  changes: readonly number[],
-): void {
+function preparePlace(joint: AutoMovieEngineXpbdJoint): Place {
   const child: AutoMovieEngineXpbdBody = joint.child;
-  if (!child.dynamic) return;
   const order: readonly IAutoMoviePhysicalJointAxis["axis"][] | undefined =
     joint.joint.order;
+  const pf: IAutoMovieRigidTransform = joint.parentFrame();
+  const cf: IAutoMovieRigidTransform = joint.childFrame();
+  const fromChildFrame: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.inverse(cf.rotation);
+  return (before, changes) => {
+  if (!child.dynamic) return;
   let relative: IAutoMovieQuaternion;
   if (order !== undefined) {
     const angles: number[] = AutoMovieEnginePhysicalJointChart.nearest(
@@ -382,11 +399,9 @@ function place(
       before.relative,
     );
     const moved: number[] = [...angles];
-    joint.joint.axes.forEach(
-      (declared: IAutoMoviePhysicalJointAxis, k: number): void => {
-        moved[order.indexOf(declared.axis)]! += changes[k]!;
-      },
-    );
+    joint.axes.forEach((axis, k: number): void => {
+      moved[axis.turn!]! += changes[k]!;
+    });
     relative = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEnginePhysicalJointChart.compose(order, moved),
@@ -397,10 +412,7 @@ function place(
       before.relative,
     );
   } else {
-    const directions: IAutoMovieVector3[] = readXpbdJointDirections(
-      joint.joint,
-      before.relative,
-    );
+    const directions: IAutoMovieVector3[] = joint.directions(before.relative);
     let turn: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     changes.forEach((change: number, k: number): void => {
       turn = AutoMovieEngineVector3.addScaled(turn, directions[k]!, change);
@@ -412,8 +424,6 @@ function place(
   }
 
   // The child's pose from its parent's through the joint's two frames.
-  const pf: IAutoMovieRigidTransform = joint.parentFrame();
-  const cf: IAutoMovieRigidTransform = joint.childFrame();
   child.orientation = AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.multiply(
@@ -423,7 +433,7 @@ function place(
         ),
         relative,
       ),
-      AutoMovieEngineQuaternion.inverse(cf.rotation),
+      fromChildFrame,
     ),
   );
   child.center = AutoMovieEngineVector3.subtract(
@@ -433,6 +443,7 @@ function place(
       AutoMovieEngineVector3.subtract(cf.position, child.centerOfMass),
     ),
   );
+  };
 }
 
 /*

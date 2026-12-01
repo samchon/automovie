@@ -3,7 +3,7 @@ import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { preparePoseBones } from "./preparePoseBones";
 import { humanMaterialContactPrepareBody } from "./humanMaterialContactPrepareBody";
-import { resolveHumanPosture } from "./resolveHumanPosture";
+import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 
 /*
  * Bind a collider demand and the FK needed to read it on any given posture.
@@ -20,6 +20,6 @@ export function humanMaterialContactPreparePosture(
     names,
   );
   const material: ReturnType<typeof humanMaterialContactPrepareBody> = humanMaterialContactPrepareBody(body, names);
-  return (posture, face) =>
-    material(bones(resolveHumanPosture(body, posture).pose), face);
+  const resolve = prepareResolveHumanPosture(body);
+  return (posture, face) => material(bones(resolve(posture).pose), face);
 }

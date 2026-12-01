@@ -66,9 +66,11 @@ export function crossRideReinGrip(
   );
   if (shown !== undefined) {
     // The hand's turn as the law before asked it, its arm's goal, so the hold continues that goal exactly; the displayed hand where it gave none.
-    const asked: IAutoMovieQuaternion | undefined =
-      shown.posture.limbs[`${side}Arm`]?.rotation;
-    const bone: AutoMovieHumanoidBone = `${side}Hand`;
+    const asked: IAutoMovieQuaternion | undefined = (
+      side === "left" ? shown.posture.limbs.leftArm : shown.posture.limbs.rightArm
+    )?.rotation;
+    const bone: AutoMovieHumanoidBone =
+      side === "left" ? "leftHand" : "rightHand";
     const turned: IAutoMovieQuaternion =
       asked ??
       poseBones(body, shown.pose, [bone])[AutoMovieEngineBoneIndex[bone]]!

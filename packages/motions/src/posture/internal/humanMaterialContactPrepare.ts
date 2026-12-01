@@ -13,39 +13,40 @@ import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 export function humanMaterialContactPrepare(
   reader: IAutoMovieMotionHumanPropReader,
   id: string,
-  seconds: number,
-): IHumanMaterialContactSite | undefined {
-  const declarations: readonly IAutoMovieAffordance[] =
-    reader.snapshot?.(seconds).posed.affordances ??
-    reader.prop.affordances ??
-    [];
-  const named: IAutoMovieAffordance | undefined = declarations.find(
-    (item: IAutoMovieAffordance): boolean => item.id === id,
-  );
-  if (named === undefined) return undefined;
-  const outline: readonly IAutoMovieVector3[] | undefined = humanMaterialContactPerimeter(named);
-  if (outline === undefined) return undefined;
-  const query: ReturnType<
-    typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare
-  > = AutoMovieEnginePhysics.physicalShapeFaceContactPrepare(
-    {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
-    },
-    outline,
-  );
-  const local: IAutoMovieRigidTransform = {
-    position: named.frame.translation,
-    rotation: named.frame.rotation,
-  };
-  return {
-    support: { kind: "prop", subject: reader.prop.subject, point: id },
-    at: (time: number): IHumanMaterialContactFace => ({
-      frame:
-        reader.site?.(id, time) ??
-        AutoMovieEngineRigidTransform.compose(reader.frame(time), local),
+): (t: number) => IHumanMaterialContactSite | undefined {
+  return (t: number): IHumanMaterialContactSite | undefined => {
+    const declarations: readonly IAutoMovieAffordance[] =
+      reader.snapshot?.(t).posed.affordances ??
+      reader.prop.affordances ??
+      [];
+    const named: IAutoMovieAffordance | undefined = declarations.find(
+      (item: IAutoMovieAffordance): boolean => item.id === id,
+    );
+    if (named === undefined) return undefined;
+    const outline: readonly IAutoMovieVector3[] | undefined = humanMaterialContactPerimeter(named);
+    if (outline === undefined) return undefined;
+    const query: ReturnType<
+      typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare
+    > = AutoMovieEnginePhysics.physicalShapeFaceContactPrepare(
+      {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
       outline,
-      query,
-    }),
+    );
+    const local: IAutoMovieRigidTransform = {
+      position: named.frame.translation,
+      rotation: named.frame.rotation,
+    };
+    return {
+      support: { kind: "prop", subject: reader.prop.subject, point: id },
+      at: (t: number): IHumanMaterialContactFace => ({
+        frame:
+          reader.site?.(id, t) ??
+          AutoMovieEngineRigidTransform.compose(reader.frame(t), local),
+        outline,
+        query,
+      }),
+    };
   };
 }

@@ -11,26 +11,26 @@ import type {
  * faces down and the thumb points forward. The grasp axis is the thumb's
  * leaned `GRASP` degrees toward the fingers.
  * Parameter side: The hand.
- * Parameter axis: The axis.
- * Returns: The unit vector.
+ * Returns: The reader of the unit vector of an axis.
  */
-export function humanTouchEffectorAxis(
+export function prepareHumanTouchEffectorAxis(
   side: AutoMovieHumanSide,
-  axis: AutoMovieMotionHumanTouchEffectorAxis,
-): IAutoMovieVector3 {
-  const sign: number = axis.startsWith("-") ? -1 : 1;
-  const name: string = axis.replace("-", "");
+): (axis: AutoMovieMotionHumanTouchEffectorAxis) => IAutoMovieVector3 {
   const fingers: number = side === "left" ? 1 : -1;
   const lean: number = (GRASP * Math.PI) / 180;
-  const v: IAutoMovieVector3 =
-    name === "fingers"
-      ? { x: fingers, y: 0, z: 0 }
-      : name === "palm"
-        ? { x: 0, y: -1, z: 0 }
-        : name === "thumb"
-          ? { x: 0, y: 0, z: 1 }
-          : { x: fingers * Math.sin(lean), y: 0, z: Math.cos(lean) };
-  return AutoMovieEngineVector3.scale(v, sign);
+  return (axis: AutoMovieMotionHumanTouchEffectorAxis): IAutoMovieVector3 => {
+    const sign: number = axis.startsWith("-") ? -1 : 1;
+    const name: string = axis.replace("-", "");
+    const v: IAutoMovieVector3 =
+      name === "fingers"
+        ? { x: fingers, y: 0, z: 0 }
+        : name === "palm"
+          ? { x: 0, y: -1, z: 0 }
+          : name === "thumb"
+            ? { x: 0, y: 0, z: 1 }
+            : { x: fingers * Math.sin(lean), y: 0, z: Math.cos(lean) };
+    return AutoMovieEngineVector3.scale(v, sign);
+  };
 }
 
 /*

@@ -28,33 +28,25 @@ import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 export function prepareGymnasticsLaunch(
   body: IAutoMovieMotionHumanBody,
   model: IAutoMovieResolveCenterOfMass.IModel,
-): (plan: IAutoMovieMotionHumanActionPlan, seconds: number) => ILaunch {
+): (plan: IAutoMovieMotionHumanActionPlan, t: number) => ILaunch {
   // The bones the centre of mass reads: the colliders' for the body's own
   // mass model, else every segment's.
   const readBones: IHumanPoseBones = preparePoseBones(
     body,
     model === body.massModel
       ? humanColliderBones(body)
-      : model.segments
-          .map(
-            (
-              segment: IAutoMovieResolveCenterOfMass.IModel["segments"][number],
-            ): AutoMovieHumanoidBone => segment.bone,
-          )
-          .filter(
-            (
-              value: AutoMovieHumanoidBone,
-              at: number,
-              list: readonly AutoMovieHumanoidBone[],
-            ): boolean => list.indexOf(value) === at,
-          ),
+      : model.segments.map(
+          (
+            segment: IAutoMovieResolveCenterOfMass.IModel["segments"][number],
+          ): AutoMovieHumanoidBone => segment.bone,
+        ),
   );
-  return (plan: IAutoMovieMotionHumanActionPlan, seconds: number): ILaunch => {
-    const delta: number = 1e-3;
-    const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
-    function observe(at: number): IAutoMovieVector3 {
+  const delta: number = 1e-3;
+  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
+  return (plan: IAutoMovieMotionHumanActionPlan, t: number): ILaunch => {
+    function observe(later: number): IAutoMovieVector3 {
       const raw: IAutoMovieMotionHumanPosture = plan.posture(
-        at,
+        later,
         undefined,
         projection,
       );
@@ -67,8 +59,8 @@ export function prepareGymnasticsLaunch(
         readBones(pose),
       );
     }
-    const one: IAutoMovieVector3 = observe(seconds + delta);
-    const two: IAutoMovieVector3 = observe(seconds + 2 * delta);
+    const one: IAutoMovieVector3 = observe(t + delta);
+    const two: IAutoMovieVector3 = observe(t + 2 * delta);
     const velocity: IAutoMovieVector3 = {
       x: (two.x - one.x) / delta,
       y:

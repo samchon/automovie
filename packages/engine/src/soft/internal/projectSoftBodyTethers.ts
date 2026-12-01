@@ -1,7 +1,7 @@
 /*
- * Prepare a tether set's projection. It moves every free particle that lies beyond its tether onto the tether's
- * sphere about its root, in place, and add the projection's multiplier to
- * `lambda`; the root does not move.
+ * Prepare a tether set's projection, which moves every free particle that lies
+ * beyond its tether onto the tether's sphere about its root, in place, and adds
+ * the projection's multiplier to `lambda`; the root does not move.
  *
  * Ported from Jolt Physics (MIT), `SoftBodyMotionProperties.cpp`,
  * `ApplyLRAConstraints`. A tether is an inequality with no compliance: it
@@ -17,27 +17,39 @@
  * -C n, exactly onto the sphere. Each particle's multiplier sits at its own
  * index, kilogram metres, and is negative for a tether that pulled.
  */
-export function projectSoftBodyTethers(
-  predicted: Float64Array<ArrayBufferLike>,
-  inverseMass: Float64Array<ArrayBufferLike>,
+export function prepareProjectSoftBodyTethers(
   root: Int32Array<ArrayBufferLike>,
   length: Float64Array<ArrayBufferLike>,
+): (
+  predicted: Float64Array<ArrayBufferLike>,
+  inverseMass: Float64Array<ArrayBufferLike>,
   lambda: Float64Array<ArrayBufferLike>,
-): void {
-  for (let particle: number = 0; particle < root.length; ++particle) {
-    const anchor: number = root[particle];
-    if (anchor < 0 || inverseMass[particle] === 0) continue;
-    const dx: number = predicted[particle * 3] - predicted[anchor * 3];
-    const dy: number = predicted[particle * 3 + 1] - predicted[anchor * 3 + 1];
-    const dz: number = predicted[particle * 3 + 2] - predicted[anchor * 3 + 2];
-    const squared: number = dx * dx + dy * dy + dz * dz;
-    const limit: number = length[particle];
-    if (squared <= limit * limit) continue;
-    const distance: number = Math.sqrt(squared);
-    const scale: number = limit / distance;
-    lambda[particle] -= (distance - limit) / inverseMass[particle];
-    predicted[particle * 3] = predicted[anchor * 3] + dx * scale;
-    predicted[particle * 3 + 1] = predicted[anchor * 3 + 1] + dy * scale;
-    predicted[particle * 3 + 2] = predicted[anchor * 3 + 2] + dz * scale;
-  }
+) => void {
+  const tethered: number[] = [];
+  for (let particle: number = 0; particle < root.length; ++particle)
+    if (root[particle] >= 0) tethered.push(particle);
+  return (
+    predicted: Float64Array<ArrayBufferLike>,
+    inverseMass: Float64Array<ArrayBufferLike>,
+    lambda: Float64Array<ArrayBufferLike>,
+  ): void => {
+    for (const particle of tethered) {
+      if (inverseMass[particle] === 0) continue;
+      const anchor: number = root[particle];
+      const dx: number = predicted[particle * 3] - predicted[anchor * 3];
+      const dy: number =
+        predicted[particle * 3 + 1] - predicted[anchor * 3 + 1];
+      const dz: number =
+        predicted[particle * 3 + 2] - predicted[anchor * 3 + 2];
+      const squared: number = dx * dx + dy * dy + dz * dz;
+      const limit: number = length[particle];
+      if (squared <= limit * limit) continue;
+      const distance: number = Math.sqrt(squared);
+      const scale: number = limit / distance;
+      lambda[particle] -= (distance - limit) / inverseMass[particle];
+      predicted[particle * 3] = predicted[anchor * 3] + dx * scale;
+      predicted[particle * 3 + 1] = predicted[anchor * 3 + 1] + dy * scale;
+      predicted[particle * 3 + 2] = predicted[anchor * 3 + 2] + dz * scale;
+    }
+  };
 }

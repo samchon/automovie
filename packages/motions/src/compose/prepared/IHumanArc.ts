@@ -20,8 +20,8 @@ export interface IHumanArc {
   degrees: number;
 
   /* The second it leaves the goal, at rest. */
-  from: number;
+  start: number;
 
   /* The second it rests at the end of the arc. */
-  to: number;
+  end: number;
 }

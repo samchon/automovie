@@ -11,7 +11,7 @@ import type {
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { humanLinkCertificateClearance } from "../../posture/internal/humanLinkCertificateClearance";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { motionHumanChannel } from "../internal/motionHumanChannel";
 import type { IHumanClearance } from "./IHumanClearance";
 
@@ -45,6 +45,7 @@ export function prepareMeasureHumanClearance(
           : [{ part, other }],
       ),
   );
+  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   return {
     pairs,
     held: sided.map((_unused, i: number): boolean =>
@@ -55,7 +56,7 @@ export function prepareMeasureHumanClearance(
     ),
     rooms: (pose: IAutoMoviePose): readonly number[] => {
       const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-        HumanColliderPlacement(body, poseBones(body, pose));
+        HumanColliderPlacement(body, bones(pose));
       return pairs.map(({ part, other }: IHumanClearance.IPair): number => {
         const apart: number = humanLinkCertificateClearance(
           placed[part]!,

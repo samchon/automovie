@@ -1,19 +1,23 @@
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
-import { humanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
+import type { IHumanMersenneTwisterDrawn } from "./humanMersenneTwisterNext";
+import { prepareHumanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
 
 /*
  * An integer on [lower, upper] (`RNG::uniformInt`): the floor of a real draw
  * on [lower, upper + 1), the upper bound where it rounds above it.
- * Parameter state: The generator.
  * Parameter lower: The least value.
  * Parameter upper: The greatest value.
- * Returns: The draw.
+ * Returns: The reader of the draw, and the generator advanced, from the
+ * generator.
  */
-export function humanMersenneTwisterUniformInt(
-  state: IHumanMersenneTwisterState,
+export function prepareHumanMersenneTwisterUniformInt(
   lower: number,
   upper: number,
-): number {
-  const r: number = Math.floor(humanMersenneTwisterUniformReal(state, lower, upper + 1));
-  return r > upper ? upper : r;
+): (state: IHumanMersenneTwisterState) => IHumanMersenneTwisterDrawn {
+  const real = prepareHumanMersenneTwisterUniformReal(lower, upper + 1);
+  return (state: IHumanMersenneTwisterState): IHumanMersenneTwisterDrawn => {
+    const drawn: IHumanMersenneTwisterDrawn = real(state);
+    const r: number = Math.floor(drawn.value);
+    return { value: r > upper ? upper : r, state: drawn.state };
+  };
 }

@@ -206,23 +206,23 @@ export namespace vehicleChain {
     for (const window of still) {
       if (window.target !== null) {
         const before: number =
-          360 * turns(window.from) +
-          prepareVehicleParkOffset(parks)(window.from);
+          360 * turns(window.start) +
+          prepareVehicleParkOffset(parks)(window.start);
         const delta: number = wrapVehicleAngle(window.target - before);
-        const goal: number = 360 * (turns(window.from) - 1);
-        const from: number = Math.max(
+        const goal: number = 360 * (turns(window.start) - 1);
+        const parkStart: number = Math.max(
           previous,
           goal <= 0
             ? start
             : prepareMonotoneInverse(
                 (t: number): number => 360 * turns(t),
                 start,
-                window.from,
+                window.start,
               )(goal),
         );
-        parks.push({ from, to: window.from, delta });
+        parks.push({ start: parkStart, end: window.start, delta });
       }
-      previous = window.to;
+      previous = window.end;
     }
     const parked: (t: number) => number = prepareVehicleParkOffset(parks);
     function crank(t: number): number {
@@ -249,11 +249,11 @@ export namespace vehicleChain {
       instants.push(
         {
           name: window.target === null ? "coastStart" : "cornerStart",
-          seconds: window.from,
+          seconds: window.start,
         },
         {
           name: window.target === null ? "coastEnd" : "cornerEnd",
-          seconds: window.to,
+          seconds: window.end,
         },
       );
     const travel: (degrees: number) => number =

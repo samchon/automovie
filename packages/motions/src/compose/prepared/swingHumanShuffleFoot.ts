@@ -6,15 +6,17 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
-import { turnHumanPlacement } from "./turnHumanPlacement";
+import { prepareTurnHumanPlacement } from "./turnHumanPlacement";
 
 /*
  * A foot's place part of the way through a step: a pivot foot turns about its
@@ -22,52 +24,93 @@ import { turnHumanPlacement } from "./turnHumanPlacement";
  * other moves straight, lifted by the clearance when it steps and not at all
  * when it is dragged.
  */
-export function swingHumanShuffleFoot(
+export function prepareSwingHumanShuffleFoot(
   body: IAutoMovieMotionHumanBody,
   shuffle: IHumanShuffle,
   feet: readonly IHumanShuffleFeet[],
   side: AutoMovieHumanSide,
+): (
   index: number,
-  share: number,
-): IAutoMovieMotionHumanFoot.IPlacement {
-  const start: IAutoMovieMotionHumanFoot.IPlacement = feet[index]![side];
-  const end: IAutoMovieMotionHumanFoot.IPlacement = feet[index + 1]![side];
-  if (side === shuffle.pivot)
-    return humanFootPivot(
-      body,
-      side,
-      { type: "socket", socket: "ball" },
-      prepareHumanFootPoint(body, side, "ball")(start),
-      humanFootHeading(start.rotation) + shuffle.turn * share,
-      humanFootPitch(start.rotation),
-    );
-  const circles: boolean =
-    shuffle.turn !== 0 && !(shuffle.swap && index === shuffle.count - 1);
-  const swung: IAutoMovieMotionHumanFoot.IPlacement = circles
-    ? turnHumanPlacement(
-        start,
-        feet[index + 1]!.centre!,
-        shuffle.turn * share,
-        AutoMovieEngineVector3.scale(shuffle.travel, share),
-      )
-    : {
-        ankle: AutoMovieEngineVector3.lerp(start.ankle, end.ankle, share),
-        rotation: AutoMovieEngineQuaternion.slerp(
-          start.rotation,
-          end.rotation,
-          share,
-        ),
-      };
+) => (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
+  if (side === shuffle.pivot) {
+    const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
+      prepareHumanFootPivotPlacement(body, side, {
+        type: "socket",
+        socket: "ball",
+      });
+    const ball: (
+      foot: IAutoMovieMotionHumanFoot.IPlacement,
+    ) => IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")();
+    return (
+      index: number,
+    ): ((ratio: number) => IAutoMovieMotionHumanFoot.IPlacement) => {
+      const from: IAutoMovieMotionHumanFoot.IPlacement = feet[index]![side];
+      const point: IAutoMovieVector3 = ball(from);
+      const heading: number = humanFootHeading(from.rotation);
+      const pitch: number = humanFootPitch(from.rotation);
+      return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement =>
+        pivot(point, heading + shuffle.turn * ratio, pitch);
+    };
+  }
   const rise: number =
     side !== shuffle.first && shuffle.drag ? 0 : shuffle.clearance;
-  return {
-    ankle: {
-      ...swung.ankle,
-      y:
-        start.ankle.y +
-        (end.ankle.y - start.ankle.y) * share +
-        4 * rise * share * (1 - share),
-    },
-    rotation: swung.rotation,
+  return (
+    index: number,
+  ): ((ratio: number) => IAutoMovieMotionHumanFoot.IPlacement) => {
+    const from: IAutoMovieMotionHumanFoot.IPlacement = feet[index]![side];
+    const to: IAutoMovieMotionHumanFoot.IPlacement = feet[index + 1]![side];
+    const circles: boolean =
+      shuffle.turn !== 0 && !(shuffle.swap && index === shuffle.count - 1);
+    const swing: (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement =
+      circles
+        ? prepareCircled(shuffle, from, feet[index + 1]!.centre!)
+        : prepareStraight(from, to);
+    const height: number = to.ankle.y - from.ankle.y;
+    return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
+      const swung: IAutoMovieMotionHumanFoot.IPlacement = swing(ratio);
+      return {
+        ankle: {
+          ...swung.ankle,
+          y: from.ankle.y + height * ratio + 4 * rise * ratio * (1 - ratio),
+        },
+        rotation: swung.rotation,
+      };
+    };
   };
+}
+
+/*
+ * A foot's place as it circles the stance's centre.
+ */
+function prepareCircled(
+  { turn, travel }: IHumanShuffle,
+  from: IAutoMovieMotionHumanFoot.IPlacement,
+  centre: IAutoMovieVector3,
+): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
+  const turned: (
+    turn: number,
+    travel: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanFoot.IPlacement = prepareTurnHumanPlacement(
+    from,
+    centre,
+  );
+  return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement =>
+    turned(turn * ratio, AutoMovieEngineVector3.scale(travel, ratio));
+}
+
+/*
+ * A foot's place as it moves straight.
+ */
+function prepareStraight(
+  from: IAutoMovieMotionHumanFoot.IPlacement,
+  to: IAutoMovieMotionHumanFoot.IPlacement,
+): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
+  const ankle: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(from.ankle, to.ankle);
+  const rotation: (ratio: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
+  return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => ({
+    ankle: ankle(ratio),
+    rotation: rotation(ratio),
+  });
 }

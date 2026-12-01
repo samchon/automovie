@@ -10,7 +10,7 @@ import { dive } from "./dive";
 import { humanTrunkPosePlanted } from "../../compose/internal/humanTrunkPosePlanted";
 
 /*
- * The take-off's crouch at a share: a third of the way into the dive's shape,
+ * The take-off's crouch at a ratio: a third of the way into the dive's shape,
  * the root lowered with the legs planted on the entry's feet or on the rolled
  * feet, so the knees bend under it instead of the straight legs sinking into
  * the floor.
@@ -22,7 +22,7 @@ import { humanTrunkPosePlanted } from "../../compose/internal/humanTrunkPosePlan
 export function diveCrouchedOn(
   prepared: diveCrouchedOn.IPrepared,
 ): (
-  share: number,
+  ratio: number,
   on?: dive.Feet,
   projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
 ) => IAutoMovieMotionHumanPosture {
@@ -35,17 +35,17 @@ export function diveCrouchedOn(
     body,
   }: diveCrouchedOn.IPrepared = prepared;
   return (
-    share: number,
+    ratio: number,
     on?: dive.Feet,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanPosture => {
-    const posture: IAutoMovieMotionHumanPosture = shape(share / 3, 0);
+    const posture: IAutoMovieMotionHumanPosture = shape(ratio / 3, 0);
     const local: IAutoMovieVector3 = ankleMid(posture, projection);
     const placed: IAutoMovieMotionHumanPosture = {
       ...posture,
       root: {
         x: ankles.x - local.x,
-        y: ankles.y - local.y - 0.05 * stature * share,
+        y: ankles.y - local.y - 0.05 * stature * ratio,
         z: ankles.z - local.z,
       },
     };

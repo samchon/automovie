@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
 
-import { encodeHumanArm } from "./encodeHumanArm";
+import { prepareEncodeHumanArm } from "./encodeHumanArm";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
+import { prepareHumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
  * Read independently prepared arms as one trajectory on its original frame
@@ -23,31 +23,33 @@ export function certifyHumanArmTracks(
     (
       track: IAutoMovieMotionHumanArmTrajectory.Trajectory,
       arm: number,
-    ): number[][] =>
-      context.times.map((seconds: number, index: number): number[] =>
+    ): number[][] => {
+      const ranged: ReturnType<typeof HumanArmTrajectoryModel.prepareRanged> =
+        HumanArmTrajectoryModel.prepareRanged(context, arm);
+      const encode: ReturnType<typeof prepareEncodeHumanArm> =
+        prepareEncodeHumanArm(context.setups[arm]!);
+      return context.times.map((t: number, index: number): number[] =>
         index === 0
           ? [...context.rest[arm]!]
           : index === context.n - 1 && !context.open
             ? [...context.back[arm]!]
-            : HumanArmTrajectoryModel.ranged(
-                context,
-                arm,
-                encodeHumanArm(context.setups[arm]!, track(seconds)),
-              ),
-      ),
+            : ranged(encode(track(t))),
+      );
+    },
   );
   if (
-    HumanArmTrajectoryEvaluate(context, coordinates).worst.value >
+    prepareHumanArmTrajectoryEvaluate(context)(coordinates).worst.value >
     HUMAN_ARM_TRAJECTORY_TOLERANCE
   )
     return undefined;
-  const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(context, coordinates);
+  const rates: HumanArmTrajectoryKnots.IRates =
+    HumanArmTrajectoryKnots.prepareBounded(context)(coordinates);
   return tracks.map(
     (
       _: IAutoMovieMotionHumanArmTrajectory.Trajectory,
       arm: number,
     ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
-      HumanArmTrajectoryPlayback(
+      prepareHumanArmTrajectoryPlayback(
         context.setups,
         context.times,
         coordinates,

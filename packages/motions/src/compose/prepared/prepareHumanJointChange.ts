@@ -2,6 +2,7 @@ import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
@@ -14,30 +15,43 @@ import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 export function prepareHumanJointChange(
   keys: readonly IHumanChangeKey[],
   bone: AutoMovieHumanoidBone,
-  from: number,
-  to: number,
+  start: number,
+  end: number,
 ): IAutoMovieMotionHumanPreparedTrack[] {
   const angles: readonly AutoMovieEngineMotionKeyCurve.IVectorKey[] = keys.map(
-    (key: IHumanChangeKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-      type: key.type,
-      time: key.time,
-      value: {
-        x:
-          (key.changed.joints[bone]?.[0] ?? 0) -
-          (key.beneath.joints[bone]?.[0] ?? 0),
-        y:
-          (key.changed.joints[bone]?.[1] ?? 0) -
-          (key.beneath.joints[bone]?.[1] ?? 0),
-        z:
-          (key.changed.joints[bone]?.[2] ?? 0) -
-          (key.beneath.joints[bone]?.[2] ?? 0),
-      },
-    }),
+    ({
+      type,
+      time,
+      changed,
+      beneath,
+    }: IHumanChangeKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+      const to: IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone] =
+        changed.joints[bone];
+      const from: IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone] =
+        beneath.joints[bone];
+      return {
+        type,
+        time,
+        value: {
+          x: (to?.[0] ?? 0) - (from?.[0] ?? 0),
+          y: (to?.[1] ?? 0) - (from?.[1] ?? 0),
+          z: (to?.[2] ?? 0) - (from?.[2] ?? 0),
+        },
+      };
+    },
   );
   return angles.some(
     (key: AutoMovieEngineMotionKeyCurve.IVectorKey): boolean =>
       AutoMovieEngineVector3.length(key.value) > 0,
   )
-    ? [prepareHumanJointTrack({ from, to, bone, blend: "add", angles })]
+    ? [
+        prepareHumanJointTrack({
+          from: start,
+          to: end,
+          bone,
+          blend: "add",
+          angles,
+        }),
+      ]
     : [];
 }

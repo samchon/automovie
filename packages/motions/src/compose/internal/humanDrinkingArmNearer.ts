@@ -14,19 +14,18 @@ import { HUMAN_DRINKING_ARM_FLEXION } from "./HUMAN_DRINKING_ARM_FLEXION";
  * its hand held the vessel 8.9 degrees off the asked axis, ranked with every
  * other such arm at no excess, so the refusal reported the first tried and
  * not the one nearest to drinking.
- * Parameter nearest: The nearest so far; none before the first.
- * Parameter arm: The arm tried.
- * Parameter at: Where it was tried, in words.
  * Parameter tilt: The most the reached axis may lie off the asked one for the
  * search to admit the arm, degrees.
- * Returns: The nearer.
+ * Returns: The reader of the nearer from the nearest so far, none before the
+ * first, the arm tried and where it was tried, in words.
  */
-export function humanDrinkingArmNearer(
+export function prepareHumanDrinkingArmNearer(
+  tilt: number,
+): (
   nearest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined,
   arm: IAutoMovieMotionHumanDrinkingArm.IArm,
   at: string,
-  tilt: number,
-): IAutoMovieMotionHumanDrinkingArm.INearest {
+) => IAutoMovieMotionHumanDrinkingArm.INearest {
   function past(of: IAutoMovieMotionHumanDrinkingArm.IArm): number {
     return Math.max(
       of.flexion - HUMAN_DRINKING_ARM_FLEXION,
@@ -35,7 +34,12 @@ export function humanDrinkingArmNearer(
       of.tilt - tilt,
     );
   }
-  return nearest === undefined || past(arm) < past(nearest.arm)
-    ? { arm, at }
-    : nearest;
+  return (
+    nearest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined,
+    arm: IAutoMovieMotionHumanDrinkingArm.IArm,
+    at: string,
+  ): IAutoMovieMotionHumanDrinkingArm.INearest =>
+    nearest === undefined || past(arm) < past(nearest.arm)
+      ? { arm, at }
+      : nearest;
 }

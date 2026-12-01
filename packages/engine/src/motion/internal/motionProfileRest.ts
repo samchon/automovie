@@ -32,7 +32,7 @@ export namespace motionProfileRest {
     peak: number;
 
     /* The acceleration phase from rest at a second into it, in [0, accelerating]. */
-    phase: (seconds: number) => IAutoMovieMotionProfile.IState;
+    phase: (t: number) => IAutoMovieMotionProfile.IState;
   }
 
   /*
@@ -40,7 +40,7 @@ export namespace motionProfileRest {
    * acceleration` reaches the rate cap after `rate / acceleration` seconds and
    * cruises for the rest; a shorter one is a triangle peaking at `sqrt(D a)`.
    */
-  export function trapezoid(
+  export function prepareTrapezoid(
     distance: number,
     rate: number,
     acceleration: number,
@@ -74,7 +74,7 @@ export namespace motionProfileRest {
    * that leaves no constant-acceleration stretch the phase is two ramps of
    * `cbrt(D / 2 j)`, covering `2 j Tj^3`.
    */
-  export function jerkLimited(
+  export function prepareJerkLimited(
     distance: number,
     rate: number,
     acceleration: number,
@@ -134,41 +134,44 @@ export namespace motionProfileRest {
   }
 
   /*
-   * A layout sampled `elapsed` seconds after the move begins, from `from`
+   * A layout sampled `t` seconds after the move begins, from `from`
    * toward `to`: the acceleration phase forward, the cruise, then the braking
    * phase as the acceleration phase mirrored from the end.
    */
-  export function sample(
+  export function prepareSample(
     layout: ILayout,
     from: number,
     to: number,
-    elapsed: number,
-  ): IAutoMovieMotionProfile.IState {
+  ): (t: number) => IAutoMovieMotionProfile.IState {
     const sign: number = to >= from ? 1 : -1;
     const Ta: number = layout.accelerating;
     const total: number = 2 * Ta + layout.cruising;
-    if (elapsed <= 0) return { value: from, rate: 0, acceleration: 0 };
-    if (elapsed >= total) return { value: to, rate: 0, acceleration: 0 };
-    if (elapsed <= Ta) {
-      const state: IAutoMovieMotionProfile.IState = layout.phase(elapsed);
+    const braking: number = Ta + layout.cruising;
+    const reached: number = (layout.peak * Ta) / 2;
+    const cruise: number = sign * layout.peak;
+    return (t: number): IAutoMovieMotionProfile.IState => {
+      if (t <= 0) return { value: from, rate: 0, acceleration: 0 };
+      if (t >= total) return { value: to, rate: 0, acceleration: 0 };
+      if (t <= Ta) {
+        const state: IAutoMovieMotionProfile.IState = layout.phase(t);
+        return {
+          value: from + sign * state.value,
+          rate: sign * state.rate,
+          acceleration: sign * state.acceleration,
+        };
+      }
+      if (t <= braking)
+        return {
+          value: from + sign * (reached + layout.peak * (t - Ta)),
+          rate: cruise,
+          acceleration: 0,
+        };
+      const state: IAutoMovieMotionProfile.IState = layout.phase(total - t);
       return {
-        value: from + sign * state.value,
+        value: to - sign * state.value,
         rate: sign * state.rate,
-        acceleration: sign * state.acceleration,
+        acceleration: -sign * state.acceleration,
       };
-    }
-    if (elapsed <= Ta + layout.cruising)
-      return {
-        value:
-          from + sign * ((layout.peak * Ta) / 2 + layout.peak * (elapsed - Ta)),
-        rate: sign * layout.peak,
-        acceleration: 0,
-      };
-    const state: IAutoMovieMotionProfile.IState = layout.phase(total - elapsed);
-    return {
-      value: to - sign * state.value,
-      rate: sign * state.rate,
-      acceleration: -sign * state.acceleration,
     };
   }
 }

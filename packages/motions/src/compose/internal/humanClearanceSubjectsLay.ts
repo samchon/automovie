@@ -5,31 +5,34 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
-import { humanClearanceSubjectsEntity } from "./humanClearanceSubjectsEntity";
-import { humanClearanceSubjectsObstacles } from "./humanClearanceSubjectsObstacles";
+import { prepareHumanClearanceSubjectsEntity } from "./humanClearanceSubjectsEntity";
+import { prepareHumanClearanceSubjectsObstacles } from "./humanClearanceSubjectsObstacles";
 
 /*
  * A subject's colliders at a film second, split as the arm planner takes
  * them.
  * Parameter context: The occurrence's context.
  * Parameter subject: The subject, not the performer's own body.
- * Parameter film: The film second.
- * Returns: The performer segments and the external shapes.
- * Refuses as `framed`.
+ * Returns: The reader of the performer segments and the external shapes at a
+ * film second. A read refuses as `framed`.
  */
-export function humanClearanceSubjectsLay(
+export function prepareHumanClearanceSubjectsLay(
   context: IAutoMovieMotionHumanActionContext,
   subject: Exclude<
     IAutoMovieMotionHumanClearance.ISubject,
     IAutoMovieMotionHumanClearanceOwn
   >,
-  film: number,
-): IHumanClearanceSubjectsLaid {
-  if (subject.type === "obstacles")
-    return { clear: [], external: humanClearanceSubjectsObstacles(context.obstacles(), film) };
-  return humanClearanceSubjectsEntity(
+): (t: number) => IHumanClearanceSubjectsLaid {
+  if (subject.type === "obstacles") {
+    const obstacles: ReturnType<typeof prepareHumanClearanceSubjectsObstacles> =
+      prepareHumanClearanceSubjectsObstacles(context.obstacles());
+    return (t: number): IHumanClearanceSubjectsLaid => ({
+      clear: [],
+      external: obstacles(t),
+    });
+  }
+  return prepareHumanClearanceSubjectsEntity(
     context,
     subject.type === "entity" ? subject.entity : subject.subject,
-    film,
   );
 }

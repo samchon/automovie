@@ -52,10 +52,10 @@ import { humanCollidersReading } from "../../posture/internal/HumanColliders";
  */
 
 /*
- * The lag behind the shown second, seconds: one 1/120 s step of the
- * performance's contact resolution.
+ * Half the lag behind the shown second, seconds: half the 1/120 s step of the
+ * performance's contact resolution, so the lag is one resolution step.
  */
-const HUMAN_WEAPON_RIDE_LAG: number = 2 / 240;
+const HUMAN_WEAPON_RIDE_STEP: number = 1 / 240;
 
 /*
  * Build a ride: the contact at the stop, the met segment's frame there and
@@ -92,14 +92,16 @@ export function humanWeaponRideCreate(
   const held: IAutoMovieVector3 = props.goal(props.stop);
   const stop: number = props.stop;
   return {
-    carry:
-      (limb: AutoMovieHumanLimb) =>
-      (
+    carry: (limb: AutoMovieHumanLimb) => {
+      const at: ILimb = prepareLimb(limb);
+      return (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
       ): IAutoMovieMotionHumanPosture => {
-        const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
-        const lagged: number = t - HUMAN_WEAPON_RIDE_LAG;
+        const goal: IAutoMovieHumanLimbGoal | undefined = at.goal(
+          posture.limbs,
+        );
+        const lagged: number = t - 2 * HUMAN_WEAPON_RIDE_STEP;
         if (goal === undefined || goal.on !== undefined || lagged <= stop)
           return posture;
         const push: number = pushed(
@@ -116,17 +118,63 @@ export function humanWeaponRideCreate(
         );
         return {
           ...posture,
-          limbs: {
-            ...posture.limbs,
-            [limb]: {
-              ...goal,
-              point: AutoMovieEngineVector3.add(goal.point, shift),
-              bend: AutoMovieEngineVector3.add(goal.bend, shift),
-            },
-          },
+          limbs: at.moved(posture.limbs, {
+            ...goal,
+            point: AutoMovieEngineVector3.add(goal.point, shift),
+            bend: AutoMovieEngineVector3.add(goal.bend, shift),
+          }),
         };
-      },
+      };
+    },
   };
+}
+
+/*
+ * One limb of a posture's goals.
+ */
+interface ILimb {
+  /*
+   * Its goal.
+   */
+  goal: (
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+  ) => IAutoMovieHumanLimbGoal | undefined;
+
+  /*
+   * The goals with another of its own.
+   */
+  moved: (
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+    goal: IAutoMovieHumanLimbGoal,
+  ) => IAutoMovieMotionHumanPosture["limbs"];
+}
+
+/*
+ * A limb's field of a posture's goals.
+ */
+function prepareLimb(limb: AutoMovieHumanLimb): ILimb {
+  switch (limb) {
+    case "leftArm":
+      return {
+        goal: (limbs) => limbs.leftArm,
+        moved: (limbs, leftArm) => ({ ...limbs, leftArm }),
+      };
+    case "rightArm":
+      return {
+        goal: (limbs) => limbs.rightArm,
+        moved: (limbs, rightArm) => ({ ...limbs, rightArm }),
+      };
+    case "leftLeg":
+      return {
+        goal: (limbs) => limbs.leftLeg,
+        moved: (limbs, leftLeg) => ({ ...limbs, leftLeg }),
+      };
+    case "rightLeg":
+      return {
+        goal: (limbs) => limbs.rightLeg,
+        moved: (limbs, rightLeg) => ({ ...limbs, rightLeg }),
+      };
+  }
 }
 
 /*

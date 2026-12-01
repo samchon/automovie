@@ -7,26 +7,35 @@ import type {
 } from "@automovie/interface";
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import { humanPosturePreparationBones } from "./humanPosturePreparationBones";
-import { humanPosturePreparationTranslated } from "./humanPosturePreparationTranslated";
+import { prepareHumanPosturePreparationBones } from "./humanPosturePreparationBones";
+import { prepareHumanPosturePreparationTranslated } from "./humanPosturePreparationTranslated";
 
 /*
  * Place a prepared solve at a world-metre centre of mass.
  */
-export function humanPosturePreparationPlaced(
+export function prepareHumanPosturePreparationPlaced(
   prepared: IHumanPosturePreparationPrepared,
   model: IAutoMovieResolveCenterOfMass.IModel,
   requested: readonly AutoMovieHumanoidBone[],
-  centre: IAutoMovieVector3,
-): IHumanPosturePreparationPlaced {
+): (centre: IAutoMovieVector3) => IHumanPosturePreparationPlaced {
   const com: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
     model,
-    humanPosturePreparationBones(prepared, requested),
+    prepareHumanPosturePreparationBones(
+      prepared.source.body,
+      requested,
+    )(prepared),
   );
   const raw: IAutoMovieMotionHumanPosture = prepared.source.raw;
-  return humanPosturePreparationTranslated(prepared, {
-    x: centre.x - (com.x - raw.root.x),
-    y: centre.y - (com.y - raw.root.y),
-    z: centre.z - (com.z - raw.root.z),
-  });
+  const apart: IAutoMovieVector3 = {
+    x: com.x - raw.root.x,
+    y: com.y - raw.root.y,
+    z: com.z - raw.root.z,
+  };
+  const translated = prepareHumanPosturePreparationTranslated(prepared);
+  return (centre: IAutoMovieVector3): IHumanPosturePreparationPlaced =>
+    translated({
+      x: centre.x - apart.x,
+      y: centre.y - apart.y,
+      z: centre.z - apart.z,
+    });
 }

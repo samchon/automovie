@@ -1,6 +1,9 @@
-import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
-import type { staggerRecover } from "./staggerRecover";
+import { staggerRecover } from "./staggerRecover";
 
 /*
  * The feet's contact windows of a stagger: each foot is planted on the ground
@@ -15,33 +18,32 @@ export function staggerContacts(
   recovery: staggerRecover.IRecovery,
   duration: number,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const windows: Record<"left" | "right", IAutoMovieMotionHumanContactWindow[]> =
-    { left: [], right: [] };
-  const planted: Record<"left" | "right", number> = { left: 0, right: 0 };
-  for (const step of recovery.steps) {
-    if (step.start > planted[step.side])
-      windows[step.side].push({
-        part: `${step.side}Foot`,
+  const schedule: staggerRecover.ISchedule = staggerRecover.prepareSchedule(
+    recovery.steps,
+  );
+  return (["left", "right"] as const).flatMap(
+    (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => {
+      const out: IAutoMovieMotionHumanContactWindow[] = [];
+      let landed: number = 0;
+      for (const step of schedule.of(side)) {
+        if (step.start > landed)
+          out.push({
+            part: `${side}Foot`,
+            kind: "plant",
+            from: landed / duration,
+            to: step.start / duration,
+            support: { kind: "ground" },
+          });
+        landed = step.land;
+      }
+      out.push({
+        part: `${side}Foot`,
         kind: "plant",
-        from: planted[step.side] / duration,
-        to: step.start / duration,
+        from: Math.min(1, landed / duration),
+        to: 1,
         support: { kind: "ground" },
       });
-    planted[step.side] = step.land;
-  }
-  windows.left.push({
-    part: "leftFoot",
-    kind: "plant",
-    from: Math.min(1, planted.left / duration),
-    to: 1,
-    support: { kind: "ground" },
-  });
-  windows.right.push({
-    part: "rightFoot",
-    kind: "plant",
-    from: Math.min(1, planted.right / duration),
-    to: 1,
-    support: { kind: "ground" },
-  });
-  return [...windows.left, ...windows.right];
+      return out;
+    },
+  );
 }

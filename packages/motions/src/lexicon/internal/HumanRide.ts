@@ -240,48 +240,73 @@ export namespace HumanRide {
       });
 
       // How far a part of the support has left the place the support alone would have carried it to from where it was when the ride began.
-      function strayed(
-        id: string,
-        began: IAutoMovieVector3,
-        film: number,
-        now: IAutoMovieRigidTransform,
-        sample?: AutoMovieEngineRigidCarrierSample.IRead,
-      ): IAutoMovieVector3 {
-        const moved: IAutoMovieVector3 | undefined =
-          sample?.point(id).translation ??
-          support.prop.point?.(id, film, support.state?.(film) ?? {})?.point;
-        return moved === undefined
-          ? { x: 0, y: 0, z: 0 }
-          : AutoMovieEngineVector3.subtract(
-              moved,
-              AutoMovieEngineVector3.add(
-                now.position,
-                AutoMovieEngineQuaternion.rotateVector(
-                  AutoMovieEngineQuaternion.multiply(now.rotation, turned),
-                  AutoMovieEngineVector3.subtract(began, origin.position),
-                ),
-              ),
-            );
-      }
       const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         origin.rotation,
       );
+      const prepareStrayed = (
+        id: string,
+        began: IAutoMovieVector3,
+      ): ((
+        film: number,
+        now: IAutoMovieRigidTransform,
+        sample?: AutoMovieEngineRigidCarrierSample.IRead,
+      ) => IAutoMovieVector3) => {
+        const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          began,
+          origin.position,
+        );
+        return (
+          film: number,
+          now: IAutoMovieRigidTransform,
+          sample?: AutoMovieEngineRigidCarrierSample.IRead,
+        ): IAutoMovieVector3 => {
+          const moved: IAutoMovieVector3 | undefined =
+            sample?.point(id).translation ??
+            support.prop.point?.(id, film, support.state?.(film) ?? {})?.point;
+          return moved === undefined
+            ? { x: 0, y: 0, z: 0 }
+            : AutoMovieEngineVector3.subtract(
+                moved,
+                AutoMovieEngineVector3.add(
+                  now.position,
+                  AutoMovieEngineQuaternion.rotateVector(
+                    AutoMovieEngineQuaternion.multiply(now.rotation, turned),
+                    offset,
+                  ),
+                ),
+              );
+        };
+      };
+      // Each pedal with the readers of how far its part strayed and of its ankle.
+      const rides: IPedalRide[] = pedals.map(
+        (pedal: placeRideFeet.IRidePedal): IPedalRide => ({
+          pedal,
+          strayed: prepareStrayed(pedal.id, pedal.began),
+          ankled: HumanMountRider.prepareAnkled(context.body, pedal.side),
+        }),
+      );
+      const saddleStrayed =
+        sat === undefined || saddle === undefined
+          ? undefined
+          : prepareStrayed(saddle, sat);
+      const taking = HumanMountRider.prepareTaking(context.body);
+      const leftHold = HumanMountRider.prepareHold(context.body, "left");
+      const rightHold = HumanMountRider.prepareHold(context.body, "right");
       // The pose and any certified candidate use the same actual carrier read.
-      function written<T>(
-        at: number,
+      const prepareWritten = <T>(
         publish: (
           posture: IAutoMovieMotionHumanPosture,
           frame: IAutoMovieRigidTransform,
         ) => T,
-      ): T {
-        const film: number = context.start + Math.min(seconds, Math.max(0, at));
+      ): ((t: number) => T) => (t: number): T => {
+        const film: number = context.start + Math.min(seconds, Math.max(0, t));
         const now: IAutoMovieRigidTransform = support.frame(film);
         const sample: AutoMovieEngineRigidCarrierSample.IRead | undefined =
           AutoMovieEngineRigidCarrierSample.playback(support.prop)?.sample(
             film,
           );
         const taken: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(1, at / TAKE),
+          Math.min(1, t / TAKE),
         );
         const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
           film,
@@ -291,7 +316,7 @@ export namespace HumanRide {
         const leant: IAutoMovieMotionHumanPosture = posture(
           grips,
           now,
-          reach.lean(at),
+          reach.lean(t),
           taken === 1 ? film : undefined,
         );
         const carried: IAutoMovieMotionHumanPosture = carryHumanPosture(
@@ -310,7 +335,7 @@ export namespace HumanRide {
           );
 
         // Rising, the seat lifts off the saddle along the mount's own up and comes back once a stride; the feet stay on their rests.
-        const lift: number = posting.lift(at);
+        const lift: number = posting.lift(t);
 
         const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           now.rotation,
@@ -325,24 +350,24 @@ export namespace HumanRide {
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
           ...carried.limbs,
         };
-        for (const pedal of pedals) {
+        for (const { pedal, strayed } of rides) {
           const goal: IAutoMovieHumanLimbGoal | undefined =
-            carried.limbs[`${pedal.side}Leg`];
+            pedal.side === "left" ? carried.limbs.leftLeg : carried.limbs.rightLeg;
           if (goal === undefined) continue;
-          limbs[`${pedal.side}Leg`] = {
+          const moved: IAutoMovieHumanLimbGoal = {
             ...goal,
-            point: AutoMovieEngineVector3.add(
-              goal.point,
-              strayed(pedal.id, pedal.began, film, now),
-            ),
+            point: AutoMovieEngineVector3.add(goal.point, strayed(film, now)),
           };
+          if (pedal.side === "left") limbs.leftLeg = moved;
+          else limbs.rightLeg = moved;
         }
         for (const foot of retained)
-          limbs[`${foot.side}Leg`] = foot.at(film, sample);
+          if (foot.side === "left") limbs.leftLeg = foot.at(film, sample);
+          else limbs.rightLeg = foot.at(film, sample);
         const seat: IAutoMovieVector3 =
-          sat === undefined || saddle === undefined
+          saddleStrayed === undefined
             ? { x: 0, y: 0, z: 0 }
-            : strayed(saddle, sat, film, now, sample);
+            : saddleStrayed(film, now, sample);
         const out: IAutoMovieMotionHumanPosture = {
           ...carried,
           limbs,
@@ -356,43 +381,37 @@ export namespace HumanRide {
           roll: tipped.roll,
         };
         equestrian?.at(film - context.start, out, now, seat, up);
-        for (const [side, rest] of Object.entries(rests) as [
-          AutoMovieHumanSide,
-          RideRestingHands.IRest,
-        ][])
-          limbs[`${side}Arm`] = RideRestingHands.place(rest, out);
+        if (rests.left !== undefined)
+          limbs.leftArm = RideRestingHands.place(rests.left, out);
+        if (rests.right !== undefined)
+          limbs.rightArm = RideRestingHands.place(rests.right, out);
 
-        // A hand told to hold a point of the support goes to it on its own trajectory within `TAKE` seconds and stays, turned to it and closed on it (`HumanMountRider.hold`). Two hands on the same share of their trajectories start from one free posture (`HumanMountRider.taking`).
+        // A hand told to hold a point of the support goes to it on its own trajectory within `TAKE` seconds and stays, turned to it and closed on it (`HumanMountRider.prepareHold`). Two hands on the same ratio of their trajectories start from one free posture (`HumanMountRider.prepareTaking`).
         const grasp: IAutoMovieMotionHumanPosture["joints"] = {};
         const shares: Record<AutoMovieHumanSide, number> = {
-          left: reach.share("left", at),
-          right: reach.share("right", at),
+          left: reach.share("left", t),
+          right: reach.share("right", t),
         };
-        const taking: ReturnType<typeof HumanMountRider.taking> | undefined =
+        const together: ReturnType<ReturnType<typeof HumanMountRider.prepareTaking>> | undefined =
           shares.left < 1 &&
           shares.left === shares.right &&
           grips.left !== undefined &&
           grips.right !== undefined
-            ? HumanMountRider.taking(context.body, out, shares.left)
+            ? taking(out, shares.left)
             : undefined;
         for (const side of ["left", "right"] as const) {
+          const left: boolean = side === "left";
           const grip: ReturnType<IHumanRideHandsHands["gripsAt"]>["left"] =
-            grips[side];
+            left ? grips.left : grips.right;
           if (grip === undefined) continue;
           const closed: IAutoMovieMotionHumanPosture["joints"] =
-            closures[side] ?? {};
-          const held: ReturnType<typeof HumanMountRider.hold> =
-            taking !== undefined
-              ? taking(side, grip, closed)
-              : HumanMountRider.hold(
-                  context.body,
-                  side,
-                  out,
-                  grip,
-                  shares[side],
-                  closed,
-                );
-          limbs[`${side}Arm`] = held.arm;
+            (left ? closures.left : closures.right) ?? {};
+          const held: ReturnType<ReturnType<typeof HumanMountRider.prepareHold>> =
+            together !== undefined
+              ? (left ? together.left : together.right)(grip, closed)
+              : (left ? leftHold : rightHold)(out, grip, shares[side], closed);
+          if (left) limbs.leftArm = held.arm;
+          else limbs.rightArm = held.arm;
           Object.assign(grasp, held.fingers);
         }
         if (Object.keys(grasp).length > 0)
@@ -400,7 +419,7 @@ export namespace HumanRide {
         for (const foot of placed)
           limbs[foot.side === "left" ? "leftLeg" : "rightLeg"] =
             placeRideFeet.acquire(foot, out, film, taken);
-        if (pedals.length === 0) return publish(out, now);
+        if (rides.length === 0) return publish(out, now);
 
         // Where a pedal is further than the leg reaches with its knee still bent, the foot points down about its ball, as a cyclist's ankle does through the bottom of the stroke.
         const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
@@ -409,38 +428,39 @@ export namespace HumanRide {
           humanPostureHeading(out),
           out.joints.hips,
         );
-        for (const pedal of pedals) {
+        for (const { pedal, ankled } of rides) {
           const goal: IAutoMovieHumanLimbGoal | undefined =
-            limbs[`${pedal.side}Leg`];
-          if (goal !== undefined)
-            limbs[`${pedal.side}Leg`] = HumanMountRider.ankled(
-              context.body,
-              pedal.side,
-
-              // A pedalling foot bears on its ball, so where the ankle cannot give the foot its turn (at the top of the stroke) the ball stays on the pedal and the turn gives way; its knee bends forward, toward a point a thigh's length ahead of its hip (the bend hint picks the side only), whichever way the leg came onto it.
-              {
-                ...goal,
-                contact:
-                  goal.contact ??
-                  humanFootOffset(context.body, pedal.side, "ball"),
-                bend: AutoMovieEngineVector3.add(
-                  hips[pedal.side],
-                  AutoMovieEngineQuaternion.rotateVector(
-                    humanPostureHeading(out),
-                    {
-                      x: 0,
-                      y: 0,
-                      z: context.body.measure.thigh,
-                    },
-                  ),
+            pedal.side === "left" ? limbs.leftLeg : limbs.rightLeg;
+          if (goal === undefined) continue;
+          const pointed: IAutoMovieHumanLimbGoal = ankled(
+            // A pedalling foot bears on its ball, so where the ankle cannot give the foot its turn (at the top of the stroke) the ball stays on the pedal and the turn gives way; its knee bends forward, toward a point a thigh's length ahead of its hip (the bend hint picks the side only), whichever way the leg came onto it.
+            {
+              ...goal,
+              contact:
+                goal.contact ??
+                humanFootOffset(context.body, pedal.side, "ball"),
+              bend: AutoMovieEngineVector3.add(
+                hips[pedal.side],
+                AutoMovieEngineQuaternion.rotateVector(
+                  humanPostureHeading(out),
+                  {
+                    x: 0,
+                    y: 0,
+                    z: context.body.measure.thigh,
+                  },
                 ),
-              },
-              hips[pedal.side],
-              humanPostureHeading(out),
-            );
+              ),
+            },
+            hips[pedal.side],
+            humanPostureHeading(out),
+          );
+          if (pedal.side === "left") limbs.leftLeg = pointed;
+          else limbs.rightLeg = pointed;
         }
         return publish(out, now);
-      }
+      };
+      const writtenPosture: (t: number) => IAutoMovieMotionHumanPosture =
+        prepareWritten(WorkingSeatRidePlan.postureOnly);
       const plan: WorkingSeatRidePlan.IPlan = {
         duration: seconds,
         events: [],
@@ -450,10 +470,8 @@ export namespace HumanRide {
 
         // The seat sat on is passed on, so getting off after the ride still knows it.
         base: entered,
-        posture: (at: number): IAutoMovieMotionHumanPosture =>
-          written(at, WorkingSeatRidePlan.postureOnly),
-        postureWithFrame: (at: number): WorkingSeatRidePlan.IWritten =>
-          written(at, WorkingSeatRidePlan.withFrame),
+        posture: writtenPosture,
+        postureWithFrame: prepareWritten(WorkingSeatRidePlan.withFrame),
       };
       // A pedal the leg cannot reach is refused, never stretched
       // (`placeRideFeet.reach`). Its search reads the seat's own geometry in
@@ -462,39 +480,47 @@ export namespace HumanRide {
       // seat's and a posting lift move a pedal relative to its hip there. The
       // verdict reads the posture the ride samples, which also carries a
       // working seat's pelvic swing and an articulated saddle.
-      if (pedals.length !== 0) {
+      if (rides.length !== 0) {
         const level: IAutoMovieQuaternion = humanPostureHeading(seated);
         const sittingHips: Record<AutoMovieHumanSide, IAutoMovieVector3> =
           hipJoints(context.body, seated.root, level, seated.joints.hips);
+        // Each pedal's goal in the posture the ride sits in is fixed.
+        const sitting: ISitting[] = rides.map(
+          ({ pedal, strayed }: IPedalRide): ISitting => ({
+            pedal,
+            strayed,
+            goal: (pedal.side === "left"
+              ? seated.limbs.leftLeg
+              : seated.limbs.rightLeg)!,
+          }),
+        );
         placeRideFeet.reach({
           context,
           pedals,
-          turns: (at: number): ankleRidePedalFoot.ITurn[] => {
+          turns: (t: number): ankleRidePedalFoot.ITurn[] => {
             const film: number =
-              context.start + Math.min(seconds, Math.max(0, at));
+              context.start + Math.min(seconds, Math.max(0, t));
             const now: IAutoMovieRigidTransform = support.frame(film);
             const back: IAutoMovieQuaternion =
               AutoMovieEngineQuaternion.inverse(
                 AutoMovieEngineQuaternion.multiply(now.rotation, turned),
               );
             const seat: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-              sat === undefined || saddle === undefined
+              saddleStrayed === undefined
                 ? { x: 0, y: 0, z: 0 }
-                : strayed(saddle, sat, film, now),
+                : saddleStrayed(film, now),
               AutoMovieEngineVector3.scale(
                 AutoMovieEngineQuaternion.rotateVector(now.rotation, {
                   x: 0,
                   y: 1,
                   z: 0,
                 }),
-                posting.lift(at),
+                posting.lift(t),
               ),
             );
-            return pedals.map(
-              (pedal: placeRideFeet.IRidePedal): ankleRidePedalFoot.ITurn => {
-                const goal: IAutoMovieHumanLimbGoal =
-                  seated.limbs[`${pedal.side}Leg`]!;
-                return ankleRidePedalFoot.turn(
+            return sitting.map(
+              ({ pedal, strayed, goal }: ISitting): ankleRidePedalFoot.ITurn =>
+                ankleRidePedalFoot.turn(
                   context.body,
                   pedal.side,
                   {
@@ -503,10 +529,7 @@ export namespace HumanRide {
                       goal.point,
                       AutoMovieEngineQuaternion.rotateVector(
                         back,
-                        AutoMovieEngineVector3.subtract(
-                          strayed(pedal.id, pedal.began, film, now),
-                          seat,
-                        ),
+                        AutoMovieEngineVector3.subtract(strayed(film, now), seat),
                       ),
                     ),
                   },
@@ -514,19 +537,17 @@ export namespace HumanRide {
                   level,
                   HumanMountRider.KNEE,
                   HumanMountRider.ANKLING,
-                );
-              },
+                ),
             );
           },
-          posture: (at: number): IAutoMovieMotionHumanPosture =>
-            written(at, WorkingSeatRidePlan.postureOnly),
+          posture: writtenPosture,
         });
       }
       if (placed.length !== 0)
         placeRideFeet.admit(
           context,
           placed,
-          (at: number): IAutoMovieMotionHumanPosture => plan.posture(at),
+          (t: number): IAutoMovieMotionHumanPosture => plan.posture(t),
           TAKE,
         );
       if (alternatives === undefined) return plan;
@@ -538,6 +559,33 @@ export namespace HumanRide {
       );
     },
   } satisfies IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRide.IParams>;
+}
+
+/*
+ * A pedal with the reader of how far its part strayed and the reader of its
+ * ankle.
+ */
+interface IPedalRide {
+  pedal: placeRideFeet.IRidePedal;
+  strayed: (
+    film: number,
+    now: IAutoMovieRigidTransform,
+    sample?: AutoMovieEngineRigidCarrierSample.IRead,
+  ) => IAutoMovieVector3;
+  ankled: (
+    goal: IAutoMovieHumanLimbGoal,
+    hip: IAutoMovieVector3,
+    level: IAutoMovieQuaternion,
+  ) => IAutoMovieHumanLimbGoal;
+}
+
+/*
+ * A pedal's reader of its stray and its goal in the posture the ride sits in.
+ */
+interface ISitting {
+  pedal: placeRideFeet.IRidePedal;
+  strayed: IPedalRide["strayed"];
+  goal: IAutoMovieHumanLimbGoal;
 }
 
 /*

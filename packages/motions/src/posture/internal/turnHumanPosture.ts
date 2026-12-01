@@ -55,34 +55,38 @@ export function turnHumanPosture(
       ),
     );
   }
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-  for (const [limb, goal] of Object.entries(posture.limbs) as [
-    AutoMovieHumanLimb,
-    IAutoMovieHumanLimbGoal,
-  ][]) {
-    if (goal.on !== undefined) {
-      limbs[limb] = goal;
-      continue;
-    }
-    if (goal.planted === true && rotation.planted === true) {
-      limbs[limb] = goal;
-      continue;
-    }
-    if (goal.planted === true)
-      throw new Error(
-        `The ${limb} goal is planted in the world and cannot turn with the whole body's rotation`,
-      );
-    limbs[limb] = {
-      ...goal,
-      point: round(goal.point),
-      bend: round(goal.bend),
-      ...(goal.rotation === undefined
-        ? {}
-        : {
-            rotation: AutoMovieEngineQuaternion.multiply(turn, goal.rotation),
-          }),
-    };
-  }
+  const limbs: IAutoMovieMotionHumanPosture["limbs"] = Object.fromEntries(
+    (
+      Object.entries(posture.limbs) as [
+        AutoMovieHumanLimb,
+        IAutoMovieHumanLimbGoal,
+      ][]
+    ).map(([limb, goal]): [AutoMovieHumanLimb, IAutoMovieHumanLimbGoal] => {
+      if (goal.on !== undefined) return [limb, goal];
+      if (goal.planted === true && rotation.planted === true)
+        return [limb, goal];
+      if (goal.planted === true)
+        throw new Error(
+          `The ${limb} goal is planted in the world and cannot turn with the whole body's rotation`,
+        );
+      return [
+        limb,
+        {
+          ...goal,
+          point: round(goal.point),
+          bend: round(goal.bend),
+          ...(goal.rotation === undefined
+            ? {}
+            : {
+                rotation: AutoMovieEngineQuaternion.multiply(
+                  turn,
+                  goal.rotation,
+                ),
+              }),
+        },
+      ];
+    }),
+  );
   return {
     position: round(posture.root),
     rotation: AutoMovieEngineQuaternion.normalize(

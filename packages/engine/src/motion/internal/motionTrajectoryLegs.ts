@@ -4,6 +4,7 @@ import type {
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
 import { motionTrajectoryJerk } from "./motionTrajectoryJerk";
@@ -12,9 +13,8 @@ import type { IMotionTrajectoryPathJoin } from "./IMotionTrajectoryPathJoin";
 import type { IMotionTrajectoryPathLeg } from "./IMotionTrajectoryPathLeg";
 import type { IMotionTrajectoryPathPose } from "./IMotionTrajectoryPathPose";
 import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";
-import { advanceMotionTrajectoryPath } from "./advanceMotionTrajectoryPath";
 import { prepareMotionTrajectoryPath } from "./prepareMotionTrajectoryPath";
-import { readMotionTrajectoryCurvature } from "./readMotionTrajectoryCurvature";
+import { prepareMotionTrajectoryCurvature } from "./readMotionTrajectoryCurvature";
 import { readMotionTrajectorySteepestRate } from "./readMotionTrajectorySteepestRate";
 import { refuseTrajectory } from "./refuseTrajectory";
 
@@ -51,30 +51,36 @@ export namespace motionTrajectoryLegs {
     }
     if (trajectory.legs.length === 0)
       refuse("legs", 0, "a trajectory needs a leg");
-    for (const [name, value] of [
-      ["cruise", trajectory.cruise],
-      ["acceleration", trajectory.acceleration],
-      ["deceleration", trajectory.deceleration],
-    ] as const)
-      if ((name === "cruise" || value !== undefined) && value! <= 0)
+    const admitPositive = (name: string, value: number | undefined): void => {
+      if (value !== undefined && value <= 0)
         refuse(name, value, `${name} must be positive`);
+    };
+    admitPositive("cruise", trajectory.cruise);
+    admitPositive("acceleration", trajectory.acceleration);
+    admitPositive("deceleration", trajectory.deceleration);
     // A rate the trajectory's speed changes read, refused as missing only where one is read.
-    function rate(
+    function prepareRate(
       name: "acceleration" | "deceleration",
-      from: number,
-      to: number,
-    ): number {
-      return (
-        trajectory[name] ??
+      stated: number | undefined,
+    ): (from: number, to: number) => number {
+      return (from: number, to: number): number =>
+        stated ??
         refuse(
           name,
           undefined,
           `the trajectory goes from ${from} to ${to} m/s, which needs its ${name}`,
           null,
           `give the trajectory's ${name} in metres per second squared`,
-        )
-      );
+        );
     }
+    const accelerationFor: (from: number, to: number) => number = prepareRate(
+      "acceleration",
+      trajectory.acceleration,
+    );
+    const decelerationFor: (from: number, to: number) => number = prepareRate(
+      "deceleration",
+      trajectory.deceleration,
+    );
 
     // Each leg's stretch, and the rows that lay it.
     const laid: IMotionTrajectoryPath =
@@ -84,13 +90,13 @@ export namespace motionTrajectoryLegs {
     const length: number = laid.length;
 
     // The speed marks, each reachable from the one before it.
-    const at: number = trajectory.at ?? 0;
+    const start: number = trajectory.at ?? 0;
     const startSpeed: number = trajectory.startSpeed ?? 0;
-    for (const [name, value] of [
-      ["startSpeed", startSpeed],
-      ["endSpeed", trajectory.endSpeed ?? 0],
-    ] as const)
+    const admitUnsigned = (name: string, value: number): void => {
       if (value < 0) refuse(name, value, `${name} must not be negative`);
+    };
+    admitUnsigned("startSpeed", startSpeed);
+    admitUnsigned("endSpeed", trajectory.endSpeed ?? 0);
     const marks: readonly number[] | undefined = trajectory.speeds;
     const stretches: IAutoMovieSpeedProfile.IStretchPlan[] = [];
     const legStretch: number[] = [];
@@ -110,14 +116,14 @@ export namespace motionTrajectoryLegs {
           ? Math.sqrt(
               Math.max(
                 0,
-                from * from - 2 * rate("deceleration", from, value) * span,
+                from * from - 2 * decelerationFor(from, value) * span,
               ),
             )
           : from;
       const reachable: number =
         trajectory.acceleration !== undefined || rises
           ? Math.sqrt(
-              from * from + 2 * rate("acceleration", from, value) * span,
+              from * from + 2 * accelerationFor(from, value) * span,
             )
           : from;
       const maximum: number = Math.min(reachable, cap);
@@ -217,7 +223,7 @@ export namespace motionTrajectoryLegs {
     }
     const profile: IAutoMovieSpeedProfile.IProfile =
       AutoMovieEngineMotionTrajectory.speedProfile({
-        start: at,
+        start,
         speed: startSpeed,
         ...(trajectory.acceleration === undefined
           ? {}
@@ -229,38 +235,53 @@ export namespace motionTrajectoryLegs {
       });
 
     // The instants: the trajectory's ends, then its speed changes, stops and turns.
-    const instants: IAutoMovieMotionTrajectory.IPlanInstant[] = [
-      { seconds: profile.start, label: "depart" },
+    const instants: IInstant[] = [
+      { seconds: profile.start, label: "depart", departs: true },
     ];
     if (marks === undefined) {
       const only: IAutoMovieSpeedProfile.IStretch = profile.stretches[0]!;
       if (only.level > 1e-9)
-        instants.push({ seconds: only.start + only.up, label: "cruise" });
+        instants.push({
+          seconds: only.start + only.up,
+          label: "cruise",
+          departs: false,
+        });
       instants.push({
         seconds: only.start + only.up + Math.max(0, only.level),
         label: "brake",
+        departs: false,
       });
     }
 
     // Leg by leg, so instants that fall on one second read in the order they happen: a leg's start, its turn, its stop.
+    const curvatures: readonly number[] = legCurvatures(rows, legs.length);
     const bends: IAutoMovieMotionTrajectory.IBend[] = [];
     legs.forEach((row: IMotionTrajectoryPathLeg, index: number): void => {
       const own: IAutoMovieSpeedProfile.IStretch | null =
         marks === undefined ? null : profile.stretches[legStretch[index]!]!;
       if (own !== null && index > 0)
-        instants.push({ seconds: own.start, label: `leg${index + 1}Start` });
+        instants.push({
+          seconds: own.start,
+          label: `leg${index + 1}Start`,
+          departs: false,
+        });
       const begins: number = own === null ? profile.when(row.from) : own.start;
       if (row.leg.kind === "turn") {
-        instants.push({ seconds: begins, label: `turn${index + 1}Start` });
+        instants.push({
+          seconds: begins,
+          label: `turn${index + 1}Start`,
+          departs: false,
+        });
         instants.push({
           seconds: profile.when(row.from + row.span),
           label: `turn${index + 1}End`,
+          departs: false,
         });
       }
 
       // The fastest the trajectory lets a bend be taken is its leg's top speed, named by the mark or the rate that sets it.
       const steepest: number =
-        row.leg.kind === "turn" ? 1 / row.leg.radius : legCurvature(index);
+        row.leg.kind === "turn" ? 1 / row.leg.radius : curvatures[index]!;
       if (steepest > 0) {
         const before: number =
           marks === undefined
@@ -291,27 +312,19 @@ export namespace motionTrajectoryLegs {
         });
       }
       if (own !== null && marks![index] === 0 && index < legs.length - 1) {
-        instants.push({ seconds: own.end, label: `stop${index + 1}` });
+        instants.push({
+          seconds: own.end,
+          label: `stop${index + 1}`,
+          departs: false,
+        });
         instants.push({
           seconds: profile.stretches[legStretch[index + 1]!]!.start,
           label: `depart${index + 1}`,
+          departs: true,
         });
       }
     });
-    instants.push({ seconds: profile.end, label: "stop" });
-
-    // The greatest curvature on a leg that is not a turn: a clothoid's, or the easements a transition inserted into a straight.
-    function legCurvature(index: number): number {
-      let steepest: number = 0;
-      for (const row of rows)
-        if (row.index === index && row.shape.type === "clothoid")
-          steepest = Math.max(
-            steepest,
-            Math.abs(row.shape.start),
-            Math.abs(readMotionTrajectoryCurvature(row.shape, row.run)),
-          );
-      return steepest;
-    }
+    instants.push({ seconds: profile.end, label: "stop", departs: false });
 
     // A stretch's fastest speed: the profile's phases each hold one acceleration, so speed is monotone within a phase and its greatest on a stretch is at its ends or at a phase's start inside it.
     function speedAt(distance: number): number {
@@ -340,14 +353,14 @@ export namespace motionTrajectoryLegs {
     );
     const steps: IAutoMovieMotionTrajectory.IStep[] = laid.joins.map(
       (join: IMotionTrajectoryPathJoin): IAutoMovieMotionTrajectory.IStep => {
-        const seconds: number = profile.when(join.distance);
+        const time: number = profile.when(join.distance);
         return {
           field: `trajectory.legs[${join.index}]`,
           distance: join.distance,
-          seconds,
+          seconds: time,
           before: join.before,
           after: join.after,
-          speed: profile.at(seconds).speed,
+          speed: profile.at(time).speed,
         };
       },
     );
@@ -389,7 +402,7 @@ export namespace motionTrajectoryLegs {
         );
         // A departure from rest leaves when the trapezoid does, unless the
         // averaged motion has not yet arrived there.
-        instant.seconds = instant.label.startsWith("depart")
+        instant.seconds = instant.departs
           ? Math.max(instant.seconds, reached)
           : reached;
       }
@@ -413,13 +426,36 @@ export namespace motionTrajectoryLegs {
         (p: { seconds: number }, q: { seconds: number }): number =>
           p.seconds - q.seconds,
       );
+    // The trapezoid's acceleration is constant within each phase, so only the
+    // averaged profile has a jerk.
+    const sampled: (t: number) => motionTrajectoryJerk.IState =
+      smoothed === null
+        ? (t: number): motionTrajectoryJerk.IState => ({
+            ...profile.at(t),
+            jerk: 0,
+          })
+        : (t: number): motionTrajectoryJerk.IState => smoothed.at(t);
+    const locate: (distance: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        rows.length + 1,
+        (index: number): number => rows[index]!.from,
+        "next",
+      );
+    const states: readonly ((
+      sample: motionTrajectoryJerk.IState,
+    ) => IAutoMovieMotionTrajectory.IState)[] = rows.map(prepareRowState);
     return {
       kind: "plan",
       trajectory,
       length,
       duration: smoothed?.end ?? profile.end,
       peak: profile.peak,
-      instants,
+      instants: instants.map(
+        ({ seconds, label }: IInstant): IAutoMovieMotionTrajectory.IPlanInstant => ({
+          seconds,
+          label,
+        }),
+      ),
       bends,
       legSpans,
       steps,
@@ -427,74 +463,97 @@ export namespace motionTrajectoryLegs {
       knots,
       profile: smoothed === null ? profile : null,
       when: smoothed === null ? profile.when : smoothed.when,
-      at: (seconds: number): IAutoMovieMotionTrajectory.IState => {
-        // The trapezoid's acceleration is constant within each phase, so only
-        // the averaged profile has a jerk.
-        let sample: IAutoMovieSpeedProfile.IState;
-        let jerk: number = 0;
-        if (smoothed === null) sample = profile.at(seconds);
-        else {
-          const averaged: motionTrajectoryJerk.IState = smoothed.at(seconds);
-          sample = averaged;
-          jerk = averaged.jerk;
-        }
-        const { distance, speed, acceleration } = sample;
-        let low: number = 0;
-        let high: number = rows.length;
-        while (high - low > 1) {
-          const middle: number = (low + high) >>> 1;
-          if (rows[middle]!.from <= distance) low = middle;
-          else high = middle;
-        }
-        const row: IMotionTrajectoryPathRow = rows[low]!;
-        const along: number = Math.min(row.span, distance - row.from);
-        const pose: IMotionTrajectoryPathPose = advanceMotionTrajectoryPath(
-          row,
-          along,
-        );
-        const yaw: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 0, y: 1, z: 0 },
-            pose.heading,
-          );
-
-        // Nose up by the grade's angle in the direction of travel: a turn about the entity's own `+X` by the negative angle, since a positive one tips `+Z` down.
-        const climb: number =
-          row.rise === 0
-            ? 0
-            : (Math.atan(row.rise / row.run) / DEGREE) * (row.reverse ? -1 : 1);
-        return {
-          distance,
-          speed,
-          acceleration,
-          jerk,
-          progress: row.progress + (row.reverse ? -1 : 1) * along,
-          grade: row.rise === 0 ? 0 : row.rise / row.run,
-          curvature: pose.curvature,
-          curvatureRate: (pose.rate * row.run) / row.span,
-          curvatureSecond:
-            (pose.second * row.run * row.run) / (row.span * row.span),
-          reverse: row.reverse,
-          placement: {
-            translation: { x: pose.x, y: pose.y, z: pose.z },
-            rotation:
-              climb === 0
-                ? yaw
-                : AutoMovieEngineQuaternion.normalize(
-                    AutoMovieEngineQuaternion.multiply(
-                      yaw,
-                      AutoMovieEngineQuaternion.fromAxisAngle(
-                        { x: 1, y: 0, z: 0 },
-                        -climb,
-                      ),
-                    ),
-                  ),
-            scale: { x: 1, y: 1, z: 1 },
-          },
-        };
+      at: (t: number): IAutoMovieMotionTrajectory.IState => {
+        const sample: motionTrajectoryJerk.IState = sampled(t);
+        return states[locate(sample.distance)]!(sample);
       },
     };
   }
+}
+
+/* A published instant, and whether the entity leaves rest there. */
+interface IInstant extends IAutoMovieMotionTrajectory.IPlanInstant {
+  departs: boolean;
+}
+
+/*
+ * The greatest curvature on each leg's eased rows: a clothoid's, or the
+ * easements a transition inserted into a straight.
+ */
+function legCurvatures(
+  rows: readonly IMotionTrajectoryPathRow[],
+  count: number,
+): number[] {
+  const steepest: number[] = Array.from({ length: count }, (): number => 0);
+  for (const row of rows)
+    if (row.shape.type === "clothoid")
+      steepest[row.index] = Math.max(
+        steepest[row.index]!,
+        Math.abs(row.shape.start),
+        Math.abs(prepareMotionTrajectoryCurvature(row.shape)(row.run)),
+      );
+  return steepest;
+}
+
+/*
+ * A reader of the state on one row by the profile's state there.
+ */
+function prepareRowState(
+  row: IMotionTrajectoryPathRow,
+): (
+  sample: motionTrajectoryJerk.IState,
+) => IAutoMovieMotionTrajectory.IState {
+  // Nose up by the grade's angle in the direction of travel: a turn about the entity's own `+X` by the negative angle, since a positive one tips `+Z` down.
+  const climb: number =
+    row.rise === 0
+      ? 0
+      : (Math.atan(row.rise / row.run) / DEGREE) * (row.reverse ? -1 : 1);
+  const tipped: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    { x: 1, y: 0, z: 0 },
+    -climb,
+  );
+  const direction: number = row.reverse ? -1 : 1;
+  const grade: number = row.rise === 0 ? 0 : row.rise / row.run;
+  const squared: number = row.span * row.span;
+  const rotation: (heading: number) => IAutoMovieQuaternion = (
+    heading: number,
+  ): IAutoMovieQuaternion => {
+    const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+      { x: 0, y: 1, z: 0 },
+      heading,
+    );
+    return climb === 0
+      ? yaw
+      : AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(yaw, tipped),
+        );
+  };
+  return ({
+    distance,
+    speed,
+    acceleration,
+    jerk,
+  }: motionTrajectoryJerk.IState): IAutoMovieMotionTrajectory.IState => {
+    const along: number = Math.min(row.span, distance - row.from);
+    const pose: IMotionTrajectoryPathPose = row.advance(along);
+    return {
+      distance,
+      speed,
+      acceleration,
+      jerk,
+      progress: row.progress + direction * along,
+      grade,
+      curvature: pose.curvature,
+      curvatureRate: (pose.rate * row.run) / row.span,
+      curvatureSecond: (pose.second * row.run * row.run) / squared,
+      reverse: row.reverse,
+      placement: {
+        translation: { x: pose.x, y: pose.y, z: pose.z },
+        rotation: rotation(pose.heading),
+        scale: { x: 1, y: 1, z: 1 },
+      },
+    };
+  };
 }
 
 /* Radians per degree. */
@@ -555,5 +614,5 @@ function jerked(
         { type: "range", minimum: window, maximum: null, unit: "s" },
       );
   });
-  return motionTrajectoryJerk.smooth(profile, window);
+  return motionTrajectoryJerk.prepareSmooth(profile, window);
 }

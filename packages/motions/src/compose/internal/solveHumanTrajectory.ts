@@ -46,40 +46,30 @@ const HUMAN_TRAJECTORY_CORRECTIONS: number = 2;
 /*
  * Solve a trajectory.
  * Parameter props: The posture builder, the target and the span.
- * Parameter through: Last observable second on the same clock; defaults to the
+ * Parameter last: Last observable second on the same clock; defaults to the
  * original span end. The solve retains all predecessor knots and both
  * neighbours required by the last cubic. Reads after this instant return
  * its value.
  * Returns: The hips' place along the heading at a second, clamped to the
  * span; a span of no length holds its one solved place.
  */
-export function solveHumanTrajectory(
+export function prepareHumanTrajectory(
   props: IAutoMovieMotionHumanTrajectory.IProps,
-  through: number = props.to,
-): (seconds: number) => number {
+  last: number = props.to,
+): (t: number) => number {
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, props.yaw),
     { x: 0, y: 0, z: 1 },
   );
-  const from: number = props.from;
+  const start: number = props.from;
   const { knots, count, dt }: IHumanTrajectoryKnots = ((): IHumanTrajectoryKnots => {
-    const projection: IAutoMovieMotionHumanPosture.Projection =
-      props.body.projection;
-    const mass: ((
-  posture: IAutoMovieMotionHumanPosture,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
-) => IAutoMovieVector3) =
+    const mass: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
       prepareHumanBalanceCentre(props.body);
-    function centre(seconds: number, along: number): number {
-      const posture: IAutoMovieMotionHumanPosture = props.posture(
-        seconds,
-        along,
-      );
-      return AutoMovieEngineVector3.dot(
-        mass(posture, projection),
-        forward,
-      );
-    }
+    const centre: (t: number, along: number) => number = (
+      t: number,
+      along: number,
+    ): number =>
+      AutoMovieEngineVector3.dot(mass(props.posture(t, along)), forward);
     const omega: number =
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
         AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
@@ -99,7 +89,7 @@ export function solveHumanTrajectory(
     const end: number =
       dt === 0
         ? count
-        : Math.min(count, Math.max(0, Math.floor((through - from) / dt)) + 2);
+        : Math.min(count, Math.max(0, Math.floor((last - start) / dt)) + 2);
     for (let i: number = 1; i <= end; i++) {
       const t: number = props.from + i * dt;
       const target: number = props.target(t - dt / 2);
@@ -112,10 +102,10 @@ export function solveHumanTrajectory(
     }
     return { knots, count, dt };
   })();
-  const at: (seconds: number) => number = interpolate(knots, count, dt, from);
-  return through >= props.to
-    ? at
-    : (seconds: number): number => at(Math.min(seconds, through));
+  const place: (t: number) => number = interpolate(knots, count, dt, start);
+  return last >= props.to
+    ? place
+    : (t: number): number => place(Math.min(t, last));
 }
 
 /*
@@ -127,27 +117,27 @@ export function solveHumanTrajectory(
  * Parameter knots: The hips' place at each knot, metres along the heading.
  * Parameter count: The intervals between the knots.
  * Parameter dt: The knots' spacing, seconds.
- * Parameter from: The span's first second.
+ * Parameter start: The span's first second.
  * Returns: The place at a second.
  */
 function interpolate(
   knots: readonly number[],
   count: number,
   dt: number,
-  from: number,
-): (seconds: number) => number {
-  function knot(i: number): number {
-    return knots[Math.min(count, Math.max(0, i))]!;
+  start: number,
+): (t: number) => number {
+  if (dt === 0) {
+    const held: number = knots[count]!;
+    return (): number => held;
   }
-  if (dt === 0) return (): number => knots[count]!;
-  return (seconds: number): number => {
-    const x: number = Math.min(count, Math.max(0, (seconds - from) / dt));
+  return (t: number): number => {
+    const x: number = Math.min(count, Math.max(0, (t - start) / dt));
     const i: number = Math.min(count - 1, Math.floor(x));
     const s: number = x - i;
-    const a: number = knot(i);
-    const b: number = knot(i + 1);
-    const ma: number = (b - knot(i - 1)) / 2;
-    const mb: number = (knot(i + 2) - a) / 2;
+    const a: number = knots[i]!;
+    const b: number = knots[i + 1]!;
+    const ma: number = (b - knots[Math.max(0, i - 1)]!) / 2;
+    const mb: number = (knots[Math.min(count, i + 2)]! - a) / 2;
     return (
       (2 * s * s * s - 3 * s * s + 1) * a +
       (s * s * s - 2 * s * s + s) * ma +

@@ -13,10 +13,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { standClearArms } from "./standClearArms";
-import { standFeet } from "./standFeet";
-import { standRoot } from "./standRoot";
-import { readUpright } from "./standUpright";
+import { prepareStandClearArms } from "./standClearArms";
+import { prepareStandFeet } from "./standFeet";
+import { prepareStandRoot } from "./standRoot";
 import { standFeetOffset, writeStandFeet } from "./writeStandFeet";
 import { STAND_SWAY } from "./STAND_SWAY";
 
@@ -33,11 +32,16 @@ export function settleStand(
   >,
 ): IHumanStandSettle {
   const yaw: number = context.entry.posture.yaw;
-  const feet: IHumanStandFeet = standFeet(context.body, context.entry, yaw);
-  const upright: IAutoMovieMotionHumanStandUpright.IAlignment = readUpright(
-    context.body,
+  const feet: IHumanStandFeet = prepareStandFeet(context.body)(
+    context.entry,
+    yaw,
   );
-  const middle: IAutoMovieVector3 = standRoot(context.body, feet.flat, yaw);
+  const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
+    context.body.upright;
+  const middle: IAutoMovieVector3 = prepareStandRoot(context.body)(
+    feet.flat,
+    yaw,
+  );
   const sway: number =
     context.params.sway ?? STAND_SWAY * HumanSkill.sway(context.skill);
   AutoMovieMotionHumanRefusal.Bound.least("sway", sway, 0, "m");
@@ -51,7 +55,7 @@ export function settleStand(
     middle,
     initial: standFeetOffset(context.body, feet, 0),
     joints: {
-      ...standClearArms(context.body, [
+      ...prepareStandClearArms(context.body)([
         writeStandFeet(
           context.body,
           feet,
@@ -88,23 +92,25 @@ export function settleStand(
  * time, so a drop it would pull down faster than gravity invents a floor the
  * body is not standing on.
  */
-export function requireStandFloor(
+export function prepareRequireStandFloor(
   context: IAutoMovieMotionHumanActionContext,
   stand: IHumanStandSettle,
-  seconds: number,
-): void {
+): (duration: number) => void {
   const drop: number = stand.from.y - stand.middle.y;
-  if (
-    !context.entry.feet.left.planted &&
-    !context.entry.feet.right.planted &&
-    ((10 / Math.sqrt(3)) * drop) / (seconds * seconds) >
-      AutoMovieEngineGravity.STANDARD
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: "base",
-      value: drop,
-      reason: `the entry is ${drop.toFixed(2)} m above the floor with no foot planted, so a stand has nothing to land on`,
-      fix: "end the preceding action on the floor, for example a wireFlight to standing height or a wireArrest",
-    });
+  const airborne: boolean =
+    !context.entry.feet.left.planted && !context.entry.feet.right.planted;
+  return (duration: number): void => {
+    if (
+      airborne &&
+      ((10 / Math.sqrt(3)) * drop) / (duration * duration) >
+        AutoMovieEngineGravity.STANDARD
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "base",
+        value: drop,
+        reason: `the entry is ${drop.toFixed(2)} m above the floor with no foot planted, so a stand has nothing to land on`,
+        fix: "end the preceding action on the floor, for example a wireFlight to standing height or a wireArrest",
+      });
+  };
 }

@@ -24,41 +24,67 @@ import { humanFrameTurn } from "./humanFrameTurn";
  * is lowest in double support, where the legs splay (Saunders, Inman and
  * Eberhart 1953, the compass gait their determinants of gait start from).
  * Parameter body: The body, whose thigh, shank and rest hip joints are read.
- * Parameter hips: The asked hips' world point.
- * Parameter yaw: The pelvis heading, degrees about +Y, with a level pelvis.
- * Parameter ankles: The ankles the legs must reach, world metres, by side.
- * Returns: The hips' height, world metres: the asked one when every ankle is in
- * reach.
+ * Returns: The reader of the hips' height, world metres, the asked one when every
+ * ankle is in reach, from the asked hips' world point, the pelvis heading,
+ * degrees about +Y, with a level pelvis, and the ankles the legs must reach,
+ * world metres, by side.
  */
-export function pelvisReachHeight(
+export function preparePelvisReachHeight(
   body: IAutoMovieMotionHumanBody,
+): (
   hips: IAutoMovieVector3,
   yaw: number,
   ankles: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
-): number {
-  const heading: IAutoMovieQuaternion = humanFrameTurn(yaw);
-  const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    hips,
-    AutoMovieEngineQuaternion.rotateVector(heading, body.rest[AutoMovieEngineBoneIndex.hips]!),
+) => number {
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const drop = prepareDrop(
+    PELVIS_REACH_STRAIGHT * (body.measure.thigh + body.measure.shank),
   );
-  const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-    body,
-    root,
-    heading,
-  );
-  const reach: number =
-    PELVIS_REACH_STRAIGHT * (body.measure.thigh + body.measure.shank);
-  let drop: number = 0;
-  for (const side of ["left", "right"] as const) {
-    const ankle: IAutoMovieVector3 | undefined = ankles[side];
-    if (ankle === undefined) continue;
-    const hip: IAutoMovieVector3 = joints[side];
-    const across: number = Math.hypot(hip.x - ankle.x, hip.z - ankle.z);
-    if (across >= reach) continue;
-    drop = Math.max(
-      drop,
-      hip.y - ankle.y - Math.sqrt(reach * reach - across * across),
+  return (
+    hips: IAutoMovieVector3,
+    yaw: number,
+    ankles: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+  ): number => {
+    const heading: IAutoMovieQuaternion = humanFrameTurn(yaw);
+    const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      hips,
+      AutoMovieEngineQuaternion.rotateVector(heading, rest),
     );
-  }
-  return hips.y - drop;
+    const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
+      body,
+      root,
+      heading,
+    );
+    return (
+      hips.y -
+      drop(joints.right, ankles.right, drop(joints.left, ankles.left, 0))
+    );
+  };
+}
+
+/*
+ * How far a leg lowers the hips at least, after the drop already asked.
+ */
+function prepareDrop(
+  reach: number,
+): (
+  hip: IAutoMovieVector3,
+  ankle: IAutoMovieVector3 | undefined,
+  asked: number,
+) => number {
+  const square: number = reach * reach;
+  return (
+    hip: IAutoMovieVector3,
+    ankle: IAutoMovieVector3 | undefined,
+    asked: number,
+  ): number => {
+    if (ankle === undefined) return asked;
+    const across: number = Math.hypot(hip.x - ankle.x, hip.z - ankle.z);
+    return across >= reach
+      ? asked
+      : Math.max(
+          asked,
+          hip.y - ankle.y - Math.sqrt(square - across * across),
+        );
+  };
 }

@@ -21,14 +21,16 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * Parameter times: The samples' seconds.
  * Parameter points: The samples' points.
  * Parameter held: Whether each interval holds still.
- * Parameter tangents: The knot tangents, metres per second, scaled in place.
+ * Parameter tangents: The knot tangents, metres per second.
+ * Returns: The limited tangents.
  */
 export function limitMonotoneTangents(
   times: readonly number[],
   points: readonly IAutoMovieVector3[],
   held: readonly boolean[],
-  tangents: IAutoMovieVector3[],
-): void {
+  tangents: readonly IAutoMovieVector3[],
+): IAutoMovieVector3[] {
+  const limited: IAutoMovieVector3[] = [...tangents];
   const limit: number[] = points.map((): number => 1);
   for (let i: number = 0; i + 1 < points.length; i++) {
     if (held[i]) continue;
@@ -41,16 +43,16 @@ export function limitMonotoneTangents(
     // A tangent pointing back along the chord loses that component.
     for (const k of [i, i + 1]) {
       const along: number =
-        AutoMovieEngineVector3.dot(tangents[k]!, c) / squared;
+        AutoMovieEngineVector3.dot(limited[k]!, c) / squared;
       if (along < 0)
-        tangents[k] = AutoMovieEngineVector3.subtract(
-          tangents[k]!,
+        limited[k] = AutoMovieEngineVector3.subtract(
+          limited[k]!,
           AutoMovieEngineVector3.scale(c, along),
         );
     }
-    const alpha: number = AutoMovieEngineVector3.dot(tangents[i]!, c) / squared;
+    const alpha: number = AutoMovieEngineVector3.dot(limited[i]!, c) / squared;
     const beta: number =
-      AutoMovieEngineVector3.dot(tangents[i + 1]!, c) / squared;
+      AutoMovieEngineVector3.dot(limited[i + 1]!, c) / squared;
     const scale: number = Math.min(
       1,
       3 / (2 * alpha + beta),
@@ -59,8 +61,10 @@ export function limitMonotoneTangents(
     limit[i] = Math.min(limit[i]!, scale);
     limit[i + 1] = Math.min(limit[i + 1]!, scale);
   }
-  limit.forEach((scale: number, i: number): void => {
-    if (scale < 1)
-      tangents[i] = AutoMovieEngineVector3.scale(tangents[i]!, scale);
-  });
+  return limited.map(
+    (tangent: IAutoMovieVector3, i: number): IAutoMovieVector3 =>
+      limit[i]! < 1
+        ? AutoMovieEngineVector3.scale(tangent, limit[i]!)
+        : tangent,
+  );
 }

@@ -19,15 +19,13 @@ export function prepareHumanProfileCurve(
 ): IAutoMovieMotionHumanPreparedCurve {
   const plan: IAutoMovieMotionProfile.IPlan =
     AutoMovieEngineMotionProfile.prepare(span.profile);
-  return prepareHumanStateCurve(
-    plan,
+  return prepareHumanStateCurve(plan)(
     placeHumanKeys({
-      times: [span.from, plan.start, plan.end, span.to].filter(
+      times: [span.start, plan.start, plan.end, span.end].filter(
         (time: number, i: number): boolean =>
-          i === 0 || i === 3 || (span.from < time && time < span.to),
+          i === 0 || i === 3 || (span.start < time && time < span.end),
       ),
-      error: (times: readonly number[]): ((seconds: number) => number) =>
-        prepareHumanProfileError(plan, times, span.bound),
+      error: prepareHumanProfileError(plan, span.bound),
     }),
   );
 }

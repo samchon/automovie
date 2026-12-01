@@ -9,26 +9,14 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanStandUpright,
   IAutoMoviePose,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_BONES_HEAD } from "../../posture/internal/HUMAN_BONES_HEAD";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { WALK_ROOT_REFERENCE_HIP } from "./walkRoot";
-
-/*
- * The alignment of a body, the body's own quiet-stance property
- * (`IAutoMovieMotionHumanBody.upright`), solved once by its record.
- * Parameter body: The body.
- * Returns: Its alignment.
- */
-export function readUpright(
-  body: IAutoMovieMotionHumanBody,
-): IAutoMovieMotionHumanStandUpright.IAlignment {
-  return body.upright;
-}
 
 /*
  * The upright alignment of a body's quiet stance, solved from the body's own
@@ -124,59 +112,49 @@ export function standUprightAlign(
     body,
     STAND_UPRIGHT_COLUMN,
   );
-  function bones(
-    joints: Partial<Record<AutoMovieHumanoidBone, number>>,
-    read: IHumanPoseBones,
-  ): IAutoMovieResolvedBones {
-    const pose: IAutoMoviePose = {
-      skeleton: body.skeleton.id,
-      root: null,
-      joints: Object.entries(joints).map(
-        ([bone, flexion]: [
-          string,
-          number | undefined,
-        ]): IAutoMovieJointPose => ({
-          bone: bone as AutoMovieHumanoidBone,
-          flexion: flexion!,
-          abduction: 0,
-          twist: 0,
-        }),
-      ),
-    };
-    return read(pose);
+  function bent(
+    bone: AutoMovieHumanoidBone,
+    flexion: number,
+  ): IAutoMovieJointPose {
+    return { bone, flexion, abduction: 0, twist: 0 };
   }
-  function mid(
-    map: IAutoMovieResolvedBones,
-    a: AutoMovieHumanoidBone,
-    b: AutoMovieHumanoidBone,
-  ): IAutoMovieVector3 {
-    const p: IAutoMovieVector3 =
-      map[AutoMovieEngineBoneIndex[a]]!.worldPosition;
-    const q: IAutoMovieVector3 =
-      map[AutoMovieEngineBoneIndex[b]]!.worldPosition;
-    return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, z: (p.z + q.z) / 2 };
+  function pose(joints: IAutoMovieJointPose[]): IAutoMoviePose {
+    return { skeleton: body.skeleton.id, root: null, joints };
   }
-  const base: IAutoMovieResolvedBones = bones(
-    {},
-    preparePoseBones(body, STAND_UPRIGHT_BASE),
+  function column(
+    trunk: number,
+    neck: number,
+  ): IAutoMovieJointPose[] {
+    return [bent("spine", trunk), bent("chest", trunk), bent("neck", neck)];
+  }
+  const base: IAutoMovieResolvedBones = preparePoseBones(
+    body,
+    STAND_UPRIGHT_BASE,
+  )(pose([]));
+  const hips: number = middle(
+    base[AutoMovieEngineBoneIndex.leftUpperLeg]!,
+    base[AutoMovieEngineBoneIndex.rightUpperLeg]!,
   );
-  const hips: number = mid(base, "leftUpperLeg", "rightUpperLeg").z;
-  const ankles: number = mid(base, "leftFoot", "rightFoot").z;
+  const ankles: number = middle(
+    base[AutoMovieEngineBoneIndex.leftFoot]!,
+    base[AutoMovieEngineBoneIndex.rightFoot]!,
+  );
   // For a trunk flexion, the neck flexion within the comfortable cervical
   // range that brings the ear closest over the hips, and the squared
   // distances of the shoulders and the ear from the hips' vertical.
   function neckOf(f: number): number {
     return bisect((n: number): number => {
-      return ear(bones({ spine: f, chest: f, neck: n }, readHead)) - hips;
+      return ear(readHead(pose(column(f, n)))) - hips;
     }, STAND_UPRIGHT_NECK);
   }
   function fit(f: number): number {
     const n: number = neckOf(f);
-    const map: IAutoMovieResolvedBones = bones(
-      { spine: f, chest: f, neck: n },
-      readColumn,
-    );
-    const s: number = mid(map, "leftUpperArm", "rightUpperArm").z - hips;
+    const map: IAutoMovieResolvedBones = readColumn(pose(column(f, n)));
+    const s: number =
+      middle(
+        map[AutoMovieEngineBoneIndex.leftUpperArm]!,
+        map[AutoMovieEngineBoneIndex.rightUpperArm]!,
+      ) - hips;
     const e: number = ear(map) - hips;
     return s * s + e * e;
   }
@@ -185,7 +163,7 @@ export function standUprightAlign(
   const head: number = bisect(
     (h: number): number =>
       AutoMovieEngineQuaternion.rotateVector(
-        bones({ spine: trunk, chest: trunk, neck, head: h }, readHead)[
+        readHead(pose([...column(trunk, neck), bent("head", h)]))[
           AutoMovieEngineBoneIndex.head
         ]!.worldRotation,
         { x: 0, y: 0, z: 1 },
@@ -206,6 +184,13 @@ export function standUprightAlign(
     STAND_UPRIGHT_EARLY_HIP_AHEAD *
     (body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP);
   return { joints, lean: ahead - (hips - ankles) };
+}
+
+/*
+ * Two joints' middle along z, metres.
+ */
+function middle(a: IAutoMovieResolvedBone, b: IAutoMovieResolvedBone): number {
+  return (a.worldPosition.z + b.worldPosition.z) / 2;
 }
 
 /*

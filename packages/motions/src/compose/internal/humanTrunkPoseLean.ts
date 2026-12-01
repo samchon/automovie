@@ -36,15 +36,18 @@ export function prepareHumanTrunkPoseLean(
 ) => IAutoMovieMotionHumanPosture {
   const axisOf: (posture: IAutoMovieMotionHumanPosture) => IHumanTrunkPoseAxis =
     prepareHumanTrunkPoseAxis(body);
+  const about: ReturnType<typeof prepareHumanTrunkPoseAbout> =
+    prepareHumanTrunkPoseAbout();
   return (
     posture: IAutoMovieMotionHumanPosture,
     degrees: number,
     hanging: readonly IHumanTrunkPoseHanging[] = [],
   ): IAutoMovieMotionHumanPosture => {
     const hip: IHumanTrunkPoseAxis = axisOf(posture);
-    const hinged: IAutoMovieMotionHumanPosture = prepareHumanTrunkPoseAbout(
-      hip.point,
-    )(posture, { pitch: degrees, roll: 0 });
+    const hinged: IAutoMovieMotionHumanPosture = about(posture, hip.point, {
+      pitch: degrees,
+      roll: 0,
+    });
     if (hanging.length === 0) return hinged;
 
     // A free arm hangs plumb from the shoulder the hinge carries: the arm

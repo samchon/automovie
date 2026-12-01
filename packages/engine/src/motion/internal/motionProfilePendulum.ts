@@ -95,41 +95,50 @@ export namespace motionProfilePendulum {
   }
 
   /*
-   * The swing `elapsed` seconds after release: the turn from rest in radians,
-   * its rate and acceleration.
+   * The swing `t` seconds after release: the turn from rest in radians, its
+   * rate and acceleration.
    */
-  export function sample(
+  export function prepareSample(
     prepared: IPrepared,
-    elapsed: number,
-  ): IAutoMovieMotionProfile.IState {
-    if (prepared.amplitude === 0 || elapsed <= 0)
-      return { value: prepared.amplitude, rate: 0, acceleration: 0 };
+  ): (t: number) => IAutoMovieMotionProfile.IState {
+    const { amplitude, omega, k, complement, parameter }: IPrepared = prepared;
     const K: number = prepared.quarter;
     const period: number = 4 * K;
-    let u: number = prepared.omega * elapsed;
-    u -= period * Math.floor(u / period);
-    // Half a period on, cd and sd change sign.
-    let sign: number = 1;
-    if (u >= 2 * K) {
-      u -= 2 * K;
-      sign = -1;
-    }
-    // Past a quarter, reflect about K: cd changes sign, sd keeps it.
-    let cdSign: number = sign;
-    if (u > K) {
-      u = 2 * K - u;
-      cdSign = -sign;
-    }
-    const jacobi: AutoMovieEngineEllipticFunctions.IJacobi =
-      AutoMovieEngineEllipticFunctions.jacobi(u, prepared.parameter);
-    const cd: number = (cdSign * jacobi.cn) / jacobi.dn;
-    const sd: number = (sign * jacobi.sn) / jacobi.dn;
-    const half: number = Math.max(-1, Math.min(1, prepared.k * cd));
-    const value: number = 2 * Math.asin(half);
-    return {
-      value,
-      rate: -2 * prepared.k * prepared.complement * prepared.omega * sd,
-      acceleration: -prepared.omega * prepared.omega * Math.sin(value),
+    const half: number = 2 * K;
+    const rate: number = -2 * k * complement * omega;
+    const acceleration: number = -omega * omega;
+    if (amplitude === 0)
+      return (): IAutoMovieMotionProfile.IState => ({
+        value: amplitude,
+        rate: 0,
+        acceleration: 0,
+      });
+    return (t: number): IAutoMovieMotionProfile.IState => {
+      if (t <= 0) return { value: amplitude, rate: 0, acceleration: 0 };
+      let u: number = omega * t;
+      u -= period * Math.floor(u / period);
+      // Half a period on, cd and sd change sign.
+      let sign: number = 1;
+      if (u >= half) {
+        u -= half;
+        sign = -1;
+      }
+      // Past a quarter, reflect about K: cd changes sign, sd keeps it.
+      let cdSign: number = sign;
+      if (u > K) {
+        u = half - u;
+        cdSign = -sign;
+      }
+      const jacobi: AutoMovieEngineEllipticFunctions.IJacobi =
+        AutoMovieEngineEllipticFunctions.jacobi(u, parameter);
+      const cd: number = (cdSign * jacobi.cn) / jacobi.dn;
+      const sd: number = (sign * jacobi.sn) / jacobi.dn;
+      const value: number = 2 * Math.asin(Math.max(-1, Math.min(1, k * cd)));
+      return {
+        value,
+        rate: rate * sd,
+        acceleration: acceleration * Math.sin(value),
+      };
     };
   }
 }

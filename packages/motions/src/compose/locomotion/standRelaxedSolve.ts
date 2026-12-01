@@ -3,7 +3,6 @@ import {
   AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieClampPose,
@@ -18,9 +17,9 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanDigitHanging } from "../../posture/internal/prepareHumanDigitHanging";
 import { testHumanDigitPenetration } from "../../posture/internal/testHumanDigitPenetration";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { standStance } from "./standStance";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareStandStance } from "./standStance";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
@@ -42,14 +41,17 @@ import { STAND_ELBOW } from "./STAND_ELBOW";
 export function standRelaxedSolve(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanBody["relaxed"] {
-  const resolve: IHangingResolve = {
-    body,
-    fingers: {
-      left: HumanHandShape("left", "relaxed"),
-      right: HumanHandShape("right", "relaxed"),
-    },
-    standing: standStance(body, { x: 0, y: 0, z: 0 }, 0, {}),
-  };
+  const standing: IAutoMovieMotionHumanPosture = prepareStandStance(body)(
+    { x: 0, y: 0, z: 0 },
+    0,
+    {},
+  );
+  const hanging: ReturnType<typeof prepareHanging> = prepareHanging(
+    HumanHandShape("left", "relaxed"),
+    HumanHandShape("right", "relaxed"),
+  );
+  const resolved: ReturnType<typeof prepareHangingResolved> =
+    prepareHangingResolved(body, hanging, standing);
   const range: IAutoMovieAngleRange | null | undefined =
     AutoMovieEngineKinematics.getConstraint(
       "leftUpperArm",
@@ -66,9 +68,8 @@ export function standRelaxedSolve(
   // frames and colliders that move; the rest of the body is placed once.
   // Only a stance that leaves the arms to their direct angles is one pose
   // with two records varying; any other keeps the whole resolve a candidate.
-  const standing: IAutoMovieMotionHumanPosture = resolve.standing;
   const clampJoint: IAutoMovieClampPose.IJoints = body.projection.joints;
-  const first: IHangingResolved = hangingResolved(resolve, 0);
+  const first: IHangingResolved = resolved(0);
   const parts: IHangingParts | undefined =
     clampJoint !== undefined &&
     standing.digits === undefined &&
@@ -76,36 +77,45 @@ export function standRelaxedSolve(
     standing.limbs.rightArm === undefined &&
     standing.joints.leftUpperArm === undefined &&
     standing.joints.rightUpperArm === undefined
-      ? hangingParts(body, first.bones)
+      ? prepareHangingParts(body)(first.bones)
       : undefined;
+
+  // The upper arms' places among the first candidate's joints.
+  const shoulders: readonly ("leftUpperArm" | "rightUpperArm" | undefined)[] =
+    first.pose.joints.map(
+      ({ bone }: IAutoMovieJointPose) =>
+        bone === "leftUpperArm" || bone === "rightUpperArm" ? bone : undefined,
+    );
+  const shouldersOf: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    HUMAN_BONES_SHOULDERS,
+  );
+  const carriedOf: ReturnType<typeof preparePoseBones> | undefined =
+    parts === undefined ? undefined : preparePoseBones(body, parts.carried);
 
   // Read the stated shape before the posture resolver's digit clearing.
   function sinks(abduction: number): boolean {
-    if (parts === undefined)
-      return testHumanDigitPenetration(
-        body,
-        hangingResolved(resolve, abduction).bones,
-      );
+    if (parts === undefined || carriedOf === undefined)
+      return testHumanDigitPenetration(body, resolved(abduction).bones);
     const turned: IAutoMoviePose = {
       ...first.pose,
       joints: first.pose.joints.map(
-        (j: IAutoMovieJointPose): IAutoMovieJointPose =>
-          j.bone === "leftUpperArm" || j.bone === "rightUpperArm"
-            ? clampJoint!({ bone: j.bone, flexion: 0, abduction, twist: 0 })
-            : j,
+        (j: IAutoMovieJointPose, place: number): IAutoMovieJointPose => {
+          const bone: "leftUpperArm" | "rightUpperArm" | undefined =
+            shoulders[place];
+          return bone === undefined
+            ? j
+            : clampJoint!({ bone, flexion: 0, abduction, twist: 0 });
+        },
       ),
     };
     if (parts.clearance !== undefined) {
       const status: boolean | undefined = parts.clearance(
-        poseBones(body, turned, HUMAN_BONES_SHOULDERS),
+        shouldersOf(turned),
       );
       if (status !== undefined) return status;
     }
-    const moved: IAutoMovieResolvedBones = poseBones(
-      body,
-      turned,
-      parts.carried,
-    );
+    const moved: IAutoMovieResolvedBones = carriedOf(turned);
     return testHumanDigitPenetration(body, moved, [
       ...parts.still,
       ...parts.placeCarried(moved),
@@ -124,54 +134,58 @@ export function standRelaxedSolve(
       else hi = mid;
     }
   else hi = lo;
-  return hanging(resolve.fingers, hi);
+  return hanging(hi);
 }
 
 /*
  * The relaxed arms' joints at a shoulder abduction: the hands' relaxed shape,
  * the abduction and the standing elbow.
  */
-function hanging(fingers: IFingers, abduction: number): IJoints {
-  const out: IJoints = {};
-  for (const side of ["left", "right"] as const) {
-    Object.assign(out, fingers[side]);
-    out[`${side}UpperArm`] = [0, abduction, 0];
-    out[`${side}LowerArm`] = [STAND_ELBOW, 0, 0];
-  }
-  return out;
+function prepareHanging(
+  left: IJoints,
+  right: IJoints,
+): (abduction: number) => IJoints {
+  return (abduction: number): IJoints => ({
+    ...left,
+    leftUpperArm: [0, abduction, 0],
+    leftLowerArm: [STAND_ELBOW, 0, 0],
+    ...right,
+    rightUpperArm: [0, abduction, 0],
+    rightLowerArm: [STAND_ELBOW, 0, 0],
+  });
 }
 
 /*
  * The quiet stance with its arms hung at a shoulder abduction, resolved whole,
  * its digits put back to the stated shape, and its bones.
  */
-function hangingResolved(
-  resolve: IHangingResolve,
-  abduction: number,
-): IHangingResolved {
-  const joints: IJoints = hanging(resolve.fingers, abduction);
-  const posture: IAutoMovieMotionHumanPosture = {
-    ...resolve.standing,
-    joints: { ...joints, ...resolve.standing.joints },
-  };
-  const resolved: IAutoMoviePose = resolveHumanPosture(
-    resolve.body,
-    posture,
-  ).pose;
-  const pose: IAutoMoviePose = {
-    ...resolved,
-    joints: resolved.joints.map(
-      (j: IAutoMovieJointPose): IAutoMovieJointPose => {
-        const a: readonly [number, number, number] | undefined = joints[j.bone];
-        return a === undefined || !DIGIT.test(j.bone)
-          ? j
-          : { bone: j.bone, flexion: a[0], abduction: a[1], twist: a[2] };
-      },
-    ),
-  };
-  return {
-    pose,
-    bones: poseBones(resolve.body, pose),
+function prepareHangingResolved(
+  body: IAutoMovieMotionHumanBody,
+  hanging: ReturnType<typeof prepareHanging>,
+  standing: IAutoMovieMotionHumanPosture,
+): (abduction: number) => IHangingResolved {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  return (abduction: number): IHangingResolved => {
+    const joints: IJoints = hanging(abduction);
+    const resolved: IAutoMoviePose = resolve({
+      ...standing,
+      joints: { ...joints, ...standing.joints },
+    }).pose;
+    const pose: IAutoMoviePose = {
+      ...resolved,
+      joints: resolved.joints.map(
+        (j: IAutoMovieJointPose): IAutoMovieJointPose => {
+          const a: readonly [number, number, number] | undefined =
+            joints[j.bone];
+          return a === undefined || !DIGIT.test(j.bone)
+            ? j
+            : { bone: j.bone, flexion: a[0], abduction: a[1], twist: a[2] };
+        },
+      ),
+    };
+    return { pose, bones: bonesOf(pose) };
   };
 }
 
@@ -180,10 +194,9 @@ function hangingResolved(
  * the rest's colliders placed once, the carried ones' placement, and the
  * digits' hanging clearance.
  */
-function hangingParts(
+function prepareHangingParts(
   body: IAutoMovieMotionHumanBody,
-  bones: IAutoMovieResolvedBones,
-): IHangingParts {
+): (bones: IAutoMovieResolvedBones) => IHangingParts {
   const carried: readonly AutoMovieHumanoidBone[] = below(body, [
     "leftUpperArm",
     "rightUpperArm",
@@ -194,29 +207,32 @@ function hangingParts(
     body,
     carried,
   );
-  const still: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-    prepareHumanCollidersPlaced(
-      body,
-      [...humanColliderBones(body)].filter(
-        (bone: AutoMovieHumanoidBone): boolean => !carried.includes(bone),
-      ),
-    )(bones);
-  const placed: IAutoMovieMotionHumanColliders.IPlaced[] = [
-    ...still,
-    ...placeCarried(bones),
-  ];
-  return {
-    carried,
-    still,
-    placeCarried,
-    placed,
-    clearance: prepareHumanDigitHanging(
-      body,
-      bones,
-      placed,
-      below(body, ["leftUpperArm"]),
-      below(body, ["rightUpperArm"]),
+  const placeStill: (
+    bones: IAutoMovieResolvedBones,
+  ) => IHumanColliderPlacementPlaced[] = prepareHumanCollidersPlaced(
+    body,
+    [...humanColliderBones(body)].filter(
+      (bone: AutoMovieHumanoidBone): boolean => !carried.includes(bone),
     ),
+  );
+  const left: readonly AutoMovieHumanoidBone[] = below(body, ["leftUpperArm"]);
+  const right: readonly AutoMovieHumanoidBone[] = below(body, [
+    "rightUpperArm",
+  ]);
+  return (bones: IAutoMovieResolvedBones): IHangingParts => {
+    const still: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+      placeStill(bones);
+    const placed: IAutoMovieMotionHumanColliders.IPlaced[] = [
+      ...still,
+      ...placeCarried(bones),
+    ];
+    return {
+      carried,
+      still,
+      placeCarried,
+      placed,
+      clearance: prepareHumanDigitHanging(body, bones, placed, left, right),
+    };
   };
 }
 
@@ -252,20 +268,6 @@ const DIGIT: RegExp = /(Thumb|Index|Middle|Ring|Little)/;
 type IJoints = Partial<
   Record<AutoMovieHumanoidBone, readonly [number, number, number]>
 >;
-
-/*
- * Each hand's relaxed digit angles.
- */
-type IFingers = Record<AutoMovieHumanSide, IJoints>;
-
-/*
- * What a whole resolve of the hanging arms reads.
- */
-interface IHangingResolve {
-  body: IAutoMovieMotionHumanBody;
-  fingers: IFingers;
-  standing: IAutoMovieMotionHumanPosture;
-}
 
 /*
  * A hanging candidate's shaped pose and its bones.

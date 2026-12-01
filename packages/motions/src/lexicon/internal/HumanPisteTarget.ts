@@ -24,12 +24,12 @@ export function HumanPisteTarget(
 ): void {
   const admitted: boolean =
     kind === "kendo"
-      ? target.kind === "prop" && STRUCK.includes(target.point)
+      ? target.kind === "prop" && struck(target.point)
       : target.kind === "person" &&
         (kind === "epee" ||
           (kind === "foil"
-            ? TRUNK.includes(target.region)
-            : !BELOW_WAIST.includes(target.region)));
+            ? trunk(target.region)
+            : !belowWaist(target.region)));
   if (!admitted)
     throw new AutoMovieMotionHumanRefusal({
       kind: "rule",
@@ -49,62 +49,79 @@ export function HumanPisteTarget(
 }
 
 /*
- * The foil's valid target: the trunk, without the head, the arms or the legs.
+ * Whether a region is in the foil's valid target: the trunk, without the head,
+ * the arms or the legs.
  */
-const TRUNK: readonly AutoMovieHumanoidRegion[] = [
-  "sternum",
-  "chestLeft",
-  "chestRight",
-  "solarPlexus",
-  "abdomen",
-  "liver",
-  "spleen",
-  "ribsLeft",
-  "ribsRight",
-  "upperBack",
-  "lowerBack",
-  "kidneyLeft",
-  "kidneyRight",
-  "groin",
-];
+function trunk(region: AutoMovieHumanoidRegion): boolean {
+  switch (region) {
+    case "sternum":
+    case "chestLeft":
+    case "chestRight":
+    case "solarPlexus":
+    case "abdomen":
+    case "liver":
+    case "spleen":
+    case "ribsLeft":
+    case "ribsRight":
+    case "upperBack":
+    case "lowerBack":
+    case "kidneyLeft":
+    case "kidneyRight":
+    case "groin":
+      return true;
+    default:
+      return false;
+  }
+}
 
 /*
- * The regions below the sabre's valid target, the hips' bend and down.
+ * Whether a region is below the sabre's valid target, the hips' bend and down.
  */
-const BELOW_WAIST: readonly AutoMovieHumanoidRegion[] = [
-  "groin",
-  "seat",
-  "pocketFrontLeft",
-  "pocketFrontRight",
-  "hipLeft",
-  "hipRight",
-  "thighFrontLeft",
-  "thighFrontRight",
-  "thighOuterLeft",
-  "thighOuterRight",
-  "thighInnerLeft",
-  "thighInnerRight",
-  "kneeLeft",
-  "kneeRight",
-  "shinLeft",
-  "shinRight",
-  "calfLeft",
-  "calfRight",
-  "footTopLeft",
-  "footTopRight",
-  "soleLeft",
-  "soleRight",
-  "heelLeft",
-  "heelRight",
-];
+function belowWaist(region: AutoMovieHumanoidRegion): boolean {
+  switch (region) {
+    case "groin":
+    case "seat":
+    case "pocketFrontLeft":
+    case "pocketFrontRight":
+    case "hipLeft":
+    case "hipRight":
+    case "thighFrontLeft":
+    case "thighFrontRight":
+    case "thighOuterLeft":
+    case "thighOuterRight":
+    case "thighInnerLeft":
+    case "thighInnerRight":
+    case "kneeLeft":
+    case "kneeRight":
+    case "shinLeft":
+    case "shinRight":
+    case "calfLeft":
+    case "calfRight":
+    case "footTopLeft":
+    case "footTopRight":
+    case "soleLeft":
+    case "soleRight":
+    case "heelLeft":
+    case "heelRight":
+      return true;
+    default:
+      return false;
+  }
+}
 
 /*
- * The struck regions of kendo armour, as the worn armour names its points.
+ * Whether a point is a struck region of kendo armour, as the worn armour names
+ * its points.
  */
-const STRUCK: readonly string[] = [
-  "men",
-  "kote",
-  "migiDo",
-  "hidariDo",
-  "tsuki",
-];
+function struck(point: string): boolean {
+  switch (point) {
+    case "men":
+    case "kote":
+    case "migiDo":
+    case "hidariDo":
+    case "tsuki":
+      return true;
+    default:
+      return false;
+  }
+}

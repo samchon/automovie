@@ -62,6 +62,11 @@ export function kissHandClearance(
     prepareHumanCollidersPlaced(context.body, neck);
   const intoHand: ReturnType<typeof prepareMotionHumanAuditDepths>[] =
     placed.map((shape) => prepareMotionHumanAuditDepths(shape));
+  // Each finger's probes, read from its bone once.
+  const fingerProbes: readonly (readonly IAutoMovieVector3[])[] = placed.map(
+    (finger: IAutoMovieMotionHumanColliders.IPlaced): readonly IAutoMovieVector3[] =>
+      handProbes[AutoMovieEngineBoneIndex[finger.bone]]!,
+  );
   return (posture: IAutoMovieMotionHumanPosture): number[] => {
     const depths: number[] = [];
     for (const skull of colliders(
@@ -74,10 +79,7 @@ export function kissHandClearance(
         depths.push(
           Math.max(
             0,
-            ...inside(
-              handProbes[AutoMovieEngineBoneIndex[finger.bone]]!,
-              finger,
-            ),
+            ...inside(fingerProbes[i]!, finger),
           ),
         );
         depths.push(

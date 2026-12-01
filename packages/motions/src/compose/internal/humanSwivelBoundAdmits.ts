@@ -22,79 +22,94 @@ import type {
  * of any fit that reaches the wrist with its elbow in the bounds, so a search
  * may drop a candidate it refuses before fitting.
  * Parameter of: The arm.
- * Parameter point: The wrist's place, world metres.
  * Parameter bounds: The half-planes.
- * Returns: Whether a reaching elbow in the bounds exists.
+ * Returns: The reader, from the wrist's place, world metres, of whether a
+ * reaching elbow in the bounds exists.
  */
-export function humanSwivelBoundAdmits(
+export function prepareHumanSwivelBoundAdmits(
   of: IAutoMovieMotionHumanSwivelBound.IArm,
-  point: IAutoMovieVector3,
   bounds: readonly IAutoMovieMotionHumanSwivelBound.IHalfPlane[],
-): boolean {
+): (point: IAutoMovieVector3) => boolean {
   const { shoulder, upper, lower } = of;
-  const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    point,
-    shoulder,
+  const pasts: readonly ((elbow: IAutoMovieVector3) => number)[] = bounds.map(
+    (bound: IAutoMovieMotionHumanSwivelBound.IHalfPlane) =>
+      preparePast(bound, shoulder),
   );
-  const distance: number = AutoMovieEngineVector3.length(reach);
-  if (
-    distance <= 1e-9 ||
-    distance >= upper + lower ||
-    distance <= Math.abs(upper - lower)
-  )
-    return false;
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    reach,
-    1 / distance,
-  );
-  const foot: number =
-    (upper * upper - lower * lower + distance * distance) / (2 * distance);
-  const radius: number = Math.sqrt(Math.max(0, upper * upper - foot * foot));
-
-  // Any direction across the line serves as the swivel's zero: the union
-  // covering every swivel does not depend on where the turn starts.
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    line,
-    Math.abs(line.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 },
-  );
-  const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(across);
-  const v: IAutoMovieVector3 = AutoMovieEngineVector3.cross(line, u);
-  function at(swivel: number): IAutoMovieVector3 {
-    const r: number = (swivel * Math.PI) / 180;
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(line, foot),
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(u, Math.cos(r)),
-          AutoMovieEngineVector3.scale(v, Math.sin(r)),
-        ),
-        radius,
-      ),
+  return (point: IAutoMovieVector3): boolean => {
+    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      shoulder,
     );
-  }
-  const refused: IAutoMovieSwivelArcs.IArc[] = [];
-  for (const bound of bounds) {
-    function past(elbow: IAutoMovieVector3): number {
-      return -(
-        AutoMovieEngineVector3.dot(
-          bound.normal,
-          AutoMovieEngineVector3.subtract(
-            elbow,
-            AutoMovieEngineVector3.subtract(bound.point, shoulder),
+    const distance: number = AutoMovieEngineVector3.length(reach);
+    if (
+      distance <= 1e-9 ||
+      distance >= upper + lower ||
+      distance <= Math.abs(upper - lower)
+    )
+      return false;
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      reach,
+      1 / distance,
+    );
+    const foot: number =
+      (upper * upper - lower * lower + distance * distance) / (2 * distance);
+    const radius: number = Math.sqrt(Math.max(0, upper * upper - foot * foot));
+
+    // Any direction across the line serves as the swivel's zero: the union
+    // covering every swivel does not depend on where the turn starts.
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      line,
+      Math.abs(line.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 },
+    );
+    const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(across);
+    const v: IAutoMovieVector3 = AutoMovieEngineVector3.cross(line, u);
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(line, foot);
+    function at(swivel: number): IAutoMovieVector3 {
+      const r: number = (swivel * Math.PI) / 180;
+      return AutoMovieEngineVector3.add(
+        along,
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(u, Math.cos(r)),
+            AutoMovieEngineVector3.scale(v, Math.sin(r)),
           ),
-        ) - bound.margin
+          radius,
+        ),
       );
     }
-    const arc: IAutoMovieSwivelArcs.IArc | "all" | null = AutoMovieEngineSwivelArcs.above(
-      AutoMovieEngineSwivelArcs.fitted(
-        past(at(0)),
-        past(at(90)),
-        past(at(180)),
-      ),
-      0,
+    const zero: IAutoMovieVector3 = at(0);
+    const quarter: IAutoMovieVector3 = at(90);
+    const half: IAutoMovieVector3 = at(180);
+    const refused: IAutoMovieSwivelArcs.IArc[] = [];
+    for (const past of pasts) {
+      const arc: IAutoMovieSwivelArcs.IArc | "all" | null = AutoMovieEngineSwivelArcs.above(
+        AutoMovieEngineSwivelArcs.fitted(past(zero), past(quarter), past(half)),
+        0,
+      );
+      if (arc === "all") return false;
+      if (arc !== null) refused.push(arc);
+    }
+    return AutoMovieEngineSwivelArcs.union(refused) !== "all";
+  };
+}
+
+/*
+ * How far past a bound an elbow lies, from its offset from the shoulder,
+ * refused where positive.
+ */
+function preparePast(
+  bound: IAutoMovieMotionHumanSwivelBound.IHalfPlane,
+  shoulder: IAutoMovieVector3,
+): (elbow: IAutoMovieVector3) => number {
+  const place: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    bound.point,
+    shoulder,
+  );
+  return (elbow: IAutoMovieVector3): number =>
+    -(
+      AutoMovieEngineVector3.dot(
+        bound.normal,
+        AutoMovieEngineVector3.subtract(elbow, place),
+      ) - bound.margin
     );
-    if (arc === "all") return false;
-    if (arc !== null) refused.push(arc);
-  }
-  return AutoMovieEngineSwivelArcs.union(refused) !== "all";
 }

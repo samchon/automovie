@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -15,12 +16,14 @@ import { prepareHumanTrunkPoseShoulder } from "./humanTrunkPoseShoulder";
  * within its reach of its shoulder on a posture, in the closed form `least`
  * describes, with no bound from the hips' range.
  * Parameter body: The body.
+ * Parameter side: The wrist's arm.
  * Returns: The reader of the degrees, at least 0, from the posture hinged and
  * the wrist, its arm and, optionally, the reach it may use; `Infinity` when no
  * turn about the axis brings the wrist within reach.
  */
 export function prepareHumanTrunkPoseHingeNeeded(
   body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   wrist: IHumanTrunkPoseWrist,
@@ -28,10 +31,8 @@ export function prepareHumanTrunkPoseHingeNeeded(
   const axisOf: (posture: IAutoMovieMotionHumanPosture) => IHumanTrunkPoseAxis =
     prepareHumanTrunkPoseAxis(body);
   const length: number = body.measure.upperArm + body.measure.forearm;
-  const left: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
-    prepareHumanTrunkPoseShoulder(body, "left");
-  const right: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
-    prepareHumanTrunkPoseShoulder(body, "right");
+  const shoulder: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
+    prepareHumanTrunkPoseShoulder(body, side);
   return (
     posture: IAutoMovieMotionHumanPosture,
     wrist: IHumanTrunkPoseWrist,
@@ -39,7 +40,7 @@ export function prepareHumanTrunkPoseHingeNeeded(
     const hip: IHumanTrunkPoseAxis = axisOf(posture);
     const arm: number = wrist.reach ?? length;
     const s: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      wrist.from ?? (wrist.side === "left" ? left : right)(posture),
+      wrist.from ?? shoulder(posture),
       hip.point,
     );
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(

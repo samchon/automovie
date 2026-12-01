@@ -11,31 +11,41 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchEffectorLocal } from "./humanTouchEffectorLocal";
+import { prepareHumanTouchEffectorLocal } from "./humanTouchEffectorLocal";
 
 /*
  * Where an effector is on a displayed pose, world metres.
  * Parameter body: The body.
- * Parameter bones: The pose's resolved bones.
  * Parameter side: The hand.
  * Parameter effector: The effector.
- * Returns: The point.
+ * Returns: The reader of the point on a pose's resolved bones.
  */
-export function humanTouchEffectorPoint(
+export function prepareHumanTouchEffectorPoint(
   body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  effector: IAutoMovieMotionHumanTouchEffector.IEffector,
+): (
   bones: readonly (
     | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
     | undefined
   )[],
-  side: AutoMovieHumanSide,
-  effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-): IAutoMovieVector3 {
-  const hand = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-  return AutoMovieEngineVector3.add(
-    hand.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(
-      hand.worldRotation,
-      humanTouchEffectorLocal(body, side, effector).point,
-    ),
-  );
+) => IAutoMovieVector3 {
+  const index: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand;
+  const { point }: IAutoMovieMotionHumanTouchEffector.ILocalResult =
+    prepareHumanTouchEffectorLocal(body, side)(effector);
+  return (
+    bones: readonly (
+      | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
+      | undefined
+    )[],
+  ): IAutoMovieVector3 => {
+    const hand = bones[index]!;
+    return AutoMovieEngineVector3.add(
+      hand.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, point),
+    );
+  };
 }

@@ -2,7 +2,7 @@ import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -14,24 +14,19 @@ import { humanColliderBones } from "../../posture/internal/humanColliderBones";
  * Prepare one body's actual mass-bearing FK demand for changing postures.
  * Parameter body: The unchanged body owning the canonical profile and classic mass
  * model.
- * Returns: A world-metre mass-centre reader, optionally borrowing its current
- * synchronous operation's exact FK workspace and genuine ROM projector.
+ * Returns: A world-metre mass-centre reader.
  */
 export function prepareHumanBalanceCentre(
   body: IAutoMovieMotionHumanBody,
-): (
-  posture: IAutoMovieMotionHumanPosture,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
-) => IAutoMovieVector3 {
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
   const bones: IHumanPoseBones = preparePoseBones(
     body,
     humanColliderBones(body),
   );
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieVector3 => {
-    const model: IAutoMovieMotionHumanBody["massModel"] = body.massModel;
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones(pose));
-  };
+  const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      body.massModel,
+    );
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+    centre(bones(resolveHumanPosture(body, posture).pose));
 }

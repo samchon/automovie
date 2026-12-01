@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionCoupling,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarriedCouplingPose,
-  IAutoMovieQuaternion,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -20,17 +19,18 @@ import type { HumanCarriedCouplingLoadBones } from "./HumanCarriedCouplingLoadBo
 /*
  * The bearer standing still with its share of the coupled load, read once for
  * the lean and the capacity: the stance it is read in, and the reader from its
- * bones there and, where it is not the contacts' own, the pressing centre.
+ * bones there. The load presses at the mass centre given, or else at the
+ * contacts' own.
  */
 export function prepareHumanCarriedCouplingLoadStanding(
   bearer: IAutoMovieMotionHumanBody,
   coupling: IAutoMovieMotionCoupling,
   role: string,
+  massCentre?: IAutoMovieVector3,
 ): {
   stance: IAutoMovieMotionHumanCarriedCouplingPose.IStoodBent;
   at: (
     bones: HumanCarriedCouplingLoadBones,
-    massCentre?: IAutoMovieVector3,
   ) => IHumanCarriedCouplingLoadStanding;
 } {
   // This bearer's share of the borne weight, and where it presses: each
@@ -44,7 +44,8 @@ export function prepareHumanCarriedCouplingLoadStanding(
     0,
   );
   const pressed: IAutoMovieVector3 =
-    share > 0 &&
+    massCentre ??
+    (share > 0 &&
     own.every(
       (c: IAutoMovieMotionCoupling.IContact): boolean =>
         c.load === 0 || c.at !== undefined,
@@ -65,13 +66,16 @@ export function prepareHumanCarriedCouplingLoadStanding(
           ),
           1 / share,
         )
-      : coupling.centre;
+      : coupling.centre);
   const frame: IAutoMovieMotionCoupling.IBearerFrame | undefined =
     role === coupling.bearer ? undefined : coupling.bearers?.[role];
-  const turn: IAutoMovieQuaternion | undefined =
+  const centre: IAutoMovieVector3 =
     frame === undefined
-      ? undefined
-      : AutoMovieEngineQuaternion.inverse(frame.rotation);
+      ? pressed
+      : AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(frame.rotation),
+          AutoMovieEngineVector3.subtract(pressed, frame.position),
+        );
   const index: number =
     AutoMovieEngineBoneIndex[frame?.anchor ?? coupling.anchor];
   const model: IAutoMovieResolveCenterOfMass.IModel = bearer.massModel;
@@ -85,15 +89,7 @@ export function prepareHumanCarriedCouplingLoadStanding(
       frame === undefined ? coupling.key.stance : { incline: 0, depth: 0 },
     at: (
       bones: HumanCarriedCouplingLoadBones,
-      massCentre: IAutoMovieVector3 = pressed,
     ): IHumanCarriedCouplingLoadStanding => {
-      const centre: IAutoMovieVector3 =
-        frame === undefined || turn === undefined
-          ? massCentre
-          : AutoMovieEngineQuaternion.rotateVector(
-              turn,
-              AutoMovieEngineVector3.subtract(massCentre, frame.position),
-            );
       const anchor: IAutoMovieResolvedBone = bones[index]!;
       return {
         mass: model.mass,

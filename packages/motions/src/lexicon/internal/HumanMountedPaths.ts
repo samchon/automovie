@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
 import { HumanMountedFrame } from "./HumanMountedFrame";
@@ -171,12 +172,10 @@ export namespace HumanMountedPaths {
   export function unarmed(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture {
-    const {
-      leftArm: _leftArm,
-      rightArm: _rightArm,
-      ...limbs
-    }: IAutoMovieMotionHumanPosture["limbs"] = posture.limbs;
-    return { ...posture, limbs };
+    return {
+      ...posture,
+      limbs: prepareOmitHumanLimbs(["leftArm", "rightArm"])(posture.limbs),
+    };
   }
 
   /*
@@ -231,8 +230,17 @@ export namespace HumanMountedPaths {
    * Returns: True when it names any support.
    */
   export function names(figure: IAutoMovieMotionHumanMounted.IFigure): boolean {
+    const supports: IAutoMovieMotionHumanMounted.ISupports | undefined =
+      figure.supports;
     return (
-      figure.supports !== undefined && Object.keys(figure.supports).length !== 0
+      supports !== undefined &&
+      (supports.leftHand !== undefined ||
+        supports.rightHand !== undefined ||
+        supports.leftFoot !== undefined ||
+        supports.rightFoot !== undefined ||
+        supports.leftKnee !== undefined ||
+        supports.rightKnee !== undefined ||
+        supports.rightThigh !== undefined)
     );
   }
 

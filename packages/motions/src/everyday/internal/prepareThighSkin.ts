@@ -43,8 +43,7 @@ export function prepareThighSkin(
       worldRotation: identity,
     },
   ]);
-  const skin: IAutoMovieVector3 = prepareThighSkin.cast(
-    body,
+  const skin: IAutoMovieVector3 = prepareThighSkin.prepareCast(body)(
     neutral,
     frame.point,
     frame.normal,
@@ -62,25 +61,35 @@ export function prepareThighSkin(
 export namespace prepareThighSkin {
   /*
    * Place this thigh's collider and trace the support ray in its current frame.
+   * Parameter body: The body.
+   * Returns: For the bones and the point and normal of the ray, the point the
+   * ray hits.
    */
-  export function cast(
+  export function prepareCast(
     body: IAutoMovieMotionHumanBody,
+  ): (
     bones: IAutoMovieResolvedBones,
     point: IAutoMovieVector3,
     normal: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    let ball: number = 0;
-    for (const segment of HumanColliderPlacement(body, bones))
-      for (const shape of segment.shapes)
-        ball = Math.max(ball, HumanColliderBound(shape).radius);
-    return ball === 0
-      ? point
-      : (humanCollidersCast(
-          body,
-          bones,
-          AutoMovieEngineVector3.addScaled(point, normal, 2 * ball),
-          AutoMovieEngineVector3.scale(normal, -1),
-          4 * ball,
-        )?.point ?? point);
+  ) => IAutoMovieVector3 {
+    return (
+      bones: IAutoMovieResolvedBones,
+      point: IAutoMovieVector3,
+      normal: IAutoMovieVector3,
+    ): IAutoMovieVector3 => {
+      let ball: number = 0;
+      for (const segment of HumanColliderPlacement(body, bones))
+        for (const shape of segment.shapes)
+          ball = Math.max(ball, HumanColliderBound(shape).radius);
+      return ball === 0
+        ? point
+        : (humanCollidersCast(
+            body,
+            bones,
+            AutoMovieEngineVector3.addScaled(point, normal, 2 * ball),
+            AutoMovieEngineVector3.scale(normal, -1),
+            4 * ball,
+          )?.point ?? point);
+    };
   }
 }

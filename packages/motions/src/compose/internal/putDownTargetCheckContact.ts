@@ -16,9 +16,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { putDownTargetSocketFrame } from "./putDownTargetSocketFrame";
-import { putDownTargetWorldSocket } from "./putDownTargetWorldSocket";
-import { putDownTargetRequireRigid } from "./putDownTargetRequireRigid";
+import { preparePutDownTargetSocketFrame } from "./putDownTargetSocketFrame";
+import { preparePutDownTargetWorldSocket } from "./putDownTargetWorldSocket";
+import { preparePutDownTargetRequireRigid } from "./putDownTargetRequireRigid";
 
 /*
  * The rigid frame a prop is set on: a bone of the performer or another prop's
@@ -28,49 +28,57 @@ import { putDownTargetRequireRigid } from "./putDownTargetRequireRigid";
 /*
  * Check the source socket's displayed fit at the moving transfer.
  * Parameter context: The receiving socket and film clock.
- * Parameter posture: The placement plan's contact posture.
  * Parameter side: The hand carrying the source.
  * Parameter offset: The source prop frame kept in the wrist bone.
- * Parameter seconds: Seconds from placement entry to transfer.
+ * Returns: The check of the placement plan's contact posture at the seconds
+ * from placement entry to transfer.
  * If the fitted source exceeds the position or
  * attitude bound.
  */
-export function putDownTargetCheckContact(
+export function preparePutDownTargetCheckContact(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   offset: IAutoMovieRigidTransform,
-  seconds: number,
-): void {
-  const { body } = context;
-  const onto: IAutoMovieMotionHumanPutDown.IParamsOnto = context.params.onto!;
-  const time: number = context.start + seconds;
-  putDownTargetRequireRigid(offset, context.params.prop, context.start);
-  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-    poseBones(body, resolveHumanPosture(body, posture).pose)[
-      AutoMovieEngineBoneIndex[`${side}Hand`]
-    ]!,
-  );
-  const prop: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-    wrist,
-    offset,
-  );
-  const source: IAutoMovieRigidTransform =
+): (posture: IAutoMovieMotionHumanPosture, t: number) => void {
+  const { body, params } = context;
+  const onto: IAutoMovieMotionHumanPutDown.IParamsOnto = params.onto!;
+  const rigid: (frame: IAutoMovieRigidTransform, t: number) => void =
+    preparePutDownTargetRequireRigid(params.prop);
+  const hand: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand;
+  const via: ((t: number) => IAutoMovieRigidTransform) | undefined =
     onto.via === undefined
-      ? prop
-      : AutoMovieEngineRigidTransform.compose(
-          prop,
-          putDownTargetSocketFrame(
-            context.prop(context.params.prop),
-            onto.via,
-            time,
-          ),
-        );
-  const target: IAutoMovieRigidTransform = putDownTargetWorldSocket(
-    context.prop(onto.prop),
-    onto.point,
-    time,
-  );
+      ? undefined
+      : preparePutDownTargetSocketFrame(context.prop(params.prop), onto.via);
+  const socket: (t: number) => IAutoMovieRigidTransform =
+    preparePutDownTargetWorldSocket(context.prop(onto.prop), onto.point);
+  return (posture: IAutoMovieMotionHumanPosture, t: number): void => {
+    rigid(offset, context.start);
+    const prop: IAutoMovieRigidTransform =
+      AutoMovieEngineRigidTransform.compose(
+        AutoMovieEngineRigidTransform.bone(
+          poseBones(body, resolveHumanPosture(body, posture).pose)[hand]!,
+        ),
+        offset,
+      );
+    const filmTime: number = context.start + t;
+    const source: IAutoMovieRigidTransform =
+      via === undefined
+        ? prop
+        : AutoMovieEngineRigidTransform.compose(prop, via(filmTime));
+    check(source, socket(filmTime));
+  };
+}
+
+/*
+ * Refuse a fitted source past the position or the attitude bound.
+ */
+function check(
+  source: IAutoMovieRigidTransform,
+  target: IAutoMovieRigidTransform,
+): void {
   const missed: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(source.position, target.position),
   );

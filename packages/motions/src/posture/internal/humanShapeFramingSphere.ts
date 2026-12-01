@@ -1,5 +1,5 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
+import type { IAutoMovieMotionHumanColliders, IAutoMovieVector3 } from "@automovie/interface";
 import { HumanColliderBound } from "./HumanColliderBound";
 import type { IHumanBall } from "./IHumanBall";
 
@@ -11,26 +11,24 @@ import type { IHumanBall } from "./IHumanBall";
  * shape too, where the ray from the centre through the point meets the
  * surface within the sphere.
  */
-export function humanShapeFramingSphere(
-  pose: IAutoMovieMotionHumanColliders.IPlaced["pose"],
+export function prepareHumanShapeFramingSphere(
   shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-): IHumanBall {
+): (pose: IAutoMovieMotionHumanColliders.IPlaced["pose"]) => IHumanBall {
   const local: IAutoMovieMotionHumanColliders.IBall =
     HumanColliderBound(shape);
-  return {
+  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    shape.transform.position,
+    AutoMovieEngineQuaternion.rotateVector(
+      shape.transform.rotation,
+      local.centre,
+    ),
+  );
+  const radius: number = local.radius;
+  return (pose: IAutoMovieMotionHumanColliders.IPlaced["pose"]): IHumanBall => ({
     centre: AutoMovieEngineVector3.add(
       pose.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        pose.rotation,
-        AutoMovieEngineVector3.add(
-          shape.transform.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            shape.transform.rotation,
-            local.centre,
-          ),
-        ),
-      ),
+      AutoMovieEngineQuaternion.rotateVector(pose.rotation, centre),
     ),
-    radius: local.radius,
-  };
+    radius,
+  });
 }

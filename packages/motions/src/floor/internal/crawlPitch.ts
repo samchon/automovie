@@ -31,29 +31,32 @@ export function crawlPitch(
   template: IAutoMovieMotionHumanPosture,
 ): ICrawlPitchResult {
   const read: IHumanPoseBones = preparePoseBones(body, MEASURED);
-  let source: IHumanPosturePreparationPrepared | undefined;
-  function at(degrees: number): IAutoMovieResolvedBones {
+  const rootFor: ReturnType<typeof crawlFrame.prepareRootFor> =
+    crawlFrame.prepareRootFor(body);
+  function postureAt(degrees: number): IAutoMovieMotionHumanPosture {
     const tilted: IAutoMovieMotionHumanPosture = {
       ...template,
       pitch: degrees,
     };
-    const posture: IAutoMovieMotionHumanPosture = {
-      ...tilted,
-      root: crawlFrame.rootFor(body, tilted, hips),
-    };
-    let pose: IAutoMoviePose;
-    if (source === undefined) {
-      source = humanPosturePreparationPrepare(body, posture, "ordinary", {});
-      pose = source.pose;
-    } else {
-      pose = humanPosturePreparationRigid(
-        source,
-        posture.root,
-        posture.yaw,
-        posture.pitch,
-        posture.roll,
-      ).solved.pose;
-    }
+    return { ...tilted, root: rootFor(tilted, hips) };
+  }
+  // The first probe of the search is the middle of its bracket; every other
+  // probe moves that posture rigidly.
+  const first: number = crawlFrame.PITCH / 2;
+  const source: IHumanPosturePreparationPrepared =
+    humanPosturePreparationPrepare(body, postureAt(first), "ordinary", {});
+  function at(degrees: number): IAutoMovieResolvedBones {
+    const posture: IAutoMovieMotionHumanPosture = postureAt(degrees);
+    const pose: IAutoMoviePose =
+      degrees === first
+        ? source.pose
+        : humanPosturePreparationRigid(
+            source,
+            posture.root,
+            posture.yaw,
+            posture.pitch,
+            posture.roll,
+          ).solved.pose;
     return read(pose);
   }
   const pitch: number = crawlFrame.pitched((degrees: number): boolean => {

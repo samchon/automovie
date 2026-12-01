@@ -1,9 +1,10 @@
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanLeg,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { humanLegGoal } from "./humanLegGoal";
+import { prepareHumanLegGoal } from "./humanLegGoal";
 
 /*
  * A leg whose foot follows a placement.
@@ -13,26 +14,30 @@ import { humanLegGoal } from "./humanLegGoal";
 export function placeHumanLeg(
   props: IAutoMovieMotionHumanLeg.IPlace,
 ): IAutoMovieMotionHumanPrimitive {
-  const limb: "leftLeg" | "rightLeg" = `${props.side}Leg`;
+  const left: boolean = props.side === "left";
+  const goal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+    props.body,
+    props.side,
+  );
   return {
-    channels: [limb],
+    channels: [left ? "leftLeg" : "rightLeg"],
     from: props.from,
     to: props.to,
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...posture,
-      limbs: {
-        ...posture.limbs,
-        [limb]: humanLegGoal(
-          props.body,
-          posture,
-          props.side,
-          props.placement(posture, seconds),
-          props.planted(seconds),
-        ),
-      },
-    }),
+      t: number,
+    ): IAutoMovieMotionHumanPosture => {
+      const leg: IAutoMovieHumanLimbGoal = goal(
+        posture,
+        props.placement(posture, t),
+        props.planted(t),
+      );
+      return {
+        ...posture,
+        limbs: left
+          ? { ...posture.limbs, leftLeg: leg }
+          : { ...posture.limbs, rightLeg: leg },
+      };
+    },
   };
 }

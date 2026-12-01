@@ -4,15 +4,17 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMoviePlantChain,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
+import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { poseBones } from "./poseBones";
 import { humanLimbChain } from "./humanLimbChain";
 
@@ -25,49 +27,70 @@ import { humanLimbChain } from "./humanLimbChain";
  * A goal attached to a bone (`on`) is read in that bone's frame and checked
  * the same way. An exact goal's reach is admitted by `admitHumanLimbGoal.reach`.
  * Parameter limb: The limb.
- * Parameter goal: The goal.
- * Returns: The goal, unchanged.
+ * Returns: The admission of a goal, which it gives back unchanged.
  * A `parameter` refusal on `<limb>.<field>` (`rightArm.point`) whose value is
  * the field.
  */
-export function admitHumanLimbGoal(
+export function prepareAdmitHumanLimbGoal(
   limb: AutoMovieHumanLimb,
-  goal: IAutoMovieHumanLimbGoal,
-): IAutoMovieHumanLimbGoal {
-  const fields: readonly [string, object | undefined, readonly string[]][] = [
-    ["point", goal.point, VECTOR],
-    ["bend", goal.bend, VECTOR],
-    ["rotation", goal.rotation, QUATERNION],
-    ["contact", goal.contact, VECTOR],
-  ];
-  for (const [field, given, keys] of fields) {
-    // `point` and `bend` are required: an untyped caller may still omit them.
-    if (given === undefined && (field === "point" || field === "bend"))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: `${limb}.${field}`,
-        value: given,
-        feasible: null,
-        reason: `the ${limb}'s goal has no ${field}`,
-        fix: `give the goal its ${field}, world metres`,
-      });
-    if (given === undefined) continue;
-    const value: Readonly<Record<string, unknown>> = given as Readonly<
-      Record<string, unknown>
-    >;
-    if (keys.every((k: string): boolean => Number.isFinite(value[k]))) continue;
-    throw new AutoMovieMotionHumanRefusal({
+): (goal: IAutoMovieHumanLimbGoal) => IAutoMovieHumanLimbGoal {
+  function missing(field: string): AutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: `${limb}.${field}`,
+      value: undefined,
+      feasible: null,
+      reason: `the ${limb}'s goal has no ${field}`,
+      fix: `give the goal its ${field}, world metres`,
+    });
+  }
+  function malformed(
+    field: string,
+    value: object,
+    text: string,
+  ): AutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: `${limb}.${field}`,
       value,
       feasible: null,
-      reason: `the ${limb}'s goal ${field} (${keys
-        .map((k: string): string => `${k} ${String(value[k])}`)
-        .join(", ")}) is not a finite number in every coordinate`,
+      reason: `the ${limb}'s goal ${field} (${text}) is not a finite number in every coordinate`,
       fix: "give the goal finite world coordinates",
     });
   }
-  return goal;
+  function vector(field: string, v: IAutoMovieVector3): void {
+    if (Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z))
+      return;
+    throw malformed(
+      field,
+      v,
+      `x ${String(v.x)}, y ${String(v.y)}, z ${String(v.z)}`,
+    );
+  }
+  function quaternion(field: string, q: IAutoMovieQuaternion): void {
+    if (
+      Number.isFinite(q.x) &&
+      Number.isFinite(q.y) &&
+      Number.isFinite(q.z) &&
+      Number.isFinite(q.w)
+    )
+      return;
+    throw malformed(
+      field,
+      q,
+      `x ${String(q.x)}, y ${String(q.y)}, z ${String(q.z)}, w ${String(q.w)}`,
+    );
+  }
+  return (goal: IAutoMovieHumanLimbGoal): IAutoMovieHumanLimbGoal => {
+    // `point` and `bend` are required: an untyped caller may still omit them.
+    if (goal.point === undefined) throw missing("point");
+    vector("point", goal.point);
+    if (goal.bend === undefined) throw missing("bend");
+    vector("bend", goal.bend);
+    if (goal.rotation !== undefined) quaternion("rotation", goal.rotation);
+    if (goal.contact !== undefined) vector("contact", goal.contact);
+    return goal;
+  };
 }
 
 /*
@@ -84,38 +107,43 @@ export const ADMIT_HUMAN_LIMB_GOAL_REACH_TOLERANCE: number = 0.001;
  * read in the world first (`humanLimbGoalWorld`). A goal that reaches
  * `"toward"` (the default) is admitted as it is: the limb stops short of it.
  * Parameter body: The performer's body.
- * Parameter pose: The pose before the fit.
  * Parameter limb: The limb.
- * Parameter goal: The goal.
- * Returns: The goal, unchanged.
+ * Returns: The admission, at the pose before the fit, of a goal, which it gives
+ * back unchanged.
  * A `reach` refusal on `<limb>.point` whose value is the shortfall,
  * millimetres.
  */
-export function admitHumanLimbReach(
+export function prepareAdmitHumanLimbReach(
   body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
   limb: AutoMovieHumanLimb,
+): (
+  pose: IAutoMoviePose,
   goal: IAutoMovieHumanLimbGoal,
-): IAutoMovieHumanLimbGoal {
-  if (goal.reach !== "exact") return goal;
+) => IAutoMovieHumanLimbGoal {
   const chain: IAutoMoviePlantChain = humanLimbChain(limb);
-  const bones = poseBones(
-    body,
-    pose,
-    [chain.upper, chain.lower, chain.effector],
-  );
-  const root: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[chain.upper]]!.worldPosition;
-  const middle: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[chain.lower]]!.worldPosition;
-  const end: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[chain.effector]]!.worldPosition;
+  const demanded: readonly AutoMovieHumanoidBone[] = [
+    chain.upper,
+    chain.lower,
+    chain.effector,
+  ];
+  const upper: number = AutoMovieEngineBoneIndex[chain.upper];
+  const lower: number = AutoMovieEngineBoneIndex[chain.lower];
+  const effector: number = AutoMovieEngineBoneIndex[chain.effector];
+  const world: ReturnType<typeof prepareHumanLimbGoalWorld> =
+    prepareHumanLimbGoalWorld(body, limb);
+  return (
+    pose: IAutoMoviePose,
+    goal: IAutoMovieHumanLimbGoal,
+  ): IAutoMovieHumanLimbGoal => {
+  if (goal.reach !== "exact") return goal;
+  const bones = poseBones(body, pose, demanded);
+  const root: IAutoMovieVector3 = bones[upper]!.worldPosition;
+  const middle: IAutoMovieVector3 = bones[lower]!.worldPosition;
+  const end: IAutoMovieVector3 = bones[effector]!.worldPosition;
   const length: number =
     AutoMovieEngineVector3.distance(root, middle) +
     AutoMovieEngineVector3.distance(middle, end);
-  const point: IAutoMovieVector3 = humanLimbGoalWorld(
-    body,
-    pose,
-    limb,
-    goal,
-  ).point;
+  const point: IAutoMovieVector3 = world(pose, goal).point;
   const distance: number = AutoMovieEngineVector3.distance(root, point);
   if (distance <= length + ADMIT_HUMAN_LIMB_GOAL_REACH_TOLERANCE) return goal;
   const short: number = (distance - length) * 1000;
@@ -127,14 +155,5 @@ export function admitHumanLimbReach(
     reason: `the ${limb}'s exact goal lies ${short.toFixed(1)} mm past its reach: ${distance.toFixed(3)} m from its root joint, which its segments reach ${length.toFixed(3)} m from`,
     fix: "bring the goal within the limb's reach, or let the limb reach toward it",
   });
+  };
 }
-
-/*
- * A vector's coordinates.
- */
-const VECTOR: readonly string[] = ["x", "y", "z"];
-
-/*
- * A quaternion's coordinates.
- */
-const QUATERNION: readonly string[] = ["x", "y", "z", "w"];

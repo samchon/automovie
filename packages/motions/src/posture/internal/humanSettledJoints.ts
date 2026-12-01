@@ -29,16 +29,18 @@ import type {
 export function humanSettledJoints(
   skeleton: IAutoMovieSkeleton,
 ): readonly AutoMovieHumanoidBone[] {
-  const out: AutoMovieHumanoidBone[] = [];
-  const seen: AutoMovieHumanoidBone[] = [];
-  for (const bone of skeleton.bones) {
-    // The clamp reads the first record of a name.
-    if (seen.includes(bone.bone)) continue;
-    seen.push(bone.bone);
-    if (WRITTEN.test(bone.bone)) continue;
-    if (idempotent(bone) && !out.includes(bone.bone)) out.push(bone.bone);
-  }
-  return out;
+  return (
+    skeleton.bones
+      // The clamp reads the first record of a name.
+      .filter(
+        (bone, i, all): boolean =>
+          all.findIndex((other): boolean => other.bone === bone.bone) === i,
+      )
+      .filter(
+        (bone): boolean => !WRITTEN.test(bone.bone) && idempotent(bone),
+      )
+      .map((bone): AutoMovieHumanoidBone => bone.bone)
+  );
 }
 
 /*

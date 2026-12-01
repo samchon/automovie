@@ -37,36 +37,67 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
  * Choose a supporting hand's tangent at its held point in the bearer's anchor.
  * The nominal tangent is kept when the displayed fingers clear the borne body.
  */
-export function humanCarriedGrip(
+export function prepareHumanCarriedGrip(
   body: IAutoMovieMotionHumanBody,
-  stance: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   anchor: AutoMovieHumanoidBone,
-  grip: IAutoMovieMotionHumanCarriedCouplingPose.IGrip,
   hold: IAutoMovieMotionHumanCarried.IHold,
   freeOther: boolean,
-): IAutoMovieVector3 | undefined {
+): (
+  stance: IAutoMovieMotionHumanPosture,
+  grip: IAutoMovieMotionHumanCarriedCouplingPose.IGrip,
+) => IAutoMovieVector3 | undefined {
+  const left: boolean = side === "left";
+  const limb: "leftArm" | "rightArm" = left ? "leftArm" : "rightArm";
+  const shoulder: AutoMovieHumanoidBone = left
+    ? "leftUpperArm"
+    : "rightUpperArm";
+  const hand: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
+  const anchorPlace: number = AutoMovieEngineBoneIndex[anchor];
+  const shoulderPlace: number = AutoMovieEngineBoneIndex[shoulder];
+  const handPlace: number = AutoMovieEngineBoneIndex[hand];
   const joints: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
     hold.shape ?? "relaxed",
   );
+  // Playback treats an unassigned opposite arm as already placed.
+  const placed: readonly AutoMovieHumanSide[] = freeOther
+    ? [left ? "right" : "left"]
+    : [];
+  const read: IHumanPoseBones = preparePoseBones(body, [
+    ...(Object.keys(joints) as AutoMovieHumanoidBone[]),
+    hand,
+  ]);
+  const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"]["palmLeft"] =
+    left ? body.surfaces.regions.palmLeft : body.surfaces.regions.palmRight;
+  const hanging: ReturnType<typeof prepareHumanHandGoal> = prepareHumanHandGoal(
+    body,
+    side,
+    { bend: "hang", shape: hold.shape },
+  );
+  const fronting: ReturnType<typeof prepareHumanHandGoal> = prepareHumanHandGoal(
+    body,
+    side,
+    { bend: "front", shape: hold.shape },
+  );
+  const moving: ReturnType<typeof prepareHumanHandMovingTarget> =
+    prepareHumanHandMovingTarget(body, side, { shape: hold.shape });
+  const armReach: number = body.measure.upperArm + body.measure.forearm;
+  return (
+    stance: IAutoMovieMotionHumanPosture,
+    grip: IAutoMovieMotionHumanCarriedCouplingPose.IGrip,
+  ): IAutoMovieVector3 | undefined => {
   const source: IAutoMoviePose = resolveHumanPosture(
     body,
     hold.shape === undefined
       ? stance
       : { ...stance, joints: { ...stance.joints, ...joints } },
   ).pose;
-  // Playback treats an unassigned opposite arm as already placed.
-  const placed: readonly AutoMovieHumanSide[] = freeOther
-    ? [side === "left" ? "right" : "left"]
-    : [];
-  const shoulder: AutoMovieHumanoidBone = `${side}UpperArm`;
   const anchors: IAutoMovieResolvedBones = poseBones(body, source, [
     anchor,
     shoulder,
   ]);
-  const frame: IAutoMovieResolvedBone =
-    anchors[AutoMovieEngineBoneIndex[anchor]]!;
+  const frame: IAutoMovieResolvedBone = anchors[anchorPlace]!;
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     frame.worldRotation,
   );
@@ -82,14 +113,8 @@ export function humanCarriedGrip(
     point,
     normal,
   };
-  const palm: ReturnType<typeof prepareHumanHandGoal> = prepareHumanHandGoal(
-    body,
-    side,
-    {
-      bend: grip.forward === undefined ? "hang" : "front",
-      shape: hold.shape,
-    },
-  );
+  const palm: ReturnType<typeof prepareHumanHandGoal> =
+    grip.forward === undefined ? hanging : fronting;
   function transform(
     part: IAutoMovieMotionHumanColliders.IPlaced,
   ): IAutoMovieMotionHumanColliders.IPlaced {
@@ -133,14 +158,6 @@ export function humanCarriedGrip(
           ),
       ),
   );
-  const hand: AutoMovieHumanoidBone = `${side}Hand`;
-  const digits: AutoMovieHumanoidBone[] = Object.keys(
-    joints,
-  ) as AutoMovieHumanoidBone[];
-  if (!digits.includes(hand)) digits.push(hand);
-  const read: IHumanPoseBones = preparePoseBones(body, digits);
-  const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"]["palmLeft"] =
-    body.surfaces.regions[side === "left" ? "palmLeft" : "palmRight"];
   const preferred: IAutoMovieVector3 | undefined =
     grip.forward === undefined
       ? undefined
@@ -148,19 +165,22 @@ export function humanCarriedGrip(
           frame.worldRotation,
           grip.forward,
         );
-  let tangent: IAutoMovieVector3 | undefined;
-  let radius: number = 0;
-  function error(forward?: IAutoMovieVector3): number {
+  // A tangent's violation, with the hand's radius over this and the tangents
+  // tried before it.
+  function error(
+    forward: IAutoMovieVector3 | undefined,
+    reached: number,
+  ): ITried {
+    let radius: number = reached;
     const goal: IAutoMovieHumanLimbGoal = {
       ...palm(stance, place, forward),
       clear,
       rests,
     };
     const bones: IAutoMovieResolvedBones = read(
-      fitHumanLimb(body, source, `${side}Arm`, goal, placed).pose,
+      fitHumanLimb(body, source, limb, goal, placed).pose,
     );
-    const wrist: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex[hand]]!;
+    const wrist: IAutoMovieResolvedBone = bones[handPlace]!;
     const met: IAutoMovieVector3 =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
         surface,
@@ -168,13 +188,9 @@ export function humanCarriedGrip(
       );
     const miss: number = AutoMovieEngineVector3.distance(met, point);
     let violation: number = miss > AutoMovieEngineFilmTolerance.SELF ? miss : 0;
-    if (tangent === undefined)
-      tangent = AutoMovieEngineQuaternion.rotateVector(
-        goal.rotation!,
-        surface.forward!,
-      );
-    for (const bone of bones) {
-      if (bone === undefined || bone.bone === hand) continue;
+    for (let place: number = 0; place < bones.length; ++place) {
+      const bone: IAutoMovieResolvedBone | undefined = bones[place];
+      if (bone === undefined || place === handPlace) continue;
       radius = Math.max(
         radius,
         AutoMovieEngineVector3.distance(met, bone.worldPosition),
@@ -191,34 +207,36 @@ export function humanCarriedGrip(
       wrist.worldRotation,
       surface.normal,
     );
-    return Math.max(
-      violation,
-      radius *
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.add(actual, normal),
-        ),
-    );
+    return {
+      radius,
+      tangent: AutoMovieEngineQuaternion.rotateVector(
+        goal.rotation!,
+        surface.forward!,
+      ),
+      violation: Math.max(
+        violation,
+        radius *
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.add(actual, normal),
+          ),
+      ),
+    };
   }
-  let best: number = error(preferred);
-  if (
-    best <= AutoMovieEngineFilmTolerance.SELF ||
-    tangent === undefined ||
-    radius === 0
-  )
+  const first: ITried = error(preferred, 0);
+  const tangent: IAutoMovieVector3 = first.tangent;
+  let best: number = first.violation;
+  let radius: number = first.radius;
+  if (best <= AutoMovieEngineFilmTolerance.SELF || radius === 0)
     return grip.forward;
   let chosen: IAutoMovieVector3 | undefined = grip.forward;
   if (preferred === undefined) {
     const wrist: ReturnType<
       ReturnType<typeof prepareHumanHandMovingTarget>["wrist"]
-    > = prepareHumanHandMovingTarget(body, side, { shape: hold.shape }).wrist(
-      stance,
-      place,
-    );
+    > = moving.wrist(stance, place);
     const shoulderPoint: IAutoMovieVector3 =
-      anchors[AutoMovieEngineBoneIndex[shoulder]]!.worldPosition;
+      anchors[shoulderPlace]!.worldPosition;
     if (
-      AutoMovieEngineVector3.distance(wrist.point, shoulderPoint) >
-      body.measure.upperArm + body.measure.forearm
+      AutoMovieEngineVector3.distance(wrist.point, shoulderPoint) > armReach
     ) {
       const circle: ReturnType<typeof humanCarriedWristCircle> =
         humanCarriedWristCircle(point, normal, wrist.point, shoulderPoint);
@@ -226,10 +244,11 @@ export function humanCarriedGrip(
         AutoMovieEngineQuaternion.fromAxisAngle(normal, circle.degrees),
         tangent,
       );
-      const violation: number = error(forward);
-      if (violation < best) {
+      const tried: ITried = error(forward, radius);
+      radius = tried.radius;
+      if (tried.violation < best) {
         chosen = AutoMovieEngineQuaternion.rotateVector(back, forward);
-        best = violation;
+        best = tried.violation;
         if (best <= AutoMovieEngineFilmTolerance.SELF) return chosen;
       }
     }
@@ -248,11 +267,23 @@ export function humanCarriedGrip(
         ),
         tangent,
       );
-      const violation: number = error(forward);
-      if (violation >= best) continue;
-      best = violation;
+      const tried: ITried = error(forward, radius);
+      radius = tried.radius;
+      if (tried.violation >= best) continue;
+      best = tried.violation;
       chosen = AutoMovieEngineQuaternion.rotateVector(back, forward);
       if (best <= AutoMovieEngineFilmTolerance.SELF) return chosen;
     }
   return chosen;
+  };
+}
+
+/*
+ * A tangent tried: its violation, its own world tangent and the hand's radius
+ * over it and the tangents tried before it, metres.
+ */
+interface ITried {
+  violation: number;
+  tangent: IAutoMovieVector3;
+  radius: number;
 }

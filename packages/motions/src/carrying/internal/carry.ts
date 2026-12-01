@@ -297,78 +297,104 @@ function places(
   }
   switch (how) {
     case "oneHand":
-      return [
-        {
-          side: loaded,
-          surface: "grip",
-          target: { type: "place", name: "hang", side: loaded },
-          shape: "fist",
-          // The load pulls the arm straight: its whole length, no reserve. A
-          // hanging bag swings a little about where it hangs: anywhere within
-          // half a hand of it, wherever the walking thigh leaves room.
-          margin: { type: "share", share: 1 },
-          tolerance: {
-            position: { type: "ball", radius: m.handBreadth / 2 },
+      return {
+        holds: [
+          {
+            side: loaded,
+            surface: "grip",
+            target: { type: "place", name: "hang", side: loaded },
+            shape: "fist",
+            // The load pulls the arm straight: its whole length, no reserve. A
+            // hanging bag swings a little about where it hangs: anywhere within
+            // half a hand of it, wherever the walking thigh leaves room.
+            margin: { type: "share", share: 1 },
+            tolerance: {
+              position: { type: "ball", radius: m.handBreadth / 2 },
+            },
           },
-        },
-      ];
+        ],
+        uses: [],
+      };
     case "twoHands": {
-      const width: number = read("carry.boxWidth") * m.shoulderHalfWidth;
-      const ahead: number = read("carry.boxReach") * arm;
+      const widened: IAutoMovieMotionHumanDefault.INumbered =
+        AutoMovieMotionHumanDefaults.number(context, { key: "carry.boxWidth" });
+      const reached: IAutoMovieMotionHumanDefault.INumbered =
+        AutoMovieMotionHumanDefaults.number(context, { key: "carry.boxReach" });
+      const width: number = widened.value * m.shoulderHalfWidth;
+      const ahead: number = reached.value * arm;
       // Each palm on a side face, whose outward normal (+Y) points out to
       // that side.
-      return SIDES.map((side: AutoMovieHumanSide): IHold => {
-        const out: number = side === "left" ? 1 : -1;
-        return {
-          side,
-          surface: "palm",
-          target: rooted(
-            { x: out * width, y: m.waistHeight, z: ahead },
-            turnZ(-90 * out),
-          ),
-        };
-      });
+      return {
+        holds: SIDES.map((side: AutoMovieHumanSide): IHold => {
+          const out: number = side === "left" ? 1 : -1;
+          return {
+            side,
+            surface: "palm",
+            target: rooted(
+              { x: out * width, y: m.waistHeight, z: ahead },
+              turnZ(-90 * out),
+            ),
+          };
+        }),
+        uses: [widened.use, reached.use],
+      };
     }
     case "push":
       // The handle's bar runs across (+X), its grip faces up.
-      return SIDES.map((side: AutoMovieHumanSide): IHold => {
-        const shoulder: IAutoMovieVector3 = rested("UpperArm", side);
-        const out: number = side === "left" ? 1 : -1;
-        return {
-          side,
-          surface: "grip",
-          target: rooted(
-            {
-              x: shoulder.x + out * m.forearmRadius,
-              y: shoulder.y - m.upperArm,
-              z: shoulder.z + m.forearm,
-            },
-            IDENTITY,
-          ),
-          shape: "fist",
-        };
-      });
+      return {
+        holds: SIDES.map((side: AutoMovieHumanSide): IHold => {
+          const shoulder: IAutoMovieVector3 = rested("UpperArm", side);
+          const out: number = side === "left" ? 1 : -1;
+          return {
+            side,
+            surface: "grip",
+            target: rooted(
+              {
+                x: shoulder.x + out * m.forearmRadius,
+                y: shoulder.y - m.upperArm,
+                z: shoulder.z + m.forearm,
+              },
+              IDENTITY,
+            ),
+            shape: "fist",
+          };
+        }),
+        uses: [],
+      };
     case "hip": {
       // The seat's underside faces down onto the upturned palm, beside the
       // thigh's outer surface.
       const hip: IAutoMovieVector3 = rested("UpperLeg", loaded);
       const out: number = loaded === "left" ? 1 : -1;
-      return [
-        {
-          side: loaded,
-          surface: "palm",
-          target: rooted(
-            {
-              x: hip.x + out * (m.thighRadius + m.hand / 2),
-              y: hip.y,
-              z: hip.z + read("carry.hipAhead") * arm,
-            },
-            turnZ(180),
-          ),
-        },
-      ];
+      const leading: IAutoMovieMotionHumanDefault.INumbered =
+        AutoMovieMotionHumanDefaults.number(context, { key: "carry.hipAhead" });
+      return {
+        holds: [
+          {
+            side: loaded,
+            surface: "palm",
+            target: rooted(
+              {
+                x: hip.x + out * (m.thighRadius + m.hand / 2),
+                y: hip.y,
+                z: hip.z + leading.value * arm,
+              },
+              turnZ(180),
+            ),
+          },
+        ],
+        uses: [leading.use],
+      };
     }
   }
+}
+
+/*
+ * The loaded hands' holds and the defaults they read.
+ */
+interface IPlaces {
+  holds: IHold[];
+  uses: IAutoMovieMotionHumanDefault.IUse[];
 }
 
 /*
@@ -402,9 +428,8 @@ function rootPosition(hold: IHold): IAutoMovieVector3 {
 /*
  * A turn about +Z by an angle in degrees.
  */
-function turnZ(degrees: number): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, degrees);
-}
+const turnZ: (degrees: number) => IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
 
 /*
  * The sides.

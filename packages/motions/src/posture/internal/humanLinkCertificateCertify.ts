@@ -7,28 +7,34 @@ import { AutoMovieEnginePhysics } from "@automovie/engine";
  * waypoints widened by their stray (`AutoMovieEnginePhysics.physicalShapeGjkCast`), bounds every
  * probe over the interval the same way. Where the solids meet, no bound is
  * given.
- * Parameter solids: The segment's shapes as solids, or their casts.
  * Parameter offset: How far the segment's probes lie outside its own shapes, at
  * most, metres (`IAutoMovieMotionHumanAuditTangleModel.IPart.offset`).
- * Parameter shape: The shape read against, a solid.
- * Parameter floor: The bound the caller asks whether the pair keeps, metres: the
+ * Returns: The reader of the metres, negative infinity where the solids meet,
+ * from the segment's shapes as solids, or their casts, the shape read against,
+ * a solid, and the bound the caller asks whether the pair keeps, metres: the
  * reading stops once it is settled.
- * Returns: Metres; negative infinity where the solids meet.
  */
-export function humanLinkCertificateCertify(
-  solids: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[],
+export function prepareHumanLinkCertificateCertify(
   offset: number,
+): (
+  solids: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[],
   shape: AutoMovieEnginePhysicsGjkTypes.ISolid,
   floor: number,
-): number {
-  let least: number = Infinity;
-  for (const solid of solids) {
-    least = Math.min(
-      least,
-      AutoMovieEnginePhysics.physicalShapeGjk(solid, shape, floor + offset)
-        .lower - offset,
-    );
-    if (least < floor) return least;
-  }
-  return least;
+) => number {
+  return (
+    solids: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[],
+    shape: AutoMovieEnginePhysicsGjkTypes.ISolid,
+    floor: number,
+  ): number => {
+    let least: number = Infinity;
+    for (const solid of solids) {
+      least = Math.min(
+        least,
+        AutoMovieEnginePhysics.physicalShapeGjk(solid, shape, floor + offset)
+          .lower - offset,
+      );
+      if (least < floor) return least;
+    }
+    return least;
+  };
 }

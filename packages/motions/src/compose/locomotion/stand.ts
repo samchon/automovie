@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStand, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareStand } from "./prepareStand";
-import { standStance } from "./standStance";
+import { prepareStandStance } from "./standStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
@@ -71,17 +71,14 @@ export const STAND_SECONDS: number = 1.5;
  */
 export const STAND_RELAXED: Partial<
   Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-> = (() => {
-  const out: Partial<
-    Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-  > = {};
-  for (const side of ["left", "right"] as const) {
-    Object.assign(out, HumanHandShape(side, "relaxed"));
-    out[`${side}UpperArm`] = [0, STAND_RELAXED_ABDUCTION, 0];
-    out[`${side}LowerArm`] = [STAND_ELBOW, 0, 0];
-  }
-  return out;
-})();
+> = {
+  ...HumanHandShape("left", "relaxed"),
+  leftUpperArm: [0, STAND_RELAXED_ABDUCTION, 0],
+  leftLowerArm: [STAND_ELBOW, 0, 0],
+  ...HumanHandShape("right", "relaxed"),
+  rightUpperArm: [0, STAND_RELAXED_ABDUCTION, 0],
+  rightLowerArm: [STAND_ELBOW, 0, 0],
+};
 
 /*
  * Plan a stand.
@@ -116,16 +113,16 @@ export function standAbduction(body: IAutoMovieMotionHumanBody): number {
  * The standing posture of a body at a floor point and heading, the state
  * every performer starts from.
  * Parameter body: The body.
- * Parameter at: The floor point under the body, world metres.
- * Parameter yaw: The heading, degrees.
- * Returns: The posture.
+ * Returns: The posture at the floor point under the body, world metres, and the
+ * heading, degrees.
  */
-export function standPosture(
+export function prepareStandPosture(
   body: IAutoMovieMotionHumanBody,
-  at: IAutoMovieVector3,
-  yaw: number,
-): IAutoMovieMotionHumanPosture {
-  return standStance(body, at, yaw, body.relaxed);
+): (at: IAutoMovieVector3, yaw: number) => IAutoMovieMotionHumanPosture {
+  const stance: ReturnType<typeof prepareStandStance> =
+    prepareStandStance(body);
+  const { relaxed }: IAutoMovieMotionHumanBody = body;
+  return (at, yaw) => stance(at, yaw, relaxed);
 }
 
 /*
@@ -146,24 +143,23 @@ export function standFootprints<Params>(
   const standing: IAutoMovieMotionHumanPosture = stood.posture(0);
   const settled: IAutoMovieMotionHumanPosture = stood.posture(stood.duration);
   function placement(
-    posture: IAutoMovieMotionHumanPosture,
-    side: AutoMovieHumanSide,
+    { yaw }: IAutoMovieMotionHumanPosture,
+    goal: IAutoMovieHumanLimbGoal,
   ): IAutoMovieMotionHumanFoot.IPlacement {
-    const goal: IAutoMovieHumanLimbGoal = posture.limbs[`${side}Leg`]!;
     return {
       ankle: goal.point,
-      rotation: goal.rotation ?? humanFrameTurn(posture.yaw),
+      rotation: goal.rotation ?? humanFrameTurn(yaw),
     };
   }
   return {
     standing,
     entered: {
-      left: placement(standing, "left"),
-      right: placement(standing, "right"),
+      left: placement(standing, standing.limbs.leftLeg!),
+      right: placement(standing, standing.limbs.rightLeg!),
     },
     settled: {
-      left: placement(settled, "left"),
-      right: placement(settled, "right"),
+      left: placement(settled, settled.limbs.leftLeg!),
+      right: placement(settled, settled.limbs.rightLeg!),
     },
   };
 }

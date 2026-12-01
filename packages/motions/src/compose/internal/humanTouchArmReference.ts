@@ -1,14 +1,13 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
-import { humanTouchArmReferenceBoundedReference } from "./humanTouchArmReferenceBoundedReference";
+import { prepareHumanTouchArmReferenceBoundedReference } from "./humanTouchArmReferenceBoundedReference";
 
 /*
  * The joint reference for a hand laid on a region, from an actual arm fit.
@@ -19,38 +18,50 @@ import { humanTouchArmReferenceBoundedReference } from "./humanTouchArmReference
  * range. `laid` reads it for the arm laid on a region, and a touch that keeps
  * a held tool's rotation reads it for that arm.
  * Parameter body: The body.
- * Parameter posture: The posture the goal is solved on.
  * Parameter side: The arm.
- * Parameter goal: The arm's goal.
- * Parameter projection: Optional genuine same-body ROM metadata borrowed by the
- * posture solve.
- * Parameter fitted: Optional: the pose of this posture with a goal of this arm
- * fitted, from a caller that holds the posture's pose without the arm and
+ * Returns: The reader of the reference from the posture the goal is solved on,
+ * the arm's goal and, optionally, the pose of this posture with a goal of this
+ * arm fitted, from a caller that holds the posture's pose without the arm and
  * fits the arm alone on it where that equals the posture's own solve
  * (`AutoMovieMotionHumanDrinkingArm.read`); absent, the posture is solved
  * here.
- * Returns: The reference.
  */
-export function humanTouchArmReference(
+export function prepareHumanTouchArmReference(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
+): (
+  posture: IAutoMovieMotionHumanPosture,
   goal: IAutoMovieHumanLimbGoal,
-  _projection?: IAutoMovieMotionHumanPosture.Projection,
-  fitted?: (
+  fitted?: (goal: IAutoMovieHumanLimbGoal) => IAutoMoviePose,
+) => NonNullable<IAutoMovieHumanLimbGoal["reference"]> {
+  const limb: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
+  const reached: (
+    posture: IAutoMovieMotionHumanPosture,
     goal: IAutoMovieHumanLimbGoal,
-  ) => IAutoMoviePose,
-): NonNullable<IAutoMovieHumanLimbGoal["reference"]> {
-  const limb: "leftArm" | "rightArm" = `${side}Arm`;
-  const solved: IAutoMovieHumanLimbReference = humanLimbReference(
-    fitted !== undefined
-      ? fitted(goal)
-      : resolveHumanPosture(body, {
-            ...posture,
-            limbs: { ...posture.limbs, [limb]: goal },
-          }).pose,
-    limb,
-  );
-
-  return humanTouchArmReferenceBoundedReference(body, side, solved);
+  ) => IAutoMovieMotionHumanPosture =
+    side === "left"
+      ? (posture, goal) => ({
+          ...posture,
+          limbs: { ...posture.limbs, leftArm: goal },
+        })
+      : (posture, goal) => ({
+          ...posture,
+          limbs: { ...posture.limbs, rightArm: goal },
+        });
+  const bounded: ReturnType<
+    typeof prepareHumanTouchArmReferenceBoundedReference
+  > = prepareHumanTouchArmReferenceBoundedReference(body, side);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    goal: IAutoMovieHumanLimbGoal,
+    fitted?: (goal: IAutoMovieHumanLimbGoal) => IAutoMoviePose,
+  ): NonNullable<IAutoMovieHumanLimbGoal["reference"]> =>
+    bounded(
+      humanLimbReference(
+        fitted !== undefined
+          ? fitted(goal)
+          : resolveHumanPosture(body, reached(posture, goal)).pose,
+        limb,
+      ),
+    );
 }

@@ -111,22 +111,25 @@ export namespace AutoMovieMotionHumanGuard {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.ITake<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const from: number = props.phases.at(props.from);
-    const to: number = props.phases.at(props.to);
-    const until: number = props.until === undefined ? props.phases.duration : props.phases.at(props.until);
-    if (to <= from || until < to)
+    const start: number = props.phases.at(props.from);
+    const formed: number = props.phases.at(props.to);
+    const end: number =
+      props.until === undefined
+        ? props.phases.duration
+        : props.phases.at(props.until);
+    if (formed <= start || end < formed)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
-        axis: to <= from ? "to" : "until",
-        value: to <= from ? props.to : props.until,
+        axis: formed <= start ? "to" : "until",
+        value: formed <= start ? props.to : props.until,
         feasible: {
           kind: "range",
-          minimum: to <= from ? from : to,
+          minimum: formed <= start ? start : formed,
           maximum: null,
           unit: "s",
-          ...(to <= from ? { open: "minimum" as const } : {}),
+          ...(formed <= start ? { open: "minimum" as const } : {}),
         },
-        reason: `the stance forms from ${from} s to ${to} s and holds to ${until} s`,
+        reason: `the stance forms from ${start} s to ${formed} s and holds to ${end} s`,
         fix: "set the stance after it starts forming, and hold it no shorter than that",
       });
     const read: IAutoMovieMotionHumanGuard.IStance = stance(context);
@@ -135,7 +138,9 @@ export namespace AutoMovieMotionHumanGuard {
       props.facing !== undefined
         ? heading(
             AutoMovieEngineVector3.subtract(
-              AutoMovieMotionHumanFrame.at(context, { target: props.facing, seconds: from }).position,
+              AutoMovieMotionHumanFrame.prepareAt(context, {
+                target: props.facing,
+              })(start).position,
               entry.posture.root,
             ),
             entry.posture.yaw,
@@ -156,8 +161,8 @@ export namespace AutoMovieMotionHumanGuard {
       line + (lead === "left" ? -HUMAN_STANCE_TURN : HUMAN_STANCE_TURN);
     const stood: IStood = {
       entry: entry.posture,
-      from,
-      to,
+      start,
+      end: formed,
       centre,
       height: humanStanceSink(context.body, centre, turned, {
         left: placed.left.ankle,
@@ -170,53 +175,50 @@ export namespace AutoMovieMotionHumanGuard {
       ),
       bounce: props.bounce ?? true,
     };
-    const window: { from: number; to: number } = { from, to: until };
-    const rest: readonly number[] = [
-      from,
-      to,
-      ...bounces(to, until, stood.bounce),
-      until,
-    ].filter(
-      (seconds: number, i: number, all: readonly number[]): boolean =>
-        all.indexOf(seconds) === i,
-    );
+    const stoodAt: (t: number) => IAutoMovieMotionHumanPosture =
+      prepareStoodAt(stood);
+    const window: { from: number; to: number } = { from: start, to: end };
+    const closing: readonly number[] = end > formed ? [end] : [];
+    const rest: readonly IStoodKey[] = [
+      start,
+      formed,
+      ...bounces(formed, end, stood.bounce),
+      ...closing,
+    ].map((time: number): IStoodKey => ({ time, posture: stoodAt(time) }));
     const root: IAutoMovieMotionHumanPreparedTrack = prepareHumanRootTrack({
       ...window,
       position: rest.map(
-        (seconds: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+        (key: IStoodKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
           type: "stop",
-          time: seconds,
-          value: stoodAt(stood, seconds).root,
+          time: key.time,
+          value: key.posture.root,
         }),
       ),
       rotation: rest.map(
-        (seconds: number): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+        (key: IStoodKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
           type: "stop",
-          time: seconds,
-          value: humanPostureHeading(stoodAt(stood, seconds)),
+          time: key.time,
+          value: humanPostureHeading(key.posture),
         }),
       ),
     });
-    const held: readonly number[] = [from, to, until].filter(
-      (seconds: number, i: number, all: readonly number[]): boolean =>
-        all.indexOf(seconds) === i,
+    const held: readonly IStoodKey[] = [start, formed, ...closing].map(
+      (time: number): IStoodKey => ({ time, posture: stoodAt(time) }),
     );
-    const head: IAutoMovieMotionHumanPreparedTrack[] = (
-      ["neck", "head"] as const
-    ).map(
-      (bone: "neck" | "head"): IAutoMovieMotionHumanPreparedTrack => {
-        const [f, a, t] = entry.posture.joints[bone] ?? [0, 0, 0];
+    const head: IAutoMovieMotionHumanPreparedTrack[] = TURNED.map(
+      ({ bone, angles }): IAutoMovieMotionHumanPreparedTrack => {
+        const [f, a, w] = angles(entry.posture) ?? [0, 0, 0];
         return prepareHumanJointTrack({
           ...window,
           bone,
           blend: "add",
           angles: held.map(
-            (seconds: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-              const [g, b, u] = stoodAt(stood, seconds).joints[bone] ?? [0, 0, 0];
+            (key: IStoodKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+              const [g, b, u] = angles(key.posture) ?? [0, 0, 0];
               return {
                 type: "stop",
-                time: seconds,
-                value: { x: g - f, y: b - a, z: u - t },
+                time: key.time,
+                value: { x: g - f, y: b - a, z: u - w },
               };
             },
           ),
@@ -225,20 +227,39 @@ export namespace AutoMovieMotionHumanGuard {
     );
     // The rear foot steps first so the lead stays a support, unless the entry
     // leaves a foot in the air, which lands first.
-    const airborne: AutoMovieHumanSide | undefined = (["left", "right"] as const).find(
-      (side: AutoMovieHumanSide): boolean => !entry.feet[side].planted,
-    );
+    const airborne: AutoMovieHumanSide | undefined = !entry.feet.left.planted
+      ? "left"
+      : !entry.feet.right.planted
+        ? "right"
+        : undefined;
     const first: AutoMovieHumanSide =
       airborne ?? (lead === "left" ? "right" : "left");
-    const middle: number = (from + to) / 2;
-    const steps: Record<AutoMovieHumanSide, readonly [number, number]> =
-      first === "left"
-        ? { left: [from, middle], right: [middle, to] }
-        : { left: [middle, to], right: [from, middle] };
-    const moving: readonly AutoMovieHumanSide[] = (["left", "right"] as const).filter(
-      (side: AutoMovieHumanSide): boolean =>
-        !entry.feet[side].planted ||
-        AutoMovieEngineVector3.distance(entry.feet[side].ankle, placed[side].ankle) >
+    const middle: number = (start + formed) / 2;
+    const opening: IStep["step"] = { start, end: middle };
+    const latter: IStep["step"] = { start: middle, end: formed };
+    const feet: readonly {
+      side: AutoMovieHumanSide;
+      leaves: IAutoMovieMotionHumanEntryState.IFoot;
+      lands: IAutoMovieMotionHumanFoot.IPlacement;
+      step: IStep["step"];
+    }[] = [
+      {
+        side: "left",
+        leaves: entry.feet.left,
+        lands: placed.left,
+        step: first === "left" ? opening : latter,
+      },
+      {
+        side: "right",
+        leaves: entry.feet.right,
+        lands: placed.right,
+        step: first === "left" ? latter : opening,
+      },
+    ];
+    const moving: typeof feet = feet.filter(
+      ({ leaves, lands }): boolean =>
+        !leaves.planted ||
+        AutoMovieEngineVector3.distance(leaves.ankle, lands.ankle) >
           HUMAN_STANCE_STAY,
     );
     const duration: number = props.phases.duration;
@@ -247,35 +268,35 @@ export namespace AutoMovieMotionHumanGuard {
         root,
         ...head,
         ...moving.map(
-          (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedTrack =>
+          ({ side, leaves, lands, step }): IAutoMovieMotionHumanPreparedTrack =>
             stepped(context, {
               side,
-              stood,
+              stood: stoodAt,
               window,
-              step: steps[side],
-              leaves: entry.feet[side],
-              lands: placed[side],
+              step,
+              leaves,
+              lands,
               clearance: clearance.value,
             }),
         ),
       ],
       contacts: moving.flatMap(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedContact[] => [
-          ...(side === airborne || steps[side][0] <= 0
+        ({ side, step }): IAutoMovieMotionHumanPreparedContact[] => [
+          ...(side === airborne || step.start <= 0
             ? []
             : [
                 {
                   part: `${side}Foot` as const,
                   kind: "plant" as const,
                   from: 0,
-                  to: steps[side][0] / duration,
+                  to: step.start / duration,
                   support: { kind: "ground" as const },
                 },
               ]),
           {
             part: `${side}Foot`,
             kind: "plant",
-            from: steps[side][1] / duration,
+            from: step.end / duration,
             to: 1,
             support: { kind: "ground" },
           },
@@ -323,15 +344,21 @@ export namespace AutoMovieMotionHumanGuard {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.IHold<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const from: number = props.phases.at(props.from);
-    const to: number = props.phases.at(props.to);
-    if (to <= from)
+    const start: number = props.phases.at(props.from);
+    const end: number = props.phases.at(props.to);
+    if (end <= start)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
         value: props.to,
-        feasible: { kind: "range", minimum: from, maximum: null, unit: "s", open: "minimum" },
-        reason: `the guard ends at ${to} s, not after it starts at ${from} s`,
+        feasible: {
+          kind: "range",
+          minimum: start,
+          maximum: null,
+          unit: "s",
+          open: "minimum",
+        },
+        reason: `the guard ends at ${end} s, not after it starts at ${start} s`,
         fix: "end the guard at an instant after the one it starts at",
       });
     const sides: readonly AutoMovieHumanSide[] = props.sides ?? ["left", "right"];
@@ -358,8 +385,11 @@ export namespace AutoMovieMotionHumanGuard {
     return prepareHumanPart({
       tracks: sides.map(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedTrack => {
-          const limb: "leftArm" | "rightArm" = `${side}Arm`;
-          const goal: IAutoMovieHumanLimbGoal = goals[limb];
+          const left: boolean = side === "left";
+          const limb: "leftArm" | "rightArm" = left ? "leftArm" : "rightArm";
+          const goal: IAutoMovieHumanLimbGoal = left
+            ? goals.leftArm
+            : goals.rightArm;
           // The fist continues the forearm: the hand takes the turn the arm's
           // own fit leaves it, read once.
           context.work?.({
@@ -370,19 +400,23 @@ export namespace AutoMovieMotionHumanGuard {
           const hand: IAutoMovieQuaternion = poseBones(
             context.body,
             fitHumanLimb(context.body, pose, limb, goal, []).pose,
-            [`${side}Hand`],
-          )[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation;
+            [left ? "leftHand" : "rightHand"],
+          )[
+            left
+              ? AutoMovieEngineBoneIndex.leftHand
+              : AutoMovieEngineBoneIndex.rightHand
+          ]!.worldRotation;
           return prepareHumanLimbTrack({
-            from,
-            to,
+            from: start,
+            to: end,
             body: context.body,
             limb,
             command: "AutoMovieMotionHumanGuard.hold",
             ...(context.work === undefined ? {} : { work: context.work }),
-            keys: [from, to].map(
-              (seconds: number): IHumanLimbKey => ({
+            keys: [start, end].map(
+              (time: number): IHumanLimbKey => ({
                 type: "stop",
-                time: seconds,
+                time,
                 pose,
                 goal: { ...goal, rotation: hand },
               }),
@@ -553,10 +587,9 @@ export namespace AutoMovieMotionHumanGuard {
     }).slack;
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
       AutoMovieEngineVector3.subtract(
-        AutoMovieMotionHumanFrame.at(context, {
+        AutoMovieMotionHumanFrame.prepareAt(context, {
           target: props.target,
-          seconds: 0,
-        }).position,
+        })(0).position,
         context.entry.posture.root,
       ),
     );
@@ -581,10 +614,10 @@ interface IStood {
   entry: IAutoMovieMotionHumanPosture;
 
   /* The action second it starts forming. */
-  from: number;
+  start: number;
 
   /* The action second it stands formed. */
-  to: number;
+  end: number;
 
   /* The stance's middle on the floor, world metres. */
   centre: IAutoMovieVector3;
@@ -603,44 +636,69 @@ interface IStood {
 }
 
 /*
+ * A second of the stance and its posture there.
+ */
+interface IStoodKey {
+  time: number;
+  posture: IAutoMovieMotionHumanPosture;
+}
+
+/*
+ * The joints the stance turns, each with its angles in a posture.
+ */
+const TURNED: readonly {
+  bone: "neck" | "head";
+  angles: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => readonly [number, number, number] | undefined;
+}[] = [
+  { bone: "neck", angles: (posture) => posture.joints.neck },
+  { bone: "head", angles: (posture) => posture.joints.head },
+];
+
+/*
  * The stance's posture at a second: the root carried from the entry to the
  * stance's middle, sunk and turned by the minimum-jerk share of the forming
  * window, less the bounce `HUMAN_STANCE_BOUNCE` of the sink, `(1 - cos) / 2`
  * at `HUMAN_STANCE_RATE`, once formed; the neck tucked to `HUMAN_STANCE_TUCK`
  * and the neck and the head turned back to the line by the same share.
  */
-function stoodAt(stood: IStood, seconds: number): IAutoMovieMotionHumanPosture {
+function prepareStoodAt(
+  stood: IStood,
+): (t: number) => IAutoMovieMotionHumanPosture {
   const entry: IAutoMovieMotionHumanPosture = stood.entry;
-  const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-    Math.min(1, Math.max(0, (seconds - stood.from) / (stood.to - stood.from))),
-  );
   const sink: number = Math.abs(Math.min(0, stood.height - entry.root.y));
-  const bounce: number =
-    stood.bounce && seconds > stood.to
-      ? HUMAN_STANCE_BOUNCE *
-        sink *
-        0.5 *
-        (1 - Math.cos(2 * Math.PI * HUMAN_STANCE_RATE * (seconds - stood.to)))
-      : 0;
   const neck: readonly [number, number, number] = entry.joints.neck ?? [0, 0, 0];
   const head: readonly [number, number, number] = entry.joints.head ?? [0, 0, 0];
-  return {
-    ...entry,
-    root: {
-      x: entry.root.x + (stood.centre.x - entry.root.x) * s,
-      y: entry.root.y + (stood.height - entry.root.y) * s - bounce,
-      z: entry.root.z + (stood.centre.z - entry.root.z) * s,
-    },
-    yaw: entry.yaw + stood.turn * s,
-    joints: {
-      ...entry.joints,
-      neck: [
-        neck[0] + (HUMAN_STANCE_TUCK - neck[0]) * s,
-        neck[1],
-        neck[2] + stood.facing * s,
-      ],
-      head: [head[0], head[1], head[2] + stood.facing * s],
-    },
+  return (t: number): IAutoMovieMotionHumanPosture => {
+    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, Math.max(0, (t - stood.start) / (stood.end - stood.start))),
+    );
+    const bounce: number =
+      stood.bounce && t > stood.end
+        ? HUMAN_STANCE_BOUNCE *
+          sink *
+          0.5 *
+          (1 - Math.cos(2 * Math.PI * HUMAN_STANCE_RATE * (t - stood.end)))
+        : 0;
+    return {
+      ...entry,
+      root: {
+        x: entry.root.x + (stood.centre.x - entry.root.x) * s,
+        y: entry.root.y + (stood.height - entry.root.y) * s - bounce,
+        z: entry.root.z + (stood.centre.z - entry.root.z) * s,
+      },
+      yaw: entry.yaw + stood.turn * s,
+      joints: {
+        ...entry.joints,
+        neck: [
+          neck[0] + (HUMAN_STANCE_TUCK - neck[0]) * s,
+          neck[1],
+          neck[2] + stood.facing * s,
+        ],
+        head: [head[0], head[1], head[2] + stood.facing * s],
+      },
+    };
   };
 }
 
@@ -649,12 +707,12 @@ function stoodAt(stood: IStood, seconds: number): IAutoMovieMotionHumanPosture {
  * before it ends: a quarter of the bounce's period apart, where its rate is 0,
  * so stop keys there take the cosine's own rest.
  */
-function bounces(to: number, until: number, bounce: boolean): number[] {
+function bounces(start: number, end: number, bounce: boolean): number[] {
   const quarter: number = 1 / (4 * HUMAN_STANCE_RATE);
-  const seconds: number[] = [];
-  if (!bounce) return seconds;
-  for (let t: number = to + quarter; t < until; t += quarter) seconds.push(t);
-  return seconds;
+  const times: number[] = [];
+  if (!bounce) return times;
+  for (let t: number = start + quarter; t < end; t += quarter) times.push(t);
+  return times;
 }
 
 /*
@@ -665,13 +723,13 @@ interface IStep {
   side: AutoMovieHumanSide;
 
   /* The stance the step is fitted on. */
-  stood: IStood;
+  stood: (t: number) => IAutoMovieMotionHumanPosture;
 
   /* The track's window, action seconds. */
   window: { from: number; to: number };
 
   /* The seconds the foot lifts and lands. */
-  step: readonly [number, number];
+  step: { start: number; end: number };
 
   /* Where it leaves. */
   leaves: IAutoMovieMotionHumanFoot.IPlacement;
@@ -707,7 +765,8 @@ function stepped(
   context: IAutoMovieMotionHumanActionContext,
   props: IStep,
 ): IAutoMovieMotionHumanPreparedTrack {
-  const [lift, land] = props.step;
+  const lift: number = props.step.start;
+  const land: number = props.step.end;
   const keys: IStepKey[] = [
     ...(props.window.from < lift
       ? [{ type: "stop" as const, time: props.window.from, at: props.leaves }]
@@ -730,7 +789,7 @@ function stepped(
     command: "AutoMovieMotionHumanGuard.take",
     ...(context.work === undefined ? {} : { work: context.work }),
     keys: keys.map((key: IStepKey): IHumanLimbKey => {
-      const posture: IAutoMovieMotionHumanPosture = stoodAt(props.stood, key.time);
+      const posture: IAutoMovieMotionHumanPosture = props.stood(key.time);
       return {
         type: key.type,
         time: key.time,

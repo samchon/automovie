@@ -29,36 +29,35 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
  * `E = (K - reach^2) / 2`.
  * Parameter body: The body.
  * Parameter side: The foot.
- * Parameter goal: The foot's goal on its pedal.
- * Parameter hip: The hip joint, world metres.
- * Parameter level: The rotation a foot whose goal leaves its turn free stands with:
- * level, facing as the body does.
  * Parameter knee: The knee flexion the leg keeps, degrees.
  * Parameter ankling: The furthest the foot points down, degrees.
- * Returns: The goal, turned about the ball of the foot where the leg would run
- * short; the goal itself where it reaches.
+ * Returns: The reader of the goal, turned about the ball of the foot where the
+ * leg would run short, the goal itself where it reaches, from the foot's goal
+ * on its pedal, the hip joint (world metres) and the rotation a foot whose
+ * goal leaves its turn free stands with: level, facing as the body does.
  */
-export function ankleRidePedalFoot(
+export function prepareAnkleRidePedalFoot(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+  knee: number,
+  ankling: number,
+): (
   goal: IAutoMovieHumanLimbGoal,
   hip: IAutoMovieVector3,
   level: IAutoMovieQuaternion,
-  knee: number,
-  ankling: number,
-): IAutoMovieHumanLimbGoal {
-  const turn: ankleRidePedalFoot.ITurn = ankleRidePedalFoot.turn(
-    body,
-    side,
-    goal,
-    hip,
-    level,
-    knee,
-    ankling,
-  );
-  return turn.placement.point === goal.point
-    ? goal
-    : { ...goal, ...turn.placement };
+) => IAutoMovieHumanLimbGoal {
+  const read: ReturnType<typeof ankleRidePedalFoot.prepareTurn> =
+    ankleRidePedalFoot.prepareTurn(body, side, knee, ankling);
+  return (
+    goal: IAutoMovieHumanLimbGoal,
+    hip: IAutoMovieVector3,
+    level: IAutoMovieQuaternion,
+  ): IAutoMovieHumanLimbGoal => {
+    const turn: ankleRidePedalFoot.ITurn = read(goal, hip, level);
+    return turn.placement.point === goal.point
+      ? goal
+      : { ...goal, ...turn.placement };
+  };
 }
 
 export namespace ankleRidePedalFoot {
@@ -107,30 +106,37 @@ export namespace ankleRidePedalFoot {
    * beyond the chain's length, as `IKTwoBoneJob` reports it unreached).
    * Parameter body: The body.
    * Parameter side: The foot.
-   * Parameter goal: The foot's goal on its pedal.
-   * Parameter hip: The hip joint, world metres.
-   * Parameter level: The rotation of a foot whose goal leaves its turn free.
    * Parameter knee: The knee flexion the leg keeps, degrees.
    * Parameter ankling: The furthest the foot points down, degrees.
-   * Returns: The turn, the turned placement and the shortfall.
+   * Returns: The reader of the turn, the turned placement and the shortfall,
+   * from the foot's goal on its pedal, the hip joint (world metres) and the
+   * rotation of a foot whose goal leaves its turn free.
    */
-  export function turn(
+  export function prepareTurn(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+    knee: number,
+    ankling: number,
+  ): (
     goal: IAutoMovieHumanLimbGoal,
     hip: IAutoMovieVector3,
     level: IAutoMovieQuaternion,
-    knee: number,
-    ankling: number,
-  ): ITurn {
+  ) => ITurn {
     const length: number = body.measure.thigh + body.measure.shank;
     const reach: number = length * Math.cos((knee * Math.PI) / 360);
+    const reach2: number = reach * reach;
+    const most: number = (ankling * Math.PI) / 180;
+    const footBall: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
+    return (
+      goal: IAutoMovieHumanLimbGoal,
+      hip: IAutoMovieVector3,
+      level: IAutoMovieQuaternion,
+    ): ITurn => {
     const rotation: IAutoMovieQuaternion = goal.rotation ?? level;
 
     // A foot on a pedal bears on its ball, whether or not its goal says what
     // it turns about.
-    const contact: IAutoMovieVector3 =
-      goal.contact ?? humanFootOffset(body, side, "ball");
+    const contact: IAutoMovieVector3 = goal.contact ?? footBall;
     const w: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       rotation,
       contact,
@@ -182,7 +188,6 @@ export namespace ankleRidePedalFoot {
         reach,
       };
     }
-    const reach2: number = reach * reach;
     if (squared(0) <= reach2) {
       const distance: number = Math.sqrt(Math.max(0, squared(0)));
       return {
@@ -194,7 +199,6 @@ export namespace ankleRidePedalFoot {
         reach,
       };
     }
-    const most: number = (ankling * Math.PI) / 180;
     if (squared(most) > reach2) return result(sign * ankling);
 
     // The first turn whose ankle comes to the bent reach: the reach shortens
@@ -204,6 +208,7 @@ export namespace ankleRidePedalFoot {
     const E: number = (K - reach2) / 2;
     const t: number = phi - Math.acos(Math.min(1, Math.max(-1, E / M)));
     return result((sign * Math.min(most, Math.max(0, t)) * 180) / Math.PI);
+    };
   }
 }
 

@@ -269,13 +269,29 @@ export namespace HumanSupportAim {
     yaw: number,
   ) => number {
     const share: number = HUMAN_TRUNK_POSE_CHEST;
-    const chest: IAutoMovieAngleRange = AutoMovieEngineDefaultHumanoidRom.chest
-      ?.twist;
+    const chest: IAutoMovieAngleRange = twist(
+      "chest",
+      AutoMovieEngineDefaultHumanoidRom.chest?.twist,
+    );
+    const spine: IAutoMovieAngleRange = twist(
+      "spine",
+      AutoMovieEngineDefaultHumanoidRom.spine?.twist,
+    );
     return (
       joints: IAutoMovieMotionHumanPosture["joints"],
       yaw: number,
     ): number => {
-      return 0;
+      const c: number = joints.chest?.[2] ?? 0;
+      const s: number = joints.spine?.[2] ?? 0;
+      const most: number = Math.max(
+        0,
+        Math.min((chest.max - c) / share, (spine.max - s) / (1 - share)),
+      );
+      const least: number = Math.min(
+        0,
+        Math.max((chest.min - c) / share, (spine.min - s) / (1 - share)),
+      );
+      return Math.min(most, Math.max(least, yaw));
     };
   }
 
@@ -337,14 +353,20 @@ export namespace HumanSupportAim {
   /*
    * A trunk joint's axial range from the range-of-motion table.
    */
-  function twist(bone: TwistBone): IAutoMovieAngleRange {
-    const range: IAutoMovieAngleRange | null | undefined =
-      AutoMovieEngineDefaultHumanoidRom[bone]?.twist;
+  function twist(
+    bone: TwistBone,
+    range: IAutoMovieAngleRange | null | undefined,
+  ): IAutoMovieAngleRange {
     if (range === null || range === undefined)
       throw new Error(`The range-of-motion table gives the ${bone} no twist`);
     return range;
   }
 }
+
+/*
+ * World up, the axis the arms' goals turn about.
+ */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
  * The alternatives of `TwistBone`'s site.

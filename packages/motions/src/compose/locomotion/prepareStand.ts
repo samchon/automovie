@@ -5,16 +5,17 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStand,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { poseStand, swayStand } from "./poseStand";
-import { requireStandFloor, settleStand } from "./settleStand";
+import { preparePoseStand, prepareSwayStand } from "./poseStand";
+import { prepareRequireStandFloor, settleStand } from "./settleStand";
 import { STAND_SETTLE } from "./STAND_SETTLE";
 import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
 
@@ -33,38 +34,67 @@ export function prepareStand(
 ): (duration: number) => IAutoMovieMotionHumanActionPlan {
   const stand: IHumanStandSettle = settleStand(context);
   const { on }: IHumanStandSettle = stand;
+  const admit: ReturnType<typeof prepareRequireStandFloor> =
+    prepareRequireStandFloor(context, stand);
+  const pose: ReturnType<typeof preparePoseStand> = preparePoseStand(
+    context.body,
+    stand,
+  );
+  const sway: ReturnType<typeof prepareSwayStand> = prepareSwayStand(
+    stand,
+    side,
+  );
+  const clear: ReturnType<typeof prepareHumanArmSwing> = prepareHumanArmSwing(
+    context.body,
+    SIDES,
+  );
   return (duration: number): IAutoMovieMotionHumanActionPlan => {
     AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
     const settle: number = Math.min(STAND_SETTLE, duration);
-    requireStandFloor(context, stand, settle);
-    const across: (share: number) => number =
+    admit(settle);
+    const across: (ratio: number) => number =
       AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
         context.random("swayX"),
         duration,
         STAND_SWAY_FREQUENCY,
       );
-    const along: (share: number) => number =
+    const along: (ratio: number) => number =
       AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
         context.random("swayZ"),
         duration,
         STAND_SWAY_FREQUENCY,
       );
-    function write(seconds: number): IAutoMovieMotionHumanPosture {
-      const t: number = Math.min(duration, Math.max(0, seconds));
-      return poseStand(
-        context.body,
-        stand,
-        AutoMovieEngineMotionSampling.minimumJerkShare(t / settle),
-        swayStand(stand, side, across(t / duration), along(t / duration)),
-        on === undefined
-          ? undefined
-          : HumanSupportCarry.of(
-              (at: number): IAutoMovieRigidTransform =>
-                context.prop(on.prop).frame(at),
-              context.start,
-              context.start + t,
-            ),
+    const prop: IAutoMovieMotionHumanPropReader | undefined =
+      on === undefined ? undefined : context.prop(on.prop);
+    const carry: ReturnType<typeof HumanSupportCarry.prepareOf> | undefined =
+      prop === undefined
+        ? undefined
+        : HumanSupportCarry.prepareOf(
+            (t: number): IAutoMovieRigidTransform => prop.frame(t),
+            context.start,
+          );
+    function write(t: number): IAutoMovieMotionHumanPosture {
+      const inside: number = Math.min(duration, Math.max(0, t));
+      return pose(
+        AutoMovieEngineMotionSampling.minimumJerkShare(inside / settle),
+        sway(across(inside / duration), along(inside / duration)),
+        carry?.(context.start + inside),
       );
+    }
+    function plant(
+      part: "leftFoot" | "rightFoot",
+      support: IAutoMovieMotionHumanContactWindow.ISupport,
+    ): IAutoMovieMotionHumanContactWindow {
+      return {
+        part,
+        kind: "plant",
+        from: 0,
+        to: 1,
+        support:
+          on === undefined
+            ? { ...support }
+            : { kind: "prop", subject: on.prop },
+      };
     }
     return {
       duration,
@@ -73,30 +103,18 @@ export function prepareStand(
       ...(stand.sway === 0 && on === undefined && settle < duration
         ? { still: [settle, duration] as const }
         : {}),
-      contacts: SIDES.map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-          part: `${side}Foot`,
-          kind: "plant",
-          from: 0,
-          to: 1,
-          support:
-            on === undefined
-              ? { ...stand.supports[side] }
-              : { kind: "prop", subject: on.prop },
-        }),
-      ),
-      posture: (
-        seconds,
-        channels,
-        projection,
-      ): IAutoMovieMotionHumanPosture => {
-        const written: IAutoMovieMotionHumanPosture = write(seconds);
-        return seconds >= settle ||
+      contacts: [
+        plant("leftFoot", stand.supports.left),
+        plant("rightFoot", stand.supports.right),
+      ],
+      posture: (t, channels): IAutoMovieMotionHumanPosture => {
+        const written: IAutoMovieMotionHumanPosture = write(t);
+        return t >= settle ||
           (channels !== undefined &&
             !channels.includes("leftArm") &&
             !channels.includes("rightArm"))
           ? written
-          : HumanArmSwing(context.body, written, SIDES, projection);
+          : clear(written);
       },
     };
   };

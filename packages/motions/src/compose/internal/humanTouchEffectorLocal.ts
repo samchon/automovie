@@ -9,48 +9,56 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanTouchEffectorAxis } from "./humanTouchEffectorAxis";
-import { humanTouchEffectorDirection } from "./humanTouchEffectorDirection";
+import { prepareHumanTouchEffectorAxis } from "./humanTouchEffectorAxis";
+import { prepareHumanTouchEffectorDirection } from "./humanTouchEffectorDirection";
 
 /*
  * The effector's point relative to the wrist joint and its facing and along
  * directions, all in the hand's rest frame.
  * Parameter body: The body.
  * Parameter side: The hand.
- * Parameter effector: The effector.
- * Returns: The point, metres, and two unit directions.
+ * Returns: The reader of an effector's point, metres, and two unit directions.
  */
-export function humanTouchEffectorLocal(
+export function prepareHumanTouchEffectorLocal(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+): (
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-): IAutoMovieMotionHumanTouchEffector.ILocalResult {
-  const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
-    body,
-    side,
-    effector.surface,
-    effector.shape,
-    effector.curl ?? 0,
-  );
+) => IAutoMovieMotionHumanTouchEffector.ILocalResult {
   const hand: number = body.measure.hand;
-  let point: IAutoMovieVector3 = surface.point;
-  for (const [name, share] of Object.entries(effector.tool ?? {}) as [
-    keyof IAutoMovieMotionHumanTouchEffectorWeights,
-    number,
-  ][])
-    point = AutoMovieEngineVector3.add(
-      point,
-      AutoMovieEngineVector3.scale(humanTouchEffectorAxis(side, name), share * hand),
+  const axisOf: ReturnType<typeof prepareHumanTouchEffectorAxis> =
+    prepareHumanTouchEffectorAxis(side);
+  const directionOf: ReturnType<typeof prepareHumanTouchEffectorDirection> =
+    prepareHumanTouchEffectorDirection(side);
+  return (
+    effector: IAutoMovieMotionHumanTouchEffector.IEffector,
+  ): IAutoMovieMotionHumanTouchEffector.ILocalResult => {
+    const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+      body,
+      side,
+      effector.surface,
+      effector.shape,
+      effector.curl ?? 0,
     );
-  return {
-    point,
-    normal:
-      effector.facing === undefined
-        ? surface.normal
-        : humanTouchEffectorDirection(side, effector.facing),
-    forward:
-      effector.along === undefined
-        ? surface.forward
-        : humanTouchEffectorDirection(side, effector.along),
+    let point: IAutoMovieVector3 = surface.point;
+    for (const [name, share] of Object.entries(effector.tool ?? {}) as [
+      keyof IAutoMovieMotionHumanTouchEffectorWeights,
+      number,
+    ][])
+      point = AutoMovieEngineVector3.add(
+        point,
+        AutoMovieEngineVector3.scale(axisOf(name), share * hand),
+      );
+    return {
+      point,
+      normal:
+        effector.facing === undefined
+          ? surface.normal
+          : directionOf(effector.facing),
+      forward:
+        effector.along === undefined
+          ? surface.forward
+          : directionOf(effector.along),
+    };
   };
 }

@@ -470,51 +470,52 @@ function prepareFollow(
       HumanArmTrajectoryModel.prepareRanged(c, a),
   );
   return (previous: readonly (readonly number[])[]): number[][] => {
-  const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = previous.map(
-    (
-      q: readonly number[],
-      a: number,
-    ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      placeHumanArm(c.setups[a]!, c.frames[a]![1]!, q, false),
-  );
-  return previous.map((q: readonly number[], a: number): number[] => {
-    const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![1];
-    if (site === undefined) return [...q];
-    const located: HumanArmTrajectoryPairs.ILocated = HumanArmTrajectoryPairs.located(
-      c,
-      (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced => placed[b]!,
-      a,
-      1,
-      site,
+    const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = previous.map(
+      (
+        q: readonly number[],
+        a: number,
+      ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
+        placeHumanArm(c.setups[a]!, c.frames[a]![1]!, q, false),
     );
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      located.point,
-      HumanArmTrajectoryPairs.pad(placed[a]!, site.contact),
-    );
-    const normal: IAutoMovieVector3 | undefined = located.normal;
-    const slide: IAutoMovieVector3 =
-      nearest && normal !== undefined
-        ? AutoMovieEngineVector3.subtract(
-            delta,
-            AutoMovieEngineVector3.scale(
-              normal,
-              AutoMovieEngineVector3.dot(delta, normal),
-            ),
-          )
-        : delta;
-    const distance: number = AutoMovieEngineVector3.length(slide);
-    if (distance === 0 || (nearest && distance <= site.disc)) return [...q];
-    const displacement: IAutoMovieVector3 = nearest
-      ? AutoMovieEngineVector3.scale(slide, (distance - site.disc) / distance)
-      : slide;
-    const step: number[] = solveHumanArmDifferentialStep(
-      c.setups[a]!,
-      c.frames[a]![1]!,
-      q,
-      site.contact,
-      displacement,
-    );
-    return ranged[a]!(q.map((v: number, d: number): number => v + step[d]!));
-  });
+    return previous.map((q: readonly number[], a: number): number[] => {
+      const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![1];
+      if (site === undefined) return [...q];
+      const located: HumanArmTrajectoryPairs.ILocated =
+        HumanArmTrajectoryPairs.located(
+          c,
+          (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced => placed[b]!,
+          a,
+          1,
+          site,
+        );
+      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        located.point,
+        HumanArmTrajectoryPairs.pad(placed[a]!, site.contact),
+      );
+      const normal: IAutoMovieVector3 | undefined = located.normal;
+      const slide: IAutoMovieVector3 =
+        nearest && normal !== undefined
+          ? AutoMovieEngineVector3.subtract(
+              delta,
+              AutoMovieEngineVector3.scale(
+                normal,
+                AutoMovieEngineVector3.dot(delta, normal),
+              ),
+            )
+          : delta;
+      const distance: number = AutoMovieEngineVector3.length(slide);
+      if (distance === 0 || (nearest && distance <= site.disc)) return [...q];
+      const displacement: IAutoMovieVector3 = nearest
+        ? AutoMovieEngineVector3.scale(slide, (distance - site.disc) / distance)
+        : slide;
+      const step: number[] = solveHumanArmDifferentialStep(
+        c.setups[a]!,
+        c.frames[a]![1]!,
+        q,
+        site.contact,
+        displacement,
+      );
+      return ranged[a]!(q.map((v: number, d: number): number => v + step[d]!));
+    });
   };
 }

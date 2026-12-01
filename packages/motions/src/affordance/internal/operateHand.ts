@@ -27,7 +27,8 @@ import { operateInsert } from "./operateInsert";
 import { operateState } from "./operateState";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
-import { checkHumanReach } from "../../compose/internal/checkHumanReach";
+import { prepareCheckHumanReach } from "../../compose/internal/checkHumanReach";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
@@ -104,6 +105,11 @@ export function operateHand(
 
   // Every part query retains the original adjacent-float inverse, including
   // runtime queries: a ratio can map multiple times to the same value.
+  const stroke: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
+    props.clock,
+    "strokeStart",
+    "strokeEnd",
+  );
   function reached(ratio: number): number {
     let lo: number = start;
     let hi: number = end;
@@ -112,7 +118,7 @@ export function operateHand(
     for (;;) {
       const mid: number = (lo + hi) / 2;
       if (mid === lo || mid === hi) return mid;
-      if (props.clock.progress("strokeStart", "strokeEnd", mid) < ratio)
+      if (stroke.progress(mid) < ratio)
         lo = mid;
       else hi = mid;
     }
@@ -332,13 +338,21 @@ export namespace operateHand {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const tolerance: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
     const limb: AutoMovieHumanLimb = `${side}Arm`;
+    const reach: ReturnType<typeof prepareCheckHumanReach> =
+      prepareCheckHumanReach(body, limb);
+    const solve: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve> =
+      AutoMovieMotionHumanBend.prepareSolve({
+        body,
+        side,
+        fallback: "hang",
+      });
     // The elbow's place in the arm's frame on a posture with a wrist.
     function local(
       posture: IAutoMovieMotionHumanPosture,
       wrist: IAutoMovieVector3,
       elbow: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      const frame: IArmFrame = armFrame(checkHumanReach(body, posture, limb, wrist).root, wrist);
+      const frame: IArmFrame = armFrame(reach(posture, wrist).root, wrist);
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         elbow,
         frame.shoulder,
@@ -354,7 +368,7 @@ export namespace operateHand {
       wrist: IAutoMovieVector3,
       place: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      const frame: IArmFrame = armFrame(checkHumanReach(body, posture, limb, wrist).root, wrist);
+      const frame: IArmFrame = armFrame(reach(posture, wrist).root, wrist);
       return AutoMovieEngineVector3.add(
         frame.shoulder,
         AutoMovieEngineVector3.add(
@@ -371,13 +385,10 @@ export namespace operateHand {
         wrist: IAutoMovieVector3;
         rotation: IAutoMovieQuaternion;
       } = at(ratio);
-      const elbow: IAutoMovieVector3 = AutoMovieMotionHumanBend.solve({
-        body,
+      const elbow: IAutoMovieVector3 = solve({
         posture: entry,
-        side,
         point: asked.wrist,
         rotation: asked.rotation,
-        fallback: "hang",
       });
       return {
         ratio,
@@ -400,33 +411,57 @@ export namespace operateHand {
       return [...refine(a, middle), middle, ...refine(middle, b)];
     }
     knots.splice(1, 0, ...refine(knots[0]!, knots[1]!));
+    // One record per segment between two knots: its start, its length and the
+    // place the elbow takes at each end.
+    const segments: IKnotSegment[] = knots.slice(0, -1).map(
+      (a: IKnot, k: number): IKnotSegment => {
+        const b: IKnot = knots[k + 1]!;
+        return {
+          start: a.ratio,
+          length: b.ratio - a.ratio,
+          from: a.place,
+          to: b.place,
+        };
+      },
+    );
     return (
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,
       wrist: IAutoMovieVector3,
     ): IAutoMovieVector3 => {
       const p: number = Math.min(1, Math.max(0, ratio));
-      const i: number = Math.min(
-        knots.length - 1,
+      // At a knot two segments share, the later holds.
+      const k: number = Math.min(
+        segments.length - 1,
         Math.max(
-          1,
-          AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-            knots.length,
-            (index: number): number => knots[index]!.ratio,
+          0,
+          AutoMovieEngineKeyframeSearch.firstAfter(
+            segments.length,
+            (index: number): number => segments[index]!.start,
             p,
-          ),
+          ) - 1,
         ),
       );
-      const a: IKnot = knots[i - 1]!;
-      const b: IKnot = knots[i]!;
+      const segment: IKnotSegment = segments[k]!;
       const u: number =
-        b.ratio > a.ratio ? (p - a.ratio) / (b.ratio - a.ratio) : 0;
+        segment.length > 0 ? (p - segment.start) / segment.length : 0;
       return world(
         posture,
         wrist,
-        AutoMovieEngineVector3.lerp(a.place, b.place, u),
+        AutoMovieEngineVector3.lerp(segment.from, segment.to, u),
       );
     };
+  }
+
+  /*
+   * The elbow's place between two knots: the ratio the segment starts at, its
+   * length in ratio, and its place in the arm's frame at each end.
+   */
+  interface IKnotSegment {
+    start: number;
+    length: number;
+    from: IAutoMovieVector3;
+    to: IAutoMovieVector3;
   }
 
   /*

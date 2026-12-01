@@ -174,13 +174,13 @@ export namespace HumanPhysics {
    */
   export interface IJudgedInterval {
     /*
-     * First candidate second.
+     * The second it starts at.
      */
-    from: number;
+    start: number;
     /*
-     * Last candidate second.
+     * The second it ends at.
      */
-    to: number;
+    end: number;
   }
 
   /*
@@ -471,13 +471,13 @@ export namespace HumanPhysics {
       span.plan.balanceWindow;
     if (span.physical === false) return [];
     if (span.physical === true || physical === undefined)
-      return [{ from: span.entryTime, to: span.end }];
+      return [{ start: span.entryTime, end: span.end }];
     const result: IJudgedInterval[] = [];
     for (const local of [physical, balance?.phase ?? balance]) {
       if (local === null || local === undefined) continue;
       const start: number = Math.max(span.entryTime, span.start + local.from);
       const end: number = Math.min(span.end, span.start + local.to);
-      if (start <= end) result.push({ from: start, to: end });
+      if (start <= end) result.push({ start, end });
     }
     return result;
   }

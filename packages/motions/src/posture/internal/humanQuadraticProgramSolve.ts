@@ -23,7 +23,7 @@ export function humanQuadraticProgramSolve(
 ): IAutoMovieMotionHumanQuadraticProgram.IState {
   return HumanQuadraticSolve(
     problem.rows,
-    humanQuadraticPreparationScaled(problem),
+    humanQuadraticPreparationScaled(problem).scaled,
     HUMAN_QUADRATIC_PROGRAM_TOLERANCE,
     warm,
     duals,

@@ -297,41 +297,40 @@ export function HumanArmTrajectoryContactContinuation(
           // A held contact whose frame no clear swivel keeps ends the
           // continuation there: no other step may turn the hand off it.
           const seeds: ISeed[] = last.map((q: number[], a: number): ISeed => {
-              const circle: number[] | undefined = interval.circles[a]!(q)[0];
-              if (circle !== undefined)
-                return { pair: [q, circle], unpinned: false };
-              const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
-              if (site === undefined || site.on !== undefined)
-                return { pair: [q, x[a]![k]!], unpinned: false };
-              const placed: ReturnType<typeof placeHumanArm> =
-                placeHumanArm(
-                  c.setups[a]!,
-                  c.frames[a]![k]!,
-                  q,
-                  false,
-                );
-              const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-                site.point,
-                HumanArmTrajectoryPairs.pad(placed, site.contact),
-              );
-              const step: number[] = solveHumanArmDifferentialStep(
-                c.setups[a]!,
-                c.frames[a]![k]!,
+            const circle: number[] | undefined = interval.circles[a]!(q)[0];
+            if (circle !== undefined)
+              return { pair: [q, circle], unpinned: false };
+            const site: HumanArmTrajectoryModel.ISite | undefined =
+              c.sites[a]![k];
+            if (site === undefined || site.on !== undefined)
+              return { pair: [q, x[a]![k]!], unpinned: false };
+            const placed: ReturnType<typeof placeHumanArm> = placeHumanArm(
+              c.setups[a]!,
+              c.frames[a]![k]!,
+              q,
+              false,
+            );
+            const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+              site.point,
+              HumanArmTrajectoryPairs.pad(placed, site.contact),
+            );
+            const step: number[] = solveHumanArmDifferentialStep(
+              c.setups[a]!,
+              c.frames[a]![k]!,
+              q,
+              site.contact,
+              error,
+            );
+            return {
+              pair: [
                 q,
-                site.contact,
-                error,
-              );
-              return {
-                pair: [
-                  q,
-                  ranged[a]!(
-                    q.map((v: number, d: number): number => v + step[d]!),
-                  ),
-                ],
-                unpinned: site.rotation !== undefined,
-              };
-            },
-          );
+                ranged[a]!(
+                  q.map((v: number, d: number): number => v + step[d]!),
+                ),
+              ],
+              unpinned: site.rotation !== undefined,
+            };
+          });
           if (seeds.some(({ unpinned }: ISeed): boolean => unpinned)) break;
           const seed: number[][][] = seeds.map(
             ({ pair }: ISeed): number[][] => pair,

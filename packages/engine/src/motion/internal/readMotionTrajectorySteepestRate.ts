@@ -1,6 +1,6 @@
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
-import { readMotionTrajectoryCurvatureRate } from "./readMotionTrajectoryCurvatureRate";
+import { prepareMotionTrajectoryCurvatureRate } from "./readMotionTrajectoryCurvatureRate";
 
 /*
  * A row's greatest curvature rate in magnitude, signed: a clothoid's
@@ -16,5 +16,5 @@ export function readMotionTrajectorySteepestRate(
     run,
     Math.max(0, bloss.full / 2 - bloss.offset),
   );
-  return readMotionTrajectoryCurvatureRate(shape, middle);
+  return prepareMotionTrajectoryCurvatureRate(shape)(middle);
 }

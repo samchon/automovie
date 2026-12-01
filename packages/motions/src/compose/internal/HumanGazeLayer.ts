@@ -15,7 +15,7 @@ import { humanGazeAim } from "./humanGazeAim";
 import { humanGazeDirection } from "./humanGazeDirection";
 import { humanGazeSaccade } from "./humanGazeSaccade";
 import { humanGazeTurn } from "./humanGazeTurn";
-import { splitHumanGaze } from "./splitHumanGaze";
+import { prepareSplitHumanGaze } from "./splitHumanGaze";
 
 /*
  * A gaze layer: from `from` the eyes, head and trunk turn
@@ -28,10 +28,20 @@ import { splitHumanGaze } from "./splitHumanGaze";
  * Parameter name: The layer's name; `gaze` when absent.
  * Returns: The layer.
  */
-export function humanGazeLayer(
+export function prepareHumanGazeLayer(
   requests: readonly IAutoMovieMotionHumanGaze.ILayer[],
   name: string = "gaze",
 ): IAutoMovieMotionHumanLayer {
+  const readers: readonly IRequest[] = requests.map(
+    (request: IAutoMovieMotionHumanGaze.ILayer): IRequest => ({
+      request,
+      start: request.from,
+      end: request.to,
+      recruit: request.with ?? "auto",
+      split: prepareSplitHumanGaze(request.with ?? "auto"),
+      turned: prepareTransition(request.from, request.to),
+    }),
+  );
   // The largest eye movement a gaze shift times as a saccade, degrees: twice
   // the eyes' own share, `EYES`, since in large head-free gaze shifts the
   // eye's own saccade saturates near 30 degrees while the head carries the
@@ -53,8 +63,8 @@ export function humanGazeLayer(
     humanGazeTurn(HUMAN_GAZE_TRUNK),
   );
   // The start of the request at an index.
-  function fromAt(index: number): number {
-    return requests[index]!.from;
+  function startAt(index: number): number {
+    return readers[index]!.start;
   }
   return {
     name,
@@ -69,11 +79,12 @@ export function humanGazeLayer(
       : ["head", "trunk"],
     apply: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       context: IAutoMovieMotionHumanLayer.IContext,
     ): IAutoMovieMotionHumanPosture => {
       const last: number =
-        AutoMovieEngineKeyframeSearch.firstAfter(requests.length, fromAt, seconds) - 1;
+        AutoMovieEngineKeyframeSearch.firstAfter(readers.length, startAt, t) -
+        1;
       if (last < 0) return posture;
 
       // The requests still showing: the latest, and each earlier one while
@@ -82,115 +93,136 @@ export function humanGazeLayer(
       // head and trunk instead of from rest. A request whose return is
       // over shows nothing.
       const first: number =
-        last > 0 && seconds - fromAt(last) < longest
+        last > 0 && t - startAt(last) < longest
           ? Math.max(
               0,
               AutoMovieEngineKeyframeSearch.firstAfter(
                 last,
-                (index: number): number => fromAt(index) - seconds,
+                (index: number): number => startAt(index) - t,
                 -longest,
               ) - 1,
             )
           : last;
       const stages: IStage[] = [];
       for (let k: number = first; k <= last; k++) {
-        const request: IAutoMovieMotionHumanGaze.ILayer = requests[k]!;
-        if (request.to !== undefined && seconds - request.to >= longest)
-          continue;
-        const point: IAutoMovieVector3 = context.aim(
-          request.target,
-          seconds,
-        ).point;
-        const towards: IStageTowards = humanGazeDirection(
-          context.body,
-          posture,
-          point,
-        );
-        const amplitude: number = Math.hypot(towards.yaw, towards.pitch);
-        const parts: IAutoMovieMotionHumanGaze.ISplit = splitHumanGaze(
+        const { request, end, recruit, split, turned }: IRequest = readers[k]!;
+        if (end !== undefined && t - end >= longest) continue;
+        const point: IAutoMovieVector3 = context.aim(request.target, t).point;
+        const towards: IAutoMovieMotionHumanGaze.IDirectionResult =
+          humanGazeDirection(context.body, posture, point);
+        const parts: IAutoMovieMotionHumanGaze.ISplit = split(
           towards.yaw,
           towards.pitch,
-          request.with ?? "auto",
         );
-        const durations: Record<GazePart, number> = {
-          eyes: humanGazeSaccade(Math.min(amplitude, most)),
-          head: humanGazeTurn(Math.hypot(parts.head.yaw, parts.head.pitch)),
-          trunk: humanGazeTurn(parts.trunk),
-        };
-        stages.push({ request, point, towards, durations });
+        stages.push({
+          point,
+          towards,
+          recruit,
+          eyes: turned(
+            t,
+            humanGazeSaccade(
+              Math.min(Math.hypot(towards.yaw, towards.pitch), most),
+            ),
+          ),
+          head: turned(
+            t,
+            humanGazeTurn(Math.hypot(parts.head.yaw, parts.head.pitch)),
+          ),
+          trunk: turned(t, humanGazeTurn(parts.trunk)),
+        });
       }
-      if (stages.length === 0) return posture;
 
-      // Each stage is faded by every later onset. Accumulate that product
-      // once per part from the end, then apply the aims in authored order.
-      const remaining: IAutoMovieMotionHumanGaze.IAimWeights = {
+      // Each stage is faded by every later onset: the products of what the
+      // later ones leave, by part, then the aims applied in authored order.
+      let remaining: IAutoMovieMotionHumanGaze.IAimWeights = {
         eyes: 1,
         head: 1,
         trunk: 1,
       };
-      const weights: IAutoMovieMotionHumanGaze.IAimWeights[] = [];
-      for (let i: number = stages.length - 1; i >= 0; --i) {
-        const stage: IStage = stages[i]!;
-        const weight: IAutoMovieMotionHumanGaze.IAimWeights = {
-          eyes: 0,
-          head: 0,
-          trunk: 0,
+      const aims: IAim[] = [];
+      for (const stage of [...stages].reverse()) {
+        const { eyes, head, trunk }: IStage = stage;
+        aims.push({
+          stage,
+          weights: {
+            eyes: eyes.onset * (1 - eyes.release) * remaining.eyes,
+            head: head.onset * (1 - head.release) * remaining.head,
+            trunk: trunk.onset * (1 - trunk.release) * remaining.trunk,
+          },
+        });
+        remaining = {
+          eyes: remaining.eyes * (1 - eyes.onset),
+          head: remaining.head * (1 - head.onset),
+          trunk: remaining.trunk * (1 - trunk.onset),
         };
-        for (const part of PARTS) {
-          const duration: number = stage.durations[part];
-          const onset: number = transition(
-            seconds,
-            stage.request.from,
-            duration,
-          );
-          const release: number =
-            stage.request.to === undefined
-              ? 0
-              : transition(seconds, stage.request.to, duration);
-          weight[part] = onset * (1 - release) * remaining[part];
-          remaining[part] *= 1 - onset;
-        }
-        weights[i] = weight;
       }
-      let out: IAutoMovieMotionHumanPosture = posture;
-      stages.forEach((stage: IStage, index: number): void => {
-        out = humanGazeAim(
-          context.body,
-          out,
-          stage.point,
-          stage.request.with ?? "auto",
-          weights[index]!,
-          index === 0 ? stage.towards : undefined,
-        );
-      });
-      return out;
+      return aims.reduceRight(
+        (
+          out: IAutoMovieMotionHumanPosture,
+          { stage, weights }: IAim,
+        ): IAutoMovieMotionHumanPosture =>
+          humanGazeAim(
+            context.body,
+            out,
+            stage.point,
+            stage.recruit,
+            weights,
+            stage === stages[0] ? stage.towards : undefined,
+          ),
+        posture,
+      );
     },
   };
 }
 
 /*
- * A part of the body a gaze recruits on its own timing.
+ * One authored gaze and what no moment of it changes.
  */
-type GazePart = "eyes" | "head" | "trunk";
-
-const PARTS: readonly GazePart[] = ["eyes", "head", "trunk"];
-
-/*
- * A target's direction from the eyes, degrees.
- */
-type IStageTowards = { yaw: number; pitch: number };
-
-/*
- * One request showing at an instant: the request, its target's point, its
- * direction from the posture under the layer and its parts' turn durations,
- * seconds.
- */
-interface IStage {
+interface IRequest {
   /*
-   * The request.
+   * The authored gaze.
    */
   request: IAutoMovieMotionHumanGaze.ILayer;
 
+  /*
+   * Where it starts, seconds.
+   */
+  start: number;
+
+  /*
+   * Where it returns, seconds; never when absent.
+   */
+  end: number | undefined;
+
+  /*
+   * The parts it recruits.
+   */
+  recruit: IAutoMovieMotionHumanGaze.Recruit;
+
+  /*
+   * The split of a direction between those parts.
+   */
+  split: ReturnType<typeof prepareSplitHumanGaze>;
+
+  /*
+   * How far a part that turns in a duration has turned.
+   */
+  turned: ReturnType<typeof prepareTransition>;
+}
+
+/*
+ * How far a part has turned onto a target and how far it has returned.
+ */
+interface ITransition {
+  onset: number;
+  release: number;
+}
+
+/*
+ * One request showing at an instant: its target's point, its direction from the
+ * posture under the layer, the parts it recruits and how far each has turned.
+ */
+interface IStage {
   /*
    * Where its target is at the instant, world metres.
    */
@@ -200,17 +232,51 @@ interface IStage {
    * The target's direction from the eyes on the posture under the layer,
    * degrees.
    */
-  towards: IStageTowards;
+  towards: IAutoMovieMotionHumanGaze.IDirectionResult;
 
   /*
-   * Each part's onset and return duration, seconds.
+   * The parts it recruits.
    */
-  durations: Record<GazePart, number>;
+  recruit: IAutoMovieMotionHumanGaze.Recruit;
+
+  /*
+   * The eyes' turn.
+   */
+  eyes: ITransition;
+
+  /*
+   * The head's.
+   */
+  head: ITransition;
+
+  /*
+   * The trunk's.
+   */
+  trunk: ITransition;
 }
 
-/* A part's minimum-jerk onset or return progress. */
-function transition(seconds: number, from: number, duration: number): number {
-  return AutoMovieEngineMotionSampling.minimumJerkShare(
-    (seconds - from) / duration,
-  );
+/*
+ * A stage and the weights it aims with.
+ */
+interface IAim {
+  stage: IStage;
+  weights: IAutoMovieMotionHumanGaze.IAimWeights;
+}
+
+/*
+ * A part's minimum-jerk onset and return.
+ */
+function prepareTransition(
+  start: number,
+  end: number | undefined,
+): (t: number, duration: number) => ITransition {
+  return (t: number, duration: number): ITransition => ({
+    onset: AutoMovieEngineMotionSampling.minimumJerkShare(
+      (t - start) / duration,
+    ),
+    release:
+      end === undefined
+        ? 0
+        : AutoMovieEngineMotionSampling.minimumJerkShare((t - end) / duration),
+  });
 }

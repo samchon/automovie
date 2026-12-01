@@ -31,8 +31,8 @@ export namespace AirborneQuadratureAggregateTypes {
    * A fresh integral snapshot and borrowed roundoff for one current tree state.
    *
    * Values and additional aggregation roundoff retain the original output
-   * units; value is a fresh snapshot and roundoff is borrowed until the next
-   * replacement. Separates numerical accumulation error from the panel
+   * units; value is a fresh snapshot and roundoff is borrowed from the tree
+   * that was read. Separates numerical accumulation error from the panel
    * truncation estimator instead of hiding it in a physical tolerance. The
    * quadrature caller uses both arrays only while judging the current integral.
    * Neither borrowed array can certify a continuous integrand or final flight
@@ -51,64 +51,90 @@ export namespace AirborneQuadratureAggregateTypes {
   }
 
   /*
-   * Current-value reads, current-weight priorities and local panel replacement.
+   * Value reads, weighted priorities and local panel replacement of a tree.
    *
-   * Each operation states its borrowed result, nonnegative weights or actual
-   * panel ownership. One tree represents the current live binary partition;
-   * replacement keeps actual children and drops their former parent leaf. The
-   * adaptive quadrature consumes all four members to read, judge, select and
-   * refine the current partition. A priority query always receives the current
-   * weights; there is no stale-score cache or test-only counter.
+   * Each operation takes the tree it reads and changes none. A replacement
+   * returns the tree that has the actual children in place of their former
+   * leaf. The adaptive quadrature consumes the members to read, judge, select
+   * and refine the current partition. A priority query always receives the
+   * current weights; there is no stale-score cache or test-only counter.
    */
-  export interface ITree<Panel extends IPanel> {
+  export interface IAggregate<Panel extends IPanel> {
     /*
-     * Copy the current integral and borrow its roundoff until the next
-     * replacement.
+     * The tree of the first panel alone.
      */
-    read(): IRead;
+    root: INode<Panel>;
     /*
-     * Enclose the sum of current weighted panel measures and the
-     * caller-measured additional aggregation roundoff, all in the same output
-     * unit.
+     * Copy a tree's integral and borrow its roundoff.
      */
-    estimate(weights: readonly number[], roundoff: number): number;
+    read(root: INode<Panel>): IRead;
     /*
-     * Select the true maximum for current weights, with earlier-time ties.
+     * Weigh a tree's panel measures, their weights checked once.
      */
-    worst(weights: readonly number[]): ILeaf<Panel>;
+    prepareWeighed(
+      root: INode<Panel>,
+      weights: readonly number[],
+    ): IWeighed<Panel>;
     /*
-     * Replace exactly one live panel by its actual two children.
+     * The tree that has a panel's actual two children in its place.
      */
-    replace(previous: ILeaf<Panel>, left: Panel, right: Panel): void;
+    replace(
+      root: INode<Panel>,
+      place: IPlace<Panel>,
+      left: Panel,
+      right: Panel,
+    ): INode<Panel>;
   }
 
   /*
-   * Numeric subtree totals, with an explicit parent for local refresh.
+   * A tree under one set of weights.
    */
-  export interface IBase<Panel extends IPanel> {
-    parent: IBranch<Panel> | null;
-    value: number[];
-    roundoff: number[];
-    sum: number[];
-    maximum: number[];
-    first: number;
+  export interface IWeighed<Panel extends IPanel> {
+    /*
+     * Enclose the sum of weighted panel measures and the caller-measured
+     * additional aggregation roundoff, all in the same output unit.
+     */
+    estimate(roundoff: number): number;
+    /*
+     * Select the true maximum, with earlier-time ties.
+     */
+    worst(): IPlace<Panel>;
+  }
+
+  /*
+   * A leaf and the branches from the tree's root down to it.
+   */
+  export interface IPlace<Panel extends IPanel> {
+    leaf: ILeaf<Panel>;
+    branches: readonly IBranch<Panel>[];
+  }
+
+  /*
+   * Numeric subtree totals.
+   */
+  export interface IBase {
+    readonly value: readonly number[];
+    readonly roundoff: readonly number[];
+    readonly sum: readonly number[];
+    readonly maximum: readonly number[];
+    readonly start: number;
   }
 
   /*
    * An actual live panel and its fixed derived error coordinates.
    */
-  export interface ILeaf<Panel extends IPanel> extends IBase<Panel> {
-    kind: "leaf";
-    panel: Panel;
+  export interface ILeaf<Panel extends IPanel> extends IBase {
+    readonly kind: "leaf";
+    readonly panel: Panel;
   }
 
   /*
    * A binary partition whose aggregates enclose both current children.
    */
-  export interface IBranch<Panel extends IPanel> extends IBase<Panel> {
-    kind: "branch";
-    left: INode<Panel>;
-    right: INode<Panel>;
+  export interface IBranch<Panel extends IPanel> extends IBase {
+    readonly kind: "branch";
+    readonly left: INode<Panel>;
+    readonly right: INode<Panel>;
   }
 
   /*

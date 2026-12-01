@@ -3,6 +3,8 @@ import type {
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
+
 /*
  * Turns of a cycle that advances one stride per stride length along a speed
  * profile, `turns = ∫ ds / L(v)`, in closed form.
@@ -27,9 +29,8 @@ export namespace motionCycleDistance {
     /* The profile read. */
     profile: IAutoMovieSpeedProfile.IProfile;
 
-    /* The stride table and its prepared integration spans. */
-    strides: readonly IAutoMovieMotionCycle.IStride[];
-    spans: readonly ISpan[];
+    /* Turns over the first seconds of each phase, by `t` from its start. */
+    spans: readonly ((t: number) => number)[];
 
     /* Turns completed at each phase's start, one more entry for the end. */
     before: readonly number[];
@@ -57,8 +58,10 @@ export namespace motionCycleDistance {
           `AutoMovieEngineMotionCycle: stride row ${k}'s speed does not increase`,
         );
     });
+    const turnsBetween: ITurnsBetween = prepareTurnsBetween(strides);
+    const length: (speed: number) => number = prepareLength(strides);
     const before: number[] = [0];
-    const spans: ISpan[] = [];
+    const spans: ((t: number) => number)[] = [];
     const ends: number[] = [];
     let latest: number = -Infinity;
     for (const phase of profile.phases) {
@@ -66,56 +69,55 @@ export namespace motionCycleDistance {
       // by rounding. The earlier phase still owns that exact boundary.
       if (phase.end > latest) latest = phase.end;
       ends.push(latest);
-      const baked: ISpan = bake(strides, phase);
-      spans.push(baked);
-      before.push(
-        before[before.length - 1]! +
-          span(strides, baked, phase.end - phase.start),
+      const span: (t: number) => number = prepareSpan(
+        bake(strides, phase, turnsBetween, length),
+        turnsBetween,
       );
+      spans.push(span);
+      before.push(before[before.length - 1]! + span(phase.end - phase.start));
     }
-    return { profile, strides, spans, before, ends };
+    return { profile, spans, before, ends };
   }
 
   /*
-   * Turns from the profile's start to a film second, without the offset.
+   * A reader of the turns from the profile's start to `t` on the film's clock,
+   * without the offset. A phase is the first whose end is at or after `t`, as
+   * the profile's own `at` chooses.
    */
-  export function turns(prepared: IPrepared, seconds: number): number {
-    const phases: readonly IAutoMovieSpeedProfile.IPhase[] =
-      prepared.profile.phases;
-    if (phases.length === 0 || seconds <= prepared.profile.start) return 0;
-    if (seconds >= prepared.profile.end) return prepared.before[phases.length]!;
-    const index: number = locate(prepared.ends, seconds);
-    const phase: IAutoMovieSpeedProfile.IPhase = phases[index]!;
-    return (
-      prepared.before[index]! +
-      span(prepared.strides, prepared.spans[index]!, seconds - phase.start)
-    );
+  export function prepareTurns({
+    profile,
+    spans,
+    before,
+    ends,
+  }: IPrepared): (t: number) => number {
+    const { phases, start, end }: IAutoMovieSpeedProfile.IProfile = profile;
+    if (phases.length === 0) return (): number => 0;
+    const total: number = before[phases.length]!;
+    const last: number = phases.length - 1;
+    const locate: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+        last,
+        (index: number): number => ends[index]!,
+      );
+    return (t: number): number => {
+      if (t <= start) return 0;
+      if (t >= end) return total;
+      const index: number = locate(t);
+      return before[index]! + spans[index]!(t - phases[index]!.start);
+    };
   }
 
   /*
-   * The stride length at a speed.
+   * A reader of the stride length at a speed.
    */
-  export function length(
+  export function prepareLength(
     strides: readonly IAutoMovieMotionCycle.IStride[],
-    speed: number,
-  ): number {
-    const affine: IAffine = piece(strides, speed);
-    return affine.base + affine.slope * speed;
-  }
-
-  /*
-   * The index of the phase holding a second inside the profile: the first
-   * whose end is at or after it, as the profile's own `at` chooses.
-   */
-  function locate(ends: readonly number[], seconds: number): number {
-    let low: number = 0;
-    let high: number = ends.length - 1;
-    while (low < high) {
-      const middle: number = low + ((high - low) >>> 1);
-      if (ends[middle]! >= seconds) high = middle;
-      else low = middle + 1;
-    }
-    return low;
+  ): (speed: number) => number {
+    const piece: (speed: number) => IAffine = preparePiece(strides);
+    return (speed: number): number => {
+      const affine: IAffine = piece(speed);
+      return affine.base + affine.slope * speed;
+    };
   }
 
   /* `L = base + slope v` on one piece of the table. */
@@ -129,26 +131,31 @@ export namespace motionCycleDistance {
    * above the last, linear between rows. A speed exactly on a row takes the
    * piece above it, which agrees with the one below there.
    */
-  function piece(
+  function preparePiece(
     strides: readonly IAutoMovieMotionCycle.IStride[],
-    speed: number,
-  ): IAffine {
+  ): (speed: number) => IAffine {
     const last: number = strides.length - 1;
-    if (speed <= strides[0]!.speed)
-      return { base: strides[0]!.length, slope: 0 };
-    if (speed >= strides[last]!.speed)
-      return { base: strides[last]!.length, slope: 0 };
-    let low: number = 0;
-    let high: number = last;
-    while (high - low > 1) {
-      const middle: number = (low + high) >>> 1;
-      if (strides[middle]!.speed <= speed) low = middle;
-      else high = middle;
-    }
-    const p: IAutoMovieMotionCycle.IStride = strides[low]!;
-    const q: IAutoMovieMotionCycle.IStride = strides[low + 1]!;
-    const slope: number = (q.length - p.length) / (q.speed - p.speed);
-    return { base: p.length - slope * p.speed, slope };
+    const first: IAutoMovieMotionCycle.IStride = strides[0]!;
+    const final: IAutoMovieMotionCycle.IStride = strides[last]!;
+    const pieces: readonly IAffine[] = strides
+      .slice(0, -1)
+      .map((p: IAutoMovieMotionCycle.IStride, k: number): IAffine => {
+        const q: IAutoMovieMotionCycle.IStride = strides[k + 1]!;
+        const slope: number = (q.length - p.length) / (q.speed - p.speed);
+        return { base: p.length - slope * p.speed, slope };
+      });
+    const locate: (speed: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        strides.length,
+        (index: number): number => strides[index]!.speed,
+        "next",
+      );
+    return (speed: number): IAffine =>
+      speed <= first.speed
+        ? { base: first.length, slope: 0 }
+        : speed >= final.speed
+          ? { base: final.length, slope: 0 }
+          : pieces[locate(speed)]!;
   }
 
   interface ISpan {
@@ -169,6 +176,8 @@ export namespace motionCycleDistance {
   function bake(
     strides: readonly IAutoMovieMotionCycle.IStride[],
     phase: IAutoMovieSpeedProfile.IPhase,
+    turnsBetween: ITurnsBetween,
+    length: (speed: number) => number,
   ): ISpan {
     const acceleration: number = phase.acceleration;
     const duration: number = phase.end - phase.start;
@@ -181,7 +190,7 @@ export namespace motionCycleDistance {
     if (acceleration === 0)
       return {
         acceleration,
-        constantLength: start === 0 ? 0 : length(strides, start),
+        constantLength: start === 0 ? 0 : length(start),
         marks,
       };
 
@@ -196,48 +205,60 @@ export namespace motionCycleDistance {
       marks.push({
         speed,
         turns:
-          from.turns + turnsBetween(strides, from.speed, speed, acceleration),
+          from.turns + turnsBetween(from.speed, speed, acceleration),
       });
     }
     return { acceleration, constantLength: 0, marks };
   }
 
   /*
-   * Turns over the first `elapsed` seconds of a phase.
+   * A reader of the turns over the first `t` seconds of a phase.
    */
-  function span(
-    strides: readonly IAutoMovieMotionCycle.IStride[],
-    baked: ISpan,
-    elapsed: number,
-  ): number {
-    if (elapsed <= 0) return 0;
-    const { acceleration, constantLength, marks }: ISpan = baked;
+  function prepareSpan(
+    { acceleration, constantLength, marks }: ISpan,
+    turnsBetween: ITurnsBetween,
+  ): (t: number) => number {
     const start: number = marks[0]!.speed;
     if (acceleration === 0)
-      return start === 0 ? 0 : (start * elapsed) / constantLength;
-    const speed: number = Math.max(0, start + acceleration * elapsed);
-    const rising: boolean = speed > start;
-    let low: number = 0;
-    let high: number = marks.length;
-    while (high - low > 1) {
-      const middle: number = (low + high) >>> 1;
-      const cutoff: number = marks[middle]!.speed;
-      // A sample on a crossing uses the preceding piece.
-      if (rising ? cutoff < speed : cutoff > speed) low = middle;
-      else high = middle;
-    }
-    const from: IMark = marks[low]!;
-    return from.turns + turnsBetween(strides, from.speed, speed, acceleration);
+      return start === 0
+        ? (): number => 0
+        : (t: number): number => (t <= 0 ? 0 : (start * t) / constantLength);
+    // A sample on a crossing uses the preceding piece.
+    const rising: (speed: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        marks.length + 1,
+        (index: number): number => marks[index]!.speed,
+        "previous",
+      );
+    const falling: (speed: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        marks.length + 1,
+        (index: number): number => -marks[index]!.speed,
+        "previous",
+      );
+    return (t: number): number => {
+      if (t <= 0) return 0;
+      const speed: number = Math.max(0, start + acceleration * t);
+      const from: IMark =
+        marks[speed > start ? rising(speed) : falling(-speed)]!;
+      return from.turns + turnsBetween(from.speed, speed, acceleration);
+    };
+  }
+
+  /*
+   * Turns from one speed to another at an acceleration.
+   */
+  interface ITurnsBetween {
+    (from: number, to: number, acceleration: number): number;
   }
 
   /* The midpoint selects the affine piece between adjacent cuts. */
-  function turnsBetween(
+  function prepareTurnsBetween(
     strides: readonly IAutoMovieMotionCycle.IStride[],
-    from: number,
-    to: number,
-    acceleration: number,
-  ): number {
-    return affineTurns(piece(strides, (from + to) / 2), from, to, acceleration);
+  ): ITurnsBetween {
+    const piece: (speed: number) => IAffine = preparePiece(strides);
+    return (from: number, to: number, acceleration: number): number =>
+      affineTurns(piece((from + to) / 2), from, to, acceleration);
   }
 
   /*

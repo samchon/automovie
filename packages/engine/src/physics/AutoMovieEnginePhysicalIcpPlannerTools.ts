@@ -57,27 +57,30 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
    * stays with no rate (l.678-685, l.723-733).
    *
    * @param omega The pendulum's rate, per second.
-   * @param time The time since the initial point, seconds.
    * @param initial The initial capture point.
    * @param pivot The constant pivot.
-   * @returns The capture point and its rate.
+   * @returns The reader of the capture point and its rate `t` seconds after the
+   *   initial point.
    */
-  export function capturePoint(
+  export function prepareCapturePoint(
     omega: number,
-    time: number,
     initial: IFloor,
     pivot: IFloor,
-  ): IState {
-    if (Math.hypot(initial.x - pivot.x, initial.z - pivot.z) <= EPSILON)
-      return { position: { ...initial }, velocity: { x: 0, z: 0 } };
-    const growth: number = Math.exp(omega * time);
-    const rate: number = omega * growth;
-    return {
-      position: interpolate(pivot, initial, growth),
-      velocity: {
-        x: (initial.x - pivot.x) * rate,
-        z: (initial.z - pivot.z) * rate,
-      },
+  ): (t: number) => IState {
+    const dx: number = initial.x - pivot.x;
+    const dz: number = initial.z - pivot.z;
+    if (Math.hypot(dx, dz) <= EPSILON)
+      return (): IState => ({
+        position: { ...initial },
+        velocity: { x: 0, z: 0 },
+      });
+    return (t: number): IState => {
+      const growth: number = Math.exp(omega * t);
+      const rate: number = omega * growth;
+      return {
+        position: interpolate(pivot, initial, growth),
+        velocity: { x: dx * rate, z: dz * rate },
+      };
     };
   }
 
@@ -165,46 +168,53 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
    * - V1) / T, a3 = (2 (z0 - z1) / T + v0 + v1) / T^2.
    *
    * @param cubic The cubic.
-   * @param time The time since its start, seconds.
-   * @returns The point and its rate.
+   * @returns The reader of the point and its rate `t` seconds after the
+   *   cubic's start.
    */
-  export function cubic(cubic: ICubic, time: number): IState {
+  export function prepareCubic(cubic: ICubic): (t: number) => IState {
     const T: number = cubic.duration;
-    if (time < 0.0)
-      return { position: { ...cubic.initial }, velocity: { x: 0, z: 0 } };
-    if (time > T)
-      return { position: { ...cubic.final }, velocity: { x: 0, z: 0 } };
-    if (Math.abs(T) <= Number.MIN_VALUE)
-      return {
-        position: { ...cubic.initial },
-        velocity: { ...cubic.initialVelocity },
-      };
+    const instant: boolean = Math.abs(T) <= Number.MIN_VALUE;
     function axis(
       z0: number,
       v0: number,
       z1: number,
       v1: number,
-    ): [number, number] {
+    ): (t: number) => [number, number] {
       const a2: number = ((3 * (z1 - z0)) / T - 2 * v0 - v1) / T;
       const a3: number = ((2 * (z0 - z1)) / T + v0 + v1) / (T * T);
-      return [
-        z0 + v0 * time + a2 * time * time + a3 * time * time * time,
-        v0 + 2 * a2 * time + 3 * a3 * time * time,
+      const b2: number = 2 * a2;
+      const b3: number = 3 * a3;
+      return (t: number): [number, number] => [
+        z0 + v0 * t + a2 * t * t + a3 * t * t * t,
+        v0 + b2 * t + b3 * t * t,
       ];
     }
-    const [x, vx] = axis(
+    const atX: (t: number) => [number, number] = axis(
       cubic.initial.x,
       cubic.initialVelocity.x,
       cubic.final.x,
       cubic.finalVelocity.x,
     );
-    const [z, vz] = axis(
+    const atZ: (t: number) => [number, number] = axis(
       cubic.initial.z,
       cubic.initialVelocity.z,
       cubic.final.z,
       cubic.finalVelocity.z,
     );
-    return { position: { x, z }, velocity: { x: vx, z: vz } };
+    return (t: number): IState => {
+      if (t < 0.0)
+        return { position: { ...cubic.initial }, velocity: { x: 0, z: 0 } };
+      if (t > T)
+        return { position: { ...cubic.final }, velocity: { x: 0, z: 0 } };
+      if (instant)
+        return {
+          position: { ...cubic.initial },
+          velocity: { ...cubic.initialVelocity },
+        };
+      const [x, vx] = atX(t);
+      const [z, vz] = atZ(t);
+      return { position: { x, z }, velocity: { x: vx, z: vz } };
+    };
   }
 
   /** A capture point and its rate in a frame's own coordinates. */
@@ -222,53 +232,62 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
    * transform, the vector by its rotation only.
    *
    * @param frame The frame.
-   * @param state The state on the floor.
-   * @returns The state in the frame.
+   * @returns The reader of a floor state in the frame.
    */
-  export function attach(frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame, state: IState): IAttached {
+  export function prepareAttach(
+    frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
+  ): (state: IState) => IAttached {
     const f: IFloor = frame.forward;
-    return {
-      position: AutoMovieEnginePhysicalPlanarPolygon.local(frame, state.position),
+    const local: (
+      point: AutoMovieEnginePhysicalPlanarPolygon.ILocalPoint,
+    ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =
+      AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(frame);
+    return (state: IState): IAttached => ({
+      position: local(state.position),
       velocity: {
         x: state.velocity.x * f.x + state.velocity.z * f.z,
         y: state.velocity.x * f.z - state.velocity.z * f.x,
       },
-    };
+    });
   }
 
   /**
    * A state attached to a frame, back on the floor where the frame now is
-   * (`setMatchingFrame`): the inverse of `attach` for the frame's current
-   * pose.
+   * (`setMatchingFrame`): the inverse of `prepareAttach` for the frame's
+   * current pose.
    *
    * @param frame The frame as it is now.
-   * @param attached The state in the frame.
-   * @returns The state on the floor.
+   * @returns The reader of a frame state on the floor.
    */
-  export function detach(frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame, attached: IAttached): IState {
+  export function prepareDetach(
+    frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
+  ): (attached: IAttached) => IState {
     const f: IFloor = frame.forward;
-    return {
-      position: AutoMovieEnginePhysicalPlanarPolygon.world(frame, attached.position),
+    const world: (
+      point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+    ) => IFloor = AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(frame);
+    return (attached: IAttached): IState => ({
+      position: world(attached.position),
       velocity: {
         x: attached.velocity.x * f.x + attached.velocity.y * f.z,
         z: attached.velocity.x * f.z - attached.velocity.y * f.x,
       },
-    };
+    });
   }
 
   /**
    * Two states interpolated, position and rate alike
    * (`ICPPlannerSegmentedTrajectoryGenerator` l.423-446).
    *
-   * @param a The state at alpha 0.
-   * @param b The state at alpha 1.
-   * @param alpha The fraction.
+   * @param a The state at ratio 0.
+   * @param b The state at ratio 1.
+   * @param ratio The ratio.
    * @returns The interpolated state.
    */
-  export function blend(a: IState, b: IState, alpha: number): IState {
+  export function blend(a: IState, b: IState, ratio: number): IState {
     return {
-      position: interpolate(a.position, b.position, alpha),
-      velocity: interpolate(a.velocity, b.velocity, alpha),
+      position: interpolate(a.position, b.position, ratio),
+      velocity: interpolate(a.velocity, b.velocity, ratio),
     };
   }
 

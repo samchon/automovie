@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanShuffle } from "./IHumanShuffle";
-import { windowHumanShuffle } from "./windowHumanShuffle";
+import { prepareWindowHumanShuffle } from "./windowHumanShuffle";
 
 /*
  * A foot's plants through its steps: between its swings, and through a pivot,
@@ -15,22 +15,31 @@ export function plantHumanShuffleFoot(
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanPreparedContact[] {
   if (side === shuffle.free) return [];
-  const windows: readonly (readonly [number, number])[] = Array.from(
+  const windowOf: (index: number) => IHumanShuffle.ISpan | undefined =
+    prepareWindowHumanShuffle(shuffle, side);
+  const swings: readonly IHumanShuffle.ISpan[] = Array.from(
     { length: side === shuffle.pivot ? 0 : shuffle.count },
-    (_unused: unknown, k: number): readonly [number, number] | undefined =>
-      windowHumanShuffle(shuffle, side, k),
+    (_unused: unknown, k: number): IHumanShuffle.ISpan | undefined =>
+      windowOf(k),
   ).filter(
-    (
-      window: readonly [number, number] | undefined,
-    ): window is readonly [number, number] => window !== undefined,
+    (window: IHumanShuffle.ISpan | undefined): window is IHumanShuffle.ISpan =>
+      window !== undefined,
   );
-  return [-1, ...windows.keys()]
+  // Each plant starts where a swing ends and ends where the next one starts.
+  const starts: readonly IHumanShuffle.ISpan[] = [
+    ...swings,
+    { start: shuffle.duration, end: shuffle.duration },
+  ];
+  return starts
     .map(
-      (k: number): IAutoMovieMotionHumanPreparedContact => ({
-        part: `${side}Foot`,
+      (
+        { start }: IHumanShuffle.ISpan,
+        k: number,
+      ): IAutoMovieMotionHumanPreparedContact => ({
+        part: side === "left" ? "leftFoot" : "rightFoot",
         kind: "plant",
-        from: (windows[k]?.[1] ?? 0) / shuffle.duration,
-        to: (windows[k + 1]?.[0] ?? shuffle.duration) / shuffle.duration,
+        from: (k === 0 ? 0 : starts[k - 1]!.end) / shuffle.duration,
+        to: start / shuffle.duration,
         support: { kind: "ground" },
       }),
     )

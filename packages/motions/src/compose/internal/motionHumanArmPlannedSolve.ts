@@ -44,10 +44,8 @@ export function motionHumanArmPlannedSolve(
     without,
     read,
     instants,
-    times,
     waypoints,
     problem,
-    guess,
     refusal,
     planned,
   }: IHumanArmPlannedSolveScope = scope;
@@ -91,23 +89,22 @@ export function motionHumanArmPlannedSolve(
       // the arm is already on its site as it enters, so its hold starts
       // from the rest it enters in, not from a cold fit of another branch
       // that no path of no time could join.
-      guess(
+      const guesses: readonly IAutoMovieMotionHumanArmAngles.IAngles[] =
         carries.map(
           (
             c: IAutoMovieMotionHumanArmPlanned.IPlanned,
             a: number,
           ): IAutoMovieMotionHumanArmAngles.IAngles =>
-            span.ready <= span.start ? c.rest : fitted(a, span.ready),
-        ),
-      );
-      waypoints();
+            span.ready <= span.start ? c.rest : fitted(a)(span.ready),
+        );
+      const times: number[] = waypoints();
       // A refusal for time hands on the path it was reached at: the replan
       // at the slower time the refusal names starts from it (`warm`).
       const told: HumanArmTrajectory.IMirrorTold = { flip: false };
       let result: HumanArmTrajectory.ISolved;
       try {
         result = HumanArmTrajectory.solve(
-          problem,
+          problem(guesses),
           times,
           laid,
           earlier === undefined
@@ -146,7 +143,7 @@ export function motionHumanArmPlannedSolve(
       a: number,
     ): IAutoMovieMotionHumanArmTrajectory.Played => {
       const digits: (
-        seconds: number,
+        t: number,
       ) => IAutoMovieMotionHumanPosture["joints"] = prepareHumanArmPlayed(
         played.map(({ seconds }: IHumanArmPlannedInstant): number => seconds),
         played.map(
@@ -157,9 +154,9 @@ export function motionHumanArmPlannedSolve(
         ),
       );
       const arm: IAutoMovieMotionHumanArmTrajectory.Trajectory = solved[a]!;
-      return (seconds: number): IAutoMovieMotionHumanArmTrajectory.IPlayed => ({
-        ...arm(seconds),
-        digits: digits(seconds),
+      return (t: number): IAutoMovieMotionHumanArmTrajectory.IPlayed => ({
+        ...arm(t),
+        digits: digits(t),
       });
     },
   );
@@ -172,19 +169,18 @@ export function motionHumanArmPlannedSolve(
     trajectory: HumanArmTrajectoryLaid.IAdmitted,
   ): IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined {
     const outside: symbol = Symbol();
-    function based(seconds: number): boolean {
+    function based(t: number): boolean {
       return instants.some(
         (one: IHumanArmPlannedInstant): boolean =>
-          one.seconds === seconds && one.base !== undefined,
+          one.seconds === t && one.base !== undefined,
       );
     }
-    function prior(seconds: number): IAutoMovieMotionHumanPosture {
+    function prior(t: number): IAutoMovieMotionHumanPosture {
       // A completed base at this time proves both original goals were read.
-      if (!based(seconds)) throw outside;
+      if (!based(t)) throw outside;
       return without(
         read.find(
-          (entry: IHumanArmPlannedReadEntry): boolean =>
-            entry.seconds === seconds,
+          (entry: IHumanArmPlannedReadEntry): boolean => entry.seconds === t,
         )!.posture,
       );
     }
@@ -194,8 +190,9 @@ export function motionHumanArmPlannedSolve(
           (
             carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
             arm: number,
-          ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
-            planned(
+          ): IAutoMovieMotionHumanArmTrajectory.Trajectory => {
+            const own: (t: number) => IAutoMovieHumanLimbGoal = aimed(arm);
+            return planned(
               body,
               span,
               [
@@ -203,17 +200,18 @@ export function motionHumanArmPlannedSolve(
                   ...carry,
                   goal: (
                     _: IAutoMovieMotionHumanPosture,
-                    seconds: number,
+                    t: number,
                   ): IAutoMovieHumanLimbGoal => {
-                    if (!based(seconds)) throw outside;
-                    return aimed(arm, seconds);
+                    if (!based(t)) throw outside;
+                    return own(t);
                   },
                 },
               ],
               prior,
               { tempo: plan?.tempo },
               trajectory.read.context.speed,
-            )[0]!,
+            )[0]!;
+          },
         );
       return certifyHumanArmTracks(trajectory.read.context, tracks);
     } catch (error: unknown) {

@@ -121,10 +121,46 @@ export function edgeRescueFaller(
     body,
     at({ x: 0, y: 0, z: 0 }),
   );
+  // A missed fall's landing, its collapse and where the collapse rests.
+  const landed: IAutoMovieMotionHumanPosture | undefined = scene.holds
+    ? undefined
+    : at({ ...hung, y: hung.y - (hung.y + toes - ground) });
+  const lying: IAutoMovieMotionHumanPosture | undefined =
+    landed === undefined
+      ? undefined
+      : stuntFallPose.at(
+          supine,
+          { ...landed.root, y: ground + 0.12 },
+          { x: 0, y: 0, z: 0 },
+        );
+  const collapsedAt: IAutoMovieVector3 | undefined =
+    landed === undefined
+      ? undefined
+      : {
+          x: landed.root.x + landedHips.x,
+          y: ground,
+          z: landed.root.z + landedHips.z,
+        };
+  // A caught fall's grip, and the climb over the lip from the grip at the
+  // kneel by way of a waypoint to the kneel.
+  const gripped: IAutoMovieVector3 | undefined = scene.holds
+    ? byRight(scene.grip)
+    : undefined;
+  const climbed: IAutoMovieMotionHumanPosture | undefined = scene.holds
+    ? at(byRight(scene.gripAt(scene.kneel)))
+    : undefined;
+  const waypoint: IAutoMovieVector3 | undefined =
+    climbed === undefined
+      ? undefined
+      : {
+          ...AutoMovieEngineVector3.lerp(climbed.root, kneelRoot, 0.5),
+          y: Math.max(climbed.root.y, scene.lip.y + OVER),
+        };
+  const kneeled: IAutoMovieMotionHumanPosture = { ...kneelPose, root: kneelRoot };
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds: number,
+    asked: number,
   ): IAutoMovieMotionHumanPosture => {
-    const t: number = Math.max(0, Math.min(duration, seconds));
+    const t: number = Math.max(0, Math.min(duration, asked));
     if (t <= scene.release)
       return t >= SETTLE
         ? at(hung)
@@ -136,37 +172,24 @@ export function edgeRescueFaller(
     const s: number = t - scene.release;
     if (!scene.holds) {
       if (s <= missFall) return at({ ...hung, y: hung.y - 0.5 * g * s * s });
-      const landed: IAutoMovieMotionHumanPosture = at({
-        ...hung,
-        y: hung.y - (hung.y + toes - ground),
-      });
-      const lying: IAutoMovieMotionHumanPosture = stuntFallPose.at(
-        supine,
-        { ...landed.root, y: ground + 0.12 },
-        { x: 0, y: 0, z: 0 },
-      );
       // The collapse rests its own lowest collider on the floor at every
       // instant, so no part passes under it on the way down.
       return stuntFallPose.rest(
         body,
         stuntFallPose.blend(
-          landed,
-          lying,
+          landed!,
+          lying!,
           AutoMovieEngineMotionSampling.minimumJerkShare(
             Math.min(1, (s - missFall) / COLLAPSE),
           ),
         ),
-        {
-          x: landed.root.x + landedHips.x,
-          y: ground,
-          z: landed.root.z + landedHips.z,
-        },
+        collapsedAt!,
       );
     }
     if (t <= scene.caught) {
       // Falling to the grip, the body drawn out to it as it drops.
       const u: number = Math.min(1, s / (scene.caught - scene.release));
-      const target: IAutoMovieVector3 = byRight(scene.grip);
+      const target: IAutoMovieVector3 = gripped!;
       return at({
         x:
           hung.x +
@@ -182,36 +205,31 @@ export function edgeRescueFaller(
     if (t <= scene.kneel) return at(byRight(scene.gripAt(t)));
     // Over the lip: up to the waypoint, then down into the kneel.
     const u: number = (t - scene.kneel) / (scene.end - scene.kneel);
-    const from: IAutoMovieMotionHumanPosture = at(
-      byRight(scene.gripAt(scene.kneel)),
-    );
-    const waypoint: IAutoMovieVector3 = {
-      ...AutoMovieEngineVector3.lerp(from.root, kneelRoot, 0.5),
-      y: Math.max(from.root.y, scene.lip.y + OVER),
-    };
+    const from: IAutoMovieMotionHumanPosture = climbed!;
     const root: IAutoMovieVector3 =
       u < 0.5
         ? AutoMovieEngineVector3.lerp(
             from.root,
-            waypoint,
+            waypoint!,
             AutoMovieEngineMotionSampling.minimumJerkShare(u * 2),
           )
         : AutoMovieEngineVector3.lerp(
-            waypoint,
+            waypoint!,
             kneelRoot,
             AutoMovieEngineMotionSampling.minimumJerkShare(u * 2 - 1),
           );
     const shaped: IAutoMovieMotionHumanPosture = stuntFallPose.blend(
       from,
-      { ...kneelPose, root: kneelRoot },
+      kneeled,
       AutoMovieEngineMotionSampling.minimumJerkShare(u),
     );
     return { ...shaped, root };
   };
 
-  function share(seconds: number): number {
-    return Math.min(1, seconds / duration);
+  function prepareShare(total: number): (t: number) => number {
+    return (t: number): number => Math.min(1, t / total);
   }
+  const share: ReturnType<typeof prepareShare> = prepareShare(duration);
   const lip: IAutoMovieMotionHumanContactWindow["support"] = {
     kind: "prop",
     subject: p.ledge,

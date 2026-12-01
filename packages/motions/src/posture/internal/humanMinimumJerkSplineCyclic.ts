@@ -23,38 +23,48 @@ export function humanMinimumJerkSplineCyclic(
     const next: number = k + 1 < m ? times[k + 1]! : times[0]! + period;
     return next - times[k]!;
   }
-  const matrix: number[][] = Array.from({ length: size }, (): number[] =>
-    new Array<number>(size).fill(0),
+  const coordinates: number[] = Array.from(
+    { length: d },
+    (_: unknown, c: number): number => c,
   );
-  const right: number[][] = Array.from({ length: size }, (): number[] =>
-    new Array<number>(d).fill(0),
-  );
-  for (let k: number = 0; k < m; ++k) {
+  const rows: IRow[] = times.flatMap((_: number, k: number): IRow[] => {
     const before: number = (k - 1 + m) % m;
     const after: number = (k + 1) % m;
     const hl: number = span(before);
     const hr: number = span(k);
-    function add(row: number, point: number, block: Pair): void {
-      matrix[row]![2 * point] = matrix[row]![2 * point]! + block[0];
-      matrix[row]![2 * point + 1] = matrix[row]![2 * point + 1]! + block[1];
-    }
     // Jerk continuity, then snap continuity, as in `derivatives`.
-    add(2 * k, before, [-24 / hl ** 2, -3 / hl]);
-    add(2 * k, k, [-36 / hl ** 2 + 36 / hr ** 2, 9 / hl + 9 / hr]);
-    add(2 * k, after, [24 / hr ** 2, -3 / hr]);
-    add(2 * k + 1, before, [-168 / hl ** 3, -24 / hl ** 2]);
-    add(2 * k + 1, k, [
-      -192 / hl ** 3 - 192 / hr ** 3,
-      36 / hl ** 2 - 36 / hr ** 2,
-    ]);
-    add(2 * k + 1, after, [-168 / hr ** 3, 24 / hr ** 2]);
-    for (let c: number = 0; c < d; ++c) {
-      const r: number = x[after]![c]! - x[k]![c]!;
-      const l: number = x[k]![c]! - x[before]![c]!;
-      right[2 * k]![c] = (60 * r) / hr ** 3 - (60 * l) / hl ** 3;
-      right[2 * k + 1]![c] = (-360 * r) / hr ** 4 - (360 * l) / hl ** 4;
-    }
-  }
+    return [
+      {
+        coef: blocked(size, [
+          [before, [-24 / hl ** 2, -3 / hl]],
+          [k, [-36 / hl ** 2 + 36 / hr ** 2, 9 / hl + 9 / hr]],
+          [after, [24 / hr ** 2, -3 / hr]],
+        ]),
+        right: coordinates.map((c: number): number => {
+          const r: number = x[after]![c]! - x[k]![c]!;
+          const l: number = x[k]![c]! - x[before]![c]!;
+          return (60 * r) / hr ** 3 - (60 * l) / hl ** 3;
+        }),
+      },
+      {
+        coef: blocked(size, [
+          [before, [-168 / hl ** 3, -24 / hl ** 2]],
+          [
+            k,
+            [-192 / hl ** 3 - 192 / hr ** 3, 36 / hl ** 2 - 36 / hr ** 2],
+          ],
+          [after, [-168 / hr ** 3, 24 / hr ** 2]],
+        ]),
+        right: coordinates.map((c: number): number => {
+          const r: number = x[after]![c]! - x[k]![c]!;
+          const l: number = x[k]![c]! - x[before]![c]!;
+          return (-360 * r) / hr ** 4 - (360 * l) / hl ** 4;
+        }),
+      },
+    ];
+  });
+  const matrix: number[][] = rows.map((row: IRow): number[] => row.coef);
+  const right: number[][] = rows.map((row: IRow): number[] => row.right);
 
   // Gaussian elimination with partial pivoting, every coordinate at once.
   for (let col: number = 0; col < size; ++col) {
@@ -90,6 +100,34 @@ export function humanMinimumJerkSplineCyclic(
 }
 
 /*
+ * A row of zeros with each point's block added in turn.
+ */
+function blocked(
+  size: number,
+  blocks: readonly (readonly [number, Pair])[],
+): number[] {
+  return Array.from({ length: size }, (_: unknown, column: number): number =>
+    blocks.reduce(
+      (sum: number, [point, block]): number =>
+        column === 2 * point
+          ? sum + block[0]
+          : column === 2 * point + 1
+            ? sum + block[1]
+            : sum,
+      0,
+    ),
+  );
+}
+
+/*
  * A pair of numbers: one block row.
  */
 type Pair = [number, number];
+
+/*
+ * One equation, its right side by coordinate.
+ */
+interface IRow {
+  coef: number[];
+  right: number[];
+}

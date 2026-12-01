@@ -41,11 +41,13 @@ export function humanMaterialContactPreparePair(
     prepareHumanCollidersPlaced(body, [own]);
   const second: ( bones: IAutoMovieResolvedBones, ) => IHumanColliderPlacementPlaced[] =
     prepareHumanCollidersPlaced(partner, [other]);
+  const ownIndex: number = AutoMovieEngineBoneIndex[own];
+  const otherIndex: number = AutoMovieEngineBoneIndex[other];
   return (a, b, ownNormal, otherNormal, tolerance) => {
     if (AutoMovieEngineVector3.dot(ownNormal, otherNormal) >= 0)
       return undefined;
-    const ownBone: IAutoMovieResolvedBone | undefined = a[AutoMovieEngineBoneIndex[own]];
-    const otherBone: IAutoMovieResolvedBone | undefined = b[AutoMovieEngineBoneIndex[other]];
+    const ownBone: IAutoMovieResolvedBone | undefined = a[ownIndex];
+    const otherBone: IAutoMovieResolvedBone | undefined = b[otherIndex];
     if (ownBone === undefined || otherBone === undefined) return undefined;
     let best: number = Infinity;
     let pair: IHumanMaterialContactPair | undefined;

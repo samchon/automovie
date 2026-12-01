@@ -1,4 +1,4 @@
-import { solveHumanTrunkRegion } from "./solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "./solveHumanTrunkRegion";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -15,55 +15,61 @@ import { humanTargetFallback } from "./humanTargetFallback";
  * A target resolved to a place.
  * Parameter context: The action's body and aim.
  * Parameter target: The target; absent for an action without one.
- * Parameter seconds: Film seconds the target is read at.
- * Parameter posture: The performer's posture then: a default place is ahead of it
- * and a self region is read on it.
  * Parameter place: The action's default place.
- * Returns: The place.
+ * Returns: The place at film seconds, on the performer's posture then: a
+ * default place is ahead of it and a self region is read on it.
  * When a self region is on a limb, which a posture does not
  * place before its limbs are solved.
  */
-export function resolveHumanTarget(
+export function prepareResolveHumanTarget(
   context: Pick<IAutoMovieMotionHumanActionContext, "aim" | "body">,
   target: IAutoMovieMotionTarget | undefined,
-  seconds: number,
-  posture: IAutoMovieMotionHumanPosture,
   place: IAutoMovieMotionHumanTarget.IDefault,
-): IAutoMovieMotionHumanTarget.IPlace {
-  if (target === undefined)
-    return humanTargetFallback(context.body, posture, place);
-  switch (target.kind) {
-    case "none":
-      return target.line === undefined && target.range === undefined
-        ? humanTargetFallback(context.body, posture, place)
-        : { ...context.aim(target, seconds), solid: false };
-    case "self": {
-      const bone: AutoMovieHumanoidBone =
-        context.body.surfaces.regions[target.region].bone;
-      if (!HUMAN_TARGET_TRUNK.includes(bone))
+): (
+  t: number,
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanTarget.IPlace {
+  const { body } = context;
+  if (
+    target === undefined ||
+    (target.kind === "none" &&
+      target.line === undefined &&
+      target.range === undefined)
+  )
+    return (
+      _t: number,
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanTarget.IPlace =>
+      humanTargetFallback(body, posture, place);
+  if (target.kind === "self") {
+    const region: typeof target.region = target.region;
+    const bone: AutoMovieHumanoidBone = body.surfaces.regions[region].bone;
+    if (!HUMAN_TARGET_TRUNK.includes(bone))
+      return (): never => {
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "target",
-          value: target.region,
-          reason: `The region ${target.region} rides ${bone}, a limb bone a posture does not place; a self target is a region of the trunk or the head`,
+          value: region,
+          reason: `The region ${region} rides ${bone}, a limb bone a posture does not place; a self target is a region of the trunk or the head`,
           fix: "aim at a region of the trunk or the head",
         });
-      return {
-        ...solveHumanTrunkRegion({
-          body: context.body,
-          posture,
-          region: target.region,
-        }),
-        solid: true,
       };
-    }
-    case "point":
-      return {
-        ...context.aim(target, seconds),
-        solid: target.normal !== undefined,
-      };
-    case "person":
-    case "prop":
-      return { ...context.aim(target, seconds), solid: true };
+    const surface: ReturnType<typeof prepareHumanTrunkRegion> =
+      prepareHumanTrunkRegion({ body, region });
+    return (
+      _t: number,
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanTarget.IPlace => ({
+      ...surface(posture),
+      solid: true,
+    });
   }
+  const solid: boolean =
+    target.kind === "person" ||
+    target.kind === "prop" ||
+    (target.kind === "point" && target.normal !== undefined);
+  return (t: number): IAutoMovieMotionHumanTarget.IPlace => ({
+    ...context.aim(target, t),
+    solid,
+  });
 }

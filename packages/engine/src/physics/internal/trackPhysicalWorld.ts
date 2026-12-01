@@ -115,9 +115,13 @@ function prepareTrackPhysicalBody(
     body.supportTracking !== undefined &&
     body.supportTracking.pattern === body.balance?.pattern;
   // Whether an impulse strikes the body, by output step.
-  const pushed: (true | undefined)[] = [];
-  for (const impulse of input.impulses)
-    if (impulse.body === body.id) pushed[impulse.step] = true;
+  const pushed: boolean[] = body.targets.map(
+    (_: IAutoMoviePhysicalSimulationInput.ITarget, step: number): boolean =>
+      input.impulses.some(
+        (impulse: (typeof input.impulses)[number]): boolean =>
+          impulse.body === body.id && impulse.step === step,
+      ),
+  );
   // Each segment's share of the body's mass, in profile segment order.
   const shares: number[] = body.profile.segments.map(
     (segment: IAutoMoviePhysicalSegment): number =>
@@ -449,7 +453,7 @@ function prepareTrackPhysicalBody(
         ...(assessment?.state.omega !== undefined
           ? { omega: assessment.state.omega }
           : {}),
-        pushed: pushed[step] === true,
+        pushed: pushed[step]!,
         center: AutoMovieEngineVector3.add(
           body.profile.segments.reduce(
             (

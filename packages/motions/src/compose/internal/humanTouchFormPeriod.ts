@@ -8,17 +8,16 @@ import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
  * that peak, `2 pi A / v`.
  * Parameter body: The body.
  * Parameter kind: The kind.
- * Parameter seconds: The span's seconds, from
+ * Returns: The reader of the seconds from the span's, from
  * `motionHumanTiming.seconds`.
- * Returns: Seconds.
  */
-export function humanTouchFormPeriod(
+export function prepareHumanTouchFormPeriod(
   body: Pick<IAutoMovieMotionHumanBody, "measure">,
   kind: IAutoMovieMotionHumanTouchForm.Kind,
-  seconds: number,
-): number {
+): (duration: number) => number {
   const form: IAutoMovieMotionHumanTouchForm.IForm = HUMAN_TOUCH_FORM_FORMS[kind];
-  return form.speed === undefined
-    ? seconds
-    : (2 * Math.PI * form.travel * body.measure.hand) / form.speed;
+  if (form.speed === undefined) return (duration: number): number => duration;
+  const period: number =
+    (2 * Math.PI * form.travel * body.measure.hand) / form.speed;
+  return (): number => period;
 }

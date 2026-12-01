@@ -14,14 +14,15 @@ import {
 /*
  * Place the touching surface's centre in world metres.
  */
-export function humanSupportPatchPoint(
+export function prepareHumanSupportPatchPoint(
   body: IAutoMovieMotionHumanBody,
-  bones: IAutoMovieResolvedBones,
   contact: IAutoMovieMotionHumanContactWindow,
-): IAutoMovieVector3 {
+): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
   const surface: IAutoMovieHumanoidSurfaces.IFrame = humanSupportPatchFrame(body, contact);
-  return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-    surface,
-    bones[AutoMovieEngineBoneIndex[surface.bone]]!,
-  ).point;
+  const index: number = AutoMovieEngineBoneIndex[surface.bone];
+  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 =>
+    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      surface,
+      bones[index]!,
+    ).point;
 }

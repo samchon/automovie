@@ -6,22 +6,37 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { humanCustodyUpright } from "./humanCustodyUpright";
+import { prepareHumanCustodyUpright } from "./humanCustodyUpright";
 
 /*
  * A posture with the hand's arm goal kept upright, when the arm is goal-led.
  */
-export function humanCustodyUprightPosture(
+export function prepareHumanCustodyUprightPosture(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  posture: IAutoMovieMotionHumanPosture,
   offset: IAutoMovieRigidTransform,
-): IAutoMovieMotionHumanPosture {
-  const limb: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
-  const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
-  if (goal === undefined) return posture;
-  return {
-    ...posture,
-    limbs: { ...posture.limbs, [limb]: humanCustodyUpright(body, side, goal, offset) },
-  };
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+  const upright: (goal: IAutoMovieHumanLimbGoal) => IAutoMovieHumanLimbGoal =
+    prepareHumanCustodyUpright(body, side, offset);
+  return side === "left"
+    ? (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture =>
+        posture.limbs.leftArm === undefined
+          ? posture
+          : {
+              ...posture,
+              limbs: {
+                ...posture.limbs,
+                leftArm: upright(posture.limbs.leftArm),
+              },
+            }
+    : (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture =>
+        posture.limbs.rightArm === undefined
+          ? posture
+          : {
+              ...posture,
+              limbs: {
+                ...posture.limbs,
+                rightArm: upright(posture.limbs.rightArm),
+              },
+            };
 }

@@ -3,7 +3,6 @@ import { HumanQuadraticAdmission } from "./HumanQuadraticAdmission";
 import { HumanQuadraticEquilibration } from "./HumanQuadraticEquilibration";
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
-import type { IHumanQuadraticPreparationOwner } from "./IHumanQuadraticPreparationOwner";
 import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
 import type { IHumanQuadraticPreparationCore } from "./IHumanQuadraticPreparationCore";
 
@@ -20,20 +19,23 @@ import type { IHumanQuadraticPreparationCore } from "./IHumanQuadraticPreparatio
  * program is then scaled by them in one pass and each row by one Ruiz row
  * step on them, in place of the ten passes; ignored when its length is not
  * the program's. Absent, the ten passes run.
- * Parameter owner: The caller's record of its last preparation, read as the
- * candidate and replaced by this one; absent, nothing is shared or kept.
- * Returns: The numeric core with fresh scaled bounds and weights.
+ * Parameter last: The caller's last preparation, read as the candidate; absent,
+ * nothing is shared.
+ * Returns: The numeric core with fresh scaled bounds and weights, and the
+ * preparation it was made from, which the caller gives to its next program.
  * For malformed or nonfinite data, an original row
  * outside the band, or noninvertible scaling.
  */
 export function humanQuadraticPreparationScaled(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
   fixed?: IHumanQuadraticPreparationScaling,
-  owner?: IHumanQuadraticPreparationOwner,
-): IHumanQuadraticBandScaled {
-  let prepared: IHumanQuadraticPreparationPrepared | undefined = owner?.prepared;
+  last?: IHumanQuadraticPreparationPrepared,
+): {
+  scaled: IHumanQuadraticBandScaled;
+  prepared: IHumanQuadraticPreparationPrepared;
+} {
   const admitted: ReturnType<typeof HumanQuadraticAdmission> =
-    HumanQuadraticAdmission(problem, prepared);
+    HumanQuadraticAdmission(problem, last);
   const lo: Float64Array = new Float64Array(problem.rows.length);
   const scaling: IHumanQuadraticPreparationScaling | undefined =
     fixed !== undefined && fixed.d.length === problem.n ? fixed : undefined;
@@ -41,12 +43,10 @@ export function humanQuadraticPreparationScaled(
   // A preparation equilibrated otherwise is another program's scaling,
   // however equal its data: reusing it would make the scaling depend on
   // the order of the owner's solves.
-  if (
-    prepared === undefined ||
-    !admitted.same ||
-    !same(prepared.fixed, scaling)
-  )
-    prepared = HumanQuadraticEquilibration(problem, admitted, lo, prepared, scaling);
+  const prepared: IHumanQuadraticPreparationPrepared =
+    last === undefined || !admitted.same || !same(last.fixed, scaling)
+      ? HumanQuadraticEquilibration(problem, admitted, lo, last, scaling)
+      : last;
   const core: IHumanQuadraticPreparationCore = prepared.core;
   const hi: Float64Array = new Float64Array(core.m);
   const weight: Float64Array = new Float64Array(core.m);
@@ -58,8 +58,7 @@ export function humanQuadraticPreparationScaled(
         row.weight === undefined ? -1 : (core.c * row.weight) / core.e[r]!;
     },
   );
-  if (owner !== undefined) owner.prepared = prepared;
-  return { ...core, lo, hi, weight };
+  return { scaled: { ...core, lo, hi, weight }, prepared };
 }
 
 /*

@@ -33,6 +33,7 @@ export function HumanGraspTarget(
   id: string,
 ): IHumanGraspTargetResult {
   const subject: string = prop.subject;
+  // The authored id is resolved to its record here, once.
   const found: IAutoMovieAffordance | undefined = prop.affordances?.find(
     (value: IAutoMovieAffordance): boolean => value.id === id,
   );

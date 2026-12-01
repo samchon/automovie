@@ -64,10 +64,13 @@ export function planHumanShuffle<Instant extends string>(
   admitHumanShuffle(props, choices);
   const lift: number = props.phases.at(props.from);
   const land: number = props.phases.at(props.to);
-  const trail: readonly [number, number] | undefined =
+  const trail: IHumanShuffle.ISpan | undefined =
     props.follow === undefined
       ? undefined
-      : [props.phases.at(props.follow.from), props.phases.at(props.follow.to)];
+      : {
+          start: props.phases.at(props.follow.from),
+          end: props.phases.at(props.follow.to),
+        };
   const clock: Pick<
     IHumanShuffle,
     "lift" | "land" | "trail" | "span" | "duration"
@@ -75,7 +78,7 @@ export function planHumanShuffle<Instant extends string>(
     lift,
     land,
     ...(trail === undefined ? {} : { trail }),
-    span: Math.max(land, trail?.[1] ?? land) - lift,
+    span: Math.max(land, trail?.end ?? land) - lift,
     duration: props.phases.duration,
   };
   admitHumanShuffleClock(props, { ...clock, count: choices.count });

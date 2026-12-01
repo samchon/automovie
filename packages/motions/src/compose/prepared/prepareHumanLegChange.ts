@@ -1,8 +1,10 @@
 import type {
+  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import type { IHumanChangeKey } from "./IHumanChangeKey";
@@ -17,26 +19,34 @@ export function prepareHumanLegChange(
   context: IAutoMovieMotionHumanActionContext,
   keys: readonly IHumanChangeKey[],
   side: AutoMovieHumanSide,
-  from: number,
-  to: number,
+  start: number,
+  end: number,
 ): IAutoMovieMotionHumanPreparedTrack[] {
+  const limb: AutoMovieHumanLimb = side === "left" ? "leftLeg" : "rightLeg";
+  const entered: IAutoMovieQuaternion = context.entry.feet[side].rotation;
   const goaled: readonly IHumanLegKey[] = keys.flatMap(
-    (key: IHumanChangeKey): IHumanLegKey[] => {
-      const goal: IAutoMovieHumanLimbGoal | undefined =
-        key.changed.limbs[`${side}Leg`];
+    ({ type, time, changed }: IHumanChangeKey): IHumanLegKey[] => {
+      const goal: IAutoMovieHumanLimbGoal | undefined = changed.limbs[limb];
       return goal === undefined
         ? []
         : [
             {
-              type: key.type,
-              time: key.time,
+              type,
+              time,
               ankle: goal.point,
-              rotation: goal.rotation ?? context.entry.feet[side].rotation,
+              rotation: goal.rotation ?? entered,
             },
           ];
     },
   );
   return goaled.length === 0
     ? []
-    : [prepareHumanLegTrack(context, { side, keys: goaled, from, to })];
+    : [
+        prepareHumanLegTrack(context, {
+          side,
+          keys: goaled,
+          from: start,
+          to: end,
+        }),
+      ];
 }

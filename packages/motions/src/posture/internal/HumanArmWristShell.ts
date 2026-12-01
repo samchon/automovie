@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { clampHumanArmJoint } from "./clampHumanArmJoint";
+import { prepareClampHumanArmJoint } from "./clampHumanArmJoint";
 
 /*
  * The native wrist's inner reach radius. A flexion hinge with locked abduction
@@ -29,8 +29,10 @@ export function HumanArmWristShell(
   const bone: IAutoMovieMotionHumanArmGeometry.ISetup["bones"]["lower"] =
     setup.bones.lower;
   const frame = AutoMovieEngineHumanoidRestFrame[bone];
-  const fixed: number = clampHumanArmJoint(setup, bone, [0, 0, 0])[1];
-  if (AutoMovieEngineKinematics.toRigAngle(fixed, frame?.abduction) !== 0)
+  const fixed: number = prepareClampHumanArmJoint(setup, bone)([0, 0, 0])[1];
+  if (
+    AutoMovieEngineKinematics.prepareToRigAngle(frame?.abduction)(fixed) !== 0
+  )
     return 0;
   const basis: IAutoMovieJointAxes = setup.basis(bone, "wrist reach shell");
   if (
@@ -38,14 +40,10 @@ export function HumanArmWristShell(
     basis.twistPlacement !== "distal"
   )
     return 0;
-  const from: number = AutoMovieEngineKinematics.toRigAngle(
-    flexion.min,
-    frame?.flexion,
-  )!;
-  const to: number = AutoMovieEngineKinematics.toRigAngle(
-    flexion.max,
-    frame?.flexion,
-  )!;
+  const rigged: ReturnType<typeof AutoMovieEngineKinematics.prepareToRigAngle> =
+    AutoMovieEngineKinematics.prepareToRigAngle(frame?.flexion);
+  const from: number = rigged(flexion.min)!;
+  const to: number = rigged(flexion.max)!;
   return humanArmWristShellRadius(
     AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(setup.rest.lower.rotation),

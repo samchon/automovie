@@ -1,11 +1,13 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
-import { poseBones } from "../../posture/internal/poseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanTrunkBonesInput } from "./IHumanTrunkBonesInput";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
@@ -23,14 +25,17 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * limb root's position (a shoulder joint) is valid when every ancestor is
  * goal-independent; its own articulation remains raw.
  *
- * Returns: The requested bones' world frames, in the order of `bones`.
+ * Returns: The requested bones' world frames on a posture, in the order of
+ * `bones`.
  */
-export function solveHumanTrunkBones(
-  input: IHumanTrunkBonesInput,
-): readonly IAutoMovieResolvedBone[] {
-  const resolved: IAutoMovieResolvedBones = poseBones(
-    input.body,
-    authoredHumanTrunkPose(input.body, input.posture, input.posture.joints),
+export function prepareHumanTrunkBones(
+  input: Omit<IHumanTrunkBonesInput, "posture">,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+) => readonly IAutoMovieResolvedBone[] {
+  const { body }: Omit<IHumanTrunkBonesInput, "posture"> = input;
+  const frames: IHumanPoseBones = preparePoseBones(
+    body,
     input.bones.filter(
       (
         value: AutoMovieHumanoidBone,
@@ -39,8 +44,17 @@ export function solveHumanTrunkBones(
       ): boolean => list.indexOf(value) === at,
     ),
   );
-  return input.bones.map(
-    (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone =>
-      resolved[AutoMovieEngineBoneIndex[bone]]!,
+  const indices: readonly number[] = input.bones.map(
+    (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
   );
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): readonly IAutoMovieResolvedBone[] => {
+    const resolved: IAutoMovieResolvedBones = frames(
+      authoredHumanTrunkPose(body, posture, posture.joints),
+    );
+    return indices.map(
+      (index: number): IAutoMovieResolvedBone => resolved[index]!,
+    );
+  };
 }

@@ -44,28 +44,36 @@ export namespace solveXpbdArticulationTask {
    * Returns: The response with the impulses to record, or null when the cascade
    * has no feasible point.
    */
-  export function solveTask(
+  export function prepareSolveTask(
+    h: number,
+    preparePropagate: typeof AutoMovieEngineXpbdArticulation.preparePropagate,
+  ): (
     tree: AutoMovieEngineXpbdArticulation.ITree,
     factored: AutoMovieEngineXpbdArticulation.IFactor,
     base: AutoMovieEngineXpbdArticulation.IResponse,
     set: ISet,
-    h: number,
     task: AutoMovieEngineXpbdWorld.IRootTask,
     warm: AutoMovieEngineXpbdSupportRows.IWarm,
-    propagate: typeof AutoMovieEngineXpbdArticulation.propagate,
-  ): IHeld | null {
-    const actuators: IActuator[] = chain(tree, set, h, task.stance ?? []);
+  ) => IHeld | null {
+    const chain: ReturnType<typeof prepareChain> = prepareChain(h);
+    const room: ReturnType<typeof AutoMovieEngineXpbdArticulation.prepareRoom> =
+      AutoMovieEngineXpbdArticulation.prepareRoom(h);
+    return (tree, factored, base, set, task, warm) => {
+    const actuators: IActuator[] = chain(tree, set, task.stance ?? []);
+    const propagate: ReturnType<
+      typeof AutoMovieEngineXpbdArticulation.preparePropagate
+    > = preparePropagate(tree, factored, false);
     const responses: AutoMovieEngineXpbdArticulation.IResponse[] = [
       ...set.rows.map(
         (row: IRow): AutoMovieEngineXpbdArticulation.IResponse =>
-          propagate(tree, factored, false, {
+          propagate({
             state: row.state,
             impulse: AutoMovieEngineXpbdSupportRows.impulse(row),
           }),
       ),
       ...actuators.map(
         (actuator: IActuator): AutoMovieEngineXpbdArticulation.IResponse =>
-          propagate(tree, factored, false, undefined, {
+          propagate(undefined, {
             edge: actuator.edge,
             axis: actuator.axis,
             impulse: 1,
@@ -109,6 +117,7 @@ export namespace solveXpbdArticulationTask {
         AutoMovieEngineVector3.length(lever),
       ),
     );
+    const perLength: number = 1 / length;
     function wrench(row: IRow, lever: IAutoMovieVector3): number[] {
       if (row.moment === true)
         return [
@@ -122,7 +131,7 @@ export namespace solveXpbdArticulationTask {
       const force: IAutoMovieVector3 = row.direction;
       const moment: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.cross(lever, row.direction),
-        1 / length,
+        perLength,
       );
       return [force.x, force.y, force.z, moment.x, moment.y, moment.z];
     }
@@ -213,9 +222,8 @@ export namespace solveXpbdArticulationTask {
         );
         return {
           rows: patches.flatMap((patch: IPatch): number[] => patch.normals),
-          impulse: AutoMovieEngineXpbdArticulation.room({
+          impulse: room({
             force: bound.force,
-            h,
             given: patches.reduce(
               (sum: number, patch: IPatch): number => sum + patch.normal,
               0,
@@ -278,18 +286,25 @@ export namespace solveXpbdArticulationTask {
     });
     if (x === null) return null;
     return readXpbdArticulationContactResponse.combine(free, responses, x, set);
+    };
   }
 
   /*
    * The actuated axes on the chains from the pressed supports, and from the
    * task's stance bodies whether or not they press, to the root.
    */
-  function chain(
+  function prepareChain(
+    h: number,
+  ): (
     tree: AutoMovieEngineXpbdArticulation.ITree,
     set: ISet,
-    h: number,
     stance: readonly AutoMovieEngineXpbdBody[],
-  ): IActuator[] {
+  ) => IActuator[] {
+    const cap: (
+      motor: AutoMovieEngineXpbdJoint.IMotor,
+      impulse: number,
+    ) => number = AutoMovieEngineXpbdJoint.prepareCap(h);
+    return (tree, set, stance) => {
     const starts: number[] = [
       ...set.rows.map((row: IRow): number => row.state),
       ...stance
@@ -321,12 +336,13 @@ export namespace solveXpbdArticulationTask {
                   {
                     edge,
                     axis: index,
-                    cap: AutoMovieEngineXpbdJoint.cap(axis.motor, 1, h),
-                    reverse: AutoMovieEngineXpbdJoint.cap(axis.motor, -1, h),
+                    cap: cap(axis.motor, 1),
+                    reverse: cap(axis.motor, -1),
                   },
                 ],
         ),
       );
+    };
   }
 }
 

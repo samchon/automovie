@@ -22,8 +22,8 @@ export function mirrorHumanArmTrajectory(
       ? {}
       : {
           material: {
-            at: (seconds: number): IHumanArmBase =>
-              HumanArmMirror.mirrored(problem.material!.at(seconds)),
+            at: (t: number): IHumanArmBase =>
+              HumanArmMirror.mirrored(problem.material!.at(t)),
             bones: problem.material.bones.map((bone: string | undefined) =>
               bone === undefined ? undefined : HumanArmMirror.opposite(bone),
             ),

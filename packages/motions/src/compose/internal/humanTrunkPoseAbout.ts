@@ -12,19 +12,18 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * added and the root is moved so the point keeps its place in the body's own
  * frame. A body tipped about its ankles (a broken base, a lean against a
  * pull) turns so, its planted legs then solved again at the ankles.
- * Parameter point: The point turned about, world metres.
- * Returns: The reader of the turned posture from a posture and the pitch and
- * the roll added, degrees; the posture's own root and heading when nothing is
- * added.
+ * Returns: The reader of the turned posture from a posture, the point turned
+ * about, world metres, and the pitch and the roll added, degrees; the posture's
+ * own root and heading when nothing is added.
  */
-export function prepareHumanTrunkPoseAbout(
-  point: IAutoMovieVector3,
-): (
+export function prepareHumanTrunkPoseAbout(): (
   posture: IAutoMovieMotionHumanPosture,
+  point: IAutoMovieVector3,
   more: IAutoMovieMotionHumanLean.IAngles,
 ) => IAutoMovieMotionHumanPosture {
   return (
     posture: IAutoMovieMotionHumanPosture,
+    point: IAutoMovieVector3,
     more: IAutoMovieMotionHumanLean.IAngles,
   ): IAutoMovieMotionHumanPosture => {
     const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

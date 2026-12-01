@@ -1,66 +1,83 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { standingLegs } from "./standingLegs";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
- * Prepare a standing body's two toe-out headings and metatarsophalangeal
- * contacts for one fixed yaw. Each query places the knees from its current root
- * and reads its supplied world-metre ankle targets.
- * Parameter body: The unchanged body of this stance.
- * Parameter yaw: Its fixed heading, degrees about +Y.
- * Returns: A fresh pair of planted leg goals for a root and two ankle points.
+ * Prepare the standing law's planted leg goals of a body: its
+ * metatarsophalangeal contacts, then for one heading the two toe-out headings,
+ * then the knees from the current root and the supplied world-metre ankle
+ * targets.
+ * Parameter body: The unchanged body.
+ * Parameter toeOut: The standing law's outward progression angle, degrees.
+ * Returns: By the stance's heading, degrees about +Y, a fresh pair of planted
+ * leg goals for a root and two ankle points.
  */
 export function prepareStandingLegs(
   body: IAutoMovieMotionHumanBody,
-  yaw: number,
+  toeOut: number = STAND_TOE_OUT,
 ): (
+  yaw: number,
+) => (
   root: IAutoMovieVector3,
   feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
 ) => IAutoMovieMotionHumanPosture["limbs"] {
-  /*
-   * Fixed heading rotation and body-local contact of one side.
-   */
-  function foot(side: AutoMovieHumanSide): IFootResult {
-    const heading: number =
-      yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT);
-    const rest: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
-      humanFramePreparePoint(
-        yaw,
-        body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!,
-      );
-    const ahead: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
-      humanFramePreparePoint(heading, { x: 0, y: 0, z: 1 });
-    return {
-      yaw: heading,
-      rotation: humanFrameTurn(heading),
-      contact: humanFootOffset(body, side, "mtp"),
-      knee: (root: IAutoMovieVector3): IAutoMovieVector3 => ahead(rest(root)),
-    };
-  }
-  const fixed: Record<AutoMovieHumanSide, ReturnType<typeof foot>> = {
-    left: foot("left"),
-    right: foot("right"),
+  const left: ReturnType<typeof prepareFoot> = prepareFoot(
+    body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!,
+    prepareHumanFootOffset(body, "left", "mtp")(),
+    toeOut,
+  );
+  const right: ReturnType<typeof prepareFoot> = prepareFoot(
+    body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!,
+    prepareHumanFootOffset(body, "right", "mtp")(),
+    -toeOut,
+  );
+  return (yaw: number) => {
+    const leftLeg: ReturnType<typeof left> = left(yaw);
+    const rightLeg: ReturnType<typeof right> = right(yaw);
+    return (root, feet) => ({
+      leftLeg: leftLeg(root, feet.left),
+      rightLeg: rightLeg(root, feet.right),
+    });
   };
-  return (
-    root: IAutoMovieVector3,
-    feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
-  ): IAutoMovieMotionHumanPosture["limbs"] =>
-    standingLegs(body, root, yaw, feet, STAND_TOE_OUT, fixed);
 }
 
-interface IFootResult {
-  yaw: number;
-  rotation: IAutoMovieQuaternion;
-  contact: IAutoMovieVector3;
-  knee: (root: IAutoMovieVector3) => IAutoMovieVector3;
+/*
+ * One side: its knee's rest place and body-local contact, then the heading's
+ * rotation, then its goal under a root on an ankle.
+ */
+function prepareFoot(
+  knee: IAutoMovieVector3,
+  contact: IAutoMovieVector3,
+  turn: number,
+): (
+  yaw: number,
+) => (
+  root: IAutoMovieVector3,
+  ankle: IAutoMovieVector3,
+) => IAutoMovieHumanLimbGoal {
+  return (yaw: number) => {
+    const heading: number = yaw + turn;
+    const rest: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
+      humanFramePreparePoint(yaw, knee);
+    const ahead: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
+      humanFramePreparePoint(heading, { x: 0, y: 0, z: 1 });
+    const rotation: IAutoMovieQuaternion = humanFrameTurn(heading);
+    return (root, ankle) => ({
+      point: ankle,
+      bend: ahead(rest(root)),
+      rotation,
+      planted: true,
+      contact,
+    });
+  };
 }

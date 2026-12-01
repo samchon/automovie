@@ -17,8 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { WALK_TICK } from "./WALK_TICK";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 import { walkLocomoteSwingPlace } from "./walkLocomoteSwings";
@@ -35,49 +35,27 @@ export function prepareWalkSwingSeams(
   swings: readonly IWalkLocomoteSwingsSwing[],
   posture: (
     side: AutoMovieHumanSide,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanPosture,
 ): (
   side: AutoMovieHumanSide,
   swing: Flight,
   goal: IAutoMovieHumanLimbGoal,
   joints: IAutoMovieMotionHumanPosture["joints"],
-) => void {
+) => IWalkSwingSeamsAdjusted {
+  const left: IReaders = prepareReaders(body, "left", (t) =>
+    posture("left", t),
+  );
+  const right: IReaders = prepareReaders(body, "right", (t) =>
+    posture("right", t),
+  );
   // Each swing's seams, in the swings' order.
-  const correction: ISeams[] = [];
-  for (const { side, off, on } of swings) {
-    function planted(t: number): IFoot {
-      const source: IAutoMovieMotionHumanPosture = posture(side, t);
-      const foot: AutoMovieHumanoidBone = `${side}Foot`;
-      const knee: AutoMovieHumanoidBone = `${side}LowerLeg`;
-      const toe: AutoMovieHumanoidBone = `${side}Toes`;
-      const demand: readonly AutoMovieHumanoidBone[] = [foot];
-      const { pose }: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, source, { requested: demand });
-      const bones: IAutoMovieResolvedBones = poseBones(body, pose, [
-        foot,
-        knee,
-      ]);
-      return {
-        ankle: bones[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
-        knee: bones[AutoMovieEngineBoneIndex[knee]]!.worldPosition,
-        rotation: bones[AutoMovieEngineBoneIndex[foot]]!.worldRotation,
-        toes: pose.joints.find((joint) => joint.bone === toe)?.flexion ?? 0,
-      };
-    }
-    function flying(t: number): IFoot {
-      const raw: IAutoMovieMotionHumanPosture = posture(side, t);
-      const goal: IAutoMovieHumanLimbGoal = raw.limbs[`${side}Leg`]!;
-      return {
-        ankle: goal.point,
-        knee: goal.bend,
-        rotation: goal.rotation!,
-        toes: raw.joints[`${side}Toes`]![0],
-      };
-    }
+  const correction: readonly ISeams[] = swings.map(
+    ({ side, off, on }: IWalkLocomoteSwingsSwing): ISeams => {
+      const { planted, flying }: IReaders = side === "left" ? left : right;
     const departTick: number = Math.min(WALK_TICK, off / 2);
     const landTick: number = Math.min(WALK_TICK, (on - off) / 2);
-    correction.push({
+    return {
       departure:
         off === 0
           ? undefined
@@ -92,34 +70,116 @@ export function prepareWalkSwingSeams(
         planted(on),
         extrapolate(flying(on - landTick), flying(on - 2 * landTick)),
       ),
-    });
-  }
-  return (side, swing, goal, joints): void => {
+    };
+    },
+  );
+  return (side, swing, goal, joints) => {
     const u: number = swing.u;
     const edge: number = u < WALK_REACH_FADE ? u : 1 - u;
-    if (edge >= WALK_REACH_FADE) return;
+    if (edge >= WALK_REACH_FADE) return { goal, joints };
     const seams: ISeams | undefined =
       correction[walkLocomoteSwingPlace(swings, side, swing.off)];
     const adjustment: IAdjustment | undefined =
       u < WALK_REACH_FADE ? seams?.departure : seams?.landing;
-    if (adjustment === undefined) return;
+    if (adjustment === undefined) return { goal, joints };
     const weight: number =
       1 -
       AutoMovieEngineMotionSampling.minimumJerkShare(edge / WALK_REACH_FADE);
-    goal.point = AutoMovieEngineVector3.add(
-      goal.point,
-      AutoMovieEngineVector3.scale(adjustment.ankle, weight),
-    );
-    goal.bend = AutoMovieEngineVector3.add(
-      goal.bend,
-      AutoMovieEngineVector3.scale(adjustment.knee, weight),
-    );
-    goal.rotation = AutoMovieEngineQuaternion.multiply(
-      adjustment.turn(weight),
-      goal.rotation!,
-    );
-    const toe: AutoMovieHumanoidBone = `${side}Toes`;
-    joints[toe] = [joints[toe]![0] + weight * adjustment.toes, 0, 0];
+    const toes: readonly [number, number, number] = [
+      (side === "left" ? joints.leftToes : joints.rightToes)![0] +
+        weight * adjustment.toes,
+      0,
+      0,
+    ];
+    return {
+      goal: {
+        ...goal,
+        point: AutoMovieEngineVector3.add(
+          goal.point,
+          AutoMovieEngineVector3.scale(adjustment.ankle, weight),
+        ),
+        bend: AutoMovieEngineVector3.add(
+          goal.bend,
+          AutoMovieEngineVector3.scale(adjustment.knee, weight),
+        ),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          adjustment.turn(weight),
+          goal.rotation!,
+        ),
+      },
+      joints:
+        side === "left"
+          ? { ...joints, leftToes: toes }
+          : { ...joints, rightToes: toes },
+    };
+  };
+}
+
+/*
+ * A swinging leg's goal and the joints, carried over the seams.
+ */
+export interface IWalkSwingSeamsAdjusted {
+  goal: IAutoMovieHumanLimbGoal;
+  joints: IAutoMovieMotionHumanPosture["joints"];
+}
+
+/*
+ * A foot as the plant fitter holds it and as its goal alone has it, at a
+ * second.
+ */
+interface IReaders {
+  planted: (t: number) => IFoot;
+  flying: (t: number) => IFoot;
+}
+
+/*
+ * Prepare one foot's two readings.
+ */
+function prepareReaders(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  posture: (t: number) => IAutoMovieMotionHumanPosture,
+): IReaders {
+  const left: boolean = side === "left";
+  const foot: AutoMovieHumanoidBone = left ? "leftFoot" : "rightFoot";
+  const knee: AutoMovieHumanoidBone = left ? "leftLowerLeg" : "rightLowerLeg";
+  const toe: AutoMovieHumanoidBone = left ? "leftToes" : "rightToes";
+  const footAt: number = left
+    ? AutoMovieEngineBoneIndex.leftFoot
+    : AutoMovieEngineBoneIndex.rightFoot;
+  const kneeAt: number = left
+    ? AutoMovieEngineBoneIndex.leftLowerLeg
+    : AutoMovieEngineBoneIndex.rightLowerLeg;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, [foot]);
+  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+    foot,
+    knee,
+  ]);
+  return {
+    planted: (t: number): IFoot => {
+      const { pose }: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+        resolve(posture(t));
+      const bones: IAutoMovieResolvedBones = bonesOf(pose);
+      return {
+        ankle: bones[footAt]!.worldPosition,
+        knee: bones[kneeAt]!.worldPosition,
+        rotation: bones[footAt]!.worldRotation,
+        toes: pose.joints.find((joint) => joint.bone === toe)?.flexion ?? 0,
+      };
+    },
+    flying: (t: number): IFoot => {
+      const raw: IAutoMovieMotionHumanPosture = posture(t);
+      const goal: IAutoMovieHumanLimbGoal = (
+        left ? raw.limbs.leftLeg : raw.limbs.rightLeg
+      )!;
+      return {
+        ankle: goal.point,
+        knee: goal.bend,
+        rotation: goal.rotation!,
+        toes: (left ? raw.joints.leftToes : raw.joints.rightToes)![0],
+      };
+    },
   };
 }
 
@@ -133,7 +193,7 @@ interface IFoot {
 interface IAdjustment {
   ankle: IAutoMovieVector3;
   knee: IAutoMovieVector3;
-  turn: (t: number) => IAutoMovieQuaternion;
+  turn: (u: number) => IAutoMovieQuaternion;
   toes: number;
 }
 

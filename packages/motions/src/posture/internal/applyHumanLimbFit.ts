@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
-import { admitHumanLimbGoal } from "./admitHumanLimbGoal";
-import { solveHumanLimbFit } from "./solveHumanLimbFit";
-import { admitHumanLimbReach } from "./admitHumanLimbGoal";
+import { prepareAdmitHumanLimbGoal } from "./admitHumanLimbGoal";
+import { prepareSolveHumanLimbFit } from "./solveHumanLimbFit";
+import { prepareAdmitHumanLimbReach } from "./admitHumanLimbGoal";
 
 /*
  * The limb fit an ordered refit applies (`refitHumanPosture`), the paired arms'
@@ -27,34 +27,41 @@ import { admitHumanLimbReach } from "./admitHumanLimbGoal";
  * (`admitHumanLimbGoal.reach`). The policy chooses the ordinary fit or the
  * owned continuous curve's current hinged correction (`solveHumanLimbFit`).
  */
-export function applyHumanLimbFit(
+export function prepareApplyHumanLimbFit(
   body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
   limb: AutoMovieHumanLimb,
+  policy: HumanLimbFitPolicy = "ordinary",
+): (
+  pose: IAutoMoviePose,
   goal: IAutoMovieHumanLimbGoal,
   placed: readonly AutoMovieHumanSide[],
   rival?: IAutoMovieVector3,
   near?: IAutoMovieSwivelNear,
-  admitted: boolean = false,
-  policy: HumanLimbFitPolicy = "ordinary",
+  admitted?: boolean,
   incumbent?: IAutoMovieSwivelSeed,
-): IAutoMovieSeededChainFit {
-  return solveHumanLimbFit({
-    body,
-    pose,
-    limb,
-    goal: admitHumanLimbReach(
-      body,
+) => IAutoMovieSeededChainFit {
+  const admitGoal: ReturnType<typeof prepareAdmitHumanLimbGoal> =
+    prepareAdmitHumanLimbGoal(limb);
+  const admitReach: ReturnType<typeof prepareAdmitHumanLimbReach> =
+    prepareAdmitHumanLimbReach(body, limb);
+  const solve: ReturnType<typeof prepareSolveHumanLimbFit> =
+    prepareSolveHumanLimbFit({ body, limb, policy, frame: "root" });
+  return (
+    pose: IAutoMoviePose,
+    goal: IAutoMovieHumanLimbGoal,
+    placed: readonly AutoMovieHumanSide[],
+    rival?: IAutoMovieVector3,
+    near?: IAutoMovieSwivelNear,
+    admitted: boolean = false,
+    incumbent?: IAutoMovieSwivelSeed,
+  ): IAutoMovieSeededChainFit =>
+    solve({
       pose,
-      limb,
-      admitHumanLimbGoal(limb, goal),
-    ),
-    placed,
-    rival,
-    near,
-    policy,
-    frame: "root",
-    admitted,
-    incumbent,
-  });
+      goal: admitReach(pose, admitGoal(goal)),
+      placed,
+      rival,
+      near,
+      admitted,
+      incumbent,
+    });
 }

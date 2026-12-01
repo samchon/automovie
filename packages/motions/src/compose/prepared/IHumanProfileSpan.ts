@@ -8,10 +8,10 @@ export interface IHumanProfileSpan {
   profile: IAutoMovieMotionProfile;
 
   /* The window's first second. */
-  from: number;
+  start: number;
 
   /* Its last. */
-  to: number;
+  end: number;
 
   /* The error the curve may have, in the profile's unit. */
   bound: number;

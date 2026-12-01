@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { putDownTargetSocketFrame } from "./putDownTargetSocketFrame";
-import { putDownTargetWorldSocket } from "./putDownTargetWorldSocket";
+import { preparePutDownTargetSocketFrame } from "./putDownTargetSocketFrame";
+import { preparePutDownTargetWorldSocket } from "./putDownTargetWorldSocket";
 
 /*
  * The prop's frame in the frame of the socket it is set on (`onto`): the
@@ -16,49 +16,46 @@ import { putDownTargetWorldSocket } from "./putDownTargetWorldSocket";
  * far from the socket the prop rests where it is set through an opening
  * (`putDownAperture`).
  * Parameter context: The authored destination, props and entry second.
- * Parameter rested: How far from the socket the prop rests, world metres; on
- * it when absent.
  * Returns: The prop's frame in the receiving socket's frame, metres and a
- * unit quaternion.
+ * unit quaternion, at how far from the socket the prop rests, world metres; on
+ * it when absent.
  * On onto when the prop's `via` socket is absent.
  */
-export function putDownTargetSeated(
+export function preparePutDownTargetSeated(
   context: Pick<
     IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
     "params" | "prop" | "start"
   >,
-  rested?: IAutoMovieVector3,
-): IAutoMovieRigidTransform {
+): (rested?: IAutoMovieVector3) => IAutoMovieRigidTransform {
   const via: string | undefined = context.params.onto?.via;
   if (via === undefined)
-    return {
+    return (rested?: IAutoMovieVector3): IAutoMovieRigidTransform => ({
       position:
         rested === undefined
           ? { x: 0, y: 0, z: 0 }
           : AutoMovieEngineQuaternion.rotateVector(
               AutoMovieEngineQuaternion.inverse(
-                putDownTargetWorldSocket(
+                preparePutDownTargetWorldSocket(
                   context.prop(context.params.onto!.prop),
                   context.params.onto!.point,
-                  context.start,
-                ).rotation,
+                )(context.start).rotation,
               ),
               rested,
             ),
       rotation: AutoMovieEngineQuaternion.identity(),
-    };
-  const source: IAutoMovieRigidTransform = putDownTargetSocketFrame(
+    });
+  const source: IAutoMovieRigidTransform = preparePutDownTargetSocketFrame(
     context.prop(context.params.prop),
     via,
-    context.start,
-  );
+  )(context.start);
   const inverse: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.inverse(source.rotation);
-  return {
+  const seated: IAutoMovieRigidTransform = {
     position: AutoMovieEngineQuaternion.rotateVector(
       inverse,
       AutoMovieEngineVector3.scale(source.position, -1),
     ),
     rotation: inverse,
   };
+  return (): IAutoMovieRigidTransform => seated;
 }

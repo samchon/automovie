@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanLimb,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionWeaponContact,
 } from "@automovie/interface";
@@ -11,35 +10,29 @@ import type { IHumanWeaponStop } from "./IHumanWeaponStop";
 /*
  * A strike's committed stop and the stopped limb's ride on the body it met
  * (`HumanWeaponRide`): the performance commits the first contact the weapon made
- * (`IAutoMovieMotionHumanActionPlan.stop`), and the plan's preparation solves
- * the ride on it; before that, and on a strike that met nothing, a posture is
- * shown as the strike's own trajectory gives it.
+ * (`IAutoMovieMotionHumanActionPlan.stop`), and the ride is solved on it; on a
+ * strike that met nothing, a posture is shown as the strike's own trajectory
+ * gives it.
  * Parameter ride: Solves the ride on a committed contact, from the strike's
  * prepared geometry.
- * Returns: The stop.
+ * Returns: The stage of the contacts the performance resolved, the first of which
+ * is the stop, which gives the stop and its ride.
  */
-export function HumanWeaponStop(
+export function prepareHumanWeaponStop(
   ride: (met: IAutoMovieMotionWeaponContact) => IHumanWeaponRide,
-): IHumanWeaponStop {
-  let met: IAutoMovieMotionWeaponContact | null = null;
-  let rode: IHumanWeaponRide | undefined;
-  return {
-    met: (): IAutoMovieMotionWeaponContact | null => met,
-    stop: (found: readonly IAutoMovieMotionWeaponContact[]): number | null => {
-      met = humanWeaponFirst(found);
-      // The ride is solved on the stop it was given: a stop committed now
-      // makes it another, which the next preparation solves.
-      rode = undefined;
-      return met === null ? null : met.seconds;
-    },
-    prepare: (): void => {
-      rode = met === null ? undefined : ride(met);
-    },
-    carry: (
-      posture: IAutoMovieMotionHumanPosture,
-      limb: AutoMovieHumanLimb,
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture =>
-      rode === undefined ? posture : rode.carry(posture, limb, seconds),
+): (found: readonly IAutoMovieMotionWeaponContact[]) => IHumanWeaponStop {
+  return (
+    found: readonly IAutoMovieMotionWeaponContact[],
+  ): IHumanWeaponStop => {
+    const met: IAutoMovieMotionWeaponContact | null = humanWeaponFirst(found);
+    return met === null
+      ? {
+          met: null,
+          time: null,
+          carry: (
+            posture: IAutoMovieMotionHumanPosture,
+          ): IAutoMovieMotionHumanPosture => posture,
+        }
+      : { met, time: met.seconds, carry: ride(met).carry };
   };
 }

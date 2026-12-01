@@ -1,15 +1,15 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
+  AutoMovieHumanLimb,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import type { IPreparedLimbGoal } from "../../perform/internal/IPreparedLimbGoal";
-import { readPosedLimb } from "../../perform/internal/readPosedLimb";
+import { prepareReadPosedLimb } from "../../perform/internal/readPosedLimb";
 import type { IHumanLegKey } from "./IHumanLegKey";
 import type { IHumanLegKeys } from "./IHumanLegKeys";
+import { prepareFrameHumanBone } from "./frameHumanBone";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { settleHumanLegAngle } from "./settleHumanLegAngle";
 
@@ -24,21 +24,19 @@ export function prepareHumanLegTrack(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanLegKeys,
 ): IAutoMovieMotionHumanPreparedLimb {
-  const bones: IAutoMovieSkeletonPoseResolution.IReading =
-    context.body.poseResolution.read(context.entry.pose);
-  const entered: IPreparedLimbGoal = readPosedLimb(
-    context.body,
-    `${props.side}Leg`,
-    AutoMovieEngineRigidTransform.bone(
-      bones.bone(
-        bones.index(context.body.chains[`${props.side}Leg`]!.parent!),
-      ),
-    ),
+  const { body }: IAutoMovieMotionHumanActionContext = context;
+  const limb: AutoMovieHumanLimb =
+    props.side === "left" ? "leftLeg" : "rightLeg";
+  const entered: IPreparedLimbGoal = prepareReadPosedLimb(body, limb)(
+    prepareFrameHumanBone(
+      body,
+      body.chains[limb]!.parent!,
+    )(body.poseResolution.read(context.entry.pose)),
     context.entry.pose,
   );
   return {
     type: "limb",
-    limb: `${props.side}Leg`,
+    limb,
     from: props.from,
     to: props.to,
     ...(props.input === undefined ? {} : { input: props.input }),

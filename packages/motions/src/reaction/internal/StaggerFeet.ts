@@ -10,10 +10,10 @@ import type {
 import { walkReachGround } from "../../compose/locomotion/walkReachGround";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
-import { staggerDorsal } from "./staggerDorsal";
+import { prepareStaggerDorsal } from "./staggerDorsal";
 import { staggerKnots } from "./staggerKnots";
 import { staggerLean } from "./staggerLean";
-import type { staggerRecover } from "./staggerRecover";
+import { staggerRecover } from "./staggerRecover";
 import { staggerSwingBow } from "./staggerSwingBow";
 import { walkReachPrepareSwing } from "../../compose/locomotion/walkReach";
 import { walkReachPelvis } from "../../compose/locomotion/walkReach";
@@ -42,113 +42,10 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
  * legs' admission (`staggerAdmission`) already read this same pelvis at every
  * step's mid-swing and landing.
  *
- * The instance prepares body-only swing reach once, and every step's endpoints,
- * swing reader and bow on construction and again under each shift the plan
- * gives (`shifted`); no arbitrary-time result is retained.
+ * The preparation takes the body-only swing reach once, and under the plan's
+ * level shift of the root every step's endpoints, swing reader and bow.
  */
-export class StaggerFeet {
-  /*
-   * The feet as the entry stands them.
-   */
-  private readonly entered: Record<
-    AutoMovieHumanSide,
-    IAutoMovieMotionHumanFoot.IPlacement
-  >;
-
-  /*
-   * The share of a swing a foot rises in (`staggerKnots.risingOf`).
-   */
-  private readonly rising: number;
-
-  /*
-   * Each step's bow around the standing foot.
-   */
-  private readonly bows: number[] = [];
-
-  /*
-   * One fixed swing reader and nonzero-travel direction per recovery step.
-   */
-  private readonly swings: ISwingOfResult[] = [];
-
-  /*
-   * The entry's posture.
-   */
-  private readonly posture: IAutoMovieMotionHumanPosture;
-
-  /*
-   * The body.
-   */
-  private readonly body: IAutoMovieMotionHumanActionContext["body"];
-
-  /*
-   * The recovery.
-   */
-  private readonly recovery: staggerRecover.IRecovery;
-
-  /*
-   * Each side's body-only swing range and floor-clearance prerequisites.
-   */
-  private readonly swingReaches: Record<
-    AutoMovieHumanSide,
-    ReturnType<typeof walkReachPrepareSwing>
-  >;
-
-  /*
-   * The trunk's lean and the root carrying it, at a second (`staggerLean`).
-   */
-  private readonly lean: ReturnType<typeof staggerLean>;
-
-  /*
-   * The plan's level shift of the root at a second (`shifted`); none until the
-   * plan gives one.
-   */
-  private shift: ((seconds: number) => IAutoMovieVector3) | undefined;
-
-  /*
-   * Take the plan's level shift of the root, and prepare every step's ends,
-   * swing and bow under it in place of those prepared under the one before.
-   *
-   * A swing runs between its foot's stance at the step's start and at its
-   * landing, and those two stances are the ones the pose shows at those seconds
-   * only when they are settled under the same pelvis. The pose settles the
-   * pelvis on the shifted root; the ends were settled on the unshifted one, so
-   * a foot touched down on a stance some millimetres from the swing's last
-   * pose: measured, a body pushed forward showed its stepping leg's knee jump
-   * 12.8 mm at the landing, 0.52 s.
-   * Parameter shift: The shift at a second since the push, world metres, level; the
-   * same reader the plan's leg row passes to `solve`.
-   */
-  public shifted(shift: (seconds: number) => IAutoMovieVector3): void {
-    this.shift = shift;
-    this.prepareSteps();
-  }
-
-  /*
-   * Keep one plan's body, entry posture and recovery, and prepare each side's
-   * body-only swing reach and every step's endpoints, swing and bow.
-   * Parameter body: The body.
-   * Parameter entry: The context's entry.
-   * Parameter recovery: The admitted recovery.
-   */
-  public constructor(
-    body: IAutoMovieMotionHumanActionContext["body"],
-    entry: IAutoMovieMotionHumanActionContext["entry"],
-    recovery: staggerRecover.IRecovery,
-    bend: Record<StaggerFeetBendEntry, IAutoMovieVector3>,
-  ) {
-    this.body = body;
-    this.recovery = recovery;
-    this.posture = entry.posture;
-    this.lean = staggerLean(body, entry, recovery, bend);
-    this.entered = StrikingTarget.feet(entry);
-    this.rising = staggerKnots.risingOf(body);
-    this.swingReaches = {
-      left: walkReachPrepareSwing(body, "left"),
-      right: walkReachPrepareSwing(body, "right"),
-    };
-    this.prepareSteps();
-  }
-
+export interface StaggerFeet {
   /*
    * The pelvis and stances at a second: the root carrying the centre of mass's
    * travel less the trunk lean's shift of it, moved by the plan's balance
@@ -158,10 +55,8 @@ export class StaggerFeet {
    * root and then shifted and tilted, a leg standing at its knee's least bend
    * was asked for a hip some millimetres further than it reaches, and its foot
    * left the floor.
-   * Parameter seconds: Seconds since the push.
+   * Parameter t: Seconds since the push.
    * Parameter feet: The scheduled feet at that second.
-   * Parameter resolution: Optional exact FK source borrowed by the same synchronous
-   * settlement.
    * Parameter at: The lean's reading at the second (`staggerLean`): the upright
    * root before lowering, the trunk's tilt and the reaction's share, over
    * which the lowering comes in from the entry's height; read when absent.
@@ -170,294 +65,337 @@ export class StaggerFeet {
    * Returns: The settled pelvis (its root shifted, its rotation the tilted
    * one), feet and contacts.
    */
-  public settle(
-    seconds: number,
+  readonly settle: (
+    t: number,
     feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>,
-    at: ReturnType<StaggerFeet["lean"]> = this.lean(seconds),
+    at?: ReturnType<ReturnType<typeof staggerLean>>,
     shift?: IAutoMovieVector3,
-  ): IWalkReachGround {
-    const entry: IAutoMovieMotionHumanPosture = this.posture;
-    const body: IAutoMovieMotionHumanActionContext["body"] = this.body;
-    const root: IAutoMovieVector3 =
-      shift === undefined
-        ? at.root
-        : { x: at.root.x + shift.x, y: at.root.y, z: at.root.z + shift.z };
-    return walkReachGround(
-      body,
-      root,
-      walkReachPelvis(
-        body,
-        root,
-        entry.yaw,
-        entry.joints.hips ?? [0, 0, 0],
-        feet,
-      ),
-      feet,
-      {},
-      undefined,
-      (
-        root: IAutoMovieVector3,
-        yaw: number,
-        joints: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
-      ): ReturnType<typeof walkReachHeldTilt> =>
-        walkReachHeldTilt(body, root, yaw, joints, at.trunk),
-      // Each planted ankle bends as far as the weight it bears lets it
-      // (`staggerDorsal`).
-      staggerDorsal(body, this.recovery.pressure(seconds), feet),
-    );
-  }
+  ) => IWalkReachGround;
 
   /*
    * The standing feet, each at the placement its latest landed step supplied.
    */
-  public standing(
-    seconds: number,
-  ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled> {
-    const out: Record<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanWalkFoot.IScheduled
-    > = {
-      left: { placement: this.entered.left, toes: 0 },
-      right: { placement: this.entered.right, toes: 0 },
-    };
-    for (const step of this.recovery.steps)
-      if (seconds >= step.land - 1e-9)
-        out[step.side] = { placement: step.to, toes: 0 };
-    return out;
-  }
+  readonly standing: (
+    t: number,
+  ) => Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>;
 
   /*
    * The standing schedule with each active walking-foot swing written over it.
    */
-  public scheduled(
-    seconds: number,
-  ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled> {
-    const out: Record<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanWalkFoot.IScheduled
-    > = this.standing(seconds);
-    for (const step of this.recovery.steps) {
-      if (seconds <= step.start || seconds >= step.land) continue;
-      out[step.side] = this.swungAt(step, seconds, this.bowOf(step));
-    }
-    return out;
-  }
+  readonly scheduled: (
+    t: number,
+  ) => Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>;
 
   /*
    * The feet, the pelvis and the reached feet at a second: a swinging foot held
    * inside its leg's ranges under the settled pelvis and off the floor
    * (`walkReach.swing`).
-   * Parameter seconds: Seconds since the push.
-   * Parameter resolution: Optional parent FK source borrowed only by this
-   * synchronous settlement.
+   * Parameter t: Seconds since the push.
    * Parameter shift: The plan's level shift of the root at the second, world
    * metres; none when absent.
    * Returns: The scheduled, settled and reached feet.
    */
-  public solve(
-    seconds: number,
-    shift?: IAutoMovieVector3,
-  ): ISolveResult {
-    const feet: Record<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanWalkFoot.IScheduled
-    > = this.scheduled(seconds);
-    const at: ReturnType<StaggerFeet["lean"]> = this.lean(seconds);
-    const trunk: ISolveTrunk = at.trunk;
+  readonly solve: (t: number, shift?: IAutoMovieVector3) => ISolveResult;
+}
 
-    // The pelvis reads a swinging foot's claim where it stands, not where
-    // it flies: at the place it left until mid-swing and at its landing
-    // after, the claim's weight being none at mid-swing (`walkReach.weight`),
-    // so the lowering is continuous at lift-off and touch-down alike.
-    const claims: Record<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanWalkFoot.IScheduled
-    > = { ...feet };
-    for (const step of this.recovery.steps)
-      if (seconds > step.start && seconds < step.land) {
-        const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =
-          feet[step.side].swing;
-        claims[step.side] = {
-          placement: (swing?.u ?? 0) < 0.5 ? step.from : step.to,
-          toes: 0,
-          ...(swing === undefined ? {} : { swing }),
-        };
-      }
-    const settled: IWalkReachGround = this.settle(
-      seconds,
-      claims,
-      at,
-      shift,
+export namespace StaggerFeet {
+  /*
+   * Prepare one plan's feet on its body, entry posture and recovery.
+   * Parameter body: The body.
+   * Parameter entry: The context's entry.
+   * Parameter recovery: The admitted recovery.
+   * Parameter bend: The centre of mass's shift per sine of the trunk's pitch and
+   * roll, metres.
+   * Returns: The stage that takes the plan's level shift of the root, a world
+   * metre reader by second since the push, level (none when absent), and
+   * prepares every step's endpoints, swing and bow under it.
+   *
+   * A swing runs between its foot's stance at the step's start and at its
+   * landing, and those two stances are the ones the pose shows at those seconds
+   * only when they are settled under the same pelvis. The pose settles the
+   * pelvis on the shifted root; the ends settled on the unshifted one leave a
+   * foot touched down on a stance some millimetres from the swing's last pose:
+   * measured, a body pushed forward showed its stepping leg's knee jump 12.8 mm
+   * at the landing, 0.52 s.
+   */
+  export function prepare(
+    body: IAutoMovieMotionHumanActionContext["body"],
+    entry: IAutoMovieMotionHumanActionContext["entry"],
+    recovery: staggerRecover.IRecovery,
+    bend: Record<StaggerFeetBendEntry, IAutoMovieVector3>,
+  ): (shift?: (t: number) => IAutoMovieVector3) => StaggerFeet {
+    const posture: IAutoMovieMotionHumanPosture = entry.posture;
+    const lean: ReturnType<typeof staggerLean> = staggerLean(
+      body,
+      entry,
+      recovery,
+      bend,
     );
-    const reached: Record<AutoMovieHumanSide, IWalkFootEnd> = {
-      ...settled.feet,
+    const entered: ReturnType<typeof StrikingTarget.feet> =
+      StrikingTarget.feet(entry);
+    const rising: number = staggerKnots.risingOf(body);
+    const swingReaches: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof walkReachPrepareSwing>
+    > = {
+      left: walkReachPrepareSwing(body, "left"),
+      right: walkReachPrepareSwing(body, "right"),
     };
-    for (const side of ["left", "right"] as const)
-      if (feet[side].swing !== undefined)
-        reached[side] = this.swingReaches[side](
-          settled,
-          feet[side],
-          this.swinging(side, seconds),
-        );
-    return { feet, settled, reached, trunk, ease: at.ease };
-  }
+    const dorsal: ReturnType<typeof prepareStaggerDorsal> =
+      prepareStaggerDorsal(body);
+    const schedule: staggerRecover.ISchedule = staggerRecover.prepareSchedule(
+      recovery.steps,
+    );
+    const heading: IAutoMovieVector3 = humanFramePoint(
+      { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
+      { x: 0, y: 0, z: 1 },
+    );
 
-  /*
-   * The first matching open swing's linear share at action-local seconds, zero
-   * outside every swing.
-   */
-  private swinging(side: AutoMovieHumanSide, seconds: number): number {
-    for (const step of this.recovery.steps)
-      if (step.side === side && seconds > step.start && seconds < step.land)
-        return (seconds - step.start) / (step.land - step.start);
-    return 0;
-  }
-
-  /*
-   * A step's raised-start walking swing at action-local seconds and signed
-   * lateral bow metres: the foot rises by CLEARANCE over the rising share, then
-   * follows the prepared swing plus the 16_share^2_(1-share)^2 lateral bump,
-   * resting at both endpoints, so it is continuous at lift-off and at
-   * touch-down.
-   */
-  private swungAt(
-    step: staggerRecover.IStep,
-    seconds: number,
-    bow: number,
-  ): IAutoMovieMotionHumanWalkFoot.IScheduled {
-    const { CLEARANCE }: typeof staggerBounds = staggerBounds;
-    const rising: number = this.rising;
-    const u: number = (seconds - step.start) / (step.land - step.start);
-    const { from, at }: ReturnType<StaggerFeet["swingOf"]> = this.swingOf(step);
-    const share: number = Math.max(0, (u - rising) / (1 - rising));
-    const swung: IAutoMovieMotionHumanWalkFoot.IFoot =
-      u < rising
-        ? {
-            placement: {
-              ankle: {
-                ...from.ankle,
-                y: from.ankle.y + CLEARANCE * AutoMovieEngineMotionSampling.minimumJerkShare(u / rising),
-              },
-              rotation: from.rotation,
-            },
-            toes: from.toes,
-          }
-        : at(share);
-    const normal: IAutoMovieVector3 = this.normalOf(step);
-    const bump: number = 16 * share * share * (1 - share) * (1 - share);
-    return {
-      ...swung,
-      placement: {
-        ...swung.placement,
-        ankle: AutoMovieEngineVector3.add(
-          swung.placement.ankle,
-          AutoMovieEngineVector3.scale(normal, bow * bump),
+    function settle(
+      t: number,
+      feet: Record<
+        AutoMovieHumanSide,
+        IAutoMovieMotionHumanWalkFoot.IScheduled
+      >,
+      at: ReturnType<typeof lean> = lean(t),
+      shift?: IAutoMovieVector3,
+    ): IWalkReachGround {
+      const root: IAutoMovieVector3 =
+        shift === undefined
+          ? at.root
+          : { x: at.root.x + shift.x, y: at.root.y, z: at.root.z + shift.z };
+      return walkReachGround(
+        body,
+        root,
+        walkReachPelvis(
+          body,
+          root,
+          posture.yaw,
+          posture.joints.hips ?? [0, 0, 0],
+          feet,
         ),
-      },
+        feet,
+        {},
+        undefined,
+        (
+          root: IAutoMovieVector3,
+          yaw: number,
+          joints: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+        ): ReturnType<typeof walkReachHeldTilt> =>
+          walkReachHeldTilt(body, root, yaw, joints, at.trunk),
+        // Each planted ankle bends as far as the weight it bears lets it
+        // (`staggerDorsal`).
+        dorsal(recovery.pressure(t), feet),
+      );
+    }
+    function standing(
+      t: number,
+    ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled> {
+      return {
+        left: { placement: landed("left", t), toes: 0 },
+        right: { placement: landed("right", t), toes: 0 },
+      };
+    }
+    function landed(
+      side: AutoMovieHumanSide,
+      t: number,
+    ): IAutoMovieMotionHumanFoot.IPlacement {
+      const place: number | undefined = schedule.landed(side, t, 1e-9);
+      return place === undefined ? entered[side] : recovery.steps[place]!.to;
+    }
+    return (shift?: (t: number) => IAutoMovieVector3): StaggerFeet => {
+      // Every recovery step's settled endpoints, raised-start walking swing
+      // curve, nonzero-travel normal and bow under the plan's shift, each
+      // endpoint settled as the pose settles it.
+      function end(side: AutoMovieHumanSide, t: number): IWalkFootEnd {
+        return settle(t, standing(t), undefined, shift?.(t)).feet[side];
+      }
+      const prepared: IStaggerFeetStep[] = recovery.steps.map(
+        (step: staggerRecover.IStep): IStaggerFeetStep => {
+          const from: IWalkFootEnd = end(step.side, step.start);
+          const to: IWalkFootEnd = end(step.side, step.land);
+          const raised: IWalkFootEnd = {
+            ...from,
+            ankle: { ...from.ankle, y: from.ankle.y + staggerBounds.CLEARANCE },
+          };
+          const travel: IAutoMovieVector3 = {
+            x: to.ankle.x - from.ankle.x,
+            y: 0,
+            z: to.ankle.z - from.ankle.z,
+          };
+          const size: number = AutoMovieEngineVector3.length(travel);
+          const normal: IAutoMovieVector3 =
+            size > 1e-9
+              ? { x: -travel.z / size, y: 0, z: travel.x / size }
+              : heading;
+          const at: (share: number) => IAutoMovieMotionHumanWalkFoot.IFoot =
+            prepareWalkFootSwing(body, step.side, {
+              from: raised,
+              velocity: { x: 0, y: 0, z: 0 },
+              to,
+              seconds: (1 - rising) * (step.land - step.start),
+              lift: staggerBounds.LIFT,
+            });
 
-      // The pelvis reads the swing from its lift-off on: a foot still
-      // rising bears its claim on the hips as a stance does.
-      swing: { u: share, off: step.start, on: step.land },
+          // The step's closed-form bow around the foot standing through its
+          // swing (`staggerSwingBow`).
+          const stance: AutoMovieHumanSide =
+            step.side === "left" ? "right" : "left";
+          const bow: number = staggerSwingBow(
+            body,
+            step,
+            standing(step.start)[stance].placement,
+            normal,
+            prepareSwungAt(rising, step, from, at, normal, 0),
+          );
+          return {
+            normal,
+            bow,
+            swung: prepareSwungAt(rising, step, from, at, normal, bow),
+          };
+        },
+      );
+      function scheduled(
+        t: number,
+      ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled> {
+        const out: Record<
+          AutoMovieHumanSide,
+          IAutoMovieMotionHumanWalkFoot.IScheduled
+        > = standing(t);
+        for (const side of ["left", "right"] as const) {
+          const place: number | undefined = schedule.swinging(side, t, 0);
+          if (place !== undefined) out[side] = prepared[place]!.swung(t);
+        }
+        return out;
+      }
+      return {
+        settle,
+        standing,
+        scheduled,
+        solve: (t: number, shifted?: IAutoMovieVector3): ISolveResult => {
+          const feet: Record<
+            AutoMovieHumanSide,
+            IAutoMovieMotionHumanWalkFoot.IScheduled
+          > = scheduled(t);
+          const at: ReturnType<typeof lean> = lean(t);
+          const trunk: ISolveTrunk = at.trunk;
+
+          // The pelvis reads a swinging foot's claim where it stands, not where
+          // it flies: at the place it left until mid-swing and at its landing
+          // after, the claim's weight being none at mid-swing
+          // (`walkReach.weight`), so the lowering is continuous at lift-off and
+          // touch-down alike.
+          const claims: Record<
+            AutoMovieHumanSide,
+            IAutoMovieMotionHumanWalkFoot.IScheduled
+          > = { ...feet };
+          for (const side of ["left", "right"] as const) {
+            const place: number | undefined = schedule.swinging(side, t, 0);
+            if (place === undefined) continue;
+            const step: staggerRecover.IStep = recovery.steps[place]!;
+            const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =
+              feet[side].swing;
+            claims[side] = {
+              placement: (swing?.u ?? 0) < 0.5 ? step.from : step.to,
+              toes: 0,
+              ...(swing === undefined ? {} : { swing }),
+            };
+          }
+          const settled: IWalkReachGround = settle(t, claims, at, shifted);
+          const reached: Record<AutoMovieHumanSide, IWalkFootEnd> = {
+            ...settled.feet,
+          };
+          for (const side of ["left", "right"] as const)
+            if (feet[side].swing !== undefined) {
+              const place: number | undefined = schedule.swinging(side, t, 0);
+              const step: staggerRecover.IStep | undefined =
+                place === undefined ? undefined : recovery.steps[place];
+              reached[side] = swingReaches[side](
+                settled,
+                feet[side],
+                step === undefined
+                  ? 0
+                  : (t - step.start) / (step.land - step.start),
+              );
+            }
+          return { feet, settled, reached, trunk, ease: at.ease };
+        },
+      };
     };
   }
 
   /*
-   * The unit a step's bow displaces its ankle along: its travel turned a
-   * quarter turn, or the entry's heading for a step in place.
+   * Prepare a step's raised-start walking swing at action-local seconds under a
+   * signed lateral bow in metres: the foot rises by CLEARANCE over the rising
+   * share, then follows the prepared swing plus the 16_share^2_(1-share)^2
+   * lateral bump, resting at both endpoints, so it is continuous at lift-off
+   * and at touch-down.
+   * Parameter rising: The share of a swing a foot rises in.
+   * Parameter step: The recovery step.
+   * Parameter from: The foot's settled end at the step's start.
+   * Parameter at: The prepared walking swing by its share.
+   * Parameter normal: The unit the bow displaces the ankle along: the step's
+   * travel turned a quarter turn, or the entry's heading for a step in place.
+   * Parameter bow: The signed lateral bow, metres.
+   * Returns: The reader of the swinging foot at a second.
    */
-  private normalOf(step: staggerRecover.IStep): IAutoMovieVector3 {
-    return (
-      this.swingOf(step).normal ??
-      humanFramePoint(
-        { origin: { x: 0, y: 0, z: 0 }, yaw: this.posture.yaw },
-        { x: 0, y: 0, z: 1 },
-      )
-    );
-  }
+  function prepareSwungAt(
+    rising: number,
+    step: staggerRecover.IStep,
+    from: IWalkFootEnd,
+    at: (share: number) => IAutoMovieMotionHumanWalkFoot.IFoot,
+    normal: IAutoMovieVector3,
+    bow: number,
+  ): (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled {
+    const { CLEARANCE }: typeof staggerBounds = staggerBounds;
+    return (t: number): IAutoMovieMotionHumanWalkFoot.IScheduled => {
+      const u: number = (t - step.start) / (step.land - step.start);
+      const share: number = Math.max(0, (u - rising) / (1 - rising));
+      const swung: IAutoMovieMotionHumanWalkFoot.IFoot =
+        u < rising
+          ? {
+              placement: {
+                ankle: {
+                  ...from.ankle,
+                  y:
+                    from.ankle.y +
+                    CLEARANCE *
+                      AutoMovieEngineMotionSampling.minimumJerkShare(
+                        u / rising,
+                      ),
+                },
+                rotation: from.rotation,
+              },
+              toes: from.toes,
+            }
+          : at(share);
+      const bump: number = 16 * share * share * (1 - share) * (1 - share);
+      return {
+        ...swung,
+        placement: {
+          ...swung.placement,
+          ankle: AutoMovieEngineVector3.add(
+            swung.placement.ankle,
+            AutoMovieEngineVector3.scale(normal, bow * bump),
+          ),
+        },
 
-  /*
-   * Prepare every recovery step's settled endpoints, raised-start walking swing
-   * curve, nonzero-travel normal and bow under the plan's current shift, each
-   * endpoint settled as the pose settles it.
-   */
-  private prepareSteps(): void {
-    this.swings.length = 0;
-    this.bows.length = 0;
-    const end = (side: AutoMovieHumanSide, seconds: number): IWalkFootEnd =>
-      this.settle(
-        seconds,
-        this.standing(seconds),
-        undefined,
-        this.shift?.(seconds),
-      ).feet[side];
-    for (const [place, step] of this.recovery.steps.entries()) {
-      const from: IWalkFootEnd = end(step.side, step.start);
-      const to: IWalkFootEnd = end(step.side, step.land);
-      const raised: IWalkFootEnd = {
-        ...from,
-        ankle: { ...from.ankle, y: from.ankle.y + staggerBounds.CLEARANCE },
+        // The pelvis reads the swing from its lift-off on: a foot still
+        // rising bears its claim on the hips as a stance does.
+        swing: { u: share, off: step.start, on: step.land },
       };
-      const travel: IAutoMovieVector3 = {
-        x: to.ankle.x - from.ankle.x,
-        y: 0,
-        z: to.ankle.z - from.ankle.z,
-      };
-      const size: number = AutoMovieEngineVector3.length(travel);
-      this.swings[place] = {
-        from,
-        normal:
-          size > 1e-9
-            ? { x: -travel.z / size, y: 0, z: travel.x / size }
-            : undefined,
-        at: prepareWalkFootSwing(this.body, step.side, {
-          from: raised,
-          velocity: { x: 0, y: 0, z: 0 },
-          to,
-          seconds: (1 - this.rising) * (step.land - step.start),
-          lift: staggerBounds.LIFT,
-        }),
-      };
-
-      // The step's closed-form bow around the foot standing through its swing
-      // (`staggerSwingBow`).
-      const stance: AutoMovieHumanSide =
-        step.side === "left" ? "right" : "left";
-      this.bows[place] = staggerSwingBow(
-          this.body,
-          step,
-          this.standing(step.start)[stance].placement,
-          this.normalOf(step),
-          (
-            seconds: number,
-            lateral: number,
-          ): IAutoMovieMotionHumanWalkFoot.IScheduled =>
-            this.swungAt(step, seconds, lateral),
-        );
-    }
-  }
-
-  /*
-   * A step's prepared swing (`prepareSteps`).
-   */
-  private swingOf(step: staggerRecover.IStep): ISwingOfResult {
-    return this.swings[this.recovery.steps.indexOf(step)]!;
-  }
-
-  /*
-   * A step's prepared bow (`prepareSteps`).
-   */
-  private bowOf(step: staggerRecover.IStep): number {
-    return this.bows[this.recovery.steps.indexOf(step)]!;
+    };
   }
 }
 
 /*
- * The record of `ISwingOfResult`'s site.
+ * The record of `IStaggerFeetStep`'s site: one step's prepared swing reader,
+ * normal and bow.
  */
-type ISwingOfResult = {
-  from: IWalkFootEnd;
-  normal: IAutoMovieVector3 | undefined;
-  at: (share: number) => IAutoMovieMotionHumanWalkFoot.IFoot;
+type IStaggerFeetStep = {
+  normal: IAutoMovieVector3;
+  bow: number;
+  swung: (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled;
 };
 
 /*

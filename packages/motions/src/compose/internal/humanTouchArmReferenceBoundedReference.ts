@@ -13,33 +13,36 @@ import { HUMAN_TOUCH_ARM_REFERENCE_MARGIN } from "./HUMAN_TOUCH_ARM_REFERENCE_MA
  * come directly from the selected arm's actual fit, in degrees.
  * Parameter body: Body supplying the chosen side's lower-arm twist constraint.
  * Parameter side: The fitted arm's side.
- * Parameter solved: Upper and lower arm joint angles of the actual unreferred
- * fit.
- * Returns: The original angles for a missing or narrow range, or a reference
- * with only its forearm twist bounded.
+ * Returns: The reader, from the upper and lower arm joint angles of the actual
+ * unreferred fit, of the original angles for a missing or narrow range, or a
+ * reference with only its forearm twist bounded.
  */
-export function humanTouchArmReferenceBoundedReference(
+export function prepareHumanTouchArmReferenceBoundedReference(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  solved: IAutoMovieHumanLimbReference,
-): IAutoMovieHumanLimbReference {
+): (solved: IAutoMovieHumanLimbReference) => IAutoMovieHumanLimbReference {
+  const bone: "leftLowerArm" | "rightLowerArm" =
+    side === "left" ? "leftLowerArm" : "rightLowerArm";
   // A law does not ask a joint at the end of its range: the forearm's
   // twist is kept `MARGIN` degrees inside the forearm's own range.
   const range: IAutoMovieAngleRange | null =
     AutoMovieEngineKinematics.getConstraint(
-      `${side}LowerArm`,
-      readHumanBone(body, `${side}LowerArm`)?.constraint ?? null,
+      bone,
+      readHumanBone(body, bone)?.constraint ?? null,
     )?.twist ?? null;
-  if (range === null || range.max - range.min <= 2 * HUMAN_TOUCH_ARM_REFERENCE_MARGIN) return solved;
-  return {
+  if (range === null || range.max - range.min <= 2 * HUMAN_TOUCH_ARM_REFERENCE_MARGIN)
+    return (solved: IAutoMovieHumanLimbReference): IAutoMovieHumanLimbReference =>
+      solved;
+  const least: number = range.min + HUMAN_TOUCH_ARM_REFERENCE_MARGIN;
+  const most: number = range.max - HUMAN_TOUCH_ARM_REFERENCE_MARGIN;
+  return (
+    solved: IAutoMovieHumanLimbReference,
+  ): IAutoMovieHumanLimbReference => ({
     ...solved,
     lower: [
       solved.lower[0],
       solved.lower[1],
-      Math.min(
-        range.max - HUMAN_TOUCH_ARM_REFERENCE_MARGIN,
-        Math.max(range.min + HUMAN_TOUCH_ARM_REFERENCE_MARGIN, solved.lower[2]),
-      ),
+      Math.min(most, Math.max(least, solved.lower[2])),
     ],
-  };
+  });
 }

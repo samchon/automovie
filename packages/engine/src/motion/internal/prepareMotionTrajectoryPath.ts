@@ -6,13 +6,12 @@ import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
 import type { IMotionTrajectoryPathJoin } from "./IMotionTrajectoryPathJoin";
 import type { IMotionTrajectoryPathLeg } from "./IMotionTrajectoryPathLeg";
 import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";
-import type { IMotionTrajectoryPathPose } from "./IMotionTrajectoryPathPose";
 import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";
 import type { IMotionTrajectoryPathStraight } from "./IMotionTrajectoryPathStraight";
 import type { IMotionTrajectoryPathTurn } from "./IMotionTrajectoryPathTurn";
-import { advanceMotionTrajectoryPath } from "./advanceMotionTrajectoryPath";
-import { integrateMotionTrajectoryCurve } from "./integrateMotionTrajectoryCurve";
-import { readMotionTrajectoryCurvature } from "./readMotionTrajectoryCurvature";
+import { prepareAdvanceMotionTrajectoryPath } from "./advanceMotionTrajectoryPath";
+import { prepareIntegrateMotionTrajectoryCurve } from "./integrateMotionTrajectoryCurve";
+import { prepareMotionTrajectoryCurvature } from "./readMotionTrajectoryCurvature";
 import { refuseTrajectory } from "./refuseTrajectory";
 
 /*
@@ -124,7 +123,7 @@ export function prepareMotionTrajectoryPath(
   const rows: IMotionTrajectoryPathRow[] = [];
   const legs: IMotionTrajectoryPathLeg[] = [];
   const joins: IMotionTrajectoryPathJoin[] = [];
-  const cursor: ICursor = {
+  let cursor: ICursor = {
     x: trajectory.start.x,
     y: 0,
     z: trajectory.start.z,
@@ -132,113 +131,112 @@ export function prepareMotionTrajectoryPath(
     length: 0,
     progress: 0,
   };
-  trajectory.legs.forEach(
-    (leg: IAutoMovieMotionTrajectory.ILeg, index: number): void => {
+  for (const [index, leg] of trajectory.legs.entries()) {
       const measure: IMeasure = measures[index]!;
-      const legFrom: number = cursor.length;
-      const eased: boolean = transition !== undefined;
-      const inward: number = eased && steps[index] ? half : 0;
-      const outward: number = eased && steps[index + 1] === true ? half : 0;
-      if (!eased && steps[index])
-        joins.push({
-          index,
-          distance: cursor.length,
-          before: measures[index - 1]!.end,
-          after: measure.start,
-        });
+    const legFrom: number = cursor.length;
+    const eased: boolean = transition !== undefined;
+    const inward: number = eased && steps[index] ? half : 0;
+    const outward: number = eased && steps[index + 1] === true ? half : 0;
+    if (!eased && steps[index])
+      joins.push({
+        index,
+        distance: cursor.length,
+        before: measures[index - 1]!.end,
+        after: measure.start,
+      });
 
-      // The core keeps the leg's own shape; a clothoid core keeps its start
-      // and rate.
-      const coreRun: number = measure.run - inward - outward;
-      const rate: number =
-        leg.kind === "clothoid"
-          ? (measure.end - measure.start) / measure.run
-          : 0;
-      const own: IMotionTrajectoryPathBloss | undefined =
-        leg.kind === "clothoid" && leg.easement === "bloss"
+    // The core keeps the leg's own shape; a clothoid core keeps its start
+    // and rate.
+    const coreRun: number = measure.run - inward - outward;
+    const rate: number =
+      leg.kind === "clothoid"
+        ? (measure.end - measure.start) / measure.run
+        : 0;
+    const own: IMotionTrajectoryPathBloss | undefined =
+      leg.kind === "clothoid" && leg.easement === "bloss"
+        ? {
+            full: measure.run,
+            offset: 0,
+            change: measure.end - measure.start,
+          }
+        : undefined;
+    const coreEnd: number =
+      leg.kind === "clothoid"
+        ? own === undefined
+          ? measure.start + rate * coreRun
+          : prepareMotionTrajectoryCurvature({
+              start: measure.start,
+              rate,
+              inserted: false,
+              bloss: own,
+            })(coreRun)
+        : measure.end;
+    const lay: ILay = prepareLay(index, leg, measure.run);
+    if (inward > 0) {
+      const middle: number = (measures[index - 1]!.end + measure.start) / 2;
+      const laid: ILaid = lay(cursor, inward, {
+        type: "clothoid",
+        start: middle,
+        rate: (measure.start - middle) / inward,
+        inserted: true,
+        ...(bloss
           ? {
-              full: measure.run,
-              offset: 0,
-              change: measure.end - measure.start,
+              bloss: {
+                full: 2 * half,
+                offset: half,
+                change: measure.start - measures[index - 1]!.end,
+              },
             }
-          : undefined;
-      const coreEnd: number =
-        leg.kind === "clothoid"
-          ? own === undefined
-            ? measure.start + rate * coreRun
-            : readMotionTrajectoryCurvature(
-                {
-                  start: measure.start,
-                  rate,
-                  inserted: false,
-                  bloss: own,
-                },
-                coreRun,
-              )
-          : measure.end;
-      if (inward > 0) {
-        const middle: number = (measures[index - 1]!.end + measure.start) / 2;
-        push(rows, cursor, index, leg, measure.run, inward, {
-          type: "clothoid",
-          start: middle,
-          rate: (measure.start - middle) / inward,
-          inserted: true,
-          ...(bloss
+          : {}),
+      });
+      rows.push(laid.row);
+      cursor = laid.cursor;
+    }
+    if (coreRun > 0 || (inward === 0 && outward === 0)) {
+      const laid: ILaid = lay(
+        cursor,
+        coreRun,
+        leg.kind === "straight"
+          ? { type: "straight" }
+          : leg.kind === "turn"
             ? {
-                bloss: {
-                  full: 2 * half,
-                  offset: half,
-                  change: measure.start - measures[index - 1]!.end,
-                },
+                type: "turn",
+                side: Math.sign(leg.angle),
+                radius: leg.radius,
               }
-            : {}),
-        });
-      }
-      if (coreRun > 0 || (inward === 0 && outward === 0))
-        push(
-          rows,
-          cursor,
-          index,
-          leg,
-          measure.run,
-          coreRun,
-          leg.kind === "straight"
-            ? { type: "straight" }
-            : leg.kind === "turn"
-              ? {
-                  type: "turn",
-                  side: Math.sign(leg.angle),
-                  radius: leg.radius,
-                }
-              : {
-                  type: "clothoid",
-                  start: measure.start,
-                  rate,
-                  inserted: false,
-                  ...(own === undefined ? {} : { bloss: own }),
-                },
-        );
-      if (outward > 0) {
-        const middle: number = (coreEnd + measures[index + 1]!.start) / 2;
-        push(rows, cursor, index, leg, measure.run, outward, {
-          type: "clothoid",
-          start: coreEnd,
-          rate: (middle - coreEnd) / outward,
-          inserted: true,
-          ...(bloss
-            ? {
-                bloss: {
-                  full: 2 * half,
-                  offset: 0,
-                  change: measures[index + 1]!.start - coreEnd,
-                },
-              }
-            : {}),
-        });
-      }
-      legs.push({ leg, from: legFrom, span: cursor.length - legFrom });
-    },
-  );
+            : {
+                type: "clothoid",
+                start: measure.start,
+                rate,
+                inserted: false,
+                ...(own === undefined ? {} : { bloss: own }),
+              },
+      );
+      rows.push(laid.row);
+      cursor = laid.cursor;
+    }
+    if (outward > 0) {
+      const middle: number = (coreEnd + measures[index + 1]!.start) / 2;
+      const laid: ILaid = lay(cursor, outward, {
+        type: "clothoid",
+        start: coreEnd,
+        rate: (middle - coreEnd) / outward,
+        inserted: true,
+        ...(bloss
+          ? {
+              bloss: {
+                full: 2 * half,
+                offset: 0,
+                change: measures[index + 1]!.start - coreEnd,
+              },
+            }
+          : {}),
+      });
+      rows.push(laid.row);
+      cursor = laid.cursor;
+    }
+    legs.push({ leg, from: legFrom, span: cursor.length - legFrom });
+  }
   return { rows, legs, joins, length: cursor.length };
 }
 
@@ -268,66 +266,97 @@ interface ILaidCurve extends IMotionTrajectoryPathCurve {
 }
 
 /*
- * Lay one row of a leg over `run` of its horizontal length and move the
- * cursor to its end. A row is the whole leg unless a transition cut it, and
+ * Lay one row of a leg over `run` of its horizontal length from the cursor, and
+ * return the cursor at its end. A row is the whole leg unless a transition cut it, and
  * takes the leg's grade, so its rise is the leg's in proportion. A clothoid
  * row's pieces are placed from the cursor here, before the row is read.
  */
-function push(
-  rows: IMotionTrajectoryPathRow[],
-  cursor: ICursor,
+function prepareLay(
   index: number,
   leg: IAutoMovieMotionTrajectory.ILeg,
   legRun: number,
-  run: number,
-  shape: IMotionTrajectoryPathStraight | IMotionTrajectoryPathTurn | ILaidCurve,
-): void {
+): ILay {
   const legRise: number = leg.rise ?? 0;
-  const rise: number =
-    legRise === 0 ? 0 : run === legRun ? legRise : (legRise * run) / legRun;
-  const grade: number = rise === 0 ? 0 : rise / run;
-  const ordinary: number =
-    rise === 0 ? run : run * Math.sqrt(1 + grade * grade);
-  const span: number =
-    Math.abs(ordinary) === Infinity ? Math.hypot(run, rise) : ordinary;
-  const next: number = cursor.length + span;
-  if (next <= cursor.length || Math.abs(next) === Infinity)
-    refuseTrajectory(
-      `trajectory.legs[${index}]`,
-      span,
-      "the trajectory must gain a representable distance along each leg",
-      "give the trajectory a start, positive lengths, radii, speeds and rates, and nonzero turns",
-    );
   const reverse: boolean = leg.reverse === true;
-  const row: IMotionTrajectoryPathRow = {
-    index,
-    leg,
+  return (
+    cursor: ICursor,
+    run: number,
     shape:
-      shape.type === "clothoid"
-        ? {
-            ...shape,
-            pieces: placePieces(shape, cursor, run, reverse),
-          }
-        : shape,
-    from: cursor.length,
-    span,
-    run,
-    rise,
-    reverse,
-    progress: cursor.progress,
-    x: cursor.x,
-    y: cursor.y,
-    z: cursor.z,
-    heading: cursor.heading,
+      | IMotionTrajectoryPathStraight
+      | IMotionTrajectoryPathTurn
+      | ILaidCurve,
+  ): ILaid => {
+    const rise: number =
+      legRise === 0 ? 0 : run === legRun ? legRise : (legRise * run) / legRun;
+    const grade: number = rise === 0 ? 0 : rise / run;
+    const ordinary: number =
+      rise === 0 ? run : run * Math.sqrt(1 + grade * grade);
+    const span: number =
+      Math.abs(ordinary) === Infinity ? Math.hypot(run, rise) : ordinary;
+    const next: number = cursor.length + span;
+    if (next <= cursor.length || Math.abs(next) === Infinity)
+      refuseTrajectory(
+        `trajectory.legs[${index}]`,
+        span,
+        "the trajectory must gain a representable distance along each leg",
+        "give the trajectory a start, positive lengths, radii, speeds and rates, and nonzero turns",
+      );
+    const placed: Omit<IMotionTrajectoryPathRow, "advance"> = {
+      index,
+      leg,
+      shape:
+        shape.type === "clothoid"
+          ? {
+              ...shape,
+              pieces: placePieces(shape, cursor, run, reverse),
+            }
+          : shape,
+      from: cursor.length,
+      span,
+      run,
+      rise,
+      reverse,
+      progress: cursor.progress,
+      x: cursor.x,
+      y: cursor.y,
+      z: cursor.z,
+      heading: cursor.heading,
+    };
+    const row: IMotionTrajectoryPathRow = {
+      ...placed,
+      advance: prepareAdvanceMotionTrajectoryPath(placed),
+    };
+    const { x, y, z, heading } = row.advance(span);
+    return {
+      row,
+      cursor: {
+        x,
+        y,
+        z,
+        heading,
+        length: next,
+        progress: cursor.progress + (reverse ? -span : span),
+      },
+    };
   };
-  rows.push(row);
-  const end: IMotionTrajectoryPathPose = advanceMotionTrajectoryPath(row, span);
-  cursor.x = end.x;
-  cursor.y = end.y;
-  cursor.z = end.z;
-  cursor.heading = end.heading;
-  cursor.length = next;
-  cursor.progress += row.reverse ? -span : span;
+}
+
+/* One laid row and where laying has reached after it. */
+interface ILaid {
+  row: IMotionTrajectoryPathRow;
+  cursor: ICursor;
+}
+
+/* How a leg lays one of its rows. */
+interface ILay {
+  (
+    cursor: ICursor,
+    run: number,
+    shape:
+      | IMotionTrajectoryPathStraight
+      | IMotionTrajectoryPathTurn
+      | ILaidCurve,
+  ): ILaid;
 }
 
 /*
@@ -349,9 +378,11 @@ function placePieces(
   const pieces: IMotionTrajectoryPathPiece[] = [
     { ground: 0, x: cursor.x, z: cursor.z, angle: h },
   ];
+  const prepareFrom: (
+    piece: IMotionTrajectoryPathPiece,
+  ) => (ground: number) => IMotionTrajectoryPathPiece =
+    prepareIntegrateMotionTrajectoryCurve(shape, h);
   for (let k: number = 1; k < count; k++)
-    pieces.push(
-      integrateMotionTrajectoryCurve(shape, h, pieces[k - 1]!, (run * k) / count),
-    );
+    pieces.push(prepareFrom(pieces[k - 1]!)((run * k) / count));
   return pieces;
 }

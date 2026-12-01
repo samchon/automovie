@@ -25,43 +25,44 @@ import { HUMAN_CUSTODY_UP } from "./HUMAN_CUSTODY_UP";
  *
  * Parameter offset: The prop's frame in the hand's grip frame.
  */
-export function humanCustodyUpright(
+export function prepareHumanCustodyUpright(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  goal: IAutoMovieHumanLimbGoal,
   offset: IAutoMovieRigidTransform,
-): IAutoMovieHumanLimbGoal {
-  if (goal.on !== undefined || goal.rotation === undefined) return goal;
+): (goal: IAutoMovieHumanLimbGoal) => IAutoMovieHumanLimbGoal {
   const socket: IAutoMovieVector3 = HumanHand.offset(
     body,
     side,
     "grip",
   ).point;
-  const hand: IAutoMovieQuaternion = goal.rotation;
-  const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    goal.point,
-    AutoMovieEngineQuaternion.rotateVector(hand, socket),
-  );
-  const prop: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    hand,
-    offset.rotation,
-  );
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    prop,
-    HUMAN_CUSTODY_UP,
-  );
-  const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineMath.rotationBetween(up, HUMAN_CUSTODY_UP),
+  return (goal: IAutoMovieHumanLimbGoal): IAutoMovieHumanLimbGoal => {
+    if (goal.on !== undefined || goal.rotation === undefined) return goal;
+    const hand: IAutoMovieQuaternion = goal.rotation;
+    const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      goal.point,
+      AutoMovieEngineQuaternion.rotateVector(hand, socket),
+    );
+    const prop: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       hand,
-    ),
-  );
-  return {
-    ...goal,
-    point: AutoMovieEngineVector3.subtract(
-      grip,
-      AutoMovieEngineQuaternion.rotateVector(turned, socket),
-    ),
-    rotation: turned,
+      offset.rotation,
+    );
+    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      prop,
+      HUMAN_CUSTODY_UP,
+    );
+    const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineMath.rotationBetween(up, HUMAN_CUSTODY_UP),
+        hand,
+      ),
+    );
+    return {
+      ...goal,
+      point: AutoMovieEngineVector3.subtract(
+        grip,
+        AutoMovieEngineQuaternion.rotateVector(turned, socket),
+      ),
+      rotation: turned,
+    };
   };
 }

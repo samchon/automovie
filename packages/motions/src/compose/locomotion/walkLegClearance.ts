@@ -1,23 +1,21 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanWalkLegClearance,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { walkLegCapsulesToes } from "./walkLegCapsules";
+import { prepareWalkLegCapsulesToes } from "./walkLegCapsules";
 import { prepareWalkLegCapsulesApart } from "./walkLegCapsules";
-import { walkLegCapsulesBones } from "./walkLegCapsules";
+import { prepareWalkLegCapsulesBones } from "./walkLegCapsules";
 import { prepareWalkLegBindingInside } from "./walkLegBinding";
 import { prepareWalkLegBindingRelative } from "./walkLegBinding";
+import type { IWalkLegCapsulesPair } from "./walkLegCapsules";
 import type { IWalkLegCapsulesPrepared } from "./walkLegCapsules";
-import type { IWalkLegCapsulesCapsule } from "./walkLegCapsules";
-import { WALK_LEG_CAPSULES_NAMES } from "./walkLegCapsules";
+import type { IWalkLegCapsulesSegment } from "./walkLegCapsules";
 import type { IWalkLegCapsulesReadable } from "./walkLegCapsules";
 
 /*
@@ -38,75 +36,112 @@ import type { IWalkLegCapsulesReadable } from "./walkLegCapsules";
  * segment of the other less its reference depth there, as the tangle audit
  * reads every pair.
  * Parameter prepared: The body's leg-collider preparation (`prepare`).
- * Parameter one: One leg.
- * Parameter other: The other leg.
- * Returns: Metres; zero where no probe lies deeper than its reference.
+ * Returns: Metres, by one leg and the other leg; zero where no probe lies deeper
+ * than its reference.
  */
-export function walkLegClearanceExcess(
+export function prepareWalkLegClearanceExcess(
   prepared: IWalkLegCapsulesPrepared,
+): (
   one: IAutoMovieMotionHumanWalkLegClearance.ILeg,
   other: IAutoMovieMotionHumanWalkLegClearance.ILeg,
-): number {
+) => number {
   const m: IAutoMovieMotionHumanAuditTangleModel.IModel = prepared.model;
-  const fits: readonly (IWalkLegCapsulesCapsule | undefined)[] =
-    prepared.capsules;
-  const index: readonly (number | undefined)[] = prepared.indices;
+  const toesOf: ReturnType<typeof prepareWalkLegCapsulesToes> =
+    prepareWalkLegCapsulesToes(prepared);
+  const bonesOf: ReturnType<typeof prepareWalkLegCapsulesBones> =
+    prepareWalkLegCapsulesBones(prepared);
 
   // Each segment's capsule as posed: along the thigh's or the shank's line
   // from its joint, and carried rigidly with the foot for the foot and the
   // toes.
-  function axes(
-    leg: IAutoMovieMotionHumanWalkLegClearance.ILeg,
-  ): [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3][] {
-    const names: Record<string, AutoMovieHumanoidBone> =
-      WALK_LEG_CAPSULES_NAMES[leg.side];
+  function axes(leg: IAutoMovieMotionHumanWalkLegClearance.ILeg): IAxis[] {
+    const [thigh, shank, foot, toes] = (
+      leg.side === "left" ? prepared.left : prepared.right
+    ).segments;
     function lined(
-      bone: AutoMovieHumanoidBone,
+      segment: IWalkLegCapsulesSegment,
+      place: number,
       joint: IAutoMovieVector3,
       end: IAutoMovieVector3,
-    ): [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3] {
-      const fit: IWalkLegCapsulesCapsule =
-        fits[AutoMovieEngineBoneIndex[bone]]!;
+    ): IAxis {
+      const { lo, hi } = segment.capsule!;
       const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(end, joint),
       );
-      return [
-        bone,
-        AutoMovieEngineVector3.add(
+      return {
+        segment,
+        place,
+        from: AutoMovieEngineVector3.add(
           joint,
-          AutoMovieEngineVector3.scale(along, fit.lo),
+          AutoMovieEngineVector3.scale(along, lo),
         ),
-        AutoMovieEngineVector3.add(
+        to: AutoMovieEngineVector3.add(
           joint,
-          AutoMovieEngineVector3.scale(along, fit.hi),
+          AutoMovieEngineVector3.scale(along, hi),
         ),
-      ];
+      };
     }
     function rigid(
-      bone: AutoMovieHumanoidBone,
+      segment: IWalkLegCapsulesSegment,
+      place: number,
       joint: IAutoMovieVector3,
-    ): [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3] {
-      const fit: IWalkLegCapsulesCapsule =
-        fits[AutoMovieEngineBoneIndex[bone]]!;
-      return [
-        bone,
-        AutoMovieEngineVector3.add(
+    ): IAxis {
+      const { from, to } = segment.capsule!;
+      return {
+        segment,
+        place,
+        from: AutoMovieEngineVector3.add(
           joint,
-          AutoMovieEngineQuaternion.rotateVector(leg.rotation, fit.from),
+          AutoMovieEngineQuaternion.rotateVector(leg.rotation, from),
         ),
-        AutoMovieEngineVector3.add(
+        to: AutoMovieEngineVector3.add(
           joint,
-          AutoMovieEngineQuaternion.rotateVector(leg.rotation, fit.to),
+          AutoMovieEngineQuaternion.rotateVector(leg.rotation, to),
         ),
-      ];
+      };
     }
     return [
-      lined(names.UpperLeg!, leg.hip, leg.knee),
-      lined(names.LowerLeg!, leg.knee, leg.ankle),
-      rigid(names.Foot!, leg.ankle),
-      rigid(names.Toes!, walkLegCapsulesToes(prepared, leg)),
+      lined(thigh!, 0, leg.hip, leg.knee),
+      lined(shank!, 1, leg.knee, leg.ankle),
+      rigid(foot!, 2, leg.ankle),
+      rigid(toes!, 3, toesOf(leg)),
     ];
   }
+
+  // A leg's placed segments and their shapes' depths, in its segments' order,
+  // of the segments that meet the other leg.
+  function placed(
+    leg: IAutoMovieMotionHumanWalkLegClearance.ILeg,
+    met: readonly IMeeting[],
+    end: (meeting: IMeeting) => IAxis,
+  ): (IPlaced | undefined)[] {
+    const requested: readonly boolean[] = [0, 1, 2, 3].map(
+      (place: number): boolean =>
+        met.some(
+          (meeting: IMeeting): boolean => end(meeting).place === place,
+        ),
+    );
+    const bones: ReturnType<typeof bonesOf> = bonesOf(leg, {
+      thigh: requested[0]!,
+      shank: requested[1]!,
+      foot: requested[2]!,
+      toes: requested[3]!,
+    });
+    return (
+      leg.side === "left" ? prepared.left : prepared.right
+    ).segments.map(
+      (
+        segment: IWalkLegCapsulesSegment,
+        place: number,
+      ): IPlaced | undefined => {
+        if (!requested[place]!) return undefined;
+        const at: IAutoMovieMotionHumanColliders.IPlaced =
+          segment.placed(bones).at(-1)!;
+        return { at, depths: at.shapes.map(prepareWalkLegBindingInside) };
+      },
+    );
+  }
+  return (one, other) => {
 
   // A probe whose reference depth is unbounded, a corner of two colliders
   // that share one volume by their build, is set aside by the audit
@@ -117,39 +152,37 @@ export function walkLegClearanceExcess(
   // only where the first's capsule, or its axis where only points of a
   // thigh's or a shank's bone axis are read, comes within the second's
   // capsule's radius of its axis.
-  const meeting: [number, number, number, number, IWalkLegCapsulesReadable][] =
-    [];
-  const first: [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3][] =
-    axes(one);
-  const second: [
-    AutoMovieHumanoidBone,
-    IAutoMovieVector3,
-    IAutoMovieVector3,
-  ][] = axes(other);
-  for (const [a, p0, p1] of first) {
+  const meeting: IMeeting[] = [];
+  const left: boolean = one.side === "left";
+  const second: readonly IAxis[] = axes(other);
+  for (const a of axes(one)) {
     const apart: (
       otherFrom: IAutoMovieVector3,
       otherTo: IAutoMovieVector3,
-    ) => number = prepareWalkLegCapsulesApart(p0, p1);
-    for (const [b, q0, q1] of second) {
-      const gap: number = apart(q0, q1);
-      for (const [from, x, to, y] of [
-        [0, a, 1, b],
-        [1, b, 0, a],
-      ] as const) {
-        const i: number = index[AutoMovieEngineBoneIndex[x]]!;
-        const j: number = index[AutoMovieEngineBoneIndex[y]]!;
-        const pair: IWalkLegCapsulesReadable = prepared.readable(i, j);
+    ) => number = prepareWalkLegCapsulesApart(a.from, a.to);
+    for (const b of second) {
+      const gap: number = apart(b.from, b.to);
+      const pair: IWalkLegCapsulesPair = left
+        ? prepared.pairs[a.place]![b.place]!
+        : prepared.pairs[b.place]![a.place]!;
+      function meet(
+        x: IAxis,
+        y: IAxis,
+        readable: IWalkLegCapsulesReadable,
+        forward: boolean,
+      ): void {
         if (
-          pair.probes.length > 0 &&
-          gap <
-            (pair.surface || !fits[AutoMovieEngineBoneIndex[x]]!.line
-              ? fits[AutoMovieEngineBoneIndex[x]]!.radius
+          readable.probes.length > 0 &&
+          gap <=
+            (readable.surface || !x.segment.capsule!.line
+              ? x.segment.capsule!.radius
               : 0) +
-              fits[AutoMovieEngineBoneIndex[y]]!.radius
+              y.segment.capsule!.radius
         )
-          meeting.push([from, i, to, j, pair]);
+          meeting.push({ one: a, other: b, forward, readable });
       }
+      meet(a, b, (left ? pair.left : pair.right)!, true);
+      meet(b, a, (left ? pair.right : pair.left)!, false);
     }
   }
   if (meeting.length === 0) return 0;
@@ -158,44 +191,29 @@ export function walkLegClearanceExcess(
   // the first segment in each convex hull of the second, its depth the
   // least of its distances inside the hull's face planes, less its
   // reference; the deepest is kept.
-  const legs: readonly IAutoMovieMotionHumanWalkLegClearance.ILeg[] = [
+  const ones: readonly (IPlaced | undefined)[] = placed(
     one,
+    meeting,
+    (met: IMeeting): IAxis => met.one,
+  );
+  const others: readonly (IPlaced | undefined)[] = placed(
     other,
-  ];
-  const requested: readonly AutoMovieHumanoidBone[][] = [[], []];
-  for (const [from, i, to, j] of meeting) {
-    if (!requested[from]!.includes(m.parts[i]!.bone))
-      requested[from]!.push(m.parts[i]!.bone);
-    if (!requested[to]!.includes(m.parts[j]!.bone))
-      requested[to]!.push(m.parts[j]!.bone);
-  }
-  // Each leg's placed segments and their shapes' depths, by the part.
-  const segments: IAutoMovieMotionHumanColliders.IPlaced[][] = [[], []];
-  const depths: ((local: IAutoMovieVector3, floor: number) => number)[][][] = [
-    [],
-    [],
-  ];
-  legs.forEach(
-    (leg: IAutoMovieMotionHumanWalkLegClearance.ILeg, which: number): void => {
-      for (const segment of prepared.placements(leg.side)(
-        walkLegCapsulesBones(prepared, leg, requested[which]),
-      )) {
-        const part: number = index[AutoMovieEngineBoneIndex[segment.bone]]!;
-        segments[which]![part] = segment;
-        depths[which]![part] = segment.shapes.map(prepareWalkLegBindingInside);
-      }
-    },
+    meeting,
+    (met: IMeeting): IAxis => met.other,
   );
   let worst: number = 0;
-  for (const [from, i, to, j, pair] of meeting) {
-    const a: IAutoMovieMotionHumanColliders.IPlaced = segments[from]![i]!;
-    const b: IAutoMovieMotionHumanColliders.IPlaced = segments[to]![j]!;
+  for (const { one: near, other: far, forward, readable: pair } of meeting) {
+    const at: IPlaced = ones[near.place]!;
+    const opposite: IPlaced = others[far.place]!;
+    const a: IPlaced = forward ? at : opposite;
+    const b: IPlaced = forward ? opposite : at;
     const relative: (probe: IAutoMovieVector3) => IAutoMovieVector3 =
-      prepareWalkLegBindingRelative(a, b);
+      prepareWalkLegBindingRelative(a.at, b.at);
 
     // A probe outside the bounding sphere of the second segment's corners
     // lies outside every hull of it.
-    const sphere: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[j]!;
+    const sphere: IAutoMovieMotionHumanAuditTangleModel.IPart =
+      m.parts[(forward ? far : near).segment.part!]!;
     for (let k: number = 0; k < pair.probes.length; k++) {
       const local: IAutoMovieVector3 = relative(pair.probes[k]!);
       if (
@@ -204,7 +222,7 @@ export function walkLegClearanceExcess(
         ) >= sphere.radius
       )
         continue;
-      for (const inside of depths[to]![j]!) {
+      for (const inside of b.depths) {
         const depth: number = inside(
           local,
           Math.max(0, worst + pair.references[k]!),
@@ -215,4 +233,35 @@ export function walkLegClearanceExcess(
     }
   }
   return worst;
+  };
+}
+
+/*
+ * A segment's capsule axis as posed, with the segment's place in its leg.
+ */
+interface IAxis {
+  segment: IWalkLegCapsulesSegment;
+  place: number;
+  from: IAutoMovieVector3;
+  to: IAutoMovieVector3;
+}
+
+/*
+ * A segment of one leg near one of the other, with the probes read between
+ * them: the first's in the second's where `forward`, the second's in the
+ * first's where not.
+ */
+interface IMeeting {
+  one: IAxis;
+  other: IAxis;
+  forward: boolean;
+  readable: IWalkLegCapsulesReadable;
+}
+
+/*
+ * A placed segment and its shapes' depths.
+ */
+interface IPlaced {
+  at: IAutoMovieMotionHumanColliders.IPlaced;
+  depths: ((local: IAutoMovieVector3, floor: number) => number)[];
 }

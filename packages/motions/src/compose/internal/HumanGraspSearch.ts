@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
@@ -26,32 +27,283 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * The search of a symmetric grip's turns and tilts by the error the arm's fit
- * leaves over the grasp and its stroke (`HumanGrasp.reachable` states the
- * method and its sources), prepared for one body, posture, arm and elbow hint
- * so several queries share one FK workspace.
+ * leaves over the grasp and its stroke, prepared for one body and arm.
+ *
+ * The reachable variant of a symmetric hand goal: among the goals a family of
+ * turns produces (about a grasped part's own axis, where any azimuth wraps it
+ * alike, or about the palm's normal, where the palm's contact is unchanged),
+ * the one the arm can actually take from a posture, by the error left after
+ * the arm's fit, in millimetres of the hand: the wrist's position miss plus
+ * the hand's rotation miss carried as an arc over the hand's length, the
+ * characteristic length that makes a pose error dimensionally homogeneous
+ * (Angeles, Fundamentals of Robotic Mechanical Systems). The elbow's turn
+ * from its hint about the shoulder-to-wrist line, the one freedom a placed
+ * wrist leaves the elbow (Tolani, Goswami and Badler 2000), is reported as
+ * `departure` and costs nothing here. The authored turn wins ties by a
+ * hundredth of a millimetre per degree of turn. Grasp planners rank a part's
+ * symmetric grasps by reachability the same way (Miller et al. 2003,
+ * Automatic grasp planning using shape primitives), since an authored grip
+ * frame alone may ask the wrist for more deviation than it has.
+ *
+ * A grip is held through a stroke, not at one instant: a lifted bottle is
+ * still in the same grip at the top of the lift, a clasped hand at both ends
+ * of the pump. `stroke` names those further key poses for a candidate, and a
+ * candidate's error is the worst over the grasp and its keys, so the chosen
+ * grip is the one the arm keeps over the whole stroke. Each key is fitted
+ * with the grasp's own arm solution as its reference, unless it declares
+ * `reference: false`, the way the law will show it; the returned `reference`
+ * is that solution, for the law to pass on every goal of the stroke
+ * (`HumanPosture.IGoal.reference`).
  * Parameter body: The body, unchanged through the queries.
- * Parameter posture: The posture the arm is fitted in (its other limbs and trunk).
  * Parameter side: The arm.
- * Parameter bend: The grasp's elbow hint, world metres.
  * Parameter fixedPosture: Whether the issuer supplies a fixed posture and material
  * wrist frames, so a candidate may be fitted after its goal is built.
- * Returns: A query over a wrist goal of a turn and a tilt (degrees), the tilts
- * and turns tried, the stroke's keys, a required measure and the caller's
- * admission; it returns the chosen reach.
+ * Returns: The stage of the posture the arm is fitted in (its other limbs and
+ * trunk) and the grasp's elbow hint, world metres, which gives the query: at a
+ * wrist goal of a turn and a tilt (degrees), the tilts and turns tried, the
+ * stroke's keys, a required measure and the caller's admission, the chosen
+ * reach. The stroke's keys are built from a candidate's grasp goal and from the
+ * hand the arm shows for that goal: what is held is rigid in the shown hand, so
+ * a key that places the held thing is built from the shown one. A grip within
+ * the required measure's bound is chosen before any beyond it; with none
+ * within, the one nearest the bound is returned for the caller to refuse. A
+ * candidate the admission refuses is tried only when it refuses every one.
  */
-export function HumanGraspSearch(
+export function prepareHumanGraspSearch(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-  bend: IAutoMovieVector3,
   fixedPosture: boolean = false,
-): IQuery {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  bend: IAutoMovieVector3,
+) => IQuery {
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
+  const fit: ReturnType<typeof prepareFit> = prepareFit(body, side);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    bend: IAutoMovieVector3,
+  ): IQuery => {
+    function candidate(placement: IPlacement): ICandidate {
+      const grasp: IFitted = fit(
+        { posture, wrist: placement.wrist, bend },
+        undefined,
+        !fixedPosture,
+      );
+      return { ...placement, grasp, floor: grasp.miss + placement.preference };
+    }
+    return (
+      goal: (turn: number, tilt: number) => IAutoMovieMotionHumanHand.IWrist,
+      tilts: readonly number[],
+      stroke: IStroke | undefined,
+      turns: readonly number[],
+      required?: IRequired,
+      admits?: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean,
+    ): IAutoMovieMotionHumanGrasp.IReach => {
+      // With a required measure, a candidate that holds it comes before any
+      // that does not, whatever their costs; among those that do not, the one
+      // that misses it least is kept, for the caller's refusal.
+      const start: IBest = {
+        reach: undefined,
+        least: Infinity,
+        held: required === undefined,
+        nearest: Infinity,
+      };
+
+      // The better of the best so far and a candidate over the whole stroke.
+      // Each stroke adds nonnegative errors to its grasp floor. Once its
+      // complete score holds the required measure, an already beaten floor
+      // cannot change the winner regardless of the remaining stroke keys.
+      function better(
+        best: IBest,
+        { turn, tilt, wrist, grasp, preference }: ICandidate,
+      ): IBest {
+        const reference: IAutoMovieHumanLimbReference = humanLimbReference(
+          grasp.pose,
+          limb,
+        );
+        let miss: number = grasp.miss;
+        let departure: number = grasp.departure;
+        const keys: number[] = [grasp.miss];
+        const judged: number[] = [0];
+        const bounds: number[] = [Infinity];
+
+        // The keys are built as they are reached, so a key a candidate never
+        // reaches, beaten by an earlier one, is never built.
+        for (const key of stroke?.(wrist, grasp.shown) ?? []) {
+          const fitted: IFitted = fit(key, reference, false);
+          keys.push(fitted.miss);
+          judged.push(fitted.judged);
+          bounds.push(key.bound ?? Infinity);
+          miss = Math.max(miss, fitted.miss);
+          departure = Math.max(departure, fitted.departure);
+          if (best.held && miss + preference >= best.least) return best;
+        }
+        const cost: number = miss + preference;
+        const measured: number =
+          required === undefined ? 0 : required.measure(keys, judged, bounds);
+        const holds: boolean =
+          required === undefined || measured <= required.bound;
+        if (
+          best.reach !== undefined &&
+          !(holds && !best.held) &&
+          !(
+            holds === best.held &&
+            (holds ? cost < best.least : measured < best.nearest)
+          )
+        )
+          return best;
+        return {
+          held: holds,
+          nearest: measured,
+          least: cost,
+          reach: {
+            turn,
+            tilt,
+            wrist,
+            shown: grasp.shown,
+            reference,
+            miss,
+            departure,
+            keys,
+            judged,
+            bounds,
+            pose: grasp.pose,
+          },
+        };
+      }
+
+      // With a fixed posture and no later keys or requirements, the grasp floor
+      // is the final score. Admission can stop at the first valid candidate in
+      // score order. Other queries admit up front, and a general goal callback
+      // still builds the wrist immediately before fitting it.
+      const orderedAdmission =
+        fixedPosture && stroke === undefined && required === undefined
+          ? admits
+          : undefined;
+      const pairs: IPair[] = turns.flatMap((turn: number): IPair[] =>
+        tilts.map((tilt: number): IPair => ({ turn, tilt })),
+      );
+      const taken: IPair[] =
+        admits === undefined || orderedAdmission !== undefined
+          ? pairs
+          : pairs.filter(({ turn, tilt }: IPair): boolean =>
+              admits(goal(turn, tilt)),
+            );
+      function placement({ turn, tilt }: IPair): IPlacement {
+        return {
+          turn,
+          tilt,
+          wrist: goal(turn, tilt),
+          preference: 0.01 * (Math.abs(turn) + Math.abs(tilt)),
+        };
+      }
+      const tried: IPair[] = taken.length === 0 ? pairs : taken;
+      // The candidates left in score order, from the best so far on.
+      function search(best: IBest, rest: ICandidate[]): IBest {
+        rest.sort((a: ICandidate, b: ICandidate): number => a.floor - b.floor);
+        let found: IBest = best;
+        for (const next of rest) {
+          if (found.held && next.floor >= found.least) break;
+          found = better(found, next);
+        }
+        return found;
+      }
+      function admitted(
+        accepts: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean,
+        first: ICandidate | undefined,
+        rest: ICandidate[],
+      ): IBest {
+        rest.sort((a: ICandidate, b: ICandidate): number => a.floor - b.floor);
+        // The unrestricted best grasp is used when none passes admission.
+        const chosen: ICandidate | undefined =
+          rest.find(({ wrist }: ICandidate): boolean => accepts(wrist)) ??
+          first ??
+          rest[0];
+        return chosen === undefined ? start : better(start, chosen);
+      }
+
+      // The ordinary public query fits immediately after its goal callback.
+      if (!fixedPosture)
+        return search(
+          start,
+          tried.map((pair: IPair): ICandidate => candidate(placement(pair))),
+        ).reach!;
+      const pending: IPlacement[] = tried.map(placement);
+      if (pending.length === 0) return start.reach!;
+      const first: IPlacement = pending.reduce(
+        (a: IPlacement, b: IPlacement): IPlacement =>
+          a.preference <= b.preference ? a : b,
+      );
+      const grasp: ICandidate = candidate(first);
+      // Wrist and stroke misses are nonnegative. A strict gap proves
+      // this is the first item of the original stable grasp-floor sort.
+      const leads: boolean = pending.every(
+        (other: IPlacement): boolean =>
+          other === first || grasp.floor < other.preference,
+      );
+      // The candidates after the one that leads, those the best so far has
+      // already beaten left out.
+      function others(best: IBest): ICandidate[] {
+        return pending.flatMap((other: IPlacement): ICandidate[] =>
+          other === first
+            ? leads
+              ? []
+              : [grasp]
+            : !best.held || other.preference < best.least
+              ? [candidate(other)]
+              : [],
+        );
+      }
+      let found: IBest;
+      if (orderedAdmission === undefined) {
+        const led: IBest = leads ? better(start, grasp) : start;
+        found = search(led, others(led));
+      } else
+        found =
+          leads && orderedAdmission(grasp.wrist)
+            ? better(start, grasp)
+            : admitted(
+                orderedAdmission,
+                leads ? grasp : undefined,
+                others(start),
+              );
+      const reach: IAutoMovieMotionHumanGrasp.IReach = found.reach!;
+      return {
+        ...reach,
+        pose: fit({ posture, wrist: reach.wrist, bend }, undefined, true).pose,
+      };
+    };
+  };
+}
+
+/*
+ * One key pose fitted, at the key, its reference and whether the whole body is
+ * read.
+ */
+function prepareFit(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): (
+  key: IAutoMovieMotionHumanGrasp.IKey,
+  reference: IAutoMovieHumanLimbReference | undefined,
+  full: boolean,
+) => IFitted {
+  const left: boolean = side === "left";
+  const upperBone: AutoMovieHumanoidBone = left
+    ? "leftUpperArm"
+    : "rightUpperArm";
+  const lowerBone: AutoMovieHumanoidBone = left
+    ? "leftLowerArm"
+    : "rightLowerArm";
+  const handBone: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
   const chain: readonly AutoMovieHumanoidBone[] = [
-    `${side}UpperArm`,
-    `${side}LowerArm`,
-    `${side}Hand`,
+    upperBone,
+    lowerBone,
+    handBone,
   ];
+  const upperPlace: number = AutoMovieEngineBoneIndex[upperBone];
+  const lowerPlace: number = AutoMovieEngineBoneIndex[lowerBone];
+  const handPlace: number = AutoMovieEngineBoneIndex[handBone];
   const readArm: IHumanPoseBones = preparePoseBones(body, chain);
 
   /*
@@ -72,45 +324,50 @@ export function HumanGraspSearch(
   // quantity read at the chosen swivel jumps wherever two swivels trade
   // places. The elbow's departure from `bend` is measured for the report and
   // costs nothing.
-  function fit(
+  return (
     key: IAutoMovieMotionHumanGrasp.IKey,
     reference: IAutoMovieHumanLimbReference | undefined,
-    full: boolean = false,
-  ): IFitted {
+    full: boolean,
+  ): IFitted => {
     // A key another action asks is fitted as that action fits its pose:
     // its own goal, on its own arm solution, not the grasp's.
     const anchored: IAutoMovieHumanLimbReference | undefined =
       key.reference === false ? undefined : reference;
     const partial: boolean = !full && key.judge === undefined;
+    const goal: IAutoMovieHumanLimbGoal = {
+      ...(key.goal ?? {
+        point: key.wrist.point,
+        rotation: key.wrist.rotation,
+        bend: key.bend,
+        elbow: "strain",
+      }),
+      ...(anchored === undefined ? {} : { reference: anchored }),
+    };
     const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       resolveHumanPosture(
         body,
         {
           ...key.posture,
-          limbs: {
-            ...key.posture.limbs,
-            [limb]: {
-              ...(key.goal ?? {
-                point: key.wrist.point,
-                rotation: key.wrist.rotation,
-                bend: key.bend,
-                elbow: "strain",
-              }),
-              ...(anchored === undefined ? {} : { reference: anchored }),
-            },
-          },
-        }, { requested: partial ? chain : undefined },
+          limbs: left
+            ? { ...key.posture.limbs, leftArm: goal }
+            : { ...key.posture.limbs, rightArm: goal },
+        },
+        { requested: partial ? chain : undefined },
       );
     const pose: IAutoMoviePose = resolved.pose;
     const bones: IAutoMovieResolvedBones = partial
       ? readArm(pose)
       : poseBones(body, pose);
-    const hand: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    const hand: IAutoMovieResolvedBone = bones[handPlace]!;
 
     // The reports: the elbow's departure from the hint and the hand's
     // rotation error where the solver reports none.
-    const departure: number = departureOf(bones, side, key);
+    const departure: number = departureOf(
+      bones[upperPlace]!.worldPosition,
+      bones[lowerPlace]!.worldPosition,
+      hand.worldPosition,
+      key.bend,
+    );
     const dot: number = Math.min(
       1,
       Math.abs(
@@ -124,7 +381,10 @@ export function HumanGraspSearch(
       pose,
       shown: { point: hand.worldPosition, rotation: hand.worldRotation },
       miss:
-        (((resolved.values[limb]?.error ?? angle(dot)) * Math.PI) / 180) *
+        ((((left ? resolved.values.leftArm : resolved.values.rightArm)
+          ?.error ?? angle(dot)) *
+          Math.PI) /
+          180) *
           lever +
         1000 *
           AutoMovieEngineVector3.length(
@@ -136,177 +396,26 @@ export function HumanGraspSearch(
       departure,
       judged: key.judge === undefined ? 0 : key.judge(bones),
     };
-  }
-
-  return (
-    goal: (turn: number, tilt: number) => IAutoMovieMotionHumanHand.IWrist,
-    tilts: readonly number[],
-    stroke: IStroke | undefined,
-    turns: readonly number[],
-    required?: IRequired,
-    admits?: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean,
-  ): IAutoMovieMotionHumanGrasp.IReach => {
-    let best: IAutoMovieMotionHumanGrasp.IReach | undefined;
-    let least: number = Infinity;
-
-    // With a required measure, a candidate that holds it comes before any
-    // that does not, whatever their costs; among those that do not, the one
-    // that misses it least is kept, for the caller's refusal.
-    let held: boolean = required === undefined;
-    let nearest: number = Infinity;
-
-    // Each stroke adds nonnegative errors to its grasp floor. Once its
-    // complete score holds the required measure, an already beaten floor
-    // cannot change the winner regardless of the remaining stroke keys.
-    const fittedCandidates: ICandidate[] = [];
-    const pending: IPlacement[] = [];
-
-    // With a fixed posture and no later keys or requirements, the grasp floor
-    // is the final score. Admission can stop at the first valid candidate in
-    // score order. Other queries admit up front, and a general goal callback
-    // still builds the wrist immediately before fitting it.
-    const orderedAdmission =
-      fixedPosture && stroke === undefined && required === undefined
-        ? admits
-        : undefined;
-    const pairs: [number, number][] = turns.flatMap(
-      (turn: number): [number, number][] =>
-        tilts.map((tilt: number): [number, number] => [turn, tilt]),
-    );
-    const taken: [number, number][] =
-      admits === undefined || orderedAdmission !== undefined
-        ? pairs
-        : pairs.filter(([turn, tilt]: [number, number]): boolean =>
-            admits(goal(turn, tilt)),
-          );
-    for (const [turn, tilt] of taken.length === 0 ? pairs : taken) {
-      const wrist: IAutoMovieMotionHumanHand.IWrist = goal(turn, tilt);
-      const placement: IPlacement = {
-        turn,
-        tilt,
-        wrist,
-        preference: 0.01 * (Math.abs(turn) + Math.abs(tilt)),
-      };
-      // The ordinary public query fits immediately after its goal callback.
-      if (fixedPosture) pending.push(placement);
-      else fittedCandidates.push(candidate(placement));
-    }
-    function candidate(placement: IPlacement): ICandidate {
-      const grasp: IFitted = fit(
-        { posture, wrist: placement.wrist, bend },
-        undefined,
-        !fixedPosture,
-      );
-      return { ...placement, grasp, floor: grasp.miss + placement.preference };
-    }
-    function* ordered(): Generator<ICandidate> {
-      if (pending.length > 0) {
-        const first: IPlacement = pending.reduce(
-          (a: IPlacement, b: IPlacement): IPlacement =>
-            a.preference <= b.preference ? a : b,
-        );
-        const grasp: ICandidate = candidate(first);
-        // Wrist and stroke misses are nonnegative. A strict gap proves
-        // this is the first item of the original stable grasp-floor sort.
-        const leads: boolean = pending.every(
-          (other: IPlacement): boolean =>
-            other === first || grasp.floor < other.preference,
-        );
-        if (leads) yield grasp;
-        for (const other of pending) {
-          if (other === first) {
-            if (!leads) fittedCandidates.push(grasp);
-          } else if (!held || other.preference < least)
-            fittedCandidates.push(candidate(other));
-        }
-      }
-      fittedCandidates.sort(
-        (a: ICandidate, b: ICandidate): number => a.floor - b.floor,
-      );
-      yield* fittedCandidates;
-    }
-    function* firstAdmitted(
-      accepts: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean,
-    ): Generator<ICandidate> {
-      let fallback: ICandidate | undefined;
-      for (const candidate of ordered()) {
-        fallback ??= candidate;
-        if (accepts(candidate.wrist)) {
-          yield candidate;
-          return;
-        }
-      }
-      // The unrestricted best grasp is used when none passes admission.
-      if (fallback !== undefined) yield fallback;
-    }
-    const choices: Generator<ICandidate> =
-      orderedAdmission === undefined
-        ? ordered()
-        : firstAdmitted(orderedAdmission);
-    for (const { turn, tilt, wrist, grasp, preference, floor } of choices) {
-      if (held && floor >= least) break;
-      const reference: IAutoMovieHumanLimbReference = humanLimbReference(
-        grasp.pose,
-        limb,
-      );
-      let miss: number = grasp.miss;
-      let departure: number = grasp.departure;
-      let beaten: boolean = false;
-      const keys: number[] = [grasp.miss];
-      const judged: number[] = [0];
-      const bounds: number[] = [Infinity];
-
-      // The keys are built as they are reached, so a key a candidate never
-      // reaches, beaten by an earlier one, is never built.
-      for (const key of stroke?.(wrist, grasp.shown) ?? []) {
-        const fitted: IFitted = fit(key, reference);
-        keys.push(fitted.miss);
-        judged.push(fitted.judged);
-        bounds.push(key.bound ?? Infinity);
-        miss = Math.max(miss, fitted.miss);
-        departure = Math.max(departure, fitted.departure);
-        if (held && miss + preference >= least) {
-          beaten = true;
-          break;
-        }
-      }
-      if (beaten) continue;
-      const cost: number = miss + preference;
-      const measured: number =
-        required === undefined ? 0 : required.measure(keys, judged, bounds);
-      const holds: boolean =
-        required === undefined || measured <= required.bound;
-      if (
-        best === undefined ||
-        (holds && !held) ||
-        (holds === held && (holds ? cost < least : measured < nearest))
-      ) {
-        held = holds;
-        nearest = measured;
-        least = cost;
-        best = {
-          turn,
-          tilt,
-          wrist,
-          shown: grasp.shown,
-          reference,
-          miss,
-          departure,
-          keys,
-          judged,
-          bounds,
-          pose: grasp.pose,
-        };
-      }
-    }
-    if (fixedPosture && best !== undefined)
-      best.pose = fit(
-        { posture, wrist: best.wrist, bend },
-        undefined,
-        true,
-      ).pose;
-    return best!;
   };
+}
+
+/*
+ * A turn and a tilt tried, degrees.
+ */
+interface IPair {
+  turn: number;
+  tilt: number;
+}
+
+/*
+ * The best candidate so far: its reach, its cost, whether it holds the required
+ * measure and that measure.
+ */
+interface IBest {
+  reach: IAutoMovieMotionHumanGrasp.IReach | undefined;
+  least: number;
+  held: boolean;
+  nearest: number;
 }
 
 /*
@@ -405,38 +514,26 @@ interface IFitted {
  * degrees; 0 when either side is degenerate.
  */
 function departureOf(
-  bones: IAutoMovieResolvedBones,
-  side: AutoMovieHumanSide,
-  key: Pick<IAutoMovieMotionHumanGrasp.IKey, "bend">,
+  shoulder: IAutoMovieVector3,
+  elbow: IAutoMovieVector3,
+  wrist: IAutoMovieVector3,
+  bend: IAutoMovieVector3,
 ): number {
-  const hand: IAutoMovieResolvedBone =
-    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-  const shoulder: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    hand.worldPosition,
+    wrist,
     shoulder,
   );
   const span: number = AutoMovieEngineVector3.dot(line, line);
-  function radial(point: IAutoMovieVector3): IAutoMovieVector3 {
-    const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      point,
-      shoulder,
-    );
-    return span > 0
-      ? AutoMovieEngineVector3.subtract(
-          from,
-          AutoMovieEngineVector3.scale(
-            line,
-            AutoMovieEngineVector3.dot(from, line) / span,
-          ),
-        )
-      : from;
-  }
   const shownSide: IAutoMovieVector3 = radial(
-    bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+    AutoMovieEngineVector3.subtract(elbow, shoulder),
+    line,
+    span,
   );
-  const hintSide: IAutoMovieVector3 = radial(key.bend);
+  const hintSide: IAutoMovieVector3 = radial(
+    AutoMovieEngineVector3.subtract(bend, shoulder),
+    line,
+    span,
+  );
   const sides: number =
     AutoMovieEngineVector3.length(shownSide) *
     AutoMovieEngineVector3.length(hintSide);
@@ -450,6 +547,26 @@ function departureOf(
         180) /
         Math.PI
     : 0;
+}
+
+/*
+ * An offset less its part along a line; the offset itself for a line of no
+ * length.
+ */
+function radial(
+  from: IAutoMovieVector3,
+  line: IAutoMovieVector3,
+  span: number,
+): IAutoMovieVector3 {
+  return span > 0
+    ? AutoMovieEngineVector3.subtract(
+        from,
+        AutoMovieEngineVector3.scale(
+          line,
+          AutoMovieEngineVector3.dot(from, line) / span,
+        ),
+      )
+    : from;
 }
 
 /*

@@ -11,52 +11,50 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { putDownTargetSocketFrame } from "./putDownTargetSocketFrame";
-import { putDownTargetWorldSocket } from "./putDownTargetWorldSocket";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePutDownTargetSocketFrame } from "./putDownTargetSocketFrame";
+import { preparePutDownTargetWorldSocket } from "./putDownTargetWorldSocket";
 
 /*
  * The prop's fixed placing frame, or undefined for a free world placement.
  * Parameter context: The authored destination, body, props and entry second.
- * Parameter pose: The synchronous supplier of the body at that entry, including a
- * prospective grasp's stance, evaluated only for a bone-mounted destination.
- * Returns: The placing frame, world metres and a unit quaternion.
+ * Returns: The placing frame, world metres and a unit quaternion, at the
+ * synchronous supplier of the body at that entry, including a prospective
+ * grasp's stance, evaluated only for a bone-mounted destination.
  * On onto when either named socket is absent.
  */
-export function putDownTarget(
+export function preparePutDownTarget(
   context: Pick<
     IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
     "params" | "body" | "prop" | "start"
   >,
-  pose: OfPose,
-): IAutoMovieRigidTransform | undefined {
+): (pose: OfPose) => IAutoMovieRigidTransform | undefined {
   const onto: IAutoMovieMotionHumanPutDown.IParams["onto"] =
     context.params.onto;
   if (onto === undefined) {
     const on: IAutoMovieMotionHumanPutDown.IParams["on"] = context.params.on;
-    if (on === undefined) return undefined;
-    return AutoMovieEngineRigidTransform.compose(
-      AutoMovieEngineRigidTransform.bone(
-        poseBones(context.body, pose(), [on.bone])[
-          AutoMovieEngineBoneIndex[on.bone]
-        ]!,
-      ),
-      on.offset,
-    );
+    if (on === undefined) return (): undefined => undefined;
+    const bone: number = AutoMovieEngineBoneIndex[on.bone];
+    const frames: IHumanPoseBones = preparePoseBones(context.body, [on.bone]);
+    return (pose: OfPose): IAutoMovieRigidTransform =>
+      AutoMovieEngineRigidTransform.compose(
+        AutoMovieEngineRigidTransform.bone(frames(pose())[bone]!),
+        on.offset,
+      );
   }
 
-  const destination: IAutoMovieRigidTransform = putDownTargetWorldSocket(
+  const destination: IAutoMovieRigidTransform = preparePutDownTargetWorldSocket(
     context.prop(onto.prop),
     onto.point,
-    context.start,
-  );
-  if (onto.via === undefined) return destination;
+  )(context.start);
+  if (onto.via === undefined)
+    return (): IAutoMovieRigidTransform => destination;
 
-  const source: IAutoMovieRigidTransform = putDownTargetSocketFrame(
+  const source: IAutoMovieRigidTransform = preparePutDownTargetSocketFrame(
     context.prop(context.params.prop),
     onto.via,
-    context.start,
-  );
+  )(context.start);
   const rotation: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
@@ -64,13 +62,14 @@ export function putDownTarget(
         AutoMovieEngineQuaternion.inverse(source.rotation),
       ),
     );
-  return {
+  const placing: IAutoMovieRigidTransform = {
     position: AutoMovieEngineVector3.subtract(
       destination.position,
       AutoMovieEngineQuaternion.rotateVector(rotation, source.position),
     ),
     rotation,
   };
+  return (): IAutoMovieRigidTransform => placing;
 }
 
 /*

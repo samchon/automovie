@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
 
 /*
@@ -6,34 +7,26 @@ import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryIn
  */
 export interface IHumanArmJointTrajectoryCarrier {
   /*
-   * Whether the knot trajectory is solved: from then on a carry reads no held
-   * angles, so the law need not give them.
-   */
-  solved: boolean;
-
-  /*
-   * The carried posture at a second: the knot trajectory once prepared, the
-   * joint-space carry of the second before.
-   * Parameter seconds: The plan's second.
+   * The carried posture at an instant no knot trajectory is solved for: the
+   * joint-space carry of its inputs.
    * Parameter input: The carry's inputs there.
-   * Parameter projection: Optional same-body ROM projector.
    * Returns: The posture.
    */
-  carry(
-    seconds: number,
-    input: IHumanArmJointTrajectoryInput,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): IAutoMovieMotionHumanPosture;
+  carry: (input: IHumanArmJointTrajectoryInput) => IAutoMovieMotionHumanPosture;
 
   /*
-   * Solve the knot trajectory from the plan's own posture over the stretches it
-   * carries on.
-   * Parameter stretches: The stretches, each its first and last second, ascending
-   * and apart.
-   * Parameter posture: The plan's posture, read at each knot.
+   * Solve the knot trajectory from the plan's own carry inputs over the
+   * stretches it carries on.
+   * Parameter stretches: The stretches, each its start and end, ascending and
+   * apart.
+   * Parameter input: The carry's inputs at a time; none where the plan does not
+   * carry.
+   * Parameter shown: The plan's posture, read where it does not carry.
+   * Returns: The trajectory's reader, which the plan's posture carries by.
    */
-  prepare(
+  prepare: (
     stretches: readonly (readonly [number, number])[],
-    posture: (seconds: number) => IAutoMovieMotionHumanPosture,
-  ): void;
+    input: (t: number) => IHumanArmJointTrajectoryInput | undefined,
+    shown: (t: number) => IAutoMovieMotionHumanPosture,
+  ) => HumanArmJointTrajectoryReader;
 }

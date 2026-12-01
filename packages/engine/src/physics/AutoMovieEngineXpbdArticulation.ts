@@ -411,14 +411,12 @@ export namespace AutoMovieEngineXpbdArticulation {
    * @param joint A further joint impulse on one axis, if any.
    * @returns Every body's and axis's velocity change.
    */
-  export function propagate(
+  export function preparePropagate(
     tree: ITree,
     factored: IFactor,
     drive: boolean,
-    external?: IExternal,
-    joint?: IJointImpulse,
-  ): IResponse {
-    return solveXpbdArticulationResponse.propagate(tree, factored, drive, external, joint);
+  ): (external?: IExternal, joint?: IJointImpulse) => IResponse {
+    return solveXpbdArticulationResponse.preparePropagate(tree, factored, drive);
   }
 
   /**
@@ -617,7 +615,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     task: AutoMovieEngineXpbdWorld.IRootTask,
     warm: AutoMovieEngineXpbdSupportRows.IWarm,
   ) => IHeld | null {
-    return solveXpbdArticulationTask.prepareSolveTask(h, propagate);
+    return solveXpbdArticulationTask.prepareSolveTask(h, preparePropagate);
   }
   /**
    * Solve every motor-driven tree's motors at once and return the joints

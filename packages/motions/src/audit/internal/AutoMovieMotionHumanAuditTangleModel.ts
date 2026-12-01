@@ -6,7 +6,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -247,18 +246,23 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
           ).pose,
         ),
       );
-    function arm(side: AutoMovieHumanSide): boolean[] {
+    function arm(
+      upper: AutoMovieHumanoidBone,
+      lower: AutoMovieHumanoidBone,
+      hand: AutoMovieHumanoidBone,
+    ): boolean[] {
       return parts.map(
         (p: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean =>
-          p.bone === `${side}UpperArm` ||
-          p.bone === `${side}LowerArm` ||
-          group(p.bone) === `${side}Hand`,
+          p.bone === upper || p.bone === lower || group(p.bone) === hand,
       );
     }
     return {
       parts,
       related,
-      arms: { left: arm("left"), right: arm("right") },
+      arms: {
+        left: arm("leftUpperArm", "leftLowerArm", "leftHand"),
+        right: arm("rightUpperArm", "rightLowerArm", "rightHand"),
+      },
       rest,
       stance,
       baseline: baselines(parts, rest, stance),

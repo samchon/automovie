@@ -1,9 +1,9 @@
-import { softBodyDihedralAngle } from "./softBodyDihedralAngle";
-import { softBodyDihedralGradient } from "./softBodyDihedralGradient";
+import { prepareSoftBodyDihedralAngle } from "./softBodyDihedralAngle";
+import { prepareSoftBodyDihedralGradient } from "./softBodyDihedralGradient";
 
 /*
- * Run one sweep of compliant dihedral bends over a sheet, in place, each with
- * its own Lagrange multiplier (XPBD: Macklin, Müller and Chentanez 2016, MIG
+ * Prepare the sweep of compliant dihedral bends over a sheet, in place, each
+ * with its own Lagrange multiplier (XPBD: Macklin, Müller and Chentanez 2016, MIG
  * 2016, equations 18 and 17), in the fixed order `softBodyDihedralBends`
  * lists them.
  *
@@ -19,45 +19,83 @@ import { softBodyDihedralGradient } from "./softBodyDihedralGradient";
  * degenerate triangle or a vanishing denominator skips the bend, at Jolt's
  * thresholds.
  */
-export function solveSoftBodyDihedralSweep(
-  predicted: Float64Array<ArrayBufferLike>,
-  inverseMass: Float64Array<ArrayBufferLike>,
+export function prepareSolveSoftBodyDihedralSweep(
   bends: Int32Array<ArrayBufferLike>,
   restAngle: Float64Array<ArrayBufferLike>,
   compliance: number,
-  lambda: Float64Array<ArrayBufferLike>,
   dt: number,
-): void {
+): (
+  predicted: Float64Array<ArrayBufferLike>,
+  inverseMass: Float64Array<ArrayBufferLike>,
+  lambda: Float64Array<ArrayBufferLike>,
+) => void {
   const tilde: number = compliance / (dt * dt);
-  const gradient: Float64Array<ArrayBuffer> = new Float64Array(12);
+  const folds: IFold[] = [];
   for (let at: number = 0; at < restAngle.length; ++at) {
     const x0: number = bends[at * 4];
     const x1: number = bends[at * 4 + 1];
     const x2: number = bends[at * 4 + 2];
     const x3: number = bends[at * 4 + 3];
-    if (!softBodyDihedralGradient(predicted, x0, x1, x2, x3, gradient))
-      continue;
-
-    let c: number =
-      softBodyDihedralAngle(predicted, x0, x1, x2, x3) - restAngle[at];
-    if (c > Math.PI) c -= 2 * Math.PI;
-    else if (c < -Math.PI) c += 2 * Math.PI;
-
-    const vertices: readonly number[] = [x0, x1, x2, x3];
-    let denominator: number = tilde;
-    for (let k: number = 0; k < 4; ++k)
-      denominator +=
-        inverseMass[vertices[k]!] *
-        (gradient[k * 3] * gradient[k * 3] +
-          gradient[k * 3 + 1] * gradient[k * 3 + 1] +
-          gradient[k * 3 + 2] * gradient[k * 3 + 2]);
-    if (denominator < 1e-12) continue;
-    const delta: number = (-c - tilde * lambda[at]) / denominator;
-    lambda[at] += delta;
-    for (let k: number = 0; k < 4; ++k) {
-      const share: number = inverseMass[vertices[k]!] * delta;
-      for (let axis: number = 0; axis < 3; ++axis)
-        predicted[vertices[k]! * 3 + axis] += share * gradient[k * 3 + axis];
-    }
+    folds.push({
+      vertices: [x0, x1, x2, x3],
+      rest: restAngle[at],
+      angle: prepareSoftBodyDihedralAngle(x0, x1, x2, x3),
+      gradient: prepareSoftBodyDihedralGradient(x0, x1, x2, x3),
+    });
   }
+  return (
+    predicted: Float64Array<ArrayBufferLike>,
+    inverseMass: Float64Array<ArrayBufferLike>,
+    lambda: Float64Array<ArrayBufferLike>,
+  ): void => {
+    for (const [at, fold] of folds.entries()) {
+      const gradient: readonly number[] | null = fold.gradient(predicted);
+      if (gradient === null) continue;
+
+      let c: number = fold.angle(predicted) - fold.rest;
+      if (c > Math.PI) c -= 2 * Math.PI;
+      else if (c < -Math.PI) c += 2 * Math.PI;
+
+      let denominator: number = tilde;
+      for (const [k, vertex] of fold.vertices.entries())
+        denominator +=
+          inverseMass[vertex] *
+          (gradient[k * 3]! * gradient[k * 3]! +
+            gradient[k * 3 + 1]! * gradient[k * 3 + 1]! +
+            gradient[k * 3 + 2]! * gradient[k * 3 + 2]!);
+      if (denominator < 1e-12) continue;
+      const delta: number = (-c - tilde * lambda[at]) / denominator;
+      lambda[at] += delta;
+      for (const [k, vertex] of fold.vertices.entries()) {
+        const share: number = inverseMass[vertex] * delta;
+        for (let axis: number = 0; axis < 3; ++axis)
+          predicted[vertex * 3 + axis] += share * gradient[k * 3 + axis]!;
+      }
+    }
+  };
+}
+
+/*
+ * One prepared bend.
+ */
+interface IFold {
+  /*
+   * Its four particles, the shared edge first.
+   */
+  vertices: readonly number[];
+
+  /*
+   * Its rest angle, radians.
+   */
+  rest: number;
+
+  /*
+   * Its angle at given positions, radians.
+   */
+  angle: (values: ArrayLike<number>) => number;
+
+  /*
+   * Its angle's gradients at given positions; null when it is degenerate.
+   */
+  gradient: (values: ArrayLike<number>) => readonly number[] | null;
 }

@@ -20,43 +20,56 @@ import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";
  * Parameter body: The unchanged canonical body, reusable across actors only as rig
  * metadata.
  * Parameter trajectory: The actual current action's free trajectory.
- * Parameter seconds: Its exact film second under the consumer's current context.
  * Parameter requested: One of HumanWeapon's four private immutable limb output
  * sets.
  * Parameter channels: Optional proven observational trajectory demand, omitted for
  * arms.
- * Parameter near: Each limb's fit of a neighbouring second of the same trajectory to
- * continue (`HumanWeaponTable`); absent, every limb is solved cold. A
- * continued resolve fits every limb, as the resolver's own rule for a
- * continuation asks.
- * Parameter kept: Receives the seeds this second's fits were chosen at, for the
- * next second's continuation.
- * Parameter prepared: The requested set's endpoint reader the plan prepared for its
+ * Parameter frames: The requested set's endpoint reader the plan prepared for its
  * chain; prepared here when absent.
- * Returns: Fresh actual endpoint bone frames at this invocation's pose.
+ * Returns: The reader, at an exact film time under the consumer's current context
+ * and each limb's fit of a neighbouring time of the same trajectory to continue
+ * (`HumanWeaponTable`), of fresh actual endpoint bone frames and the seeds the
+ * fits were chosen at, for the next time's continuation. Without a neighbour,
+ * every limb is solved cold. A continued resolve fits every limb, as the
+ * resolver's own rule for a continuation asks.
  */
-export function HumanWeaponBones(
+export function prepareHumanWeaponBones(
   body: IAutoMovieMotionHumanBody,
   trajectory: HumanWeaponTrajectory,
-  seconds: number,
   requested: readonly AutoMovieHumanoidBone[],
   channels?: readonly AutoMovieMotionHumanChannel[],
+  frames: IHumanPoseBones = preparePoseBones(body, requested),
+): (
+  t: number,
   near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  kept?: (
-    seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
-  ) => void,
-  prepared?: IHumanPoseBones,
-): IAutoMovieResolvedBones {
-  const frames: IHumanPoseBones = prepared ?? preparePoseBones(body, requested);
+) => IHumanWeaponBonesRead {
   const projector: IAutoMovieMotionHumanPosture.Projection = body.projection;
-  function projection(): IAutoMovieMotionHumanPosture.Projection {
-    return projector;
-  }
-  const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    resolveHumanPosture(
-      body,
-      trajectory(seconds, channels, projection), { near: near ?? {}, requested },
-    );
-  kept?.(solved.seeds);
-  return frames(solved.pose);
+  const projection: () => IAutoMovieMotionHumanPosture.Projection =
+    (): IAutoMovieMotionHumanPosture.Projection => projector;
+  return (
+    t: number,
+    near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
+  ): IHumanWeaponBonesRead => {
+    const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      resolveHumanPosture(body, trajectory(t, channels, projection), {
+        near,
+        requested,
+      });
+    return { bones: frames(solved.pose), seeds: solved.seeds };
+  };
+}
+
+/*
+ * A limb's endpoint bones at a film time.
+ */
+export interface IHumanWeaponBonesRead {
+  /*
+   * The endpoint bone frames.
+   */
+  bones: IAutoMovieResolvedBones;
+
+  /*
+   * The seeds the fits were chosen at.
+   */
+  seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
 }

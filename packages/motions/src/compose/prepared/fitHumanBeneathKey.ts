@@ -59,7 +59,7 @@ export function prepareFitHumanBeneathKey(
           key.bend ??
           (frame === undefined
             ? middle
-            : AutoMovieEngineRigidTransform.localPoint(frame, middle)),
+            : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(middle)),
       },
       pose,
       ...(key.velocity === undefined ? {} : { velocity: key.velocity }),

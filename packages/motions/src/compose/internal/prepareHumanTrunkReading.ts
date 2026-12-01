@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
@@ -11,58 +12,53 @@ import type { IHumanTrunkReading } from "./IHumanTrunkReading";
 import type { IHumanTrunkReadingInput } from "./IHumanTrunkReadingInput";
 import type { IHumanTrunkSurface } from "./IHumanTrunkSurface";
 import { humanTrunkSurfaceOf } from "./humanTrunkSurfaceOf";
-import { solveHumanTrunkBones } from "./solveHumanTrunkBones";
+import { prepareHumanTrunkBones } from "./solveHumanTrunkBones";
 
 /*
  * Solve one posture's trunk once for every region and ray an operation reads:
  * one forward-kinematics pass over the regions' bones and, when it casts, the
  * midline bones, then each region's surface and the placed midline colliders.
- * Read the result with `readHumanTrunkRegion` and `castHumanTrunk`.
+ * Read the result with `prepareReadHumanTrunkRegion` and `castHumanTrunk`.
  */
 export function prepareHumanTrunkReading(
-  input: IHumanTrunkReadingInput,
-): IHumanTrunkReading {
-  const frames: readonly IAutoMovieHumanoidSurfaces.IFrame[] =
-    input.regions.map(
-      (region: AutoMovieHumanoidRegion): IAutoMovieHumanoidSurfaces.IFrame =>
-        input.body.surfaces.regions[region],
-    );
-  const midline: readonly AutoMovieHumanoidBone[] = input.casts
-    ? HUMAN_TRUNK_MIDLINE
-    : [];
-  const solved: readonly IAutoMovieResolvedBone[] = solveHumanTrunkBones({
-    body: input.body,
-    posture: input.posture,
+  input: Omit<IHumanTrunkReadingInput, "posture">,
+): (posture: IAutoMovieMotionHumanPosture) => IHumanTrunkReading {
+  const { body, regions }: Omit<IHumanTrunkReadingInput, "posture"> = input;
+  const frames: readonly IAutoMovieHumanoidSurfaces.IFrame[] = regions.map(
+    (region: AutoMovieHumanoidRegion): IAutoMovieHumanoidSurfaces.IFrame =>
+      body.surfaces.regions[region],
+  );
+  const surfaces: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => readonly IAutoMovieResolvedBone[] = prepareHumanTrunkBones({
+    body,
     bones: [
       ...frames.map(
         (frame: IAutoMovieHumanoidSurfaces.IFrame): AutoMovieHumanoidBone =>
           frame.bone,
       ),
-      ...midline,
+      ...(input.casts ? HUMAN_TRUNK_MIDLINE : []),
     ],
   });
-  return {
-    regions: input.regions,
-    surfaces: frames.map(
-      (
-        frame: IAutoMovieHumanoidSurfaces.IFrame,
-        i: number,
-      ): IHumanTrunkSurface => humanTrunkSurfaceOf(frame, solved[i]!),
-    ),
-    // The posture owner's collider placement reads its frames by bone name.
-    colliders:
-      midline.length === 0
-        ? []
-        : HumanColliderPlacement(
-            input.body,
-            listResolvedBones(
-              midline.map(
-                (_: AutoMovieHumanoidBone, i: number): IAutoMovieResolvedBone =>
-                  solved[frames.length + i]!,
-              ),
-            ),
-          ),
-    reach: 2 * input.body.measure.stature,
+  const casts: boolean = input.casts;
+  const count: number = frames.length;
+  const reach: number = 2 * body.measure.stature;
+  return (posture: IAutoMovieMotionHumanPosture): IHumanTrunkReading => {
+    const solved: readonly IAutoMovieResolvedBone[] = surfaces(posture);
+    return {
+      regions,
+      surfaces: frames.map(
+        (
+          frame: IAutoMovieHumanoidSurfaces.IFrame,
+          i: number,
+        ): IHumanTrunkSurface => humanTrunkSurfaceOf(frame, solved[i]!),
+      ),
+      // The posture owner's collider placement reads its frames by bone name.
+      colliders: casts
+        ? HumanColliderPlacement(body, listResolvedBones(solved.slice(count)))
+        : [],
+      reach,
+    };
   };
 }
 

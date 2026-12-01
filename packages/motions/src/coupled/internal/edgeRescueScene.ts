@@ -97,7 +97,7 @@ export namespace edgeRescueScene {
     /*
      * The grip at a second of the haul, world metres.
      */
-    gripAt(seconds: number): IAutoMovieVector3;
+    gripAt(t: number): IAutoMovieVector3;
   }
 
   /*
@@ -240,9 +240,9 @@ export namespace edgeRescueScene {
     const rise: number = AutoMovieEngineVector3.distance(grip, raised);
     const retreat: number = AutoMovieEngineVector3.distance(raised, over);
     const span: number = rise + retreat;
-    function gripAt(seconds: number): IAutoMovieVector3 {
-      if (seconds <= haul) return grip;
-      const u: number = Math.min(1, (seconds - haul) / HAUL);
+    function gripAt(t: number): IAutoMovieVector3 {
+      if (t <= haul) return grip;
+      const u: number = Math.min(1, (t - haul) / HAUL);
       // Minimum jerk along the two stretches by length: up past the lip, then back.
       const s: number = (10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5) * span;
       if (s < rise) return AutoMovieEngineVector3.lerp(grip, raised, s / rise);

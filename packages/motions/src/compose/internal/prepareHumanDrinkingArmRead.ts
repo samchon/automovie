@@ -14,7 +14,7 @@ import { prepareHumanDrinkingArm } from "./readHumanDrinkingArm";
 
 /*
  * Prepare actual arm observations for one synchronous unchanged-body search,
- * on the posture the search is on.
+ * on the posture the search is on, given where its first goal is tried.
  *
  * The posture's limbs are fitted legs first and this arm last when the other
  * arm has no goal and no other limb's goal rides this arm; the rest of the body
@@ -36,21 +36,10 @@ export function prepareHumanDrinkingArmRead(
 ) => IHumanDrinkingArmObservation {
   const read: ReturnType<typeof prepareHumanDrinkingArm> =
     prepareHumanDrinkingArm(body, side);
-  const left: boolean = side === "left";
+  // Read only where the other arm has no goal.
   function base(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
-    const { leftArm, rightArm, ...legs } = posture.limbs;
-    const other: IAutoMovieHumanLimbGoal | undefined = left
-      ? rightArm
-      : leftArm;
-    return resolveHumanPosture(body, {
-      ...posture,
-      limbs:
-        other === undefined
-          ? legs
-          : left
-            ? { ...legs, rightArm: other }
-            : { ...legs, leftArm: other },
-    }).pose;
+    const { leftArm, rightArm, ...limbs } = posture.limbs;
+    return resolveHumanPosture(body, { ...posture, limbs }).pose;
   }
   return (
     posture: IAutoMovieMotionHumanPosture,

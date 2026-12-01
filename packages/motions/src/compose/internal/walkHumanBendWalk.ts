@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBend, IAutoMovieSwivelSeed } from "@automovie/interface";
 
-import { humanBendSearchContinued } from "./humanBendSearchContinued";
+import { prepareHumanBendSearchContinued } from "./humanBendSearchContinued";
 import type { IHumanBendWalkSearch } from "./IHumanBendWalkSearch";
 import type { IHumanBendWalkSolved } from "./IHumanBendWalkSolved";
 import { humanBendWalkWalked } from "./humanBendWalkWalked";
@@ -15,7 +15,10 @@ import { humanBendWalkWalked } from "./humanBendWalkWalked";
 export function prepareWalkHumanBendWalk(
   solve: IAutoMovieMotionHumanBend.ISolve,
 ): (seed: IAutoMovieSwivelSeed) => IHumanBendWalkSolved | null {
-  const search: IHumanBendWalkSearch = humanBendSearchContinued(solve);
+  const search: IHumanBendWalkSearch = prepareHumanBendSearchContinued(
+    solve.body,
+    solve.side,
+  )(solve);
   return (seed: IAutoMovieSwivelSeed): IHumanBendWalkSolved | null =>
     humanBendWalkWalked(search, seed);
 }

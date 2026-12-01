@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmPlanned,
@@ -16,22 +17,23 @@ import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { HumanHandAttitude } from "../../posture/internal/HumanHandAttitude";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanArmChainContinued } from "./AutoMovieMotionHumanArmChain";
-import { humanArmFollowFollower } from "./AutoMovieMotionHumanArmFollow";
+import { prepareHumanArmChainContinued } from "./AutoMovieMotionHumanArmChain";
+import { prepareHumanArmFollowFollower } from "./AutoMovieMotionHumanArmFollow";
 import {
   humanArmPlannedPlanned,
   humanArmPlannedTogether,
 } from "./AutoMovieMotionHumanArmPlanned";
-import { humanArmPlayedWritten } from "./humanArmPlayedWritten";
+import type { IHumanArmPlannedDecision } from "./AutoMovieMotionHumanArmPlanned";
+import { prepareHumanArmPlayedWritten } from "./humanArmPlayedWritten";
 import { motionHumanArmCarryHung } from "./motionHumanArmCarryHung";
 import { motionHumanArmCarrySpan } from "./motionHumanArmCarrySpan";
 import { motionHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
-import { humanArmCarryHungEntering } from "./humanArmCarryHungEntering";
+import { prepareHumanArmCarryHungEntering } from "./humanArmCarryHungEntering";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
 import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
 import type { HumanArmSwingEntered } from "../../posture/internal/HumanArmSwingEntered";
-import { humanArmCarryPace } from "./humanArmCarryPace";
+import { prepareHumanArmCarryPace } from "./humanArmCarryPace";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -60,16 +62,28 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  */
 export function humanArmCarryCarried(
   props: IAutoMovieMotionHumanArmCarry.ICarry,
+  decision?: IHumanArmPlannedDecision,
 ): IAutoMovieMotionHumanPrimitive {
-  const limb: "leftArm" | "rightArm" = `${props.side}Arm`;
-  const fingers: AutoMovieMotionHumanChannel = `${props.side}Hand`;
+  const left: boolean = props.side === "left";
+  const limb: "leftArm" | "rightArm" = left ? "leftArm" : "rightArm";
+  const handBone: "leftHand" | "rightHand" = left ? "leftHand" : "rightHand";
+  const handPlace: number = AutoMovieEngineBoneIndex[handBone];
+  const requested: readonly AutoMovieHumanoidBone[] = [handBone];
   const span: IAutoMovieMotionHumanArmPlanned.ISpan | undefined = props.span;
+  const sides: readonly AutoMovieHumanSide[] = [props.side];
+  const held: IHumanArmJointTrajectoryInput["held"] = left
+    ? { left: props.rest }
+    : { right: props.rest };
+  const written: ReturnType<typeof prepareHumanArmPlayedWritten> =
+    prepareHumanArmPlayedWritten(props.side);
+  const entering: ReturnType<typeof prepareHumanArmCarryHungEntering> =
+    prepareHumanArmCarryHungEntering(props);
 
   // The arm's whole action, solved once over its span, with the other
-  // arms of its group.
+  // arms of its group, at its place among them.
   const group: IAutoMovieMotionHumanArmPlanned.ITogether =
     props.beside ?? props.together ?? humanArmPlannedTogether();
-  group.carries.push(props);
+  const place: number = group.carries.push(props) - 1;
 
   // A group planned beside solves each member alone, in turn, on the shared
   // base with the members before it moving as planned (`besides`,
@@ -80,7 +94,7 @@ export function humanArmCarryCarried(
   // Each member leaves and regains the arm hanging as the body around it
   // lets it hang there (`hung`), the arm its writes hold off the plan.
   function solve(
-    before: (seconds: number) => IAutoMovieMotionHumanPosture,
+    before: (t: number) => IAutoMovieMotionHumanPosture,
   ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
     return props.beside === undefined
       ? humanArmPlannedPlanned(
@@ -99,7 +113,9 @@ export function humanArmCarryCarried(
           ),
           before,
           group,
-          humanArmCarryPace(group.carries),
+          prepareHumanArmCarryPace(group.carries),
+          undefined,
+          decision,
         )
       : besides(before);
   }
@@ -109,50 +125,25 @@ export function humanArmCarryCarried(
   // where it is at each instant, not where it rested, so two hands whose
   // goals lie close cannot pass through each other.
   function besides(
-    before: (seconds: number) => IAutoMovieMotionHumanPosture,
+    before: (t: number) => IAutoMovieMotionHumanPosture,
   ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
     const solved: IAutoMovieMotionHumanArmTrajectory.Played[] = [];
-    const placed: IPlacedMember[] = [];
-    // A member's own span, or the action's where it states none.
-    function spanOf(
-      member: IAutoMovieMotionHumanArmCarry.ICarry,
-    ): IAutoMovieMotionHumanArmPlanned.ISpan {
-      return member.span === undefined ? span! : member.span;
-    }
-    for (const member of [...group.carries].sort(
-      (
-        a: IAutoMovieMotionHumanArmCarry.ICarry,
-        b: IAutoMovieMotionHumanArmCarry.ICarry,
-      ): number =>
-        spanOf(a).ready - spanOf(b).ready ||
-        SIDES.indexOf(a.side) - SIDES.indexOf(b.side),
-    )) {
-      const own: IAutoMovieMotionHumanArmPlanned.ISpan = spanOf(member);
-      const shown: (seconds: number) => IAutoMovieMotionHumanPosture =
-        placed.length === 0
-          ? before
-          : (seconds: number): IAutoMovieMotionHumanPosture =>
-              placed.reduce(
-                (
-                  posture: IAutoMovieMotionHumanPosture,
-                  earlier: IPlacedMember,
-                ): IAutoMovieMotionHumanPosture => {
-                  if (
-                    seconds < earlier.span.start ||
-                    seconds > earlier.span.end
-                  )
-                    return posture;
-                  const played: IAutoMovieMotionHumanArmTrajectory.IPlayed =
-                    earlier.played(seconds);
-                  return humanArmPlayedWritten(
-                    posture,
-                    earlier.side,
-                    played,
-                    played.digits,
-                  );
-                },
-                before(seconds),
-              );
+    let shown: (t: number) => IAutoMovieMotionHumanPosture = before;
+    for (const { member, at, own } of group.carries
+      .map(
+        (member: IAutoMovieMotionHumanArmCarry.ICarry, at: number): IMember => ({
+          member,
+          at,
+          // A member's own span, or the action's where it states none.
+          own: member.span === undefined ? span! : member.span,
+        }),
+      )
+      .sort(
+        (a: IMember, b: IMember): number =>
+          a.own.ready - b.own.ready ||
+          (a.member.side === "left" ? 0 : 1) -
+            (b.member.side === "left" ? 0 : 1),
+      )) {
       const played: IAutoMovieMotionHumanArmTrajectory.Played =
         humanArmPlannedPlanned(
           member.body,
@@ -160,15 +151,17 @@ export function humanArmCarryCarried(
           [motionHumanArmCarryHung(member, own, shown)],
           shown,
           group,
-          humanArmCarryPace([member]),
+          prepareHumanArmCarryPace([member]),
+          undefined,
+          decision,
         )[0]!;
-      solved[group.carries.indexOf(member)] = played;
-      placed.push({ side: member.side, span: own, played });
+      solved[at] = played;
+      shown = prepareShown(shown, member.side, own, played);
     }
     return solved;
   }
   function planned(
-    before: (seconds: number) => IAutoMovieMotionHumanPosture,
+    before: (t: number) => IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanArmTrajectory.Played {
     if (group.solved === undefined) {
       // A refusal is the solve's outcome as a solution is: read again, it
@@ -188,72 +181,73 @@ export function humanArmCarryCarried(
         group.solving = false;
       }
     }
-    return group.solved[group.carries.indexOf(props)]!;
+    return group.solved[place]!;
   }
   // What the arm reads of other performers, solved once the performance is
   // placed (`ready`): a followed arm's correction grid
-  // (`humanArmFollowFollower`); an arm with no span's goal
+  // (`prepareHumanArmFollowFollower`); an arm with no span's goal
   // along the action's trajectory (`AutoMovieMotionHumanArmChain`), each knot
   // continuing the swivel the trajectory chose before it, on the posture so
   // far; and the arm's room as it entered the action (`entering`). Before,
-  // a write reads each at its own second.
+  // a write reads each at its own time.
   let follow:
-    | ((seconds: number) => IAutoMovieMotionHumanArmClearance.IArm)
+    | ((t: number) => IAutoMovieMotionHumanArmClearance.IArm)
     | undefined;
   let chain:
-    | ((
-        seconds: number,
-        now?: IAutoMovieMotionHumanPosture,
-      ) => IAutoMovieMotionHumanPosture)
+    | ReturnType<typeof prepareHumanArmChainContinued>
     | undefined;
   let handed: HumanArmSwingEntered | undefined;
   // The joint-space carry off the plan, solved at knots once the performance
   // is placed (`motionHumanArmJointTrajectory`).
   let trajectory: HumanArmJointTrajectoryReader | undefined;
   function goaled(
-    at: IAutoMovieMotionHumanPosture,
+    posture: IAutoMovieMotionHumanPosture,
     t: number,
     projector?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanPosture {
+    const goal: IAutoMovieHumanLimbGoal = props.goal(posture, t, projector);
     return {
-      ...at,
-      limbs: {
-        ...at.limbs,
-        [limb]: props.goal(at, t, projector),
-      },
+      ...posture,
+      limbs: left
+        ? { ...posture.limbs, leftArm: goal }
+        : { ...posture.limbs, rightArm: goal },
     };
   }
-  // The carry's inputs at a second: the goaled posture so far, along the
+  // The carry's inputs at a time: the goaled posture so far, along the
   // arm's trajectory where it has no span, from its rest by its weight.
   function input(
-    at: IAutoMovieMotionHumanPosture,
+    posture: IAutoMovieMotionHumanPosture,
     t: number,
     projector?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IHumanArmJointTrajectoryInput {
     const weight: number = props.weight(t);
-    const aimed: IAutoMovieMotionHumanPosture = goaled(at, t, projector);
+    const aimed: IAutoMovieMotionHumanPosture = goaled(posture, t, projector);
     return {
       posture: chain !== undefined && weight > 0 ? chain(t, aimed) : aimed,
-      sides: [props.side],
-      held: { [props.side]: props.rest },
+      sides,
+      held,
       share: weight,
     };
   }
+  // Where the plan is the whole write: past its start, up to its end, or on
+  // where the hand stays on its site.
+  const readsFrom: number =
+    span !== undefined &&
+    props.tracked !== true &&
+    props.attitude === undefined
+      ? span.start
+      : Infinity;
+  const planEnd: number =
+    span === undefined || span.relax >= span.end ? Infinity : span.end;
   return {
     channels: [limb],
     // A planned arm plays its hand's fingers as its plan carries them
     // (`AutoMovieMotionHumanArmPlayed`), over the hand's own primitive.
-    ...(span === undefined ? {} : { plays: [fingers] }),
+    ...(span === undefined ? {} : { plays: [handBone] }),
     // An arm that follows a person reads that person live (`follower`).
     ...(span !== undefined && props.tracked === true ? { follows: true } : {}),
-    reads: (seconds: number): readonly AutoMovieMotionHumanChannel[] =>
-      span !== undefined &&
-      props.tracked !== true &&
-      props.attitude === undefined &&
-      seconds > span.start &&
-      (seconds <= span.end || span.relax >= span.end)
-        ? []
-        : HUMAN_CHANNEL_ORDER,
+    reads: (t: number): readonly AutoMovieMotionHumanChannel[] =>
+      t > readsFrom && t <= planEnd ? [] : HUMAN_CHANNEL_ORDER,
     from: props.from,
     to: props.to,
     // The group is planned when the action is, on the posture so far
@@ -262,20 +256,20 @@ export function humanArmCarryCarried(
       ? {}
       : {
           prepare: (
-            before: (seconds: number) => IAutoMovieMotionHumanPosture,
+            before: (t: number) => IAutoMovieMotionHumanPosture,
           ): void => void planned(before),
         }),
     ready: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
-      handed = humanArmCarryHungEntering(props, before(props.from));
+      handed = entering(before(props.from));
       if (span === undefined)
-        chain = humanArmChainContinued(
+        chain = prepareHumanArmChainContinued(
           props.body,
           props.to,
           (t: number): IAutoMovieMotionHumanPosture => goaled(before(t), t),
-          [props.side],
+          sides,
         );
       else if (props.tracked === true)
-        follow = humanArmFollowFollower(
+        follow = prepareHumanArmFollowFollower(
           props.body,
           props,
           span,
@@ -300,36 +294,34 @@ export function humanArmCarryCarried(
           : motionHumanArmJointTrajectory(
               props.body,
               stretches,
-              (at: number): IHumanArmJointTrajectoryInput =>
-                input(before(at), at),
+              (t: number): IHumanArmJointTrajectoryInput =>
+                input(before(t), t),
             );
     },
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      before?: (seconds: number) => IAutoMovieMotionHumanPosture,
+      t: number,
+      before?: (t: number) => IAutoMovieMotionHumanPosture,
       projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ): IAutoMovieMotionHumanPosture => {
-      const weight: number = props.weight(seconds);
+      const weight: number = props.weight(t);
       let out: IAutoMovieMotionHumanPosture;
       // The plan holds over its span, and on past its end where the hand
       // stays on its site to the end (`ISpan.relax` at `end`), as nothing
       // returns it. An arm that follows a person is the plan with a bounded
-      // correction toward the goal read at each second of the hold.
-      const so: (seconds: number) => IAutoMovieMotionHumanPosture =
+      // correction toward the goal read at each time of the hold.
+      const so: (t: number) => IAutoMovieMotionHumanPosture =
         before ?? ((): IAutoMovieMotionHumanPosture => posture);
-      // A followed arm before the performance is placed shows its plan.
-      function arm(at: number): IAutoMovieMotionHumanArmClearance.IArm {
-        return follow === undefined ? planned(so)(at) : follow(at);
-      }
       // The planned arm at an instant, its hand's fingers as the plan
-      // plays them there (`humanArmPlayedWritten`).
-      function placed(at: number): IAutoMovieMotionHumanPosture {
-        return humanArmPlayedWritten(
+      // plays them there (`prepareHumanArmPlayedWritten`). A followed arm
+      // before the performance is placed shows its plan.
+      function placed(shown: number): IAutoMovieMotionHumanPosture {
+        const played: IAutoMovieMotionHumanArmTrajectory.IPlayed =
+          planned(so)(shown);
+        return written(
           posture,
-          props.side,
-          arm(at),
-          planned(so)(at).digits,
+          follow === undefined ? played : follow(shown),
+          played.digits,
         );
       }
       // The planned trajectory holds through its span's last instant: a return
@@ -340,14 +332,12 @@ export function humanArmCarryCarried(
       // would show the goal's own fit where the trajectory starts on its hold,
       // another elbow for the same hand.
       const onPlan: boolean =
-        span !== undefined &&
-        seconds >= span.start &&
-        (seconds <= span.end || span.relax >= span.end);
-      if (onPlan) out = placed(seconds);
+        span !== undefined && t >= span.start && t <= planEnd;
+      if (onPlan) out = placed(t);
       else {
         const carried: IHumanArmJointTrajectoryInput = input(
           posture,
-          seconds,
+          t,
           projection,
         );
         out =
@@ -358,7 +348,7 @@ export function humanArmCarryCarried(
                 carried.held,
                 carried.share,
               )
-            : trajectory(seconds, carried.posture, carried.share);
+            : trajectory(t, carried.posture, carried.share);
       }
       // Off its plan at weight 0 the arm hangs at its rest, which the legs
       // and trunk the action moves may come into: it is let out as any
@@ -368,10 +358,10 @@ export function humanArmCarryCarried(
         out = HumanArmSwing(
           props.body,
           out,
-          [props.side],
+          sides,
           projection,
           undefined,
-          handed ?? humanArmCarryHungEntering(props, so(props.from)),
+          handed ?? entering(so(props.from)),
         );
       if (props.attitude === undefined || weight <= 0 || weight >= 1)
         return out;
@@ -382,40 +372,25 @@ export function humanArmCarryCarried(
       // hold's nearer edge, carried on the trunk now; the goal's fit else.
       // A planned forearm keeps the twist its contact trajectory admitted.
       // Wrist attitude can then track only within the wrist's own range.
-      const requested: readonly AutoMovieHumanoidBone[] = [`${props.side}Hand`];
-      function hand(at: IAutoMovieMotionHumanPosture): IAutoMovieQuaternion {
+      function hand(shown: IAutoMovieMotionHumanPosture): IAutoMovieQuaternion {
         return poseBones(
           props.body,
-          resolveHumanPosture(props.body, at, { requested })
-            .pose,
+          resolveHumanPosture(props.body, shown, { requested }).pose,
           requested,
-        )[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!.worldRotation;
+        )[handPlace]!.worldRotation;
       }
       const ended: IAutoMovieMotionHumanPosture = onPlan
-        ? placed(seconds <= span!.ready ? span!.ready : span!.relax)
-        : {
-            ...posture,
-            limbs: {
-              ...posture.limbs,
-              [limb]: props.goal(posture, seconds, projection),
-            },
-          };
+        ? placed(t <= span!.ready ? span!.ready : span!.relax)
+        : goaled(posture, t, projection);
       return HumanHandAttitude.held(
         props.body,
         out,
         props.side,
         props.attitude(
           posture,
-          seconds,
+          t,
           hand(out),
-          hand(
-            motionHumanArmJointCarry(
-              props.body,
-              posture,
-              { [props.side]: props.rest },
-              0,
-            ),
-          ),
+          hand(motionHumanArmJointCarry(props.body, posture, held, 0)),
           hand(ended),
           weight,
         ),
@@ -427,27 +402,31 @@ export function humanArmCarryCarried(
 }
 
 /*
- * The sides in the order a tie between members beside each other is broken.
+ * The posture so far with a planned member's arm and hand as its plan plays
+ * them over its span.
  */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+function prepareShown(
+  before: (t: number) => IAutoMovieMotionHumanPosture,
+  side: AutoMovieHumanSide,
+  { start, end }: IAutoMovieMotionHumanArmPlanned.ISpan,
+  played: IAutoMovieMotionHumanArmTrajectory.Played,
+): (t: number) => IAutoMovieMotionHumanPosture {
+  const written: ReturnType<typeof prepareHumanArmPlayedWritten> =
+    prepareHumanArmPlayedWritten(side);
+  return (t: number): IAutoMovieMotionHumanPosture => {
+    const posture: IAutoMovieMotionHumanPosture = before(t);
+    if (t < start || t > end) return posture;
+    const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed = played(t);
+    return written(posture, arm, arm.digits);
+  };
+}
 
 /*
- * A member beside the others already planned: the arm it moves, the span its
- * plan covers and the plan.
+ * A member beside the others: its carry, its place in the group and the span
+ * its plan covers, seconds since the action's start.
  */
-interface IPlacedMember {
-  /*
-   * The arm.
-   */
-  side: AutoMovieHumanSide;
-
-  /*
-   * The span its plan covers, seconds since the action's start.
-   */
-  span: IAutoMovieMotionHumanArmPlanned.ISpan;
-
-  /*
-   * Its arm and hand at each second of the span.
-   */
-  played: IAutoMovieMotionHumanArmTrajectory.Played;
+interface IMember {
+  member: IAutoMovieMotionHumanArmCarry.ICarry;
+  at: number;
+  own: IAutoMovieMotionHumanArmPlanned.ISpan;
 }

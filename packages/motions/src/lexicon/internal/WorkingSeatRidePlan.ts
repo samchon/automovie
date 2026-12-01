@@ -200,14 +200,16 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
       solved.pose,
       HUMAN_BONES_FEET,
     );
-    const goals: readonly (IAutoMovieHumanLimbGoal | undefined)[] = [
-      raw.limbs.leftLeg,
-      raw.limbs.rightLeg,
+    const legs: readonly (readonly [
+      IAutoMovieHumanLimbGoal | undefined,
+      IAutoMovieResolvedBone | undefined,
+    ])[] = [
+      [raw.limbs.leftLeg, bones[AutoMovieEngineBoneIndex.leftFoot]],
+      [raw.limbs.rightLeg, bones[AutoMovieEngineBoneIndex.rightFoot]],
     ];
-    for (let index: number = 0; index < FEET.length; ++index) {
-      const goal: IAutoMovieHumanLimbGoal | undefined = goals[index];
+    for (const [goal, placed] of legs) {
       if (!goal?.planted || !goal.contact || !goal.rotation) return false;
-      const foot: IAutoMovieResolvedBone = bones[FEET[index]!]!;
+      const foot: IAutoMovieResolvedBone = placed!;
       const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         foot.worldPosition,
         goal.point,
@@ -283,10 +285,6 @@ type Reader = IAutoMovieMotionHumanActionPlan["posture"];
 type Design = NonNullable<
   ReturnType<ReturnType<typeof prepareFixedSeatWorkingPostures>>
 >;
-const FEET: readonly number[] = [
-  AutoMovieEngineBoneIndex.leftFoot,
-  AutoMovieEngineBoneIndex.rightFoot,
-];
 
 type Publish<T> = (
   posture: IAutoMovieMotionHumanPosture,

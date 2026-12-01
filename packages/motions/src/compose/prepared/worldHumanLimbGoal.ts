@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanLimbKey } from "./IHumanLimbKey";
@@ -17,10 +18,12 @@ export function worldHumanLimbGoal(
   frame: IAutoMovieRigidTransform,
   goal: IHumanLimbKey["goal"],
 ): IAutoMovieHumanLimbGoal {
+  const place: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+    AutoMovieEngineRigidTransform.preparePoint(frame);
   return {
     ...goal,
-    point: AutoMovieEngineRigidTransform.point(frame, goal.point),
-    bend: AutoMovieEngineRigidTransform.point(frame, goal.bend),
+    point: place(goal.point),
+    bend: place(goal.bend),
     rotation: AutoMovieEngineQuaternion.multiply(frame.rotation, goal.rotation),
   };
 }

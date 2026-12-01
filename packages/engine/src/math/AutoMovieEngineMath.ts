@@ -13,7 +13,6 @@ import type {
   IAutoMovieQrDesignReduction,
   IAutoMovieQuadraticConicProgram,
   IAutoMovieQuadraticConstraintBasis,
-  IAutoMovieQuadraticHeap,
   IAutoMovieQuadraticPolishingResult,
   IAutoMovieQuadraticRefinementInterval,
   IAutoMovieQuadraticRefinementNativeCall,
@@ -55,14 +54,13 @@ import { AutoMovieEngineMeshWeldGrid } from "../constants/AutoMovieEngineMeshWel
 import { AutoMovieEngineQuadraticInfinity } from "../constants/AutoMovieEngineQuadraticInfinity";
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEngineKeyframeSearch } from "./AutoMovieEngineKeyframeSearch";
 import { AutoMovieEnginePlanarHull } from "./AutoMovieEnginePlanarHull";
 import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "./AutoMovieEngineQuaternionNlerpDotThreshold";
 import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
 import { AutoMovieEngineMathDelaunay } from "./internal/AutoMovieEngineMathDelaunay";
 import type { IClosestSegmentParameters } from "./internal/IClosestSegmentParameters";
-import { pointSegmentParameter } from "./internal/pointSegmentParameter";
+import { preparePointSegmentParameter } from "./internal/pointSegmentParameter";
 import { prepareDenseSolver } from "./internal/prepareDenseSolver";
 import { readBasisQuaternion } from "./internal/readBasisQuaternion";
 import { solveClosestSegmentParameters } from "./internal/solveClosestSegmentParameters";
@@ -70,8 +68,8 @@ import { solveDenseSystem } from "./internal/solveDenseSystem";
 import { AutoMovieEngineMathPinnedElastica } from "./internal/AutoMovieEngineMathPinnedElastica";
 import { prepareShortestArcFrom } from "./internal/prepareShortestArcFrom";
 import { shortestArcBetween } from "./internal/shortestArcBetween";
-import { splitSwingTwist } from "./internal/splitSwingTwist";
-import { swingTwistProjection } from "./internal/swingTwistProjection";
+import { prepareSplitSwingTwist } from "./internal/splitSwingTwist";
+import { prepareSwingTwistProjection } from "./internal/swingTwistProjection";
 import { closestSegmentDistanceSquared } from "./internal/closestSegmentDistanceSquared";
 import { srgbHexChannel } from "./internal/srgbHexChannel";
 
@@ -211,17 +209,18 @@ export namespace AutoMovieEngineMath {
     if (AutoMovieEngineMath.overflowsBinary64(value))
       throw new Error("Adjacent binary64 needs a representable value.");
     if (value === 0) return upper ? Number.MIN_VALUE : -Number.MIN_VALUE;
-    ADJACENT_BITS.setFloat64(0, value);
-    const high: number = ADJACENT_BITS.getUint32(0);
-    const low: number = ADJACENT_BITS.getUint32(4);
+    const bits: DataView = new DataView(new ArrayBuffer(8));
+    bits.setFloat64(0, value);
+    const high: number = bits.getUint32(0);
+    const low: number = bits.getUint32(4);
     if (value > 0 === upper) {
-      ADJACENT_BITS.setUint32(0, high + (low === 0xffffffff ? 1 : 0));
-      ADJACENT_BITS.setUint32(4, low + 1);
+      bits.setUint32(0, high + (low === 0xffffffff ? 1 : 0));
+      bits.setUint32(4, low + 1);
     } else {
-      ADJACENT_BITS.setUint32(0, high - (low === 0 ? 1 : 0));
-      ADJACENT_BITS.setUint32(4, low - 1);
+      bits.setUint32(0, high - (low === 0 ? 1 : 0));
+      bits.setUint32(4, low - 1);
     }
-    const result: number = ADJACENT_BITS.getFloat64(0);
+    const result: number = bits.getFloat64(0);
     if (AutoMovieEngineMath.overflowsBinary64(result))
       throw new Error(
         "Adjacent binary64 beyond the largest finite magnitude is an overflowing infinity.",
@@ -554,40 +553,47 @@ export namespace AutoMovieEngineMath {
   export function bracketedCrossing(
     props: IBracketedCrossingProps,
   ): IBracketedCrossingResult {
-    let low: number = props.low;
-    let high: number = props.high;
-    function read(x: number): number {
-      const value: number =
-        props.known !== undefined && x === props.low
-          ? props.known.low
-          : props.known !== undefined && x === props.high
-            ? props.known.high
-            : props.f(x);
-      if (x > low && x < high) {
-        if (props.past(value)) high = x;
-        else low = x;
-      }
-      return value;
+    const first: number = props.known?.low ?? props.f(props.low);
+    const last: number = props.known?.high ?? props.f(props.high);
+    // The bracket after a reading `value` at `x` inside it.
+    function narrowed(
+      bracket: IBracketedCrossingResult,
+      x: number,
+      value: number,
+    ): IBracketedCrossingResult {
+      if (!(x > bracket.low && x < bracket.high)) return bracket;
+      return props.past(value)
+        ? { low: bracket.low, high: x }
+        : { low: x, high: bracket.high };
     }
-    const first: number = read(props.low);
-    const last: number = read(props.high);
-    if (
+    const whole: IBracketedCrossingResult = { low: props.low, high: props.high };
+    let { low, high }: IBracketedCrossingResult =
       first !== 0 &&
       last !== 0 &&
       first > 0 !== last > 0 &&
       props.tolerance > 0
-    )
-      AutoMovieEngineMath.bracketedRoot(
-        (x: number): number =>
-          x === props.low ? first : x === props.high ? last : read(x),
-        props.low,
-        props.high,
-        props.tolerance,
-      );
+        ? foldRootSearch<IBracketedCrossingResult>(
+            (
+              x: number,
+              bracket: IBracketedCrossingResult,
+            ): readonly [number, IBracketedCrossingResult] => {
+              if (x === props.low) return [first, bracket];
+              if (x === props.high) return [last, bracket];
+              const value: number = props.f(x);
+              return [value, narrowed(bracket, x, value)];
+            },
+            whole,
+            props.low,
+            props.high,
+            props.tolerance,
+            64,
+          ).carried
+        : whole;
     while (high - low > props.tolerance) {
       const mid: number = (low + high) / 2;
       if (mid <= low || mid >= high) break;
-      read(mid);
+      if (props.past(props.f(mid))) high = mid;
+      else low = mid;
     }
     return { low, high };
   }
@@ -760,40 +766,14 @@ export namespace AutoMovieEngineMath {
     | IAutoMovieRootSearchSuccess
     | IAutoMovieRootSearchEvaluation
     | IAutoMovieRootSearchLimit {
-    if (tolerance <= 0)
-      throw new Error("A bracketed root needs a positive tolerance");
-    let a: number = low;
-    let b: number = high;
-    const ra: number | null = f(a);
-    if (ra === null) return { success: false, type: "evaluation", at: a };
-    const rb: number | null = f(b);
-    if (rb === null) return { success: false, type: "evaluation", at: b };
-    let fa: number = ra;
-    let fb: number = rb;
-    if (fa === 0) return { success: true, value: a };
-    if (fb === 0) return { success: true, value: b };
-    if (fa > 0 === fb > 0)
-      throw new Error("A bracketed root needs opposite signs at its ends");
-    let x: number = Math.abs(fa) < Math.abs(fb) ? a : b;
-    let kept: -1 | 0 | 1 = 0;
-    for (let k: number = 0; k < limit && Math.abs(b - a) > tolerance; k++) {
-      x = (a * fb - b * fa) / (fb - fa);
-      const fx: number | null = f(x);
-      if (fx === null) return { success: false, type: "evaluation", at: x };
-      if (fx === 0) return { success: true, value: x };
-      if (fx > 0 === fb > 0) {
-        b = x;
-        fb = fx;
-        if (kept === -1) fa /= 2;
-        kept = -1;
-      } else {
-        a = x;
-        fa = fx;
-        if (kept === 1) fb /= 2;
-        kept = 1;
-      }
-    }
-    return { success: true, value: x };
+    return foldRootSearch<null>(
+      (x: number): readonly [number | null, null] => [f(x), null],
+      null,
+      low,
+      high,
+      tolerance,
+      limit,
+    ).search;
   }
 
   /**
@@ -958,11 +938,7 @@ export namespace AutoMovieEngineMath {
     const unique: IAutoMovieVector3[] = dedupeXZ(points);
     if (unique.length <= 2) return unique;
 
-    const hull: IAutoMovieVector3[] = AutoMovieEnginePlanarHull.vertices(
-      unique,
-      "x",
-      "z",
-    );
+    const hull: IAutoMovieVector3[] = hullVerticesXZ(unique);
 
     // All input points collinear → the chain collapses to the two extremes.
     return hull.length >= 3 ? hull : dedupeXZ(hull);
@@ -1088,8 +1064,7 @@ export namespace AutoMovieEngineMath {
       equivalentFreeRows: [],
     };
     function fail(reason: string): IAutoMovieQuadraticConstraintBasis {
-      result.refusal = reason;
-      return result;
+      return { ...result, refusal: reason };
     }
     if (bounds.length !== rows.length || free.length !== rows.length)
       return fail("working-basis-endpoints-incomplete");
@@ -1103,8 +1078,9 @@ export namespace AutoMovieEngineMath {
         singleton: (number | undefined)[] = [];
       for (let at: number = 0; at < rows.length; at++) {
         const row: IAutoMovieQuadraticRow = rows[at];
-        const nonzero: number[] = row.indices.filter(
-          (_: number, corner: number): boolean => row.weights[corner] !== 0,
+        // The corners whose weight is not zero.
+        const nonzero: number[] = [...row.indices.keys()].filter(
+          (corner: number): boolean => row.weights[corner] !== 0,
         );
         if (nonzero.length === 0) {
           if (bounds[at] !== 0)
@@ -1114,7 +1090,7 @@ export namespace AutoMovieEngineMath {
         const exactSingleton: boolean =
           free[at] && bounds[at] === 0 && nonzero.length === 1;
         const existing: number | undefined = exactSingleton
-          ? singleton[nonzero[0]]
+          ? singleton[row.indices[nonzero[0]]]
           : undefined;
         if (existing !== undefined) {
           result.equivalentFreeRows[existing].push(at);
@@ -1123,9 +1099,9 @@ export namespace AutoMovieEngineMath {
         const column: number[] = new Array<number>(variables).fill(0);
         let divisor: number = 0;
         if (exactSingleton) {
-          divisor = row.weights[row.indices.indexOf(nonzero[0])];
-          column[nonzero[0]] = 1;
-          singleton[nonzero[0]] = result.equivalentFreeRows.length;
+          divisor = row.weights[nonzero[0]];
+          column[row.indices[nonzero[0]]] = 1;
+          singleton[row.indices[nonzero[0]]] = result.equivalentFreeRows.length;
           result.equivalentFreeRows.push([at]);
         } else {
           for (const value of row.weights) divisor = Math.hypot(divisor, value);
@@ -1286,7 +1262,7 @@ export namespace AutoMovieEngineMath {
       }
     const ap: Int32Array = new Int32Array(size + 1);
     const ai: Int32Array = new Int32Array(size + data.values.length);
-    const av: Float64Array = new Float64Array(ai.length);
+    const authored: Float64Array = new Float64Array(ai.length);
     const diagonal: Int32Array = new Int32Array(size);
     let cursor: number = 0;
     for (let column: number = 0; column < size; column++) {
@@ -1295,7 +1271,7 @@ export namespace AutoMovieEngineMath {
       );
       for (const entry of entries[column]!) {
         ai[cursor] = entry.row;
-        av[cursor++] = entry.value;
+        authored[cursor++] = entry.value;
       }
       diagonal[column] = cursor;
       ai[cursor++] = column;
@@ -1306,14 +1282,14 @@ export namespace AutoMovieEngineMath {
     // Symbolic elimination determines exact storage before numeric iterations.
     const parent: Int32Array = new Int32Array(size).fill(-1);
     const marks: Int32Array = new Int32Array(size).fill(-1);
-    const counts: Int32Array = new Int32Array(size);
+    const symbolic: Int32Array = new Int32Array(size);
     for (let column: number = 0; column < size; column++) {
       marks[column] = column;
       for (let at: number = ap[column]!; at < ap[column + 1]!; at++) {
         let row: number = ai[at]!;
         while (marks[row] !== column) {
           if (parent[row] === -1) parent[row] = column;
-          counts[row]++;
+          symbolic[row]++;
           marks[row] = column;
           row = parent[row]!;
         }
@@ -1322,31 +1298,21 @@ export namespace AutoMovieEngineMath {
     const lp: Int32Array = new Int32Array(size + 1);
     let fill: number = 0;
     for (let column: number = 0; column < size; column++) {
-      fill += counts[column]!;
+      fill += symbolic[column]!;
       if (fill > 0x7fffffff)
         throw new Error("Quadratic sparse factor exceeds int32 storage.");
       lp[column + 1] = fill;
     }
-    const li: Int32Array = new Int32Array(fill);
-    const lx: Float64Array = new Float64Array(fill);
-    const pivots: Float64Array = new Float64Array(size);
-    const y: Float64Array = new Float64Array(2 * size);
-    const sums: Float64Array = new Float64Array(2 * size);
-    const residualSums: Float64Array = new Float64Array(2 * size);
-    const pivotSum: Float64Array = new Float64Array(2);
-    const pattern: Int32Array = new Int32Array(size);
-    const path: Int32Array = new Int32Array(size);
-    const solution: Float64Array = new Float64Array(size);
-    const trial: Float64Array = new Float64Array(size);
-    const error: Float64Array = new Float64Array(size);
-    const correction: Float64Array = new Float64Array(size);
-    let valid: boolean = false;
 
     /*
-     * Solve the currently stabilized factors in permuted coordinates.
+     * Solve stabilized factors in permuted coordinates.
      */
-    function substitute(target: Float64Array, rhs: Float64Array): void {
-      sums.fill(0);
+    function substitute(
+      { li, lx, pivots }: INumericFactor,
+      rhs: Float64Array,
+    ): Float64Array {
+      const target: Float64Array = new Float64Array(size);
+      const sums: Float64Array = new Float64Array(2 * size);
       for (let at: number = 0; at < size; at++) sums[2 * at] = rhs[at]!;
       for (let column: number = 0; column < size; column++) {
         target[column] = sums[2 * column]! + sums[2 * column + 1]!;
@@ -1370,13 +1336,19 @@ export namespace AutoMovieEngineMath {
           );
         target[column] = sums[2 * column]! + sums[2 * column + 1]!;
       }
+      return target;
     }
 
     /*
-     * Residual uses av's true diagonal, never its factor stabilization.
+     * Residual uses the matrix's true diagonal, never its factor stabilization.
      */
-    function residual(rhs: Float64Array, x: Float64Array): number {
-      residualSums.fill(0);
+    function residual(
+      { av }: INumericFactor,
+      rhs: Float64Array,
+      x: Float64Array,
+    ): IQuadraticResidual {
+      const error: Float64Array = new Float64Array(size);
+      const residualSums: Float64Array = new Float64Array(2 * size);
       for (let at: number = 0; at < size; at++) residualSums[2 * at] = rhs[at]!;
       for (let column: number = 0; column < size; column++)
         for (let at: number = ap[column]!; at < ap[column + 1]!; at++) {
@@ -1400,15 +1372,27 @@ export namespace AutoMovieEngineMath {
         error[at] = residualSums[2 * at]! + residualSums[2 * at + 1]!;
         norm = Math.max(norm, Math.abs(error[at]!));
       }
-      return norm;
+      return { error, norm };
     }
     return {
       nonzeros: fill,
       /*
-       * Recompute numeric factors after replacing only the cone diagonal.
+       * Compute numeric factors of one cone diagonal, and the solver of its
+       * right-hand sides; null where a pivot is zero or overflows.
        */
-      update(h: Float64Array): boolean {
-        valid = false;
+      update(
+        h: Float64Array,
+      ): ((rhs: Float64Array) => Float64Array | undefined) | null {
+        const av: Float64Array = authored.slice();
+        const li: Int32Array = new Int32Array(fill);
+        const lx: Float64Array = new Float64Array(fill);
+        const pivots: Float64Array = new Float64Array(size);
+        const counts: Int32Array = new Int32Array(size);
+        const marks: Int32Array = new Int32Array(size).fill(-1);
+        const y: Float64Array = new Float64Array(2 * size);
+        const pivotSum: Float64Array = new Float64Array(2);
+        const pattern: Int32Array = new Int32Array(size);
+        const path: Int32Array = new Int32Array(size);
         let maxDiagonal: number = 0;
         for (let column: number = 0; column < size; column++) {
           const original: number = order[column]!;
@@ -1419,9 +1403,6 @@ export namespace AutoMovieEngineMath {
         }
         const shift: number =
           1e-8 + Number.EPSILON * Number.EPSILON * maxDiagonal;
-        counts.fill(0);
-        marks.fill(-1);
-        y.fill(0);
         for (let column: number = 0; column < size; column++) {
           let top: number = size;
           marks[column] = column;
@@ -1468,103 +1449,78 @@ export namespace AutoMovieEngineMath {
           if (pivot * sign < 1e-13) pivot = sign * 2e-7;
           // Accumulated products of finite entries can overflow the pivot.
           if (pivot === 0 || AutoMovieEngineMath.overflowsBinary64(pivot))
-            return false;
+            return null;
           pivots[column] = pivot;
         }
-        valid = true;
-        return true;
-      },
-      /*
-       * Return an owned solution, or refuse overflowing factors/refinement.
-       */
-      solve(rhs: Float64Array): Float64Array | undefined {
-        if (!valid || rhs.length !== size) return undefined;
-        const permuted: Float64Array = new Float64Array(size);
-        let normb: number = 0;
-        for (let at: number = 0; at < size; at++) {
-          permuted[at] = rhs[order[at]!]!;
-          normb = Math.max(normb, Math.abs(permuted[at]!));
-        }
-        substitute(solution, permuted);
-        // Substitution through finite factors can overflow binary64.
-        if (solution.some(AutoMovieEngineMath.overflowsBinary64))
-          return undefined;
-        let norm: number = residual(permuted, solution);
-        if (AutoMovieEngineMath.overflowsBinary64(norm)) return undefined;
-        for (
-          let pass: number = 0;
-          pass < 10 && norm > 1e-12 + 1e-13 * normb;
-          pass++
-        ) {
-          substitute(correction, error);
-          for (let at: number = 0; at < size; at++)
-            trial[at] = solution[at]! + correction[at]!;
-          if (trial.some(AutoMovieEngineMath.overflowsBinary64))
+        const factor: INumericFactor = { av, li, lx, pivots };
+        // An owned solution, or a refusal of overflowing factors/refinement.
+        return (rhs: Float64Array): Float64Array | undefined => {
+          if (rhs.length !== size) return undefined;
+          const permuted: Float64Array = new Float64Array(size);
+          let normb: number = 0;
+          for (let at: number = 0; at < size; at++) {
+            permuted[at] = rhs[order[at]!]!;
+            normb = Math.max(normb, Math.abs(permuted[at]!));
+          }
+          let solution: Float64Array = substitute(factor, permuted);
+          // Substitution through finite factors can overflow binary64.
+          if (solution.some(AutoMovieEngineMath.overflowsBinary64))
             return undefined;
-          const next: number = residual(permuted, trial);
-          if (AutoMovieEngineMath.overflowsBinary64(next)) return undefined;
-          if (next < norm) solution.set(trial);
-          const ratio: number = norm / next;
-          norm = next;
-          if (ratio < 5) break;
-        }
-        const result: Float64Array = new Float64Array(size);
-        for (let at: number = 0; at < size; at++) {
-          result[order[at]!] = solution[at]!;
-        }
-        return result;
+          let { error, norm }: IQuadraticResidual = residual(
+            factor,
+            permuted,
+            solution,
+          );
+          if (AutoMovieEngineMath.overflowsBinary64(norm)) return undefined;
+          for (
+            let pass: number = 0;
+            pass < 10 && norm > 1e-12 + 1e-13 * normb;
+            pass++
+          ) {
+            const correction: Float64Array = substitute(factor, error);
+            const trial: Float64Array = solution.map(
+              (value: number, at: number): number => value + correction[at]!,
+            );
+            if (trial.some(AutoMovieEngineMath.overflowsBinary64))
+              return undefined;
+            const next: IQuadraticResidual = residual(factor, permuted, trial);
+            if (AutoMovieEngineMath.overflowsBinary64(next.norm))
+              return undefined;
+            if (next.norm < norm) solution = trial;
+            const ratio: number = norm / next.norm;
+            ({ error, norm } = next);
+            if (ratio < 5) break;
+          }
+          const result: Float64Array = new Float64Array(size);
+          for (let at: number = 0; at < size; at++) {
+            result[order[at]!] = solution[at]!;
+          }
+          return result;
+        };
       },
     };
   }
 
   /**
-   * Create an independent synchronous TypeScript workspace owner. Byte requests
-   * are positive integers at most 2^32-1, rounded up for aligned float64
-   * storage. Each borrow receives fresh zero-initialized storage at byte
-   * address zero; no factor, iterate or previous value survives into the next
-   * borrow.
-   *
-   * Nested borrowing refuses. A callback exception propagates after releasing
-   * ownership in finally. Heap getters refuse after release; a caller that
-   * retains results copies their values. Already obtained typed views remain
-   * ordinary JS references, so they are not a memory-safety sandbox and can
-   * delay host GC.
+   * Create the workspace of one quadratic solve. Byte requests are positive
+   * integers at most 2^32-1, rounded up for aligned float64 storage. Each call
+   * gives fresh zero-initialized storage at byte address zero, so no factor,
+   * iterate or previous value survives into the next solve.
    */
-  export function createQuadraticMemory(): IAutoMovieCreateQuadraticMemory.IResult {
-    let active: boolean = false;
+  export function createQuadraticMemory(
+    bytes: number,
+  ): IAutoMovieCreateQuadraticMemory.IResult {
+    if (bytes <= 0 || bytes > 0xffffffff)
+      throw new Error(
+        "Quadratic workspace needs a positive bounded integer byte count.",
+      );
+    const buffer: ArrayBuffer = new ArrayBuffer(8 * Math.ceil(bytes / 8));
     return {
-      withWorkspace<T>(
-        length: number,
-        use: (heap: IAutoMovieQuadraticHeap, address: number) => T,
-      ): T {
-        if (length <= 0 || length > 0xffffffff)
-          throw new Error(
-            "Quadratic workspace needs a positive bounded integer byte count.",
-          );
-        if (active) throw new Error("Quadratic workspace is already borrowed.");
-        let buffer: ArrayBuffer | undefined = new ArrayBuffer(
-          8 * Math.ceil(length / 8),
-        );
-        active = true;
-        const heap: IAutoMovieQuadraticHeap = {
-          get floats(): Float64Array {
-            if (buffer === undefined)
-              throw new Error("Quadratic workspace borrow has ended.");
-            return new Float64Array(buffer);
-          },
-          get integers(): Int32Array {
-            if (buffer === undefined)
-              throw new Error("Quadratic workspace borrow has ended.");
-            return new Int32Array(buffer);
-          },
-        };
-        try {
-          return use(heap, 0);
-        } finally {
-          buffer = undefined;
-          active = false;
-        }
+      heap: {
+        floats: new Float64Array(buffer),
+        integers: new Int32Array(buffer),
       },
+      address: 0,
     };
   }
 
@@ -1641,21 +1597,25 @@ export namespace AutoMovieEngineMath {
       return { indices, vertices: resolved.vertices, sources, degenerate };
     }
     const expected: ICreateMeshPhysicalPartitionMatcherExpected = capture(mesh);
+    const sameIndices: (indices: readonly number[]) => boolean = prepareEqual(
+      expected.indices,
+    );
+    const sameVertices: (vertices: readonly number[]) => boolean = prepareEqual(
+      expected.vertices,
+    );
+    const sameSources: (sources: readonly (string | null)[]) => boolean =
+      prepareEqual(expected.sources);
+    const sameDegenerate: (triangles: readonly number[]) => boolean =
+      prepareEqual(expected.degenerate);
     return (candidate: IAutoMovieMesh): boolean => {
       try {
         const actual: ICreateMeshPhysicalPartitionMatcherActual =
           capture(candidate);
-        function equal<T>(a: readonly T[], b: readonly T[]): boolean {
-          return (
-            a.length === b.length &&
-            a.every((value: T, index: number): boolean => value === b[index])
-          );
-        }
         return (
-          equal(expected.indices, actual.indices) &&
-          equal(expected.vertices, actual.vertices) &&
-          equal(expected.sources, actual.sources) &&
-          equal(expected.degenerate, actual.degenerate)
+          sameIndices(actual.indices) &&
+          sameVertices(actual.vertices) &&
+          sameSources(actual.sources) &&
+          sameDegenerate(actual.degenerate)
         );
       } catch {
         return false;
@@ -1664,7 +1624,8 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * One scalar component of glTF cubic Hermite interpolation.
+   * Prepare one scalar component of a segment of glTF cubic Hermite
+   * interpolation, read by the segment's `u`.
    *
    * `outTangent` belongs to the left key and `inTangent` to the right; both are
    * derivatives per second, so the segment `span` scales them before the
@@ -1672,22 +1633,23 @@ export namespace AutoMovieEngineMath {
    * evaluator: a validator proving a different polynomial than playback uses is
    * no proof.
    */
-  export function cubicHermiteValue(
+  export function prepareCubicHermiteValue(
     left: number,
     outTangent: number,
     right: number,
     inTangent: number,
     span: number,
-    t: number,
-  ): number {
-    const t2: number = t * t;
-    const t3: number = t2 * t;
-    return (
-      (2 * t3 - 3 * t2 + 1) * left +
-      (t3 - 2 * t2 + t) * span * outTangent +
-      (-2 * t3 + 3 * t2) * right +
-      (t3 - t2) * span * inTangent
-    );
+  ): (u: number) => number {
+    return (u: number): number => {
+      const u2: number = u * u;
+      const u3: number = u2 * u;
+      return (
+        (2 * u3 - 3 * u2 + 1) * left +
+        (u3 - 2 * u2 + u) * span * outTangent +
+        (-2 * u3 + 3 * u2) * right +
+        (u3 - u2) * span * inTangent
+      );
+    };
   }
 
   /**
@@ -1969,7 +1931,8 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Apply ten bounded Ruiz diagonal equilibration passes to owned conic arrays.
+   * Apply ten bounded Ruiz diagonal equilibration passes to a copy of a conic
+   * program, which is returned.
    * The change x=D_xhat, z=E_zhat/c is invertible; it alters neither the
    * authored objective nor constraints. Original-coordinate residuals undo
    * every scale. Bounds and pass count retain the preceding Clarabel
@@ -1979,8 +1942,17 @@ export namespace AutoMovieEngineMath {
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
    */
   export function equilibrateQuadraticProgram(
-    data: IAutoMovieQuadraticConicProgram,
-  ): void {
+    program: IAutoMovieQuadraticConicProgram,
+  ): IAutoMovieQuadraticConicProgram {
+    const data: IAutoMovieQuadraticConicProgram = {
+      ...program,
+      p: program.p.slice(),
+      q: program.q.slice(),
+      b: program.b.slice(),
+      values: program.values.slice(),
+      d: program.d.slice(),
+      e: program.e.slice(),
+    };
     const dn: Float64Array = new Float64Array(data.n);
     const en: Float64Array = new Float64Array(data.m);
     for (let pass: number = 0; pass < 10; pass++) {
@@ -2037,10 +2009,13 @@ export namespace AutoMovieEngineMath {
         }
       }
     }
+    return data;
   }
 
   /**
-   * Fit a proper rotation and translation between corresponding mesh vertices.
+   * Prepare the fit of a proper rotation and translation from the vertices of a
+   * reference mesh to the corresponding ones of a target, which the reader
+   * takes.
    * The facial basis builder uses this to perform a shape-edited rigid
    * component without allowing expression targets to scale, shear or reflect
    * its geometry. Inputs are flat XYZ buffers in the same units, and a
@@ -2063,133 +2038,118 @@ export namespace AutoMovieEngineMath {
    * geometric, and establishes neither a physiological joint trajectory nor
    * nonpenetration.
    */
-  export function fitRigidMeshTransform(
-    props: IAutoMovieFitRigidMeshTransform.IProps,
-  ): IAutoMovieFitRigidMeshTransform.IResult {
-    const {
-      reference,
-      target,
-      vertices,
-    }: {
-      reference: readonly number[];
-      target: readonly number[];
-      vertices: readonly number[];
-    } = props;
+  export function prepareFitRigidMeshTransform(
+    reference: readonly number[],
+    vertices: readonly number[],
+  ): (target: readonly number[]) => IAutoMovieFitRigidMeshTransform.IResult {
+    const ascending: number[] = [...vertices].sort(
+      (a: number, b: number): number => a - b,
+    );
     if (
-      reference.length !== target.length ||
       reference.length % 3 !== 0 ||
       vertices.length === 0 ||
-      vertices.some(
-        (vertex: number, at: number): boolean => vertices.indexOf(vertex) !== at,
+      ascending.some(
+        (vertex: number, at: number): boolean =>
+          at > 0 && vertex === ascending[at - 1],
       ) ||
       vertices.some((v: number): boolean => v < 0 || v * 3 >= reference.length)
     )
       throw new Error(
         "Rigid fitting needs aligned XYZ and distinct resident vertices.",
       );
-    const a: number[] = [0, 0, 0];
-    const b: number[] = [0, 0, 0];
-    for (const vertex of vertices)
-      for (let k: number = 0; k < 3; k++) {
-        const x: number = reference[3 * vertex + k];
-        const y: number = target[3 * vertex + k];
-        a[k] = admitCentroidTerm(a[k] + admitCentroidTerm(x / vertices.length));
-        b[k] = admitCentroidTerm(b[k] + admitCentroidTerm(y / vertices.length));
-      }
-    let referenceScale: number = 0;
-    let targetScale: number = 0;
-    for (const vertex of vertices)
-      for (let k: number = 0; k < 3; k++) {
-        referenceScale = Math.max(
-          referenceScale,
-          Math.abs(admitCentroidTerm(reference[3 * vertex + k] - a[k])),
-        );
-        targetScale = Math.max(
-          targetScale,
-          Math.abs(admitCentroidTerm(target[3 * vertex + k] - b[k])),
-        );
-      }
+    const a: number[] = rigidCentroid(reference, vertices);
     // Positive uniform rescaling of either cloud leaves the maximizing rotation
     // unchanged. Normalize before multiplication to avoid overflow and underflow.
+    const referenceScale: number = rigidScale(reference, vertices, a);
     const referenceDivisor: number = referenceScale === 0 ? 1 : referenceScale;
-    const targetDivisor: number = targetScale === 0 ? 1 : targetScale;
-    const h: number[] = new Array<number>(9).fill(0);
-    for (const vertex of vertices)
-      for (let i: number = 0; i < 3; i++)
-        for (let j: number = 0; j < 3; j++)
-          h[3 * i + j] +=
-            ((reference[3 * vertex + i] - a[i]) / referenceDivisor) *
-            ((target[3 * vertex + j] - b[j]) / targetDivisor);
-    const scale: number = Math.max(...h.map(Math.abs));
-    const divisor: number = scale === 0 ? 1 : scale;
-    const [xx, xy, xz, yx, yy, yz, zx, zy, zz]: number[] = h.map(
-      (x: number): number => x / divisor,
-    );
-    // Scalar-first quaternion convention here; convert to glTF order on return.
-    const n: number[] = [
-      xx + yy + zz,
-      yz - zy,
-      zx - xz,
-      xy - yx,
-      yz - zy,
-      xx - yy - zz,
-      xy + yx,
-      zx + xz,
-      zx - xz,
-      xy + yx,
-      -xx + yy - zz,
-      yz + zy,
-      xy - yx,
-      zx + xz,
-      yz + zy,
-      -xx - yy + zz,
-    ];
-    const vectors: number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-    for (let sweep: number = 0; sweep < 24; sweep++) {
-      let changed: boolean = false;
-      for (let p: number = 0; p < 4; p++)
-        for (let q: number = p + 1; q < 4; q++) {
-          const pq: number = n[4 * p + q];
-          if (Math.abs(pq) <= Number.EPSILON) continue;
-          changed = true;
-          const pp: number = n[4 * p + p];
-          const qq: number = n[4 * q + q];
-          const angle: number = Math.atan2(2 * pq, qq - pp) / 2;
-          const c: number = Math.cos(angle);
-          const s: number = Math.sin(angle);
-          for (let k: number = 0; k < 4; k++) {
-            if (k !== p && k !== q) {
-              const kp: number = n[4 * k + p];
-              const kq: number = n[4 * k + q];
-              n[4 * k + p] = c * kp - s * kq;
-              n[4 * p + k] = n[4 * k + p];
-              n[4 * k + q] = s * kp + c * kq;
-              n[4 * q + k] = n[4 * k + q];
+    return (
+      target: readonly number[],
+    ): IAutoMovieFitRigidMeshTransform.IResult => {
+      if (reference.length !== target.length)
+        throw new Error(
+          "Rigid fitting needs aligned XYZ and distinct resident vertices.",
+        );
+      const b: number[] = rigidCentroid(target, vertices);
+      const targetScale: number = rigidScale(target, vertices, b);
+      const targetDivisor: number = targetScale === 0 ? 1 : targetScale;
+      const h: number[] = new Array<number>(9).fill(0);
+      for (const vertex of vertices)
+        for (let i: number = 0; i < 3; i++)
+          for (let j: number = 0; j < 3; j++)
+            h[3 * i + j] +=
+              ((reference[3 * vertex + i] - a[i]) / referenceDivisor) *
+              ((target[3 * vertex + j] - b[j]) / targetDivisor);
+      const scale: number = Math.max(...h.map(Math.abs));
+      const divisor: number = scale === 0 ? 1 : scale;
+      const [xx, xy, xz, yx, yy, yz, zx, zy, zz]: number[] = h.map(
+        (x: number): number => x / divisor,
+      );
+      // Scalar-first quaternion convention here; convert to glTF order on return.
+      const n: number[] = [
+        xx + yy + zz,
+        yz - zy,
+        zx - xz,
+        xy - yx,
+        yz - zy,
+        xx - yy - zz,
+        xy + yx,
+        zx + xz,
+        zx - xz,
+        xy + yx,
+        -xx + yy - zz,
+        yz + zy,
+        xy - yx,
+        zx + xz,
+        yz + zy,
+        -xx - yy + zz,
+      ];
+      const vectors: number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+      for (let sweep: number = 0; sweep < 24; sweep++) {
+        let changed: boolean = false;
+        for (let p: number = 0; p < 4; p++)
+          for (let q: number = p + 1; q < 4; q++) {
+            const pq: number = n[4 * p + q];
+            if (Math.abs(pq) <= Number.EPSILON) continue;
+            changed = true;
+            const pp: number = n[4 * p + p];
+            const qq: number = n[4 * q + q];
+            const angle: number = Math.atan2(2 * pq, qq - pp) / 2;
+            const c: number = Math.cos(angle);
+            const s: number = Math.sin(angle);
+            for (let k: number = 0; k < 4; k++) {
+              if (k !== p && k !== q) {
+                const kp: number = n[4 * k + p];
+                const kq: number = n[4 * k + q];
+                n[4 * k + p] = c * kp - s * kq;
+                n[4 * p + k] = n[4 * k + p];
+                n[4 * k + q] = s * kp + c * kq;
+                n[4 * q + k] = n[4 * k + q];
+              }
+              const vp: number = vectors[4 * k + p];
+              const vq: number = vectors[4 * k + q];
+              vectors[4 * k + p] = c * vp - s * vq;
+              vectors[4 * k + q] = s * vp + c * vq;
             }
-            const vp: number = vectors[4 * k + p];
-            const vq: number = vectors[4 * k + q];
-            vectors[4 * k + p] = c * vp - s * vq;
-            vectors[4 * k + q] = s * vp + c * vq;
+            n[4 * p + p] = c * c * pp - 2 * s * c * pq + s * s * qq;
+            n[4 * q + q] = s * s * pp + 2 * s * c * pq + c * c * qq;
+            n[4 * p + q] = 0;
+            n[4 * q + p] = 0;
           }
-          n[4 * p + p] = c * c * pp - 2 * s * c * pq + s * s * qq;
-          n[4 * q + q] = s * s * pp + 2 * s * c * pq + c * c * qq;
-          n[4 * p + q] = 0;
-          n[4 * q + p] = 0;
-        }
-      if (!changed) break;
-    }
-    let largest: number = 0;
-    for (let i: number = 1; i < 4; i++)
-      if (n[4 * i + i] > n[4 * largest + largest]) largest = i;
-    return {
-      rotation: AutoMovieEngineQuaternion.normalize({
-        w: vectors[largest],
-        x: vectors[4 + largest],
-        y: vectors[8 + largest],
-        z: vectors[12 + largest],
-      }),
-      referenceCenter: { x: a[0], y: a[1], z: a[2] },
-      targetCenter: { x: b[0], y: b[1], z: b[2] },
+        if (!changed) break;
+      }
+      let largest: number = 0;
+      for (let i: number = 1; i < 4; i++)
+        if (n[4 * i + i] > n[4 * largest + largest]) largest = i;
+      return {
+        rotation: AutoMovieEngineQuaternion.normalize({
+          w: vectors[largest],
+          x: vectors[4 + largest],
+          y: vectors[8 + largest],
+          z: vectors[12 + largest],
+        }),
+        referenceCenter: { x: a[0], y: a[1], z: a[2] },
+        targetCenter: { x: b[0], y: b[1], z: b[2] },
+      };
     };
   }
 
@@ -2480,11 +2440,11 @@ export namespace AutoMovieEngineMath {
         "simplex-quadratic: bounded dimensions and tolerance required",
       );
     let work: number = 0;
-    function spend(amount: number): void {
+    function spend(amount: number): number {
       charge(amount);
-      work += amount;
+      return amount;
     }
-    spend(atoms.length);
+    work += spend(atoms.length);
     const coefficients: number = atoms.reduce(
       (sum: number, atom: IAutoMovieSimplexAtom): number =>
         sum + atom.indices.length,
@@ -2508,7 +2468,7 @@ export namespace AutoMovieEngineMath {
       throw new Error(
         "simplex-quadratic: bounded dimensions and tolerance required",
       );
-    spend(admission - work);
+    work += spend(admission - work);
     for (const atom of atoms) {
       if (atom.values.length !== atom.indices.length)
         throw new Error("simplex-quadratic: sparse atom required");
@@ -2522,14 +2482,14 @@ export namespace AutoMovieEngineMath {
             "simplex-quadratic: sorted unique coordinates required",
           );
     }
-    spend(initialization);
+    work += spend(initialization);
     const weights: number[] = new Array<number>(atoms.length).fill(0);
     const aggregate: number[] = new Array<number>(width).fill(0);
     const prices: number[] = new Array<number>(atoms.length).fill(0);
     weights[0] = 1;
     let iterations: number = 0;
     for (;;) {
-      spend(passWork);
+      work += spend(passWork);
       const mass: number = weights.reduce(
         (sum: number, value: number): number => sum + value,
         0,
@@ -2606,7 +2566,7 @@ export namespace AutoMovieEngineMath {
           iterations,
           work,
         };
-      spend(transferWork);
+      work += spend(transferWork);
       const first: IAutoMovieSimplexAtom = atoms[entering]!;
       const second: IAutoMovieSimplexAtom = atoms[leaving]!;
       let norm: number = 0,
@@ -2683,62 +2643,66 @@ export namespace AutoMovieEngineMath {
    * turn of overshoot and lose a chart choice to a far worse chart, on rounding
    * noise alone.
    *
-   * @param angle Degrees.
    * @param range The interval, degrees; `null` for an immobile axis.
-   * @returns The alias, degrees.
+   * @returns A reader of the alias of an angle, degrees.
    */
-  export function nearestAngleAlias(
-    angle: number,
+  export function prepareNearestAngleAlias(
     range: IAutoMovieAngleRange | null,
-  ): number {
+  ): (angle: number) => number {
     const minimum: number = range?.min ?? 0;
     const maximum: number = range?.max ?? 0;
-    if (angle >= minimum && angle <= maximum) return angle;
-    const first: number = Math.ceil((minimum - angle) / 360);
-    const last: number = Math.floor((maximum - angle) / 360);
-    if (first <= last) return angle + 360 * Math.max(first, Math.min(last, 0));
-    // No alias is inside: `last` is the nearest one below the interval and
-    // `first` the nearest one above it.
-    const below: number = angle + 360 * last;
-    const above: number = angle + 360 * first;
-    return minimum - below <= above - maximum ? below : above;
+    return (angle: number): number => {
+      if (angle >= minimum && angle <= maximum) return angle;
+      const first: number = Math.ceil((minimum - angle) / 360);
+      const last: number = Math.floor((maximum - angle) / 360);
+      if (first <= last)
+        return angle + 360 * Math.max(first, Math.min(last, 0));
+      // No alias is inside: `last` is the nearest one below the interval and
+      // `first` the nearest one above it.
+      const below: number = angle + 360 * last;
+      const above: number = angle + 360 * first;
+      return minimum - below <= above - maximum ? below : above;
+    };
   }
 
   /**
-   * The hull boundary edge nearest to `point`, the tip-over axis when an object
-   * topples over that edge. A single-vertex hull degenerates to a zero-length
-   * edge at that vertex. Empty hulls throw because no boundary edge exists.
-   * Endpoints alias the hull's own point records; equal computed distances keep
-   * the first declared edge.
+   * Prepare the hull boundary edge nearest to a point, the tip-over axis when an
+   * object topples over that edge. A single-vertex hull degenerates to a
+   * zero-length edge at that vertex. A reader of an empty hull throws because
+   * no boundary edge exists. Endpoints alias the hull's own point records;
+   * equal computed distances keep the first declared edge.
    */
-  export function nearestHullEdge(
-    point: IAutoMovieVector3,
+  export function prepareNearestHullEdge(
     hull: readonly IAutoMovieVector3[],
-  ): IAutoMovieHullEdge {
+  ): (point: IAutoMovieVector3) => IAutoMovieHullEdge {
     if (hull.length === 0)
-      throw new Error("Nearest hull edge needs a nonempty hull.");
+      return (): never => {
+        throw new Error("Nearest hull edge needs a nonempty hull.");
+      };
     if (hull.length === 1)
-      return {
+      return (point: IAutoMovieVector3): IAutoMovieHullEdge => ({
         start: hull[0]!,
         end: hull[0]!,
         distance: AutoMovieEngineVector3.horizontalDistance(point, hull[0]!),
-      };
+      });
     const edgeCount: number = hull.length === 2 ? 1 : hull.length;
-    let best: IAutoMovieHullEdge = {
-      start: hull[0]!,
-      end: hull[1]!,
-      distance: Infinity,
+    return (point: IAutoMovieVector3): IAutoMovieHullEdge => {
+      let best: IAutoMovieHullEdge = {
+        start: hull[0]!,
+        end: hull[1]!,
+        distance: Infinity,
+      };
+      for (let i: number = 0; i < edgeCount; i++) {
+        const start: IAutoMovieVector3 = hull[i]!;
+        const end: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
+        const distance: number = AutoMovieEngineVector3.horizontalDistance(
+          point,
+          AutoMovieEngineMath.closestPointOnSegmentXZ(point, start, end),
+        );
+        if (distance < best.distance) best = { start, end, distance };
+      }
+      return best;
     };
-    for (let i: number = 0; i < edgeCount; i++) {
-      const start: IAutoMovieVector3 = hull[i]!;
-      const end: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
-      const distance: number = AutoMovieEngineVector3.horizontalDistance(
-        point,
-        AutoMovieEngineMath.closestPointOnSegmentXZ(point, start, end),
-      );
-      if (distance < best.distance) best = { start, end, distance };
-    }
-    return best;
   }
 
   /**
@@ -2756,14 +2720,17 @@ export namespace AutoMovieEngineMath {
       { length: size },
       (): number[] => [],
     );
+    // The last column that joined each row.
+    const joined: Int32Array = new Int32Array(data.m).fill(-1);
     for (let column: number = 0; column < data.n; column++)
       for (
         let at: number = data.columns[column]!;
         at < data.columns[column + 1]!;
         at++
       ) {
+        if (joined[data.rows[at]!] === column) continue;
+        joined[data.rows[at]!] = column;
         const row: number = data.n + data.rows[at]!;
-        if (graph[column]!.includes(row)) continue;
         graph[column]!.push(row);
         graph[row]!.push(column);
       }
@@ -2781,47 +2748,16 @@ export namespace AutoMovieEngineMath {
     const beside: Int32Array = new Int32Array(size);
     let walk: number = 0;
 
-    /*
-     * Compare live graph degrees, with an explicit stable ordinal tie.
-     */
-    function precedes(a: number, b: number): boolean {
-      return degrees[a]! < degrees[b]! || (degrees[a] === degrees[b] && a < b);
-    }
-
-    /*
-     * Repair one key; construction only descends because parent heaps do not yet
-     * exist.
-     */
-    function repair(start: number, rise: boolean): void {
-      let at: number = start;
-      const id: number = heap[at]!;
-      while (rise && at > 0) {
-        const parent: number = (at - 1) >>> 1;
-        if (!precedes(id, heap[parent]!)) break;
-        heap[at] = heap[parent]!;
-        positions[heap[at]!] = at;
-        at = parent;
-      }
-      while (2 * at + 1 < heap.length) {
-        let child: number = 2 * at + 1;
-        if (child + 1 < heap.length && precedes(heap[child + 1]!, heap[child]!))
-          child++;
-        if (!precedes(heap[child]!, id)) break;
-        heap[at] = heap[child]!;
-        positions[heap[at]!] = at;
-        at = child;
-      }
-      heap[at] = id;
-      positions[id] = at;
-    }
-    for (let at: number = (size >>> 1) - 1; at >= 0; at--) repair(at, false);
+    const queue: IDegreeHeap = { heap, degrees, positions };
+    for (let at: number = (size >>> 1) - 1; at >= 0; at--)
+      repairDegreeHeap(queue, at, false);
     for (let step: number = 0; step < size; step++) {
       const id: number = heap[0]!;
       const last: number = heap.pop()!;
       if (heap.length !== 0) {
         heap[0] = last;
         positions[last] = 0;
-        repair(0, false);
+        repairDegreeHeap(queue, 0, false);
       }
       positions[id] = -1;
       order[step] = id;
@@ -2840,7 +2776,7 @@ export namespace AutoMovieEngineMath {
       }
       for (const neighbor of neighbors) {
         degrees[neighbor] = graph[neighbor]!.length;
-        repair(positions[neighbor]!, true);
+        repairDegreeHeap(queue, positions[neighbor]!, true);
       }
     }
     return order;
@@ -2876,8 +2812,9 @@ export namespace AutoMovieEngineMath {
   export function decomposeFiniteBinary64(
     value: number,
   ): IAutoMovieBinary64Dyadic {
-    BINARY64_VIEW.setFloat64(0, value, false);
-    const bits: bigint = BINARY64_VIEW.getBigUint64(0, false);
+    const view: DataView = new DataView(new ArrayBuffer(8));
+    view.setFloat64(0, value, false);
+    const bits: bigint = view.getBigUint64(0, false);
     const biasedExponent: number = Number((bits >> 52n) & 0x7ffn);
     const fraction: bigint = bits & ((1n << 52n) - 1n);
     // IEEE 754 binary64 normals have an implicit leading bit. Subnormals share
@@ -2891,62 +2828,77 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Distance from `point` to a convex hull on the XZ plane: `0` when inside,
-   * otherwise the distance to the nearest boundary. Degenerate hulls fall back
-   * to the distance to their single vertex (size 1) or segment (size 2).
+   * Prepare the distance from a point to a convex hull on the XZ plane: `0` when
+   * inside, otherwise the distance to the nearest boundary. Degenerate hulls
+   * fall back to the distance to their single vertex (size 1) or segment
+   * (size 2).
    */
-  export function pointHullDistance(
-    point: IAutoMovieVector3,
+  export function preparePointHullDistance(
     hull: readonly IAutoMovieVector3[],
-  ): number {
-    if (hull.length === 0) return Infinity;
+  ): (point: IAutoMovieVector3) => number {
+    if (hull.length === 0) return (): number => Infinity;
     if (hull.length === 1)
-      return AutoMovieEngineVector3.horizontalDistance(point, hull[0]!);
-    if (AutoMovieEngineMath.pointInHull(point, hull)) return 0;
-    return AutoMovieEngineMath.nearestHullEdge(point, hull).distance;
+      return (point: IAutoMovieVector3): number =>
+        AutoMovieEngineVector3.horizontalDistance(point, hull[0]!);
+    const inside: (point: IAutoMovieVector3) => boolean =
+      preparePointInHull(hull);
+    const nearest: (point: IAutoMovieVector3) => IAutoMovieHullEdge =
+      prepareNearestHullEdge(hull);
+    return (point: IAutoMovieVector3): number =>
+      inside(point) ? 0 : nearest(point).distance;
   }
 
   /**
-   * Is `point` inside (or on the boundary of) a counter-clockwise hull? Always
-   * `false` for a degenerate hull of fewer than three vertices (a point or a
-   * segment cannot enclose area).
+   * Prepare whether a point is inside (or on the boundary of) a
+   * counter-clockwise hull. Always `false` for a degenerate hull of fewer than
+   * three vertices (a point or a segment cannot enclose area).
    */
-  export function pointInHull(
-    point: IAutoMovieVector3,
+  export function preparePointInHull(
     hull: readonly IAutoMovieVector3[],
-  ): boolean {
-    if (hull.length < 3) return false;
-    for (let i: number = 0; i < hull.length; i++)
-      if (
-        hullSide(hull[i]!, hull[(i + 1) % hull.length]!, point) <
-        -HULL_SIDE_TOLERANCE
-      )
-        return false;
-    return true;
+  ): (point: IAutoMovieVector3) => boolean {
+    if (hull.length < 3) return (): boolean => false;
+    const sides: ((point: IAutoMovieVector3) => number)[] = hull.map(
+      (
+        corner: IAutoMovieVector3,
+        i: number,
+      ): ((point: IAutoMovieVector3) => number) =>
+        prepareHullSide(corner, hull[(i + 1) % hull.length]!),
+    );
+    return (point: IAutoMovieVector3): boolean =>
+      sides.every(
+        (side: (point: IAutoMovieVector3) => number): boolean =>
+          !(side(point) < -HULL_SIDE_TOLERANCE),
+      );
   }
 
   /**
-   * Distance in metres from a point to a closed segment in one coordinate
-   * frame. Coincident endpoints give point distance without collapsing tiny
+   * Prepare the distance in metres from a point to a closed segment in one
+   * coordinate frame. Coincident endpoints give point distance without collapsing tiny
    * nonzero spans. The shared segment owner admits represented arithmetic and
    * reports rounded witnesses rather than a certified exact separation bound.
    */
-  export function pointSegmentDistance(
-    point: IAutoMovieVector3,
+  export function preparePointSegmentDistance(
     start: IAutoMovieVector3,
     end: IAutoMovieVector3,
-  ): number {
-    const along: number = pointSegmentParameter(point, start, end);
-    const distance: number = Math.hypot(
-      start.x + (end.x - start.x) * along - point.x,
-      start.y + (end.y - start.y) * along - point.y,
-      start.z + (end.z - start.z) * along - point.z,
-    );
-    if (AutoMovieEngineMath.overflowsBinary64(distance))
-      throw new Error(
-        "Segment proximity cannot represent its witness distance.",
+  ): (point: IAutoMovieVector3) => number {
+    const parameter: (point: IAutoMovieVector3) => number =
+      preparePointSegmentParameter(start, end);
+    const dx: number = end.x - start.x;
+    const dy: number = end.y - start.y;
+    const dz: number = end.z - start.z;
+    return (point: IAutoMovieVector3): number => {
+      const along: number = parameter(point);
+      const distance: number = Math.hypot(
+        start.x + dx * along - point.x,
+        start.y + dy * along - point.y,
+        start.z + dz * along - point.z,
       );
-    return distance;
+      if (AutoMovieEngineMath.overflowsBinary64(distance))
+        throw new Error(
+          "Segment proximity cannot represent its witness distance.",
+        );
+      return distance;
+    };
   }
 
   /**
@@ -3044,16 +2996,16 @@ export namespace AutoMovieEngineMath {
       jointMerits: number[] = [];
     const workingRanks: number[] = [],
       workingChanges: string[] = [];
-    let trialPrimal: number[] = [],
-      trialDual: number[] = [],
-      trialStarted: boolean = false;
     const method: "fixed-primal-dual" | "interval-joint" = fixedPrimalEligible
       ? "fixed-primal-dual"
       : "interval-joint";
-    let reason: string = "The original native solve is not Solved.";
     let iterations: number = 0,
       dualPasses: number = 0;
-    function result(): IAutoMovieQuadraticPolishingResult {
+    function result(
+      reason: string,
+      trialPrimal?: readonly number[],
+      trialDual?: readonly number[],
+    ): IAutoMovieQuadraticPolishingResult {
       return {
         accepted: false,
         primal,
@@ -3069,8 +3021,8 @@ export namespace AutoMovieEngineMath {
         jointMerits,
         workingRanks,
         workingChanges,
-        trialPrimal: trialStarted ? trialPrimal.slice() : undefined,
-        trialDual: trialStarted ? trialDual.slice() : undefined,
+        trialPrimal: trialPrimal?.slice(),
+        trialDual: trialDual?.slice(),
         reason,
       };
     }
@@ -3081,22 +3033,19 @@ export namespace AutoMovieEngineMath {
       throw new Error(
         "polishAutoMovieQuadraticProgram: maximumRefinements must be a nonnegative safe integer",
       );
-    if (native.status !== 1) return result();
+    if (native.status !== 1)
+      return result("The original native solve is not Solved.");
     if (options.maximumRefinements === 0) {
-      reason = "The caller supplied no polishing work budget.";
-      return result();
+      return result("The caller supplied no polishing work budget.");
     }
     let merit: number = readMerit(primal, dual);
     if (merit < 0) {
-      reason = "The original full-row KKT merit is not representable.";
-      return result();
+      return result("The original full-row KKT merit is not representable.");
     }
     merits.push(merit);
     if (fixedPrimalEligible) {
       // Already admitted primal/complementarity need no global dual clipping.
       // Each scalar minimizer stays in that original row's complementarity box.
-      reason =
-        "The caller's original dual correction work budget was exhausted.";
       while (iterations < options.maximumRefinements) {
         iterations++;
         dualPasses++;
@@ -3141,9 +3090,7 @@ export namespace AutoMovieEngineMath {
 
           if (readComplementarity(at, value, candidate) > options.tolerance) {
             if (candidate === 0) {
-              reason =
-                "The original complementarity predicate rejects zero dual.";
-              return result();
+              return result("The original complementarity predicate rejects zero dual.");
             }
             // An upward-rounded quotient can cross the original product bound.
             // One adjacent finite Float64 toward zero is independently checked.
@@ -3152,9 +3099,7 @@ export namespace AutoMovieEngineMath {
               candidate < 0,
             );
             if (readComplementarity(at, value, candidate) > options.tolerance) {
-              reason =
-                "The rounded original complementarity interval is not representable.";
-              return result();
+              return result("The rounded original complementarity interval is not representable.");
             }
           }
           const change: number = candidate - dual[at];
@@ -3169,20 +3114,18 @@ export namespace AutoMovieEngineMath {
         merit = readMerit(primal, dual);
         merits.push(merit);
         if (merit < 0) {
-          reason = "The original fixed-primal KKT merit is not representable.";
-          return result();
+          return result("The original fixed-primal KKT merit is not representable.");
         }
         if (merit <= options.tolerance) {
-          reason =
-            "The original fixed-primal full-row KKT reached the caller's threshold.";
-          return result();
+          return result("The original fixed-primal full-row KKT reached the caller's threshold.");
         }
         if (dualUpdates[dualUpdates.length - 1] === 0) {
-          reason = "No represented original signed-dual coordinate changed.";
-          return result();
+          return result("No represented original signed-dual coordinate changed.");
         }
       }
-      return result();
+      return result(
+        "The caller's original dual correction work budget was exhausted.",
+      );
     }
     function valueOf(
       row: IAutoMovieQuadraticRow,
@@ -3203,17 +3146,15 @@ export namespace AutoMovieEngineMath {
       });
     }
     if (!feasible(native.primal)) {
-      reason = "working-set-native-start-not-practically-feasible";
-      return result();
+      return result("working-set-native-start-not-practically-feasible");
     }
-    const selected: IAutoMovieQuadraticRefinementInterval[] = [],
-      bounds: number[] = [],
-      owners: number[] = [];
-    const free: boolean[] = [];
+    // The working rows in the order they entered, and each group's own one.
+    const working: IWorkingRow[] = [];
+    const entered: (IWorkingRow | undefined)[] = [];
     let objectiveScale: number = 1;
     for (const value of input.diagonal)
       objectiveScale = Math.max(objectiveScale, value);
-    for (const group of groups) {
+    for (const [place, group] of groups.entries()) {
       const value: number = valueOf(group, native.primal);
       let squared: number = 0;
       for (const coefficient of group.weights)
@@ -3237,49 +3178,52 @@ export namespace AutoMovieEngineMath {
       if (point || lower || upper) {
         const bound: number | null = lower || point ? group.lower : group.upper;
         if (bound === null) {
-          reason = "working-set-selected-endpoint-is-unbounded";
-          return result();
+          return result("working-set-selected-endpoint-is-unbounded");
         }
-        selected.push(group);
-        bounds.push(bound);
-        owners.push(lower || point ? group.lowerOwner : group.upperOwner);
-        free.push(point);
+        const row: IWorkingRow = {
+          place,
+          group,
+          bound,
+          owner: lower || point ? group.lowerOwner : group.upperOwner,
+          free: point,
+        };
+        working.push(row);
+        entered[place] = row;
       }
     }
     function restoreDual(multipliers: readonly number[]): number[] {
       const restored: number[] = new Array<number>(input.rows.length).fill(0);
-      for (let at: number = 0; at < selected.length; at++) {
-        const group: IAutoMovieQuadraticRefinementInterval = selected[at];
+      for (const [at, row] of working.entries()) {
         const multiplier: number = multipliers[at];
-        const owner: number = free[at]
+        const owner: number = row.free
           ? multiplier >= 0
-            ? group.upperOwner
-            : group.lowerOwner
-          : owners[at];
+            ? row.group.upperOwner
+            : row.group.lowerOwner
+          : row.owner;
         restored[owner] += multiplier;
       }
       return restored;
     }
-    trialPrimal = native.primal.slice();
-    trialDual = native.dual.slice();
-    trialStarted = true;
-    reason = "The original working-set correction budget was exhausted.";
+    let trialPrimal: number[] = native.primal.slice();
+    let trialDual: number[] = native.dual.slice();
     while (iterations < options.maximumRefinements) {
-      activeRows.push(owners.slice());
+      activeRows.push(working.map(({ owner }: IWorkingRow): number => owner));
       iterations++;
       const solved: IAutoMovieQuadraticWorkingSetStep =
         AutoMovieEngineMath.solveQuadraticWorkingSetStep(
           input.diagonal,
           input.linear,
-          owners.map((at: number): IAutoMovieQuadraticRow => input.rows[at]),
-          bounds,
-          free,
+          working.map(
+            ({ owner }: IWorkingRow): IAutoMovieQuadraticRow =>
+              input.rows[owner],
+          ),
+          working.map(({ bound }: IWorkingRow): number => bound),
+          working.map(({ free }: IWorkingRow): boolean => free),
           trialPrimal,
         );
       workingRanks.push(solved.basis.rank);
       if (solved.refusal !== null) {
-        reason = solved.refusal;
-        return result();
+        return result(solved.refusal, trialPrimal, trialDual);
       }
       const normalOrigin: readonly number[] | null = solved.origin;
       const normalMultipliers: readonly number[] | null = solved.normalDual;
@@ -3298,15 +3242,12 @@ export namespace AutoMovieEngineMath {
             merits.push(normalMerit);
             trialPrimal = primal.slice();
             trialDual = dual.slice();
-            reason =
-              "The original full-row normal candidate reached the caller's threshold.";
-            return result();
+            return result("The original full-row normal candidate reached the caller's threshold.", trialPrimal, trialDual);
           }
         }
       }
       if (solved.primal === null && solved.flatDirection === null) {
-        reason = "working-set-no-primal-or-flat-direction";
-        return result();
+        return result("working-set-no-primal-or-flat-direction", trialPrimal, trialDual);
       }
       const preceding: readonly number[] = trialPrimal;
       const target: number[] | null = solved.primal;
@@ -3318,47 +3259,45 @@ export namespace AutoMovieEngineMath {
         );
       else if (flat !== null) direction = flat.slice();
       else {
-        reason = "working-set-no-direction";
-        return result();
+        return result("working-set-no-direction", trialPrimal, trialDual);
       }
 
       let step: number = flat === null ? 1 : Infinity;
-      let blocking: IAutoMovieQuadraticRefinementInterval | null = null,
-        endpoint: number = 0,
-        blockingOwner: number = -1;
+      let blocking: IWorkingRow | null = null;
       // Working endpoints are enforced by the affine solve; every other endpoint
       // blocks. Every original row independently measures feasibility afterward.
-      for (const group of groups) {
+      for (const [place, group] of groups.entries()) {
         if (group.lower !== null && group.lower === group.upper) continue;
         const value: number = valueOf(group, preceding),
           travel: number = valueOf(group, direction);
         const bound: number | null =
           travel < 0 ? group.lower : travel > 0 ? group.upper : null;
         if (bound === null) continue;
-        const working: number = selected.indexOf(group);
-        if (working !== -1 && bounds[working] === bound) continue;
+        if (entered[place]?.bound === bound) continue;
         const ratio: number = Math.max(0, (bound - value) / travel);
         // A positive infinite quotient is beyond every finite step, not a lost
         // constraint: the original complete-row feasibility is still remeasured.
         if (ratio === Infinity) continue;
         if (ratio < step) {
           step = ratio;
-          blocking = group;
-          endpoint = bound;
-          blockingOwner = travel < 0 ? group.lowerOwner : group.upperOwner;
+          blocking = {
+            place,
+            group,
+            bound,
+            owner: travel < 0 ? group.lowerOwner : group.upperOwner,
+            free: false,
+          };
         }
       }
       // A flat descent that no endpoint blocks keeps its unbounded step.
       if (step === Infinity) {
-        reason = "working-set-flat-descent-has-no-finite-blocker";
-        return result();
+        return result("working-set-flat-descent-has-no-finite-blocker", trialPrimal, trialDual);
       }
       const next: number[] = preceding.map(
         (value: number, at: number): number => value + step * direction[at],
       );
       if (!feasible(next)) {
-        reason = "working-set-original-row-feasibility-refused";
-        return result();
+        return result("working-set-original-row-feasibility-refused", trialPrimal, trialDual);
       }
       trialPrimal = next;
       stepSizes.push(step);
@@ -3367,26 +3306,23 @@ export namespace AutoMovieEngineMath {
         const measured: number = readMerit(trialPrimal, trialDual);
         jointMerits.push(measured);
         if (measured < 0) {
-          reason = "working-set-original-KKT-not-representable";
-          return result();
+          return result("working-set-original-KKT-not-representable", trialPrimal, trialDual);
         }
         const gradient: number[] = readGradient(trialPrimal, trialDual);
         let residual: number = 0;
         for (const value of gradient)
           residual = Math.max(residual, Math.abs(value));
-        for (let at: number = 0; at < owners.length; at++)
+        for (const { owner, bound } of working)
           residual = Math.max(
             residual,
-            Math.abs(valueOf(input.rows[owners[at]], trialPrimal) - bounds[at]),
+            Math.abs(valueOf(input.rows[owner], trialPrimal) - bound),
           );
         linearResiduals.push(residual);
         if (measured <= options.tolerance) {
           primal = trialPrimal.slice();
           dual = trialDual.slice();
           merits.push(measured);
-          reason =
-            "The original full-row working-set KKT reached the caller's threshold.";
-          return result();
+          return result("The original full-row working-set KKT reached the caller's threshold.", trialPrimal, trialDual);
         }
       }
       // At the feasible working optimum, a wrong-sign multiplier releases its
@@ -3394,10 +3330,10 @@ export namespace AutoMovieEngineMath {
       if (blocking === null && solved.dual !== null) {
         let leaving: number = -1,
           wrong: number = options.tolerance;
-        for (let at: number = 0; at < selected.length; at++) {
-          if (free[at]) continue;
+        for (const [at, row] of working.entries()) {
+          if (row.free) continue;
           const violation: number =
-            owners[at] === selected[at].lowerOwner
+            row.owner === row.group.lowerOwner
               ? solved.dual[at]
               : -solved.dual[at];
           if (violation > wrong) {
@@ -3406,30 +3342,28 @@ export namespace AutoMovieEngineMath {
           }
         }
         if (leaving !== -1) {
-          workingChanges.push("leave-wrong-sign:" + owners[leaving]);
-          selected.splice(leaving, 1);
-          bounds.splice(leaving, 1);
-          owners.splice(leaving, 1);
-          free.splice(leaving, 1);
+          const left: IWorkingRow = working[leaving];
+          workingChanges.push("leave-wrong-sign:" + left.owner);
+          working.splice(leaving, 1);
+          entered[left.place] = undefined;
           continue;
         }
       }
       if (blocking === null) {
-        reason = "working-set-candidate-failed-original-KKT-without-a-blocker";
-        return result();
+        return result("working-set-candidate-failed-original-KKT-without-a-blocker", trialPrimal, trialDual);
       }
-      const present: number = selected.indexOf(blocking);
-      if (present !== -1) {
-        reason = "working-set-existing-endpoint-blocked-represented-progress";
-        return result();
+      if (entered[blocking.place] !== undefined) {
+        return result("working-set-existing-endpoint-blocked-represented-progress", trialPrimal, trialDual);
       }
-      selected.push(blocking);
-      bounds.push(endpoint);
-      owners.push(blockingOwner);
-      free.push(false);
-      workingChanges.push("enter-blocking:" + blockingOwner);
+      working.push(blocking);
+      entered[blocking.place] = blocking;
+      workingChanges.push("enter-blocking:" + blocking.owner);
     }
-    return result();
+    return result(
+      "The original working-set correction budget was exhausted.",
+      trialPrimal,
+      trialDual,
+    );
   }
 
   /**
@@ -3455,11 +3389,10 @@ export namespace AutoMovieEngineMath {
     for (let i: number = 0; i < inner.length; i++) cuts[i + 1] = inner[i]!;
     cuts[inner.length + 1] = 1;
 
-    // The distinct roots in the order they are found (a set's order), then
-    // sorted: each is compared with those kept by SameValueZero, as a set does.
+    // The roots in the order they are found, then the distinct ones ascending.
     const roots: number[] = [];
     for (const cut of cuts)
-      if (horner(coefficients, degree, cut) === 0) keepUnitRoot(roots, cut);
+      if (horner(coefficients, degree, cut) === 0) roots.push(cut);
     for (let i: number = 1; i < cuts.length; i++) {
       let left: number = cuts[i - 1]!;
       let right: number = cuts[i]!;
@@ -3469,12 +3402,12 @@ export namespace AutoMovieEngineMath {
       for (;;) {
         const middle: number = left + (right - left) / 2;
         if (left >= middle || middle >= right) {
-          keepUnitRoot(roots, middle);
+          roots.push(middle);
           break;
         }
         const value: number = horner(coefficients, degree, middle);
         if (value === 0) {
-          keepUnitRoot(roots, middle);
+          roots.push(middle);
           break;
         }
         if (value > 0 === low > 0) {
@@ -3483,7 +3416,12 @@ export namespace AutoMovieEngineMath {
         } else right = middle;
       }
     }
-    return roots.sort((a: number, b: number): number => a - b);
+    return roots
+      .sort((a: number, b: number): number => a - b)
+      .filter(
+        (root: number, at: number): boolean =>
+          at === 0 || root !== roots[at - 1],
+      );
   }
 
   /**
@@ -3551,11 +3489,8 @@ export namespace AutoMovieEngineMath {
       for (let index: number = 0; index < 4; index++)
         right[index] = -right[index]!;
     }
-    const ratios: number[] = [];
-    function keep(ratio: number): void {
-      if (ratio > 0 && ratio < 1 && !ratios.includes(ratio))
-        ratios.push(ratio);
-    }
+    // Up to one ratio of each component, in their order.
+    const found: number[] = [];
     if (dot > AutoMovieEngineQuaternionNlerpDotThreshold) {
       const difference: number[] = right.map(
         (component: number, index: number): number => component - left[index]!,
@@ -3576,7 +3511,7 @@ export namespace AutoMovieEngineMath {
       for (let index: number = 0; index < 4; index++) {
         const denominator: number = difference[index]! * ad - left[index]! * dd;
         if (denominator !== 0)
-          keep((left[index]! * ad - difference[index]! * aa) / denominator);
+          found.push((left[index]! * ad - difference[index]! * aa) / denominator);
       }
     } else {
       const theta: number = Math.acos(dot);
@@ -3587,10 +3522,19 @@ export namespace AutoMovieEngineMath {
           (right[index]! - cosineCoefficient * dot) / sine;
         let angle: number = Math.atan2(sineCoefficient, cosineCoefficient);
         if (angle <= 0) angle += Math.PI;
-        keep(angle / theta);
+        found.push(angle / theta);
       }
     }
-    return ratios;
+    const order: number[] = [...found.keys()].sort(
+      (a: number, b: number): number => found[a]! - found[b]! || a - b,
+    );
+    const distinct: boolean[] = found.map((): boolean => true);
+    for (let at: number = 1; at < order.length; at++)
+      distinct[order[at]!] = found[order[at]!] !== found[order[at - 1]!];
+    return found.filter(
+      (ratio: number, at: number): boolean =>
+        ratio > 0 && ratio < 1 && distinct[at]!,
+    );
   }
 
   /**
@@ -3960,9 +3904,12 @@ export namespace AutoMovieEngineMath {
           };
     // The displacement and the quotients by a subnormal interval can overflow.
     if (
-      [...Object.values(linear), ...Object.values(angular)].some(
-        AutoMovieEngineMath.overflowsBinary64,
-      )
+      AutoMovieEngineMath.overflowsBinary64(linear.x) ||
+      AutoMovieEngineMath.overflowsBinary64(linear.y) ||
+      AutoMovieEngineMath.overflowsBinary64(linear.z) ||
+      AutoMovieEngineMath.overflowsBinary64(angular.x) ||
+      AutoMovieEngineMath.overflowsBinary64(angular.y) ||
+      AutoMovieEngineMath.overflowsBinary64(angular.z)
     )
       throw new RangeError("Rigid velocity arithmetic is not representable");
     return { linear, angular };
@@ -4003,29 +3950,6 @@ export namespace AutoMovieEngineMath {
     output = Math.imul(output ^ (output >>> 15), output | 1);
     output ^= output + Math.imul(output ^ (output >>> 7), output | 61);
     return ((output ^ (output >>> 14)) >>> 0) / 4_294_967_296;
-  }
-
-  /**
-   * Find the lower index of an admitted interior sample. An exact key selects
-   * the segment ending at that key. The caller handles the first and last
-   * keys.
-   *
-   * @param length Number of strictly increasing finite key times, at least two.
-   * @param timeAt Read a key time by index.
-   * @param time The strictly interior sample time on the same clock.
-   * @returns The lower index of the straddling segment.
-   */
-  export function segmentIndex(
-    length: number,
-    timeAt: (index: number) => number,
-    time: number,
-  ): number {
-    return AutoMovieEngineKeyframeSearch.segment(
-      length,
-      timeAt,
-      time,
-      "previous",
-    );
   }
 
   /**
@@ -4070,29 +3994,35 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Reads the square of the distance from a point to a segment, square metres.
+   * Prepares the square of the distance from a point to a segment, square
+   * metres.
    *
    * Use it to compare a distance with a radius: compare this with the radius
-   * squared. Where the distance itself is needed use `pointSegmentDistance`. No
-   * refusal.
+   * squared. Where the distance itself is needed use
+   * `preparePointSegmentDistance`. No refusal.
    *
    * Follows fcl ae86ecd, `capsule_capsule-inl.h`, BSD-3.
    *
-   * @param point The point, metres.
-   * @param start The segment's start.
+   * @param start The segment's start, metres.
    * @param end Its end.
-   * @returns Square metres.
+   * @returns A reader of the square metres from a point.
    */
-  export function pointSegmentDistanceSquared(
-    point: IAutoMovieVector3,
+  export function preparePointSegmentDistanceSquared(
     start: IAutoMovieVector3,
     end: IAutoMovieVector3,
-  ): number {
-    const along: number = pointSegmentParameter(point, start, end);
-    const x: number = start.x + (end.x - start.x) * along - point.x;
-    const y: number = start.y + (end.y - start.y) * along - point.y;
-    const z: number = start.z + (end.z - start.z) * along - point.z;
-    return x * x + y * y + z * z;
+  ): (point: IAutoMovieVector3) => number {
+    const parameter: (point: IAutoMovieVector3) => number =
+      preparePointSegmentParameter(start, end);
+    const dx: number = end.x - start.x;
+    const dy: number = end.y - start.y;
+    const dz: number = end.z - start.z;
+    return (point: IAutoMovieVector3): number => {
+      const along: number = parameter(point);
+      const x: number = start.x + dx * along - point.x;
+      const y: number = start.y + dy * along - point.y;
+      const z: number = start.z + dz * along - point.z;
+      return x * x + y * y + z * z;
+    };
   }
 
   /**
@@ -4163,6 +4093,7 @@ export namespace AutoMovieEngineMath {
     // Use the same admission as the full QP, including currently clear rows.
     AutoMovieEngineMath.admitQuadraticProgram(problem);
     const selected: number[] = [];
+    const taken: boolean[] = input.constraints.map((): boolean => false);
     let travel: number[] = input.mass.map((): number => 0),
       status: number | null = null;
     for (let rounds: number = 0; ; rounds++) {
@@ -4184,7 +4115,7 @@ export namespace AutoMovieEngineMath {
           row.upper === null ? 0 : value - row.upper,
         );
         violation = Math.max(violation, error);
-        if (selected.includes(i) || error <= input.tolerance) continue;
+        if (taken[i]! || error <= input.tolerance) continue;
         const previous: ISolveBoundedDisplacementPrevious | undefined =
           worst[group];
         if (previous === undefined) groups.push(group);
@@ -4197,7 +4128,10 @@ export namespace AutoMovieEngineMath {
         throw new Error(
           `Bounded displacement did not converge: status ${status}, residual ${violation}, rounds ${rounds}.`,
         );
-      for (const group of groups) selected.push(worst[group]!.index);
+      for (const group of groups) {
+        selected.push(worst[group]!.index);
+        taken[worst[group]!.index] = true;
+      }
       const rows: IAutoMovieQuadraticRow[] = selected.map(
         (i: number): IAutoMovieQuadraticRow => input.constraints[i].row,
       );
@@ -4428,9 +4362,7 @@ export namespace AutoMovieEngineMath {
     for (let column: number = 0; column < data.n; column++)
       constantRhs[column] = -data.q[column]!;
     constantRhs.set(data.b, data.n);
-    const initial: Float64Array | undefined = factor.update(h)
-      ? factor.solve(constantRhs)
-      : undefined;
+    const initial: Float64Array | undefined = factor.update(h)?.(constantRhs);
     if (initial === undefined)
       return {
         status: 9,
@@ -4488,10 +4420,11 @@ export namespace AutoMovieEngineMath {
       for (let row: number = data.equalities; row < data.m; row++)
         h[row] = state.s[row]! / state.z[row]!;
       iterations++;
-      const constant: Float64Array | undefined = factor.update(h)
-        ? factor.solve(constantRhs)
-        : undefined;
-      if (constant === undefined) {
+      const solve:
+        | ((rhs: Float64Array) => Float64Array | undefined)
+        | null = factor.update(h);
+      const constant: Float64Array | undefined = solve?.(constantRhs);
+      if (solve === null || constant === undefined) {
         status = 9;
         break;
       }
@@ -4502,7 +4435,7 @@ export namespace AutoMovieEngineMath {
           data,
           state,
           reading,
-          factor,
+          solve,
           constant,
           0,
           mu,
@@ -4523,7 +4456,7 @@ export namespace AutoMovieEngineMath {
           data,
           state,
           reading,
-          factor,
+          solve,
           constant,
           sigma,
           mu,
@@ -4633,16 +4566,14 @@ export namespace AutoMovieEngineMath {
         dual: new Array<number>(input.lower.length).fill(NaN),
       };
     const data: IAutoMovieQuadraticConicProgram =
-      AutoMovieEngineMath.createQuadraticConicProgram(input);
-    AutoMovieEngineMath.equilibrateQuadraticProgram(data);
-    return AutoMovieEngineMath.createQuadraticMemory().withWorkspace(
-      8 * (data.n + 2 * data.m),
-      (heap: IAutoMovieQuadraticHeap): IAutoMovieSolveQuadraticKernel.IResult =>
-        AutoMovieEngineMath.solveQuadraticInterior(
-          data,
-          heap.floats,
-          input.lower.length,
-        ),
+      AutoMovieEngineMath.equilibrateQuadraticProgram(
+        AutoMovieEngineMath.createQuadraticConicProgram(input),
+      );
+    return AutoMovieEngineMath.solveQuadraticInterior(
+      data,
+      AutoMovieEngineMath.createQuadraticMemory(8 * (data.n + 2 * data.m)).heap
+        .floats,
+      input.lower.length,
     );
   }
 
@@ -4746,7 +4677,7 @@ export namespace AutoMovieEngineMath {
     data: IAutoMovieQuadraticConicProgram,
     state: IAutoMovieQuadraticState,
     reading: IAutoMovieMeasureQuadraticState.IResult,
-    factor: IAutoMovieCreateQuadraticFactor.IResult,
+    solve: (rhs: Float64Array) => Float64Array | undefined,
     constant: Float64Array,
     sigma: number,
     mu: number,
@@ -4790,7 +4721,7 @@ export namespace AutoMovieEngineMath {
       );
       rhs[data.n + row] = pair[0]! + pair[1]!;
     }
-    const variable: Float64Array | undefined = factor.solve(rhs);
+    const variable: Float64Array | undefined = solve(rhs);
     if (variable === undefined) return undefined;
     pair.fill(0);
     AutoMovieEngineMath.addQuadraticProduct(pair, 0, state.tau, state.kappa);
@@ -4945,8 +4876,7 @@ export namespace AutoMovieEngineMath {
       refusal: basis.refusal,
     };
     function fail(reason: string): IAutoMovieQuadraticWorkingSetStep {
-      result.refusal = reason;
-      return result;
+      return { ...result, refusal: reason };
     }
     if (basis.refusal !== null) return result;
     try {
@@ -5293,9 +5223,11 @@ export namespace AutoMovieEngineMath {
     return AutoMovieEngineMathPinnedElastica.pinnedElasticaParameter(ratio);
   }
 
-  /** The tangent angle at an arc share of a pinned elastica. */
-  export function pinnedElasticaSlope(m: number, share: number): number {
-    return AutoMovieEngineMathPinnedElastica.pinnedElasticaSlope(m, share);
+  /** Prepare the tangent angle at a ratio of the arc of a pinned elastica. */
+  export function preparePinnedElasticaSlope(
+    m: number,
+  ): (ratio: number) => number {
+    return AutoMovieEngineMathPinnedElastica.preparePinnedElasticaSlope(m);
   }
 
   /** The greatest curvature of a pinned elastica. */
@@ -5354,33 +5286,32 @@ export namespace AutoMovieEngineMath {
     );
   }
 
-  /** Test whether a point lies strictly inside a tetrahedron's circumsphere. */
-  export function delaunayCircumscribes(
+  /** Prepare whether a point lies strictly inside a tetrahedron's circumsphere. */
+  export function prepareDelaunayCircumscribes(
     points: readonly IAutoMovieVector3[],
     t: readonly [number, number, number, number],
-    p: IAutoMovieVector3,
-  ): boolean {
-    return AutoMovieEngineMathDelaunay.delaunayCircumscribesImplementation(
+  ): (p: IAutoMovieVector3) => boolean {
+    return AutoMovieEngineMathDelaunay.prepareDelaunayCircumscribesImplementation(
       points,
       t,
-      p,
     );
   }
 
-  /** Split a rotation into its swing and twist components. */
-  export function decomposeSwingTwist(
-    rotation: IAutoMovieQuaternion,
+  /** Prepare the split of rotations into their swing and twist about an axis. */
+  export function prepareDecomposeSwingTwist(
     axis: IAutoMovieVector3,
-  ): IAutoMovieSwingTwistResult {
-    return splitSwingTwist(rotation, axis);
+  ): (rotation: IAutoMovieQuaternion) => IAutoMovieSwingTwistResult {
+    return prepareSplitSwingTwist(axis);
   }
 
-  /** Return only the twist component, or null when its projection vanishes. */
-  export function swingTwistComponent(
-    rotation: IAutoMovieQuaternion,
+  /**
+   * Prepare only the twist of rotations about an axis, null when its projection
+   * vanishes.
+   */
+  export function prepareSwingTwistComponent(
     axis: IAutoMovieVector3,
-  ): IAutoMovieQuaternion | null {
-    return swingTwistProjection(rotation, axis);
+  ): (rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion | null {
+    return prepareSwingTwistProjection(axis);
   }
   /**
    * Factor an unchanged square matrix for repeated right-hand sides using
@@ -5415,37 +5346,45 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Bound a local box after carrying all eight corners through a column-major
-   * affine matrix. Negative axis scales retain ordered bounds; the matrix's
-   * final row is ignored, and NaN coordinates propagate into the result.
+   * Prepare the bounds of a local box after carrying all eight corners through a
+   * column-major affine matrix. Negative axis scales retain ordered bounds; the
+   * matrix's final row is ignored, and NaN coordinates propagate into the
+   * result.
    *
    * @param box Local box in the matrix's source frame.
-   * @param matrix Sixteen column-major entries, as stored by Matrix4.
-   * @returns A new axis-aligned world box.
+   * @returns A reader of a new axis-aligned world box by the matrix's sixteen
+   *   column-major entries, as stored by Matrix4.
    */
-  export function transformedBoxBounds(
+  export function prepareTransformedBoxBounds(
     box: IAutoMovieSubjectBox,
-    matrix: readonly number[],
-  ): IAutoMovieSubjectBox {
-    const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
-    const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
-    for (const x of [box.min.x, box.max.x])
-      for (const y of [box.min.y, box.max.y])
-        for (const z of [box.min.z, box.max.z]) {
-          const wx: number =
-            matrix[0]! * x + matrix[4]! * y + matrix[8]! * z + matrix[12]!;
-          const wy: number =
-            matrix[1]! * x + matrix[5]! * y + matrix[9]! * z + matrix[13]!;
-          const wz: number =
-            matrix[2]! * x + matrix[6]! * y + matrix[10]! * z + matrix[14]!;
-          min.x = Math.min(min.x, wx);
-          min.y = Math.min(min.y, wy);
-          min.z = Math.min(min.z, wz);
-          max.x = Math.max(max.x, wx);
-          max.y = Math.max(max.y, wy);
-          max.z = Math.max(max.z, wz);
-        }
-    return { min, max };
+  ): (matrix: readonly number[]) => IAutoMovieSubjectBox {
+    const corners: IAutoMovieVector3[] = [box.min.x, box.max.x].flatMap(
+      (x: number): IAutoMovieVector3[] =>
+        [box.min.y, box.max.y].flatMap((y: number): IAutoMovieVector3[] =>
+          [box.min.z, box.max.z].map(
+            (z: number): IAutoMovieVector3 => ({ x, y, z }),
+          ),
+        ),
+    );
+    return (matrix: readonly number[]): IAutoMovieSubjectBox => {
+      const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
+      const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
+      for (const { x, y, z } of corners) {
+            const wx: number =
+              matrix[0]! * x + matrix[4]! * y + matrix[8]! * z + matrix[12]!;
+            const wy: number =
+              matrix[1]! * x + matrix[5]! * y + matrix[9]! * z + matrix[13]!;
+            const wz: number =
+              matrix[2]! * x + matrix[6]! * y + matrix[10]! * z + matrix[14]!;
+            min.x = Math.min(min.x, wx);
+            min.y = Math.min(min.y, wy);
+            min.z = Math.min(min.z, wz);
+            max.x = Math.max(max.x, wx);
+            max.y = Math.max(max.y, wy);
+            max.z = Math.max(max.z, wz);
+          }
+      return { min, max };
+    };
   }
 
   /**
@@ -5526,9 +5465,77 @@ export namespace AutoMovieEngineMath {
 }
 
 /*
- * Eight scratch bytes every call overwrites before it reads them back.
+ * A root search with the value its readings carried.
  */
-const ADJACENT_BITS: DataView = new DataView(new ArrayBuffer(8));
+interface IFoldedRootSearch<Carried> {
+  search:
+    | IAutoMovieRootSearchSuccess
+    | IAutoMovieRootSearchEvaluation
+    | IAutoMovieRootSearchLimit;
+  carried: Carried;
+}
+
+/*
+ * The Illinois search of `bracketedRootSearch`, each reading taking and giving
+ * the value the search carries along.
+ */
+function foldRootSearch<Carried>(
+  f: (
+    x: number,
+    carried: Carried,
+  ) => readonly [value: number | null, carried: Carried],
+  initial: Carried,
+  low: number,
+  high: number,
+  tolerance: number,
+  limit: number,
+): IFoldedRootSearch<Carried> {
+  if (tolerance <= 0)
+    throw new Error("A bracketed root needs a positive tolerance");
+  let a: number = low;
+  let b: number = high;
+  const [ra, first]: readonly [number | null, Carried] = f(a, initial);
+  if (ra === null)
+    return {
+      search: { success: false, type: "evaluation", at: a },
+      carried: first,
+    };
+  const [rb, second]: readonly [number | null, Carried] = f(b, first);
+  if (rb === null)
+    return {
+      search: { success: false, type: "evaluation", at: b },
+      carried: second,
+    };
+  let carried: Carried = second;
+  let fa: number = ra;
+  let fb: number = rb;
+  if (fa === 0) return { search: { success: true, value: a }, carried };
+  if (fb === 0) return { search: { success: true, value: b }, carried };
+  if (fa > 0 === fb > 0)
+    throw new Error("A bracketed root needs opposite signs at its ends");
+  let x: number = Math.abs(fa) < Math.abs(fb) ? a : b;
+  let kept: -1 | 0 | 1 = 0;
+  for (let k: number = 0; k < limit && Math.abs(b - a) > tolerance; k++) {
+    x = (a * fb - b * fa) / (fb - fa);
+    const [fx, next]: readonly [number | null, Carried] = f(x, carried);
+    carried = next;
+    if (fx === null)
+      return { search: { success: false, type: "evaluation", at: x }, carried };
+    if (fx === 0) return { search: { success: true, value: x }, carried };
+    if (fx > 0 === fb > 0) {
+      b = x;
+      fb = fx;
+      if (kept === -1) fa /= 2;
+      kept = -1;
+    } else {
+      a = x;
+      fa = fx;
+      if (kept === 1) fb /= 2;
+      kept = 1;
+    }
+  }
+  return { search: { success: true, value: x }, carried };
+}
 
 /*
  * Require the agreed length and keep every coefficient below the sentinel.
@@ -5602,18 +5609,29 @@ function firstOccurrences(texts: readonly string[]): number[] {
 }
 
 /*
+ * The convex boundary of points projected on the floor.
+ */
+const hullVerticesXZ: (
+  points: readonly IAutoMovieVector3[],
+) => IAutoMovieVector3[] = AutoMovieEnginePlanarHull.prepareVertices("x", "z");
+
+/*
  * Retain the first original point at each projected floor coordinate.
  */
 function dedupeXZ(points: readonly IAutoMovieVector3[]): IAutoMovieVector3[] {
-  const out: IAutoMovieVector3[] = [];
-  for (const p of points)
-    if (
-      !out.some(
-        (kept: IAutoMovieVector3): boolean => kept.x === p.x && kept.z === p.z,
-      )
-    )
-      out.push(p);
-  return out;
+  const order: number[] = [...points.keys()].sort(
+    (a: number, b: number): number =>
+      points[a]!.x - points[b]!.x || points[a]!.z - points[b]!.z || a - b,
+  );
+  const kept: boolean[] = points.map((): boolean => true);
+  for (let at: number = 1; at < order.length; at++) {
+    const p: IAutoMovieVector3 = points[order[at]!]!;
+    const before: IAutoMovieVector3 = points[order[at - 1]!]!;
+    kept[order[at]!] = p.x !== before.x || p.z !== before.z;
+  }
+  return points.filter(
+    (_: IAutoMovieVector3, at: number): boolean => kept[at]!,
+  );
 }
 
 interface ICreateQuadraticConicProgramMappingItem {
@@ -5627,9 +5645,56 @@ interface ICreateQuadraticConicProgramEntry {
   value: number;
 }
 
+/*
+ * The numeric factors of one cone diagonal, with the matrix they factor.
+ */
+interface INumericFactor {
+  /*
+   * The entries of the matrix, its true diagonal included.
+   */
+  av: Float64Array;
+
+  /*
+   * The row of each stored factor entry.
+   */
+  li: Int32Array;
+
+  /*
+   * The value of each stored factor entry.
+   */
+  lx: Float64Array;
+
+  /*
+   * The diagonal pivots.
+   */
+  pivots: Float64Array;
+}
+
+/*
+ * What one solution leaves of its right-hand side.
+ */
+interface IQuadraticResidual {
+  error: Float64Array;
+  norm: number;
+}
+
 interface ICreateQuadraticFactorEntryItem {
   row: number;
   value: number;
+}
+
+/*
+ * Prepare whether a list holds the same elements in the same order.
+ */
+function prepareEqual<T>(
+  expected: readonly T[],
+): (actual: readonly T[]) => boolean {
+  return (actual: readonly T[]): boolean => {
+    let equal: boolean = expected.length === actual.length;
+    for (let index: number = 0; equal && index < expected.length; index++)
+      equal = expected[index] === actual[index];
+    return equal;
+  };
 }
 
 interface ICreateMeshPhysicalPartitionMatcherCaptureResult {
@@ -5667,6 +5732,36 @@ const DETERMINANT_PRODUCTS: readonly (readonly [
   [0, 5, 7, -1],
 ];
 
+/*
+ * A row of the working set of a quadratic correction.
+ */
+interface IWorkingRow {
+  /*
+   * The place of its group in the groups.
+   */
+  place: number;
+
+  /*
+   * The group whose endpoint it holds.
+   */
+  group: IAutoMovieQuadraticRefinementInterval;
+
+  /*
+   * The endpoint it holds.
+   */
+  bound: number;
+
+  /*
+   * The original row that owns the endpoint.
+   */
+  owner: number;
+
+  /*
+   * Whether its multiplier may have either sign.
+   */
+  free: boolean;
+}
+
 interface IDeterminantMatrix3ExactItem {
   integer: bigint;
   exponent: number;
@@ -5679,6 +5774,41 @@ function admitCentroidTerm(result: number): number {
   if (AutoMovieEngineMath.overflowsBinary64(result))
     throw new Error("Rigid fitting overflowed its coordinate arithmetic.");
   return result;
+}
+
+/*
+ * The centroid of the selected vertices of one cloud.
+ */
+function rigidCentroid(
+  cloud: readonly number[],
+  vertices: readonly number[],
+): number[] {
+  const centre: number[] = [0, 0, 0];
+  for (const vertex of vertices)
+    for (let k: number = 0; k < 3; k++)
+      centre[k] = admitCentroidTerm(
+        centre[k] +
+          admitCentroidTerm(cloud[3 * vertex + k] / vertices.length),
+      );
+  return centre;
+}
+
+/*
+ * The largest coordinate of the selected vertices about their centre.
+ */
+function rigidScale(
+  cloud: readonly number[],
+  vertices: readonly number[],
+  centre: readonly number[],
+): number {
+  let scale: number = 0;
+  for (const vertex of vertices)
+    for (let k: number = 0; k < 3; k++)
+      scale = Math.max(
+        scale,
+        Math.abs(admitCentroidTerm(cloud[3 * vertex + k] - centre[k])),
+      );
+  return scale;
 }
 
 /*
@@ -5715,17 +5845,77 @@ function scaledNorm(
   return largest * Math.sqrt(sum);
 }
 
-// Each call writes and reads this cell synchronously without user callbacks.
-const BINARY64_VIEW: DataView = new DataView(new ArrayBuffer(8));
-
 const HULL_SIDE_TOLERANCE: number = 1e-9;
 
-function hullSide(
+/*
+ * Vertices in a heap by their live graph degree, then their ordinal.
+ */
+interface IDegreeHeap {
+  /*
+   * The vertex at each heap position.
+   */
+  heap: number[];
+
+  /*
+   * The degree of each vertex.
+   */
+  degrees: Int32Array;
+
+  /*
+   * The heap position of each vertex.
+   */
+  positions: Int32Array;
+}
+
+/*
+ * Compare live graph degrees, with an explicit stable ordinal tie.
+ */
+function precedesByDegree(degrees: Int32Array, a: number, b: number): boolean {
+  return degrees[a]! < degrees[b]! || (degrees[a] === degrees[b] && a < b);
+}
+
+/*
+ * Repair one key; construction only descends because parent heaps do not yet
+ * exist.
+ */
+function repairDegreeHeap(
+  { heap, degrees, positions }: IDegreeHeap,
+  start: number,
+  rise: boolean,
+): void {
+  let at: number = start;
+  const id: number = heap[at]!;
+  while (rise && at > 0) {
+    const parent: number = (at - 1) >>> 1;
+    if (!precedesByDegree(degrees, id, heap[parent]!)) break;
+    heap[at] = heap[parent]!;
+    positions[heap[at]!] = at;
+    at = parent;
+  }
+  while (2 * at + 1 < heap.length) {
+    let child: number = 2 * at + 1;
+    if (
+      child + 1 < heap.length &&
+      precedesByDegree(degrees, heap[child + 1]!, heap[child]!)
+    )
+      child++;
+    if (!precedesByDegree(degrees, heap[child]!, id)) break;
+    heap[at] = heap[child]!;
+    positions[heap[at]!] = at;
+    at = child;
+  }
+  heap[at] = id;
+  positions[id] = at;
+}
+
+function prepareHullSide(
   o: IAutoMovieVector3,
   a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): number {
-  return (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
+): (b: IAutoMovieVector3) => number {
+  const dx: number = a.x - o.x;
+  const dz: number = a.z - o.z;
+  return (b: IAutoMovieVector3): number =>
+    dx * (b.z - o.z) - dz * (b.x - o.x);
 }
 
 /*
@@ -5744,15 +5934,6 @@ function horner(
 }
 
 /*
- * Append a root unless one equal by SameValueZero is already kept (a set's
- * membership).
- */
-function keepUnitRoot(roots: number[], root: number): void {
-  for (const kept of roots) if (kept === root) return;
-  roots.push(root);
-}
-
-/*
  * Own and normalize the completed basis quaternion in glTF component order.
  */
 function normalizedRecord(
@@ -5765,38 +5946,64 @@ function normalizedRecord(
 }
 
 /*
+ * Order two sparse normals by their length, then by each index and weight.
+ */
+function compareNormals(
+  a: readonly (readonly number[])[],
+  b: readonly (readonly number[])[],
+): number {
+  let order: number = a.length - b.length;
+  for (let column: number = 0; order === 0 && column < a.length; column++)
+    order =
+      a[column]![0]! - b[column]![0]! || a[column]![1]! - b[column]![1]!;
+  return order;
+}
+
+/*
  * Exact interval metadata; original rows and caller arrays remain unchanged.
  */
 function refinementIntervals(
   input: IAutoMovieSolveQuadraticProgram.IInput,
 ): IAutoMovieQuadraticRefinementInterval[] {
   const groups: IAutoMovieQuadraticRefinementInterval[] = [];
+  const normals: number[][][] = input.rows.map(
+    (row: IAutoMovieQuadraticRow): number[][] =>
+      row.indices
+        .map((id: number, column: number): number[] => [
+          id,
+          row.weights[column],
+        ])
+        .sort((a: number[], b: number[]): number => a[0] - b[0]),
+  );
+  // Equal normals side by side, the earlier row first.
+  const order: number[] = [...normals.keys()].sort(
+    (a: number, b: number): number =>
+      compareNormals(normals[a]!, normals[b]!) || a - b,
+  );
+  // The group of each row: the one of the earliest row with its normal.
+  const owned: IAutoMovieQuadraticRefinementInterval[] = [];
+  for (let place: number = 0; place < order.length; place++) {
+    const at: number = order[place]!;
+    const pairs: number[][] = normals[at]!;
+    const before: number[][] | undefined =
+      place === 0 ? undefined : normals[order[place - 1]!]!;
+    owned[at] =
+      before !== undefined && compareNormals(before, pairs) === 0
+        ? owned[order[place - 1]!]!
+        : {
+            indices: pairs.map((pair: number[]): number => pair[0]),
+            weights: pairs.map((pair: number[]): number => pair[1]),
+            lower: null,
+            upper: null,
+            lowerOwner: -1,
+            upperOwner: -1,
+            originals: [],
+          };
+  }
   for (let at: number = 0; at < input.rows.length; at++) {
     const row: IAutoMovieQuadraticRow = input.rows[at];
-    const pairs: number[][] = row.indices
-      .map((id: number, column: number): number[] => [id, row.weights[column]])
-      .sort((a: number[], b: number[]): number => a[0] - b[0]);
-    let group: IAutoMovieQuadraticRefinementInterval | undefined =
-      groups.find(
-        (other): boolean =>
-          other.indices.length === pairs.length &&
-          pairs.every(
-            ([id, weight]: number[], column: number): boolean =>
-              other.indices[column] === id && other.weights[column] === weight,
-          ),
-      );
-    if (group === undefined) {
-      group = {
-        indices: pairs.map((pair: number[]): number => pair[0]),
-        weights: pairs.map((pair: number[]): number => pair[1]),
-        lower: null,
-        upper: null,
-        lowerOwner: -1,
-        upperOwner: -1,
-        originals: [],
-      };
-      groups.push(group);
-    }
+    const group: IAutoMovieQuadraticRefinementInterval = owned[at]!;
+    if (group.originals.length === 0) groups.push(group);
     group.originals.push(at);
     if (
       row.lower !== null &&
@@ -6001,10 +6208,16 @@ function planarDot(a: IPlanarPoint, b: IPlanarPoint): number {
 }
 
 /*
- * `a + s b`.
+ * Prepare `a + s b`.
  */
-function pointAlong(a: IPlanarPoint, s: number, b: IPlanarPoint): IPlanarPoint {
-  return { x: a.x + s * b.x, y: a.y + s * b.y };
+function preparePointAlong(
+  a: IPlanarPoint,
+  b: IPlanarPoint,
+): (s: number) => IPlanarPoint {
+  return (s: number): IPlanarPoint => ({
+    x: a.x + s * b.x,
+    y: a.y + s * b.y,
+  });
 }
 
 /*
@@ -6049,21 +6262,17 @@ function solveHalfPlaneLine(
     else left = Math.max(left, t);
     if (left > right) return null;
   }
+  const along: (s: number) => IPlanarPoint = preparePointAlong(
+    line.point,
+    line.direction,
+  );
   if (directional)
-    return pointAlong(
-      line.point,
-      planarDot(preferred, line.direction) > 0 ? right : left,
-      line.direction,
-    );
+    return along(planarDot(preferred, line.direction) > 0 ? right : left);
   const t: number = planarDot(line.direction, {
     x: preferred.x - line.point.x,
     y: preferred.y - line.point.y,
   });
-  return pointAlong(
-    line.point,
-    Math.min(right, Math.max(left, t)),
-    line.direction,
-  );
+  return along(Math.min(right, Math.max(left, t)));
 }
 
 /*
@@ -6134,6 +6343,10 @@ function relaxHalfPlanes(
     )
       continue;
     const projected: IHalfPlane[] = lines.slice(0, hard);
+    const along: (s: number) => IPlanarPoint = preparePointAlong(
+      line.point,
+      line.direction,
+    );
     for (let j: number = hard; j < i; ++j) {
       const other: IHalfPlane = lines[j]!;
       const determinant: number = planarDeterminant(
@@ -6149,13 +6362,11 @@ function relaxHalfPlanes(
           y: 0.5 * (line.point.y + other.point.y),
         };
       } else
-        at = pointAlong(
-          line.point,
+        at = along(
           planarDeterminant(other.direction, {
             x: line.point.x - other.point.x,
             y: line.point.y - other.point.y,
           }) / determinant,
-          line.direction,
         );
       const dx: number = other.direction.x - line.direction.x;
       const dy: number = other.direction.y - line.direction.y;

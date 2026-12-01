@@ -27,8 +27,11 @@ import { HumanMountedPaths } from "./HumanMountedPaths";
 import { HumanMountedSeats } from "./HumanMountedSeats";
 import { HumanMountedStirrups } from "./HumanMountedStirrups";
 import { HumanMountedStride } from "./HumanMountedStride";
-import { HumanMountedTimeline } from "./HumanMountedTimeline";
-import { HumanMountedTransfer } from "./HumanMountedTransfer";
+import {
+  type HumanMountedTimeline,
+  prepareHumanMountedTimeline,
+} from "./HumanMountedTimeline";
+import { prepareHumanMountedTransfer } from "./HumanMountedTransfer";
 import { HumanMountedWhip } from "./HumanMountedWhip";
 import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
@@ -61,18 +64,21 @@ type Context = IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMounted>;
 type Joints = IAutoMovieMotionHumanPosture["joints"];
 
 /*
+ * A holding hand's readers: how far it has taken its contact, how its rein is
+ * moved by the aids, and how it holds.
+ */
+interface IFingers {
+  left: boolean;
+  taken: (t: number) => number;
+  rein: ReturnType<typeof HumanMountedAids.prepareRein>;
+  hold: ReturnType<typeof HumanMountRider.prepareHold>;
+}
+
+/*
  * Admit the figures, solve each seat once in the carrier contact's frame, then
  * sample the carried key postures and the hands' holds.
  */
 function planHumanMounted(context: Context): IAutoMovieMotionHumanActionPlan {
-  return plan(context);
-}
-
-/*
- * Admit the figures, solve each seat once, then sample the carried key postures
- * and holds.
- */
-function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const { on, frame, figures }: IAutoMovieMotionHumanMounted = context.params;
   const entered: IAutoMovieMotionHumanBase = context.entry.base;
   if (entered.kind !== "seated")
@@ -146,7 +152,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   );
 
   // The clock, and how far the carrier strays from its stride-averaged path out of the saddle.
-  const clock: HumanMountedTimeline = new HumanMountedTimeline(
+  const clock: HumanMountedTimeline = prepareHumanMountedTimeline(
     figures,
     gripped,
   );
@@ -159,9 +165,8 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   const { keys, middles, arcs, pivots }: HumanMountedKeys.IKeys =
     HumanMountedKeys(context, support, origin, placed, entry, slack, planted);
-  function hipsOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return HumanMountedPaths.hips(context.body, posture);
-  }
+  const hipsOf: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
+    HumanMountedPaths.prepareHips(context.body);
   const handoffs: Partial<Record<AutoMovieHumanLimb, Joints>>[] =
     HumanMountedHandoffs(context.body, entry, keys);
 
@@ -210,6 +215,65 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
             posture: context.entry.posture,
           },
         );
+
+  // Everything the figures, the carrier and the body fix, prepared once.
+  const forearm: number = context.body.measure.forearm;
+  const bodyAids = HumanMountedAids.prepareBody(aids);
+  const heels = HumanMountedPaths.prepareHeels(context.body);
+  const leaning = HumanMountedBank.prepareRespond(
+    context.body,
+    figures,
+    origin.rotation,
+    respond,
+  );
+  const surge = HumanMountedFrame.prepareSurge(carrier, stride);
+  const reins = HumanMountedBank.prepareReins(figures);
+  const decoupled = HumanMountedStirrups.prepareBlend(
+    figures,
+    (p: HumanMountedStirrups.IProfile): number => p.decouple,
+  );
+  const levelled =
+    stride === undefined
+      ? undefined
+      : HumanMountedStride.prepareLevel(carrier, stride);
+  const pushing =
+    stride === undefined ? undefined : HumanMountedStride.preparePush(stride);
+  const strike = HumanMountedWhip.prepareStrike(context.body, strokes);
+  const transfers = keys.map(
+    (
+      key: IAutoMovieMotionHumanPosture,
+      i: number,
+    ): ReturnType<typeof prepareHumanMountedTransfer> =>
+      prepareHumanMountedTransfer(
+        i === 0 ? entry : keys[i - 1]!,
+        key,
+        pivots[i]!,
+        handoffs[i]!,
+        arcs[i]!,
+        i === 0 ? hipsOf(entry) : middles[i - 1]!,
+        middles[i]!,
+        hipsOf,
+      ),
+  );
+  const figureGrips = figures.map(
+    (
+      figure: IAutoMovieMotionHumanMounted.IFigure,
+    ): ReturnType<typeof HumanMountedPaths.prepareGrips> =>
+      HumanMountedPaths.prepareGrips(support, figure),
+  );
+  const handRides: boolean[] = figures.map(
+    (figure: IAutoMovieMotionHumanMounted.IFigure): boolean =>
+      figure.handRide === true,
+  );
+  const riding = (i: number): boolean => i >= 0 && handRides[i]!;
+  const fingers: IFingers[] = holding.map(
+    (side: AutoMovieHumanSide): IFingers => ({
+      left: side === "left",
+      taken: clock.prepareHand(side),
+      rein: HumanMountedAids.prepareRein(aids, side, forearm),
+      hold: HumanMountRider.prepareHold(context.body, side),
+    }),
+  );
   return {
     duration: clock.duration,
     // Each figure's arrival, then each whip stroke's contact.
@@ -222,7 +286,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       ),
       ...strokes.map((stroke: HumanMountedWhip.IStroke, k: number) => ({
         name: `whip:${k}`,
-        share: stroke.at / clock.duration,
+        share: stroke.time / clock.duration,
       })),
       ...aids.map((aid: HumanMountedAids.IGiven, k: number) => ({
         name: `aid:${aid.kind}:${k}`,
@@ -232,48 +296,28 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     contacts,
     base: entered,
     posture: (
-      at: number,
+      t: number,
       _channels,
     ): IAutoMovieMotionHumanPosture => {
-      const time: number = Math.max(0, Math.min(clock.duration, at));
+      const time: number = Math.max(0, Math.min(clock.duration, t));
       const film: number = context.start + time;
-      const { index, share }: IAutoMovieMotionHumanMounted.IPhase =
+      const { index, share: ratio }: IAutoMovieMotionHumanMounted.IPhase =
         clock.at(time);
       const from: IAutoMovieMotionHumanPosture =
         index === 0 ? entry : keys[index - 1]!;
-      const local: IAutoMovieMotionHumanPosture = mixHumanPosture(
-        from,
-        keys[index]!,
-        share,
+      const local: IAutoMovieMotionHumanPosture = transfers[index]!(
+        mixHumanPosture(from, keys[index]!, ratio),
+        ratio,
       );
-      HumanMountedTransfer(
-        local,
-        from,
-        keys[index]!,
-        share,
-        pivots[index]!,
-        handoffs[index]!,
-        arcs[index]!,
-        index === 0 ? hipsOf(entry) : middles[index - 1]!,
-        middles[index]!,
-        hipsOf,
-      );
-      // The trunk leans against the carrier's own pitch and roll by the author's share, and in a bank seat keeps its inclination in space.
+      // The trunk leans against the carrier's own pitch and roll by the author's ratio, and in a bank seat keeps its inclination in space.
       const now: IAutoMovieRigidTransform = carrier(film);
       const moved: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
-        HumanMountedBank.respond(
-          context.body,
-          HumanMountedPaths.heels(
-            context.body,
-            HumanMountedAids.body(aids, time, local),
-          ),
-          figures,
-          { index, share },
-          origin.rotation,
+        leaning(
+          heels(bodyAids(time, local)),
+          { index, share: ratio },
           now.rotation,
-          respond,
-          HumanMountedPaths.grips(support, figures[index]!, now, film),
-          respond === 0 ? 0 : HumanMountedFrame.surge(carrier, film, stride),
+          figureGrips[index]!(now, film),
+          respond === 0 ? 0 : surge(film),
         ),
         HumanMountedFrame.LOCAL,
         now,
@@ -281,14 +325,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
 
       // Out of the saddle the pelvis rides the stride-averaged path, faded in and out over the transfers.
       const level: number =
-        stride === undefined
-          ? 0
-          : HumanMountedStirrups.blend(
-              figures,
-              index,
-              share,
-              (p: HumanMountedStirrups.IProfile): number => p.decouple,
-            );
+        stride === undefined ? 0 : decoupled(index, ratio);
       const shown: IAutoMovieMotionHumanPosture =
         level === 0
           ? moved
@@ -296,24 +333,21 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
               ...moved,
               root: AutoMovieEngineVector3.lerp(
                 moved.root,
-                HumanMountedStride.level(carrier, film, local.root, stride!),
+                levelled!(film, local.root),
                 level,
               ),
             };
       if (grips === undefined) return shown;
-      function riding(i: number): boolean {
-        return i >= 0 && figures[i]!.handRide === true;
-      }
       const pushed: number =
         (riding(index)
           ? riding(index - 1)
             ? 1
-            : share
+            : ratio
           : riding(index - 1)
-            ? 1 - share
+            ? 1 - ratio
             : 0) *
         HumanMountedStride.PUSH *
-        context.body.measure.forearm;
+        forearm;
       const read: ReturnType<IHumanRideHandsHands["gripsAt"]> = grips.gripsAt(
         film,
         support.frame(film),
@@ -322,42 +356,32 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       const joints: IAutoMovieMotionHumanPosture["joints"] = {
         ...shown.joints,
       };
-      for (const side of holding) {
-        const taken: number = clock.hand(side, time);
-        const reading: HumanRideHands.IMaterialGrip | undefined = read[side];
-        if (taken <= 0 || reading === undefined) continue;
+      for (const { left, taken, rein, hold } of fingers) {
+        const took: number = taken(time);
+        const reading: HumanRideHands.IMaterialGrip | undefined = left
+          ? read.left
+          : read.right;
+        if (took <= 0 || reading === undefined) continue;
         // Out of the saddle the hands take the reins shorter, forward on the neck.
         const shortened: HumanRideHands.IMaterialGrip =
           HumanMountedStride.along(
-            HumanMountedAids.rein(
-              aids,
-              side,
-              time,
-              reading,
-              context.body.measure.forearm,
-            ),
-            HumanMountedBank.reins(figures, { index, share }) *
-              context.body.measure.forearm,
+            rein(time, reading),
+            reins({ index, share: ratio }) * forearm,
           );
         const grip: HumanRideHands.IMaterialGrip =
-          pushed === 0
-            ? shortened
-            : HumanMountedStride.push(shortened, time, stride!, pushed);
-        const hold: ReturnType<typeof HumanMountRider.hold> =
-          HumanMountRider.hold(
-            context.body,
-            side,
-            shown,
-            grip,
-            taken,
-            grips.closures[side] ?? {},
-          );
-        limbs[`${side}Arm`] = hold.arm;
-        Object.assign(joints, hold.fingers);
+          pushed === 0 ? shortened : pushing!(shortened, time, pushed);
+        const held: ReturnType<typeof hold> = hold(
+          shown,
+          grip,
+          took,
+          (left ? grips.closures.left : grips.closures.right) ?? {},
+        );
+        if (left) limbs.leftArm = held.arm;
+        else limbs.rightArm = held.arm;
+        Object.assign(joints, held.fingers);
       }
       // A striking hand leaves its rein for the stroke and returns to it.
-      HumanMountedWhip.strike(context.body, shown, limbs, strokes, time);
-      return { ...shown, limbs, joints };
+      return { ...shown, limbs: strike(shown, limbs, time), joints };
     },
   };
 }

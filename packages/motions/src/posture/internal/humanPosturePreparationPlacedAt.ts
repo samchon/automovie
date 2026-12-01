@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture } from "@automovie/interface";
 import { humanPostureHeading } from "./humanPostureHeading";
-import { resolveHumanPosture } from "./resolveHumanPosture";
+import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 import type { IHumanPosturePreparationSource } from "./IHumanPosturePreparationSource";
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
 
@@ -8,19 +8,26 @@ import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationP
  * A posture placed from a source, and its solve: the source's solve with the
  * placed root, or the posture's own fit where the source's cannot be placed.
  */
-export function humanPosturePreparationPlacedAt(
+export function prepareHumanPosturePreparationPlacedAt(
   source: IHumanPosturePreparationSource,
-  posture: IAutoMovieMotionHumanPosture,
-): IHumanPosturePreparationPlaced {
+): (posture: IAutoMovieMotionHumanPosture) => IHumanPosturePreparationPlaced {
   const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     source.solved;
-  if (!source.placeable || solved.pose.root === null)
-    return {
+  const root: typeof solved.pose.root = solved.pose.root;
+  if (!source.placeable || root === null) {
+    const resolve = prepareResolveHumanPosture(source.body);
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IHumanPosturePreparationPlaced => ({
       posture,
       source,
-      solved: resolveHumanPosture(source.body, posture),
-    };
-  return {
+      solved: resolve(posture),
+    });
+  }
+  const free: boolean = Object.keys(source.raw.limbs).length === 0;
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IHumanPosturePreparationPlaced => ({
     posture,
     source,
     solved: {
@@ -28,14 +35,11 @@ export function humanPosturePreparationPlacedAt(
       pose: {
         ...solved.pose,
         root: {
-          ...solved.pose.root,
+          ...root,
           translation: { ...posture.root },
-          rotation:
-            Object.keys(source.raw.limbs).length === 0
-              ? humanPostureHeading(posture)
-              : solved.pose.root.rotation,
+          rotation: free ? humanPostureHeading(posture) : root.rotation,
         },
       },
     },
-  };
+  });
 }

@@ -91,70 +91,72 @@ export function prepareAirborneQuadratureAggregate<
       value: [...root.value],
       roundoff: root.roundoff,
     }),
-    estimate: (
+    prepareWeighed: (
       root: INode,
       weights: readonly number[],
-      roundoff: number,
-    ): number => {
+    ): AirborneQuadratureAggregateTypes.IWeighed<Panel> => {
       weightsValid(weights);
-      if (roundoff < 0)
-        throw new Error("A quadrature roundoff measure must be nonnegative");
-      let total: number = roundoff;
-      for (let i: number = 0; i < width; i++) {
-        const component: number = root.sum[i]!;
-        const weight: number = weights[i]!;
-        if (component === 0 || weight === 0) continue;
-        const product: number = component * weight;
-        const bound: number =
-          product === Number.MAX_VALUE
-            ? Infinity
-            : AutoMovieEngineMath.adjacentFloat64(product, true);
-        total = upperSum(total, bound);
-      }
-      return total;
-    },
-    worst: (root: INode, weights: readonly number[]): IPlace => {
-      weightsValid(weights);
-      interface IBest {
-        readonly place: IPlace | undefined;
-        readonly largest: number;
-      }
-      function visit(
-        best: IBest,
-        node: INode,
-        bound: number,
-        branches: readonly IBranch[],
-      ): IBest {
-        if (
-          bound < best.largest ||
-          (bound === best.largest &&
-            best.place !== undefined &&
-            node.start >= best.place.leaf.start)
-        )
-          return best;
-        if (node.kind === "leaf") {
-          const score: number = weighted(node.sum, weights);
-          return score > best.largest ||
-            (score === best.largest &&
-              (best.place === undefined ||
-                node.start < best.place.leaf.start))
-            ? { place: { leaf: node, branches }, largest: score }
-            : best;
-        }
-        const left: number = weighted(node.left.maximum, weights);
-        const right: number = weighted(node.right.maximum, weights);
-        const path: readonly IBranch[] = [...branches, node];
-        return left > right ||
-          (left === right && node.left.start <= node.right.start)
-          ? visit(visit(best, node.left, left, path), node.right, right, path)
-          : visit(visit(best, node.right, right, path), node.left, left, path);
-      }
-      return visit(
-        { place: undefined, largest: -1 },
-        root,
-        weighted(root.maximum, weights),
-        [],
-      ).place!;
+      return {
+        estimate: (roundoff: number): number => {
+          if (roundoff < 0)
+            throw new Error("A quadrature roundoff measure must be nonnegative");
+          let total: number = roundoff;
+          for (let i: number = 0; i < width; i++) {
+            const component: number = root.sum[i]!;
+            const weight: number = weights[i]!;
+            if (component === 0 || weight === 0) continue;
+            const product: number = component * weight;
+            const bound: number =
+              product === Number.MAX_VALUE
+                ? Infinity
+                : AutoMovieEngineMath.adjacentFloat64(product, true);
+            total = upperSum(total, bound);
+          }
+          return total;
+        },
+        worst: (): IPlace => {
+          interface IBest {
+            readonly place: IPlace | undefined;
+            readonly largest: number;
+          }
+          function visit(
+            best: IBest,
+            node: INode,
+            bound: number,
+            branches: readonly IBranch[],
+          ): IBest {
+            if (
+              bound < best.largest ||
+              (bound === best.largest &&
+                best.place !== undefined &&
+                node.start >= best.place.leaf.start)
+            )
+              return best;
+            if (node.kind === "leaf") {
+              const score: number = weighted(node.sum, weights);
+              return score > best.largest ||
+                (score === best.largest &&
+                  (best.place === undefined ||
+                    node.start < best.place.leaf.start))
+                ? { place: { leaf: node, branches }, largest: score }
+                : best;
+            }
+            const left: number = weighted(node.left.maximum, weights);
+            const right: number = weighted(node.right.maximum, weights);
+            const path: readonly IBranch[] = [...branches, node];
+            return left > right ||
+              (left === right && node.left.start <= node.right.start)
+              ? visit(visit(best, node.left, left, path), node.right, right, path)
+              : visit(visit(best, node.right, right, path), node.left, left, path);
+          }
+          return visit(
+            { place: undefined, largest: -1 },
+            root,
+            weighted(root.maximum, weights),
+            [],
+          ).place!;
+        },
+      };
     },
     replace: (
       root: INode,

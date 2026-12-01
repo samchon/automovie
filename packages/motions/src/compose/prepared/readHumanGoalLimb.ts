@@ -43,7 +43,7 @@ export function prepareReadHumanGoalLimb(
     const goal: IPreparedLimbGoal = read(parent(bones), pose);
     return {
       ...goal,
-      ...AutoMovieEngineRigidTransform.relative(carrier(bones), goal),
+      ...AutoMovieEngineRigidTransform.prepareRelative(carrier(bones))(goal),
     };
   };
 }

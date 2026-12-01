@@ -9,59 +9,66 @@ import type {
 
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { standFeetOffset, writeStandFeet } from "./writeStandFeet";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
- * A stance's posture at a share of its settling, displaced by its sway and
+ * A stance's posture at a ratio of its settling, displaced by its sway and
  * carried by the support it stands on.
  */
-export function poseStand(
+export function preparePoseStand(
   body: IAutoMovieMotionHumanBody,
   stand: IHumanStandSettle,
-  share: number,
+): (
+  ratio: number,
   swayed: IAutoMovieVector3,
   carry?: IAutoMovieMotionHumanSupportCarry.ICarry,
-): IAutoMovieMotionHumanPosture {
-  const root: IAutoMovieVector3 = [
-    standFeetOffset(body, stand.feet, share),
-    AutoMovieEngineVector3.scale(stand.initial, share - 1),
-    swayed,
-  ].reduce(
-    AutoMovieEngineVector3.add,
-    AutoMovieEngineVector3.lerp(stand.from, stand.middle, share),
-  );
-  return writeStandFeet(
-    body,
-    stand.feet,
-    {
-      root: carry?.point(root) ?? root,
-      yaw: stand.feet.yaw + (carry?.yaw ?? 0),
-      pitch: 0,
-      roll: 0,
-      joints: { ...stand.joints },
-      limbs: {},
-    },
-    share,
-    carry,
-  );
+) => IAutoMovieMotionHumanPosture {
+  const { feet, initial, joints }: IHumanStandSettle = stand;
+  const rootAt: (u: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(stand.from, stand.middle);
+  return (ratio, swayed, carry) => {
+    const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(
+          rootAt(ratio),
+          standFeetOffset(body, feet, ratio),
+        ),
+        AutoMovieEngineVector3.scale(initial, ratio - 1),
+      ),
+      swayed,
+    );
+    return writeStandFeet(
+      body,
+      feet,
+      {
+        root: carry?.point(root) ?? root,
+        yaw: feet.yaw + (carry?.yaw ?? 0),
+        pitch: 0,
+        roll: 0,
+        joints,
+        limbs: {},
+      },
+      ratio,
+      carry,
+    );
+  };
 }
 
 /*
  * A sway's displacement from its two unit signals, signed side to side in the
  * acting side's frame, so a left action's sway mirrors a right one's.
  */
-export function swayStand(
+export function prepareSwayStand(
   stand: IHumanStandSettle,
   side: AutoMovieHumanSide,
-  across: number,
-  along: number,
-): IAutoMovieVector3 {
-  return humanFramePoint(
-    { origin: { x: 0, y: 0, z: 0 }, yaw: stand.feet.yaw },
-    {
-      x: (side === "left" ? -1 : 1) * stand.sway * Math.SQRT2 * across,
-      y: 0,
-      z: stand.sway * Math.SQRT2 * along,
-    },
-  );
+): (across: number, along: number) => IAutoMovieVector3 {
+  const place: ReturnType<typeof prepareHumanFramePoint> =
+    prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: stand.feet.yaw,
+    });
+  const aside: number = (side === "left" ? -1 : 1) * stand.sway * Math.SQRT2;
+  const ahead: number = stand.sway * Math.SQRT2;
+  return (across, along) =>
+    place({ x: aside * across, y: 0, z: ahead * along });
 }

@@ -43,13 +43,14 @@ export function prepareDryKneeSupport(
   context: Context,
   plan: IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanActionPlan {
-  const contacts: IContact[] = plan.contacts.flatMap(
-    (window: IAutoMovieMotionHumanContactWindow): IContact[] => {
+  // Each declared window's prepared support, beside the window in the plan.
+  const candidates: (IContact | undefined)[] = plan.contacts.map(
+    (window: IAutoMovieMotionHumanContactWindow): IContact | undefined => {
       if (
         window.kind !== "bear" ||
         (window.part !== "leftLowerLeg" && window.part !== "rightLowerLeg")
       )
-        return [];
+        return undefined;
       const side: AutoMovieHumanSide =
         window.part === "leftLowerLeg" ? "left" : "right";
       const bone: AutoMovieHumanoidBone = `${side}LowerLeg`;
@@ -62,55 +63,56 @@ export function prepareDryKneeSupport(
         const height: number = support.height ?? 0;
         const sample: ReturnType<typeof humanMaterialContactPrepareFloor> =
           humanMaterialContactPrepareFloor(context.body, names);
-        return [
-          {
-            window,
-            side,
-            from,
-            to,
-            up: 1,
-            sample: (
-              posture: IAutoMovieMotionHumanPosture,
-            ): Measure | undefined => sample(posture, height),
-            world: (point: IAutoMovieVector3): IAutoMovieVector3 => ({
-              ...point,
-              y: height,
-            }),
-          },
-        ];
+        return {
+          window,
+          side,
+          from,
+          to,
+          up: 1,
+          sample: (
+            posture: IAutoMovieMotionHumanPosture,
+          ): Measure | undefined => sample(posture, height),
+          world: (point: IAutoMovieVector3): IAutoMovieVector3 => ({
+            ...point,
+            y: height,
+          }),
+        };
       }
-      if (support.kind !== "prop" || support.point === undefined) return [];
+      if (support.kind !== "prop" || support.point === undefined)
+        return undefined;
       const site: IHumanMaterialContactSite | undefined =
         humanMaterialContactPrepare(
           context.prop(support.subject),
           support.point,
           context.start,
         );
-      if (site === undefined) return [];
+      if (site === undefined) return undefined;
       const face: IHumanMaterialContactFace = site.at(context.start);
       const up: number = AutoMovieEngineQuaternion.rotateVectorY(
         face.frame.rotation,
         HUMAN_MATERIAL_CONTACT_NORMAL,
       );
-      if (up <= 0) return [];
+      if (up <= 0) return undefined;
       const sample: ReturnType<typeof humanMaterialContactPreparePosture> =
         humanMaterialContactPreparePosture(context.body, names);
-      return [
-        {
-          window,
-          side,
-          from,
-          to,
-          up,
-          site,
-          sample: (
-            posture: IAutoMovieMotionHumanPosture,
-          ): Measure | undefined => sample(posture, face),
-          world: (point: IAutoMovieVector3): IAutoMovieVector3 =>
-            humanMaterialContactWorld(face, point),
-        },
-      ];
+      return {
+        window,
+        side,
+        from,
+        to,
+        up,
+        site,
+        sample: (
+          posture: IAutoMovieMotionHumanPosture,
+        ): Measure | undefined => sample(posture, face),
+        world: (point: IAutoMovieVector3): IAutoMovieVector3 =>
+          humanMaterialContactWorld(face, point),
+      };
     },
+  );
+  const contacts: IContact[] = candidates.filter(
+    (contact: IContact | undefined): contact is IContact =>
+      contact !== undefined,
   );
   if (contacts.length === 0) return plan;
 
@@ -122,20 +124,23 @@ export function prepareDryKneeSupport(
   );
   const approach: number = Math.min(0.1, first);
   const release: number = Math.min(0.1, plan.duration - last);
-  const height: (seconds: number) => number[] = prepareHumanSampledTrajectory({
+  const height: (t: number) => number[] = prepareHumanSampledTrajectory({
     from: first - approach,
     to: last + release,
     marks: contacts.flatMap((contact: IContact): number[] => [
       contact.from,
       contact.to,
     ]),
-    sample: (seconds: number): readonly number[] => {
-      const time: number = Math.min(last, Math.max(first, seconds));
+    sample: (t: number): readonly number[] => {
+      const clamped: number = Math.min(last, Math.max(first, t));
       const active: IContact[] = contacts.filter(
         (contact: IContact): boolean =>
-          contact.from <= time && time <= contact.to,
+          contact.from <= clamped && clamped <= contact.to,
       );
-      const raw: IAutoMovieMotionHumanPosture = plan.posture(time, CHANNELS);
+      const raw: IAutoMovieMotionHumanPosture = plan.posture(
+        clamped,
+        CHANNELS,
+      );
       let offset: number = 0;
       for (let i: number = 0; i < 3; ++i) {
         const moved: IAutoMovieMotionHumanPosture = translate(raw, offset);
@@ -155,36 +160,35 @@ export function prepareDryKneeSupport(
         approach === 0
           ? 1
           : AutoMovieEngineMotionSampling.minimumJerkShare(
-              (seconds - first + approach) / approach,
+              (t - first + approach) / approach,
             );
       const end: number =
         release === 0
           ? 1
           : 1 -
             AutoMovieEngineMotionSampling.minimumJerkShare(
-              (seconds - last) / release,
+              (t - last) / release,
             );
       return [offset * fade * end];
     },
     tolerance: { kind: "absolute", absolute: HUMAN_FOOT_BEARING / 4 },
     step: 1 / 60,
   });
-  function posed(seconds: number): IAutoMovieMotionHumanPosture {
-    return translate(plan.posture(seconds, CHANNELS), height(seconds)[0]!);
+  function posed(t: number): IAutoMovieMotionHumanPosture {
+    return translate(plan.posture(t, CHANNELS), height(t)[0]!);
   }
   const windows: IAutoMovieMotionHumanContactWindow[] = plan.contacts.flatMap(
     (
       window: IAutoMovieMotionHumanContactWindow,
+      index: number,
     ): IAutoMovieMotionHumanContactWindow[] => {
-      const contact: IContact | undefined = contacts.find(
-        (contact: IContact): boolean => contact.window === window,
-      );
+      const contact: IContact | undefined = candidates[index];
       if (contact === undefined) return [window];
       return humanMaterialContactIntervals(
         contact.from,
         contact.to,
-        (time: number): number => {
-          const candidate: Measure | undefined = contact.sample(posed(time));
+        (t: number): number => {
+          const candidate: Measure | undefined = contact.sample(posed(t));
           return candidate === undefined
             ? 1
             : Math.abs(candidate.clearance) - HUMAN_FOOT_BEARING;
@@ -243,17 +247,17 @@ export function prepareDryKneeSupport(
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture => {
-      const time: number = args[0];
+      const t: number = args[0];
       const posture: IAutoMovieMotionHumanPosture = translate(
         plan.posture(...args),
-        height(time)[0]!,
+        height(t)[0]!,
       );
       return carrier === undefined || origin === undefined
         ? posture
         : carryHumanPosture(
             posture,
             origin,
-            carrier.at(context.start + time).frame,
+            carrier.at(context.start + t).frame,
           );
     },
   };

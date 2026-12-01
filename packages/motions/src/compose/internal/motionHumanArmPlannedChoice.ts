@@ -1,7 +1,10 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 import type { IHumanArmPlannedChoice } from "./IHumanArmPlannedChoice";
 import { preferHumanArmPlannedAxis } from "./preferHumanArmPlannedAxis";
-import { searchHumanArmPlannedAxis } from "./searchHumanArmPlannedAxis";
+import {
+  type IHumanArmPlannedAxisFound,
+  searchHumanArmPlannedAxis,
+} from "./searchHumanArmPlannedAxis";
 
 /*
  * The values an arms' plan reads its goals' families at
@@ -37,34 +40,42 @@ export function motionHumanArmPlannedChoice(
   families: readonly IAutoMovieHumanLimbGoal.IFamily[],
   admits: (choice: readonly (readonly number[])[]) => boolean,
 ): IHumanArmPlannedChoice {
-  let lays: number = 0;
-  function read(choice: readonly (readonly number[])[]): boolean {
-    ++lays;
-    return admits(choice);
-  }
   const choice: number[][] = families.map(
     (family: IAutoMovieHumanLimbGoal.IFamily): number[] =>
       family.axes.map(preferHumanArmPlannedAxis),
   );
-  if (read(choice)) return { values: choice, lays };
+  if (admits(choice)) return { values: choice, lays: 1 };
+  let lays: number = 1;
   for (const [place, family] of families.entries())
-    for (let i: number = 0; i < family.axes.length; ++i) {
-      const axis: IAutoMovieHumanLimbGoal.IAxis = family.axes[i]!;
-      const values: number[] = choice[place]!;
-      function at(value: number): number[][] {
-        return choice.map((kept: number[], one: number): number[] =>
-          one === place
-            ? values.map((v: number, j: number): number =>
-                j === i ? value : v,
-              )
-            : kept,
-        );
-      }
-      const found: number | undefined = searchHumanArmPlannedAxis(
-        axis,
-        (value: number): boolean => read(at(value)),
+    for (const [i, axis] of family.axes.entries()) {
+      const at: (value: number) => number[][] = prepareChoiceAt(
+        choice,
+        place,
+        i,
       );
-      if (found !== undefined) return { values: at(found), lays };
+      const found: IHumanArmPlannedAxisFound = searchHumanArmPlannedAxis(
+        axis,
+        (value: number): boolean => admits(at(value)),
+      );
+      lays += found.lays;
+      if (found.value !== undefined)
+        return { values: at(found.value), lays };
     }
   return { values: choice, lays };
+}
+
+/*
+ * A choice with one axis of one family at another value.
+ */
+function prepareChoiceAt(
+  choice: readonly number[][],
+  place: number,
+  axis: number,
+): (value: number) => number[][] {
+  return (value: number): number[][] =>
+    choice.map((kept: number[], one: number): number[] =>
+      one === place
+        ? kept.map((v: number, j: number): number => (j === axis ? value : v))
+        : kept,
+    );
 }

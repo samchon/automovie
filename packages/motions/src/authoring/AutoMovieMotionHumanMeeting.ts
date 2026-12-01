@@ -56,10 +56,12 @@ export namespace AutoMovieMotionHumanMeeting {
    * a value no study settles yet is provisional and names the measurement
    * that would settle it.
    */
-  export const KINDS: Readonly<
-    Record<IAutoMovieMotionHumanMeeting.Kind, IAutoMovieMotionHumanMeeting.IKind>
-  > = {
-    handshake: {
+  export const KINDS: readonly (IAutoMovieMotionHumanMeeting.IKind & {
+    /** The kind. */
+    kind: IAutoMovieMotionHumanMeeting.Kind;
+  })[] = [
+    {
+      kind: "handshake",
       roles: [
         {
           name: "initiator",
@@ -82,7 +84,8 @@ export namespace AutoMovieMotionHumanMeeting {
         "palms clasped vertically at waist height between the two bodies, each turned toward the body's midline; equal share of both reaches; a pump of 25 mm about the clasp (provisional: the pump's amplitude, from motion capture of handshakes)",
       amplitude: 0.025,
     },
-    highFive: {
+    {
+      kind: "highFive",
       roles: [
         {
           name: "initiator",
@@ -104,7 +107,8 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "raised open palms struck together above the head along the line between the bodies; the contact rebounds",
     },
-    lowFive: {
+    {
+      kind: "lowFive",
       roles: [
         {
           name: "initiator",
@@ -126,7 +130,8 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "the initiator holds a palm up at hip height and the responder slaps down onto it; the contact rebounds",
     },
-    fistBump: {
+    {
+      kind: "fistBump",
       roles: [
         {
           name: "initiator",
@@ -148,7 +153,8 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "closed fists met knuckle to knuckle at chest height along the line between the bodies; the contact rebounds",
     },
-    kissHand: {
+    {
+      kind: "kissHand",
       roles: [
         {
           name: "presenter",
@@ -167,7 +173,8 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "the presented hand held back up at chest height; the kisser bows from the hips to bring the lips onto it",
     },
-    toast: {
+    {
+      kind: "toast",
       roles: [
         {
           name: "initiator",
@@ -189,7 +196,8 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "held glasses touched together at chest height between the bodies; the clink rebounds",
     },
-    handover: {
+    {
+      kind: "handover",
       roles: [
         {
           name: "giver",
@@ -211,7 +219,8 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "the object passed at waist height between the bodies, the receiver's palm up beneath the giver's grip; equal share of both reaches (Basili et al. 2009, handovers meet near the middle)",
     },
-    relayPass: {
+    {
+      kind: "relayPass",
       roles: [
         {
           name: "incoming",
@@ -233,7 +242,8 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "the baton passed from the incoming runner's grip down onto the outgoing runner's palm, held up behind and below its shoulder, at hip height on the line between the runners (the upsweep and downsweep passes of relay coaching; provisional: the exchange's height and hold, from video of relay changeovers)",
     },
-    backToBack: {
+    {
+      kind: "backToBack",
       roles: [
         { name: "first", contact: { type: "site", region: "upperBack" } },
         { name: "second", contact: { type: "site", region: "upperBack" } },
@@ -249,7 +259,8 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "two seated bodies' upper backs on the upright plane halfway between them, each leaning its share of the load onto the other (provisional: the contact's height and hold)",
     },
-    armWrestle: {
+    {
+      kind: "armWrestle",
       roles: [
         { name: "first", contact: hand("grip", "relaxed", "chest", "partner") },
         { name: "second", contact: hand("grip", "relaxed", "chest", "partner") },
@@ -265,7 +276,7 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "the clasped hands over the table point, the elbows planted on the table toward each wrestler's own side, the forearms rising to a clasp at 0.85 of the shorter forearm (provisional: the clasp's height and the bout's length)",
     },
-  };
+  ];
 
   /**
    * Give every performer of a contact made together (a hand-over, a handshake,
@@ -377,7 +388,7 @@ export namespace AutoMovieMotionHumanMeeting {
       );
     const kind: IAutoMovieMotionMeetingKind = motionHumanMeetingKind(
       context,
-      KINDS[props.kind],
+      KINDS.find((candidate): boolean => candidate.kind === props.kind)!,
       props,
     );
     let meeting: IAutoMovieMotionMeeting;
@@ -726,11 +737,15 @@ export namespace AutoMovieMotionHumanMeeting {
       IAutoMovieMotionHumanMeeting.IMeshRole,
       IAutoMovieMotionHumanMeeting.IMeshRole,
     ] = humanHoldMeshAdapt(keys, bodies, props.contacts);
-    const frame: IAutoMovieMotionHumanFrame = props.meeting.frame;
+    const placed: (
+      local: IAutoMovieMotionHumanMeeting.IMeshRole,
+    ) => IAutoMovieMotionHumanMeeting.IMeshRole = preparePlaced(
+      props.meeting.frame,
+    );
     return {
       roles: {
-        [first]: placed(frame, adapted[0]),
-        [second]: placed(frame, adapted[1]),
+        [first]: placed(adapted[0]),
+        [second]: placed(adapted[1]),
       },
     };
   }
@@ -869,31 +884,37 @@ function joint(
  * A role's adapted pose, from the meeting's frame into world metres: points
  * through the frame, the shift turned by its heading alone.
  */
-function placed(
+function preparePlaced(
   frame: IAutoMovieMotionHumanFrame,
+): (
   local: IAutoMovieMotionHumanMeeting.IMeshRole,
-): IAutoMovieMotionHumanMeeting.IMeshRole {
+) => IAutoMovieMotionHumanMeeting.IMeshRole {
   const turned: IAutoMovieMotionHumanFrame = {
     origin: { x: 0, y: 0, z: 0 },
     yaw: frame.yaw,
   };
-  const joints: readonly (IAutoMovieVector3 | undefined)[] = local.joints.map(
-    (point: IAutoMovieVector3 | undefined): IAutoMovieVector3 | undefined =>
-      point === undefined ? undefined : humanFramePoint(frame, point),
-  );
-  const limbs: IAutoMovieMotionHumanPosture.LimbGoals = {};
-  for (const [limb, goal] of Object.entries(local.limbs) as [
-    AutoMovieHumanLimb,
-    IAutoMovieHumanLimbGoal,
-  ][])
-    limbs[limb] = {
-      point: humanFramePoint(frame, goal.point),
-      bend: humanFramePoint(frame, goal.bend),
+  return (
+    local: IAutoMovieMotionHumanMeeting.IMeshRole,
+  ): IAutoMovieMotionHumanMeeting.IMeshRole => {
+    const joints: readonly (IAutoMovieVector3 | undefined)[] =
+      local.joints.map(
+        (point: IAutoMovieVector3 | undefined): IAutoMovieVector3 | undefined =>
+          point === undefined ? undefined : humanFramePoint(frame, point),
+      );
+    const limbs: IAutoMovieMotionHumanPosture.LimbGoals = {};
+    for (const [limb, goal] of Object.entries(local.limbs) as [
+      AutoMovieHumanLimb,
+      IAutoMovieHumanLimbGoal,
+    ][])
+      limbs[limb] = {
+        point: humanFramePoint(frame, goal.point),
+        bend: humanFramePoint(frame, goal.bend),
+      };
+    return {
+      joints,
+      shift: humanFramePoint(turned, local.shift),
+      limbs,
     };
-  return {
-    joints,
-    shift: humanFramePoint(turned, local.shift),
-    limbs,
   };
 }
 

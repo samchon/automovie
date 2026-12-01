@@ -14,20 +14,20 @@ import { solveHumanArmShoulder } from "./solveHumanArmShoulder";
 /*
  * An arm's clinical triples at coordinates.
  * Parameter setup: The arm.
- * Parameter c: The coordinates.
- * Parameter turned: The shoulder's rotation at these coordinates
- * (`solveHumanArmShoulder`)
- * when the caller already holds it; computed when absent.
- * Returns: The triples.
+ * Returns: The reader of the triples, at the coordinates and the shoulder's
+ * rotation at them (`solveHumanArmShoulder`) when the caller already holds it;
+ * computed when absent.
  */
-export function decodeHumanArm(
+export function prepareDecodeHumanArm(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+): (
   c: readonly number[],
-  turned: IAutoMovieQuaternion = solveHumanArmShoulder(setup, c),
-): IAutoMovieMotionHumanArmClearance.IArm {
-  const read: IHumanClinicalAngles =
-    AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-      turned,
+  turned?: IAutoMovieQuaternion,
+) => IAutoMovieMotionHumanArmClearance.IArm {
+  const decompose: ReturnType<
+    typeof AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation
+  > =
+    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
       setup.basis(setup.bones.upper, "decomposeJointRotation axes"),
       AutoMovieEngineHumanoidRestFrame[setup.bones.upper],
       {
@@ -39,9 +39,15 @@ export function decodeHumanArm(
             : { ...setup.constraint.upper, swingTwist: null },
       },
     );
-  return {
-    upper: [read.flexion, read.abduction, read.twist],
-    lower: [c[3]!, c[4]!, c[5]!],
-    hand: [c[6]!, c[7]!, c[8]!],
+  return (
+    c: readonly number[],
+    turned: IAutoMovieQuaternion = solveHumanArmShoulder(setup, c),
+  ): IAutoMovieMotionHumanArmClearance.IArm => {
+    const read: IHumanClinicalAngles = decompose(turned);
+    return {
+      upper: [read.flexion, read.abduction, read.twist],
+      lower: [c[3]!, c[4]!, c[5]!],
+      hand: [c[6]!, c[7]!, c[8]!],
+    };
   };
 }

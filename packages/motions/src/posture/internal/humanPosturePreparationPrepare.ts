@@ -15,33 +15,39 @@ import { humanPostureRawEligible } from "./humanPostureRawEligible";
  * preparation keeps it as given, and its public pose is the solve's own,
  * equally a value.
  * Parameter body: The performer's body.
- * Parameter posture: The authoring.
  * Parameter policy: The limb fits' solver policy: a free curve's target is
  * solved by the continuous one; ordinary when absent.
- * Parameter near: Each limb's nearby fit to continue; none when absent.
- * Returns: The preparation.
+ * Returns: The stage of the authoring and each limb's nearby fit to continue,
+ * none when absent, giving the preparation.
  */
 export function humanPosturePreparationPrepare(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   policy: IHumanPostureRoute["policy"] = "ordinary",
-  near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
-): IHumanPosturePreparationPrepared {
-  const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    fitHumanPosture(
-      body,
-      assembleHumanPosture(body, posture),
-      near,
-      undefined,
-      { assembled: true, policy },
-    );
-  return {
-    pose: solved.pose,
-    source: {
-      body,
-      raw: posture,
-      solved,
-      placeable: humanPostureRawEligible(posture),
-    },
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
+) => IHumanPosturePreparationPrepared {
+  const route: IHumanPostureRoute = { assembled: true, policy };
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
+  ): IHumanPosturePreparationPrepared => {
+    const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      fitHumanPosture(
+        body,
+        assembleHumanPosture(body, posture),
+        near,
+        undefined,
+        route,
+      );
+    return {
+      pose: solved.pose,
+      source: {
+        body,
+        raw: posture,
+        solved,
+        placeable: humanPostureRawEligible(posture),
+      },
+    };
   };
 }

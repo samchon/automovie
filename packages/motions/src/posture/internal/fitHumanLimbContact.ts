@@ -37,46 +37,78 @@ import { humanFootPitch } from "./humanFootPitch";
  * bracket, so the warm start never changes which pose is chosen. Both starts
  * are prepared data, so a read gives the same pose at any second in any order.
  */
-export function fitHumanLimbContact(
-  fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
-  goal: IAutoMovieHumanLimbGoal,
+export function prepareFitHumanLimbContact(
   side: AutoMovieHumanSide,
   leg: boolean,
-  fit: (
-    point: IAutoMovieVector3,
-    continued?: IAutoMovieSwivelNear,
-    capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
-  ) => IAutoMovieSeededChainFit,
+): (
+  fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
+  goal: IAutoMovieHumanLimbGoal,
+  fit: Fit,
   continuing?: IAutoMovieSwivelNear,
-): IAutoMovieSeededChainFit {
-  if (goal.contact === undefined || goal.rotation === undefined)
-    return fit(goal.point);
-  if (leg && continuing?.aim !== undefined) {
-    const warm: IAutoMovieSeededChainFit = contacted(
+) => IAutoMovieSeededChainFit {
+  const contacted: ReturnType<typeof prepareContacted> = prepareContacted(
+    side,
+    leg,
+  );
+  return (
+    fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
+    goal: IAutoMovieHumanLimbGoal,
+    fit: Fit,
+    continuing?: IAutoMovieSwivelNear,
+  ): IAutoMovieSeededChainFit => {
+    if (goal.contact === undefined || goal.rotation === undefined)
+      return fit(goal.point);
+    if (leg && continuing?.aim !== undefined) {
+      const warm: IAutoMovieSeededChainFit = contacted(
+        fitter,
+        goal,
+        goal.contact,
+        goal.rotation,
+        fit,
+        AutoMovieEngineVector3.add(
+          goal.point,
+          AutoMovieEngineQuaternion.rotateVector(goal.rotation, continuing.aim),
+        ),
+      );
+      if (inside(warm.seed, continuing)) return warm;
+    }
+    return contacted(
       fitter,
       goal,
       goal.contact,
       goal.rotation,
-      side,
-      leg,
       fit,
-      AutoMovieEngineVector3.add(
-        goal.point,
-        AutoMovieEngineQuaternion.rotateVector(goal.rotation, continuing.aim),
-      ),
+      goal.point,
     );
-    if (inside(warm.seed, continuing)) return warm;
-  }
-  return contacted(
-    fitter,
-    goal,
-    goal.contact,
-    goal.rotation,
-    side,
-    leg,
-    fit,
-    goal.point,
+  };
+}
+
+/*
+ * A fit of the chain to a point, its effector's reading handed to `capture`.
+ */
+type Fit = (
+  point: IAutoMovieVector3,
+  continued?: IAutoMovieSwivelNear,
+  capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
+) => IAutoMovieSeededChainFit;
+
+/*
+ * A fit of the chain to a point, with the effector's reading it made, if any.
+ */
+function captured(
+  fit: Fit,
+  point: IAutoMovieVector3,
+  continued: IAutoMovieSwivelNear | undefined,
+): ICaptured {
+  const readings: IContactPrefix[] = [];
+  const fitted: IAutoMovieSeededChainFit = fit(
+    point,
+    continued,
+    (rotation, position): void => {
+      readings.push({ rotation, position });
+    },
   );
+  return { fitted, frame: readings[readings.length - 1] };
 }
 
 /*
@@ -102,26 +134,29 @@ function inside(
  * The contact re-aim from a start point: the first fit there, then the
  * Anderson-mixed passes, the leg's seed carrying the fixed point it reached.
  */
-function contacted(
+function prepareContacted(
+  side: AutoMovieHumanSide,
+  leg: boolean,
+): (
   fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
   goal: IAutoMovieHumanLimbGoal,
   contact: IAutoMovieVector3,
   asked: IAutoMovieQuaternion,
-  side: AutoMovieHumanSide,
-  leg: boolean,
-  fit: (
-    point: IAutoMovieVector3,
-    continued?: IAutoMovieSwivelNear,
-    capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
-  ) => IAutoMovieSeededChainFit,
+  fit: Fit,
   start: IAutoMovieVector3,
-): IAutoMovieSeededChainFit {
-  let frame: IContactPrefix | undefined;
+) => IAutoMovieSeededChainFit {
+  const bone: AutoMovieHumanoidBone =
+    side === "left" ? "leftToes" : "rightToes";
+  return (
+    fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
+    goal: IAutoMovieHumanLimbGoal,
+    contact: IAutoMovieVector3,
+    asked: IAutoMovieQuaternion,
+    fit: Fit,
+    start: IAutoMovieVector3,
+  ): IAutoMovieSeededChainFit => {
   let chosen: IContactPrefix | undefined;
-  const capture: AutoMovieEngineMotionKinematics.IChainEffectorReading = (rotation, position): void => {
-    frame = { rotation, position };
-  };
-  let fitted: IAutoMovieSeededChainFit = fit(start, undefined, capture);
+  let { fitted, frame }: ICaptured = captured(fit, start, undefined);
   const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     goal.point,
     AutoMovieEngineQuaternion.rotateVector(asked, contact),
@@ -171,8 +206,7 @@ function contacted(
     history.unshift({ image: aim, miss });
     if (history.length > REAIM_DEPTH) history.pop();
     point = next;
-    frame = undefined;
-    fitted = fit(point, seed, capture);
+    ({ fitted, frame } = captured(fit, point, seed));
   }
   if (!leg) {
     // A projected wrist can miss the requested centre even when its orientation
@@ -203,8 +237,7 @@ function contacted(
       nearestMiss = error;
       if (error < REAIM_TOLERANCE || i === REAIM_PASSES - 1) break;
       point = AutoMovieEngineVector3.add(point, residual);
-      frame = undefined;
-      fitted = fit(point, seed, capture);
+      ({ fitted, frame } = captured(fit, point, seed));
     }
     return nearest;
   }
@@ -230,7 +263,6 @@ function contacted(
   );
   if (toes === 0) return fitted;
 
-  const bone: AutoMovieHumanoidBone = `${side}Toes`;
   return {
     pose: {
       ...fitted.pose,
@@ -243,6 +275,7 @@ function contacted(
     },
     seed: fitted.seed,
     ...(fitted.value === undefined ? {} : { value: fitted.value }),
+  };
   };
 }
 
@@ -379,6 +412,14 @@ interface IReaimIteration {
 interface IReaimDifference {
   residual: IAutoMovieVector3;
   image: IAutoMovieVector3;
+}
+
+/*
+ * A fit and the effector's reading it made, if any.
+ */
+interface ICaptured {
+  fitted: IAutoMovieSeededChainFit;
+  frame: IContactPrefix | undefined;
 }
 
 /*

@@ -55,6 +55,7 @@ import { humanChainBetween } from "../compose/internal/humanChainBetween";
 import { humanChainPlace } from "../compose/internal/humanChainPlace";
 import { humanChainWrite } from "../compose/internal/humanChainWrite";
 import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
+import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 
 /**
@@ -95,8 +96,8 @@ import { prepareHumanFrame } from "./internal/prepareHumanFrame";
  */
 export namespace AutoMovieMotionHumanLook {
   /**
-   * Measures a gaze shift: the target's direction from the eyes and how long
-   * the eyes, the head and the trunk take to turn onto it.
+   * Prepares measuring a gaze shift: the target's direction from the eyes and
+   * how long the eyes, the head and the trunk take to turn onto it.
    *
    * The eyes take a saccade of the shift's amplitude, at most twice the
    * defaults' `gaze.eyeShare`, on the main sequence (`gaze.saccadeRate` per
@@ -113,33 +114,45 @@ export namespace AutoMovieMotionHumanLook {
    * field a performer attends to. It returns no part.
    *
    * @param context The occurrence's context.
-   * @param props The target, the recruit, the second and the posture the shift
-   *   starts from.
-   * @returns The direction, degrees, and the parts' turn times, seconds.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanFrame.at`
+   * @param props The target, the recruit and the cue.
+   * @returns The reader, at `t` seconds of the action and on the posture the
+   *   shift starts from, the entry's when absent: the direction, degrees, and
+   *   the parts' turn times, seconds.
+   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanFrame.prepareAt`
    *   refuses the target (fix: name a target the act can read).
    */
-  export function measure(
+  export function prepareMeasure(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanLook.IMeasure,
-  ): IAutoMovieMotionHumanLook.IMeasured {
-    const read: IGaze = gaze(
-      context,
-      [],
-      props.recruit ?? "auto",
-      props.cue !== undefined,
-    );
-    const measured: IAutoMovieMotionHumanLook.IMeasured = shift(
+    props: Pick<
+      IAutoMovieMotionHumanLook.IMeasure,
+      "target" | "recruit" | "cue"
+    >,
+  ): (
+    t: number,
+    posture?: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanLook.IMeasured {
+    const cued: boolean = props.cue !== undefined;
+    const read: IGaze = gaze(context, props.recruit ?? "auto", cued);
+    const shift: ReturnType<typeof prepareShift> = prepareShift(
       context,
       props,
       read,
-    ).measured;
-    if (props.cue === undefined) return measured;
-    // A cued head and trunk start after the eyes, as `at` starts them.
-    return {
-      ...measured,
-      head: measured.head > 0 ? measured.head + read.lag : 0,
-      trunk: measured.trunk > 0 ? measured.trunk + read.lag : 0,
+    );
+    return (
+      t: number,
+      posture?: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanLook.IMeasured => {
+      const measured: IAutoMovieMotionHumanLook.IMeasured = shift(
+        t,
+        posture,
+      ).measured;
+      if (!cued) return measured;
+      // A cued head and trunk start after the eyes, as `at` starts them.
+      return {
+        ...measured,
+        head: measured.head > 0 ? measured.head + read.lag : 0,
+        trunk: measured.trunk > 0 ? measured.trunk + read.lag : 0,
+      };
     };
   }
 
@@ -155,7 +168,7 @@ export namespace AutoMovieMotionHumanLook {
    * `AutoMovieMotionHumanRepeat.of` with an aim stroke on the head.
    *
    * Each part turns in and back on its own time, the shift's measure
-   * (`measure`) at the window's opening on the posture the act was entered in;
+   * (`prepareMeasure`) at the window's opening on the posture the act was entered in;
    * a stated `rise` or `fall` times the head and the trunk instead, and the
    * eyes on the shorter of it and their own. A ramp too long for the window is
    * shortened with its pair in proportion. A `live` target, the default, is
@@ -199,7 +212,7 @@ export namespace AutoMovieMotionHumanLook {
    *   refuses its window: on `to` when it does not follow `from`, on `rise` or
    *   `fall` when the ramps exceed the window, on `peak` outside 0 to 1 (fix:
    *   close the window after it opens, with ramps that fit and a peak from 0 to
-   *   1); and as `AutoMovieMotionHumanFrame.at` refuses the target (fix: name a
+   *   1); and as `AutoMovieMotionHumanFrame.prepareAt` refuses the target (fix: name a
    *   target the act can read).
    */
   export function at<Instant extends string>(
@@ -209,33 +222,27 @@ export namespace AutoMovieMotionHumanLook {
     const given: IAutoMovieMotionInfluence = props.phases.influence(props);
     const recruit: IAutoMovieMotionHumanGaze.Recruit = props.recruit ?? "auto";
     const live: boolean = (props.track ?? "live") === "live";
-    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     // Only the shares the recruited parts use are read and reported.
-    const read: IGaze = gaze(context, uses, recruit, props.cue !== undefined);
-    const first: IShift = shift(
+    const read: IGaze = gaze(context, recruit, props.cue !== undefined);
+    const shift: ReturnType<typeof prepareShift> = prepareShift(
       context,
-      { target: props.target, recruit, seconds: given.from },
+      { target: props.target, recruit },
       read,
     );
+    const first: IShift = shift(given.from);
     // A quiet eye moves the window to hold the gaze before and through the
     // aimed movement; the shift is measured again where the window opens.
     const quiet: IQuieted = quieted(context, props, given, first.measured.eyes);
     const window: IAutoMovieMotionInfluence = quiet.window;
     const opening: IShift =
-      window.from === given.from
-        ? first
-        : shift(
-            context,
-            { target: props.target, recruit, seconds: window.from },
-            read,
-          );
+      window.from === given.from ? first : shift(window.from);
     const turns: IAutoMovieMotionHumanLook.IMeasured = opening.measured;
     // The head and the trunk wait after the eyes for a target the performer
     // could not foresee, never past the window's close.
     const lag: number = Math.min(read.lag, window.to - window.from);
     function ramps(own: number, eyes: boolean): IAutoMovieMotionInfluence {
-      const from: number = window.from + (eyes ? 0 : lag);
-      const span: number = window.to - from;
+      const start: number = window.from + (eyes ? 0 : lag);
+      const span: number = window.to - start;
       const rise: number =
         props.rise === undefined
           ? own
@@ -251,7 +258,7 @@ export namespace AutoMovieMotionHumanLook {
       // A ramp pair longer than the window is shortened in proportion.
       const scale: number = rise + fall > span ? span / (rise + fall) : 1;
       return {
-        from,
+        from: start,
         to: window.to,
         rise: rise * scale,
         fall: fall * scale,
@@ -261,57 +268,60 @@ export namespace AutoMovieMotionHumanLook {
     const eyes: IAutoMovieMotionInfluence = ramps(turns.eyes, true);
     const head: IAutoMovieMotionInfluence = ramps(turns.head, false);
     const trunk: IAutoMovieMotionInfluence = ramps(turns.trunk, false);
-    const turnsTrunk: boolean = TRUNK_RECRUITS.includes(recruit);
+    const turnsTrunk: boolean = recruit === "auto" || recruit === "trunk";
     const hanging: readonly AutoMovieHumanSide[] =
       turnsTrunk && opening.split.trunk !== 0 ? (props.hanging ?? []) : [];
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    // The seconds a part's angles are keyed at: where it reaches the target
-    // and where it starts back for a live target, the opening for a frozen one.
-    function keyed(ramp: IAutoMovieMotionInfluence): number[] {
-      if (!live) return [window.from];
-      const reached: number = ramp.from + ramp.rise;
-      const back: number = ramp.to - ramp.fall;
-      return back > reached ? [reached, back] : [reached];
-    }
+    const target: (t: number) => IAutoMovieRigidTransform =
+      AutoMovieMotionHumanFrame.prepareAt(context, {
+        target: props.target,
+        delay: props.delay,
+      });
     // The gaze fitted once at each key, the target read there, the turn kept
     // on the side the opening's measure took: a target straight behind, whose
     // yaw crosses from +180 to -180, keeps the turn on that side.
-    const times: readonly number[] = [eyes, head, trunk]
-      .flatMap(keyed)
-      .filter(
-        (seconds: number, i: number, all: readonly number[]): boolean =>
-          all.indexOf(seconds) === i,
-      );
-    const fitted: readonly IAutoMovieMotionHumanPosture[] = times.map(
-        (seconds: number): IAutoMovieMotionHumanPosture => {
-          const target: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(
-            context,
-            { target: props.target, seconds, delay: props.delay },
-          ).position;
-          const now: IAutoMovieMotionHumanGaze.IDirectionResult =
-            humanGazeDirection(context.body, entry, target);
-          const aimed: IAutoMovieMotionHumanPosture = humanGazeAim(
-            context.body,
-            entry,
-            target,
-            recruit,
-            { eyes: 1, head: recruit === "eyes" ? 0 : 1, trunk: 1 },
-            {
-              pitch: now.pitch,
-              yaw: now.yaw + 360 * Math.round((turns.yaw - now.yaw) / 360),
-            },
-            read.shares,
-          );
-          return hanging.length === 0
-            ? aimed
-            : HumanArmSwing(context.body, aimed, hanging);
+    function fit(t: number): IFitted {
+      const point: IAutoMovieVector3 = target(t).position;
+      const now: IAutoMovieMotionHumanGaze.IDirectionResult =
+        humanGazeDirection(context.body, entry, point);
+      const aimed: IAutoMovieMotionHumanPosture = humanGazeAim(
+        context.body,
+        entry,
+        point,
+        recruit,
+        { eyes: 1, head: recruit === "eyes" ? 0 : 1, trunk: 1 },
+        {
+          pitch: now.pitch,
+          yaw: now.yaw + 360 * Math.round((turns.yaw - now.yaw) / 360),
         },
-    );
+        read.shares,
+      );
+      return {
+        time: t,
+        posture:
+          hanging.length === 0
+            ? aimed
+            : HumanArmSwing(context.body, aimed, hanging),
+      };
+    }
+    // A part's keys: where it reaches the target and where it starts back for
+    // a live target, the opening for a frozen one.
+    const frozen: IFitted | undefined = live ? undefined : fit(window.from);
+    function keyed(ramp: IAutoMovieMotionInfluence): IFitted[] {
+      if (frozen !== undefined) return [frozen];
+      const reached: number = ramp.from + ramp.rise;
+      const back: number = ramp.to - ramp.fall;
+      return back > reached ? [fit(reached), fit(back)] : [fit(reached)];
+    }
+    const eyesKeys: IFitted[] = keyed(eyes);
+    const headKeys: IFitted[] = keyed(head);
+    const trunkKeys: IFitted[] = keyed(trunk);
     // One joint track per bone over a part's ramps, its angles keyed at the
     // part's keys: replacing those beneath, or added to them as the change
     // the fit made to the entry's.
     function tracks(
       ramp: IAutoMovieMotionInfluence,
+      keys: readonly IFitted[],
       bones: readonly AutoMovieHumanoidBone[],
       blend: "replace" | "add",
     ): IAutoMovieMotionHumanPreparedJoint[] {
@@ -322,15 +332,15 @@ export namespace AutoMovieMotionHumanLook {
             ...window,
             bone,
             blend,
-            angles: keyed(ramp).map(
-              (seconds: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+            angles: keys.map(
+              (key: IFitted): AutoMovieEngineMotionKeyCurve.IVectorKey => {
                 const to: readonly [number, number, number] =
-                  fitted[times.indexOf(seconds)]!.joints[bone] ?? ZERO;
+                  key.posture.joints[bone] ?? ZERO;
                 const from: readonly [number, number, number] =
                   blend === "add" ? (entry.joints[bone] ?? ZERO) : ZERO;
                 return {
                   type: "stop",
-                  time: seconds,
+                  time: key.time,
                   value: {
                     x: to[0] - from[0],
                     y: to[1] - from[1],
@@ -342,19 +352,29 @@ export namespace AutoMovieMotionHumanLook {
           }),
       );
     }
-    const arms: AutoMovieHumanoidBone[] = fitted
-      .flatMap(
-          (
-            posture: IAutoMovieMotionHumanPosture,
-          ): AutoMovieHumanoidBone[] =>
-            (Object.keys(posture.joints) as AutoMovieHumanoidBone[]).filter(
-              (bone: AutoMovieHumanoidBone): boolean =>
-                hanging.some(
-                  (side: AutoMovieHumanSide): boolean =>
-                    motionHumanChannel(bone) === `${side}Arm`,
-                ),
-            ),
-        )
+    const hangsLeft: boolean = hanging.some(
+      (side: AutoMovieHumanSide): boolean => side === "left",
+    );
+    const hangsRight: boolean = hanging.some(
+      (side: AutoMovieHumanSide): boolean => side === "right",
+    );
+    const arms: AutoMovieHumanoidBone[] = [
+      ...eyesKeys,
+      ...headKeys,
+      ...trunkKeys,
+    ]
+      .flatMap((key: IFitted): AutoMovieHumanoidBone[] =>
+        (Object.keys(key.posture.joints) as AutoMovieHumanoidBone[]).filter(
+          (bone: AutoMovieHumanoidBone): boolean => {
+            const channel: ReturnType<typeof motionHumanChannel> =
+              motionHumanChannel(bone);
+            return (
+              (hangsLeft && channel === "leftArm") ||
+              (hangsRight && channel === "rightArm")
+            );
+          },
+        ),
+      )
       .filter(
         (bone: AutoMovieHumanoidBone, i: number, all: readonly AutoMovieHumanoidBone[]): boolean =>
           all.indexOf(bone) === i,
@@ -379,13 +399,17 @@ export namespace AutoMovieMotionHumanLook {
     ];
     return prepareHumanPart({
       tracks: [
-        ...(turnsTrunk ? tracks(trunk, ["spine", "chest"], "add") : []),
-        ...tracks(trunk, arms, "replace"),
-        ...(recruit === "eyes" ? [] : tracks(head, ["neck", "head"], "replace")),
-        ...tracks(eyes, ["leftEye", "rightEye"], "replace"),
+        ...(turnsTrunk
+          ? tracks(trunk, trunkKeys, ["spine", "chest"], "add")
+          : []),
+        ...tracks(trunk, trunkKeys, arms, "replace"),
+        ...(recruit === "eyes"
+          ? []
+          : tracks(head, headKeys, ["neck", "head"], "replace")),
+        ...tracks(eyes, eyesKeys, ["leftEye", "rightEye"], "replace"),
       ],
       events,
-      defaults: uses,
+      defaults: read.uses,
       variations: quiet.variations,
     });
   }
@@ -506,7 +530,9 @@ export namespace AutoMovieMotionHumanLook {
     const carrier: AutoMovieHumanoidBone =
       props.effector.type === "bone"
         ? props.effector.bone
-        : `${holdingSide(context, props.effector.prop)}Hand`;
+        : holdingSide(context, props.effector.prop) === "left"
+          ? "leftHand"
+          : "rightHand";
     const bones: AutoMovieHumanoidBone[] | null = humanChainBetween(
       body,
       props.root,
@@ -524,34 +550,43 @@ export namespace AutoMovieMotionHumanLook {
       body,
       bones,
     );
-    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-    const tolerance: number = defaulted(context, "contact.turn", uses);
+    const tolerance: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key: "contact.turn" });
     const live: boolean = (props.track ?? "live") === "live";
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     // A held prop's site, in the carrying hand's frame: read once, at the
     // window's opening, on the posture the act was entered in.
     const offset: IAutoMovieRigidTransform | undefined =
       props.effector.type === "held"
-        ? heldSite(context, chain, props.effector, entry, influence.from)
+        ? prepareHeldSite(context, chain, props.effector, entry)(influence.from)
         : undefined;
     const full: number = influence.from + influence.rise;
     const back: number = influence.to - influence.fall;
-    const seconds: number[] = back > full ? [full, back] : [full];
+    const times: number[] = back > full ? [full, back] : [full];
+    const placed: IHumanChainPlaced = humanChainPlace(body, chain, entry);
+    const tip: IAutoMovieRigidTransform = placed.frames.at(-1)!;
+    const local: IAutoMovieRigidTransform = offset ?? IDENTITY_FRAME;
+    const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.multiply(tip.rotation, local.rotation),
+      props.axis,
+    );
+    // A vertical axis turns about the body's left instead of the up.
+    const up: IAutoMovieVector3 =
+      Math.abs(world.y) > VERTICAL
+        ? AutoMovieEngineQuaternion.rotateVector(
+            humanPostureHeading(entry),
+            LEFT,
+          )
+        : UP;
+    const target: (t: number) => IAutoMovieRigidTransform =
+      AutoMovieMotionHumanFrame.prepareAt(context, {
+        target: props.target,
+        delay: props.delay,
+      });
     // The chain solved once per key on the entry posture, refused where the
     // axis cannot come within the tolerance of the target.
-    const fitted: IAutoMovieMotionHumanPosture[] = seconds.map(
-      (at: number): IAutoMovieMotionHumanPosture => {
-        const placed: IHumanChainPlaced = humanChainPlace(
-          body,
-          chain,
-          entry,
-        );
-        const tip: IAutoMovieRigidTransform = placed.frames.at(-1)!;
-        const local: IAutoMovieRigidTransform = offset ?? IDENTITY_FRAME;
-        const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.multiply(tip.rotation, local.rotation),
-          props.axis,
-        );
+    const fitted: IFitted[] = times.map(
+      (time: number): IFitted => {
         const result: IAutoMovieMotionChain.IAimResult =
           AutoMovieEngineMotionChain.aim({
             chain: chain.links,
@@ -559,35 +594,27 @@ export namespace AutoMovieMotionHumanLook {
             parent: placed.parent,
             axis: props.axis,
             ...(offset === undefined ? {} : { offset }),
-            target: AutoMovieMotionHumanFrame.at(context, {
-              target: props.target,
-              seconds: live ? at : influence.from,
-              delay: props.delay,
-            }).position,
-            // A vertical axis turns about the body's left instead of the up.
-            up:
-              Math.abs(world.y) > VERTICAL
-                ? AutoMovieEngineQuaternion.rotateVector(
-                    humanPostureHeading(entry),
-                    LEFT,
-                  )
-                : UP,
+            target: target(live ? time : influence.from).position,
+            up,
           });
-        if (result.residual > tolerance)
+        if (result.residual > tolerance.value)
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",
             axis: "target",
             value: result.residual,
-            reason: `at ${at.toFixed(3)} s the chain from ${props.root} turns the axis no nearer than ${result.residual.toFixed(1)} degrees of the target`,
+            reason: `at ${time.toFixed(3)} s the chain from ${props.root} turns the axis no nearer than ${result.residual.toFixed(1)} degrees of the target`,
             fix: "start the chain from a joint nearer the trunk, or turn the body toward the target first",
           });
-        return humanChainWrite(
-          body,
-          chain,
-          entry,
-          placed,
-          result.rotations,
-        );
+        return {
+          time,
+          posture: humanChainWrite(
+            body,
+            chain,
+            entry,
+            placed,
+            result.rotations,
+          ),
+        };
       },
     );
     const window: IHumanTrackKeys = humanInfluenceKeys(influence);
@@ -618,7 +645,7 @@ export namespace AutoMovieMotionHumanLook {
             ...(props.delay === undefined ? {} : { delay: props.delay }),
           },
         ],
-        defaults: uses,
+        defaults: [tolerance.use],
       });
     return prepareHumanPart({
       tracks: bones.map(
@@ -628,22 +655,19 @@ export namespace AutoMovieMotionHumanLook {
             bone,
             blend: "replace",
             angles: fitted.map(
-              (
-                posture: IAutoMovieMotionHumanPosture,
-                k: number,
-              ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+              (key: IFitted): AutoMovieEngineMotionKeyCurve.IVectorKey => {
                 const angles: readonly [number, number, number] =
-                  posture.joints[bone] ?? ZERO;
+                  key.posture.joints[bone] ?? ZERO;
                 return {
                   type: "stop",
-                  time: seconds[k]!,
+                  time: key.time,
                   value: { x: angles[0], y: angles[1], z: angles[2] },
                 };
               },
             ),
           }),
       ),
-      defaults: uses,
+      defaults: [tolerance.use],
     });
   }
 
@@ -718,12 +742,12 @@ export namespace AutoMovieMotionHumanLook {
     for (let i: number = first; i < after; ++i) {
       const layer: IAutoMovieMotionHumanGaze.ILayer = layers[i]!;
       if (layer.target.kind !== "person") continue;
-      const until: number = Math.min(
+      const end: number = Math.min(
         props.to,
         layer.to ?? props.to,
         layers[i + 1]?.from ?? props.to,
       );
-      looked += Math.max(0, until - Math.max(props.from, layer.from));
+      looked += Math.max(0, end - Math.max(props.from, layer.from));
     }
     return looked / (props.to - props.from);
   }
@@ -777,19 +801,29 @@ function holdingSide(
  * frame at a second: the prop's grip on the hand (`AutoMovieMotionHumanFrame`'s
  * held frame) composed with the site's frame in the prop's.
  */
-function heldSite(
+function prepareHeldSite(
   context: IAutoMovieMotionHumanActionContext,
   chain: IHumanChainPrepared,
   effector: IAutoMovieMotionHumanEffectorHeld,
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
-): IAutoMovieRigidTransform {
-  const hand: IAutoMovieRigidTransform = humanChainPlace(context.body, chain, posture)
-    .frames.at(-1)!;
-  const film: number = context.start + seconds;
+): (t: number) => IAutoMovieRigidTransform {
+  const hand: IAutoMovieRigidTransform = humanChainPlace(
+    context.body,
+    chain,
+    posture,
+  ).frames.at(-1)!;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(effector.prop);
-  let world: IAutoMovieRigidTransform = prepareHumanFrame(context, { type: "held", prop: effector.prop }).at(seconds, (): IAutoMovieMotionHumanPosture => posture);
-  if (effector.site !== undefined) {
+  const prop: IHumanFrameReader = prepareHumanFrame(context, {
+    type: "held",
+    prop: effector.prop,
+  });
+  return (t: number): IAutoMovieRigidTransform => {
+    const film: number = context.start + t;
+    const held: IAutoMovieRigidTransform = prop.at(
+      t,
+      (): IAutoMovieMotionHumanPosture => posture,
+    );
+    if (effector.site === undefined) return relative(hand, held);
     const site: IAutoMovieRigidTransform | undefined = reader.site?.(
       effector.site,
       film,
@@ -802,9 +836,8 @@ function heldSite(
         reason: `${effector.prop} has no site ${effector.site}`,
         fix: "name a site the prop has, or aim its origin",
       });
-    world = compose(world, relative(reader.frame(film), site));
-  }
-  return relative(hand, world);
+    return relative(hand, compose(held, relative(reader.frame(film), site)));
+  };
 }
 
 /*
@@ -852,12 +885,12 @@ function compose(
 const ZERO: readonly [number, number, number] = [0, 0, 0];
 
 /*
- * The recruits under which the trunk joins a gaze.
+ * A key of a look: its second and the posture fitted there.
  */
-const TRUNK_RECRUITS: readonly IAutoMovieMotionHumanGaze.Recruit[] = [
-  "auto",
-  "trunk",
-];
+interface IFitted {
+  time: number;
+  posture: IAutoMovieMotionHumanPosture;
+}
 
 /*
  * A gaze shift as the owner plans it: its measure and its split.
@@ -894,13 +927,13 @@ function quieted<Instant extends string>(
   const lead: IAutoMovieMotionHumanVariation.IAnticipated =
     AutoMovieMotionHumanVariation.anticipation(context, {});
   const on: number = props.phases.at(props.quiet.opens) - lead.gaze;
-  const from: number = Math.max(0, Math.min(window.from, on - eyes));
-  const to: number = Math.min(
+  const start: number = Math.max(0, Math.min(window.from, on - eyes));
+  const end: number = Math.min(
     props.phases.duration,
     Math.max(window.to, props.phases.at(props.quiet.decisive) + window.fall),
   );
   return {
-    window: { ...window, from, to },
+    window: { ...window, from: start, to: end },
     // The quiet eye's reading, which `anticipation` lists after the posture's.
     variations: lead.uses.slice(1, 2),
   };
@@ -914,6 +947,7 @@ interface IGaze {
   shares: IHumanGazeShares;
   timing: IHumanGazeTiming;
   lag: number;
+  uses: readonly IAutoMovieMotionHumanDefault.IUse[];
 }
 
 /*
@@ -925,91 +959,109 @@ interface IGaze {
  */
 function gaze(
   context: IAutoMovieMotionHumanActionContext,
-  uses: IAutoMovieMotionHumanDefault.IUse[],
   recruit: IAutoMovieMotionHumanGaze.Recruit,
   cued: boolean,
 ): IGaze {
-  function read(key: IAutoMovieMotionHumanDefault.Key): number {
-    return defaulted(context, key, uses);
+  function read(
+    key: IAutoMovieMotionHumanDefault.Key,
+    used: boolean,
+  ): IAutoMovieMotionHumanDefault.INumbered | undefined {
+    return used ? AutoMovieMotionHumanDefaults.number(context, { key }) : undefined;
   }
   const head: boolean = recruit !== "eyes";
-  const trunk: boolean = TRUNK_RECRUITS.includes(recruit);
+  const trunk: boolean = recruit === "auto" || recruit === "trunk";
+  const eyeShare = read("gaze.eyeShare", true);
+  const headShare = read("gaze.headShare", head);
+  const headDown = read("gaze.headDown", head);
+  const headUp = read("gaze.headUp", head);
+  const trunkYaw = read("gaze.trunkYaw", trunk);
+  const thoracic = read("trunk.twist.thoracic", trunk);
+  const lumbar = read("trunk.twist.lumbar", trunk);
+  const saccadeBase = read("gaze.saccadeBase", true);
+  const saccadeRate = read("gaze.saccadeRate", true);
+  const turnBase = read("gaze.turnBase", true);
+  const turnRate = read("gaze.turnRate", true);
+  const cuedLag = read("gaze.cuedLag", cued && head);
   return {
     shares: {
-      eyes: read("gaze.eyeShare"),
-      head: head ? read("gaze.headShare") : 0,
-      down: head ? read("gaze.headDown") : 0,
-      up: head ? read("gaze.headUp") : 0,
-      trunk: trunk ? read("gaze.trunkYaw") : 0,
-      thoracic: trunk ? read("trunk.twist.thoracic") : 0,
-      lumbar: trunk ? read("trunk.twist.lumbar") : 0,
+      eyes: eyeShare!.value,
+      head: headShare?.value ?? 0,
+      down: headDown?.value ?? 0,
+      up: headUp?.value ?? 0,
+      trunk: trunkYaw?.value ?? 0,
+      thoracic: thoracic?.value ?? 0,
+      lumbar: lumbar?.value ?? 0,
     },
     timing: {
-      saccadeBase: read("gaze.saccadeBase"),
-      saccadeRate: read("gaze.saccadeRate"),
-      turnBase: read("gaze.turnBase"),
-      turnRate: read("gaze.turnRate"),
+      saccadeBase: saccadeBase!.value,
+      saccadeRate: saccadeRate!.value,
+      turnBase: turnBase!.value,
+      turnRate: turnRate!.value,
     },
-    lag: cued && head ? read("gaze.cuedLag") : 0,
+    lag: cuedLag?.value ?? 0,
+    uses: [
+      eyeShare,
+      headShare,
+      headDown,
+      headUp,
+      trunkYaw,
+      thoracic,
+      lumbar,
+      saccadeBase,
+      saccadeRate,
+      turnBase,
+      turnRate,
+      cuedLag,
+    ].flatMap(
+      (
+        numbered: IAutoMovieMotionHumanDefault.INumbered | undefined,
+      ): IAutoMovieMotionHumanDefault.IUse[] =>
+        numbered === undefined ? [] : [numbered.use],
+    ),
   };
 }
 
 /*
  * A gaze shift's direction, split and turn times on a posture.
  */
-function shift(
+function prepareShift(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanLook.IMeasure,
+  props: Pick<IAutoMovieMotionHumanLook.IMeasure, "target" | "recruit">,
   read: IGaze,
-): IShift {
+): (t: number, posture?: IAutoMovieMotionHumanPosture) => IShift {
   const split: IHumanGazeShares = read.shares;
-  const posture: IAutoMovieMotionHumanPosture =
-    props.posture ?? context.entry.posture;
-  const direction: IAutoMovieMotionHumanGaze.IDirectionResult =
-    humanGazeDirection(
-      context.body,
-      posture,
-      AutoMovieMotionHumanFrame.at(context, {
-        target: props.target,
-        seconds: props.seconds,
-      }).position,
+  const recruit: IAutoMovieMotionHumanGaze.Recruit = props.recruit ?? "auto";
+  const target: (t: number) => IAutoMovieRigidTransform =
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
+  return (
+    t: number,
+    posture: IAutoMovieMotionHumanPosture = context.entry.posture,
+  ): IShift => {
+    const direction: IAutoMovieMotionHumanGaze.IDirectionResult =
+      humanGazeDirection(context.body, posture, target(t).position);
+    const parts: IAutoMovieMotionHumanGaze.ISplit = splitHumanGaze(
+      direction.yaw,
+      direction.pitch,
+      recruit,
+      split,
     );
-  const parts: IAutoMovieMotionHumanGaze.ISplit = splitHumanGaze(
-    direction.yaw,
-    direction.pitch,
-    props.recruit ?? "auto",
-    split,
-  );
-  return {
-    measured: {
-      yaw: direction.yaw,
-      pitch: direction.pitch,
-      // The eye's own saccade saturates near twice its share in head-free
-      // gaze shifts, the head carrying the rest (Freedman and Sparks 1997).
-      eyes: humanGazeSaccade(
-        Math.min(Math.hypot(direction.yaw, direction.pitch), 2 * split.eyes),
-        read.timing,
-      ),
-      head: humanGazeTurn(
-        Math.hypot(parts.head.yaw, parts.head.pitch),
-        read.timing,
-      ),
-      trunk: humanGazeTurn(parts.trunk, read.timing),
-    },
-    split: parts,
+    return {
+      measured: {
+        yaw: direction.yaw,
+        pitch: direction.pitch,
+        // The eye's own saccade saturates near twice its share in head-free
+        // gaze shifts, the head carrying the rest (Freedman and Sparks 1997).
+        eyes: humanGazeSaccade(
+          Math.min(Math.hypot(direction.yaw, direction.pitch), 2 * split.eyes),
+          read.timing,
+        ),
+        head: humanGazeTurn(
+          Math.hypot(parts.head.yaw, parts.head.pitch),
+          read.timing,
+        ),
+        trunk: humanGazeTurn(parts.trunk, read.timing),
+      },
+      split: parts,
+    };
   };
-}
-
-/*
- * A numeric default's value for this occurrence, its use recorded.
- */
-function defaulted(
-  context: IAutoMovieMotionHumanActionContext,
-  key: IAutoMovieMotionHumanDefault.Key,
-  uses: IAutoMovieMotionHumanDefault.IUse[],
-): number {
-  const numbered: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key });
-  uses.push(numbered.use);
-  return numbered.value;
 }

@@ -18,15 +18,10 @@ import type { IHumanQuadraticInteriorSessionPoint } from "./IHumanQuadraticInter
  * Parameter soft: Whether each end is soft.
  * Parameter free: Whether each end is an equation's.
  * Parameter bound: Each end's bound, scaled.
- * Parameter x: The solve's variables, written here.
- * Parameter t: Its slacks, written here.
- * Parameter lambda: Its multipliers, written here.
- * Parameter e: Its excesses, written here.
- * Parameter nu: Its excess multipliers, written here.
- * Parameter value: An m-sized scratch for the rows' values.
- * Returns: Whether a start was made; false where the point's sizes are not
- * the program's or the shift leaves a slack or a multiplier not positive,
- * the solve then starting cold.
+ * Returns: The start: the solve's variables, slacks, multipliers, excesses and
+ * excess multipliers, and the rows' values; undefined where the point's sizes
+ * are not the program's or the shift leaves a slack or a multiplier not
+ * positive, the solve then starting cold.
  */
 export function humanQuadraticInteriorSessionWarm(
   s: IHumanQuadraticBandScaled,
@@ -35,15 +30,17 @@ export function humanQuadraticInteriorSessionWarm(
   soft: Uint8Array,
   free: Uint8Array,
   bound: Float64Array,
-  x: Float64Array,
-  t: Float64Array,
-  lambda: Float64Array,
-  e: Float64Array,
-  nu: Float64Array,
-  value: Float64Array,
-): boolean {
-  if (point.x.length !== s.n || point.t.length !== t.length) return false;
-  for (let i: number = 0; i < s.n; ++i) x[i] = point.x[i]! / s.d[i]!;
+): IStart | undefined {
+  const ends: number = live.length;
+  if (point.x.length !== s.n || point.t.length !== ends) return undefined;
+  const x: Float64Array = point.x.map(
+    (v: number, i: number): number => v / s.d[i]!,
+  );
+  const t: Float64Array = new Float64Array(ends);
+  const lambda: Float64Array = new Float64Array(ends);
+  const e: Float64Array = new Float64Array(ends);
+  const nu: Float64Array = new Float64Array(ends);
+  const value: Float64Array = new Float64Array(s.m);
   for (let r: number = 0; r < s.m; ++r) {
     let sum: number = 0;
     const end: number = s.start[r + 1]!;
@@ -55,11 +52,7 @@ export function humanQuadraticInteriorSessionWarm(
   // The slacks at the new bounds and the multipliers on this scaling.
   let least: number = Infinity;
   let fewest: number = Infinity;
-  for (let j: number = 0; j < t.length; ++j) {
-    t[j] = 0;
-    e[j] = 0;
-    lambda[j] = 0;
-    nu[j] = 0;
+  for (let j: number = 0; j < ends; ++j) {
     if (live[j] === 0) continue;
     const scale: number = s.e[j >> 1]!;
     lambda[j] = (s.c * point.lambda[j]!) / scale;
@@ -75,7 +68,7 @@ export function humanQuadraticInteriorSessionWarm(
     least = Math.min(least, t[j]!);
     fewest = Math.min(fewest, lambda[j]!);
   }
-  if (least === Infinity) return false;
+  if (least === Infinity) return undefined;
 
   // Mehrotra's shift into the interior.
   const primal: number = Math.max(-1.5 * least, 0);
@@ -83,23 +76,21 @@ export function humanQuadraticInteriorSessionWarm(
   let product: number = 0;
   let slacks: number = 0;
   let multipliers: number = 0;
-  function each(apply: (slack: number, multiplier: number) => void): void {
-    for (let j: number = 0; j < t.length; ++j) {
-      if (live[j] === 0 || free[j] === 1) continue;
-      apply(t[j]! + primal, lambda[j]! + dual);
-      if (soft[j] === 1) apply(e[j]! + primal, nu[j]! + dual);
-    }
+  for (let j: number = 0; j < ends; ++j) {
+    if (live[j] === 0 || free[j] === 1) continue;
+    product += (t[j]! + primal) * (lambda[j]! + dual);
+    slacks += t[j]! + primal;
+    multipliers += lambda[j]! + dual;
+    if (soft[j] !== 1) continue;
+    product += (e[j]! + primal) * (nu[j]! + dual);
+    slacks += e[j]! + primal;
+    multipliers += nu[j]! + dual;
   }
-  each((slack: number, multiplier: number): void => {
-    product += slack * multiplier;
-    slacks += slack;
-    multipliers += multiplier;
-  });
-  if (slacks <= 0 || multipliers <= 0) return false;
+  if (slacks <= 0 || multipliers <= 0) return undefined;
   const towardSlack: number = primal + (0.5 * product) / multipliers;
   const towardMultiplier: number = dual + (0.5 * product) / slacks;
   let interior: boolean = true;
-  for (let j: number = 0; j < t.length; ++j) {
+  for (let j: number = 0; j < ends; ++j) {
     if (live[j] === 0 || free[j] === 1) continue;
     t[j] = t[j]! + towardSlack;
     lambda[j] = lambda[j]! + towardMultiplier;
@@ -109,5 +100,17 @@ export function humanQuadraticInteriorSessionWarm(
     nu[j] = nu[j]! + towardMultiplier;
     if (e[j]! <= 0 || nu[j]! <= 0) interior = false;
   }
-  return interior;
+  return interior ? { x, t, lambda, e, nu, value } : undefined;
+}
+
+/*
+ * A warm start, each list owned by the solve that takes it.
+ */
+interface IStart {
+  x: Float64Array;
+  t: Float64Array;
+  lambda: Float64Array;
+  e: Float64Array;
+  nu: Float64Array;
+  value: Float64Array;
 }

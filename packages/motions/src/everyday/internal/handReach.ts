@@ -34,20 +34,19 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
  * Parameter body: The body.
  * Parameter posture: The posture whose hand is read; only its joints matter.
  * Parameter side: The hand.
- * Parameter rotation: The world rotation the hand is laid at.
  * Parameter surface: The hand surface laid on the place.
  * Parameter shape: The imposed hand shape. Omit it to observe the current finger
  * articulation.
- * Returns: The reach along a world direction, metres.
+ * Returns: For the world rotation the hand is laid at and a world direction,
+ * the reach along it, metres.
  */
-export function handReach(
+export function prepareHandReach(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-  rotation: IAutoMovieQuaternion,
   surface: IAutoMovieMotionHumanHand.Surface,
   shape?: IAutoMovieMotionHumanHand.Shape,
-): (direction: IAutoMovieVector3) => number {
+): (rotation: IAutoMovieQuaternion, direction: IAutoMovieVector3) => number {
   const requested: readonly AutoMovieHumanoidBone[] = [
     ...humanColliderBones(body),
   ].filter(
@@ -75,7 +74,10 @@ export function handReach(
     ),
   );
   const placed: ReturnType<typeof HumanColliderPlacement> =
-    HumanColliderPlacement(body, bones);
+    HumanColliderPlacement(body, bones).filter(
+      (segment: ReturnType<typeof HumanColliderPlacement>[number]): boolean =>
+        requested.includes(segment.bone),
+    );
   const point: IAutoMovieVector3 = HumanHand.frame(
     body,
     bones,
@@ -83,9 +85,14 @@ export function handReach(
     surface,
     shape,
   ).point;
-  return (direction: IAutoMovieVector3): number => {
+  const hand: IAutoMovieQuaternion =
+    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation;
+  return (
+    rotation: IAutoMovieQuaternion,
+    direction: IAutoMovieVector3,
+  ): number => {
     const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+      hand,
       AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(rotation),
         direction,
@@ -93,12 +100,11 @@ export function handReach(
     );
     let high: number = -Infinity;
     for (const segment of placed)
-      if (requested.includes(segment.bone))
-        for (const s of segment.shapes)
-          high = Math.max(
-            high,
-            AutoMovieEnginePhysics.physicalShapeSpan(segment.pose, s, axis)[1],
-          );
+      for (const s of segment.shapes)
+        high = Math.max(
+          high,
+          AutoMovieEnginePhysics.physicalShapeSpan(segment.pose, s, axis)[1],
+        );
     return high - AutoMovieEngineVector3.dot(point, axis);
   };
 }

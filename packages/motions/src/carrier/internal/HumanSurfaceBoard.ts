@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -48,7 +49,7 @@ export function HumanSurfaceBoard(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.IBoardRideParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const end: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration,
     0,
@@ -156,12 +157,12 @@ export function HumanSurfaceBoard(
       support: { kind: "ground" },
     }),
   );
-  const reach: number = Math.min(HumanSurfaceBoardData.REACH, duration);
+  const reach: number = Math.min(HumanSurfaceBoardData.REACH, end);
   for (const { side } of grips)
     contacts.push({
       part: `${side}Hand`,
       kind: "grip",
-      from: reach / duration,
+      from: reach / end,
       to: 1,
       support: { kind: "prop", subject: params.on },
     });
@@ -172,35 +173,49 @@ export function HumanSurfaceBoard(
   const fromJoints: Readonly<
     Record<string, IAutoMovieMotionHumanPosture["joints"]["hips"]>
   > = posture.joints;
-  function holding(at: number): IAutoMovieMotionHumanPosture {
+  // Each hand's hold at full closure, solved once from the posture the hands
+  // before it left: the hand holds the grip the whole ride, only the closing
+  // of its fingers follows the second. Another hand's fingers are not what a
+  // hold reads.
+  const holds: IHold[] = [];
+  let taken: IAutoMovieMotionHumanPosture = posture;
+  for (const { side, grip } of grips) {
+    const arm: IAutoMovieMotionHumanMountRider.IHoldResult =
+      HumanMountRider.prepareHold(body, side)(taken, grip, 1, {});
+    const key: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
+    const fingers: IFinger[] = [];
+    for (const [bone, closed] of Object.entries(arm.fingers)) {
+      if (closed === undefined) continue;
+      fingers.push({
+        bone,
+        open: fromJoints[bone] ?? [0, 0, 0],
+        closed,
+      });
+    }
+    holds.push({ key, arm: arm.arm, fingers });
+    taken = { ...taken, limbs: { ...taken.limbs, [key]: arm.arm } };
+  }
+  function holding(t: number): IAutoMovieMotionHumanPosture {
     if (grips.length === 0) return posture;
-    const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      at / reach,
+    const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      t / reach,
     );
     let held: IAutoMovieMotionHumanPosture = posture;
-    for (const { side, grip } of grips) {
-      const arm: IAutoMovieMotionHumanMountRider.IHoldResult =
-        HumanMountRider.hold(body, side, held, grip, 1, {});
-      const asked: typeof fromJoints = arm.fingers;
+    for (const hold of holds) {
       const fingers: Record<
         string,
         IAutoMovieMotionHumanPosture["joints"]["hips"]
       > = {};
-      for (const [bone, closed] of Object.entries(asked)) {
-        if (closed === undefined) continue;
-        const open: readonly [number, number, number] = fromJoints[bone] ?? [
-          0, 0, 0,
-        ];
+      for (const { bone, open, closed } of hold.fingers)
         fingers[bone] = [
-          open[0] + (closed[0] - open[0]) * share,
-          open[1] + (closed[1] - open[1]) * share,
-          open[2] + (closed[2] - open[2]) * share,
+          open[0] + (closed[0] - open[0]) * weight,
+          open[1] + (closed[1] - open[1]) * weight,
+          open[2] + (closed[2] - open[2]) * weight,
         ];
-      }
       held = {
         ...held,
         joints: { ...held.joints, ...fingers },
-        limbs: { ...held.limbs, [`${side}Arm`]: arm.arm },
+        limbs: { ...held.limbs, [hold.key]: hold.arm },
       };
     }
     return held;
@@ -208,7 +223,7 @@ export function HumanSurfaceBoard(
   const carried: IAutoMovieMotionHumanActionPlan = HumanSupportCarry.on(
     context,
     {
-      duration,
+      duration: end,
       events: [{ name: "ride", share: 0 }],
       contacts,
       physicalWindow: null,
@@ -221,8 +236,8 @@ export function HumanSurfaceBoard(
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
     ready: reach,
-    relax: duration,
-    end: duration,
+    relax: end,
+    end,
   };
   return trajectoryArmGoal({
     context,
@@ -280,6 +295,25 @@ export namespace HumanSurfaceBoard {
    */
   export const SURFBOARD: typeof HumanSurfaceBoardData.SURFBOARD =
     HumanSurfaceBoardData.SURFBOARD;
+}
+
+/*
+ * One digit of a holding hand: its bone, the angles the posture shows it at and
+ * the angles it closes to.
+ */
+interface IFinger {
+  bone: string;
+  open: readonly [number, number, number];
+  closed: readonly [number, number, number];
+}
+
+/*
+ * One riding hand's hold: the limb it fills, its arm goal and its digits.
+ */
+interface IHold {
+  key: `${AutoMovieHumanSide}Arm`;
+  arm: IAutoMovieHumanLimbGoal;
+  fingers: IFinger[];
 }
 
 /*

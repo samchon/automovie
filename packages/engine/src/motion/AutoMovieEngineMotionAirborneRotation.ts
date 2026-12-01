@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBodyMomentum,
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieIntegrateAirborneRotation,
@@ -16,6 +15,7 @@ import type {
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieEngineKinematicsTypes } from "../kinematics/AutoMovieEngineKinematicsTypes";
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../physics/AutoMovieEnginePhysicalInertiaTensor";
@@ -23,11 +23,17 @@ import { physicalInertiaFactor } from "../physics/internal/physicalInertiaFactor
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
 import { AutoMovieEngineMotionTrajectoryFailure } from "./AutoMovieEngineMotionTrajectoryFailure";
-import { AirborneMomentumDefect } from "./internal/airborne/AirborneMomentumDefect";
-import { AirborneRotationFlight } from "./internal/airborne/AirborneRotationFlight";
-import { AirborneShapeHistory } from "./internal/airborne/AirborneShapeHistory";
+import {
+  AirborneMomentumDefect,
+  prepareAirborneMomentumDefect,
+} from "./internal/airborne/AirborneMomentumDefect";
+import { prepareAirborneRotationFlight } from "./internal/airborne/AirborneRotationFlight";
+import { prepareAirborneShapeHistory } from "./internal/airborne/AirborneShapeHistory";
 import { AirborneShapeInertia } from "./internal/airborne/AirborneShapeInertia";
-import { AirborneShapeReduction } from "./internal/airborne/AirborneShapeReduction";
+import {
+  type AirborneShapeReduction,
+  prepareAirborneShapeReduction,
+} from "./internal/airborne/AirborneShapeReduction";
 import type { IAirborneOwnedInstant } from "./internal/airborne/IAirborneOwnedInstant";
 import { airborneInstantFactor } from "./internal/airborne/airborneInstantFactor";
 import { isNativeAirborneHistory } from "./internal/airborne/isNativeAirborneHistory";
@@ -56,44 +62,33 @@ export namespace AutoMovieEngineMotionAirborneRotation {
   /**
    * The resolved bones of a shape at a second, in the root's own frame.
    *
-   * @param seconds The second.
+   * @param t The second.
    * @returns Each bone's resolved transform.
    */
-  export type IShape = (
-    seconds: number,
-  ) => IAutoMovieResolvedBones;
+  export type IShape = (t: number) => IAutoMovieResolvedBones;
 
   /**
    * The bones' simultaneous rates at a second, used in place of the central
    * difference: origin metres per second and angular radians per second.
    *
-   * @param seconds The second.
+   * @param t The second.
    * @param bones The shape's bones at that second.
    * @returns Each bone's rates, or undefined to keep the central difference.
    */
   export type IRates = (
-    seconds: number,
+    t: number,
     bones: IAutoMovieResolvedBones,
   ) =>
     | readonly (AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate | undefined)[]
     | undefined;
 
-  /** The seconds a fixed shape holds over, `to` after `from`. */
-  export interface IConstantSpan {
-    /** The first second. */
-    from: number;
-
-    /** The last second. */
-    to: number;
-  }
-
   /** The uniform knots a tabulated history reads its shape at. */
   export interface ITabulatedSpan {
     /** The first second. */
-    from: number;
+    start: number;
 
     /** The last second. */
-    to: number;
+    end: number;
 
     /** The largest knot spacing, seconds. */
     step: number;
@@ -106,7 +101,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
   }
 
   /**
-   * Make the history of a shape held fixed over its span, from a copied rig
+   * Prepare the history of a shape held fixed over its span, from a copied rig
    * and fully resolved bones: one inertia and zero relative momentum.
    *
    * @param model The mass model.
@@ -114,13 +109,13 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    * @param source The fixed bones, copied.
    * @param span The seconds it holds over; unbounded when absent.
    * @returns The history, or undefined when the bones cannot be held fixed;
-   *   use {@link history} then.
+   *   use {@link prepareHistory} then.
    */
-  export function fixed(
+  export function prepareFixed(
     model: IMassModel,
     skeleton: IAutoMovieSkeleton,
     source: IAutoMovieResolvedBones,
-    span?: IConstantSpan,
+    span?: IAutoMovieIntegrateAirborneRotation.IHistorySpan,
   ): IAutoMovieIntegrateAirborneRotation.IHistory | undefined {
     if (span !== undefined && span.to <= span.from)
       throw new Error("A constant airborne shape needs an increasing span");
@@ -154,14 +149,9 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     // absent subtree without refusing it, so completeness is read here, before
     // the mass model would throw for the bone it cannot pose.
     const reduction: AirborneShapeReduction.IReduction =
-      AirborneShapeReduction(model);
-    if (
-      reduction.bones.some(
-        (bone: AutoMovieHumanoidBone): boolean =>
-          rates[AutoMovieEngineBoneIndex[bone]] === undefined,
-      )
-    )
-      return undefined;
+      prepareAirborneShapeReduction(model);
+    for (const bone of reduction.bones)
+      if (rates[AutoMovieEngineBoneIndex[bone]] === undefined) return undefined;
     const posed: AutoMovieEngineKinematics.IPosedBody = reduction.pose(bones);
     const matrix: number[][] = reduction.tensor(posed);
     reduction.admit(matrix);
@@ -180,9 +170,13 @@ export namespace AutoMovieEngineMotionAirborneRotation {
       return undefined;
     const factor: physicalInertiaFactor.IPrepared | null =
       physicalInertiaFactor(matrix);
+    const instant: IAirborneOwnedInstant = AirborneShapeInertia(
+      matrix,
+      { x: 0, y: 0, z: 0 },
+      factor,
+    );
     return Object.assign(
-      (_seconds: number): IAirborneOwnedInstant =>
-        AirborneShapeInertia(matrix, { x: 0, y: 0, z: 0 }, factor),
+      (): IAirborneOwnedInstant => instant,
       {
         native: true as const,
         constant: factor ?? undefined,
@@ -217,12 +211,12 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    * across them when absent.
    * @returns The history.
    */
-  export function history(
+  export function prepareHistory(
     model: IMassModel,
     shape: IShape,
     span?: IAutoMovieIntegrateAirborneRotation.IHistorySpan,
   ): IAutoMovieIntegrateAirborneRotation.IHistory {
-    return AirborneShapeHistory(
+    return prepareAirborneShapeHistory(
       model,
       shape,
       AutoMovieEngineMotionAirborneRotation.DELTA,
@@ -240,13 +234,13 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    * supplied current root-frame bones under unchanged model/curve prerequisites;
    * this data interface creates no constant/smoothness capability.
    */
-  export function rated(
+  export function prepareRated(
     model: IMassModel,
     shape: IShape,
     analytic: IRates,
     span?: IAutoMovieIntegrateAirborneRotation.IHistorySpan,
   ): IAutoMovieIntegrateAirborneRotation.IHistory {
-    return AirborneShapeHistory(
+    return prepareAirborneShapeHistory(
       model,
       shape,
       AutoMovieEngineMotionAirborneRotation.DELTA,
@@ -298,210 +292,195 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    * bound that is not positive, or a knot whose tensor has no positive scale, or a grid
    * that exceeds timestamp precision or table capacity.
    */
-  export function tabulated(
+  export function prepareTabulated(
     model: IMassModel,
     shape: IShape,
     span: ITabulatedSpan,
     uniformCentre?: (index: number, centre: IAutoMovieVector3) => void,
   ): IAutoMovieIntegrateAirborneRotation.IHistory {
-    const { from, to, step }: { from: number; to: number; step: number } = span;
-    if (to <= from)
+    const { start, end, step }: ITabulatedSpan = span;
+    if (end <= start)
       throw new Error("A tabulated shape history needs an increasing span");
     if (step <= 0)
       throw new Error("A tabulated shape history needs a positive step");
     const reduction: AirborneShapeReduction.IReduction =
-      AirborneShapeReduction(model);
+      prepareAirborneShapeReduction(model);
 
     // The fewest equal intervals no longer than the step; the subtraction
     // keeps a span that is a whole number of steps, up to the rounding of the
     // division, at that number.
-    const intervals: number = Math.max(1, Math.ceil((to - from) / step - 1e-9));
+    const intervals: number = Math.max(
+      1,
+      Math.ceil((end - start) / step - 1e-9),
+    );
     if (intervals >= TABLE_KNOTS)
       throw new Error("A tabulated shape history step needs too many knots");
     const turn: number = span.turn ?? Infinity;
     if (turn <= 0)
       throw new Error("A tabulated shape history needs a positive turn bound");
 
-    function build(): IShapeTable {
-      const { times, knots }: IKnots = tabulateAirborneShapeKnots(
-        { from, to, intervals, turn },
-        TABLE_KNOTS,
-        (
-          seconds: number,
-          uniformIndex?: number,
-        ): AutoMovieEngineKinematics.IPosedBody => {
-          const posed: AutoMovieEngineKinematics.IPosedBody = reduction.pose(
-            shape(seconds),
-          );
-          if (uniformCentre !== undefined && uniformIndex !== undefined)
-            uniformCentre(uniformIndex, { ...posed.centre });
-          return posed;
-        },
-      );
-      const last: number = knots.length - 1;
-
-      const values: Float64Array = new Float64Array(TABLE_WIDTH * knots.length);
-      for (let k: number = 0; k <= last; ++k) {
-        const matrix: number[][] = reduction.tensor(knots[k]!);
-        reduction.admit(matrix);
-        const at: number = TABLE_WIDTH * k;
-        values[at] = matrix[0]![0]!;
-        values[at + 1] = matrix[1]![1]!;
-        values[at + 2] = matrix[2]![2]!;
-        values[at + 3] = (matrix[0]![1]! + matrix[1]![0]!) / 2;
-        values[at + 4] = (matrix[0]![2]! + matrix[2]![0]!) / 2;
-        values[at + 5] = (matrix[1]![2]! + matrix[2]![1]!) / 2;
-      }
-
-      // A knot's relative momentum. With four intervals or more, its point
-      // value from the knots about it to fourth order (`pointMomentum`): the
-      // interval readings are the chords of each part's path (a part turning
-      // through an angle over the step reads its orbital momentum short by
-      // the angle squared over six, a thigh tucking at 1/120 s by several
-      // percent), and a knot's mean of two of them is second order too.
-      // With fewer intervals, the second-order readings of the intervals.
-      const mids: IAutoMovieVector3[] = [];
-      if (last < 4)
-        for (let k: number = 1; k <= last; ++k)
-          mids.push(
-            reduction.between(
-              knots[k - 1]!,
-              knots[k]!,
-              times[k]! - times[k - 1]!,
-            ).angular,
-          );
-      const stencils: DerivativeWeights[] =
-        last < 4
-          ? []
-          : times.map(
-              (_: number, k: number): DerivativeWeights =>
-                derivativeWeights(times, k),
-            );
-      for (let k: number = 0; k <= last; ++k) {
-        const momentum: IAutoMovieVector3 =
-          last < 4
-            ? meanMomentum(mids, k, last)
-            : pointMomentum(knots, stencils[k]!, k);
-        const at: number = TABLE_WIDTH * k + 6;
-        values[at] = momentum.x;
-        values[at + 1] = momentum.y;
-        values[at + 2] = momentum.z;
-      }
-
-      // Slopes per second: with five knots or more, the fourth-order
-      // derivative over the five knots about each (`derivative`), so the
-      // Hermite interpolant keeps the knots' fourth order; with fewer, the
-      // second-order central and three-point one-sided differences of the
-      // uniform knots, and the chord with a single interval.
-      const slopes: Float64Array = new Float64Array(values.length);
-      for (let k: number = 0; k <= last; ++k) {
-        const stencil: DerivativeWeights | undefined = stencils[k];
-        for (let i: number = 0; i < TABLE_WIDTH; ++i) {
-          function y(knot: number): number {
-            return values[TABLE_WIDTH * knot + i]!;
-          }
-          if (stencil !== undefined) {
-            let sum: number = 0;
-            for (const [knot, weight] of stencil) sum += weight * y(knot);
-            slopes[TABLE_WIDTH * k + i] = sum;
-            continue;
-          }
-          const h: number = times[1]! - times[0]!;
-          slopes[TABLE_WIDTH * k + i] =
-            last === 1
-              ? (y(1) - y(0)) / h
-              : k === 0
-                ? (-3 * y(0) + 4 * y(1) - y(2)) / (2 * h)
-                : k === last
-                  ? (3 * y(k) - 4 * y(k - 1) + y(k - 2)) / (2 * h)
-                  : (y(k + 1) - y(k - 1)) / (2 * h);
-        }
-      }
-      // Hermite's interior Bézier controls are the endpoint values displaced
-      // by one third of the interval times the signed endpoint derivative.
-      for (let k: number = 0; k <= last; ++k) {
-        const at: number = TABLE_WIDTH * k;
-        const before: number = k === 0 ? 0 : (times[k - 1]! - times[k]!) / 3;
-        const after: number = k === last ? 0 : (times[k + 1]! - times[k]!) / 3;
-        function control(width: number): number[][] {
-          return symmetricTensor(
-            (i: number): number => values[at + i]! + width * slopes[at + i]!,
-          );
-        }
-        if (
-          (k > 0 && physicalInertiaFactor(control(before)) === null) ||
-          (k < last && physicalInertiaFactor(control(after)) === null)
-        )
-          slopes.fill(0, at, at + 6);
-      }
-      return { values, slopes, times };
-    }
-    const built: IShapeTable = build();
-
-    function numbers(
-      seconds: number,
-    ): IAirborneTabulatedShapeHistoryNumbersResult {
-      const held: number = Math.min(to, Math.max(from, seconds));
-
-      let index: number = 0;
-      let upper: number = built.times.length - 1;
-      while (upper - index > 1) {
-        const middle: number = index + Math.floor((upper - index) / 2);
-        if (held < built.times[middle]!) upper = middle;
-        else index = middle;
-      }
-      const left: number = built.times[index]!;
-      const width: number = built.times[index + 1]! - left;
-      const s: number = Math.min(1, Math.max(0, (held - left) / width));
-
-      // The cubic Hermite basis on the unit interval.
-      const h00: number = (1 + 2 * s) * (1 - s) * (1 - s);
-      const h10: number = s * (1 - s) * (1 - s);
-      const h01: number = s * s * (3 - 2 * s);
-      const h11: number = s * s * (s - 1);
-      const a: number = TABLE_WIDTH * index;
-      const b: number = a + TABLE_WIDTH;
-      function y(i: number): number {
-        return (
-          h00 * built.values[a + i]! +
-          h10 * width * built.slopes[a + i]! +
-          h01 * built.values[b + i]! +
-          h11 * width * built.slopes[b + i]!
+    const { times, knots }: IKnots = tabulateAirborneShapeKnots(
+      { start, end, intervals, turn },
+      TABLE_KNOTS,
+      (
+        t: number,
+        uniformIndex?: number,
+      ): AutoMovieEngineKinematics.IPosedBody => {
+        const posed: AutoMovieEngineKinematics.IPosedBody = reduction.pose(
+          shape(t),
         );
+        if (uniformCentre !== undefined && uniformIndex !== undefined)
+          uniformCentre(uniformIndex, { ...posed.centre });
+        return posed;
+      },
+    );
+    const last: number = knots.length - 1;
+
+    const values: Float64Array = new Float64Array(TABLE_WIDTH * knots.length);
+    for (let k: number = 0; k <= last; ++k) {
+      const matrix: number[][] = reduction.tensor(knots[k]!);
+      reduction.admit(matrix);
+      const row: number = TABLE_WIDTH * k;
+      values[row] = matrix[0]![0]!;
+      values[row + 1] = matrix[1]![1]!;
+      values[row + 2] = matrix[2]![2]!;
+      values[row + 3] = (matrix[0]![1]! + matrix[1]![0]!) / 2;
+      values[row + 4] = (matrix[0]![2]! + matrix[2]![0]!) / 2;
+      values[row + 5] = (matrix[1]![2]! + matrix[2]![1]!) / 2;
+    }
+
+    // A knot's relative momentum. With four intervals or more, its point value
+    // from the knots about it to fourth order (`preparePointMomentum`): the
+    // interval readings are the chords of each part's path (a part turning
+    // through an angle over the step reads its orbital momentum short by the
+    // angle squared over six, a thigh tucking at 1/120 s by several percent),
+    // and a knot's mean of two of them is second order too. With fewer
+    // intervals, the second-order readings of the intervals.
+    const stencils: IStencil[] =
+      last < 4 ? [] : times.map(prepareDerivativeWeights(times));
+    const momentumAt: (k: number) => IAutoMovieVector3 =
+      last < 4
+        ? prepareMeanMomentum(
+            times
+              .slice(1)
+              .map(
+                (time: number, k: number): IAutoMovieVector3 =>
+                  reduction.between(knots[k]!, knots[k + 1]!, time - times[k]!)
+                    .angular,
+              ),
+            last,
+          )
+        : preparePointMomentum(knots, stencils);
+    for (let k: number = 0; k <= last; ++k) {
+      const momentum: IAutoMovieVector3 = momentumAt(k);
+      const row: number = TABLE_WIDTH * k + 6;
+      values[row] = momentum.x;
+      values[row + 1] = momentum.y;
+      values[row + 2] = momentum.z;
+    }
+
+    // Slopes per second: with five knots or more, the fourth-order derivative
+    // over the five knots about each (`prepareDerivativeWeights`), so the
+    // Hermite interpolant keeps the knots' fourth order; with fewer, the
+    // second-order central and three-point one-sided differences of the uniform
+    // knots, and the chord with a single interval.
+    const slopes: Float64Array = new Float64Array(values.length);
+    for (let k: number = 0; k <= last; ++k) {
+      const stencil: IStencil | undefined = stencils[k];
+      const row: number = TABLE_WIDTH * k;
+      for (let i: number = row; i < row + TABLE_WIDTH; ++i) {
+        if (stencil !== undefined) {
+          let sum: number = 0;
+          for (let j: number = 0; j < stencil.weights.length; ++j)
+            sum +=
+              stencil.weights[j]! *
+              values[i + TABLE_WIDTH * (stencil.start + j - k)]!;
+          slopes[i] = sum;
+          continue;
+        }
+        const h: number = times[1]! - times[0]!;
+        const here: number = values[i]!;
+        const before: number = values[i - TABLE_WIDTH]!;
+        const after: number = values[i + TABLE_WIDTH]!;
+        slopes[i] =
+          last === 1
+            ? k === 0
+              ? (after - here) / h
+              : (here - before) / h
+            : k === 0
+              ? (-3 * here + 4 * after - values[i + 2 * TABLE_WIDTH]!) / (2 * h)
+              : k === last
+                ? (3 * here - 4 * before + values[i - 2 * TABLE_WIDTH]!) /
+                  (2 * h)
+                : (after - before) / (2 * h);
       }
-      return {
-        matrix: symmetricTensor(y),
-        relative: { x: y(6), y: y(7), z: y(8) },
-      };
     }
-    function evaluate(seconds: number): IAirborneOwnedInstant {
-      const read: IAirborneTabulatedShapeHistoryNumbersResult =
-        numbers(seconds);
-      return AirborneShapeInertia(read.matrix, read.relative);
+    // Hermite's interior Bézier controls are the endpoint values displaced by
+    // one third of the interval times the signed endpoint derivative.
+    for (let k: number = 0; k <= last; ++k) {
+      const row: number = TABLE_WIDTH * k;
+      const before: number = k === 0 ? 0 : (times[k - 1]! - times[k]!) / 3;
+      const after: number = k === last ? 0 : (times[k + 1]! - times[k]!) / 3;
+      if (
+        (k > 0 &&
+          physicalInertiaFactor(
+            symmetricTensor(
+              (i: number): number =>
+                values[row + i]! + before * slopes[row + i]!,
+            ),
+          ) === null) ||
+        (k < last &&
+          physicalInertiaFactor(
+            symmetricTensor(
+              (i: number): number => values[row + i]! + after * slopes[row + i]!,
+            ),
+          ) === null)
+      )
+        slopes.fill(0, row, row + 6);
     }
-    return Object.assign(evaluate, { native: true as const });
+    const segments: ((t: number) => IAirborneOwnedInstant)[] = [];
+    for (let k: number = 0; k < last; ++k)
+      segments.push(prepareTableSegment(times, values, slopes, k));
+    const segmentOf: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        times.length,
+        (index: number): number => times[index]!,
+        "next",
+      );
+    return Object.assign(
+      (t: number): IAirborneOwnedInstant => {
+        const held: number = Math.min(end, Math.max(start, t));
+        return segments[segmentOf(held)]!(held);
+      },
+      { native: true as const },
+    );
   }
 
   /**
-   * Read the root's angular velocity from a shape instant and the momentum.
+   * Prepare the root's angular velocity under a momentum.
    *
-   * @param instant The shape instant: its inertia and relative momentum.
    * @param momentum The whole-body angular momentum about the centre of mass.
-   * @returns The root's angular velocity, radians per second.
+   * @returns The reader of a shape instant, its inertia and relative momentum:
+   *   the root's angular velocity, radians per second.
    */
-  export function rate(
-    instant: IAutoMovieIntegrateAirborneRotation.IInstant,
+  export function prepareRate(
     momentum: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    const factor: physicalInertiaFactor.IPrepared | undefined =
-      airborneInstantFactor(instant);
-    const carried: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      momentum,
-      instant.relative,
-    );
-    return factor === undefined
-      ? applyInverseTensor(instant.inertia, carried)
-      : factor.solve(carried);
+  ): (
+    instant: IAutoMovieIntegrateAirborneRotation.IInstant,
+  ) => IAutoMovieVector3 {
+    return (
+      instant: IAutoMovieIntegrateAirborneRotation.IInstant,
+    ): IAutoMovieVector3 => {
+      const factor: physicalInertiaFactor.IPrepared | undefined =
+        airborneInstantFactor(instant);
+      const carried: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        momentum,
+        instant.relative,
+      );
+      return factor === undefined
+        ? prepareInverseTensor(instant.inertia)(carried)
+        : factor.solve(carried);
+    };
   }
 
   /**
@@ -551,7 +530,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    * For an invalid failure scope or error budget, a refused
    * trajectory interval or step, or a shape/history reduction failure.
    */
-  export function integrate(
+  export function prepareIntegrate(
     props: IAutoMovieIntegrateAirborneRotation.IProps,
   ): IAutoMovieIntegrateAirborneRotation.IFlight {
     const { history, momentum } = props;
@@ -604,16 +583,13 @@ export namespace AutoMovieEngineMotionAirborneRotation {
           // instant keeps its original mutable-principal semantics.
           const factor: physicalInertiaFactor.IPrepared | undefined =
             airborneInstantFactor(instant);
-          const principalBack: IAutoMovieQuaternion | undefined =
+          const solve: (vector: IAutoMovieVector3) => IAutoMovieVector3 =
             factor === undefined
-              ? AutoMovieEngineQuaternion.inverse(instant.inertia.rotation)
-              : undefined;
+              ? prepareInverseTensor(instant.inertia)
+              : factor.solve;
           const rootMomentum: IAutoMovieVector3 =
             AutoMovieEngineVector3.subtract(carried, instant.relative);
-          const w: IAutoMovieVector3 =
-            factor === undefined
-              ? applyInverseTensor(instant.inertia, rootMomentum, principalBack)
-              : factor.solve(rootMomentum);
+          const w: IAutoMovieVector3 = solve(rootMomentum);
 
           // Forward sensitivity, q(L + dL) = q(L) exp(eta / 2): differentiating
           // q' = q w / 2 gives eta' = -w x eta + I^-1((R^T L) x eta + R^T dL).
@@ -630,14 +606,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
               y: carried.z * etaX - carried.x * etaZ + forcing.y,
               z: carried.x * etaY - carried.y * etaX + forcing.z,
             };
-            const changed: IAutoMovieVector3 =
-              factor === undefined
-                ? applyInverseTensor(
-                    instant.inertia,
-                    tangentMomentum,
-                    principalBack,
-                  )
-                : factor.solve(tangentMomentum);
+            const changed: IAutoMovieVector3 = solve(tangentMomentum);
             dx.push(
               changed.x - (w.y * etaZ - w.z * etaY),
               changed.y - (w.z * etaX - w.x * etaZ),
@@ -657,7 +626,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
         rotationDefect:
           props.momentumTolerance === undefined
             ? undefined
-            : AirborneMomentumDefect(
+            : prepareAirborneMomentumDefect(
                 history,
                 momentum,
                 props.momentumTolerance,
@@ -668,38 +637,76 @@ export namespace AutoMovieEngineMotionAirborneRotation {
         error instanceof AutoMovieEngineMotionTrajectoryFailure &&
         error.scope === errorScope
       )
-        throw AirborneMomentumDefect.failure(
-          error,
+        throw AirborneMomentumDefect.prepareFailure(
           history,
           momentum,
           props.momentumTolerance,
-        );
+        )(error);
       throw error;
     }
-    return AirborneRotationFlight(trajectory, variations.length);
+    return prepareAirborneRotationFlight(trajectory, variations.length);
   }
 }
 
 /*
- * Apply the inverse composite tensor through its principal frame. The first
- * rotation returns an exclusively owned local vector, so dividing it in place
- * preserves each component's arithmetic without another record.
+ * One interval of a built table: the cubic Hermite of nine scalars and their
+ * slopes a knot.
  */
-function applyInverseTensor(
+function prepareTableSegment(
+  times: readonly number[],
+  values: Float64Array,
+  slopes: Float64Array,
+  k: number,
+): (t: number) => IAirborneOwnedInstant {
+  const left: number = times[k]!;
+  const width: number = times[k + 1]! - left;
+  const a: number = TABLE_WIDTH * k;
+  const b: number = a + TABLE_WIDTH;
+  return (t: number): IAirborneOwnedInstant => {
+    const u: number = Math.min(1, Math.max(0, (t - left) / width));
+
+    // The cubic Hermite basis on the unit interval.
+    const h00: number = (1 + 2 * u) * (1 - u) * (1 - u);
+    const h10: number = u * (1 - u) * (1 - u);
+    const h01: number = u * u * (3 - 2 * u);
+    const h11: number = u * u * (u - 1);
+    function y(i: number): number {
+      return (
+        h00 * values[a + i]! +
+        h10 * width * slopes[a + i]! +
+        h01 * values[b + i]! +
+        h11 * width * slopes[b + i]!
+      );
+    }
+    return AirborneShapeInertia(symmetricTensor(y), {
+      x: y(6),
+      y: y(7),
+      z: y(8),
+    });
+  };
+}
+
+/*
+ * Prepare the inverse of a composite tensor through its principal frame. The
+ * first rotation returns an exclusively owned local vector, so dividing it in
+ * place preserves each component's arithmetic without another record.
+ */
+function prepareInverseTensor(
   frame: IAutoMoviePrincipalTensorFrame,
-  vector: IAutoMovieVector3,
-  back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    frame.rotation,
-  ),
-): IAutoMovieVector3 {
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    back,
-    vector,
-  );
-  local.x /= frame.moments.x;
-  local.y /= frame.moments.y;
-  local.z /= frame.moments.z;
-  return AutoMovieEngineQuaternion.rotateVector(frame.rotation, local);
+): (vector: IAutoMovieVector3) => IAutoMovieVector3 {
+  const { rotation, moments }: IAutoMoviePrincipalTensorFrame = frame;
+  const back: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.inverse(rotation);
+  return (vector: IAutoMovieVector3): IAutoMovieVector3 => {
+    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      back,
+      vector,
+    );
+    local.x /= moments.x;
+    local.y /= moments.y;
+    local.z /= moments.z;
+    return AutoMovieEngineQuaternion.rotateVector(rotation, local);
+  };
 }
 
 /*
@@ -717,116 +724,116 @@ function symmetricTensor(y: (i: number) => number): number[][] {
 }
 
 /*
- * The fourth-order first-derivative weights at knot `k` over the five knots
+ * The fourth-order first-derivative weights at a knot over the five knots
  * nearest it (two either side inside, one-sided at the two knots nearest each
- * end), as pairs of a knot index and its weight per second, for knots at any
- * seconds: the weights of Fornberg's recursion for arbitrary grids (Fornberg
- * 1988, Mathematics of Computation 51:699-706), which on uniform knots are the
- * classical five-point ones.
+ * end), per second, for knots at any seconds: the weights of Fornberg's
+ * recursion for arbitrary grids (Fornberg 1988, Mathematics of Computation
+ * 51:699-706), which on uniform knots are the classical five-point ones.
  */
-function derivativeWeights(
+function prepareDerivativeWeights(
   times: readonly number[],
-  k: number,
-): readonly (readonly [number, number])[] {
+): (time: number, k: number) => IStencil {
   const last: number = times.length - 1;
-  const start: number = Math.min(Math.max(0, k - 2), last - 4);
-  const nodes: number[] = [];
-  for (let j: number = 0; j < 5; ++j) nodes.push(times[start + j]!);
+  return (z: number, k: number): IStencil => {
+    const start: number = Math.min(Math.max(0, k - 2), last - 4);
+    const nodes: number[] = [];
+    for (let j: number = 0; j < 5; ++j) nodes.push(times[start + j]!);
 
-  // Fornberg's recursion for derivative orders 0 and 1 at `times[k]`.
-  const z: number = times[k]!;
-  const c: number[][] = nodes.map((): number[] => [0, 0]);
-  let c1: number = 1;
-  let c4: number = nodes[0]! - z;
-  c[0]![0] = 1;
-  for (let i: number = 1; i < 5; ++i) {
-    const mn: number = Math.min(i, 1);
-    let c2: number = 1;
-    const c5: number = c4;
-    c4 = nodes[i]! - z;
-    for (let j: number = 0; j < i; ++j) {
-      const c3: number = nodes[i]! - nodes[j]!;
-      c2 *= c3;
-      if (j === i - 1) {
+    // Fornberg's recursion for derivative orders 0 and 1 at `z`.
+    const c: number[][] = nodes.map((): number[] => [0, 0]);
+    let c1: number = 1;
+    let c4: number = nodes[0]! - z;
+    c[0]![0] = 1;
+    for (let i: number = 1; i < 5; ++i) {
+      const mn: number = Math.min(i, 1);
+      let c2: number = 1;
+      const c5: number = c4;
+      c4 = nodes[i]! - z;
+      for (let j: number = 0; j < i; ++j) {
+        const c3: number = nodes[i]! - nodes[j]!;
+        c2 *= c3;
+        if (j === i - 1) {
+          for (let m: number = mn; m >= 1; --m)
+            c[i]![m] = (c1 * (m * c[i - 1]![m - 1]! - c5 * c[i - 1]![m]!)) / c2;
+          c[i]![0] = (-c1 * c5 * c[i - 1]![0]!) / c2;
+        }
         for (let m: number = mn; m >= 1; --m)
-          c[i]![m] = (c1 * (m * c[i - 1]![m - 1]! - c5 * c[i - 1]![m]!)) / c2;
-        c[i]![0] = (-c1 * c5 * c[i - 1]![0]!) / c2;
+          c[j]![m] = (c4 * c[j]![m]! - m * c[j]![m - 1]!) / c3;
+        c[j]![0] = (c4 * c[j]![0]!) / c3;
       }
-      for (let m: number = mn; m >= 1; --m)
-        c[j]![m] = (c4 * c[j]![m]! - m * c[j]![m - 1]!) / c3;
-      c[j]![0] = (c4 * c[j]![0]!) / c3;
+      c1 = c2;
     }
-    c1 = c2;
-  }
-  return c.map((row: number[], j: number): readonly [number, number] => [
-    start + j,
-    row[1]!,
-  ]);
+    return { start, weights: c.map((row: number[]): number => row[1]!) };
+  };
 }
 
 /*
- * The relative angular momentum about the centre at knot `k`, as a point value
- * of the fourth order in the step: each part's orbital momentum `m (c - C) x
- * c'` with its centre's velocity from the knots' derivative stencil
- * (`derivative`), and its spin `I w` with `w` the stencil applied to the
+ * The relative angular momentum about the centre at a knot, as a point value of
+ * the fourth order in the step: each part's orbital momentum `m (c - C) x c'`
+ * with its centre's velocity from the knots' derivative stencil
+ * (`prepareDerivativeWeights`), and its spin `I w` with `w` the stencil applied to the
  * rotation vectors that carry the part's principal frame at the knot to its
  * frame at each neighbouring knot (`AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector` of `q_j
  * q_k^-1`): that vector is a smooth function of time whose derivative at the
  * knot is the angular velocity, so the stencil reads it to the same order. The
  * velocity of the centre drops out, as the parts' offsets from it sum to zero.
  */
-function pointMomentum(
+function preparePointMomentum(
   knots: readonly AutoMovieEngineKinematics.IPosedBody[],
-  stencil: DerivativeWeights,
-  k: number,
-): IAutoMovieVector3 {
-  const at: AutoMovieEngineKinematics.IPosedBody = knots[k]!;
-  let x: number = 0;
-  let y: number = 0;
-  let z: number = 0;
-  for (let i: number = 0; i < at.parts.length; i++) {
-    const part: IAutoMovieCombinePhysicalMassProperties.IPart = at.parts[i]!;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      part.inertiaRotation,
-    );
-    let vx: number = 0;
-    let vy: number = 0;
-    let vz: number = 0;
-    let wx: number = 0;
-    let wy: number = 0;
-    let wz: number = 0;
-    for (const [knot, weight] of stencil) {
-      const other: IAutoMovieCombinePhysicalMassProperties.IPart =
-        knots[knot]!.parts[i]!;
-      vx += weight * other.centerOfMass.x;
-      vy += weight * other.centerOfMass.y;
-      vz += weight * other.centerOfMass.z;
-      if (knot === k) continue;
-      const turn: IAutoMovieVector3 =
-        AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
-          AutoMovieEngineQuaternion.multiply(other.inertiaRotation, inverse),
-        );
-      wx += weight * turn.x;
-      wy += weight * turn.y;
-      wz += weight * turn.z;
+  stencils: readonly IStencil[],
+): (k: number) => IAutoMovieVector3 {
+  return (k: number): IAutoMovieVector3 => {
+    const here: AutoMovieEngineKinematics.IPosedBody = knots[k]!;
+    const { start, weights }: IStencil = stencils[k]!;
+    let x: number = 0;
+    let y: number = 0;
+    let z: number = 0;
+    for (let i: number = 0; i < here.parts.length; i++) {
+      const part: IAutoMovieCombinePhysicalMassProperties.IPart =
+        here.parts[i]!;
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        part.inertiaRotation,
+      );
+      let vx: number = 0;
+      let vy: number = 0;
+      let vz: number = 0;
+      let wx: number = 0;
+      let wy: number = 0;
+      let wz: number = 0;
+      for (let j: number = 0; j < weights.length; ++j) {
+        const weight: number = weights[j]!;
+        const other: IAutoMovieCombinePhysicalMassProperties.IPart =
+          knots[start + j]!.parts[i]!;
+        vx += weight * other.centerOfMass.x;
+        vy += weight * other.centerOfMass.y;
+        vz += weight * other.centerOfMass.z;
+        if (start + j === k) continue;
+        const turn: IAutoMovieVector3 =
+          AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
+            AutoMovieEngineQuaternion.multiply(other.inertiaRotation, inverse),
+          );
+        wx += weight * turn.x;
+        wy += weight * turn.y;
+        wz += weight * turn.z;
+      }
+      const rx: number = part.centerOfMass.x - here.centre.x;
+      const ry: number = part.centerOfMass.y - here.centre.y;
+      const rz: number = part.centerOfMass.z - here.centre.z;
+      const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalInertiaTensor.spin(
+        part,
+        part.inertiaRotation,
+        {
+          x: wx,
+          y: wy,
+          z: wz,
+        },
+      );
+      x += (ry * vz - rz * vy) * part.mass + spin.x;
+      y += (rz * vx - rx * vz) * part.mass + spin.y;
+      z += (rx * vy - ry * vx) * part.mass + spin.z;
     }
-    const rx: number = part.centerOfMass.x - at.centre.x;
-    const ry: number = part.centerOfMass.y - at.centre.y;
-    const rz: number = part.centerOfMass.z - at.centre.z;
-    const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalInertiaTensor.spin(
-      part,
-      part.inertiaRotation,
-      {
-        x: wx,
-        y: wy,
-        z: wz,
-      },
-    );
-    x += (ry * vz - rz * vy) * part.mass + spin.x;
-    y += (rz * vx - rx * vz) * part.mass + spin.y;
-    z += (rx * vy - ry * vx) * part.mass + spin.z;
-  }
-  return { x, y, z };
+    return { x, y, z };
+  };
 }
 
 /*
@@ -835,55 +842,34 @@ function pointMomentum(
  * mean of the two either side inside, the linear extrapolation of the two
  * nearest at an end, or the one reading.
  */
-function meanMomentum(
+function prepareMeanMomentum(
   mids: readonly IAutoMovieVector3[],
-  k: number,
   intervals: number,
-): IAutoMovieVector3 {
-  const inside: boolean = k > 0 && k < intervals;
-  const near: IAutoMovieVector3 = mids[k === 0 ? 0 : k - 1]!;
-  const far: IAutoMovieVector3 = inside
-    ? mids[k]!
-    : intervals === 1
-      ? near
-      : mids[k === 0 ? 1 : k - 2]!;
-  const weight: number = inside ? 0.5 : -0.5;
-  return {
-    x: near.x + weight * (far.x - near.x),
-    y: near.y + weight * (far.y - near.y),
-    z: near.z + weight * (far.z - near.z),
+): (k: number) => IAutoMovieVector3 {
+  return (k: number): IAutoMovieVector3 => {
+    const inside: boolean = k > 0 && k < intervals;
+    const near: IAutoMovieVector3 = mids[k === 0 ? 0 : k - 1]!;
+    const far: IAutoMovieVector3 = inside
+      ? mids[k]!
+      : intervals === 1
+        ? near
+        : mids[k === 0 ? 1 : k - 2]!;
+    const weight: number = inside ? 0.5 : -0.5;
+    return {
+      x: near.x + weight * (far.x - near.x),
+      y: near.y + weight * (far.y - near.y),
+      z: near.z + weight * (far.z - near.z),
+    };
   };
 }
 
 /*
- * The nonuniform first-derivative weights at one knot.
+ * The nonuniform first-derivative weights at one knot: of the knots from
+ * `start`, in order.
  */
-type DerivativeWeights = readonly (readonly [number, number])[];
-
-/*
- * A built table: nine scalars and their slopes a knot, the knots' seconds in
- * increasing order.
- */
-interface IShapeTable {
-  /*
-   * Six tensor and three momentum scalars a knot, in knot order.
-   */
-  values: Float64Array;
-
-  /*
-   * Their slopes per second.
-   */
-  slopes: Float64Array;
-
-  /*
-   * Each knot's second, increasing.
-   */
-  times: readonly number[];
-}
-
-interface IAirborneTabulatedShapeHistoryNumbersResult {
-  matrix: number[][];
-  relative: IAutoMovieVector3;
+interface IStencil {
+  start: number;
+  weights: readonly number[];
 }
 
 /*

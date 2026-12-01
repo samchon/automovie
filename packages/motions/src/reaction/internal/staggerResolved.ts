@@ -6,49 +6,32 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanPostureSolved } from "../../posture/internal/IHumanPostureSolved";
 import { humanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
-import { deriveHumanPosture } from "../../posture/internal/deriveHumanPosture";
 import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*
- * The poses a stagger's plan reads at its samples, resolved on one assembly a
- * sample: the arms' carriage reads the sample's posture, and each balance pass
- * reads that posture again with the arms let out, or with the root shifted. The
- * carriage's posture is assembled and fitted once; a balance pass's posture is
- * derived from that assembly (`deriveHumanPosture`) and fitted afresh.
+ * Prepare the poses a stagger's plan reads at its samples: the arms' carriage
+ * reads the sample's posture, and each balance pass reads that posture again
+ * with the arms let out, or with the root shifted, resolved plainly.
  * Parameter body: The body.
- * Returns: The sample readers: `carriage` first for a sample, then `centre` any
- * number of times.
+ * Returns: The sample readers.
  */
-export function staggerResolved(
+export function prepareStaggerResolved(
   body: IAutoMovieMotionHumanBody,
 ): staggerResolved.IReader {
-  const knots: IHumanPostureSolved[] = [];
   return {
     carriage: (
-      index: number,
       posture: IAutoMovieMotionHumanPosture,
     ): Record<AutoMovieHumanSide, number> => {
       const assembled: IAutoMovieMotionHumanPosture.IAssembled =
         assembleHumanPosture(body, posture);
 
-      // The sample before's seeds start this sample's swept fits, which cannot
-      // change their answers.
-      const before:
-        | IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"]
-        | undefined = knots[index - 1]?.seeded.seeds;
       const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        fitHumanPosture(
-          body,
-          assembled,
-          undefined,
-          undefined,
-          { assembled: true, incumbents: before },
-        );
-      knots[index] = { assembled, seeded };
+        fitHumanPosture(body, assembled, undefined, undefined, {
+          assembled: true,
+        });
       const cleared: IAutoMovieMotionHumanPosture = HumanArmSwing(
         body,
         posture,
@@ -68,16 +51,8 @@ export function staggerResolved(
       }
       return { left: added("left"), right: added("right") };
     },
-    centre: (
-      index: number,
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieVector3 => {
-      const knot: IHumanPostureSolved | undefined = knots[index];
-      if (knot === undefined) return humanBalanceCentre(body, posture);
-      const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["pose"] =
-        fitHumanPosture(body, deriveHumanPosture(body, knot.assembled, posture), {}).pose;
-      return humanBalanceCentre(body, posture, undefined, pose);
-    },
+    centre: (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+      humanBalanceCentre(body, posture),
   };
 }
 
@@ -91,22 +66,16 @@ export namespace staggerResolved {
   export interface IReader {
     /*
      * Each arm's added abduction that keeps it clear in the sample's posture,
-     * degrees (`HumanArmSwing.carriage` at one instant); resolves the posture
-     * and keeps its assembly and fit for the sample.
+     * degrees (`HumanArmSwing.carriage` at one instant).
      */
     carriage(
-      index: number,
       posture: IAutoMovieMotionHumanPosture,
     ): Record<AutoMovieHumanSide, number>;
 
     /*
      * The whole-body centre of mass of a posture of the sample, world metres
-     * (`humanBalanceCentre`), resolved on the sample's kept assembly; resolved
-     * plainly when the sample has none.
+     * (`humanBalanceCentre`).
      */
-    centre(
-      index: number,
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieVector3;
+    centre(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3;
   }
 }

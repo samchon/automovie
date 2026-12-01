@@ -105,8 +105,8 @@ export function prepareHumanArmTrajectoryLay(
       ): [readonly number[], readonly number[]] => [arm[from]!, arm[to]!],
     );
     const bumps: readonly IBump[] = detours.map(
-      ({ share, delta }: HumanArmTrajectoryClear.IDetour): IBump => ({
-        weight: HumanArmTrajectoryClear.prepareBump(share),
+      ({ ratio, delta }: HumanArmTrajectoryClear.IDetour): IBump => ({
+        weight: HumanArmTrajectoryClear.prepareBump(ratio),
         delta,
       }),
     );

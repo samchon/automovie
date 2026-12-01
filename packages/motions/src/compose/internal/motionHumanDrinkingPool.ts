@@ -35,7 +35,7 @@ export function prepareHumanDrinkingPool(
       side,
     );
     return {
-      read: read(posture),
+      read,
       bounds: range.hint,
       admits: range.admits,
       sides,

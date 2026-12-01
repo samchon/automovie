@@ -344,8 +344,8 @@ export namespace HumanArmTrajectoryModel {
     /*
      * Each arm's frame's shapes any placement of the arm can come within the
      * pairs' reach of, at each waypoint, ascending
-     * (`HumanArmShapes.reachable`): the only shapes a sphere screen reads
-     * there.
+     * (`HumanArmShapes.prepareReachable`): the only shapes a sphere screen
+     * reads there.
      */
     reachable: readonly (readonly number[])[][];
   }

@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import type { IMotionTrajectoryPathClothoid } from "./IMotionTrajectoryPathClothoid";
+import type { IMotionTrajectoryPathPose } from "./IMotionTrajectoryPathPose";
 import type { IMotionTrajectoryPathStraight } from "./IMotionTrajectoryPathStraight";
 import type { IMotionTrajectoryPathTurn } from "./IMotionTrajectoryPathTurn";
 
@@ -45,4 +46,7 @@ export interface IMotionTrajectoryPathRow {
 
   /* The heading faced where the row starts, degrees. */
   heading: number;
+
+  /* Where the row has taken the root after a distance along it, from 0 to its span. */
+  advance: (along: number) => IMotionTrajectoryPathPose;
 }

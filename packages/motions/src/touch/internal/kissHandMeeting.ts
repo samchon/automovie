@@ -33,8 +33,8 @@ import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { kissBody } from "./kissBody";
-import { kissPitch } from "./kissPitch";
+import { prepareKissBody } from "./kissBody";
+import { prepareKissPitch } from "./kissPitch";
 import { touchReach } from "./touchReach";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { motionMeetingPlace } from "../../compose/internal/motionMeetingPlace";
@@ -194,10 +194,8 @@ export namespace kissHandMeeting {
   ): IAutoMovieMotionMeetingKind.ISurface {
     const start: IAutoMovieVector3 = neutralMouth(kisser);
     const shoulder: IAutoMovieVector3 = presenter.bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-    function wrist(
-      surface: IAutoMovieMotionMeetingKind.ISurface,
-    ): IAutoMovieVector3 {
-      return humanTouchLaidRest(
+    const wrist = (surface: IAutoMovieMotionMeetingKind.ISurface): IAutoMovieVector3 =>
+      humanTouchLaidRest(
         presenter.body,
         presenter.posture,
         side,
@@ -206,7 +204,6 @@ export namespace kissHandMeeting {
         "across",
         shoulder,
       ).point;
-    }
     const arm: number =
       presenter.body.measure.upperArm + presenter.body.measure.forearm;
     const region: IAutoMovieMotionMeetingRole["body"]["surfaces"]["regions"]["mouth"] =
@@ -232,7 +229,7 @@ export namespace kissHandMeeting {
     const limit: number = HUMAN_REACH_LEAN_LIMIT;
     const closest: number = Math.min(
       limit,
-      Math.max(0, kissPitch(hip, entry.yaw, start, center)),
+      Math.max(0, prepareKissPitch(hip, entry.yaw, start)(center)),
     );
     const feet: IAutoMovieMotionHumanRise.Stance = {
       left: {
@@ -244,15 +241,18 @@ export namespace kissHandMeeting {
         rotation: kisser.bones[AutoMovieEngineBoneIndex.rightFoot]!.worldRotation,
       },
     };
+    const leaning: ReturnType<typeof prepareKissBody> = prepareKissBody(
+      kisser.body,
+      entry,
+      feet,
+      kisser.seated === true,
+    );
     function placed(pitch: number): IHumanTrunkSurface {
-      return solveHumanTrunkRegion({ body: kisser.body, posture: kissBody(
-          kisser.body,
-          entry,
-          feet,
-          { pitch, roll: 0, raise: 0 },
-          1,
-          kisser.seated === true,
-        ), region: "mouth" });
+      return solveHumanTrunkRegion({
+        body: kisser.body,
+        posture: leaning({ pitch, roll: 0, raise: 0 }, 1),
+        region: "mouth",
+      });
     }
     const near: IAutoMovieVector3 = wrist(placed(closest));
     if (AutoMovieEngineVector3.distance(shoulder, near) > arm)

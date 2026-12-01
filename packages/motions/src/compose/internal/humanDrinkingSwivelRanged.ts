@@ -12,128 +12,127 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HUMAN_DRINKING_ARM_ABDUCTION } from "./HUMAN_DRINKING_ARM_ABDUCTION";
 import { HUMAN_DRINKING_ARM_FLEXION } from "./HUMAN_DRINKING_ARM_FLEXION";
-import { humanSwivelBoundAdmits } from "./humanSwivelBoundAdmits";
-import { humanSwivelBoundBounded } from "./humanSwivelBoundBounded";
+import { prepareHumanSwivelBoundAdmits } from "./humanSwivelBoundAdmits";
+import { prepareHumanSwivelBoundBounded } from "./humanSwivelBoundBounded";
 import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";
 
 /*
  * The drinking range's two readers on one posture's arm (`IRanged`), the
  * trunk solved and the four bounds built once for both.
  * Parameter body: The body.
- * Parameter posture: The posture the arm is solved on.
  * Parameter side: The arm.
- * Returns: The hint and the admission.
+ * Returns: The stage of the posture the arm is solved on, that returns the hint
+ * and the admission.
  */
-export function humanDrinkingSwivelRanged(
+export function prepareHumanDrinkingSwivelRanged(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-): IHumanDrinkingSwivelRanged {
-  const requested: readonly AutoMovieHumanoidBone[] = [
-    `${side}UpperArm`,
-    `${side}LowerArm`,
-    `${side}Hand`,
-    `${side}UpperLeg`,
-  ];
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    resolveHumanPosture(
-      body,
-      { ...posture, limbs: {} }, { requested },
-    ).pose,
-    requested,
-  );
-  function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
-  }
-  const shoulder: IAutoMovieVector3 = at(`${side}UpperArm`);
-  const hip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    at(`${side}UpperLeg`),
-    shoulder,
-  );
-  const upper: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(at(`${side}LowerArm`), shoulder),
-  );
-  const lower: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(at(`${side}Hand`), at(`${side}LowerArm`)),
-  );
-  const heading: number = (posture.yaw * Math.PI) / 180;
+): (posture: IAutoMovieMotionHumanPosture) => IHumanDrinkingSwivelRanged {
+  const requested: readonly AutoMovieHumanoidBone[] =
+    side === "left"
+      ? ["leftUpperArm", "leftLowerArm", "leftHand", "leftUpperLeg"]
+      : ["rightUpperArm", "rightLowerArm", "rightHand", "rightUpperLeg"];
+  const [upperArm, lowerArm, hand, upperLeg] = requested.map(
+    (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
+  ) as [number, number, number, number];
+  const posed: IHumanPoseBones = preparePoseBones(body, requested);
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const planes: [IAutoMovieVector3, number][] = [
-    [
-      { x: Math.sin(heading), y: 0, z: Math.cos(heading) },
-      HUMAN_DRINKING_ARM_FLEXION,
-    ],
-    [
-      { x: Math.cos(heading), y: 0, z: -Math.sin(heading) },
-      HUMAN_DRINKING_ARM_ABDUCTION,
-    ],
-  ];
-  // Each bound's two inward normals, as world directions whose dot with
-  // the shoulder-to-elbow vector is its projected normal's dot.
-  const normals: IAutoMovieVector3[] = planes.flatMap(
-    ([along, bound]: [IAutoMovieVector3, number]): IAutoMovieVector3[] => {
-      const h: [number, number] = [
-        AutoMovieEngineVector3.dot(hip, along),
-        AutoMovieEngineVector3.dot(hip, up),
-      ];
-      if (Math.hypot(...h) <= 1e-9) return [];
-      function turn(by: number): [number, number] {
-        return [
-          h[0] * Math.cos(by) - h[1] * Math.sin(by),
-          h[0] * Math.sin(by) + h[1] * Math.cos(by),
-        ];
-      }
-      const b: number = (bound * Math.PI) / 180;
-      const p: [number, number] = turn(b);
-      const q: [number, number] = turn(-b);
-      const sides: [number, number][] = [
-        [p[1], -p[0]],
-        [-q[1], q[0]],
-      ];
-      return sides.map(
-        ([x, y]: [number, number]): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(along, x),
-            AutoMovieEngineVector3.scale(up, y),
-          ),
-      );
-    },
+  const flexed: ReturnType<typeof prepareNormals> = prepareNormals(
+    HUMAN_DRINKING_ARM_FLEXION,
+    up,
   );
-  const of: IAutoMovieMotionHumanSwivelBound.IArm = {
-    shoulder,
-    upper,
-    lower,
-  };
-  const bounds: IAutoMovieMotionHumanSwivelBound.IHalfPlane[] = normals.map(
-    (
-      normal: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanSwivelBound.IHalfPlane => ({
-      normal,
-      point: shoulder,
-      margin: 0,
-    }),
+  const abducted: ReturnType<typeof prepareNormals> = prepareNormals(
+    HUMAN_DRINKING_ARM_ABDUCTION,
+    up,
   );
-  return {
-    hint: hints(of, bounds),
-    admits: (point: IAutoMovieVector3): boolean =>
-      humanSwivelBoundAdmits(of, point, bounds),
+  return (posture: IAutoMovieMotionHumanPosture): IHumanDrinkingSwivelRanged => {
+    const bones: IAutoMovieResolvedBones = posed(
+      resolveHumanPosture(body, { ...posture, limbs: {} }, { requested }).pose,
+    );
+    const shoulder: IAutoMovieVector3 = bones[upperArm]!.worldPosition;
+    const hip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      bones[upperLeg]!.worldPosition,
+      shoulder,
+    );
+    const elbow: IAutoMovieVector3 = bones[lowerArm]!.worldPosition;
+    const of: IAutoMovieMotionHumanSwivelBound.IArm = {
+      shoulder,
+      upper: AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(elbow, shoulder),
+      ),
+      lower: AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(bones[hand]!.worldPosition, elbow),
+      ),
+    };
+    const heading: number = (posture.yaw * Math.PI) / 180;
+    const bounds: IAutoMovieMotionHumanSwivelBound.IHalfPlane[] = [
+      ...flexed(hip, { x: Math.sin(heading), y: 0, z: Math.cos(heading) }),
+      ...abducted(hip, { x: Math.cos(heading), y: 0, z: -Math.sin(heading) }),
+    ].map(
+      (
+        normal: IAutoMovieVector3,
+      ): IAutoMovieMotionHumanSwivelBound.IHalfPlane => ({
+        normal,
+        point: shoulder,
+        margin: 0,
+      }),
+    );
+    return {
+      hint: prepareHumanSwivelBoundBounded(of, bounds),
+      admits: prepareHumanSwivelBoundAdmits(of, bounds),
+    };
   };
 }
 
 /*
- * Keep the numerical bound reader outside the canonical/FK preparation scope.
+ * A bound's two inward normals, as world directions whose dot with the
+ * shoulder-to-elbow vector is its projected normal's dot: from the hip's offset
+ * from the shoulder and the bound's plane direction.
  */
-function hints(
-  arm: IAutoMovieMotionHumanSwivelBound.IArm,
-  bounds: readonly IAutoMovieMotionHumanSwivelBound.IHalfPlane[],
-): (point: IAutoMovieVector3, hint: IAutoMovieVector3) => IAutoMovieVector3 {
-  return (
-    point: IAutoMovieVector3,
-    hint: IAutoMovieVector3,
-  ): IAutoMovieVector3 => humanSwivelBoundBounded(arm, point, hint, bounds);
+function prepareNormals(
+  bound: number,
+  up: IAutoMovieVector3,
+): (hip: IAutoMovieVector3, along: IAutoMovieVector3) => IAutoMovieVector3[] {
+  const b: number = (bound * Math.PI) / 180;
+  const p: (h: readonly [number, number]) => [number, number] = prepareTurn(b);
+  const q: (h: readonly [number, number]) => [number, number] = prepareTurn(-b);
+  return (hip: IAutoMovieVector3, along: IAutoMovieVector3): IAutoMovieVector3[] => {
+    const h: readonly [number, number] = [
+      AutoMovieEngineVector3.dot(hip, along),
+      AutoMovieEngineVector3.dot(hip, up),
+    ];
+    if (Math.hypot(...h) <= 1e-9) return [];
+    const forth: [number, number] = p(h);
+    const back: [number, number] = q(h);
+    const sides: [number, number][] = [
+      [forth[1], -forth[0]],
+      [-back[1], back[0]],
+    ];
+    return sides.map(
+      ([x, y]: [number, number]): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(along, x),
+          AutoMovieEngineVector3.scale(up, y),
+        ),
+    );
+  };
+}
+
+/*
+ * A plane direction turned by an angle, radians.
+ */
+function prepareTurn(
+  by: number,
+): (h: readonly [number, number]) => [number, number] {
+  const cos: number = Math.cos(by);
+  const sin: number = Math.sin(by);
+  return (h: readonly [number, number]): [number, number] => [
+    h[0] * cos - h[1] * sin,
+    h[0] * sin + h[1] * cos,
+  ];
 }

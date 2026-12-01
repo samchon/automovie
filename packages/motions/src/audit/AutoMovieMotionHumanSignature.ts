@@ -36,9 +36,8 @@ import { humanCollidersDistance } from "../posture/internal/humanCollidersDistan
  *   body,
  *   0,
  * );
- * const lean =
- *   AutoMovieMotionHumanSignature.trunk(reader, seconds) -
- *   AutoMovieMotionHumanSignature.trunk(reader, 0);
+ * const trunk = AutoMovieMotionHumanSignature.prepareTrunk(reader);
+ * const lean = trunk(t) - trunk(0);
  * ```
  *
  * Conventions: the performer's forward is the heading given to the reader, so a
@@ -95,33 +94,29 @@ export namespace AutoMovieMotionHumanSignature {
    */
   export const HELD: number = 10;
 
-  /** The performer's bones at a second. */
-  export function bones(
+  /** The performer's bones at a film second. */
+  export function prepareBones(
     reader: IAutoMovieMotionHumanSignature.IBones,
-    seconds: number,
-  ): IAutoMovieResolvedBones {
-    return reader.motion.bones(reader.subject, seconds);
+  ): (t: number) => IAutoMovieResolvedBones {
+    const { motion, subject }: IAutoMovieMotionHumanSignature.IBones = reader;
+    return (t: number): IAutoMovieResolvedBones => motion.bones(subject, t);
   }
 
   /**
-   * A joint centre of the performer at a second.
+   * A joint centre of the performer.
    *
    * @param reader The performer.
-   * @param seconds Film seconds.
    * @param bone The bone whose joint it is.
-   * @returns World metres.
-   * @throws {Error} When the rig lacks the bone.
+   * @returns The reader of world metres at a film second, which throws an
+   *   `Error` when the rig lacks the bone.
    */
-  export function joint(
+  export function prepareJoint(
     reader: IAutoMovieMotionHumanSignature.IBones,
-    seconds: number,
     bone: AutoMovieHumanoidBone,
-  ): IAutoMovieVector3 {
-    const found: IAutoMovieResolvedBone | undefined = bones(reader, seconds)[
-      AutoMovieEngineBoneIndex[bone]
-    ];
-    if (found === undefined) throw new Error(`No ${bone}`);
-    return found.worldPosition;
+  ): (t: number) => IAutoMovieVector3 {
+    const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
+    const placed: Placed = preparePlaced(bone);
+    return (t: number): IAutoMovieVector3 => placed(bones(t));
   }
 
   /** A heading's forward on the floor. */
@@ -140,21 +135,28 @@ export namespace AutoMovieMotionHumanSignature {
    * Provance, Rodgers and Romani 2005, Muscles: Testing and Function, 5th
    * ed.).
    */
-  export function trunk(
+  export function prepareTrunk(
     reader: IAutoMovieMotionHumanSignature.IHeading,
-    seconds: number,
-  ): number {
-    const l: IAutoMovieVector3 = joint(reader, seconds, "leftUpperLeg");
-    const r: IAutoMovieVector3 = joint(reader, seconds, "rightUpperLeg");
-    const sl: IAutoMovieVector3 = joint(reader, seconds, "leftUpperArm");
-    const sr: IAutoMovieVector3 = joint(reader, seconds, "rightUpperArm");
+  ): (t: number) => number {
+    const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
+    const leftHip: Placed = preparePlaced("leftUpperLeg");
+    const rightHip: Placed = preparePlaced("rightUpperLeg");
+    const leftShoulder: Placed = preparePlaced("leftUpperArm");
+    const rightShoulder: Placed = preparePlaced("rightUpperArm");
     const f: IAutoMovieVector3 = forward(reader.yaw);
-    const v: IAutoMovieVector3 = {
-      x: (sl.x + sr.x) / 2 - (l.x + r.x) / 2,
-      y: (sl.y + sr.y) / 2 - (l.y + r.y) / 2,
-      z: (sl.z + sr.z) / 2 - (l.z + r.z) / 2,
+    return (t: number): number => {
+      const posed: IAutoMovieResolvedBones = bones(t);
+      const l: IAutoMovieVector3 = leftHip(posed);
+      const r: IAutoMovieVector3 = rightHip(posed);
+      const sl: IAutoMovieVector3 = leftShoulder(posed);
+      const sr: IAutoMovieVector3 = rightShoulder(posed);
+      const v: IAutoMovieVector3 = {
+        x: (sl.x + sr.x) / 2 - (l.x + r.x) / 2,
+        y: (sl.y + sr.y) / 2 - (l.y + r.y) / 2,
+        z: (sl.z + sr.z) / 2 - (l.z + r.z) / 2,
+      };
+      return (Math.atan2(v.x * f.x + v.z * f.z, v.y) * 180) / Math.PI;
     };
-    return (Math.atan2(v.x * f.x + v.z * f.z, v.y) * 180) / Math.PI;
   }
 
   /**
@@ -183,94 +185,109 @@ export namespace AutoMovieMotionHumanSignature {
   }
 
   /** A knee's flexion, degrees. */
-  export function knee(
+  export function prepareKnee(
     reader: IAutoMovieMotionHumanSignature.IBones,
-    seconds: number,
     side: AutoMovieHumanSide,
-  ): number {
-    return flexion(
-      joint(reader, seconds, `${side}UpperLeg`),
-      joint(reader, seconds, `${side}LowerLeg`),
-      joint(reader, seconds, `${side}Foot`),
-    );
+  ): (t: number) => number {
+    return side === "left"
+      ? prepareFlexion(reader, "leftUpperLeg", "leftLowerLeg", "leftFoot")
+      : prepareFlexion(reader, "rightUpperLeg", "rightLowerLeg", "rightFoot");
   }
 
   /** A hip's flexion: the thigh's turn from the trunk's line, degrees. */
-  export function hip(
+  export function prepareHip(
     reader: IAutoMovieMotionHumanSignature.IBones,
-    seconds: number,
     side: AutoMovieHumanSide,
-  ): number {
+  ): (t: number) => number {
     // The trunk's line continued through the hip: straight is no flexion.
-    return flexion(
-      joint(reader, seconds, "neck"),
-      joint(reader, seconds, `${side}UpperLeg`),
-      joint(reader, seconds, `${side}LowerLeg`),
-    );
+    return side === "left"
+      ? prepareFlexion(reader, "neck", "leftUpperLeg", "leftLowerLeg")
+      : prepareFlexion(reader, "neck", "rightUpperLeg", "rightLowerLeg");
   }
 
   /** An elbow's flexion, degrees. */
-  export function elbow(
+  export function prepareElbow(
     reader: IAutoMovieMotionHumanSignature.IBones,
-    seconds: number,
     side: AutoMovieHumanSide,
-  ): number {
-    return flexion(
-      joint(reader, seconds, `${side}UpperArm`),
-      joint(reader, seconds, `${side}LowerArm`),
-      joint(reader, seconds, `${side}Hand`),
-    );
+  ): (t: number) => number {
+    return side === "left"
+      ? prepareFlexion(reader, "leftUpperArm", "leftLowerArm", "leftHand")
+      : prepareFlexion(reader, "rightUpperArm", "rightLowerArm", "rightHand");
+  }
+
+  /*
+   * The flexion at the middle of three joints of the performer.
+   */
+  function prepareFlexion(
+    reader: IAutoMovieMotionHumanSignature.IBones,
+    proximal: AutoMovieHumanoidBone,
+    centre: AutoMovieHumanoidBone,
+    distal: AutoMovieHumanoidBone,
+  ): (t: number) => number {
+    const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
+    const above: Placed = preparePlaced(proximal);
+    const middle: Placed = preparePlaced(centre);
+    const below: Placed = preparePlaced(distal);
+    return (t: number): number => {
+      const posed: IAutoMovieResolvedBones = bones(t);
+      return flexion(above(posed), middle(posed), below(posed));
+    };
   }
 
   /**
    * The head's pitch: how far its forward axis points below the horizon,
    * degrees.
    */
-  export function head(
+  export function prepareHead(
     reader: IAutoMovieMotionHumanSignature.IBones,
-    seconds: number,
-  ): number {
-    const b: IAutoMovieResolvedBone | undefined = bones(reader, seconds)[
-      AutoMovieEngineBoneIndex.head
-    ];
-    if (b === undefined) throw new Error("No head");
-    const f: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      b.worldRotation,
-      {
-        x: 0,
-        y: 0,
-        z: 1,
-      },
-    );
-    return (Math.asin(Math.max(-1, Math.min(1, -f.y))) * 180) / Math.PI;
+  ): (t: number) => number {
+    const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
+    return (t: number): number => {
+      const b: IAutoMovieResolvedBone | undefined =
+        bones(t)[AutoMovieEngineBoneIndex.head];
+      if (b === undefined) throw new Error("No head");
+      const f: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        b.worldRotation,
+        {
+          x: 0,
+          y: 0,
+          z: 1,
+        },
+      );
+      return (Math.asin(Math.max(-1, Math.min(1, -f.y))) * 180) / Math.PI;
+    };
   }
 
   /**
    * The whole-body centre of mass of the performer, world metres, on the body's
    * own mass model (`body.massModel`, built once with the body).
    */
-  export function centre(
+  export function prepareCentre(
     reader: IAutoMovieMotionHumanSignature.IReader,
-    seconds: number,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      reader.body.massModel,
-      bones(reader, seconds),
-    );
+  ): (t: number) => IAutoMovieVector3 {
+    const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
+    const { massModel }: IAutoMovieMotionHumanBody = reader.body;
+    return (t: number): IAutoMovieVector3 =>
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+        massModel,
+        bones(t),
+      );
   }
 
   /** The lowest sole socket of a foot, world metres. */
-  export function sole(
+  export function prepareSole(
     reader: IAutoMovieMotionHumanSignature.IReader,
-    seconds: number,
     side: AutoMovieHumanSide,
-  ): IAutoMovieVector3 {
-    return humanFootSockets(reader.body, bones(reader, seconds), side)
-      .map((s): IAutoMovieVector3 => s.point)
-      .reduce(
-        (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 =>
-          b.y < a.y ? b : a,
-      );
+  ): (t: number) => IAutoMovieVector3 {
+    const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
+    const { body }: IAutoMovieMotionHumanSignature.IReader = reader;
+    return (t: number): IAutoMovieVector3 =>
+      humanFootSockets(body, bones(t), side)
+        .map((s): IAutoMovieVector3 => s.point)
+        .reduce(
+          (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 =>
+            b.y < a.y ? b : a,
+        );
   }
 
   /**
@@ -281,66 +298,69 @@ export namespace AutoMovieMotionHumanSignature {
    * count it as a contact; a bearing foot is still.
    *
    * @param reader The performer.
-   * @param seconds Film seconds.
    * @param side The foot.
    * @param floor The floor's height under it, metres; 0 when absent.
    * @param origin The first instant of a series the caller reads at 120 Hz or a
-   *   divisor of it (`times(origin, …)`). When `seconds` is an instant of the
-   *   120 Hz series from it, the speed is read on that series' own neighbours,
-   *   the instants the caller reads anyway, in place of `seconds` less and plus
-   *   a 120th, which binary rounding puts beside them. Absent, the latter.
-   * @returns Whether the foot bears.
+   *   divisor of it (`times(origin, …)`). When the film second read is an
+   *   instant of the 120 Hz series from it, the speed is read on that series'
+   *   own neighbours, the instants the caller reads anyway, in place of the
+   *   second less and plus a 120th, which binary rounding puts beside them.
+   *   Absent, the latter.
+   * @returns The reader of whether the foot bears at a film second.
    */
-  export function bears(
+  export function prepareBears(
     reader: IAutoMovieMotionHumanSignature.IReader,
-    seconds: number,
     side: AutoMovieHumanSide,
     floor: number = 0,
     origin?: number,
-  ): boolean {
-    function at(t: number): IAutoMovieVector3[] {
-      return humanFootSockets(reader.body, bones(reader, t), side).map(
+  ): (t: number) => boolean {
+    const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
+    const { body, motion }: IAutoMovieMotionHumanSignature.IReader = reader;
+    function sockets(t: number): IAutoMovieVector3[] {
+      return humanFootSockets(body, bones(t), side).map(
         (s): IAutoMovieVector3 => s.point,
       );
     }
-    const now: IAutoMovieVector3[] = at(seconds);
-    let low: number = 0;
-    now.forEach((p: IAutoMovieVector3, i: number): void => {
-      if (p.y < now[low]!.y) low = i;
-    });
-    if (now[low]!.y - floor > CONTACT) return false;
-
-    // The same socket a moment either side, so a heel handing the load to
-    // the ball does not read as a slide.
     const h: number = 1 / 120;
-    const k: number =
-      origin === undefined ? 0 : Math.round((seconds - origin) * 120);
-    const on: boolean =
-      origin !== undefined && k >= 1 && origin + k / 120 === seconds;
-    const from: number = Math.max(
-      0,
-      on ? origin! + (k - 1) / 120 : seconds - h,
-    );
-    const to: number = Math.min(
-      reader.motion.duration,
-      on ? origin! + (k + 1) / 120 : seconds + h,
-    );
-    const a: IAutoMovieVector3 = at(from)[low]!;
-    const b: IAutoMovieVector3 = at(to)[low]!;
-    const span: number = to - from;
-    return span <= 0 || Math.hypot(b.x - a.x, b.z - a.z) / span <= SLIDE;
+    return (t: number): boolean => {
+      const here: IAutoMovieVector3[] = sockets(t);
+      let low: number = 0;
+      for (let i: number = 0; i < here.length; ++i)
+        if (here[i]!.y < here[low]!.y) low = i;
+      if (here[low]!.y - floor > CONTACT) return false;
+
+      // The same socket a moment either side, so a heel handing the load to
+      // the ball does not read as a slide.
+      const k: number =
+        origin === undefined ? 0 : Math.round((t - origin) * 120);
+      const on: boolean =
+        origin !== undefined && k >= 1 && origin + k / 120 === t;
+      const start: number = Math.max(0, on ? origin! + (k - 1) / 120 : t - h);
+      const end: number = Math.min(
+        motion.duration,
+        on ? origin! + (k + 1) / 120 : t + h,
+      );
+      const a: IAutoMovieVector3 = sockets(start)[low]!;
+      const b: IAutoMovieVector3 = sockets(end)[low]!;
+      const span: number = end - start;
+      return span <= 0 || Math.hypot(b.x - a.x, b.z - a.z) / span <= SLIDE;
+    };
   }
 
   /**
-   * Instants from `from` to `to` at a rate, each `from + k / rate` from its
-   * index: two series from one `from` whose rates divide one another share
+   * Instants from `start` to `end` at a rate, each `start + k / rate` from its
+   * index: two series from one `start` whose rates divide one another share
    * their common instants bit for bit (`k / 30` is `4k / 120`), where a running
    * sum's rounding would have a film resolved twice at one instant.
    */
-  export function times(from: number, to: number, rate: number = 60): number[] {
+  export function times(
+    start: number,
+    end: number,
+    rate: number = 60,
+  ): number[] {
     const out: number[] = [];
-    for (let k: number = 0; from + k / rate <= to + 1e-9; k++)
-      out.push(from + k / rate);
+    for (let k: number = 0; start + k / rate <= end + 1e-9; k++)
+      out.push(start + k / rate);
     return out;
   }
 
@@ -348,39 +368,45 @@ export namespace AutoMovieMotionHumanSignature {
    * The gait over a window of steady travel.
    *
    * @param reader The performer.
-   * @param from The window's start, seconds.
-   * @param to The window's end, seconds.
+   * @param start The window's start, seconds.
+   * @param end The window's end, seconds.
    * @param rate Samples per second.
    * @returns The duty factor, the cadence and the strikes.
    */
   export function gait(
     reader: IAutoMovieMotionHumanSignature.IReader,
-    from: number,
-    to: number,
+    start: number,
+    end: number,
     rate: number = 120,
   ): IAutoMovieMotionHumanSignature.IGait {
-    const ts: number[] = times(from, to, rate);
+    const ts: number[] = times(start, end, rate);
     const strikes: IAutoMovieMotionHumanSignature.IGait["strikes"] = [];
     let bearing: number = 0;
     for (const side of ["left", "right"] as const) {
+      const bears: (t: number) => boolean = prepareBears(
+        reader,
+        side,
+        0,
+        start,
+      );
       let before: boolean | undefined;
       let last: number | undefined;
       for (const t of ts) {
-        const now: boolean = bears(reader, t, side, 0, from);
-        if (now) bearing++;
+        const borne: boolean = bears(t);
+        if (borne) bearing++;
 
         // A foot strikes once a stride: a contact that flickers within a
         // quarter second of the same foot's last strike (a heel handing the
         // load to the ball) is the same footfall.
         if (
           before === false &&
-          now &&
+          borne &&
           (last === undefined || t - last >= STRIDE)
         ) {
           strikes.push({ seconds: t, side });
           last = t;
         }
-        before = now;
+        before = borne;
       }
     }
     strikes.sort((a, b): number => a.seconds - b.seconds);
@@ -409,43 +435,47 @@ export namespace AutoMovieMotionHumanSignature {
    *
    * @param reader The performer.
    * @param bone The bone whose joint it is.
-   * @param from The window's start, seconds.
-   * @param to The window's end, seconds.
-   * @returns The peak speed.
+   * @returns The reader of the peak speed over a window, from its start to its
+   *   end, seconds.
    */
-  export function speed(
+  export function prepareSpeed(
     reader: IAutoMovieMotionHumanSignature.IBones,
     bone: AutoMovieHumanoidBone,
-    from: number,
-    to: number,
-  ): number {
+  ): (start: number, end: number) => number {
     const rate: number = 240;
-    const start: number = Math.max(1 / rate, from);
-    const count: number = times(
-      start,
-      Math.min(to, reader.motion.duration - 1 / rate),
-      rate,
-    ).length;
-    if (count === 0) return 0;
+    const { motion }: IAutoMovieMotionHumanSignature.IBones = reader;
+    const joint: (t: number) => IAutoMovieVector3 = prepareJoint(reader, bone);
+    return (start: number, end: number): number => {
+      const first: number = Math.max(1 / rate, start);
+      const count: number = times(
+        first,
+        Math.min(end, motion.duration - 1 / rate),
+        rate,
+      ).length;
+      if (count === 0) return 0;
 
-    // The series' instant k, from -1 to count, inside the motion, each read
-    // once: the difference at k spans k - 1 to k + 1.
-    function at(k: number): number {
-      return Math.min(reader.motion.duration, Math.max(0, start + k / rate));
-    }
-    const points: IAutoMovieVector3[] = [];
-    for (let k: number = -1; k <= count; k++)
-      points.push(joint(reader, at(k), bone));
-    let peak: number = 0;
-    for (let k: number = 0; k < count; k++) {
-      const a: IAutoMovieVector3 = points[k]!;
-      const b: IAutoMovieVector3 = points[k + 2]!;
-      peak = Math.max(
-        peak,
-        Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / (at(k + 1) - at(k - 1)),
+      // The series' instant k, from -1 to count, inside the motion, each read
+      // once: the difference at k spans k - 1 to k + 1.
+      const instants: number[] = [];
+      for (let k: number = -1; k <= count; k++)
+        instants.push(
+          Math.min(motion.duration, Math.max(0, first + k / rate)),
+        );
+      const points: IAutoMovieVector3[] = instants.map(
+        (t: number): IAutoMovieVector3 => joint(t),
       );
-    }
-    return peak;
+      let peak: number = 0;
+      for (let k: number = 0; k < count; k++) {
+        const a: IAutoMovieVector3 = points[k]!;
+        const b: IAutoMovieVector3 = points[k + 2]!;
+        peak = Math.max(
+          peak,
+          Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) /
+            (instants[k + 2]! - instants[k]!),
+        );
+      }
+      return peak;
+    };
   }
 
   /**
@@ -453,24 +483,24 @@ export namespace AutoMovieMotionHumanSignature {
    *
    * @param reader The performer.
    * @param name The region.
-   * @param seconds Film seconds.
-   * @returns World metres.
-   * @throws {Error} When the rig lacks the region's bone.
+   * @returns The reader of world metres at a film second, which throws an
+   *   `Error` when the rig lacks the region's bone.
    */
-  export function region(
+  export function prepareRegion(
     reader: IAutoMovieMotionHumanSignature.IRegion,
     name: AutoMovieHumanoidRegion,
-    seconds: number,
-  ): IAutoMovieVector3 {
+  ): (t: number) => IAutoMovieVector3 {
+    const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
     const frame = reader.body.surfaces.regions[name];
-    const bone: IAutoMovieResolvedBone | undefined = bones(reader, seconds)[
-      AutoMovieEngineBoneIndex[frame.bone]
-    ];
-    if (bone === undefined) throw new Error(`No ${frame.bone}`);
-    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      frame,
-      bone,
-    ).point;
+    const index: number = AutoMovieEngineBoneIndex[frame.bone];
+    return (t: number): IAutoMovieVector3 => {
+      const bone: IAutoMovieResolvedBone | undefined = bones(t)[index];
+      if (bone === undefined) throw new Error(`No ${frame.bone}`);
+      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        frame,
+        bone,
+      ).point;
+    };
   }
 
   /**
@@ -480,31 +510,35 @@ export namespace AutoMovieMotionHumanSignature {
    *
    * @param reader One performer.
    * @param partner The other, in the same motion.
-   * @param seconds Film seconds.
-   * @returns The least distance.
+   * @returns The reader of the least distance at a film second.
    */
-  export function apart(
+  export function prepareApart(
     reader: IAutoMovieMotionHumanSignature.IReader,
     partner: IAutoMovieMotionHumanSignature.IReader,
-    seconds: number,
-  ): number {
-    const mine = bones(reader, seconds);
-    const theirs = bones(partner, seconds);
-    let least: number = Infinity;
-    for (const bone of mine)
-      if (bone !== undefined)
-      least = Math.min(
-        least,
-        humanCollidersDistance(partner.body, theirs, bone.worldPosition)
-          .distance,
-      );
-    for (const bone of theirs)
-      if (bone !== undefined)
-      least = Math.min(
-        least,
-        humanCollidersDistance(reader.body, mine, bone.worldPosition).distance,
-      );
-    return least;
+  ): (t: number) => number {
+    const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
+    const others: (t: number) => IAutoMovieResolvedBones =
+      prepareBones(partner);
+    return (t: number): number => {
+      const mine = bones(t);
+      const theirs = others(t);
+      let least: number = Infinity;
+      for (const bone of mine)
+        if (bone !== undefined)
+          least = Math.min(
+            least,
+            humanCollidersDistance(partner.body, theirs, bone.worldPosition)
+              .distance,
+          );
+      for (const bone of theirs)
+        if (bone !== undefined)
+          least = Math.min(
+            least,
+            humanCollidersDistance(reader.body, mine, bone.worldPosition)
+              .distance,
+          );
+      return least;
+    };
   }
 
   /** The mean of a reading over instants. */
@@ -516,4 +550,21 @@ export namespace AutoMovieMotionHumanSignature {
       ts.reduce((s: number, t: number): number => s + read(t), 0) / ts.length
     );
   }
+}
+
+/*
+ * A joint centre on the bones of a moment, world metres.
+ */
+type Placed = (bones: IAutoMovieResolvedBones) => IAutoMovieVector3;
+
+/*
+ * A joint centre on the bones of a moment.
+ */
+function preparePlaced(bone: AutoMovieHumanoidBone): Placed {
+  const index: number = AutoMovieEngineBoneIndex[bone];
+  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {
+    const found: IAutoMovieResolvedBone | undefined = bones[index];
+    if (found === undefined) throw new Error(`No ${bone}`);
+    return found.worldPosition;
+  };
 }

@@ -23,20 +23,20 @@ export function admitHumanShuffleClock<Instant extends string>(
     admitHumanWindow(
       "follow.to",
       props.follow.to,
-      shuffle.trail[0],
-      shuffle.trail[1],
+      shuffle.trail.start,
+      shuffle.trail.end,
     );
     const step: boolean = props.follow.type === "step";
     const earliest: number = step ? shuffle.land : shuffle.lift;
-    if (shuffle.trail[0] < earliest - rounding)
+    if (shuffle.trail.start < earliest - rounding)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "follow.from",
         value: props.follow.from,
         feasible: { kind: "range", minimum: earliest, maximum: null, unit: "s" },
         reason: step
-          ? `the trailing foot would lift at ${shuffle.trail[0]} s, before the first lands at ${shuffle.land} s`
-          : `the trailing foot would slide at ${shuffle.trail[0]} s, before the first lifts at ${shuffle.lift} s`,
+          ? `the trailing foot would lift at ${shuffle.trail.start} s, before the first lands at ${shuffle.land} s`
+          : `the trailing foot would slide at ${shuffle.trail.start} s, before the first lifts at ${shuffle.lift} s`,
         fix: step
           ? "lift the trailing foot once the first has landed, or drag it"
           : "start the drag once the first foot has lifted",

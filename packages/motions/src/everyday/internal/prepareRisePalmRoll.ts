@@ -17,7 +17,7 @@ import type {
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { seatedPairDepth } from "./seatedPairDepth";
+import { prepareSeatedPairDepth } from "./seatedPairDepth";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
@@ -42,7 +42,7 @@ export function prepareRisePalmRoll(
     const placed: ReturnType<typeof HumanColliderPlacement> =
       HumanColliderPlacement(body, bones);
     for (const side of sides) {
-      if (seatedPairDepth(body, `${side}LowerArm`, "spine")(placed) <= 0)
+      if (prepareSeatedPairDepth(body, `${side}LowerArm`, "spine")(placed) <= 0)
         continue;
       const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
         body,

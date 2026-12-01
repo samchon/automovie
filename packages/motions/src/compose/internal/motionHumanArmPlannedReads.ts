@@ -3,6 +3,7 @@ import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
@@ -15,13 +16,16 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { humanArmObservationLongest } from "./humanArmObservationLongest";
+import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmObservationLongest } from "./humanArmObservationLongest";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
-import { humanArmPlayedGrasp } from "./humanArmPlayedGrasp";
+import { prepareHumanArmPlayedGrasp } from "./humanArmPlayedGrasp";
 import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
-import { aimHumanArms } from "./aimHumanArms";
-import { motionHumanArmBase } from "./motionHumanArmBase";
+import { prepareAimHumanArms } from "./aimHumanArms";
+import {
+  type IMotionHumanArmBaseArm,
+  motionHumanArmBase,
+} from "./motionHumanArmBase";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
@@ -50,20 +54,19 @@ export function motionHumanArmPlannedReads(
     projection,
   }: IHumanArmPlannedReadsScope = scope;
   // A posture with the planned arms left out.
-  function without(
+  const without: (
     p: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture {
-    if (
-      carries.every(
-        (carry: IAutoMovieMotionHumanArmPlanned.IPlanned): boolean =>
-          p.limbs[`${carry.side}Arm`] === undefined,
-      )
-    )
-      return p;
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...p.limbs };
-    for (const c of carries) delete limbs[`${c.side}Arm`];
-    return { ...p, limbs };
-  }
+  ) => IAutoMovieMotionHumanPosture = prepareWithout(
+    carries.map(
+      (c: IAutoMovieMotionHumanArmPlanned.IPlanned): AutoMovieHumanSide =>
+        c.side,
+    ),
+  );
+  const aims: (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+    projection: IAutoMovieMotionHumanPosture.Projection,
+  ) => IAutoMovieHumanLimbGoal[] = prepareAimHumanArms(carries);
 
   // Each instant's posture so far and its pose with the planned arms left
   // out, the base each arm is read against, and each arm's goal there as
@@ -108,7 +111,7 @@ export function motionHumanArmPlannedReads(
         seconds: t,
         posture,
         pose: solved.pose,
-        goals: aimHumanArms(carries, posture, t, projection),
+        goals: aims(posture, t, projection),
       };
       latest = { seconds: t, seeds: solved.seeds };
       read.push(found);
@@ -119,102 +122,149 @@ export function motionHumanArmPlannedReads(
   const choice: IHumanArmPlannedReadsScope["choice"] = scope.choice;
   // Arm `a`'s goal at second `t`: the goal solved with the instant's
   // posture, its family read at the chosen values.
-  function aimed(a: number, t: number): IAutoMovieHumanLimbGoal {
-    const goal: IAutoMovieHumanLimbGoal = at(t).goals[a]!;
-    if (choice === undefined) return goal;
-    const family: IAutoMovieHumanLimbGoal.IFamily | undefined = goal.family;
-    if (family === undefined) return goal;
-    const values: readonly number[] | undefined =
-      choice.values[placeHumanArmFamily(choice.families, family)];
-    return values === undefined ? goal : family.at(values);
+  function aimed(a: number): (t: number) => IAutoMovieHumanLimbGoal {
+    if (choice === undefined)
+      return (t: number): IAutoMovieHumanLimbGoal => at(t).goals[a]!;
+    return (t: number): IAutoMovieHumanLimbGoal => {
+      const goal: IAutoMovieHumanLimbGoal = at(t).goals[a]!;
+      const family: IAutoMovieHumanLimbGoal.IFamily | undefined = goal.family;
+      if (family === undefined) return goal;
+      const values: readonly number[] | undefined =
+        choice.values[placeHumanArmFamily(choice.families, family)];
+      return values === undefined ? goal : family.at(values);
+    };
   }
+  const arms: readonly IArm[] = carries.map(prepareArm);
 
-  /*
-   * Travel and the initial guess share only completed fits of the same cached
-   * endpoint inputs.
-   */
-  function fitted(
+  // What each arm's readings take of the plan alone.
+  function prepareArm(
+    c: IAutoMovieMotionHumanArmPlanned.IPlanned,
     a: number,
-    t: number,
-  ): IAutoMovieMotionHumanArmAngles.IAngles {
-    let found: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
-      instant(t).fits[a];
-    if (found === undefined) {
-      const p: IAutoMovieMotionHumanPosture = at(t).posture;
-      const c: IAutoMovieMotionHumanArmPlanned.IPlanned = carries[a]!;
-      // One planned arm stands alone on the base already resolved without
-      // it: the rest of the body is that base's, so only the arm is fitted
-      // (the limbs fit in order and nothing reads an arm fitted last).
-      // Two planned arms neither of which rides the other are each the
-      // same: the posture solve of one arm's goal, where the posture so
-      // far gives the other planned arm no goal, fits that one arm on the
-      // very base with the other arm as placed (`refitHumanPosture`). A
-      // riding pair, or a posture that already aims the other arm, keeps
-      // the posture solve.
-      const apart: boolean =
-        carries.length === 2 &&
-        carries.every(
-          (o: IAutoMovieMotionHumanArmPlanned.IPlanned): boolean =>
-            o.on === undefined,
-        ) &&
-        carries.every(
-          (o: IAutoMovieMotionHumanArmPlanned.IPlanned): boolean =>
-            o === c || p.limbs[`${o.side}Arm`] === undefined,
-        );
-      found = humanArmAnglesAngles(
-        carries.length === 1
-          ? fitHumanLimb(
-              body,
-              at(t).pose,
-              `${c.side}Arm`,
-              aimed(a, t),
-              ["left", "right"],
-              undefined,
-              undefined,
-            ).pose
-          : apart
-            ? fitHumanLimb(
-                body,
-                at(t).pose,
-                `${c.side}Arm`,
-                aimed(a, t),
-                [c.side === "left" ? "right" : "left"],
-                undefined,
-                undefined,
-              ).pose
-            : resolveHumanPosture(body, {
-                ...p,
-                limbs: { ...p.limbs, [`${c.side}Arm`]: aimed(a, t) },
-              }).pose,
-        c.side,
+  ): IArm {
+    const left: boolean = c.side === "left";
+    const limb: "leftArm" | "rightArm" = left ? "leftArm" : "rightArm";
+    const goal: (t: number) => IAutoMovieHumanLimbGoal = aimed(a);
+    const angles: (
+      pose: IAutoMoviePose,
+    ) => IAutoMovieMotionHumanArmAngles.IAngles =
+      prepareHumanArmAnglesAngles(c.side);
+    // One planned arm stands alone on the base already resolved without
+    // it: the rest of the body is that base's, so only the arm is fitted
+    // (the limbs fit in order and nothing reads an arm fitted last).
+    // Two planned arms neither of which rides the other are each the
+    // same: the posture solve of one arm's goal, where the posture so
+    // far gives the other planned arm no goal, fits that one arm on the
+    // very base with the other arm as placed (`refitHumanPosture`). A
+    // riding pair, or a posture that already aims the other arm, keeps
+    // the posture solve.
+    const only: boolean = carries.length === 1;
+    const apart: boolean =
+      carries.length === 2 &&
+      carries.every(
+        (o: IAutoMovieMotionHumanArmPlanned.IPlanned): boolean =>
+          o.on === undefined,
       );
-      instant(t).fits[a] = found;
+    const others: readonly ("leftArm" | "rightArm")[] = carries
+      .filter(
+        (o: IAutoMovieMotionHumanArmPlanned.IPlanned): boolean => o !== c,
+      )
+      .map(
+        (
+          o: IAutoMovieMotionHumanArmPlanned.IPlanned,
+        ): "leftArm" | "rightArm" =>
+          o.side === "left" ? "leftArm" : "rightArm",
+      );
+    const both: readonly AutoMovieHumanSide[] = ["left", "right"];
+    const other: readonly AutoMovieHumanSide[] = [left ? "right" : "left"];
+    function fit(t: number): IAutoMoviePose {
+      const p: IAutoMovieMotionHumanPosture = at(t).posture;
+      if (only)
+        return fitHumanLimb(
+          body,
+          at(t).pose,
+          limb,
+          goal(t),
+          both,
+          undefined,
+          undefined,
+        ).pose;
+      if (
+        apart &&
+        others.every(
+          (o: "leftArm" | "rightArm"): boolean => p.limbs[o] === undefined,
+        )
+      )
+        return fitHumanLimb(
+          body,
+          at(t).pose,
+          limb,
+          goal(t),
+          other,
+          undefined,
+          undefined,
+        ).pose;
+      const laid: IAutoMovieHumanLimbGoal = goal(t);
+      return resolveHumanPosture(body, {
+        ...p,
+        limbs: left
+          ? { ...p.limbs, leftArm: laid }
+          : { ...p.limbs, rightArm: laid },
+      }).pose;
     }
-    return found;
+    const fingers: IAutoMovieMotionHumanPosture["joints"] | undefined =
+      c.rest.fingers;
+    const own: IAutoMovieMotionHumanArmPlanned.ISpan = c.span ?? span;
+    const held: (t: number) => boolean = holding(c);
+    return {
+      goal,
+      held,
+      weight: (t: number): number => c.weight(t),
+      rest: c.rest,
+      back: c.back ?? c.rest,
+      alone: prepareWithout([c.side]),
+      longest: prepareHumanArmObservationLongest(body, c.side),
+      grasp: prepareHumanArmPlayedGrasp(body, c.side),
+      fingered: HumanArmClearance.prepareFingered(c.side),
+      fingers: fingers ?? {},
+      // Whether an arm is on its reach from the rest it enters with at a
+      // second, that rest carrying the entry pose's fingers: from the span's
+      // first instant until its hold. A hold from the first instant already
+      // has the hand on its site, shaped by it.
+      reaching:
+        fingers === undefined || Object.keys(fingers).length === 0
+          ? (): boolean => false
+          : (t: number): boolean =>
+              t >= span.start - 1e-9 && !held(t) && t < own.ready,
+      // Travel and the initial guess share only completed fits of the same
+      // cached endpoint inputs.
+      fitted: (t: number): IAutoMovieMotionHumanArmAngles.IAngles => {
+        const known: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
+          instant(t).fits[a];
+        if (known !== undefined) return known;
+        const found: IAutoMovieMotionHumanArmAngles.IAngles = angles(fit(t));
+        instant(t).fits[a] = found;
+        return found;
+      },
+    };
   }
-  function travel(t: number, sign: -1 | 1): number {
-    let longest: number = 0;
-    const p: IAutoMovieMotionHumanPosture = at(t).posture;
-    carries.forEach(
-      (c: IAutoMovieMotionHumanArmPlanned.IPlanned, a: number): void => {
-        const fit: IAutoMovieMotionHumanArmAngles.IAngles = fitted(a, t);
-        const rest: IAutoMovieMotionHumanArmAngles.IAngles =
-          sign === 1 ? c.rest : (c.back ?? c.rest);
+  function travel(sign: -1 | 1): (t: number) => number {
+    const only: boolean = carries.length === 1;
+    const ends: readonly IAutoMovieMotionHumanArmAngles.IAngles[] = arms.map(
+      (arm: IArm): IAutoMovieMotionHumanArmAngles.IAngles =>
+        sign === 1 ? arm.rest : arm.back,
+    );
+    return (t: number): number => {
+      const p: IAutoMovieMotionHumanPosture = at(t).posture;
+      return arms.reduce((longest: number, arm: IArm, a: number): number => {
+        const fit: IAutoMovieMotionHumanArmAngles.IAngles = arm.fitted(t);
         // The longest probe arc of the blend, read on the base without this
         // arm: the planner's own where it plans one arm, solved here for two.
-        const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...p.limbs };
-        delete limbs[`${c.side}Arm`];
-        const base: IAutoMoviePose =
-          carries.length === 1
-            ? at(t).pose
-            : resolveHumanPosture(body, { ...p, limbs }).pose;
-        longest = Math.max(
-          longest,
-          humanArmObservationLongest(body, base, c.side, rest, fit),
-        );
-      },
-    );
-    return longest;
+        const base: IAutoMoviePose = only
+          ? at(t).pose
+          : resolveHumanPosture(body, arm.alone(p)).pose;
+        return Math.max(longest, arm.longest(base, ends[a]!, fit));
+      }, 0);
+    };
   }
 
   // Each instant's base, one record however often the refinement reads it,
@@ -227,11 +277,8 @@ export function motionHumanArmPlannedReads(
     let found: HumanArmTrajectory.IProblem["bases"][number] | undefined =
       instant(t).base;
     if (found === undefined) {
-      const goals: IAutoMovieHumanLimbGoal[] = carries.map(
-        (
-          _: IAutoMovieMotionHumanArmPlanned.IPlanned,
-          a: number,
-        ): IAutoMovieHumanLimbGoal => aimed(a, t),
+      const goals: IAutoMovieHumanLimbGoal[] = arms.map(
+        (arm: IArm): IAutoMovieHumanLimbGoal => arm.goal(t),
       );
       // On the reach the hand is shaped during its transport, by the arm's
       // own weight (`IAutoMovieMotionHumanArmCarry.ICarry`, Jeannerod 1984):
@@ -240,29 +287,21 @@ export function motionHumanArmPlannedReads(
       // shapes (weight 1). So the entry check, the first frame and the played
       // digits read the hand on screen at the cut, and the fingers do not
       // snap to the action's hand a frame later.
-      const shaped: IAutoMovieMotionHumanPosture["joints"][] = carries.map(
-        (
-          c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-          a: number,
-        ): IAutoMovieMotionHumanPosture["joints"] =>
-          humanArmPlayedGrasp(
-            body,
+      const shaped: IAutoMovieMotionHumanPosture["joints"][] = arms.map(
+        (arm: IArm): IAutoMovieMotionHumanPosture["joints"] =>
+          arm.grasp(
             at(t).pose,
             at(t).posture,
-            c.side,
-            (): IAutoMovieMotionHumanArmAngles.IAngles => fitted(a, t),
+            (): IAutoMovieMotionHumanArmAngles.IAngles => arm.fitted(t),
           ),
       );
-      const states: IAutoMovieMotionHumanPosture["joints"][] = carries.map(
-        (
-          c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-          a: number,
-        ): IAutoMovieMotionHumanPosture["joints"] =>
-          reaching(c, t)
+      const states: IAutoMovieMotionHumanPosture["joints"][] = arms.map(
+        (arm: IArm, a: number): IAutoMovieMotionHumanPosture["joints"] =>
+          arm.reaching(t)
             ? prepareHumanArmPlayed(
                 [0, 1],
-                [{ ...c.rest.fingers }, shaped[a]!],
-              )(c.weight(t))
+                [arm.fingers, shaped[a]!],
+              )(arm.weight(t))
             : shaped[a]!,
       );
       instant(t).fingers = states;
@@ -270,35 +309,23 @@ export function motionHumanArmPlannedReads(
       // segments are its contact there, and obstacles on the way. What no
       // human body carries (a prop, an animal) is kept clear of too.
       found = motionHumanArmBase(
-        carries.reduce(
-          (
-            pose: IAutoMoviePose,
-            c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-            a: number,
-          ): IAutoMoviePose =>
-            HumanArmClearance.fingered(pose, c.side, states[a]!),
+        arms.reduce(
+          (pose: IAutoMoviePose, arm: IArm, a: number): IAutoMoviePose =>
+            arm.fingered(pose, states[a]!),
           at(t).pose,
         ),
-        goals,
-        carries.map((c: IAutoMovieMotionHumanArmPlanned.IPlanned): boolean =>
-          holding(c, t),
-        ),
+        arms.map((arm: IArm, a: number): IMotionHumanArmBaseArm => ({
+          goal: goals[a]!,
+          holding: arm.held(t),
+        })),
       );
       // The speed bound reads the fingertip of the hand the action shapes, not
       // the fingers' change of shape the blend shows: no arm joint makes that
       // change, so the arm is not slowed for it (`IBase.tip`).
-      if (
-        carries.some((c: IAutoMovieMotionHumanArmPlanned.IPlanned): boolean =>
-          reaching(c, t),
-        )
-      ) {
-        const tip: IAutoMoviePose = carries.reduce(
-          (
-            pose: IAutoMoviePose,
-            c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-            a: number,
-          ): IAutoMoviePose =>
-            HumanArmClearance.fingered(pose, c.side, shaped[a]!),
+      if (arms.some((arm: IArm): boolean => arm.reaching(t))) {
+        const tip: IAutoMoviePose = arms.reduce(
+          (pose: IAutoMoviePose, arm: IArm, a: number): IAutoMoviePose =>
+            arm.fingered(pose, shaped[a]!),
           at(t).pose,
         );
         const own: HumanArmTrajectory.IProblem["bases"][number] = found;
@@ -323,37 +350,23 @@ export function motionHumanArmPlannedReads(
     }
     return found;
   }
-  // Whether an arm is on its reach from the rest it enters with at a second,
-  // that rest carrying the entry pose's fingers: from the span's first
-  // instant until its hold. A hold from the first instant already has the
-  // hand on its site, shaped by it.
-  function reaching(
-    c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-    t: number,
-  ): boolean {
-    return (
-      t >= span.start - 1e-9 &&
-      !holding(c, t) &&
-      t < (c.span ?? span).ready &&
-      c.rest.fingers !== undefined &&
-      Object.keys(c.rest.fingers).length !== 0
-    );
-  }
   // Each arm holds over its own span where it states one (a hold handed
   // from one hand to the other), the group's otherwise.
   function holding(
     c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-    t: number,
-  ): boolean {
+  ): (t: number) => boolean {
     const own: IAutoMovieMotionHumanArmPlanned.ISpan = c.span ?? span;
-    return t >= own.ready - 1e-9 && t <= own.relax + 1e-9;
+    const start: number = own.ready - 1e-9;
+    const end: number = own.relax + 1e-9;
+    return (t: number): boolean => t >= start && t <= end;
   }
   return {
     without,
     read,
     at,
     aimed,
-    fitted,
+    fitted: (a: number): ((t: number) => IAutoMovieMotionHumanArmAngles.IAngles) =>
+      arms[a]!.fitted,
     travel,
     instants,
     base,
@@ -373,6 +386,92 @@ const STEP: number = HUMAN_ARM_PLANNED_STEP;
  * refinement's far instant does not.
  */
 const CONTINUED: number = 1.5 * STEP;
+
+/*
+ * One planned arm's readers.
+ */
+interface IArm {
+  /*
+   * Its goal.
+   */
+  goal: (t: number) => IAutoMovieHumanLimbGoal;
+
+  /*
+   * Whether it holds.
+   */
+  held: (t: number) => boolean;
+
+  /*
+   * Whether it reaches from its entry's fingers.
+   */
+  reaching: (t: number) => boolean;
+
+  /*
+   * How far it has reached.
+   */
+  weight: (t: number) => number;
+
+  /*
+   * The angles it leaves from.
+   */
+  rest: IAutoMovieMotionHumanArmAngles.IAngles;
+
+  /*
+   * The angles it returns to.
+   */
+  back: IAutoMovieMotionHumanArmAngles.IAngles;
+
+  /*
+   * A posture without this arm's goal.
+   */
+  alone: (p: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture;
+
+  /*
+   * The longest probe arc of its blend.
+   */
+  longest: ReturnType<typeof prepareHumanArmObservationLongest>;
+
+  /*
+   * The hand's fingers as the action shapes them.
+   */
+  grasp: ReturnType<typeof prepareHumanArmPlayedGrasp>;
+
+  /*
+   * A pose with the hand's fingers given.
+   */
+  fingered: ReturnType<typeof HumanArmClearance.prepareFingered>;
+
+  /*
+   * The fingers of the rest it leaves from.
+   */
+  fingers: IAutoMovieMotionHumanPosture["joints"];
+
+  /*
+   * Its own fit of its goal.
+   */
+  fitted: (t: number) => IAutoMovieMotionHumanArmAngles.IAngles;
+}
+
+/*
+ * A posture with the named arms left out, the posture itself where it gives
+ * none of them a goal.
+ */
+function prepareWithout(
+  sides: readonly AutoMovieHumanSide[],
+): (p: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+  const left: boolean = sides.includes("left");
+  const right: boolean = sides.includes("right");
+  return (p: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => {
+    const { leftArm, ...unleft } = p.limbs;
+    const noLeft: boolean = !left || leftArm === undefined;
+    const noRight: boolean = !right || p.limbs.rightArm === undefined;
+    if (noLeft && noRight) return p;
+    const kept: IAutoMovieMotionHumanPosture["limbs"] = left ? unleft : p.limbs;
+    if (!right) return { ...p, limbs: kept };
+    const { rightArm, ...limbs } = kept;
+    return { ...p, limbs };
+  };
+}
 
 /*
  * The instant whose base was resolved last and the seed each of its limbs' fits

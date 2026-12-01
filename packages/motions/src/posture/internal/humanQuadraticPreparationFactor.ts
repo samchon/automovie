@@ -1,6 +1,6 @@
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
-import { humanQuadraticBandFactor } from "./humanQuadraticBandFactor";
+import { prepareHumanQuadraticBandFactor } from "./humanQuadraticBandFactor";
 
 /*
  * The initial ADMM factor for these scaled matrices, row step sizes and
@@ -9,24 +9,25 @@ import { humanQuadraticBandFactor } from "./humanQuadraticBandFactor";
  * its bound classification changes rho. Adaptive factors and polishing belong
  * to their separate one-shot or persistent workspace owner.
  * Parameter s: The scaled program with this solve's bounds and weights.
- * Parameter rho: This solve's initial positive row step sizes.
  * Parameter sigma: The positive proximal term.
- * Returns: The immutable initial Cholesky factor.
+ * Returns: The reader of the immutable initial Cholesky factor from this solve's
+ * initial positive row step sizes.
  * For nonpositive or nonfinite parameters or a nonfinite
  * factor.
  */
-export function humanQuadraticPreparationFactor(
+export function prepareHumanQuadraticPreparationFactor(
   s: IHumanQuadraticBandScaled,
-  rho: Float64Array,
   sigma: number,
-): IHumanQuadraticWorkspaceFactor {
-  if (sigma <= 0 || rho.length !== s.m)
-    throw new RangeError("Quadratic step sizes must be positive");
-  for (let r: number = 0; r < rho.length; ++r) {
-    const value: number = rho[r]!;
-    if (value <= 0)
+): (rho: Float64Array) => IHumanQuadraticWorkspaceFactor {
+  const factor = prepareHumanQuadraticBandFactor(s, sigma);
+  return (rho: Float64Array): IHumanQuadraticWorkspaceFactor => {
+    if (sigma <= 0 || rho.length !== s.m)
       throw new RangeError("Quadratic step sizes must be positive");
-  }
-  const out: IHumanQuadraticWorkspaceFactor = humanQuadraticBandFactor(s, rho, sigma);
-  return out;
+    for (let r: number = 0; r < rho.length; ++r) {
+      const value: number = rho[r]!;
+      if (value <= 0)
+        throw new RangeError("Quadratic step sizes must be positive");
+    }
+    return factor(rho);
+  };
 }

@@ -8,12 +8,15 @@ import { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 
 export namespace readXpbdArticulationSupportRows {
-  export function collect(
-    tree: AutoMovieEngineXpbdArticulation.ITree,
-    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+  export function prepareCollect(
     h: number,
     torsion: boolean = false,
-  ): AutoMovieEngineXpbdArticulation.ISet {
+  ): (
+    tree: AutoMovieEngineXpbdArticulation.ITree,
+    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+  ) => AutoMovieEngineXpbdArticulation.ISet {
+    const perSecond: number = 1 / h;
+    return (tree, contacts) => {
     function stateOf(body: AutoMovieEngineXpbdBody): number | undefined {
       return body.dynamic ? tree.places[body.handle] : undefined;
     }
@@ -44,7 +47,7 @@ export namespace readXpbdArticulationSupportRows {
       // multiplier over the substep and the velocity passes' impulse.
       const prior: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(head.tangentLambda, 1 / h),
+          AutoMovieEngineVector3.scale(head.tangentLambda, perSecond),
           head.frictionImpulse,
         ),
         onFirst ? 1 : -1,
@@ -172,6 +175,7 @@ export namespace readXpbdArticulationSupportRows {
       set.patches.push(entry);
     }
     return set;
+    };
   }
 
   /*

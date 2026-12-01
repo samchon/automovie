@@ -2,10 +2,12 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 
 /*
@@ -27,23 +29,27 @@ import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrun
  * World bones of a posture's trunk and head.
  * Parameter body: The body with topology indexed from its same, unchanged
  * skeleton.
- * Parameter posture: The posture; its limb goals are ignored.
- * Parameter joints: Joints to use instead of the posture's; the posture's when
- * absent.
  * Parameter requested: Bones whose transforms the caller reads; all bones when
  * absent. Every authored joint is still admitted.
- * Returns: Resolved bones, restricted to requested names when supplied;
- * trunk/head/eye/girdle frames are valid and limb goals remain ignored.
+ * Returns: A posture's resolved bones, with other joints in place of its own
+ * where they are given, restricted to requested names when supplied;
+ * trunk/head/eye/girdle frames are valid and limb goals are ignored.
  */
-export function resolveHumanTrunk(
+export function prepareResolveHumanTrunk(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
   requested?: readonly AutoMovieHumanoidBone[],
-): IAutoMovieResolvedBones {
-  return poseBones(
-    body,
-    authoredHumanTrunkPose(body, posture, joints),
-    requested,
-  );
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  joints?: IAutoMovieMotionHumanPosture["joints"],
+) => IAutoMovieResolvedBones {
+  const frames: IHumanPoseBones =
+    requested === undefined
+      ? (pose: IAutoMoviePose): IAutoMovieResolvedBones =>
+          body.poseResolution.resolveMap(pose)
+      : preparePoseBones(body, requested);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
+  ): IAutoMovieResolvedBones =>
+    frames(authoredHumanTrunkPose(body, posture, joints));
 }

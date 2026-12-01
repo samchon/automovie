@@ -64,6 +64,12 @@ export function prepareFixedSeatWorkingPostures(
       AutoMovieEngineQuaternion.inverse(origin.rotation),
       humanPostureHeading(poseAt(0)),
     );
+  const tilt: ReturnType<typeof AutoMovieEngineQuaternion.fromAxisAngle> =
+    AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, cap);
+  const placing: readonly ReturnType<typeof prepareWithTrunk>[] = designs.map(
+    (design: Joints): ReturnType<typeof prepareWithTrunk> =>
+      prepareWithTrunk(design),
+  );
   return function* alternatives(
     raw: IAutoMovieMotionHumanPosture,
     frame: IAutoMovieRigidTransform,
@@ -82,10 +88,7 @@ export function prepareFixedSeatWorkingPostures(
     if (degrees <= cap) return;
     const angles: ReturnType<typeof humanPostureHeadingAngles> =
       humanPostureHeadingAngles(
-        AutoMovieEngineQuaternion.multiply(
-          level,
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, cap),
-        ),
+        AutoMovieEngineQuaternion.multiply(level, tilt),
       );
     const base: IAutoMovieMotionHumanPosture = {
       ...raw,
@@ -93,7 +96,7 @@ export function prepareFixedSeatWorkingPostures(
       root: seated.root(body, seated.socket(body, raw), angles),
     };
     const ratio: number = Math.min(1, (degrees - cap) / (requested - cap));
-    for (const design of designs) yield prepareWithTrunk(base, design)(ratio);
+    for (const place of placing) yield place(base, ratio);
 
     const before: ReturnType<typeof read> = read(
       resolveHumanPosture(body, { ...raw, limbs: {} }).pose,
@@ -105,7 +108,7 @@ export function prepareFixedSeatWorkingPostures(
     const fitted: ReturnType<ReturnType<typeof prepareFixedSeatTrunk>> =
       trunk(base);
     for (const aligned of fitted(old))
-      yield prepareWithTrunk(base, aligned)(1);
+      yield prepareWithTrunk(aligned)(base, 1);
     const left: IAutoMovieMotionHumanPosture["limbs"]["leftArm"] =
       raw.limbs.leftArm;
     const right: IAutoMovieMotionHumanPosture["limbs"]["rightArm"] =
@@ -115,10 +118,10 @@ export function prepareFixedSeatWorkingPostures(
       left: left.point,
       right: right.point,
     })) {
-      const candidate: IAutoMovieMotionHumanPosture = prepareWithTrunk(
+      const candidate: IAutoMovieMotionHumanPosture = prepareWithTrunk(branch)(
         base,
-        branch,
-      )(1);
+        1,
+      );
       const feedback: Feedback = yield candidate;
       if (!feedback.neck) continue;
       if (!limit?.flexion) continue;
@@ -156,40 +159,42 @@ const BONES: readonly AutoMovieHumanoidBone[] = [
 ];
 /*
  * Prepare the move of only the trunk coordinates that the closed bilateral fit
- * supplied: each one's entry angles and the turn from them to the fit.
+ * supplied: the fit's angle of each trunk bone. The reader moves a base posture
+ * toward them by a ratio.
  */
 function prepareWithTrunk(
-  base: IAutoMovieMotionHumanPosture,
   target: Joints,
-): (ratio: number) => IAutoMovieMotionHumanPosture {
-  const turns: ITrunkTurn[] = BONES.map((bone: AutoMovieHumanoidBone) => {
-    const a: Angles = base.joints[bone] ?? ZERO;
-    const b: Angles = target[bone] ?? a;
-    return {
-      bone,
-      from: a,
-      by: [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const,
-    };
-  });
-  return (ratio: number): IAutoMovieMotionHumanPosture => {
+): (
+  base: IAutoMovieMotionHumanPosture,
+  ratio: number,
+) => IAutoMovieMotionHumanPosture {
+  const fits: readonly IFit[] = BONES.map(
+    (bone: AutoMovieHumanoidBone): IFit => ({ bone, fit: target[bone] }),
+  );
+  return (
+    base: IAutoMovieMotionHumanPosture,
+    ratio: number,
+  ): IAutoMovieMotionHumanPosture => {
     const joints: Joints = { ...base.joints };
-    for (const turn of turns)
-      joints[turn.bone] = [
-        turn.from[0] + ratio * turn.by[0],
-        turn.from[1] + ratio * turn.by[1],
-        turn.from[2] + ratio * turn.by[2],
+    for (const { bone, fit } of fits) {
+      const a: Angles = base.joints[bone] ?? ZERO;
+      const b: Angles = fit ?? a;
+      joints[bone] = [
+        a[0] + ratio * (b[0] - a[0]),
+        a[1] + ratio * (b[1] - a[1]),
+        a[2] + ratio * (b[2] - a[2]),
       ];
+    }
     return { ...base, joints };
   };
 }
 
 /*
- * One trunk bone's entry angles and the turn that the fit adds to them.
+ * One trunk bone and the angle that the fit gives it, if any.
  */
-interface ITrunkTurn {
+interface IFit {
   bone: AutoMovieHumanoidBone;
-  from: Angles;
-  by: Angles;
+  fit: Angles | undefined;
 }
 type Joints = IAutoMovieMotionHumanPosture["joints"];
 type Points = Parameters<ReturnType<ReturnType<typeof prepareFixedSeatTrunk>>>[0];

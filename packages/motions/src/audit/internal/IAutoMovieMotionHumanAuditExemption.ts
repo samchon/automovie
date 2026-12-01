@@ -1,27 +1,33 @@
+import type { AutoMovieHumanoidBone } from "@automovie/interface";
+
 /*
- * One declared self-contact's film window and unordered bone-pair keys. A
- * missing depth skips the pairs; a supplied depth keeps their original measured
- * excess only beyond that allowance.
+ * One declared self-contact's film window and unordered bone pairs. A missing
+ * depth skips the pairs; a supplied depth keeps their original measured excess
+ * only beyond that allowance.
  */
 export interface IAutoMovieMotionHumanAuditExemption {
   /*
-   * First active film second, inclusive.
+   * Whether it holds a film second.
    */
-  from: number;
+  holds: (t: number) => boolean;
 
   /*
-   * Last active film second, inclusive.
+   * The unordered bone pairs.
    */
-  to: number;
-
-  /*
-   * Owned unordered bone-pair key list, produced by the tangle audit's key
-   * owner.
-   */
-  pairs: string[];
+  pairs: readonly IAutoMovieMotionHumanAuditExemption.Pair[];
 
   /*
    * Allowed excess depth, metres; absent to skip these pairs altogether.
    */
   depth?: number;
+}
+
+/*
+ * Companion types of IAutoMovieMotionHumanAuditExemption.
+ */
+export namespace IAutoMovieMotionHumanAuditExemption {
+  /*
+   * Two bones in either order.
+   */
+  export type Pair = readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone];
 }

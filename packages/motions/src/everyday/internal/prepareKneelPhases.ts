@@ -85,5 +85,5 @@ interface IPhase {
    * The fixed line or seated-back arc, absent while the dynamic balance trajectory
    * owns the root.
    */
-  root?: (share: number) => IAutoMovieVector3;
+  root?: (ratio: number) => IAutoMovieVector3;
 }

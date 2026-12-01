@@ -74,11 +74,11 @@ export namespace touchRegion {
       aimed: IAutoMovieMotionTarget,
       legs: boolean,
     ): IAutoMovieMotionHumanTouch.ITouch["region"] => {
+      const surface =
+        aimed.kind === "self" ? body.surfaces.regions[aimed.region] : undefined;
       const requested: readonly AutoMovieHumanoidBone[] | undefined =
-        legs && aimed.kind === "self" && onLeg(body, aimed)
-          ? [
-              body.surfaces.regions[aimed.region].bone,
-            ]
+        legs && surface !== undefined && onLeg(surface.bone)
+          ? [surface.bone]
           : undefined;
       const frames: IHumanPoseBones | undefined =
         requested === undefined
@@ -87,8 +87,6 @@ export namespace touchRegion {
 
       // Self-contact on a limb that is neither leaning nor part of the trunk
       // already uses the entry or presented-arm bone for the entire phrase.
-      const surface =
-        aimed.kind === "self" ? body.surfaces.regions[aimed.region] : undefined;
       if (
         requested === undefined &&
         surface !== undefined &&
@@ -213,12 +211,6 @@ function prepareAlong(
 /*
  * Whether a self region rides a leg, which a lean moves with the hips.
  */
-function onLeg(
-  body: IAutoMovieMotionHumanActionContext["body"],
-  target: IAutoMovieMotionTarget,
-): boolean {
-  if (target.kind !== "self") return false;
-  return /(UpperLeg|LowerLeg|Foot|Toes)$/.test(
-    body.surfaces.regions[target.region].bone,
-  );
+function onLeg(bone: AutoMovieHumanoidBone): boolean {
+  return /(UpperLeg|LowerLeg|Foot|Toes)$/.test(bone);
 }

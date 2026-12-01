@@ -169,24 +169,26 @@ export function AirborneTakeoffLinear(
         const { inverse, lag }: ISample = sample(t);
         return [...inverse.flat(), lag.x, lag.y, lag.z];
       },
-      error: (
+      prepareError: (
         integral: readonly number[],
-        error: readonly number[],
-      ): number => {
-        const matrix: number = Math.hypot(...error.slice(0, 9));
-        const lag: number = Math.hypot(...error.slice(9, 12));
-        return (matrix === 0 ? 0 : matrix * bound(integral)) + lag;
+      ): {
+        weights: readonly number[];
+        error: (error: readonly number[]) => number;
+      } => {
+        const momentum: number = bound(integral);
+        return {
+          weights: [momentum, 1],
+          error: (error: readonly number[]): number => {
+            const matrix: number = Math.hypot(...error.slice(0, 9));
+            const lag: number = Math.hypot(...error.slice(9, 12));
+            return (matrix === 0 ? 0 : matrix * momentum) + lag;
+          },
+        };
       },
-      separable: {
-        components: (error: readonly number[]): readonly number[] => [
-          Math.hypot(...error.slice(0, 9)),
-          Math.hypot(...error.slice(9, 12)),
-        ],
-        weights: (integral: readonly number[]): readonly number[] => [
-          bound(integral),
-          1,
-        ],
-      },
+      components: (error: readonly number[]): readonly number[] => [
+        Math.hypot(...error.slice(0, 9)),
+        Math.hypot(...error.slice(9, 12)),
+      ],
     });
     return unpack(value);
   }

@@ -6,17 +6,17 @@ import { putDownTargetRigid } from "./putDownTargetRigid";
 /*
  * Refuse malformed frames before rigid composition can normalize them.
  */
-export function putDownTargetRequireRigid(
-  frame: IAutoMovieRigidTransform,
+export function preparePutDownTargetRequireRigid(
   name: string,
-  seconds: number,
-): void {
-  if (!putDownTargetRigid(frame))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "onto",
-      value: name,
-      reason: `${name} has a non-rigid frame at ${seconds} s`,
-      fix: "give the prop or socket a position and a unit rotation",
-    });
+): (frame: IAutoMovieRigidTransform, t: number) => void {
+  return (frame: IAutoMovieRigidTransform, t: number): void => {
+    if (!putDownTargetRigid(frame))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "onto",
+        value: name,
+        reason: `${name} has a non-rigid frame at ${t} s`,
+        fix: "give the prop or socket a position and a unit rotation",
+      });
+  };
 }

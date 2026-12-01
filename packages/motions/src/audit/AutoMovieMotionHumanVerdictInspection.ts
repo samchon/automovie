@@ -111,41 +111,28 @@ export namespace AutoMovieMotionHumanVerdictInspection {
 }
 
 /*
- * The bounds one performer is read on, in report order.
+ * The bounds one performer is read on, in report order, and whether a performer
+ * the floor does not carry is not read on it.
  */
-const BOUNDS: readonly string[] = [
-  "tangle",
-  "floor",
-  "slip",
-  "lift",
-  "jump",
-  "reversal",
-  "speed",
-  "balance",
-  "skate",
-  "loose",
-  "afloat",
-  "statics",
-  "range",
-  "unloaded",
-  "turn",
-  "timing",
+const BOUNDS: readonly { bound: string; floored: boolean }[] = [
+  { bound: "tangle", floored: false },
+  { bound: "floor", floored: true },
+  { bound: "slip", floored: true },
+  { bound: "lift", floored: true },
+  { bound: "jump", floored: false },
+  { bound: "reversal", floored: false },
+  { bound: "speed", floored: false },
+  { bound: "balance", floored: true },
+  { bound: "skate", floored: true },
+  { bound: "loose", floored: true },
+  { bound: "afloat", floored: true },
+  { bound: "statics", floored: true },
+  { bound: "range", floored: false },
+  { bound: "unloaded", floored: true },
+  { bound: "turn", floored: false },
+  { bound: "timing", floored: false },
 ];
 
-/*
- * The bounds a performer the floor does not carry is not read on.
- */
-const UNREAD: readonly string[] = [
-  "floor",
-  "slip",
-  "lift",
-  "balance",
-  "skate",
-  "loose",
-  "afloat",
-  "unloaded",
-  "statics",
-];
 /*
  * Each bound's unit, as its audit owner reads it.
  */
@@ -187,9 +174,9 @@ function inspectHumanVerdictReport(
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
   for (let i: number = 0; i < performers.length; i++) {
     const person: IAutoMovieMotionHumanVerdicts.IPerformer = performers[i]!;
-    for (const bound of BOUNDS)
+    for (const { bound, floored } of BOUNDS)
       coverage.push(
-        person.airborne && UNREAD.includes(bound)
+        person.airborne && floored
           ? {
               check: `human-${bound}`,
               key: person.subject,

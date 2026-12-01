@@ -18,7 +18,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
-import { humanTouchEffectorLocal } from "./humanTouchEffectorLocal";
+import { prepareHumanTouchEffectorLocal } from "./humanTouchEffectorLocal";
 
 /*
  * How far a skin surface stands inside its own hand's colliders, metres: the
@@ -26,45 +26,51 @@ import { humanTouchEffectorLocal } from "./humanTouchEffectorLocal";
  * stands outside the hand and takes none.
  * Parameter body: The body.
  * Parameter side: The hand.
- * Parameter effector: The effector.
- * Returns: Metres, not negative.
+ * Returns: The reader of an effector's metres, not negative.
  * When the effector's shape does not admit its contact
  * (`admit`).
  */
-export function humanTouchEffectorPad(
+export function prepareHumanTouchEffectorPad(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-): number {
-  humanTouchEffectorAdmit(effector);
-  if (effector.tool !== undefined) return 0;
-  const own: AutoMovieHumanoidBone = HumanHand.bone(side, effector.surface);
-  const rest: IAutoMovieVector3 | undefined =
-    body.rest[AutoMovieEngineBoneIndex[own]];
+): (effector: IAutoMovieMotionHumanTouchEffector.IEffector) => number {
+  const localOf: ReturnType<typeof prepareHumanTouchEffectorLocal> =
+    prepareHumanTouchEffectorLocal(body, side);
+  const hand: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand;
+  return (effector: IAutoMovieMotionHumanTouchEffector.IEffector): number => {
+    humanTouchEffectorAdmit(effector);
+    if (effector.tool !== undefined) return 0;
+    const own: AutoMovieHumanoidBone = HumanHand.bone(side, effector.surface);
+    const rest: IAutoMovieVector3 | undefined =
+      body.rest[AutoMovieEngineBoneIndex[own]];
 
-  // A rig without the bone, or a profile with no collider on it, has no
-  // skin there to stand off.
-  if (
-    rest === undefined ||
-    !body.profile.segments.some(
-      (
-        segment: IAutoMovieMotionHumanBody["profile"]["segments"][number],
-      ): boolean => segment.bone === own && (segment.shapes?.length ?? 0) !== 0,
+    // A rig without the bone, or a profile with no collider on it, has no
+    // skin there to stand off.
+    if (
+      rest === undefined ||
+      !body.profile.segments.some(
+        (
+          segment: IAutoMovieMotionHumanBody["profile"]["segments"][number],
+        ): boolean => segment.bone === own && (segment.shapes?.length ?? 0) !== 0,
+      )
     )
-  )
-    return 0;
-  const bones: IAutoMovieResolvedBones = listResolvedBones([
-    {
-      bone: own,
-      worldPosition: rest,
-      worldRotation: AutoMovieEngineQuaternion.identity(),
-    } as IAutoMovieResolvedBone,
-  ]);
-  const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    body.rest[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
-    humanTouchEffectorLocal(body, side, effector).point,
-  );
-  return Math.max(0, -humanCollidersDistance(body, bones, at).distance);
+      return 0;
+    const bones: IAutoMovieResolvedBones = listResolvedBones([
+      {
+        bone: own,
+        worldPosition: rest,
+        worldRotation: AutoMovieEngineQuaternion.identity(),
+      } as IAutoMovieResolvedBone,
+    ]);
+    const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      body.rest[hand]!,
+      localOf(effector).point,
+    );
+    return Math.max(0, -humanCollidersDistance(body, bones, at).distance);
+  };
 }
 
 /*

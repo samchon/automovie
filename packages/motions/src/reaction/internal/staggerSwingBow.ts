@@ -32,7 +32,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
  * Parameter standing: The standing foot's placement through the swing.
  * Parameter normal: The horizontal unit the bow displaces the swinging ankle along,
  * the swing's travel turned a quarter turn.
- * Parameter swing: The swinging foot at a second and a bow, metres, as displayed.
+ * Parameter swing: The swinging foot at a second at no bow, as displayed.
  * Returns: The signed bow, metres along `normal`.
  */
 export function staggerSwingBow(
@@ -40,29 +40,27 @@ export function staggerSwingBow(
   step: staggerRecover.IStep,
   standing: IAutoMovieMotionHumanFoot.IPlacement,
   normal: IAutoMovieVector3,
-  swing: (
-    seconds: number,
-    bow: number,
-  ) => IAutoMovieMotionHumanWalkFoot.IScheduled,
+  swing: (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled,
 ): number {
   const stance: AutoMovieHumanSide = step.side === "left" ? "right" : "left";
-  const fixed: readonly IAutoMovieVector3[] = prepareHumanFootSole(body, stance)(standing);
+  const fixed: readonly IAutoMovieVector3[] = prepareHumanFootSole(
+    body,
+    stance,
+  )(standing);
+  const sole: ReturnType<typeof prepareHumanFootSole> = prepareHumanFootSole(
+    body,
+    step.side,
+  );
+  const need: ReturnType<typeof staggerSwingBow.prepareNeed> =
+    staggerSwingBow.prepareNeed(fixed, normal);
   // The least bow on each side over the swing, the largest of each second's
   // need found by Brent's method (`minimizeHumanBrent`) to the display's
   // frame (`STEP`).
   function largest(side: 0 | 1): number {
     return -minimizeHumanBrent(
-      (seconds: number): number => {
-        const foot: IAutoMovieMotionHumanWalkFoot.IScheduled = swing(
-          seconds,
-          0,
-        );
-        return -staggerSwingBow.need(
-          fixed,
-          prepareHumanFootSole(body, step.side)(foot.placement),
-          normal,
-          foot.swing?.u ?? 0,
-        )[side];
+      (t: number): number => {
+        const foot: IAutoMovieMotionHumanWalkFoot.IScheduled = swing(t);
+        return -need(sole(foot.placement), foot.swing?.u ?? 0)[side];
       },
       step.start,
       step.land,
@@ -85,36 +83,41 @@ export function staggerSwingBow(
  */
 export namespace staggerSwingBow {
   /*
-   * The least bow on each side that carries the swinging outline past the
-   * standing one at a swing share: on the positive side the swinging outline's
-   * lowest extent along `normal` at the standing one's highest, and on the
-   * negative side the other way round, each over the bow's profile there (`16
-   * u^2 (1 - u)^2`). Where the outlines do not run alongside (their extents
-   * along the swing do not overlap) no bow is needed on either side; at a share
-   * with no bow, an outline not yet clear needs an infinite one.
+   * Prepare the least bow on each side that carries the swinging outline past
+   * the standing one at a swing share: on the positive side the swinging
+   * outline's lowest extent along `normal` at the standing one's highest, and
+   * on the negative side the other way round, each over the bow's profile there
+   * (`16 u^2 (1 - u)^2`). Where the outlines do not run alongside (their
+   * extents along the swing do not overlap) no bow is needed on either side; at
+   * a share with no bow, an outline not yet clear needs an infinite one.
    * Parameter fixed: The standing sole's outline.
-   * Parameter outline: The swinging sole's outline at no bow.
    * Parameter normal: The horizontal unit the bow displaces along.
-   * Parameter u: The swing's share.
-   * Returns: The positive and the negative side's bow, metres.
+   * Returns: The reader of the positive and the negative side's bow, metres, by
+   * the swinging sole's outline at no bow and the swing's share.
    */
-  export function need(
+  export function prepareNeed(
     fixed: readonly IAutoMovieVector3[],
-    outline: readonly IAutoMovieVector3[],
     normal: IAutoMovieVector3,
+  ): (
+    outline: readonly IAutoMovieVector3[],
     u: number,
-  ): readonly [number, number] {
+  ) => readonly [number, number] {
     const along: IAutoMovieVector3 = { x: normal.z, y: 0, z: -normal.x };
     const [aLo, aHi]: [number, number] = extent(fixed, normal);
     const [bLo, bHi]: [number, number] = extent(fixed, along);
-    const [qLo, qHi]: [number, number] = extent(outline, along);
-    if (qHi <= bLo || qLo >= bHi) return [-Infinity, -Infinity];
-    const bump: number = 16 * u * u * (1 - u) * (1 - u);
-    const [pLo, pHi]: [number, number] = extent(outline, normal);
-    return [
-      bump > 0 ? (aHi - pLo) / bump : aHi > pLo ? Infinity : 0,
-      bump > 0 ? (pHi - aLo) / bump : pHi > aLo ? Infinity : 0,
-    ];
+    return (
+      outline: readonly IAutoMovieVector3[],
+      u: number,
+    ): readonly [number, number] => {
+      const [qLo, qHi]: [number, number] = extent(outline, along);
+      if (qHi <= bLo || qLo >= bHi) return [-Infinity, -Infinity];
+      const bump: number = 16 * u * u * (1 - u) * (1 - u);
+      const [pLo, pHi]: [number, number] = extent(outline, normal);
+      return [
+        bump > 0 ? (aHi - pLo) / bump : aHi > pLo ? Infinity : 0,
+        bump > 0 ? (pHi - aLo) / bump : pHi > aLo ? Infinity : 0,
+      ];
+    };
   }
 
   /*

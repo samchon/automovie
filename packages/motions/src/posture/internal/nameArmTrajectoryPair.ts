@@ -11,53 +11,52 @@ import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
  * Parameter c: The context.
  * Parameter a: The arm.
  * Parameter k: The waypoint.
- * Parameter probe: The probe's index.
- * Parameter shape: The shape's index.
- * Returns: The probe and shape as words.
+ * Returns: The reader of the probe and shape as words from their indices.
  */
-export function nameArmTrajectoryPair(
+export function prepareNameArmTrajectoryPair(
   c: HumanArmTrajectoryModel.IContext,
   a: number,
   k: number,
-  probe: number,
-  shape: number,
-): string {
+): (probe: number, shape: number) => string {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-  const owner: string =
-    probe >= HUMAN_ARM_SURFACE_PROBE
-      ? (frame.owners[probe - HUMAN_ARM_SURFACE_PROBE] ?? "arm")
-      : probe < 2
-        ? "upper"
-        : probe < 6
-          ? "lower"
-          : "hand";
-  // A probe on a digit names the digit's own bone (`rightThumbDistal`):
-  // the hand's probes carry its fingers too.
-  const part: number | undefined =
-    probe >= HUMAN_ARM_SURFACE_PROBE ? frame.segments[probe - HUMAN_ARM_SURFACE_PROBE] : undefined;
-  const bone: string | undefined =
-    part === undefined
-      ? undefined
-      : frame.colliders.find(
-          (
-            collider: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"][number],
-          ): boolean => collider.part === part,
-        )?.bone;
-  const segment: string =
-    bone !== undefined && DIGIT.test(bone)
-      ? bone
-      : owner === "upper"
-        ? "upper arm"
-        : owner === "lower"
-          ? "forearm"
-          : owner;
-  const target: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
-    frame.shapes[shape];
-  // A collider probe off a digit names the bone it rides too, so the words
-  // tell a palm's probe from an arm's.
-  const on: string =
-    bone === undefined || bone === segment ? "" : ` (on ${bone})`;
-  return `the ${segment}'s probe ${probe}${on} inside ${target === undefined ? `shape ${shape}` : `the obstacle ${target.bone} (shape ${shape}, collider part ${target.part})`}`;
+  return (probe: number, shape: number): string => {
+    const owner: string =
+      probe >= HUMAN_ARM_SURFACE_PROBE
+        ? (frame.owners[probe - HUMAN_ARM_SURFACE_PROBE] ?? "arm")
+        : probe < 2
+          ? "upper"
+          : probe < 6
+            ? "lower"
+            : "hand";
+    // A probe on a digit names the digit's own bone (`rightThumbDistal`):
+    // the hand's probes carry its fingers too. The one refusal's part is
+    // resolved here, once.
+    const part: number | undefined =
+      probe >= HUMAN_ARM_SURFACE_PROBE ? frame.segments[probe - HUMAN_ARM_SURFACE_PROBE] : undefined;
+    const bone: string | undefined =
+      part === undefined
+        ? undefined
+        : frame.colliders.find(
+            (
+              collider: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"][number],
+            ): boolean => collider.part === part,
+          )?.bone;
+    const segment: string =
+      bone !== undefined && DIGIT.test(bone)
+        ? bone
+        : owner === "upper"
+          ? "upper arm"
+          : owner === "lower"
+            ? "forearm"
+            : owner;
+    const target: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
+      frame.shapes[shape];
+    // A collider probe off a digit names the bone it rides too, so the words
+    // tell a palm's probe from an arm's.
+    const on: string =
+      bone === undefined || bone === segment ? "" : ` (on ${bone})`;
+    return `the ${segment}'s probe ${probe}${on} inside ${target === undefined ? `shape ${shape}` : `the obstacle ${target.bone} (shape ${shape}, collider part ${target.part})`}`;
+  };
 }
 
 /*

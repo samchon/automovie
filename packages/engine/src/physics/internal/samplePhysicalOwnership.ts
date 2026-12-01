@@ -13,15 +13,13 @@ export function prepareSamplePhysicalOwnership(
   bone: string,
 ) => (t: number) => IAutoMoviePhysicalOwnershipEvent["kind"] {
   return (body, bone) => {
-  const own: readonly IAutoMoviePhysicalOwnershipEvent[] = events.filter(
-    (entry): boolean => entry.body === body && entry.bone === bone,
-  );
   return (t): IAutoMoviePhysicalOwnershipEvent["kind"] => {
     if (t < 0 || t > duration)
       throw new Error("Physics ownership read outside completed film");
-    for (let index: number = own.length - 1; index >= 0; index--) {
-      const entry: IAutoMoviePhysicalOwnershipEvent = own[index]!;
-      if (entry.seconds <= t) return entry.kind;
+    for (let index: number = events.length - 1; index >= 0; index--) {
+      const entry: IAutoMoviePhysicalOwnershipEvent = events[index]!;
+      if (entry.body === body && entry.bone === bone && entry.seconds <= t)
+        return entry.kind;
     }
     throw new Error(`Physics ownership segment missing: ${body}/${bone}`);
   };

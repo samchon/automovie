@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoM
  * the same directed hull and axis probes in both directions as the
  * displayed-body collision reading.
  */
-export function seatedPairDepth(
+export function prepareSeatedPairDepth(
   body: IAutoMovieMotionHumanBody,
   first: AutoMovieHumanoidBone,
   second: AutoMovieHumanoidBone,

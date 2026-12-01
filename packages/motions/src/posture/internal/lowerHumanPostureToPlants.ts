@@ -17,34 +17,39 @@ import { humanPostureHeading } from "./humanPostureHeading";
  * solved against it here. A posture with no such plant is returned as is and
  * reads no FK supplier.
  * Parameter body: The performer's body.
- * Parameter posture: The posture.
- * Parameter short: The prepared reach drop of a world-metre hip and ankle.
- * Returns: The posture, its root lowered when needed.
+ * Returns: The reader of the posture, its root lowered when needed, from the
+ * posture and the prepared reach drop of a world-metre hip and ankle.
  */
-export function lowerHumanPostureToPlants(
+export function prepareLowerHumanPostureToPlants(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
   short: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
-): IAutoMovieMotionHumanPosture {
-  const left: IAutoMovieVector3 | undefined = worldPlant(
-    posture.limbs.leftLeg,
-  );
-  const right: IAutoMovieVector3 | undefined = worldPlant(
-    posture.limbs.rightLeg,
-  );
-  if (left === undefined && right === undefined) return posture;
-  const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-    body,
-    posture.root,
-    humanPostureHeading(posture),
-    posture.joints.hips,
-  );
-  let drop: number = 0;
-  if (left !== undefined) drop = Math.max(drop, short(hips.left, left));
-  if (right !== undefined) drop = Math.max(drop, short(hips.right, right));
-  return drop === 0
-    ? posture
-    : { ...posture, root: { ...posture.root, y: posture.root.y - drop } };
+) => IAutoMovieMotionHumanPosture {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    short: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
+  ): IAutoMovieMotionHumanPosture => {
+    const left: IAutoMovieVector3 | undefined = worldPlant(
+      posture.limbs.leftLeg,
+    );
+    const right: IAutoMovieVector3 | undefined = worldPlant(
+      posture.limbs.rightLeg,
+    );
+    if (left === undefined && right === undefined) return posture;
+    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
+      body,
+      posture.root,
+      humanPostureHeading(posture),
+      posture.joints.hips,
+    );
+    let drop: number = 0;
+    if (left !== undefined) drop = Math.max(drop, short(hips.left, left));
+    if (right !== undefined) drop = Math.max(drop, short(hips.right, right));
+    return drop === 0
+      ? posture
+      : { ...posture, root: { ...posture.root, y: posture.root.y - drop } };
+  };
 }
 
 /*

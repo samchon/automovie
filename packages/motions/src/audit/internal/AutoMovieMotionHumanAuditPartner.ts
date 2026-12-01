@@ -1,6 +1,5 @@
 import { AutoMovieEngineSchedule } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditPartner,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -61,23 +60,24 @@ export namespace AutoMovieMotionHumanAuditPartner {
       (person: IAutoMovieMotionHumanAuditPartner.IPerson): IPerson => {
         const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
           person.body.tangle;
-        const frames: AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame[] = times.map(
-          (t: number): AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame =>
-            AutoMovieMotionHumanAuditTangleMargin.enteringFrame(
-              model,
-              HumanColliderPlacement(
-                person.body,
-                motion.bones(person.subject, t),
+        const frame: AutoMovieMotionHumanAuditTangleMargin.EnteringFrame =
+          AutoMovieMotionHumanAuditTangleMargin.prepareEnteringFrame(model);
+        const frames: AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame[] =
+          times.map(
+            (t: number): AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame =>
+              frame(
+                HumanColliderPlacement(
+                  person.body,
+                  motion.bones(person.subject, t),
+                ),
               ),
-            ),
-        );
+          );
         return {
           person,
           model,
           frames,
-          travelled: AutoMovieMotionHumanAuditTangleMargin.travel(
-            model,
-            frames.map((frame) => frame.placed),
+          travelled: AutoMovieMotionHumanAuditTangleMargin.prepareTravel(model)(
+            frames.map(({ placed }) => placed),
           ),
         };
       },
@@ -89,6 +89,13 @@ export namespace AutoMovieMotionHumanAuditPartner {
       ([from, to]: IPerson[]): IDirection => ({
         from: from!,
         to: to!,
+        read: AutoMovieMotionHumanAuditTangleMargin.prepareEnteringReadings(
+          from!.model,
+          to!.model,
+        ),
+        kept: new Int32Array(
+          from!.model.parts.length * to!.model.parts.length,
+        ).fill(-1),
         due: new Int32Array(from!.model.parts.length * to!.model.parts.length),
         recorded: new Float64Array(
           from!.model.parts.length * to!.model.parts.length,
@@ -96,68 +103,46 @@ export namespace AutoMovieMotionHumanAuditPartner {
       }),
     );
     for (let k: number = 0; k < times.length; k++)
-      for (const { from, to, due, recorded } of directions) {
+      for (const { from, to, read, kept, due, recorded } of directions) {
         const count: number = to.model.parts.length;
-        for (const pair of AutoMovieMotionHumanAuditTangleMargin.enteringPrepared(
+        for (const { index, base, apart, depth, pair } of read(
           from.frames[k]!,
           to.frames[k]!,
-          {
-            due: (index: number): boolean => k >= due[index]!,
-
-            // A pair read here cannot add to its record while both segments
-            // travel less than its base plus the depth recorded for it (the
-            // nanometre a depth must pass to be recorded at all, before
-            // any); a pair whose bounding spheres were apart is not read
-            // before the two travel the gap between them.
-            heard: (
-              index: number,
-              base: number,
-              apart: boolean,
-              depth: number,
-            ): void => {
-              recorded[index] = Math.max(recorded[index]!, depth);
-              const i: number = Math.floor(index / count);
-              const j: number = index % count;
-              due[index] = AutoMovieEngineSchedule.advanceGrid(
-                k,
-                times.length - 1,
-                apart ? base : base + recorded[index]!,
-                (a: number, b: number): number =>
-                  from.travelled[b]![i]! -
-                  from.travelled[a]![i]! +
-                  (to.travelled[b]![j]! - to.travelled[a]![j]!),
-              );
-            },
-          },
+          (index: number): boolean => k >= due[index]!,
         )) {
-          keep(from, to, pair.a, pair.b, pair.depth, times[k]!);
+          // A pair read here cannot add to its record while both segments
+          // travel less than its base plus the depth recorded for it (the
+          // nanometre a depth must pass to be recorded at all, before
+          // any); a pair whose bounding spheres were apart is not read
+          // before the two travel the gap between them.
+          recorded[index] = Math.max(recorded[index]!, depth);
+          const i: number = Math.floor(index / count);
+          const j: number = index % count;
+          due[index] = AutoMovieEngineSchedule.advanceGrid(
+            k,
+            times.length - 1,
+            apart ? base : base + recorded[index]!,
+            (a: number, b: number): number =>
+              from.travelled[b]![i]! -
+              from.travelled[a]![i]! +
+              (to.travelled[b]![j]! - to.travelled[a]![j]!),
+          );
+          if (pair === undefined) continue;
+          const found: IAutoMovieMotionHumanAuditPartner.IPair = {
+            subject: from.person.subject,
+            part: pair.a,
+            other: to.person.subject,
+            into: pair.b,
+            depth,
+            seconds: times[k]!,
+          };
+          const place: number = kept[index]!;
+          if (place < 0) {
+            kept[index] = pairs.length;
+            pairs.push(found);
+          } else if (depth > pairs[place]!.depth) pairs[place] = found;
         }
       }
-    function keep(
-      from: IPerson,
-      to: IPerson,
-      a: AutoMovieHumanoidBone,
-      b: AutoMovieHumanoidBone,
-      depth: number,
-      seconds: number,
-    ): void {
-      const at: number = pairs.findIndex(
-        (known: IAutoMovieMotionHumanAuditPartner.IPair): boolean =>
-          known.subject === from.person.subject &&
-          known.part === a &&
-          known.into === b,
-      );
-      const pair: IAutoMovieMotionHumanAuditPartner.IPair = {
-          subject: from.person.subject,
-          part: a,
-          other: to.person.subject,
-          into: b,
-          depth,
-          seconds,
-        };
-      if (at < 0) pairs.push(pair);
-      else if (depth > pairs[at]!.depth) pairs[at] = pair;
-    }
     pairs.sort(
       (
         x: IAutoMovieMotionHumanAuditPartner.IPair,
@@ -192,13 +177,17 @@ interface IPerson {
 
 /*
  * One direction of the reading, the first person's probes in the second's
- * segments, with each directed pair's next due instant and its record (the
- * greatest depth it read, or the nanometre a first record must pass) by its
- * index.
+ * segments, with each directed pair's place among those kept (-1 for none), its
+ * next due instant and its record (the greatest depth it read, or the nanometre
+ * a first record must pass) by its index.
  */
 interface IDirection {
   from: IPerson;
   to: IPerson;
+  read: ReturnType<
+    typeof AutoMovieMotionHumanAuditTangleMargin.prepareEnteringReadings
+  >;
+  kept: Int32Array;
   due: Int32Array;
   recorded: Float64Array;
 }

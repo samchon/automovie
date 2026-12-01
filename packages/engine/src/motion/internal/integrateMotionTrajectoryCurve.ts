@@ -12,27 +12,33 @@ import { blossCurvatureShare } from "./blossCurvatureShare";
  * order `0.5^20 / 20!`, is below a double's precision: the result is the
  * Fresnel integral of the clothoid (DLMF 7.2) to rounding.
  */
-export function integrateMotionTrajectoryCurve(
+export function prepareIntegrateMotionTrajectoryCurve(
   shape: IMotionTrajectoryPathCurve,
   h: number,
+): (
   piece: IMotionTrajectoryPathPiece,
-  ground: number,
-): IMotionTrajectoryPathPiece {
-  const half: number = (ground - piece.ground) / 2;
-  const middle: number = (ground + piece.ground) / 2;
-  let x: number = 0;
-  let z: number = 0;
-  for (const [node, weight] of GAUSS_LEGENDRE_10) {
-    const angle: number = angleAt(shape, h, middle + half * node);
-    x += weight * Math.sin(angle);
-    z += weight * Math.cos(angle);
-  }
-  return {
-    ground,
-    x: piece.x + x * half,
-    z: piece.z + z * half,
-    angle: angleAt(shape, h, ground),
-  };
+) => (ground: number) => IMotionTrajectoryPathPiece {
+  const angleAt: (ground: number) => number = prepareAngle(shape, h);
+  return (
+    piece: IMotionTrajectoryPathPiece,
+  ): ((ground: number) => IMotionTrajectoryPathPiece) =>
+    (ground: number): IMotionTrajectoryPathPiece => {
+      const half: number = (ground - piece.ground) / 2;
+      const middle: number = (ground + piece.ground) / 2;
+      let x: number = 0;
+      let z: number = 0;
+      for (const [node, weight] of GAUSS_LEGENDRE_10) {
+        const angle: number = angleAt(middle + half * node);
+        x += weight * Math.sin(angle);
+        z += weight * Math.cos(angle);
+      }
+      return {
+        ground,
+        x: piece.x + x * half,
+        z: piece.z + z * half,
+        angle: angleAt(ground),
+      };
+    };
 }
 
 /*
@@ -42,32 +48,32 @@ export function integrateMotionTrajectoryCurve(
  * `b = 3t² − 2t³`, `B = t³ − t⁴ / 2` its integral, `t0` the row's offset
  * share and `t1` the share at `u`.
  */
-function angleAt(
-  shape: IMotionTrajectoryPathCurve,
+function prepareAngle(
+  { start, rate, bloss }: IMotionTrajectoryPathCurve,
   h: number,
-  ground: number,
-): number {
-  const bloss: IMotionTrajectoryPathBloss | undefined = shape.bloss;
+): (ground: number) => number {
   // The clothoid keeps its original sum order, so a trajectory without Bloss
   // easements places its rows to the same bits as before they existed.
   if (bloss === undefined)
-    return h + shape.start * ground + (shape.rate * ground * ground) / 2;
-  const from: number = bloss.offset / bloss.full;
-  const to: number = (bloss.offset + ground) / bloss.full;
-  return (
+    return (ground: number): number =>
+      h + start * ground + (rate * ground * ground) / 2;
+  const { offset, full, change }: IMotionTrajectoryPathBloss = bloss;
+  const from: number = offset / full;
+  const before: number = integral(from);
+  const curvature: number = blossCurvatureShare(from);
+  return (ground: number): number =>
     h +
-    (shape.start * ground +
-      bloss.change *
-        (bloss.full * (integral(to) - integral(from)) -
-          blossCurvatureShare(from) * ground))
-  );
+    (start * ground +
+      change *
+        (full * (integral((offset + ground) / full) - before) -
+          curvature * ground));
 }
 
 /*
  * The integral of the Bloss share from 0, `t³ − t⁴ / 2`.
  */
-function integral(share: number): number {
-  return share * share * share * (1 - share / 2);
+function integral(ratio: number): number {
+  return ratio * ratio * ratio * (1 - ratio / 2);
 }
 
 /*

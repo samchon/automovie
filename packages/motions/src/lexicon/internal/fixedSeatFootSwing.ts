@@ -53,17 +53,17 @@ export function prepareFixedSeatFootSwing(
       const bones: IAutoMovieResolvedBones = read(
         resolveHumanPosture(body, legs).pose,
       );
-      const feet: readonly IAutoMovieResolvedBone[] = [
-        bones[AutoMovieEngineBoneIndex.leftFoot]!,
-        bones[AutoMovieEngineBoneIndex.rightFoot]!,
+      const stands: readonly IStand[] = [
+        {
+          foot: bones[AutoMovieEngineBoneIndex.leftFoot]!,
+          goal: legs.limbs.leftLeg!,
+        },
+        {
+          foot: bones[AutoMovieEngineBoneIndex.rightFoot]!,
+          goal: legs.limbs.rightLeg!,
+        },
       ];
-      const goals: readonly IAutoMovieHumanLimbGoal[] = [
-        legs.limbs.leftLeg!,
-        legs.limbs.rightLeg!,
-      ];
-      for (let index: number = 0; index < feet.length; ++index) {
-        const foot: IAutoMovieResolvedBone = feet[index]!;
-        const goal: IAutoMovieHumanLimbGoal = goals[index]!;
+      for (const { foot, goal } of stands) {
         const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           foot.worldPosition,
           goal.point,
@@ -107,6 +107,13 @@ export function prepareFixedSeatFootSwing(
     }
     return near;
   };
+}
+/*
+ * One foot and the goal of its leg.
+ */
+interface IStand {
+  foot: IAutoMovieResolvedBone;
+  goal: IAutoMovieHumanLimbGoal;
 }
 type PostureAtAngle = (degrees: number) => IAutoMovieMotionHumanPosture;
 type OptionalAngle = number | undefined;

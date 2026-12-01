@@ -38,9 +38,9 @@ export namespace HumanArmTrajectoryClear {
    */
   export interface IDetour {
     /*
-     * The share of the transport's path the change is whole at, in (0, 1).
+     * The ratio of the transport's path the change is whole at, in (0, 1).
      */
-    share: number;
+    ratio: number;
 
     /*
      * Each arm's change of coordinates there, the model's units; zeros for an
@@ -93,7 +93,7 @@ export namespace HumanArmTrajectoryClear {
     from: number,
     to: number,
   ): (
-    x: readonly (readonly (readonly number[])[])[],
+    x: readonly (readonly number[])[][],
     at: HumanArmTrajectoryModel.IEvaluation,
     shares: readonly number[],
     region: number,
@@ -108,7 +108,7 @@ export namespace HumanArmTrajectoryClear {
       ): ReturnType<typeof prepareOfArm> => prepareOfArm(c, arm, from, to),
     );
     return (
-      x: readonly (readonly (readonly number[])[])[],
+      x: readonly (readonly number[])[][],
       at: HumanArmTrajectoryModel.IEvaluation,
       shares: readonly number[],
       region: number,
@@ -144,7 +144,7 @@ export namespace HumanArmTrajectoryClear {
     from: number,
     to: number,
   ): (
-    x: readonly (readonly (readonly number[])[])[],
+    x: readonly (readonly number[])[][],
     at: HumanArmTrajectoryModel.IEvaluation,
     shares: readonly number[],
     region: number,
@@ -162,7 +162,7 @@ export namespace HumanArmTrajectoryClear {
       }),
     );
     return (
-      x: readonly (readonly (readonly number[])[])[],
+      x: readonly (readonly number[])[][],
       at: HumanArmTrajectoryModel.IEvaluation,
       shares: readonly number[],
       region: number,
@@ -287,7 +287,7 @@ export namespace HumanArmTrajectoryClear {
       c.free[a]!.forEach((d: number, f: number): void => {
         delta[a]![d] = step[f]!;
       });
-      return { share: shares[waypoint]!, delta, depth: excess };
+      return { ratio: shares[waypoint]!, delta, depth: excess };
     };
   }
 }

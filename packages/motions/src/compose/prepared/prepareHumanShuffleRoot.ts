@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
@@ -35,6 +35,12 @@ export function prepareHumanShuffleRoot(
       (time: number, i: number, all: readonly number[]): boolean =>
         i === 0 || time > all[i - 1]!,
     );
+  const feet: readonly IFoot[] = legs.map(
+    ({ position, limb }: IAutoMovieMotionHumanPreparedLimb): IFoot => ({
+      ankle: prepareReadPreparedVector(position),
+      entered: shuffle.entry[limb === "leftLeg" ? "left" : "right"].ankle,
+    }),
+  );
   return prepareHumanRootTrack({
     from: shuffle.lift,
     to: shuffle.duration,
@@ -42,19 +48,15 @@ export function prepareHumanShuffleRoot(
       (time: number, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
         type: i === 0 || i === times.length - 1 ? "stop" : "pass",
         time,
-        value: legs.reduce(
+        value: feet.reduce(
           (
             root: IAutoMovieVector3,
-            leg: IAutoMovieMotionHumanPreparedLimb,
+            { ankle, entered }: IFoot,
           ): IAutoMovieVector3 =>
             AutoMovieEngineVector3.addScaled(
               root,
               AutoMovieEngineVector3.horizontal(
-                AutoMovieEngineVector3.subtract(
-                  readPreparedVector(leg.position, time),
-                  shuffle.entry[leg.limb === "leftLeg" ? "left" : "right"]
-                    .ankle,
-                ),
+                AutoMovieEngineVector3.subtract(ankle(time), entered),
               ),
               0.5,
             ),
@@ -77,4 +79,15 @@ export function prepareHumanShuffleRoot(
       }),
     ),
   });
+}
+
+/*
+ * A moving foot.
+ */
+interface IFoot {
+  /* Its ankle at a second, metres. */
+  ankle: (t: number) => IAutoMovieVector3;
+
+  /* Its ankle as the action is entered. */
+  entered: IAutoMovieVector3;
 }

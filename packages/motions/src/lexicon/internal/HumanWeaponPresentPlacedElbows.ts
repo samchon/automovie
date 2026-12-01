@@ -39,14 +39,26 @@ export function prepareHumanWeaponPresentPlacedElbows(
     side === "left" ? "right" : "left",
   ];
   const arms: readonly IArm[] = sides.map(
-    (arm: AutoMovieHumanSide): IArm => ({
-      arm,
-      upperArm:
-        arm === "left"
-          ? AutoMovieEngineBoneIndex.leftUpperArm
-          : AutoMovieEngineBoneIndex.rightUpperArm,
-      across: arm === "left" ? 1 : -1,
-    }),
+    (arm: AutoMovieHumanSide): IArm =>
+      arm === "left"
+        ? {
+            arm,
+            upperArm: AutoMovieEngineBoneIndex.leftUpperArm,
+            local: { x: 1, y: -0.5, z: 0 },
+            goal: (limbs) => limbs.leftArm,
+            set: (limbs, placed): void => {
+              limbs.leftArm = placed;
+            },
+          }
+        : {
+            arm,
+            upperArm: AutoMovieEngineBoneIndex.rightUpperArm,
+            local: { x: -1, y: -0.5, z: 0 },
+            goal: (limbs) => limbs.rightArm,
+            set: (limbs, placed): void => {
+              limbs.rightArm = placed;
+            },
+          },
   );
   return {
     ...plan,
@@ -68,8 +80,7 @@ export function prepareHumanWeaponPresentPlacedElbows(
         trunk[AutoMovieEngineBoneIndex.chest]!.worldRotation;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
       for (const reach of arms) {
-        const goal: IAutoMovieHumanLimbGoal | undefined =
-          reach.arm === "left" ? limbs.leftArm : limbs.rightArm;
+        const goal: IAutoMovieHumanLimbGoal | undefined = reach.goal(limbs);
         if (goal === undefined || goal.rotation === undefined) continue;
         const shoulder: IAutoMovieVector3 =
           trunk[reach.upperArm]!.worldPosition;
@@ -82,11 +93,7 @@ export function prepareHumanWeaponPresentPlacedElbows(
           "relaxed",
         ).point;
         const outward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineQuaternion.rotateVector(chest, {
-            x: reach.across,
-            y: -0.5,
-            z: 0,
-          }),
+          AutoMovieEngineQuaternion.rotateVector(chest, reach.local),
         );
         const elbow: IAutoMovieVector3 | undefined = elbowOn(
           shoulder,
@@ -99,16 +106,26 @@ export function prepareHumanWeaponPresentPlacedElbows(
           bend: elbow,
           elbow: "placed",
         };
-        if (reach.arm === "left") limbs.leftArm = placed;
-        else limbs.rightArm = placed;
+        reach.set(limbs, placed);
       }
       return { ...posture, limbs };
     },
   };
 }
 
+/*
+ * One arm of the pair: its side, its upper arm's bone, the side of the chest
+ * frame it lies on and its goal's place in the limbs.
+ */
 interface IArm {
   arm: AutoMovieHumanSide;
   upperArm: number;
-  across: number;
+  local: IAutoMovieVector3;
+  goal(
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+  ): IAutoMovieHumanLimbGoal | undefined;
+  set(
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+    placed: IAutoMovieHumanLimbGoal,
+  ): void;
 }

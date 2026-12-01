@@ -15,25 +15,25 @@ import { dive } from "./dive";
 export function diveCrouched(
   prepared: diveCrouched.IPrepared,
 ): (
-  seconds: number,
+  t: number,
   projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
 ) => IAutoMovieMotionHumanPosture {
   const { crouch, toeOff, lift, crouchedOn, rolled }: diveCrouched.IPrepared =
     prepared;
   return (
-    seconds: number,
+    t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanPosture => {
-    const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      seconds / crouch,
+    const ratio: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      t / crouch,
     );
     const toe: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.max(0, (seconds - (crouch - toeOff)) / toeOff),
+      Math.max(0, (t - (crouch - toeOff)) / toeOff),
     );
     if (toe <= 0 || (lift.left <= 0 && lift.right <= 0))
-      return crouchedOn(share, undefined, projection);
+      return crouchedOn(ratio, undefined, projection);
     const posture: IAutoMovieMotionHumanPosture = crouchedOn(
-      share,
+      ratio,
       rolled({ left: lift.left * toe, right: lift.right * toe }),
       projection,
     );
@@ -76,7 +76,7 @@ export namespace diveCrouched {
      * The `crouchedOn` `dive.plan` prepared.
      */
     crouchedOn: (
-      share: number,
+      ratio: number,
       on?: dive.Feet,
       projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieMotionHumanPosture;

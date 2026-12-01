@@ -31,42 +31,40 @@ export namespace AutoMovieMotionHumanAuditTiming {
     const eps: number = 1e-9;
     spans.forEach(
       (span: IAutoMovieMotionHumanAuditTiming.ISpan, index: number): void => {
-        function say(what: string): void {
-          out.push(`${index} ${span.name}: ${what}`);
-        }
+        const whose: string = `${index} ${span.name}`;
         const D: number = span.plan.duration;
-        if (D <= 0) say(`duration ${D}`);
+        if (D <= 0) out.push(`${whose}: duration ${D}`);
         if (span.start > span.entryTime + eps)
-          say(`entered at ${span.entryTime} before its start ${span.start}`);
+          out.push(`${whose}: entered at ${span.entryTime} before its start ${span.start}`);
         if (span.entryTime > span.end + eps)
-          say(`ends at ${span.end} before its entry ${span.entryTime}`);
+          out.push(`${whose}: ends at ${span.end} before its entry ${span.entryTime}`);
         if (span.end > span.start + D + eps)
-          say(`ends at ${span.end}, after its plan's ${span.start + D}`);
+          out.push(`${whose}: ends at ${span.end}, after its plan's ${span.start + D}`);
         const previous: IAutoMovieMotionHumanAuditTiming.ISpan | undefined =
           spans[index - 1];
         if (previous !== undefined && previous.end > span.entryTime + eps)
-          say(`entered at ${span.entryTime} before ${previous.name} ends`);
+          out.push(`${whose}: entered at ${span.entryTime} before ${previous.name} ends`);
         const names: string[] = [];
         for (const event of span.plan.events) {
           if (event.share < 0 || event.share > 1)
-            say(`event ${event.name} at share ${event.share}`);
-          if (names.includes(event.name)) say(`event ${event.name} twice`);
+            out.push(`${whose}: event ${event.name} at share ${event.share}`);
+          if (names.includes(event.name)) out.push(`${whose}: event ${event.name} twice`);
           if (!names.includes(event.name)) names.push(event.name);
         }
         for (const c of span.plan.contacts)
           if (c.from < 0 || c.from > c.to || c.to > 1)
-            say(`${c.kind} of ${c.part} from ${c.from} to ${c.to}`);
+            out.push(`${whose}: ${c.kind} of ${c.part} from ${c.from} to ${c.to}`);
         // The contact is one of the events, whose shares are read above.
         if (
           span.plan.contact !== undefined &&
           !names.includes(span.plan.contact)
         )
-          say(`contact ${span.plan.contact} is none of its events`);
+          out.push(`${whose}: contact ${span.plan.contact} is none of its events`);
         const feigned: number | undefined = span.plan.feigned;
         if (feigned !== undefined && (feigned < 0 || feigned > D + eps))
-          say(`feigned at ${feigned} s of ${D}`);
+          out.push(`${whose}: feigned at ${feigned} s of ${D}`);
         if (span.plan.contact !== undefined && span.plan.feigned !== undefined)
-          say("both a contact and a feigned contact");
+          out.push(`${whose}: both a contact and a feigned contact`);
       },
     );
     return out;

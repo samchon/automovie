@@ -13,25 +13,18 @@ import type {
 export function prepareHumanLegGeometry(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+): (
   pelvis: IAutoMovieQuaternion,
   hip: IAutoMovieVector3,
   target: IAutoMovieVector3,
-): IAutoMovieHingedChainGeometry {
-  return { ...sourceOf(body, side, pelvis, hip), target };
-}
-
-/*
- * Fixed source fields, independent of ankle targets and held bend choices.
- */
-function sourceOf(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  pelvis: IAutoMovieQuaternion,
-  hip: IAutoMovieVector3,
-): Omit<IAutoMovieHingedChainGeometry, "target" | "range"> {
+) => IAutoMovieHingedChainGeometry {
   const rest: NonNullable<IAutoMovieMotionHumanBody["chains"]["leftLeg"]> =
     restOf(body, side);
-  return {
+  return (
+    pelvis: IAutoMovieQuaternion,
+    hip: IAutoMovieVector3,
+    target: IAutoMovieVector3,
+  ): IAutoMovieHingedChainGeometry => ({
     upper: {
       worldPosition: hip,
       worldRotation: AutoMovieEngineQuaternion.multiply(
@@ -43,7 +36,8 @@ function sourceOf(
     midRest: rest.lowerRotation,
     endOffset: rest.effectorOffset,
     hinge: rest.hinge,
-  };
+    target,
+  });
 }
 
 /*

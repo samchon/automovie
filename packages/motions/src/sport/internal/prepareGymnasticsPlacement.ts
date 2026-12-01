@@ -63,9 +63,11 @@ export function prepareGymnasticsPlacement(
       joints: copyJoints(posture.joints),
       limbs: {},
     });
-  const requested: AutoMovieHumanoidBone[] = [];
-  for (const segment of model.segments)
-    if (!requested.includes(segment.bone)) requested.push(segment.bone);
+  const requested: readonly AutoMovieHumanoidBone[] = model.segments.map(
+    (
+      segment: IAutoMovieResolveCenterOfMass.IModel["segments"][number],
+    ): AutoMovieHumanoidBone => segment.bone,
+  );
   // The neutral canonical centre of mass, metres in the body's root frame.
   const local: IAutoMovieVector3 =
     AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
@@ -114,9 +116,10 @@ function copyJoints(
   source: IAutoMovieMotionHumanPosture["joints"],
 ): IAutoMovieMotionHumanPosture["joints"] {
   const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const bone of Object.keys(source) as AutoMovieHumanoidBone[]) {
-    const value: readonly [number, number, number] | undefined = source[bone];
+  for (const [bone, value] of Object.entries(source) as [
+    AutoMovieHumanoidBone,
+    readonly [number, number, number] | undefined,
+  ][])
     if (value !== undefined) joints[bone] = [value[0], value[1], value[2]];
-  }
   return joints;
 }

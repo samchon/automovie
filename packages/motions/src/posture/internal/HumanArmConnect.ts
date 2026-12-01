@@ -108,7 +108,7 @@ export namespace HumanArmConnect {
     /*
      * The seconds one unit of the time coordinate spans.
      */
-    seconds: number;
+    scale: number;
 
     /*
      * Each joint coordinate's velocity limit, coordinate units per second
@@ -279,7 +279,7 @@ export namespace HumanArmConnect {
         Math.hypot(
           ...a.slice(0, dims).map((v: number, i: number): number => v - b[i]!),
         ) +
-      query.seconds * Math.abs(a[dims]! - b[dims]!);
+      query.scale * Math.abs(a[dims]! - b[dims]!);
 
     // `CompoundStateSpace::validSegmentCount`: the larger of the components'
     // counts, each its distance over a hundredth of its extent.
@@ -405,7 +405,7 @@ export namespace HumanArmConnect {
       time,
       dims,
       velocities: query.velocities.map(
-        (v: number): number => v * query.seconds,
+        (v: number): number => v * query.scale,
       ),
     };
   }

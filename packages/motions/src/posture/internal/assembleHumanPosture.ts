@@ -20,19 +20,31 @@ import { turnHumanPosture } from "./turnHumanPosture";
  * Root, heading, direct joints and their range projection do not depend on the
  * limb goals, so one assembly serves every fit of the same direct posture.
  * Parameter body: The performer's body.
- * Parameter posture: The posture.
- * Parameter base: A pose whose joints replace clinical zero for unset bones.
- * Returns: The assembly.
+ * Returns: The reader of the assembly, at the posture and a pose whose joints
+ * replace clinical zero for unset bones.
  */
-export function assembleHumanPosture(
+export function prepareAssembleHumanPosture(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
   base?: IAutoMoviePose,
-): IAutoMovieMotionHumanPosture.IAssembled {
+) => IAutoMovieMotionHumanPosture.IAssembled {
+  const projection: IAutoMovieClampPose.IPrepared = body.projection;
+  const skeleton: string = body.skeleton.id;
+  const bones: readonly IDirect[] = body.skeleton.bones.map(
+    ({ bone }: IAutoMovieBone): IDirect => ({
+      bone,
+      index: AutoMovieEngineBoneIndex[bone],
+      zero: { bone, flexion: 0, abduction: 0, twist: 0 },
+    }),
+  );
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    base?: IAutoMoviePose,
+  ): IAutoMovieMotionHumanPosture.IAssembled => {
   const kept: (IAutoMovieJointPose | undefined)[] = [];
   for (const joint of base?.joints ?? [])
     kept[AutoMovieEngineBoneIndex[joint.bone]] = joint;
-  const projection: IAutoMovieClampPose.IPrepared = body.projection;
 
   // The turn first, so a goal the turn refuses is refused before any clamp.
   const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
@@ -44,26 +56,29 @@ export function assembleHumanPosture(
 
   // A direct joint's clamped record is made from its three angles; a base
   // record and a joint left at zero go through the record clamp.
-  const joints: IAutoMovieJointPose[] = body.skeleton.bones.map(
-    (bone: IAutoMovieBone): IAutoMovieJointPose => {
+  const joints: IAutoMovieJointPose[] = bones.map(
+    ({ bone, index, zero }: IDirect): IAutoMovieJointPose => {
       const set: readonly [number, number, number] | undefined =
-        posture.joints[bone.bone];
+        posture.joints[bone];
       return set === undefined
-        ? projection.joints(
-            kept[AutoMovieEngineBoneIndex[bone.bone]] ?? {
-              bone: bone.bone,
-              flexion: 0,
-              abduction: 0,
-              twist: 0,
-            },
-          )
-        : projection.values(bone.bone, set[0], set[1], set[2]);
+        ? projection.joints(kept[index] ?? zero)
+        : projection.values(bone, set[0], set[1], set[2]);
     },
   );
   return {
     posture,
-    pose: { skeleton: body.skeleton.id, root, joints },
+    pose: { skeleton, root, joints },
     limbs: turned.limbs,
     ...(base === undefined ? {} : { base }),
   };
+  };
+}
+
+/*
+ * A bone of the body, its index and its record at clinical zero.
+ */
+interface IDirect {
+  bone: IAutoMovieBone["bone"];
+  index: number;
+  zero: IAutoMovieJointPose;
 }

@@ -7,9 +7,9 @@ import { humanColliderPlacementMinima } from "./humanColliderPlacementMinima";
 /*
  * Exact floor minimum from every current placed shape, world metres.
  */
-export function lowestHumanColliders(
+export function prepareLowestHumanColliders(
   body: IAutoMovieMotionHumanBody,
-  bones: IAutoMovieResolvedBones,
-): number {
-  return humanColliderPlacementMinima(body.colliders.segments, bones)[0]!;
+): (bones: IAutoMovieResolvedBones) => number {
+  return (bones: IAutoMovieResolvedBones): number =>
+    humanColliderPlacementMinima(body.colliders.segments, bones)[0]!;
 }

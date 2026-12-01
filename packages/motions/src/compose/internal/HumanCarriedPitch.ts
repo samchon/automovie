@@ -32,23 +32,32 @@ import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
  * Parameter borne: The borne body.
  * Parameter row: The carry's row.
  * Parameter held: The borne regions the bearer's hands hold.
- * Parameter read: The fitted key: the placement and both bodies' key bones.
- * Returns: The key, pitched forward when the centre lies behind every support.
+ * Returns: The reader, at the fitted key, its placement and both bodies' key
+ * bones, of the key, pitched forward when the centre lies behind every support.
  */
-export function humanCarriedPitch(
+export function prepareHumanCarriedPitch(
   borne: IAutoMovieMotionHumanBody,
   row: IAutoMovieMotionHumanCarried.IRow,
   held: readonly [
     AutoMovieHumanoidRegion | null,
     AutoMovieHumanoidRegion | null,
   ],
-  read: IHumanCarriedCouplingFitRead,
-): IHumanCarriedCouplingFitRead {
+): (read: IHumanCarriedCouplingFitRead) => IHumanCarriedCouplingFitRead {
   // Only a straddling ride is off its feet; a body walking beside its helper
   // stands on its own feet, which bear what its contacts on the helper do not.
+  if (row.straddles !== true)
+    return (read: IHumanCarriedCouplingFitRead): IHumanCarriedCouplingFitRead =>
+      read;
+  // The regions that support the borne body.
+  const regions: AutoMovieHumanoidRegion[] = [row.mine, ...held].filter(
+    (
+      region: AutoMovieHumanoidRegion | null,
+    ): region is AutoMovieHumanoidRegion => region !== null,
+  );
+  return (read: IHumanCarriedCouplingFitRead): IHumanCarriedCouplingFitRead => {
   const chest: IAutoMovieResolvedBone | undefined =
     read.theirs[AutoMovieEngineBoneIndex.chest];
-  if (row.straddles !== true || chest === undefined) return read;
+  if (chest === undefined) return read;
 
   // The bearer's forward and left across the floor.
   const yaw: number = (humanFrameHeading(chest.worldRotation) * Math.PI) / 180;
@@ -60,30 +69,22 @@ export function humanCarriedPitch(
   const left: IAutoMovieVector3 = { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) };
 
   // The supports where the fit places them, and the borne centre of mass.
-  const supports: IAutoMovieVector3[] = [row.mine, ...held]
-    .filter(
-      (
-        region: AutoMovieHumanoidRegion | null,
-      ): region is AutoMovieHumanoidRegion => region !== null,
-    )
-    .map(
-      (region: AutoMovieHumanoidRegion): IAutoMovieVector3 =>
-        read.fit.place(
-          humanCarriedCouplingPoseRegion(borne, read.mine, region),
-        ),
-    );
+  const supports: IAutoMovieVector3[] = regions.map(
+    (region: AutoMovieHumanoidRegion): IAutoMovieVector3 =>
+      read.fit.place(humanCarriedCouplingPoseRegion(borne, read.mine, region)),
+  );
   const centre: IAutoMovieVector3 = read.fit.place(
     AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
       borne.massModel,
       read.mine,
     ),
   );
-  function ahead(point: IAutoMovieVector3): number {
-    return AutoMovieEngineVector3.dot(point, forward);
-  }
   const rearmost: IAutoMovieVector3 = supports.reduce(
     (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 =>
-      ahead(b) < ahead(a) ? b : a,
+      AutoMovieEngineVector3.dot(b, forward) <
+      AutoMovieEngineVector3.dot(a, forward)
+        ? b
+        : a,
   );
   const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     centre,
@@ -99,6 +100,7 @@ export function humanCarriedPitch(
     left,
     degrees,
   );
+  const { place }: IHumanCarriedCouplingFitRead["fit"] = read.fit;
   return {
     ...read,
     fit: {
@@ -109,9 +111,10 @@ export function humanCarriedPitch(
           rearmost,
           AutoMovieEngineQuaternion.rotateVector(
             turn,
-            AutoMovieEngineVector3.subtract(read.fit.place(point), rearmost),
+            AutoMovieEngineVector3.subtract(place(point), rearmost),
           ),
         ),
     },
+  };
   };
 }

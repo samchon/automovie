@@ -27,7 +27,7 @@ import { BEND_LOWER_ANKLE } from "../../compose/internal/BEND_LOWER_ANKLE";
 import { BEND_LOWER_HEEL } from "../../compose/internal/BEND_LOWER_HEEL";
 import { BEND_LOWER_KNEE } from "../../compose/internal/BEND_LOWER_KNEE";
 import { braceOnThigh } from "./braceOnThigh";
-import { seatedPairDepth } from "./seatedPairDepth";
+import { prepareSeatedPairDepth } from "./seatedPairDepth";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
@@ -56,10 +56,10 @@ export function prepareBendSquat(
     return poseBones(body, resolveHumanPosture(body, p).pose);
   }
   const depths = SIDES.map((s: AutoMovieHumanSide) =>
-    seatedPairDepth(body, "spine", `${s}UpperLeg`),
+    prepareSeatedPairDepth(body, "spine", `${s}UpperLeg`),
   );
   const crossed = SIDES.map((s) =>
-    seatedPairDepth(
+    prepareSeatedPairDepth(
       body,
       `${s}LowerLeg`,
       s === "left" ? "rightUpperLeg" : "leftUpperLeg",

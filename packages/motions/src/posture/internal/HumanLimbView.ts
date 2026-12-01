@@ -8,6 +8,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { poseBones } from "./poseBones";
 import type { IHumanLimbView } from "./IHumanLimbView";
@@ -17,64 +19,83 @@ import type { IHumanLimbView } from "./IHumanLimbView";
  * goal rides, of the bones whose colliders an arm keeps clear of and of a leg's
  * toes, with every ancestor of each.
  * Parameter body: The performer's body.
- * Parameter pose: The pose before the fit.
  * Parameter limb: The limb.
- * Parameter goal: Its goal, attached or not.
- * Parameter placed: The arms already placed, whose colliders an arm's fit reads.
- * Returns: The reduced pose and where its records lie in the whole one.
+ * Returns: The reader, at the pose before the fit, its goal, attached or not,
+ * and the arms already placed, whose colliders an arm's fit reads, of the
+ * reduced pose and where its records lie in the whole one.
  */
-export function HumanLimbView(
+export function prepareHumanLimbView(
   body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
   limb: AutoMovieHumanLimb,
+): (
+  pose: IAutoMoviePose,
   goal: IAutoMovieHumanLimbGoal,
   placed: readonly AutoMovieHumanSide[],
-): IHumanLimbView {
-  const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
-  const arm: boolean = limb.endsWith("Arm");
+) => IHumanLimbView {
+  const side: AutoMovieHumanSide =
+    limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
+  const arm: boolean = limb === "leftArm" || limb === "rightArm";
 
   // The bones whose frames or records the fit reads, closed under the
   // rig's parents: the obstacles of the other arm where it is placed and
   // the limb's own bones are the body's (`IHumanBody.reads`); a goal on a
   // bone adds it and the parents the body's set does not already hold,
   // climbed until one it holds.
-  const others: boolean =
-    arm && placed.some((other: AutoMovieHumanSide): boolean => other !== side);
-  const kept: readonly AutoMovieHumanoidBone[] =
-    body.reads[limb][others ? 1 : 0].bones;
-  let read: readonly AutoMovieHumanoidBone[] = kept;
-  if (goal.on !== undefined && !kept.includes(goal.on)) {
-    const grown: AutoMovieHumanoidBone[] = [...kept];
+  const [alone, beside]: IAutoMovieMotionHumanBody["reads"][AutoMovieHumanLimb] =
+    body.reads[limb];
+  const own: readonly boolean[] = byBone(alone.bones);
+  const both: readonly boolean[] = byBone(beside.bones);
+  return (
+    pose: IAutoMoviePose,
+    goal: IAutoMovieHumanLimbGoal,
+    placed: readonly AutoMovieHumanSide[],
+  ): IHumanLimbView => {
+    const others: boolean =
+      arm &&
+      placed.some((other: AutoMovieHumanSide): boolean => other !== side);
+    const kept: readonly boolean[] = others ? both : own;
+    const read: boolean[] = [...kept];
     for (
       let bone: AutoMovieHumanoidBone | null | undefined = goal.on;
-      bone !== null && bone !== undefined && !grown.includes(bone);
+      bone !== null &&
+      bone !== undefined &&
+      read[AutoMovieEngineBoneIndex[bone]] !== true;
       bone = readHumanBone(body, bone)?.parent
     )
-      if (!grown.includes(bone)) grown.push(bone);
-    read = grown;
-  }
-  const joints: IAutoMovieJointPose[] = [];
-  const at: number[] = [];
-  pose.joints.forEach((joint: IAutoMovieJointPose, index: number): void => {
-    if (!read.includes(joint.bone)) return;
-    joints.push(joint);
-    at.push(index);
-  });
-  return { pose: { ...pose, joints }, at };
+      read[AutoMovieEngineBoneIndex[bone]] = true;
+    const joints: IAutoMovieJointPose[] = [];
+    const at: number[] = [];
+    pose.joints.forEach((joint: IAutoMovieJointPose, index: number): void => {
+      if (read[AutoMovieEngineBoneIndex[joint.bone]] !== true) return;
+      joints.push(joint);
+      at.push(index);
+    });
+    return { pose: { ...pose, joints }, at };
+  };
+}
+
+/*
+ * Whether each bone is among the given ones, at the bone's index.
+ */
+function byBone(bones: readonly AutoMovieHumanoidBone[]): boolean[] {
+  const out: boolean[] = [];
+  for (const bone of bones) out[AutoMovieEngineBoneIndex[bone]] = true;
+  return out;
 }
 
 /*
  * Admit a whole pose in order.
  * Parameter body: The performer's body.
- * Parameter pose: The whole pose.
+ * Returns: The admission of a whole pose.
  * What forward kinematics throws for the first malformed
  * record or root.
  */
-export function admitHumanLimbPose(
+export function prepareAdmitHumanLimbPose(
   body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
-): void {
-  poseBones(body, pose, NONE);
+): (pose: IAutoMoviePose) => void {
+  return (pose: IAutoMoviePose): void => {
+    poseBones(body, pose, NONE);
+  };
 }
 
 /*
@@ -87,25 +108,30 @@ export function admitHumanLimbPose(
  * a replaced one is replaced in its place and the appended ones are appended,
  * so the whole pose's joints are in the order the fit would have given them
  * had it been run on every joint.
- * Parameter full: The whole pose before the fit.
- * Parameter view: Its reduced pose (`of`).
- * Parameter source: The joints the fit was run on: the reduced pose's own, or
- * their images record for record.
- * Parameter result: The joints the fit returned.
  * Parameter replaced: The bone whose records the fit replaces where they stand
  * rather than appending, in the fit's naming; null when it has none.
  * Parameter back: Takes a record the fit made back to the whole pose's naming.
- * Returns: The whole pose with the fit's records; `full` itself when the fit
+ * Returns: The reader, at the whole pose before the fit, its reduced pose
+ * (`prepareHumanLimbView`), the joints the fit was run on (the reduced pose's
+ * own, or their images record for record) and the joints the fit returned, of
+ * the whole pose with the fit's records; the whole pose itself when the fit
  * returned its source's joints.
  */
-export function mergeHumanLimbView(
+export function prepareMergeHumanLimbView(
+  replaced: AutoMovieHumanoidBone | null,
+  back: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
+): (
   full: IAutoMoviePose,
   view: IHumanLimbView,
   source: readonly IAutoMovieJointPose[],
   result: readonly IAutoMovieJointPose[],
-  replaced: AutoMovieHumanoidBone | null,
-  back: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
-): IAutoMoviePose {
+) => IAutoMoviePose {
+  return (
+    full: IAutoMoviePose,
+    view: IHumanLimbView,
+    source: readonly IAutoMovieJointPose[],
+    result: readonly IAutoMovieJointPose[],
+  ): IAutoMoviePose => {
   if (result === source) return full;
   const kept: IAutoMovieJointPose[] = [];
   const swapped: IAutoMovieJointPose[] = [];
@@ -132,6 +158,7 @@ export function mergeHumanLimbView(
   });
   for (const joint of appended) joints.push(back(joint));
   return { ...full, joints };
+  };
 }
 
 /*

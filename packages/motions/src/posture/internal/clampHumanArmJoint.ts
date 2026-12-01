@@ -9,19 +9,22 @@ import type {
  * forward kinematics reads (`readHumanArmJointRotation`).
  * Parameter setup: The arm.
  * Parameter bone: The joint's bone.
- * Parameter of: Its flexion, abduction and twist, degrees.
- * Returns: The clamped triple.
+ * Returns: The reader of the clamped triple, at its flexion, abduction and
+ * twist, degrees.
  */
-export function clampHumanArmJoint(
+export function prepareClampHumanArmJoint(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
   bone: AutoMovieHumanoidBone,
-  of: readonly [number, number, number],
-): [number, number, number] {
-  const joint: IAutoMovieJointPose = setup.clamp({
-    bone,
-    flexion: of[0],
-    abduction: of[1],
-    twist: of[2],
-  });
-  return [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+): (of: readonly [number, number, number]) => [number, number, number] {
+  return (
+    of: readonly [number, number, number],
+  ): [number, number, number] => {
+    const joint: IAutoMovieJointPose = setup.clamp({
+      bone,
+      flexion: of[0],
+      abduction: of[1],
+      twist: of[2],
+    });
+    return [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+  };
 }

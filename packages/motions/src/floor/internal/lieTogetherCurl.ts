@@ -211,27 +211,35 @@ export namespace lieTogetherCurl {
   }
 
   /*
-   * A posture curled by a share of a curl.
-   * Parameter posture: The posture.
+   * Prepare a posture curled by a ratio of a curl.
    * Parameter curl: The curl.
-   * Parameter share: Its share, 0 to 1.
-   * Returns: The curled posture.
+   * Returns: A reader of the curled posture from the posture and the ratio, 0
+   * to 1.
    */
-  export function apply(
-    posture: IAutoMovieMotionHumanPosture,
+  export function prepareApply(
     curl: ICurl,
-    share: number,
-  ): IAutoMovieMotionHumanPosture {
-    if (curl.flexion === 0) return posture;
-    const was: readonly [number, number, number] = posture.joints.spine ?? [
-      0, 0, 0,
-    ];
-    return {
-      ...posture,
-      joints: {
-        ...posture.joints,
-        spine: [was[0] + curl.flexion * share, was[1], was[2]],
-      },
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    ratio: number,
+  ) => IAutoMovieMotionHumanPosture {
+    if (curl.flexion === 0)
+      return (
+        posture: IAutoMovieMotionHumanPosture,
+      ): IAutoMovieMotionHumanPosture => posture;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      ratio: number,
+    ): IAutoMovieMotionHumanPosture => {
+      const was: readonly [number, number, number] = posture.joints.spine ?? [
+        0, 0, 0,
+      ];
+      return {
+        ...posture,
+        joints: {
+          ...posture.joints,
+          spine: [was[0] + curl.flexion * ratio, was[1], was[2]],
+        },
+      };
     };
   }
 }

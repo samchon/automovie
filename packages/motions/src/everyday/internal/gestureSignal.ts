@@ -10,19 +10,21 @@ export namespace gestureSignal {
    * A periodic stroke signal that starts and ends at rest: `sin(2 pi n u)`
    * under a window easing in over the first and out over the last 15 % of the
    * stroke, so the hand leaves and rejoins its held goal smoothly.
-   * Parameter u: Stroke share.
    * Parameter cycles: Cycles.
-   * Returns: The signal in [-1, 1]; 0 at and outside the stroke's ends.
+   * Returns: For a stroke share, the signal in [-1, 1]; 0 at and outside the
+   * stroke's ends.
    */
-  export function oscillation(u: number, cycles: number): number {
-    if (u <= 0 || u >= 1) return 0;
-    return (
-      Math.sin(2 * Math.PI * cycles * u) *
-      Math.min(
-        AutoMovieEngineMotionSampling.minimumJerkShare(u / 0.15),
-        AutoMovieEngineMotionSampling.minimumJerkShare((1 - u) / 0.15),
-      )
-    );
+  export function prepareOscillation(cycles: number): (u: number) => number {
+    return (u: number): number => {
+      if (u <= 0 || u >= 1) return 0;
+      return (
+        Math.sin(2 * Math.PI * cycles * u) *
+        Math.min(
+          AutoMovieEngineMotionSampling.minimumJerkShare(u / 0.15),
+          AutoMovieEngineMotionSampling.minimumJerkShare((1 - u) / 0.15),
+        )
+      );
+    };
   }
 
   /*

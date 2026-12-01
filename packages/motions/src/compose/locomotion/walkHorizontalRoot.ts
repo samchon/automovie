@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
 import { walkReachTurn } from "./walkReach";
-import { humanTrunkPosePivot } from "../internal/humanTrunkPosePivot";
-import { humanTrunkPosePelvisPitch } from "../internal/humanTrunkPosePelvisPitch";
+import { prepareHumanTrunkPosePivot } from "../internal/humanTrunkPosePivot";
+import { prepareHumanTrunkPosePelvisPitch } from "../internal/humanTrunkPosePelvisPitch";
 import type { WalkStationHorizontalRoot } from "./walkStation";
 import type { WalkStationHorizontalPoint } from "./walkStation";
 
@@ -22,16 +22,19 @@ export function prepareWalkHorizontalRoot(
   steps: IAutoMovieMotionHumanWalkSteps.IPlan,
 ): WalkStationHorizontalRoot {
   const { lean }: IAutoMovieMotionHumanWalkGait = gait;
+  const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
+    prepareHumanTrunkPosePivot(body);
+  const pelvisPitch: ReturnType<typeof prepareHumanTrunkPosePelvisPitch> =
+    prepareHumanTrunkPosePelvisPitch();
   return (t: number): WalkStationHorizontalPoint => {
     const inside: number = Math.min(steps.duration, Math.max(0, t));
     const yaw: number = walkReachTurn(steps.yaw(inside), {
       left: steps.foot("left", inside),
       right: steps.foot("right", inside),
     }).yaw;
-    return humanTrunkPosePivot(
-      body,
+    return pivot(
       { root: steps.root(inside), yaw, pitch: 0, roll: 0, joints: {}, limbs: {} },
-      { pitch: humanTrunkPosePelvisPitch(lean * steps.amount(inside)), roll: 0 },
+      { pitch: pelvisPitch(lean * steps.amount(inside)), roll: 0 },
     ).root;
   };
 }

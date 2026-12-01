@@ -13,7 +13,7 @@ import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPla
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
-import { resolveHumanPosture } from "./resolveHumanPosture";
+import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 
 /*
  * Bind actual Human exterior geometry against a horizontal unbounded floor.
@@ -32,9 +32,10 @@ export function humanMaterialContactPrepareFloor(
   const placed: ( bones: IAutoMovieResolvedBones, ) => IHumanColliderPlacementPlaced[] =
     prepareHumanCollidersPlaced(body, names);
   const down: IAutoMovieVector3 = AutoMovieEngineVector3.scale(HUMAN_MATERIAL_CONTACT_NORMAL, -1);
+  const resolve = prepareResolveHumanPosture(body);
   return (posture, height) => {
     let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
-    for (const segment of placed(bones(resolveHumanPosture(body, posture).pose))) {
+    for (const segment of placed(bones(resolve(posture).pose))) {
       const direction: IAutoMovieVector3 =
         AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(segment.pose.rotation),

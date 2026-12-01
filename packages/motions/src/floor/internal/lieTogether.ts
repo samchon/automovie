@@ -33,10 +33,10 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { LieTogetherData } from "./LieTogetherData";
 import { lieTogetherCurl } from "./lieTogetherCurl";
 import { lieTogetherDrape } from "./lieTogetherDrape";
-import { lieTogetherFrame } from "./lieTogetherFrame";
+import { prepareLieTogetherFrame } from "./lieTogetherFrame";
 import { lieTogetherNeck } from "./lieTogetherNeck";
 import { lieTogetherReach } from "./lieTogetherReach";
-import { lieTogetherShifted } from "./lieTogetherShifted";
+import { prepareLieTogetherShifted } from "./lieTogetherShifted";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
@@ -114,6 +114,8 @@ function planLieTogether(
       fix: "name another performer as the partner",
     });
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const shifted: (by: IAutoMovieVector3) => IAutoMovieMotionHumanPosture =
+    prepareLieTogetherShifted(entry);
   const lowest: number = Math.min(
     solveHumanTrunkRegion({
       body,
@@ -201,6 +203,7 @@ function planLieTogether(
   // The slide and, with the head on the chest, the neck's lift.
   let slide: IAutoMovieVector3;
   let neck: lieTogetherNeck.INeck = lieTogetherNeck.NONE;
+  let upperBack: IAutoMovieMotionHumanStrikingBody.IRegionResult | undefined;
   let own: AutoMovieHumanoidRegion;
   let theirs: AutoMovieHumanoidRegion;
   if (p.way === "spoon") {
@@ -223,25 +226,26 @@ function planLieTogether(
     // chest alone let the hips overlap 41 mm).
     own = "sternum";
     theirs = "upperBack";
+    const back: IAutoMovieMotionHumanStrikingBody.IRegionResult =
+      region("upperBack");
+    upperBack = back;
     function meet(
       mine: AutoMovieHumanoidRegion,
-      other: AutoMovieHumanoidRegion,
+      other: IAutoMovieMotionHumanStrikingBody.IRegionResult,
     ): IAutoMovieVector3 {
-      const back: IAutoMovieMotionHumanStrikingBody.IRegionResult =
-        region(other);
       return flat(
         AutoMovieEngineVector3.subtract(
           AutoMovieEngineVector3.add(
-            back.point,
-            AutoMovieEngineVector3.scale(back.normal, LieTogetherData.REST),
+            other.point,
+            AutoMovieEngineVector3.scale(other.normal, LieTogetherData.REST),
           ),
           solveHumanTrunkRegion({ body, posture: entry, region: mine }).point,
         ),
       );
     }
-    const upper: IAutoMovieVector3 = meet("sternum", "upperBack");
-    const lower: IAutoMovieVector3 = meet("abdomen", "lowerBack");
-    const normal: IAutoMovieVector3 = region("upperBack").normal;
+    const upper: IAutoMovieVector3 = meet("sternum", back);
+    const lower: IAutoMovieVector3 = meet("abdomen", region("lowerBack"));
+    const normal: IAutoMovieVector3 = back.normal;
     slide =
       AutoMovieEngineVector3.dot(lower, normal) >
       AutoMovieEngineVector3.dot(upper, normal)
@@ -263,12 +267,12 @@ function planLieTogether(
       body,
       poseBones(
         body,
-        resolveHumanPosture(body, lieTogetherShifted(entry, slide)).pose,
+        resolveHumanPosture(body, shifted(slide)).pose,
       ),
     );
     const yours: IAutoMovieMotionHumanColliders.IPlaced[] = hips(
       partner.body,
-      partner.bones(context.start),
+      bones,
     );
     let gap: number = Infinity;
     for (const m of mine)
@@ -348,7 +352,7 @@ function planLieTogether(
         : shoulder;
     neck = lieTogetherNeck.lift(
       body,
-      lieTogetherShifted(entry, slide),
+      shifted(slide),
       own,
       AutoMovieEngineVector3.addScaled(
         under.point,
@@ -373,22 +377,19 @@ function planLieTogether(
   // Spooning, the trunk curls onto the partner's back where the slide
   // stops short of it at the hips (`lieTogetherCurl`).
   const bent: lieTogetherCurl.ICurl =
-    p.way === "spoon"
-      ? lieTogetherCurl.solve(
+    upperBack === undefined
+      ? lieTogetherCurl.NONE
+      : lieTogetherCurl.solve(
           body,
-          lieTogetherShifted(entry, slide),
+          shifted(slide),
           AutoMovieEngineVector3.add(
-            region("upperBack").point,
-            AutoMovieEngineVector3.scale(
-              region("upperBack").normal,
-              LieTogetherData.REST,
-            ),
+            upperBack.point,
+            AutoMovieEngineVector3.scale(upperBack.normal, LieTogetherData.REST),
           ),
-          region("upperBack").normal,
+          upperBack.normal,
           partner.body,
           bones,
-        )
-      : lieTogetherCurl.NONE;
+        );
   const travel: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     slide,
     bent.shift,
@@ -416,19 +417,23 @@ function planLieTogether(
   const settle: number =
     folding + humanTimingTransport(AutoMovieEngineVector3.length(travel));
   const duration: number = settle + p.hold;
+  const curled: ReturnType<typeof lieTogetherCurl.prepareApply> =
+    lieTogetherCurl.prepareApply(bent);
+  const necked: ReturnType<typeof lieTogetherNeck.prepareApply> =
+    lieTogetherNeck.prepareApply(neck);
   const settled: IAutoMovieMotionHumanPosture = folded(
-    lieTogetherNeck.apply(
-      lieTogetherCurl.apply(lieTogetherShifted(entry, travel), bent, 1),
-      neck,
-      1,
-    ),
+    necked(curled(shifted(travel), 1), 1),
     1,
   );
-  const origin: IAutoMovieMotionHumanCarryHumanPosture.IFrame =
-    lieTogetherFrame(partner, context.start);
-  function share(seconds: number, from: number, to: number): number {
+  const frameAt: ReturnType<typeof prepareLieTogetherFrame> =
+    prepareLieTogetherFrame(partner);
+  const origin: IAutoMovieMotionHumanCarryHumanPosture.IFrame = frameAt(
+    context.start,
+  );
+  // The minimum-jerk ratio of the way through a span of the plan's times.
+  function ratio(t: number, start: number, end: number): number {
     return AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (seconds - from) / (to - from))),
+      Math.min(1, Math.max(0, (t - start) / (end - start))),
     );
   }
   // Spooning, the free arm drapes over the partner (`lieTogetherDrape`).
@@ -442,6 +447,8 @@ function planLieTogether(
           bones,
         )
       : undefined;
+  const draped: ReturnType<typeof lieTogetherDrape.prepareWrite> | undefined =
+    drape === undefined ? undefined : lieTogetherDrape.prepareWrite(drape);
   const support: IAutoMovieMotionHumanContactWindow["support"] =
     p.on === undefined
       ? { kind: "ground" }
@@ -460,36 +467,23 @@ function planLieTogether(
         support: { kind: "person", subject: p.partner, region: theirs },
       },
     ],
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const k: number = share(seconds, folding, settle);
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const k: number = ratio(t, folding, settle);
       const lain: IAutoMovieMotionHumanPosture =
         k >= 1
           ? settled
           : folded(
-              lieTogetherNeck.apply(
-                lieTogetherCurl.apply(
-                  lieTogetherShifted(
-                    entry,
-                    AutoMovieEngineVector3.scale(travel, k),
-                  ),
-                  bent,
-                  k,
-                ),
-                neck,
+              necked(
+                curled(shifted(AutoMovieEngineVector3.scale(travel, k)), k),
                 k,
               ),
-              share(seconds, 0, folding),
+              ratio(t, 0, folding),
             );
       // The draping arm's goal throughout, which its trajectory lays.
       return carryHumanPosture(
-        drape === undefined
-          ? lain
-          : lieTogetherDrape.write(lain, drape, share(seconds, 0, settle)),
+        draped === undefined ? lain : draped(lain, ratio(t, 0, settle)),
         origin,
-        lieTogetherFrame(
-          partner,
-          context.start + Math.min(duration, Math.max(0, seconds)),
-        ),
+        frameAt(context.start + Math.min(duration, Math.max(0, t))),
       );
     },
   };

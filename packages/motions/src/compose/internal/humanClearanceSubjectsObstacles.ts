@@ -14,23 +14,13 @@ import { humanClearanceSubjectsYawed } from "./humanClearanceSubjectsYawed";
  * footprint's corners at its bottom and its top, placed by its motion when it
  * moves. An obstacle is a wall, a counter or a parked car: hard all through.
  */
-export function humanClearanceSubjectsObstacles(
+export function prepareHumanClearanceSubjectsObstacles(
   scene: readonly IAutoMovieMotionHumanObstacle[],
-  film: number,
-): readonly IAutoMovieMotionHumanColliders.IExternal[] {
-  return scene.map(
-    (
-      obstacle: IAutoMovieMotionHumanObstacle,
-    ): IAutoMovieMotionHumanColliders.IExternal => {
-      const moved: IAutoMovieMotionHumanObstacle.IMotionResult | undefined =
-        obstacle.motion?.(film);
-      const pose: IAutoMovieRigidTransform =
-        moved === undefined
-          ? { position: HUMAN_CLEARANCE_SUBJECTS_ORIGIN, rotation: AutoMovieEngineQuaternion.identity() }
-          : {
-              position: moved.position,
-              rotation: humanClearanceSubjectsYawed(moved.yaw),
-            };
+): (t: number) => readonly IAutoMovieMotionHumanColliders.IExternal[] {
+  const prisms: readonly ((
+    t: number,
+  ) => IAutoMovieMotionHumanColliders.IExternal)[] = scene.map(
+    (obstacle: IAutoMovieMotionHumanObstacle) => {
       const points: IAutoMovieVector3[] = [
         ...obstacle.footprint.map(
           (corner: IAutoMovieVector3): IAutoMovieVector3 => ({
@@ -47,24 +37,41 @@ export function humanClearanceSubjectsObstacles(
           }),
         ),
       ];
-      return {
-        subject: obstacle.subject,
-        part: "prism",
-        pose,
-        shapes: [
-          {
-            id: obstacle.subject,
-            material: "obstacle",
-            transform: {
-              position: HUMAN_CLEARANCE_SUBJECTS_ORIGIN,
-              rotation: AutoMovieEngineQuaternion.identity(),
-            },
-            kind: "hull",
-            points,
+      const shapes: IAutoMovieMotionHumanColliders.IExternal["shapes"] = [
+        {
+          id: obstacle.subject,
+          material: "obstacle",
+          transform: {
+            position: HUMAN_CLEARANCE_SUBJECTS_ORIGIN,
+            rotation: AutoMovieEngineQuaternion.identity(),
           },
-        ],
-        rigid: true,
+          kind: "hull",
+          points,
+        },
+      ];
+      const still: IAutoMovieRigidTransform = {
+        position: HUMAN_CLEARANCE_SUBJECTS_ORIGIN,
+        rotation: AutoMovieEngineQuaternion.identity(),
+      };
+      return (t: number): IAutoMovieMotionHumanColliders.IExternal => {
+        const moved: IAutoMovieMotionHumanObstacle.IMotionResult | undefined =
+          obstacle.motion?.(t);
+        return {
+          subject: obstacle.subject,
+          part: "prism",
+          pose:
+            moved === undefined
+              ? still
+              : {
+                  position: moved.position,
+                  rotation: humanClearanceSubjectsYawed(moved.yaw),
+                },
+          shapes,
+          rigid: true,
+        };
       };
     },
   );
+  return (t: number): readonly IAutoMovieMotionHumanColliders.IExternal[] =>
+    prisms.map((prism): IAutoMovieMotionHumanColliders.IExternal => prism(t));
 }

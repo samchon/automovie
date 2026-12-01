@@ -3,6 +3,8 @@ import {
   AutoMovieEngineHingedArmSwivel,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMoviePose,
@@ -12,11 +14,11 @@ import type {
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
-import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { humanArmObservationSite } from "./humanArmObservationSite";
+import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmObservationSite } from "./humanArmObservationSite";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { humanArmRideGripped } from "./humanArmRideGripped";
-import { humanArmRideRiding } from "./humanArmRideRiding";
+import { prepareHumanArmRideRiding } from "./humanArmRideRiding";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import type { IHumanArmPlannedProblemScope } from "./IHumanArmPlannedProblemScope";
 import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
@@ -30,7 +32,10 @@ import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemRe
  * site on a segment of another arm of the group riding that arm. Read from the
  * plan's body, span, arms, readings, borrowed reader and spacing.
  * Parameter scope: What the plan builds its problem from.
- * Returns: The waypoints, their cut, the problem and the guesses' setter.
+ * Returns: The waypoints' cut and the problem, at each arm's own fit at the
+ * hold's start where one is given: the optimiser's seed's first start, fitted
+ * only once the laid trajectory is refused, since an admitted trajectory reads
+ * no guess.
  */
 export function motionHumanArmPlannedProblem(
   scope: IHumanArmPlannedProblemScope,
@@ -47,27 +52,26 @@ export function motionHumanArmPlannedProblem(
     least,
     spacing,
   }: IHumanArmPlannedProblemScope = scope;
-  // Each phrase is an interval cut into pieces, its own end left to the
-  // next one; an empty interval (a hold that lasts to the end, a reach
-  // that starts on its site) has no piece, and the last phrase closes on
-  // its end itself.
-  const times: number[] = [];
-  function cut(a: number, b: number, pieces: number, last: boolean): void {
-    for (let i: number = 0; i < pieces; ++i)
-      times.push(a + ((b - a) * i) / pieces);
-    if (last) times.push(b);
-  }
 
-  function spaced(seconds: number, arc: number): number {
+  function spaced(length: number, arc: number): number {
     return Math.min(
-      Math.ceil(seconds / STEP),
+      Math.ceil(length / STEP),
       Math.max(
-        Math.ceil(seconds * least),
+        Math.ceil(length * least),
         Math.min(Math.ceil(arc / spacing), TRANSPORT),
         1,
       ),
     );
   }
+  const arms: readonly IArm[] = carries.map(
+    (c: IAutoMovieMotionHumanArmPlanned.IPlanned, a: number): IArm => ({
+      carry: c,
+      goal: aimed(a),
+      held: holding(c),
+      site: prepareHumanArmObservationSite(body, c),
+      angles: prepareHumanArmAnglesAngles(c.side),
+    }),
+  );
   // The instants strictly inside a hold where its holding arms' sites need a
   // knot: AutoKnots on every holding arm's goal point, millimetres, to the
   // narrowest of their sites' discs, the allowance each hand has about its
@@ -80,51 +84,49 @@ export function motionHumanArmPlannedProblem(
           c.disc ?? AutoMovieEngineFilmTolerance.SELF,
       ),
     );
-  function moving(from: number, to: number): number[] {
+  function moving(start: number, end: number): number[] {
     return prepareHumanAdaptiveKnots({
-      from,
-      to,
+      from: start,
+      to: end,
       evaluate: (t: number): number[] =>
-        carries.flatMap(
-          (
-            c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-            a: number,
-          ): number[] => {
-            if (!holding(c, t)) return [0, 0, 0];
-            const point: IAutoMovieVector3 = aimed(a, t).point;
-            return [1000 * point.x, 1000 * point.y, 1000 * point.z];
-          },
-        ),
+        arms.flatMap(({ goal, held }: IArm): number[] => {
+          if (!held(t)) return [0, 0, 0];
+          const point: IAutoMovieVector3 = goal(t).point;
+          return [1000 * point.x, 1000 * point.y, 1000 * point.z];
+        }),
       tolerance: {
         kind: "absolute",
         absolute: disc,
       },
-      maxKnots: Math.max(6, Math.ceil((to - from) / STEP) + 1),
-    }).times.filter((t: number): boolean => t > from && t < to);
+      maxKnots: Math.max(6, Math.ceil((end - start) / STEP) + 1),
+    }).times.filter((t: number): boolean => t > start && t < end);
   }
   // The optimiser's first waypoints, cut only when the laid trajectory is not
-  // admitted.
-  function waypoints(): void {
-    cut(
-      span.start,
-      span.ready,
-      spaced(span.ready - span.start, travel(span.ready, 1)),
-      false,
-    );
-    cut(
-      span.ready,
-      span.relax,
-      span.relax > span.ready
-        ? Math.max(1, Math.ceil((span.relax - span.ready) * least))
-        : 0,
-      false,
-    );
-    cut(
-      span.relax,
+  // admitted. Each phrase is an interval cut into pieces, its own end left to
+  // the next one; an empty interval (a hold that lasts to the end, a reach
+  // that starts on its site) has no piece, and the last phrase closes on its
+  // end itself.
+  function waypoints(): number[] {
+    const times: number[] = [
+      ...cut(
+        span.start,
+        span.ready,
+        spaced(span.ready - span.start, travel(1)(span.ready)),
+      ),
+      ...cut(
+        span.ready,
+        span.relax,
+        span.relax > span.ready
+          ? Math.max(1, Math.ceil((span.relax - span.ready) * least))
+          : 0,
+      ),
+      ...cut(
+        span.relax,
+        span.end,
+        spaced(span.end - span.relax, travel(-1)(span.relax)),
+      ),
       span.end,
-      spaced(span.end - span.relax, travel(span.relax, -1)),
-      true,
-    );
+    ];
     // A hold's sites can move faster than the least density assumes (a
     // punch's fist, a push's palms): the hold also takes the knots AutoKnots
     // places on the sites' own path (Vitenti et al. 2024, arXiv:2412.13423;
@@ -151,150 +153,191 @@ export function motionHumanArmPlannedProblem(
         !times.some((u: number): boolean => Math.abs(u - t) < 1e-9)
       )
         times.push(t);
-    times.sort((a: number, b: number): number => a - b);
+    return times.sort((a: number, b: number): number => a - b);
   }
-
-  // Each arm's own fit at the hold's start, the optimiser's seed's first
-  // start: fitted only once the laid trajectory is refused, since an admitted
-  // trajectory reads no guess.
-  let guesses: IAutoMovieMotionHumanArmAngles.IAngles[] | undefined;
 
   // Where the trajectory ends as an arm's hold begins and its law gives the seed
   // of its own fit of the hold's first goal (`IPlanned.hold`), the arm there
   // is that fit, placed on the seed (swivel, branch and forearm twist the
   // law's): the arm the law shows from that instant, which the trajectory must
   // meet as a boundary condition, not solve afresh on the site alone.
-  function end(
-    c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-    a: number,
-    t: number,
-  ): IAutoMovieMotionHumanArmAngles.IAngles | undefined {
-    if (
-      c.hold === undefined ||
-      Math.abs(t - span.end) > 1e-9 ||
-      !holding(c, t) ||
-      (c.span ?? span).ready < t - 1e-9
-    )
-      return undefined;
-    return humanArmAnglesAngles(
-      fitHumanLimb(
-        body,
-        at(t).pose,
-        `${c.side}Arm`,
-        aimed(a, t),
-        ["left", "right"],
-        undefined,
-        {
-          ...c.hold,
-          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-          prescribed: true,
-        },
-      ).pose,
-      c.side,
-    );
-  }
-  function problem(waypoints: readonly number[]): HumanArmTrajectory.IProblem {
-    return {
-      body,
-      times: waypoints,
-      ...(carries.some((arm) => arm.on !== undefined)
-        ? {
-            material: { at: base, bones: carries.map((arm) => arm.on) },
-          }
-        : {}),
-      share: carries[0]!.weight,
-      arms: carries.map(
-        (
-          c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-          a: number,
-        ): HumanArmTrajectory.IArm => {
-          const rider: number =
-            c.on === undefined
-              ? -1
-              : carries.findIndex(
-                  (o: IAutoMovieMotionHumanArmPlanned.IPlanned): boolean =>
-                    o !== c && c.on!.startsWith(o.side),
-                );
-          // The site where the arm's goal puts it at an instant, on the hold.
-          function located(
-            t: number,
-          ): HumanArmTrajectoryModel.ISite | undefined {
-            if (!holding(c, t)) return undefined;
-            const pose: IAutoMoviePose = at(t).pose;
-            const own: HumanArmTrajectoryModel.ISite = humanArmObservationSite(
-              body,
-              pose,
-              c,
-              aimed(a, t),
-            );
-            if (rider < 0) return own;
-            const lead: IAutoMovieMotionHumanArmPlanned.IPlanned =
-              carries[rider]!;
-
-            // A grip on an object both hands hold rides the lead hand's own
-            // site, the hand as the plan puts it there: a closed chain
-            // through the plan, not the hand as posed when it is read.
-            if (c.grasp !== undefined && c.on!.endsWith("Hand")) {
-              const held: HumanArmTrajectoryModel.ISite =
-                humanArmObservationSite(body, pose, lead, aimed(rider, t));
-              if (held.rotation !== undefined)
-                return {
-                  ...own,
-                  on: {
-                    ...humanArmRideGripped(held, own),
-                    arm: rider,
-                  },
-                };
-            }
-            return {
-              ...own,
-              on: {
-                ...humanArmRideRiding(
-                  body,
-                  pose,
-                  lead.side,
-                  c.on!,
-                  own.point,
-                  own.rotation,
-                ),
-                arm: rider,
-              },
-            };
-          }
-          const last: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
-            waypoints.length < 2
-              ? undefined
-              : end(c, a, waypoints[waypoints.length - 1]!);
-          return {
-            side: c.side,
-            rest: c.rest,
-            ...(c.back === undefined ? {} : { back: c.back }),
-            ...(last === undefined ? {} : { end: last }),
-            ...(c.rests === undefined ? {} : { rests: c.rests }),
-            ...(c.grasp === undefined ? {} : { grasp: c.grasp }),
-            sites: waypoints.map(located),
-            ...(guesses === undefined ? {} : { guess: guesses[a]! }),
-          };
-        },
-      ),
-      bases: waypoints.map(
-        (t: number): HumanArmTrajectory.IProblem["bases"][number] => base(t),
-      ),
+  function prepareEnd({
+    carry: c,
+    goal,
+    held,
+    angles,
+  }: IArm): (t: number) => IAutoMovieMotionHumanArmAngles.IAngles | undefined {
+    const hold: IAutoMovieMotionHumanArmPlanned.IPlanned["hold"] = c.hold;
+    if (hold === undefined) return (): undefined => undefined;
+    const ready: number = (c.span ?? span).ready;
+    const limb: "leftArm" | "rightArm" =
+      c.side === "left" ? "leftArm" : "rightArm";
+    const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
+    const near: Parameters<typeof fitHumanLimb>[6] = {
+      ...hold,
+      tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+      prescribed: true,
+    };
+    return (
+      t: number,
+    ): IAutoMovieMotionHumanArmAngles.IAngles | undefined => {
+      if (Math.abs(t - span.end) > 1e-9 || !held(t) || ready < t - 1e-9)
+        return undefined;
+      return angles(
+        fitHumanLimb(body, at(t).pose, limb, goal(t), sides, undefined, near)
+          .pose,
+      );
     };
   }
+
+  // The site where an arm's goal puts it at an instant, on the hold.
+  function prepareLocated(
+    arm: IArm,
+  ): (t: number) => HumanArmTrajectoryModel.ISite | undefined {
+    const { carry: c, goal, held, site }: IArm = arm;
+    const on: IAutoMovieMotionHumanArmPlanned.IPlanned["on"] = c.on;
+    const rider: number =
+      on === undefined
+        ? -1
+        : arms.findIndex(
+            (o: IArm): boolean => o !== arm && on.startsWith(o.carry.side),
+          );
+    const lead: IArm | undefined = arms[rider];
+    if (on === undefined || lead === undefined)
+      return (t: number): HumanArmTrajectoryModel.ISite | undefined =>
+        held(t) ? site(at(t).pose, goal(t)) : undefined;
+    const riding: ReturnType<typeof prepareHumanArmRideRiding> =
+      prepareHumanArmRideRiding(body, lead.carry.side, on);
+    // A grip on an object both hands hold rides the lead hand's own site, the
+    // hand as the plan puts it there: a closed chain through the plan, not
+    // the hand as posed when it is read.
+    const gripped: boolean = c.grasp !== undefined && on.endsWith("Hand");
+    return (t: number): HumanArmTrajectoryModel.ISite | undefined => {
+      if (!held(t)) return undefined;
+      const pose: IAutoMoviePose = at(t).pose;
+      const own: HumanArmTrajectoryModel.ISite = site(pose, goal(t));
+      if (gripped) {
+        const taken: HumanArmTrajectoryModel.ISite = lead.site(
+          pose,
+          lead.goal(t),
+        );
+        if (taken.rotation !== undefined)
+          return {
+            ...own,
+            on: { ...humanArmRideGripped(taken, own), arm: rider },
+          };
+      }
+      return {
+        ...own,
+        on: { ...riding(pose, own.point, own.rotation), arm: rider },
+      };
+    };
+  }
+  const placed: readonly IPlaced[] = arms.map(
+    (arm: IArm): IPlaced => ({
+      carry: arm.carry,
+      end: prepareEnd(arm),
+      located: prepareLocated(arm),
+    }),
+  );
+  const material: Pick<HumanArmTrajectory.IProblem, "material"> = carries.some(
+    (arm) => arm.on !== undefined,
+  )
+    ? { material: { at: base, bones: carries.map((arm) => arm.on) } }
+    : {};
+  const weight: HumanArmTrajectory.IProblem["share"] = carries[0]!.weight;
   return {
-    times,
     waypoints,
-    problem,
-    guess: (values: IAutoMovieMotionHumanArmAngles.IAngles[]): void => {
-      guesses = values;
-    },
+    problem:
+      (guesses?: readonly IAutoMovieMotionHumanArmAngles.IAngles[]) =>
+      (times: readonly number[]): HumanArmTrajectory.IProblem => ({
+        body,
+        times,
+        ...material,
+        share: weight,
+        arms: placed.map(
+          (
+            { carry: c, end, located }: IPlaced,
+            a: number,
+          ): HumanArmTrajectory.IArm => {
+            const last: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
+              times.length < 2 ? undefined : end(times[times.length - 1]!);
+            return {
+              side: c.side,
+              rest: c.rest,
+              ...(c.back === undefined ? {} : { back: c.back }),
+              ...(last === undefined ? {} : { end: last }),
+              ...(c.rests === undefined ? {} : { rests: c.rests }),
+              ...(c.grasp === undefined ? {} : { grasp: c.grasp }),
+              sites: times.map(located),
+              ...(guesses === undefined ? {} : { guess: guesses[a]! }),
+            };
+          },
+        ),
+        bases: times.map(base),
+      }),
   };
 }
 
 /*
- * What the trajectory problem of an arms' plan reads and what it is.
+ * An interval cut into pieces, each piece's start.
  */
+function cut(start: number, end: number, pieces: number): number[] {
+  const times: number[] = [];
+  for (let i: number = 0; i < pieces; ++i)
+    times.push(start + ((end - start) * i) / pieces);
+  return times;
+}
+
+/*
+ * One planned arm's readers.
+ */
+interface IArm {
+  /*
+   * The arm.
+   */
+  carry: IAutoMovieMotionHumanArmPlanned.IPlanned;
+
+  /*
+   * Its goal.
+   */
+  goal: (t: number) => IAutoMovieHumanLimbGoal;
+
+  /*
+   * Whether it holds.
+   */
+  held: (t: number) => boolean;
+
+  /*
+   * Its goal's site.
+   */
+  site: ReturnType<typeof prepareHumanArmObservationSite>;
+
+  /*
+   * Its angles in a pose.
+   */
+  angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
+}
+
+/*
+ * One arm as the problem places it.
+ */
+interface IPlaced {
+  /*
+   * The arm.
+   */
+  carry: IAutoMovieMotionHumanArmPlanned.IPlanned;
+
+  /*
+   * Its angles where the trajectory ends on its hold's first goal.
+   */
+  end: (t: number) => IAutoMovieMotionHumanArmAngles.IAngles | undefined;
+
+  /*
+   * Its site, on its hold.
+   */
+  located: (t: number) => HumanArmTrajectoryModel.ISite | undefined;
+}
 
 /*
  * The spacing of the trajectory's waypoints, seconds at most: the frame grid

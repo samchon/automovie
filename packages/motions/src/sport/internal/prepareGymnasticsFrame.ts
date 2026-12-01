@@ -75,11 +75,14 @@ function preparePlacement(
   model: IAutoMovieResolveCenterOfMass.IModel,
   floor: boolean,
 ): (...query: Query) => IPlacement {
-  const requested: AutoMovieHumanoidBone[] = floor
-    ? [...humanColliderBones(body)]
-    : [];
-  for (const segment of model.segments)
-    if (!requested.includes(segment.bone)) requested.push(segment.bone);
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    ...(floor ? humanColliderBones(body) : []),
+    ...model.segments.map(
+      (
+        segment: IAutoMovieResolveCenterOfMass.IModel["segments"][number],
+      ): AutoMovieHumanoidBone => segment.bone,
+    ),
+  ];
   const readBones: IHumanPoseBones = preparePoseBones(body, requested);
   return (
     raw: IAutoMovieMotionHumanPosture,

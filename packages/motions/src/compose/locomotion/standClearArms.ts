@@ -16,8 +16,8 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { readHumanDigitDepth } from "../../posture/internal/readHumanDigitDepth";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
@@ -31,139 +31,182 @@ import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlac
  * they stand. An arm already clear keeps the quiet abduction, so a stance near
  * the quiet one hangs its arms as every other stand does.
  * Parameter body: The body.
- * Parameter stances: The standing postures the arms hang in, clear of every one (a
- * stand's entry and settled stances, the ends of its settle); their own arm
- * and digit angles are replaced.
- * Returns: The two arms' and hands' clinical angles.
+ * Returns: The two arms' and hands' clinical angles over the standing postures
+ * the arms hang in, clear of every one (a stand's entry and settled stances,
+ * the ends of its settle); their own arm and digit angles are replaced.
  * When the shoulder has no abduction range.
  */
-export function standClearArms(
+export function prepareStandClearArms(
   body: IAutoMovieMotionHumanBody,
+): (
   stances: readonly IAutoMovieMotionHumanPosture[],
-): Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
+) => Partial<
+  Record<AutoMovieHumanoidBone, readonly [number, number, number]>
+> {
   const quiet: Partial<
     Record<AutoMovieHumanoidBone, readonly [number, number, number]>
   > = body.relaxed;
-  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
-  const clampJoint: IAutoMovieClampPose.IJoints = body.projection.joints;
-  const readers: Sinks[] = stances.map(
-    (stance: IAutoMovieMotionHumanPosture): Sinks =>
-      sinking(body, stance, quiet, projection, clampJoint),
-  );
-  const sinks: Sinks = (side: AutoMovieHumanSide, abduction: number): boolean =>
-    readers.some((read: Sinks): boolean => read(side, abduction));
+  const sinking: ReturnType<typeof prepareSinking> = prepareSinking(body);
+  const leftRange: IAutoMovieAngleRange | null | undefined =
+    AutoMovieEngineKinematics.getConstraint(
+      "leftUpperArm",
+      readHumanBone(body, "leftUpperArm")?.constraint ?? null,
+    )?.abduction;
+  const rightRange: IAutoMovieAngleRange | null | undefined =
+    AutoMovieEngineKinematics.getConstraint(
+      "rightUpperArm",
+      readHumanBone(body, "rightUpperArm")?.constraint ?? null,
+    )?.abduction;
 
-  const out: Partial<
-    Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-  > = { ...quiet };
-  for (const side of ["left", "right"] as const) {
-    const from: number = quiet[`${side}UpperArm`]![1];
-    if (!sinks(side, from)) continue;
-    const range: IAutoMovieAngleRange | null | undefined =
-      AutoMovieEngineKinematics.getConstraint(
-        `${side}UpperArm`,
-        readHumanBone(body, `${side}UpperArm`)?.constraint ?? null,
-      )?.abduction;
+  // The least abduction, from the quiet one on, that hangs an arm clear of
+  // every stance; none when the quiet one does.
+  function clear(
+    start: number,
+    range: IAutoMovieAngleRange | null | undefined,
+    sinks: (abduction: number) => boolean,
+  ): number | undefined {
+    if (!sinks(start)) return undefined;
     if (range === null || range === undefined)
       throw new Error("The shoulder has no abduction range to hang the arm in");
-    let lo: number = from;
+    let lo: number = start;
     let hi: number = range.max;
     while (hi - lo > AutoMovieEngineRomTolerance) {
       const mid: number = (lo + hi) / 2;
-      if (sinks(side, mid)) lo = mid;
+      if (sinks(mid)) lo = mid;
       else hi = mid;
     }
-    out[`${side}UpperArm`] = [0, hi, 0];
+    return hi;
   }
-  return out;
+  return (stances) => {
+    const readers: readonly ISinks[] = stances.map(sinking);
+    const left: number | undefined = clear(
+      quiet.leftUpperArm![1],
+      leftRange,
+      (abduction: number): boolean =>
+        readers.some((read: ISinks): boolean => read.left(abduction)),
+    );
+    const right: number | undefined = clear(
+      quiet.rightUpperArm![1],
+      rightRange,
+      (abduction: number): boolean =>
+        readers.some((read: ISinks): boolean => read.right(abduction)),
+    );
+    return {
+      ...quiet,
+      ...(left === undefined ? {} : { leftUpperArm: [0, left, 0] as const }),
+      ...(right === undefined ? {} : { rightUpperArm: [0, right, 0] as const }),
+    };
+  };
 }
 
 /*
  * Whether a side's hand, hung at an abduction, sinks its digits into the body
  * in one stance.
  */
-type Sinks = (side: AutoMovieHumanSide, abduction: number) => boolean;
+interface ISinks {
+  left: (abduction: number) => boolean;
+  right: (abduction: number) => boolean;
+}
 
 /*
- * The digit-depth reader of one stance: resolved once, a candidate re-clamping
+ * The digit-depth reader of a stance: resolved once, a candidate re-clamping
  * one upper arm's record.
  */
-function sinking(
+function prepareSinking(
   body: IAutoMovieMotionHumanBody,
-  stance: IAutoMovieMotionHumanPosture,
-  quiet: Partial<
+): (stance: IAutoMovieMotionHumanPosture) => ISinks {
+  const quiet: Partial<
     Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-  >,
-  _projection: IAutoMovieMotionHumanPosture.Projection,
-  clampJoint: IAutoMovieClampPose.IJoints,
-): Sinks {
-  const hung: IAutoMovieMotionHumanPosture = {
-    ...stance,
-    joints: { ...stance.joints, ...quiet },
-  };
-  const resolved: IAutoMoviePose = resolveHumanPosture(body, hung).pose;
+  > = body.relaxed;
+  const clampJoint: IAutoMovieClampPose.IJoints = body.projection.joints;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  return (stance) => {
+    const hung: IAutoMovieMotionHumanPosture = {
+      ...stance,
+      joints: { ...stance.joints, ...quiet },
+    };
+    const resolved: IAutoMoviePose = resolve(hung).pose;
 
-  // The stated relaxed shape, before any clearing of the resolver's.
-  const shaped: IAutoMoviePose = {
-    ...resolved,
-    joints: resolved.joints.map(
-      (j: IAutoMovieJointPose): IAutoMovieJointPose => {
-        const a: readonly [number, number, number] | undefined = quiet[j.bone];
-        return a === undefined || !DIGIT.test(j.bone)
-          ? j
-          : { bone: j.bone, flexion: a[0], abduction: a[1], twist: a[2] };
-      },
-    ),
-  };
-
-  // A candidate differs from the resolved stance in one upper arm's direct
-  // record; without the projector's one-joint owner the whole stance
-  // resolves again.
-  function posed(side: AutoMovieHumanSide, abduction: number): IAutoMoviePose {
-    const bone: AutoMovieHumanoidBone = `${side}UpperArm`;
-    if (clampJoint !== undefined)
-      return {
-        ...shaped,
-        joints: shaped.joints.map(
-          (j: IAutoMovieJointPose): IAutoMovieJointPose =>
-            j.bone === bone
-              ? clampJoint({ bone, flexion: 0, abduction, twist: 0 })
-              : j,
-        ),
-      };
-    const again: IAutoMoviePose = resolveHumanPosture(body, {
-      ...hung,
-      joints: { ...hung.joints, [bone]: [0, abduction, 0] as const },
-    }).pose;
-    return {
-      ...again,
-      joints: again.joints.map(
-        (j: IAutoMovieJointPose): IAutoMovieJointPose =>
-          DIGIT.test(j.bone)
-            ? (shaped.joints.find(
-                (k: IAutoMovieJointPose): boolean => k.bone === j.bone,
-              ) ?? j)
-            : j,
+    // The stated relaxed shape, before any clearing of the resolver's.
+    const shaped: IAutoMoviePose = {
+      ...resolved,
+      joints: resolved.joints.map(
+        (j: IAutoMovieJointPose): IAutoMovieJointPose => {
+          const a: readonly [number, number, number] | undefined =
+            quiet[j.bone];
+          return a === undefined || !DIGIT.test(j.bone)
+            ? j
+            : { bone: j.bone, flexion: a[0], abduction: a[1], twist: a[2] };
+        },
       ),
     };
-  }
-  return (side: AutoMovieHumanSide, abduction: number): boolean => {
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      posed(side, abduction),
-    );
-    // A positive witness answers the query. As in Godot's bounded
-    // GodotPhysicsDirectSpaceState3D::intersect_shape (MIT), later contacts
-    // cannot change that answer.
-    return (
-      readHumanDigitDepth(
-        body,
-        bones,
-        HumanColliderPlacement(body, bones),
-        side,
-        0,
-      ) > 0
-    );
+
+    // A candidate differs from the resolved stance in one upper arm's direct
+    // record; without the projector's one-joint owner the whole stance
+    // resolves again.
+    function preparePosed(
+      side: AutoMovieHumanSide,
+    ): (abduction: number) => IAutoMoviePose {
+      const bone: "leftUpperArm" | "rightUpperArm" =
+        side === "left" ? "leftUpperArm" : "rightUpperArm";
+      const arms: readonly boolean[] = shaped.joints.map(
+        (j: IAutoMovieJointPose): boolean => j.bone === bone,
+      );
+      if (clampJoint !== undefined)
+        return (abduction: number): IAutoMoviePose => ({
+          ...shaped,
+          joints: shaped.joints.map(
+            (j: IAutoMovieJointPose, place: number): IAutoMovieJointPose =>
+              arms[place]!
+                ? clampJoint({ bone, flexion: 0, abduction, twist: 0 })
+                : j,
+          ),
+        });
+      return (abduction: number): IAutoMoviePose => {
+        const angles: readonly [number, number, number] = [0, abduction, 0];
+        const again: IAutoMoviePose = resolve({
+          ...hung,
+          joints:
+            side === "left"
+              ? { ...hung.joints, leftUpperArm: angles }
+              : { ...hung.joints, rightUpperArm: angles },
+        }).pose;
+        return {
+          ...again,
+          joints: again.joints.map(
+            (j: IAutoMovieJointPose): IAutoMovieJointPose =>
+              DIGIT.test(j.bone)
+                ? (shaped.joints.find(
+                    (k: IAutoMovieJointPose): boolean => k.bone === j.bone,
+                  ) ?? j)
+                : j,
+          ),
+        };
+      };
+    }
+    function prepareSinks(
+      side: AutoMovieHumanSide,
+    ): (abduction: number) => boolean {
+      const posed: (abduction: number) => IAutoMoviePose = preparePosed(side);
+      return (abduction: number): boolean => {
+        const bones: IAutoMovieResolvedBones = bonesOf(posed(abduction));
+        // A positive witness answers the query. As in Godot's bounded
+        // GodotPhysicsDirectSpaceState3D::intersect_shape (MIT), later contacts
+        // cannot change that answer.
+        return (
+          readHumanDigitDepth(
+            body,
+            bones,
+            HumanColliderPlacement(body, bones),
+            side,
+            0,
+          ) > 0
+        );
+      };
+    }
+    return { left: prepareSinks("left"), right: prepareSinks("right") };
   };
 }
 

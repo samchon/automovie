@@ -80,18 +80,17 @@ export function coverPeek(
         "a foot is already past the wall's end",
       );
   // The exposure and the hold the law states, or the defaults table's.
-  const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
   function given(
     value: number | undefined,
     key: IAutoMovieMotionHumanDefault.Key,
-  ): number {
-    if (value !== undefined) return value;
+  ): IGiven {
+    if (value !== undefined) return { value };
     const read: IAutoMovieMotionHumanDefault.INumbered =
       AutoMovieMotionHumanDefaults.number(context, { key });
-    uses.push(read.use);
-    return read.value;
+    return { value: read.value, use: read.use };
   }
-  const exposure: number = given(p.exposure, "cover.exposure");
+  const exposed: IGiven = given(p.exposure, "cover.exposure");
+  const exposure: number = exposed.value;
   const head: IAutoMovieVector3 = entered("head").position;
   // The tilt turns about the line through the hip joints, the thighs' origins.
   const hips: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
@@ -123,6 +122,7 @@ export function coverPeek(
       fix: "stand nearer the end or ask less exposure",
     });
 
+  const held: IGiven = given(p.hold, "cover.hold");
   const phases: IAutoMovieMotionHumanPhases<Instant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -131,7 +131,7 @@ export function coverPeek(
           length: { type: "transport", reach: shift },
           event: false,
         },
-        { name: "peekOut", length: given(p.hold, "cover.hold") },
+        { name: "peekOut", length: held.value },
         { name: "peekBack", length: { type: "transport", reach: shift } },
       ],
     });
@@ -170,9 +170,22 @@ export function coverPeek(
         recruit: "head",
         track: "frozen",
       }),
-      AutoMovieMotionHumanAuthoring.part({ defaults: uses }),
+      AutoMovieMotionHumanAuthoring.part({
+        defaults: [
+          ...(exposed.use === undefined ? [] : [exposed.use]),
+          ...(held.use === undefined ? [] : [held.use]),
+        ],
+      }),
     ],
   };
+}
+
+/*
+ * A value the law states or the defaults table gives, with the use it records.
+ */
+interface IGiven {
+  value: number;
+  use?: IAutoMovieMotionHumanDefault.IUse;
 }
 
 /*

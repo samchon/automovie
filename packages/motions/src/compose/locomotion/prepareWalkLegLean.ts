@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Prepare the measured two-bone geometry of a stepping shank.
@@ -84,10 +84,10 @@ function prepareGeometry(
   const aa: number = a * a;
   const bb: number = b * b;
   return (heading: number): IGeometry => {
-  const forward: IAutoMovieVector3 = humanFramePoint(
-    { origin: { x: 0, y: 0, z: 0 }, yaw: heading },
-    { x: 0, y: 0, z: 1 },
-  );
+  const forward: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw: heading,
+  })({ x: 0, y: 0, z: 1 });
   const fx: number = forward.x;
   const fy: number = forward.y;
   const fz: number = forward.z;

@@ -13,39 +13,47 @@ import { AutoMovieEngineMath } from "@automovie/engine";
  * bracket free of a brief contact. A caller can still read a face proven at
  * rest once (`still`).
  */
-export function humanMaterialContactArrival(
+export function prepareHumanMaterialContactArrival(
   duration: number,
-  read: (
-    seconds: number,
-  ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
-): IHumanMaterialContactArrivalResult | undefined {
-  function sample(time: number): number {
-    return read(time)?.clearance ?? 1;
-  }
+): (
+  read: (t: number) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
+) => IHumanMaterialContactArrivalResult | undefined {
   const count: number = Math.max(1, Math.ceil(duration * 120));
-  let low: number = 0;
-  let before: number = sample(low);
-  if (before <= 0) return undefined;
-  for (let i: number = 1; i <= count; ++i) {
-    const high: number = duration * (i / count);
-    const after: number = sample(high);
-    if (before > 0 && after <= 0) {
-      const seconds: number = AutoMovieEngineMath.bracketedCrossing({
-        f: sample,
-        low,
-        high,
-        known: { low: before, high: after },
-        past: (clearance: number): boolean => clearance <= 0,
-        tolerance: 1e-6,
-      }).high;
-      const material:
-        | IAutoMovieMotionHumanContactWindow.IMaterial
-        | undefined = read(seconds);
-      if (material !== undefined && material.clearance >= -1e-4)
-        return { seconds, material };
+  const times: number[] = Array.from(
+    { length: count },
+    (_: unknown, i: number): number => duration * ((i + 1) / count),
+  );
+  return (
+    read: (
+      t: number,
+    ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
+  ): IHumanMaterialContactArrivalResult | undefined => {
+    function sample(t: number): number {
+      return read(t)?.clearance ?? 1;
     }
-    low = high;
-    before = after;
-  }
-  return undefined;
+    let low: number = 0;
+    let before: number = sample(low);
+    if (before <= 0) return undefined;
+    for (const high of times) {
+      const after: number = sample(high);
+      if (before > 0 && after <= 0) {
+        const t: number = AutoMovieEngineMath.bracketedCrossing({
+          f: sample,
+          low,
+          high,
+          known: { low: before, high: after },
+          past: (clearance: number): boolean => clearance <= 0,
+          tolerance: 1e-6,
+        }).high;
+        const material:
+          | IAutoMovieMotionHumanContactWindow.IMaterial
+          | undefined = read(t);
+        if (material !== undefined && material.clearance >= -1e-4)
+          return { seconds: t, material };
+      }
+      low = high;
+      before = after;
+    }
+    return undefined;
+  };
 }

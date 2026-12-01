@@ -10,16 +10,15 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
-import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareRefitHumanPosture } from "../../posture/internal/refitHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
 import { trajectoryHumanElbowPathSeed } from "./trajectoryHumanElbowPathSeed";
-import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
 import {
@@ -105,6 +104,21 @@ export function trajectoryLimbSwivelsSwivels(
   }
   const nearPrescribed: ReturnType<typeof prepareNear> = prepareNear(true);
   const nearRefined: ReturnType<typeof prepareNear> = prepareNear(false);
+
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const refit: ReturnType<typeof prepareRefitHumanPosture> =
+    prepareRefitHumanPosture(body, { assembled: true });
+  const shown: readonly ReturnType<typeof prepareReadHumanLimbSeed>[] =
+    limbs.map(
+      (limb: AutoMovieHumanLimb): ReturnType<typeof prepareReadHumanLimbSeed> =>
+        prepareReadHumanLimbSeed(body, limb),
+    );
+
+  const leftAngles: ReturnType<typeof prepareHumanArmAnglesAngles> =
+    prepareHumanArmAnglesAngles("left");
+  const rightAngles: ReturnType<typeof prepareHumanArmAnglesAngles> =
+    prepareHumanArmAnglesAngles("right");
 
   // The other limbs a knot's resolve may fit.
   const others: readonly AutoMovieHumanLimb[] = HUMAN_POSTURE_LIMBS.filter(
@@ -192,10 +206,8 @@ export function trajectoryLimbSwivelsSwivels(
           from.holds?.[place] !== false
         )
           continue;
-        const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
-          body,
-          resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
-          limb,
+        const seed: IAutoMovieSwivelSeed | null = shown[place]!(
+          resolve({ ...posture, limbs: {} }).pose,
         );
         // The swivel and the branch only: the forearm's turn the goal's own
         // hand attitude fixes once the elbow is placed, and the shown arm's
@@ -218,17 +230,11 @@ export function trajectoryLimbSwivelsSwivels(
       continued.leftLeg === undefined &&
       continued.rightLeg === undefined
     )
-      solved = resolveHumanPosture(body, posture);
+      solved = resolve(posture);
     else {
       const assembly: IAutoMovieMotionHumanPosture.IAssembled =
         assembleHumanPosture(body, posture);
-      solved = refitHumanPosture(
-        body,
-        assembly.pose,
-        assembly.limbs,
-        continued,
-        { assembled: true },
-      );
+      solved = refit(assembly.pose, assembly.limbs, continued);
     }
     let seeds: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
     // A held limb whose fit reports no seed here (its fit fell back to the
@@ -245,7 +251,7 @@ export function trajectoryLimbSwivelsSwivels(
         (!holds[place]!
           ? undefined
           : ((from === undefined ? undefined : limbOf(from.seeds, limb)) ??
-            readHumanLimbSeed(body, solved.pose, limb)));
+            shown[place]!(solved.pose)));
       if (seed !== undefined && seed !== null)
         seeds = withLimb(seeds, limb, seed);
     }
@@ -552,11 +558,10 @@ export function trajectoryLimbSwivelsSwivels(
       k: number,
       limb: TrajectoryHumanElbowPathLimb,
     ): IAutoMovieMotionHumanArmAngles.IAngles =>
-      humanArmAnglesAngles(
-        resolveHumanPosture(body, goals(times[k]!), {
+      (limb === "leftArm" ? leftAngles : rightAngles)(
+        resolve(goals(times[k]!), {
           near: nearPrescribed(knot.seeds, 1),
         }).pose,
-        trajectoryHumanElbowPathSide(limb),
       ),
     seed: (
       { knot }: IStrode,
@@ -693,7 +698,6 @@ interface IStrode {
 interface IRead {
   posture: IAutoMovieMotionHumanPosture;
   text: string;
-}
 }
 
 /*

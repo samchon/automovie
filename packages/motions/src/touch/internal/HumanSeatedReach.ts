@@ -94,14 +94,16 @@ export namespace HumanSeatedReach {
       (bone: AutoMovieHumanoidBone): boolean => role.bones[AutoMovieEngineBoneIndex[bone]] !== undefined,
     );
     const chain: readonly AutoMovieHumanoidBone[] = ["hips", ...spine, "neck"];
+    // Each chain joint's place, read from its bone once.
+    const places: readonly IAutoMovieVector3[] = chain.map(at);
     function flexion(k: number): number {
       const below: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        at(chain[k]!),
-        at(chain[k - 1]!),
+        places[k]!,
+        places[k - 1]!,
       );
       const above: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        at(chain[k + 1]!),
-        at(chain[k]!),
+        places[k + 1]!,
+        places[k]!,
       );
       return (
         (Math.atan2(
@@ -133,64 +135,50 @@ export namespace HumanSeatedReach {
   }
 
   /*
-   * A point of the trunk leaned forward by a share of each joint's room: turned
-   * about the body's left through each joint in turn, from the lowest, each
-   * joint carried by the turns below it.
-   * Parameter role: The role's bones and posture.
-   * Parameter joints: The joints and their rooms (`rooms`).
-   * Parameter point: The point, world metres.
-   * Parameter share: The share of each room, in [0, 1].
-   * Returns: The leaned point.
-   */
-  export function lean(
-    role: Pick<IAutoMovieMotionMeetingRole, LeanRole>,
-    joints: readonly IAutoMovieMotionHumanSeatedReach.IJoint[],
-    point: IAutoMovieVector3,
-    share: number,
-  ): IAutoMovieVector3 {
-    return prepareLean(role, joints, point)(share);
-  }
-
-  /*
-   * A posture leaned forward by a share of each joint's room: the whole body
+   * A posture leaned forward by a ratio of each joint's room: the whole body
    * pitched about the hips for the hip joints, which keeps the hips on the seat
    * (`humanTrunkPosePivot`), and each spine joint's flexion added.
    * Parameter body: The body.
    * Parameter posture: The posture.
    * Parameter joints: The joints and their rooms (`rooms`).
-   * Parameter share: The share of each room, in [0, 1].
-   * Returns: The leaned posture; the posture itself when no joint leans.
+   * Returns: For the ratio of each room, in [0, 1], the leaned posture; the
+   * posture itself when no joint leans.
    */
-  export function posed(
+  export function preparePosed(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     joints: readonly IAutoMovieMotionHumanSeatedReach.IJoint[],
-    share: number,
-  ): IAutoMovieMotionHumanPosture {
-    if (joints.length === 0 || share === 0) return posture;
+  ): (ratio: number) => IAutoMovieMotionHumanPosture {
     const hips: IAutoMovieMotionHumanSeatedReach.IJoint | undefined =
       joints.find(
         (j: IAutoMovieMotionHumanSeatedReach.IJoint): boolean =>
           j.bone === "hips",
       );
-    const pitched: IAutoMovieMotionHumanPosture =
-      hips === undefined
-        ? posture
-        : humanTrunkPosePivot(body, posture, {
-            pitch: share * hips.room,
-            roll: 0,
-          });
-    const flexed: IAutoMovieMotionHumanPosture["joints"] = {
-      ...pitched.joints,
+    const spine: readonly IAutoMovieMotionHumanSeatedReach.IJoint[] =
+      joints.filter(
+        (j: IAutoMovieMotionHumanSeatedReach.IJoint): boolean =>
+          j.bone !== "hips",
+      );
+    return (ratio: number): IAutoMovieMotionHumanPosture => {
+      if (joints.length === 0 || ratio === 0) return posture;
+      const pitched: IAutoMovieMotionHumanPosture =
+        hips === undefined
+          ? posture
+          : humanTrunkPosePivot(body, posture, {
+              pitch: ratio * hips.room,
+              roll: 0,
+            });
+      const flexed: IAutoMovieMotionHumanPosture["joints"] = {
+        ...pitched.joints,
+      };
+      for (const j of spine) {
+        const held: readonly [number, number, number] = flexed[j.bone] ?? [
+          0, 0, 0,
+        ];
+        flexed[j.bone] = [held[0] + ratio * j.room, held[1], held[2]];
+      }
+      return { ...pitched, joints: flexed };
     };
-    for (const j of joints) {
-      if (j.bone === "hips") continue;
-      const held: readonly [number, number, number] = flexed[j.bone] ?? [
-        0, 0, 0,
-      ];
-      flexed[j.bone] = [held[0] + share * j.room, held[1], held[2]];
-    }
-    return { ...pitched, joints: flexed };
   }
 
   /*
@@ -217,25 +205,27 @@ export namespace HumanSeatedReach {
       IAutoMovieMotionHumanSeatedReach.IJoint[],
       IAutoMovieMotionHumanSeatedReach.IJoint[],
     ] = [rooms(roles[0]), rooms(roles[1])];
-    const readers: readonly ((share: number) => IAutoMovieVector3)[] = [
-      shoulderAt(roles[0], chains[0], sides[0].shoulder, shoulder),
-      shoulderAt(roles[1], chains[1], sides[1].shoulder, shoulder),
-    ];
-    function leaned(share: number): [Side, Side] {
-      return [0, 1].map(
-        (i: number): Side => ({
-          ...sides[i]!,
-          shoulder: readers[i]!(share),
-        }),
-      ) as [Side, Side];
+    const first: (ratio: number) => IAutoMovieVector3 = shoulderAt(
+      roles[0],
+      chains[0],
+      sides[0].shoulder,
+      shoulder,
+    );
+    const second: (ratio: number) => IAutoMovieVector3 = shoulderAt(
+      roles[1],
+      chains[1],
+      sides[1].shoulder,
+      shoulder,
+    );
+    function at(ratio: number): Result {
+      return resolve(
+        { ...sides[0], shoulder: first(ratio) },
+        { ...sides[1], shoulder: second(ratio) },
+      );
     }
-    function at(share: number): Result {
-      const pair: [Side, Side] = leaned(share);
-      return resolve(pair[0], pair[1]);
-    }
-    function meets(share: number): boolean {
+    function meets(ratio: number): boolean {
       try {
-        at(share);
+        at(ratio);
         return true;
       } catch {
         return false;
@@ -246,7 +236,7 @@ export namespace HumanSeatedReach {
     // throws the resolution's own error from the full lean.
     if (meets(0)) return at(0);
     if (!meets(1)) return at(1);
-    const share: number = AutoMovieEngineMath.bracketedBisection(
+    const ratio: number = AutoMovieEngineMath.bracketedBisection(
       (s: number): boolean => !meets(s),
       0,
       1,
@@ -255,7 +245,7 @@ export namespace HumanSeatedReach {
         [roles[1], chains[1], sides[1].shoulder],
       ]),
     );
-    return at(share);
+    return at(ratio);
   }
 
   /*
@@ -316,7 +306,7 @@ export namespace HumanSeatedReach {
     role: Pick<IAutoMovieMotionMeetingRole, PrepareLeanRole>,
     joints: readonly IAutoMovieMotionHumanSeatedReach.IJoint[],
     point: IAutoMovieVector3,
-  ): (share: number) => IAutoMovieVector3 {
+  ): (ratio: number) => IAutoMovieVector3 {
     // The body's left on the floor, from its heading: +X when it faces +Z.
     const yaw: number = (role.posture.yaw * Math.PI) / 180;
     const left: IAutoMovieVector3 = {
@@ -328,13 +318,13 @@ export namespace HumanSeatedReach {
       (j: IAutoMovieMotionHumanSeatedReach.IJoint): IAutoMovieVector3 =>
         role.bones[AutoMovieEngineBoneIndex[j.bone]]!.worldPosition,
     );
-    return (share: number): IAutoMovieVector3 => {
+    return (ratio: number): IAutoMovieVector3 => {
       let moved: IAutoMovieVector3 = point;
       const pivots: IAutoMovieVector3[] = [...original];
       joints.forEach(
         (j: IAutoMovieMotionHumanSeatedReach.IJoint, k: number): void => {
           const turn: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.fromAxisAngle(left, share * j.room);
+            AutoMovieEngineQuaternion.fromAxisAngle(left, ratio * j.room);
           const about: IAutoMovieVector3 = pivots[k]!;
           function carry(p: IAutoMovieVector3): IAutoMovieVector3 {
             return AutoMovieEngineVector3.add(
@@ -363,7 +353,7 @@ export namespace HumanSeatedReach {
     joints: readonly IAutoMovieMotionHumanSeatedReach.IJoint[],
     original: IAutoMovieVector3,
     shoulder?: AutoMovieHumanoidBone,
-  ): (share: number) => IAutoMovieVector3 {
+  ): (ratio: number) => IAutoMovieVector3 {
     const entry: IAutoMovieMotionHumanPosture | undefined = role.entry?.posture;
     if (shoulder === undefined || entry === undefined || joints.length === 0)
       return prepareLean(role, joints, original);
@@ -372,11 +362,14 @@ export namespace HumanSeatedReach {
         role.body,
         [shoulder],
       );
-    return (share: number): IAutoMovieVector3 =>
-      share === 0
-        ? original
-        : read(posed(role.body, entry, joints, share))[AutoMovieEngineBoneIndex[shoulder]]!
-            .worldPosition;
+    const posed: ReturnType<typeof preparePosed> = preparePosed(
+      role.body,
+      entry,
+      joints,
+    );
+    const index: number = AutoMovieEngineBoneIndex[shoulder];
+    return (ratio: number): IAutoMovieVector3 =>
+      ratio === 0 ? original : read(posed(ratio))[index]!.worldPosition;
   }
 
   /*

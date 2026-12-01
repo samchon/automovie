@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSupportCarry,
   IAutoMovieMotionHumanSurface,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -42,7 +43,7 @@ export function prepareSkateboardPhrase(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISkateboardPhraseParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const end: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration,
     0,
@@ -66,9 +67,8 @@ export function prepareSkateboardPhrase(
     );
   const phases: typeof HumanSurfaceBoardData.SKATEBOARD =
     HumanSurfaceBoardData.SKATEBOARD;
-  function frame(share: number): IAutoMovieRigidTransform {
-    return board.at(duration * share);
-  }
+  const frame = (ratio: number): IAutoMovieRigidTransform =>
+    board.at(end * ratio);
   const initial: IAutoMovieRigidTransform = frame(0);
   const start: IAutoMovieMotionHumanPosture = entry.posture;
   function entryFoot(side: AutoMovieHumanSide): IAutoMovieVector3 {
@@ -122,28 +122,34 @@ export function prepareSkateboardPhrase(
   board.plant(rear, "rearStance");
   board.plant(tail, "tailStance");
 
-  function checkGround(
-    share: number,
+  function prepareCheckGround(
     sites: readonly IAutoMovieVector3[],
     name: string,
-  ): void {
-    const placement: IAutoMovieRigidTransform = frame(share);
-    if (
-      sites.some(
-        (site: IAutoMovieVector3): boolean =>
-          Math.abs(HumanSurfaceBoardContact.world(placement, site).y - ground) >
-          HumanSurfaceBoardContact.GAP,
+  ): (ratio: number) => void {
+    return (ratio: number): void => {
+      const placement: IAutoMovieRigidTransform = frame(ratio);
+      if (
+        sites.some(
+          (site: IAutoMovieVector3): boolean =>
+            Math.abs(
+              HumanSurfaceBoardContact.world(placement, site).y - ground,
+            ) > HumanSurfaceBoardContact.GAP,
+        )
       )
-    )
-      HumanSurfaceBoardContact.refuseBoard(
-        name,
-        "the authored board misses the named street plane",
-      );
+        HumanSurfaceBoardContact.refuseBoard(
+          name,
+          "the authored board misses the named street plane",
+        );
+    };
   }
-  for (const share of [0, phases.push, phases.recover, phases.stance])
-    checkGround(share, wheels, "wheels");
-  checkGround(phases.tail, [strike], "tailStrike");
-  checkGround(phases.land, wheels, "landing wheels");
+  const checkWheels: (ratio: number) => void = prepareCheckGround(
+    wheels,
+    "wheels",
+  );
+  for (const ratio of [0, phases.push, phases.recover, phases.stance])
+    checkWheels(ratio);
+  prepareCheckGround([strike], "tailStrike")(phases.tail);
+  prepareCheckGround(wheels, "landing wheels")(phases.land);
   const top: IAutoMovieRigidTransform = frame(phases.apex);
   if (
     [...wheels, strike].some(
@@ -177,20 +183,27 @@ export function prepareSkateboardPhrase(
     ...HumanSurfaceBoardContact.world(pushFrame, pushDeck),
     y: ground,
   };
-  function boardRotation(
-    placement: IAutoMovieRigidTransform,
+  const initialInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    initial.rotation,
+  );
+  function prepareBoardRotation(
     side: AutoMovieHumanSide,
-  ): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.multiply(
+  ): (placement: IAutoMovieRigidTransform) => IAutoMovieQuaternion {
+    const entered: IAutoMovieQuaternion = entry.feet[side].rotation;
+    return (placement: IAutoMovieRigidTransform): IAutoMovieQuaternion =>
       AutoMovieEngineQuaternion.multiply(
-        placement.rotation,
-        AutoMovieEngineQuaternion.inverse(initial.rotation),
-      ),
-      entry.feet[side].rotation,
-    );
+        AutoMovieEngineQuaternion.multiply(placement.rotation, initialInverse),
+        entered,
+      );
   }
+  const boardLeft: (placement: IAutoMovieRigidTransform) => IAutoMovieQuaternion =
+    prepareBoardRotation("left");
+  const boardRight: (placement: IAutoMovieRigidTransform) => IAutoMovieQuaternion =
+    prepareBoardRotation("right");
   const pushRotation: IAutoMovieQuaternion = HumanFootRotation(
-    HumanSurfaceBoardContact.heading(boardRotation(pushFrame, other)),
+    HumanSurfaceBoardContact.heading(
+      (other === "left" ? boardLeft : boardRight)(pushFrame),
+    ),
     0,
   );
   const support: IAutoMovieMotionHumanContactWindow.ISupport = {
@@ -227,34 +240,69 @@ export function prepareSkateboardPhrase(
   const lowerForPush: ReturnType<typeof prepareLowerHumanPosture> =
     prepareLowerHumanPosture(body);
 
-  function posture(seconds: number): IAutoMovieMotionHumanPosture {
-    const share: number = Math.max(0, Math.min(1, seconds / duration));
-    const placed: IAutoMovieRigidTransform = frame(share);
+  // The eases of the phrase's phase ratios.
+  const lifting: (ratio: number) => number = HumanSurfaceBoardContact.prepareEase(
+    phases.lift,
+    phases.apex,
+  );
+  const falling: (ratio: number) => number = HumanSurfaceBoardContact.prepareEase(
+    phases.apex,
+    phases.land,
+  );
+  const settling: (ratio: number) => number = HumanSurfaceBoardContact.prepareEase(
+    0,
+    phases.settle,
+  );
+  const tailing: (ratio: number) => number = HumanSurfaceBoardContact.prepareEase(
+    phases.load,
+    phases.pop,
+  );
+  const stepping: (ratio: number) => number = HumanSurfaceBoardContact.prepareEase(
+    phases.step,
+    phases.push,
+  );
+  const recovering: (ratio: number) => number =
+    HumanSurfaceBoardContact.prepareEase(phases.recover, phases.stance);
+  const shifting: (ratio: number) => number = HumanSurfaceBoardContact.prepareEase(
+    phases.lift,
+    phases.land,
+  );
+  const popping: (ratio: number) => number = HumanSurfaceBoardContact.prepareEase(
+    phases.stance,
+    phases.pop,
+  );
+  const landing: (ratio: number) => number = HumanSurfaceBoardContact.prepareEase(
+    phases.land,
+    phases.absorb,
+  );
+  const absorbing: (ratio: number) => number =
+    HumanSurfaceBoardContact.prepareEase(phases.absorb, 1);
+  const toeClearance: number =
+    PrepareSkateboardPhraseData.TOE_CLEARANCE * footLength;
+  const carry: (ratio: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
+    HumanSupportCarry.prepareOf(frame, 0);
+  const ankleLeft: ReturnType<typeof HumanSurfaceBoardContact.prepareAnkle> =
+    HumanSurfaceBoardContact.prepareAnkle(body, "left");
+  const ankleRight: ReturnType<typeof HumanSurfaceBoardContact.prepareAnkle> =
+    HumanSurfaceBoardContact.prepareAnkle(body, "right");
+
+  function posture(t: number): IAutoMovieMotionHumanPosture {
+    const ratio: number = Math.max(0, Math.min(1, t / end));
+    const placed: IAutoMovieRigidTransform = frame(ratio);
     function at(point: IAutoMovieVector3): IAutoMovieVector3 {
       return HumanSurfaceBoardContact.world(placed, point);
     }
-    function fade(from: number, to: number): number {
-      return HumanSurfaceBoardContact.ease(share, from, to);
-    }
     const moving: IAutoMovieMotionHumanPosture = HumanSupportCarry.posture(
-      HumanSupportCarry.of(
-        (time: number): IAutoMovieRigidTransform =>
-          time === 0 ? initial : placed,
-        0,
-        1,
-      ),
+      carry(ratio),
       start,
     );
 
-    const takeoff: number =
-      fade(phases.lift, phases.apex) - fade(phases.apex, phases.land);
-    const settled: number = fade(0, phases.settle);
-    const toeClearance: number =
-      PrepareSkateboardPhraseData.TOE_CLEARANCE * footLength;
+    const takeoff: number = lifting(ratio) - falling(ratio);
+    const settled: number = settling(ratio);
     const tailFoot: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
       rear,
       tail,
-      fade(phases.load, phases.pop),
+      tailing(ratio),
     );
     const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: at(front),
@@ -268,16 +316,16 @@ export function prepareSkateboardPhrase(
         toeClearance * takeoff,
     });
 
-    const departure: number = fade(phases.step, phases.push);
-    const recovery: number = fade(phases.recover, phases.stance);
+    const departure: number = stepping(ratio);
+    const recovery: number = recovering(ratio);
     const inStreet: number = departure - recovery;
-    const shiftBack: number = fade(phases.lift, phases.land);
+    const shiftBack: number = shifting(ratio);
     feet[other] = AutoMovieEngineVector3.lerp(
       at(AutoMovieEngineVector3.lerp(tailFoot, rear, shiftBack)),
       pushPoint,
       inStreet,
     );
-    if (share < phases.push)
+    if (ratio < phases.push)
       feet[other] = AutoMovieEngineVector3.lerp(
         at(AutoMovieEngineVector3.lerp(enteredRear, behind, settled)),
         pushPoint,
@@ -293,8 +341,8 @@ export function prepareSkateboardPhrase(
             PrepareSkateboardPhraseData.TAKEOFF_TOE_LIFT * takeoff),
     };
     const footRotations: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
-      left: boardRotation(placed, "left"),
-      right: boardRotation(placed, "right"),
+      left: boardLeft(placed),
+      right: boardRight(placed),
     };
     footRotations[other] = AutoMovieEngineQuaternion.slerp(
       footRotations[other],
@@ -304,10 +352,8 @@ export function prepareSkateboardPhrase(
 
     // Compression prepares the pop and absorbs the landing. Let the
     // authored board carry the travel and keep the weight shift in the knees.
-    const compression: number =
-      fade(phases.stance, phases.pop) - fade(phases.lift, phases.apex);
-    const absorption: number =
-      fade(phases.land, phases.absorb) - fade(phases.absorb, 1);
+    const compression: number = popping(ratio) - lifting(ratio);
+    const absorption: number = landing(ratio) - absorbing(ratio);
     const balance: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
       moving.root,
       AutoMovieEngineVector3.lerp(feet[lead], pushPoint, 0.5),
@@ -327,20 +373,8 @@ export function prepareSkateboardPhrase(
       AutoMovieHumanSide,
       Omit<IAutoMovieHumanLimbGoal, "bend">
     > = {
-      left: HumanSurfaceBoardContact.ankle(
-        body,
-        "left",
-        feet.left,
-        footRotations.left,
-        false,
-      ),
-      right: HumanSurfaceBoardContact.ankle(
-        body,
-        "right",
-        feet.right,
-        footRotations.right,
-        false,
-      ),
+      left: ankleLeft(feet.left, footRotations.left, false),
+      right: ankleRight(feet.right, footRotations.right, false),
     };
     // Fit the stance before solving its knees. At the ground plant the
     // full drop follows the body's measured two-leg reach. Ease it through
@@ -372,14 +406,14 @@ export function prepareSkateboardPhrase(
         ...goals[side],
         planted: contacts.some(
           ({ part, from, to }: IAutoMovieMotionHumanContactWindow): boolean =>
-            part === side + "Foot" && share >= from && share <= to,
+            part === side + "Foot" && ratio >= from && ratio <= to,
         ),
       };
     }
     return { ...moving, root, limbs: { ...moving.limbs, ...limbs } };
   }
   return {
-    duration,
+    duration: end,
     events: Object.entries(phases).map(
       ([name, share]: [string, number]): IAutoMovieMotionEvent => ({
         name,

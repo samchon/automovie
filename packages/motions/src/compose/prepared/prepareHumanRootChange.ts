@@ -16,9 +16,9 @@ import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
  */
 export function prepareHumanRootChange(
   keys: readonly IHumanChangeKey[],
-  from: number,
-  to: number,
-): IAutoMovieMotionHumanPreparedTrack[] {
+  start: number,
+  end: number,
+):IAutoMovieMotionHumanPreparedTrack[] {
   const moves: readonly AutoMovieEngineMotionKeyCurve.IVectorKey[] = keys.map(
     (key: IHumanChangeKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
       type: key.type,
@@ -56,8 +56,8 @@ export function prepareHumanRootChange(
     )
     ? [
         prepareHumanRootTrack({
-          from,
-          to,
+          from: start,
+          to: end,
           blend: "add",
           position: moves,
           rotation: turns,

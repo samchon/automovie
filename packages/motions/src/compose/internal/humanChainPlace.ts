@@ -1,10 +1,12 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
+  IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -12,64 +14,101 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieRestFrame,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
-import { poseBones } from "../../posture/internal/poseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanChainPrepared } from "./IHumanChainPrepared";
 import type { IHumanChainPlaced } from "./IHumanChainPlaced";
-import { humanChainAxesOf } from "./humanChainAxesOf";
-import { humanChainFrameOf } from "./humanChainFrameOf";
+import { prepareHumanChainAxesOf } from "./humanChainAxesOf";
 
 /*
  * A chain's articulations and parent frame on a posture.
  */
-export function humanChainPlace(
+export function prepareHumanChainPlace(
   body: IAutoMovieMotionHumanBody,
   chain: IHumanChainPrepared,
-  posture: IAutoMovieMotionHumanPosture,
-): IHumanChainPlaced {
-  const fitted: boolean = chain.limbs.some(
-    (limb: AutoMovieHumanLimb): boolean => posture.limbs[limb] !== undefined,
+): (posture: IAutoMovieMotionHumanPosture) => IHumanChainPlaced {
+  const held: readonly ((
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+  ) => boolean)[] = chain.limbs.map(prepareHeld);
+  const posed: IHumanPoseBones = preparePoseBones(body, chain.requested);
+  const axesOf: ReturnType<typeof prepareHumanChainAxesOf> =
+    prepareHumanChainAxesOf(body);
+  const links: readonly ILink[] = chain.bones.map(
+    (bone: AutoMovieHumanoidBone): ILink => ({
+      index: AutoMovieEngineBoneIndex[bone],
+      axes: axesOf(bone),
+      rest: AutoMovieEngineHumanoidRestFrame[bone],
+    }),
   );
-  const pose: IAutoMoviePose = fitted
-    ? resolveHumanPosture(body, posture, { requested: chain.requested }).pose
-    : authoredHumanTrunkPose(body, posture, posture.joints);
-  const bones: IAutoMovieResolvedBones = poseBones(body, pose, chain.requested);
-  const records: (IAutoMovieJointPose | undefined)[] = [];
-  for (const joint of pose.joints)
-    records[AutoMovieEngineBoneIndex[joint.bone]] = joint;
-  const root: IAutoMovieResolvedBone | undefined =
-    chain.parent === null
-      ? undefined
-      : bones[AutoMovieEngineBoneIndex[chain.parent]];
-  return {
-    base: chain.bones.map(
-      (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion =>
-        AutoMovieEngineKinematics.jointToQuaternion(
-          records[AutoMovieEngineBoneIndex[bone]] ?? REST_JOINT,
-          humanChainAxesOf(body, bone),
-          humanChainFrameOf(bone),
-        ),
-    ),
-    parent:
-      root === undefined
-        ? {
-            position: pose.root?.translation ?? { x: 0, y: 0, z: 0 },
-            rotation: pose.root?.rotation ?? IDENTITY,
-          }
-        : { position: root.worldPosition, rotation: root.worldRotation },
-    frames: chain.bones.map(
-      (bone: AutoMovieHumanoidBone): IAutoMovieRigidTransform => {
-        const read: IAutoMovieResolvedBone =
-          bones[AutoMovieEngineBoneIndex[bone]]!;
+  const parent: number | undefined =
+    chain.parent === null ? undefined : AutoMovieEngineBoneIndex[chain.parent];
+  return (posture: IAutoMovieMotionHumanPosture): IHumanChainPlaced => {
+    const fitted: boolean = held.some((of): boolean => of(posture.limbs));
+    const pose: IAutoMoviePose = fitted
+      ? resolveHumanPosture(body, posture, { requested: chain.requested }).pose
+      : authoredHumanTrunkPose(body, posture, posture.joints);
+    const bones: IAutoMovieResolvedBones = posed(pose);
+    const records: (IAutoMovieJointPose | undefined)[] = [];
+    for (const joint of pose.joints)
+      records[AutoMovieEngineBoneIndex[joint.bone]] = joint;
+    const root: IAutoMovieResolvedBone | undefined =
+      parent === undefined ? undefined : bones[parent];
+    return {
+      base: links.map(
+        ({ index, axes, rest }: ILink): IAutoMovieQuaternion =>
+          AutoMovieEngineKinematics.jointToQuaternion(
+            records[index] ?? REST_JOINT,
+            axes,
+            rest,
+          ),
+      ),
+      parent:
+        root === undefined
+          ? {
+              position: pose.root?.translation ?? { x: 0, y: 0, z: 0 },
+              rotation: pose.root?.rotation ?? IDENTITY,
+            }
+          : { position: root.worldPosition, rotation: root.worldRotation },
+      frames: links.map(({ index }: ILink): IAutoMovieRigidTransform => {
+        const read: IAutoMovieResolvedBone = bones[index]!;
         return { position: read.worldPosition, rotation: read.worldRotation };
-      },
-    ),
-    pose,
+      }),
+      pose,
+    };
   };
+}
+
+/*
+ * A link of the chain: its bone's index, its clinical axes and its rest frame.
+ */
+interface ILink {
+  index: number;
+  axes: IAutoMovieJointAxes | undefined;
+  rest: IAutoMovieRestFrame | undefined;
+}
+
+/*
+ * Whether a posture's limb goals hold a limb.
+ */
+function prepareHeld(
+  limb: AutoMovieHumanLimb,
+): (limbs: IAutoMovieMotionHumanPosture["limbs"]) => boolean {
+  switch (limb) {
+    case "leftArm":
+      return ({ leftArm }) => leftArm !== undefined;
+    case "rightArm":
+      return ({ rightArm }) => rightArm !== undefined;
+    case "leftLeg":
+      return ({ leftLeg }) => leftLeg !== undefined;
+    case "rightLeg":
+      return ({ rightLeg }) => rightLeg !== undefined;
+  }
 }
 
 /*

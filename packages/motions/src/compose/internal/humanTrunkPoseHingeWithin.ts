@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -19,6 +20,8 @@ import { prepareHumanTrunkPoseShoulder } from "./humanTrunkPoseShoulder";
  * its reach of its shoulder on a posture, in the closed form `least`
  * describes.
  * Parameter body: The body.
+ * Parameter arms: Each wrist's arm in the wrists' order, or null for a wrist
+ * that brings the place it is carried from.
  * Parameter subject: The performer, for the refusal.
  * Parameter field: The refused field's axis.
  * Returns: The stage of the posture hinged; its reader gives the hinge,
@@ -29,6 +32,7 @@ import { prepareHumanTrunkPoseShoulder } from "./humanTrunkPoseShoulder";
  */
 export function prepareHumanTrunkPoseHingeWithin(
   body: IAutoMovieMotionHumanBody,
+  arms: readonly (AutoMovieHumanSide | null)[],
   subject: string,
   field: string,
 ): (
@@ -38,25 +42,27 @@ export function prepareHumanTrunkPoseHingeWithin(
     prepareHumanTrunkPoseAxis(body);
   const roomOf: (posture: IAutoMovieMotionHumanPosture) => number =
     prepareHumanTrunkPoseHingeRoom(body);
-  const leftOf: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
-    prepareHumanTrunkPoseShoulder(body, "left");
-  const rightOf: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
-    prepareHumanTrunkPoseShoulder(body, "right");
+  const shouldersOf: readonly (
+    | ((posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3)
+    | undefined
+  )[] = arms.map((side: AutoMovieHumanSide | null) =>
+    side === null ? undefined : prepareHumanTrunkPoseShoulder(body, side),
+  );
   const length: number = body.measure.upperArm + body.measure.forearm;
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): ((wrists: readonly IHumanTrunkPoseWrist[]) => number) => {
     const hip: IHumanTrunkPoseAxis = axisOf(posture);
     const range: number = (Math.PI / 180) * roomOf(posture);
-    const left: IAutoMovieVector3 = leftOf(posture);
-    const right: IAutoMovieVector3 = rightOf(posture);
+    const shoulders: readonly (IAutoMovieVector3 | undefined)[] =
+      shouldersOf.map((of) => of?.(posture));
     return (wrists: readonly IHumanTrunkPoseWrist[]): number => {
       let low: number = 0;
       let high: number = range;
-      for (const w of wrists) {
+      for (const [i, w] of wrists.entries()) {
         const arm: number = w.reach ?? length;
         const s: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          w.from ?? (w.side === "left" ? left : right),
+          w.from ?? shoulders[i]!,
           hip.point,
         );
         const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(

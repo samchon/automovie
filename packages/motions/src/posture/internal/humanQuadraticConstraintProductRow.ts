@@ -7,33 +7,46 @@ import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
  * order, so both callers keep their former bits.
  * Parameter s: Read-only scaled rows with their singleton shortcut.
  * Parameter row: The constraint row.
- * Parameter x: Current variable vector.
- * Parameter multiplier: The row's dual value y[row].
- * Parameter transpose: The `Aᵀ y` accumulator, updated in place.
- * Returns: The row's product with x.
+ * Returns: The reader of the row's product with x, from the current variable
+ * vector, the row's dual value y[row] and the `Aᵀ y` accumulator of this read,
+ * updated in place.
  */
-export function humanQuadraticConstraintProductRow(
+export function prepareHumanQuadraticConstraintProductRow(
   s: Pick<IHumanQuadraticBandScaled, "singleton" | "start" | "cols" | "vals">,
   row: number,
+): (
   x: Float64Array,
   multiplier: number,
   transpose: Float64Array,
-): number {
-  let value: number = 0;
+) => number {
   const single: number = s.singleton[row]!;
   if (single >= 0) {
     const column: number = s.cols[single]!;
     const coefficient: number = s.vals[single]!;
-    value += coefficient * x[column]!;
-    transpose[column] = transpose[column]! + coefficient * multiplier;
-  } else {
-    const end: number = s.start[row + 1]!;
-    for (let entry: number = s.start[row]!; entry < end; ++entry) {
-      const column: number = s.cols[entry]!;
-      const coefficient: number = s.vals[entry]!;
+    return (
+      x: Float64Array,
+      multiplier: number,
+      transpose: Float64Array,
+    ): number => {
+      transpose[column] = transpose[column]! + coefficient * multiplier;
+      return 0 + coefficient * x[column]!;
+    };
+  }
+  const { cols, vals } = s;
+  const start: number = s.start[row]!;
+  const end: number = s.start[row + 1]!;
+  return (
+    x: Float64Array,
+    multiplier: number,
+    transpose: Float64Array,
+  ): number => {
+    let value: number = 0;
+    for (let entry: number = start; entry < end; ++entry) {
+      const column: number = cols[entry]!;
+      const coefficient: number = vals[entry]!;
       value += coefficient * x[column]!;
       transpose[column] = transpose[column]! + coefficient * multiplier;
     }
-  }
-  return value;
+    return value;
+  };
 }

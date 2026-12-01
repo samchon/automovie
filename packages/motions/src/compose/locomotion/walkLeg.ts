@@ -18,7 +18,7 @@ import { prepareHumanFootAnkle } from "../../posture/internal/prepareHumanFootAn
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareWalkLegLeanBounded } from "./prepareWalkLegLean";
 import { WALK_LEG_RISE_REACHED } from "./walkLegRise";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
@@ -119,10 +119,10 @@ export function prepareWalkLegTrailing(
 ) => (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number {
   const bend: (reach: number) => number = prepareWalkLegBehind(body);
   return (yaw: number) => {
-    const forward: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 0, y: 0, z: 1 },
-    );
+    const forward: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw,
+    })({ x: 0, y: 0, z: 1 });
     return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>
       // The hip-to-ankle line's components and its length (`AutoMovieEngineVector3.distance`
       // is the length of the difference), read without a vector record.

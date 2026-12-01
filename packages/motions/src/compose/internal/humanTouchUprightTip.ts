@@ -6,24 +6,23 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
  * `lean` degrees: about the level line across the region's level normal, so
  * the vessel's top tips toward the body the region lies on.
  * Parameter normal: The region's outward normal, world.
- * Parameter lean: The lean, degrees.
- * Returns: The turn, world; none when the lean is 0 or the normal has no
- * level part.
+ * Returns: The reader of the turn, world, from the lean, degrees; none when the
+ * lean is 0 or the normal has no level part.
  */
-export function humanTouchUprightTip(
+export function prepareHumanTouchUprightTip(
   normal: IAutoMovieVector3,
-  lean: number,
-): IAutoMovieQuaternion {
+): (lean: number) => IAutoMovieQuaternion {
   const level: number = Math.hypot(normal.x, normal.z);
-  if (lean === 0 || level <= 1e-6)
-    return AutoMovieEngineQuaternion.identity();
-  return AutoMovieEngineQuaternion.fromAxisAngle(
-    AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(
-        { x: normal.x / level, y: 0, z: normal.z / level },
-        { x: 0, y: 1, z: 0 },
-      ),
+  if (level <= 1e-6)
+    return (): IAutoMovieQuaternion => AutoMovieEngineQuaternion.identity();
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.cross(
+      { x: normal.x / level, y: 0, z: normal.z / level },
+      { x: 0, y: 1, z: 0 },
     ),
-    lean,
   );
+  return (lean: number): IAutoMovieQuaternion =>
+    lean === 0
+      ? AutoMovieEngineQuaternion.identity()
+      : AutoMovieEngineQuaternion.fromAxisAngle(axis, lean);
 }

@@ -28,7 +28,7 @@ export namespace HumanSurfaceBoardContact {
     /*
      * Sample the board's own world frame on this action's clock.
      */
-    at(seconds: number): IAutoMovieRigidTransform;
+    at(t: number): IAutoMovieRigidTransform;
     /*
      * Get a named contact in board-local metres.
      */
@@ -104,8 +104,8 @@ export namespace HumanSurfaceBoardContact {
         "the scene prop needs a bounded horizontal deck in its own frame",
       );
     return {
-      at: (seconds: number): IAutoMovieRigidTransform =>
-        prop.frame(context.start + seconds),
+      at: (t: number): IAutoMovieRigidTransform =>
+        prop.frame(context.start + t),
       site: (
         id: string,
         kind: IAutoMovieAffordance["kind"],
@@ -174,15 +174,20 @@ export namespace HumanSurfaceBoardContact {
   /*
    * A planted or unplanted sole goal whose target lies in world metres.
    */
-  export function ankle(
+  export function prepareAnkle(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+  ): (
     sole: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
     planted: boolean,
-  ): Omit<IAutoMovieHumanLimbGoal, "bend"> {
+  ) => Omit<IAutoMovieHumanLimbGoal, "bend"> {
     const contact: IAutoMovieVector3 = humanFootOffset(body, side, "sole");
-    return {
+    return (
+      sole: IAutoMovieVector3,
+      rotation: IAutoMovieQuaternion,
+      planted: boolean,
+    ): Omit<IAutoMovieHumanLimbGoal, "bend"> => ({
       point: AutoMovieEngineVector3.subtract(
         sole,
         AutoMovieEngineQuaternion.rotateVector(rotation, contact),
@@ -190,7 +195,7 @@ export namespace HumanSurfaceBoardContact {
       rotation,
       contact,
       planted,
-    };
+    });
   }
 
   /*
@@ -209,12 +214,20 @@ export namespace HumanSurfaceBoardContact {
   }
 
   /*
-   * The existing minimum-jerk ease between two phase shares.
+   * The existing minimum-jerk ease between two phase ratios.
+   * Parameter start: The ratio the ease begins at.
+   * Parameter end: The ratio it ends at.
+   * Returns: A reader of the ease at a ratio.
    */
-  export function ease(at: number, from: number, to: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerk(
-      Math.max(0, Math.min(1, (at - from) / (to - from))),
-    ).s;
+  export function prepareEase(
+    start: number,
+    end: number,
+  ): (ratio: number) => number {
+    const length: number = end - start;
+    return (ratio: number): number =>
+      AutoMovieEngineMotionSampling.minimumJerk(
+        Math.max(0, Math.min(1, (ratio - start) / length)),
+      ).s;
   }
 
   /*

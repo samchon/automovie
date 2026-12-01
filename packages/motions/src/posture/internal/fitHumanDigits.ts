@@ -1,4 +1,6 @@
+import { readHumanBone } from "../../body/internal/readHumanBone";
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
@@ -18,10 +20,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { carryHumanDigitGoal } from "./carryHumanDigitGoal";
+import { prepareCarryHumanDigitGoal } from "./carryHumanDigitGoal";
 import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
 import { poseBones } from "./poseBones";
-import { selectHumanDigitGoals } from "./selectHumanDigitGoals";
+import { prepareSelectHumanDigitGoals } from "./selectHumanDigitGoals";
 import type { HumanSideLabel } from "./HumanSideLabel";
 import { HUMAN_DIGIT_COUPLING } from "./HUMAN_DIGIT_COUPLING";
 import { readHumanDigitBones } from "./readHumanDigitBones";
@@ -47,92 +49,148 @@ import { readHumanDigitBones } from "./readHumanDigitBones";
  * How deep a hand's digits lie in the rest of the body is
  * `readHumanDigitDepth`.
  * Parameter body: The performer's body.
- * Parameter pose: The pose with its limbs fitted.
- * Parameter digits: The posture's digit goals.
  * Parameter requested: Optional observational bone demand; independent
  * unobserved world digits may be omitted after ordered authored admission,
  * while unsupported/attached goals keep the full request.
- * Returns: The pose with the goals fitted; the same pose when there are none.
+ * Returns: The reader, at the pose with its limbs fitted and the posture's
+ * digit goals, of the pose with the goals fitted; the same pose when there are
+ * none.
  */
-export function fitHumanDigits(
+export function prepareFitHumanDigits(
   body: IAutoMovieMotionHumanBody,
+  requested?: readonly AutoMovieHumanoidBone[],
+): (
   pose: IAutoMoviePose,
   digits: IAutoMovieMotionHumanPosture["digits"],
-  requested?: readonly AutoMovieHumanoidBone[],
-): IAutoMoviePose {
-  if (digits === undefined) return pose;
-  if (requested !== undefined) {
-    const selected: NonNullable<IAutoMovieMotionHumanPosture["digits"]> =
-      selectHumanDigitGoals(body, digits, requested);
-    if (selected !== digits) {
-      poseBones(body, pose, NO_BONES);
-      digits = selected;
-    }
-  }
-  let out: IAutoMoviePose = pose;
-  for (const digit of HUMAN_POSTURE_DIGITS) {
-    const goal: IAutoMovieHumanDigitGoal | undefined = digits[digit];
-    if (goal === undefined) continue;
-    const side: AutoMovieHumanSide = digit.startsWith("left")
-      ? "left"
-      : "right";
-    const name: string = digit.slice(side.length);
-    const Side: HumanSideLabel = side === "left" ? "Left" : "Right";
-    const surface: string = goal.surface === "tip" ? "Tip" : "Pad";
-    const region: IAutoMovieHumanoidSurfaces.IFrame =
-      body.surfaces.regions[
-        `${name.toLowerCase()}${surface}${Side}` as AutoMovieHumanoidRegion
-      ];
-
-    // A goal on a bone is read in that bone's posed frame.
-    const world: IFittedWorld =
-      goal.on === undefined
-        ? goal
-        : carryHumanDigitGoal(body, out, goal.on, goal);
-    const result: IAutoMovieFitDigitToTarget.IResult =
-      AutoMovieEngineKinematics.fitDigitToTarget({
-        skeleton: body.skeleton,
-        pose: out,
-        topology: body.topology,
-        rig: body.poseResolution,
-        bones: readHumanDigitBones(side, name),
-        effector: {
-          bone: region.bone,
-          point: region.point,
-          normal: region.normal,
-        },
-        target: world.point,
-        ...(world.normal === undefined
-          ? {}
+) => IAutoMoviePose {
+  const select: ReturnType<typeof prepareSelectHumanDigitGoals> | undefined =
+    requested === undefined
+      ? undefined
+      : prepareSelectHumanDigitGoals(body, requested);
+  const carry: ReturnType<typeof prepareCarryHumanDigitGoal> =
+    prepareCarryHumanDigitGoal(body);
+  const fits: readonly IDigit[] = HUMAN_POSTURE_DIGITS.map(
+    (digit: (typeof HUMAN_POSTURE_DIGITS)[number]): IDigit => {
+      const side: AutoMovieHumanSide = digit.startsWith("left")
+        ? "left"
+        : "right";
+      const name: string = digit.slice(side.length);
+      const Side: HumanSideLabel = side === "left" ? "Left" : "Right";
+      const bones: AutoMovieHumanoidBone[] = readHumanDigitBones(side, name);
+      function surface(of: string): ISurface {
+        const region: IAutoMovieHumanoidSurfaces.IFrame =
+          body.surfaces.regions[
+            `${name.toLowerCase()}${of}${Side}` as AutoMovieHumanoidRegion
+          ];
+        function fit(rate: boolean): Fit {
+          return AutoMovieEngineKinematics.prepareFitDigitToTarget({
+            skeleton: body.skeleton,
+            topology: body.topology,
+            rig: body.poseResolution,
+            bones,
+            effector: {
+              bone: region.bone,
+              point: region.point,
+              normal: region.normal,
+            },
+            ...(name === "Thumb" ? {} : { coupling: HUMAN_DIGIT_COUPLING }),
+            // A goal in free space is eased short near the digit's full reach,
+            // where a joint's rate per millimetre has no bound; a goal on a
+            // bone is a contact, which is met or it is no contact, so it is
+            // not eased.
+            ...(rate ? { rate: RATE } : {}),
+            jointAxes: AutoMovieEngineHumanoidJointAxes,
+            restFrames: AutoMovieEngineHumanoidRestFrame,
+          });
+        }
+        // A digit the rig does not have refuses where a goal asks it.
+        const complete: boolean = [...bones, region.bone].every(
+          (bone: AutoMovieHumanoidBone): boolean =>
+            readHumanBone(body, bone) !== undefined,
+        );
+        return complete
+          ? { eased: fit(true), held: fit(false) }
           : {
-              normal: AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.normalize(world.normal),
-                -1,
-              ),
-              // A sliding pad meets the face's plane and facing first.
-              ...(goal.slide === true ? { plane: true } : {}),
-            }),
-        ...(name === "Thumb" ? {} : { coupling: HUMAN_DIGIT_COUPLING }),
-        // A goal in free space is eased short near the digit's full reach,
-        // where a joint's rate per millimetre has no bound; a goal on a bone
-        // is a contact, which is met or it is no contact, so it is not eased.
-        ...(goal.on === undefined && goal.contact !== true
-          ? { rate: RATE }
-          : {}),
-        jointAxes: AutoMovieEngineHumanoidJointAxes,
-        restFrames: AutoMovieEngineHumanoidRestFrame,
-      });
-    out = {
-      ...out,
-      joints: out.joints.map(
-        (j: IAutoMovieJointPose): IAutoMovieJointPose =>
-          result.joints.find(
-            (fitted: IAutoMovieJointPose): boolean => fitted.bone === j.bone,
-          ) ?? j,
-      ),
-    };
-  }
-  return out;
+              eased: (...asked: Parameters<Fit>): ReturnType<Fit> =>
+                fit(true)(...asked),
+              held: (...asked: Parameters<Fit>): ReturnType<Fit> =>
+                fit(false)(...asked),
+            };
+      }
+      return {
+        goal: (digits: Digits): IAutoMovieHumanDigitGoal | undefined =>
+          digits[digit],
+        tip: surface("Tip"),
+        pad: surface("Pad"),
+      };
+    },
+  );
+  return (
+    pose: IAutoMoviePose,
+    given: IAutoMovieMotionHumanPosture["digits"],
+  ): IAutoMoviePose => {
+    if (given === undefined) return pose;
+    const digits: Digits = select === undefined ? given : select(given);
+    if (digits !== given) poseBones(body, pose, NO_BONES);
+    let out: IAutoMoviePose = pose;
+    for (const digit of fits) {
+      const goal: IAutoMovieHumanDigitGoal | undefined = digit.goal(digits);
+      if (goal === undefined) continue;
+      const { eased, held }: ISurface =
+        goal.surface === "tip" ? digit.tip : digit.pad;
+
+      // A goal on a bone is read in that bone's posed frame.
+      const world: IFittedWorld =
+        goal.on === undefined ? goal : carry(out, goal.on, goal);
+      const result: IAutoMovieFitDigitToTarget.IResult = (
+        goal.on === undefined && goal.contact !== true ? eased : held
+      )(
+        out,
+        world.point,
+        world.normal === undefined
+          ? undefined
+          : AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.normalize(world.normal),
+              -1,
+            ),
+        // A sliding pad meets the face's plane and facing first.
+        world.normal !== undefined && goal.slide === true ? true : undefined,
+      );
+      const fitted: (IAutoMovieJointPose | undefined)[] = [];
+      for (const joint of result.joints)
+        fitted[AutoMovieEngineBoneIndex[joint.bone]] = joint;
+      out = {
+        ...out,
+        joints: out.joints.map(
+          (j: IAutoMovieJointPose): IAutoMovieJointPose =>
+            fitted[AutoMovieEngineBoneIndex[j.bone]] ?? j,
+        ),
+      };
+    }
+    return out;
+  };
+}
+
+type Digits = NonNullable<IAutoMovieMotionHumanPosture["digits"]>;
+
+type Fit = ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget>;
+
+/*
+ * A digit's surface brought to a goal: one in free space, eased, or one held
+ * on a bone.
+ */
+interface ISurface {
+  eased: Fit;
+  held: Fit;
+}
+
+/*
+ * A digit: its goal among a posture's, and its two surfaces.
+ */
+interface IDigit {
+  goal: (digits: Digits) => IAutoMovieHumanDigitGoal | undefined;
+  tip: ISurface;
+  pad: ISurface;
 }
 
 /*

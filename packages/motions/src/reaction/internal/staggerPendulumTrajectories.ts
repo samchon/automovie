@@ -26,15 +26,15 @@ export function prepareStaggerPendulumTrajectories(
   // the held pressure at its end; a held span in closed form throughout.
   const spans: readonly IStaggerPendulumTrajectoriesSpan[] = phases.map(
     (phase: staggerRecover.IPhase): IStaggerPendulumTrajectoriesSpan => {
-      if (phase.to === undefined || phase.span === undefined)
-        return { phase, start: phase };
+      if (phase.to === undefined || phase.duration === undefined)
+        return { phase, held: phase };
       const transfer: ReturnType<typeof prepareStaggerTransfer> =
-        prepareStaggerTransfer(phase, phase.to, phase.span, w);
+        prepareStaggerTransfer(phase, phase.to, phase.duration, w);
       return {
         phase,
         transfer,
-        span: phase.span,
-        start: transfer(phase.span),
+        duration: phase.duration,
+        held: transfer(phase.duration),
       };
     },
   );
@@ -48,18 +48,18 @@ export function prepareStaggerPendulumTrajectories(
           0,
           AutoMovieEngineKeyframeSearch.firstAfter(
             spans.length,
-            (index: number): number => spans[index]!.phase.from,
+            (index: number): number => spans[index]!.phase.start,
             t,
           ) - 1,
         )
       ]!;
-    const u: number = Math.max(0, t - found.phase.from);
-    let rest: number = u;
-    if (found.transfer !== undefined && found.span !== undefined) {
-      if (u <= found.span) return found.transfer(u);
-      rest = u - found.span;
+    const into: number = Math.max(0, t - found.phase.start);
+    let rest: number = into;
+    if (found.transfer !== undefined && found.duration !== undefined) {
+      if (into < found.duration) return found.transfer(into);
+      rest = into - found.duration;
     }
-    const start: IStaggerPendulumTrajectoriesStateAtStart = found.start;
+    const start: IStaggerPendulumTrajectoriesStateAtStart = found.held;
     const ch: number = Math.cosh(w * rest);
     const sh: number = Math.sinh(w * rest);
     const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -113,6 +113,6 @@ type IStaggerPendulumTrajectoriesStateAtStart = {
 type IStaggerPendulumTrajectoriesSpan = {
   phase: staggerRecover.IPhase;
   transfer?: ReturnType<typeof prepareStaggerTransfer>;
-  span?: number;
-  start: IStaggerPendulumTrajectoriesStateAtStart;
+  duration?: number;
+  held: IStaggerPendulumTrajectoriesStateAtStart;
 };

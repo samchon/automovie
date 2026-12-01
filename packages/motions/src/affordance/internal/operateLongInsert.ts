@@ -196,36 +196,40 @@ export function operateLongInsert(
   let ended: IAutoMovieMotionHumanPosture | undefined = opening?.posture(
     opening.duration,
   );
-  const walks: (IAutoMovieMotionHumanActionPlan | undefined)[] = [];
-  for (const s of trajectory.segments) {
-    if (s.kind !== "step") {
-      walks.push(undefined);
+  // One record per segment: its walk and its length, and where its walk ends.
+  const planned: IPlanned[] = [];
+  for (const segment of trajectory.segments) {
+    if (segment.kind !== "step") {
+      planned.push({
+        segment,
+        length:
+          segment.kind === "push" || segment.kind === "pull"
+            ? Math.abs(segment.to.uA - segment.from.uA) / props.pace
+            : humanTimingAimed(
+                segment.kind === "slideA"
+                  ? Math.abs(segment.to.uA - segment.from.uA)
+                  : Math.abs(segment.to.uB - segment.from.uB),
+                props.width,
+              ),
+      });
       continue;
     }
     const walk: IAutoMovieMotionHumanActionPlan = operateLongInsertStep(
       context,
       toward,
-      s.from.x,
-      s.to.x,
+      segment.from.x,
+      segment.to.x,
       ended,
     );
     ended = walk.posture(walk.duration);
-    walks.push(walk);
+    planned.push({ segment, length: walk.duration, walk, ended });
   }
-  const lengths: number[] = trajectory.segments.map(
-    (s: operateLongInsertTrajectory.ISegment, k: number): number => {
-      if (s.kind === "step") return walks[k]!.duration;
-      if (s.kind === "push" || s.kind === "pull")
-        return Math.abs(s.to.uA - s.from.uA) / props.pace;
-      const travel: number =
-        s.kind === "slideA"
-          ? Math.abs(s.to.uA - s.from.uA)
-          : Math.abs(s.to.uB - s.from.uB);
-      return humanTimingAimed(travel, props.width);
-    },
-  );
   const held: IAutoMovieResolvedBone =
-    bones[AutoMovieEngineBoneIndex[`${A}Hand`]]!;
+    bones[
+      A === "left"
+        ? AutoMovieEngineBoneIndex.leftHand
+        : AutoMovieEngineBoneIndex.rightHand
+    ]!;
   const entrySocket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     held.worldPosition,
     AutoMovieEngineQuaternion.rotateVector(
@@ -240,17 +244,31 @@ export function operateLongInsert(
   const clock: IAutoMovieMotionClock = motionClockPhrase({
     prepare: (opening?.duration ?? 0) + reaching,
     wait: HUMAN_TIMING_PAUSES.brief,
-    attack: lengths.reduce((a: number, b: number): number => a + b, 0),
+    attack: planned.reduce(
+      (sum: number, one: IPlanned): number => sum + one.length,
+      0,
+    ),
     hold: HUMAN_TIMING_PAUSES.brief,
     retract: reaching,
   });
   const duration: number = clock.duration;
-  const start: number = clock.at("strokeStart");
-  const starts: number[] = [];
-  let cursor: number = start;
-  for (const length of lengths) {
-    starts.push(cursor);
-    cursor += length;
+  // One record per segment, timed, with the differences its easing carries.
+  const timed: ITimed[] = [];
+  let cursor: number = clock.at("strokeStart");
+  for (const one of planned) {
+    const { from, to } = one.segment;
+    timed.push({
+      ...one,
+      start: cursor,
+      end: cursor + one.length,
+      span: Math.max(one.length, 1e-9),
+      from,
+      dx: to.x - from.x,
+      duA: to.uA - from.uA,
+      duB: to.uB - from.uB,
+      dslide: to.slide - from.slide,
+    });
+    cursor += one.length;
   }
 
   // The state at a time: the segment it lies in, eased between its ends. The
@@ -258,55 +276,77 @@ export function operateLongInsert(
   function state(t: number): operateLongInsertTrajectory.IState {
     const k: number =
       AutoMovieEngineKeyframeSearch.firstAfter(
-        trajectory.segments.length,
-        (index: number): number => starts[index]!,
+        timed.length,
+        (index: number): number => timed[index]!.start,
         t,
       ) - 1;
     if (k < 0) return trajectory.presented;
-    const seg: operateLongInsertTrajectory.ISegment = trajectory.segments[k]!;
-    if (t >= starts[k]! + lengths[k]!) return seg.to;
+    const one: ITimed = timed[k]!;
+    if (t >= one.end) return one.segment.to;
     const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, (t - starts[k]!) / Math.max(lengths[k]!, 1e-9)),
+      Math.min(1, (t - one.start) / one.span),
     );
     return {
-      x: seg.from.x + (seg.to.x - seg.from.x) * u,
-      uA: seg.from.uA + (seg.to.uA - seg.from.uA) * u,
-      uB: seg.from.uB + (seg.to.uB - seg.from.uB) * u,
-      slide: seg.from.slide + (seg.to.slide - seg.from.slide) * u,
+      x: one.from.x + one.dx * u,
+      uA: one.from.uA + one.duA * u,
+      uB: one.from.uB + one.duB * u,
+      slide: one.from.slide + one.dslide * u,
     };
   }
 
-  // The base: standing at each stance, each step its walk.
+  // The base: standing at each stance, each step its walk, and the posture it
+  // leaves the body standing in.
   const windows: operateLongInsert.IWindow[] = [
     ...(opening === undefined
       ? []
-      : [{ from: 0, plan: opening, to: trajectory.presented.x }]),
-    ...trajectory.segments.flatMap(
-      (
-        s: operateLongInsertTrajectory.ISegment,
-        k: number,
-      ): operateLongInsert.IWindow[] =>
-        s.kind === "step"
-          ? [{ from: starts[k]!, plan: walks[k]!, to: s.to.x }]
-          : [],
+      : [
+          {
+            from: 0,
+            end: opening.duration,
+            plan: opening,
+            to: trajectory.presented.x,
+            stood: operateLongInsertStep.standing(
+              context.entry.posture,
+              toward,
+              trajectory.presented.x,
+              opening.posture(opening.duration),
+            ),
+          },
+        ]),
+    ...timed.flatMap((one: ITimed): operateLongInsert.IWindow[] =>
+      one.walk === undefined
+        ? []
+        : [
+            {
+              from: one.start,
+              end: one.start + one.walk.duration,
+              plan: one.walk,
+              to: one.segment.to.x,
+              stood: operateLongInsertStep.standing(
+                context.entry.posture,
+                toward,
+                one.segment.to.x,
+                one.ended,
+              ),
+            },
+          ],
     ),
   ];
+  // Standing before the first step ends: the entry's own.
+  const entered: IAutoMovieMotionHumanPosture =
+    operateLongInsertStep.standing(context.entry.posture, toward, 0, undefined);
   // Standing between the steps: where the last finished walk ended. The
   // windows follow one another, so it is the last that has ended.
   function stood(t: number): IAutoMovieMotionHumanPosture {
-    const k: number =
-      AutoMovieEngineKeyframeSearch.firstAfter(
-        windows.length,
-        (index: number): number => windows[index]!.from + windows[index]!.plan.duration,
-        t,
-      ) - 1;
-    const done: operateLongInsert.IWindow | undefined = windows[k];
-    return operateLongInsertStep.standing(
-      context.entry.posture,
-      toward,
-      done?.to ?? 0,
-      done?.plan.posture(done.plan.duration),
-    );
+    const done: operateLongInsert.IWindow | undefined =
+      windows[
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          windows.length,
+          (index: number): number => windows[index]!.end,
+          t,
+        ) - 1
+      ];
+    return { ...(done?.stood ?? entered) };
   }
   // The feet stand on the entry's supports between the steps, and on each
   // walk's own windows through it.

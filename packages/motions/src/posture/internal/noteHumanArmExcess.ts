@@ -1,15 +1,9 @@
-import type { IHumanArmExcess } from "./IHumanArmExcess";
-
 /*
- * Note one bound on a pair's excess.
- * Parameter into: The accumulator, or undefined where the reading keeps none.
- * Parameter at: The bucket.
+ * A bucket's bound on its pairs' excess after one more pair's.
+ * Parameter noted: The bucket's bound before it, millimetres.
  * Parameter value: An upper bound on a pair's excess, millimetres.
+ * Returns: The bucket's bound, millimetres.
  */
-export function noteHumanArmExcess(
-  into: IHumanArmExcess | undefined,
-  at: number,
-  value: number,
-): void {
-  if (into !== undefined && value > into.values[at]!) into.values[at] = value;
+export function noteHumanArmExcess(noted: number, value: number): number {
+  return value > noted ? value : noted;
 }

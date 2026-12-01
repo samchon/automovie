@@ -46,10 +46,14 @@ export function prepareHumanCarriedCouplingLoadLean(
       );
     const standing: ReturnType<
       typeof prepareHumanCarriedCouplingLoadStanding
-    > = prepareHumanCarriedCouplingLoadStanding(bearer, coupling, role);
+    > = prepareHumanCarriedCouplingLoadStanding(
+      bearer,
+      coupling,
+      role,
+      sole ? coupling.centre : undefined,
+    );
     const at: IHumanCarriedCouplingLoadStanding = standing.at(
       stood(standing.stance),
-      sole ? coupling.centre : undefined,
     );
     const pair: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       AutoMovieEngineVector3.scale(

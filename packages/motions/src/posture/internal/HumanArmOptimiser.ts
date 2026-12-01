@@ -19,7 +19,6 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE
 import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
 import { HumanQuadraticInterior } from "./HumanQuadraticInterior";
 import { HumanQuadraticValue } from "./HumanQuadraticValue";
-import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
 import type { IHumanQuadraticInteriorSessionSession } from "./HumanQuadraticInteriorSession";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "./HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { humanSequentialConvexMinimise } from "./HumanSequentialConvex";

@@ -11,8 +11,6 @@ import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulat
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import { reachesXpbdJointBound } from "./reachesXpbdJointBound";
-import { readXpbdJointCoordinate } from "./readXpbdJointCoordinate";
 import { readXpbdJointRelation } from "./readXpbdJointRelation";
 import { solveXpbdArticulationContacts } from "./solveXpbdArticulationContacts";
 import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
@@ -46,27 +44,31 @@ export namespace solveXpbdArticulation {
    * Solve every motor-driven tree's motors at once and return the joints
    * outside the forest (closing a loop or with a kinematic child), which the
    * caller solves pair by pair.
-   * Parameter joints: The world's joints, in creation order.
    * Parameter h: The substep, seconds.
-   * Parameter contacts: The step's contacts, for the trees' supports.
-   * A root body carries the task its tree's supports should meet and their
-   * cascade's warm start, which begins with its first task.
-   * Returns: The joints outside the forest, in creation order.
+   * Returns: One pass over the world's joints, in creation order, with the
+   * step's contacts for the trees' supports, giving the joints outside the
+   * forest, in creation order. A root body carries the task its tree's supports
+   * should meet and their cascade's warm start, which begins with its first
+   * task.
    */
-  export function motors(
-    joints: readonly AutoMovieEngineXpbdJoint[],
+  export function prepareMotors(
     h: number,
+  ): (
+    joints: readonly AutoMovieEngineXpbdJoint[],
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-  ): readonly AutoMovieEngineXpbdJoint[] {
-    const kept: IForest = forest(joints);
-    for (const node of kept.nodes)
-      if (node.parent === undefined) {
-        const { body }: INode = node;
-        if (body.rootTask !== undefined && body.activeSet === undefined)
-          body.activeSet = { first: [], second: [] };
-        solveTree(node, h, contacts, body.rootTask, body.activeSet);
-      }
-    return kept.loops;
+  ) => readonly AutoMovieEngineXpbdJoint[] {
+    const solveTree: ReturnType<typeof prepareSolveTree> = prepareSolveTree(h);
+    return (joints, contacts) => {
+      const kept: IForest = forest(joints);
+      for (const node of kept.nodes)
+        if (node.parent === undefined) {
+          const { body }: INode = node;
+          if (body.rootTask !== undefined && body.activeSet === undefined)
+            body.activeSet = { first: [], second: [] };
+          solveTree(node, contacts, body.rootTask, body.activeSet);
+        }
+      return kept.loops;
+    };
   }
 
   /*
@@ -81,37 +83,44 @@ export namespace solveXpbdArticulation {
    * position pass to drag them after it. A body no joint attaches is its own
    * tree, and the change is the rigid body's own.
    * Parameter joints: The world's joints, in creation order.
-   * Parameter body: The struck body.
-   * Parameter point: The world point the impulse acts at, metres.
-   * Parameter impulse: The world linear impulse, newton seconds.
-   * When the struck body's tree has a singular inertia.
+   * Returns: The blow of a struck body, the world point it acts at, metres, and
+   * its world linear impulse, newton seconds. It throws when the struck body's
+   * tree has a singular inertia.
    */
-  export function impulse(
+  export function prepareImpulse(
     joints: readonly AutoMovieEngineXpbdJoint[],
+  ): (
     body: AutoMovieEngineXpbdBody,
     point: IAutoMovieVector3,
     impulse: IAutoMovieVector3,
-  ): void {
-    if (!body.dynamic) return;
-    const kept: IForest = forest(joints);
-    const tree: AutoMovieEngineXpbdArticulation.ITree = build(
-      AutoMovieEngineXpbdArticulation.root(kept.byHandle[body.handle] ?? { body, children: [] }),
-    );
+  ) => void {
     // An instant's impulse: no motor's damping acts over it.
-    const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
-      solveXpbdArticulationResponse.factor(tree, 0);
-    if (factored === null)
-      throw new Error("A struck articulation has a singular inertia");
-    apply(
-      tree,
-      solveXpbdArticulationResponse.propagate(tree, factored, false, {
-        state: tree.places[body.handle]!,
-        impulse: AutoMovieEngineXpbdArticulation.spatialImpulse(
-          AutoMovieEngineVector3.subtract(point, tree.origin),
-          impulse,
+    const factor: ReturnType<
+      typeof solveXpbdArticulationResponse.prepareFactor
+    > = solveXpbdArticulationResponse.prepareFactor(0);
+    return (body, point, impulse) => {
+      if (!body.dynamic) return;
+      const kept: IForest = forest(joints);
+      const tree: AutoMovieEngineXpbdArticulation.ITree = build(
+        AutoMovieEngineXpbdArticulation.root(
+          kept.byHandle[body.handle] ?? { body, children: [] },
         ),
-      }),
-    );
+      );
+      const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
+        factor(tree);
+      if (factored === null)
+        throw new Error("A struck articulation has a singular inertia");
+      apply(
+        tree,
+        solveXpbdArticulationResponse.preparePropagate(tree, factored, false)({
+          state: tree.places[body.handle]!,
+          impulse: AutoMovieEngineXpbdArticulation.spatialImpulse(
+            AutoMovieEngineVector3.subtract(point, tree.origin),
+            impulse,
+          ),
+        }),
+      );
+    };
   }
 
   /*
@@ -202,7 +211,6 @@ export namespace solveXpbdArticulation {
    */
   export function build(
     top: INode,
-    joints?: AutoMovieEngineXpbdJoint[],
   ): AutoMovieEngineXpbdArticulation.ITree {
     const origin: IAutoMovieVector3 = top.body.center;
     const tree: AutoMovieEngineXpbdArticulation.ITree = {
@@ -223,9 +231,9 @@ export namespace solveXpbdArticulation {
         tree.edges.push({
           parent: visit.state,
           child,
+          joint: next.edge!,
           axes: axes(next.edge!, origin),
         });
-        joints?.push(next.edge!);
         stack.push({ node: next, state: child });
       }
     }
@@ -274,15 +282,23 @@ export namespace solveXpbdArticulation {
   /*
    * Solve one tree's motors, from its root.
    */
-  function solveTree(
-    top: INode,
+  function prepareSolveTree(
     h: number,
+  ): (
+    top: INode,
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
     task: AutoMovieEngineXpbdWorld.IRootTask | undefined,
     warm: AutoMovieEngineXpbdSupportRows.IWarm | undefined,
-  ): void {
-    const joints: AutoMovieEngineXpbdJoint[] = [];
-    const tree: AutoMovieEngineXpbdArticulation.ITree = build(top, joints);
+  ) => void {
+    const factor: ReturnType<
+      typeof solveXpbdArticulationResponse.prepareFactor
+    > = solveXpbdArticulationResponse.prepareFactor(h);
+    const solve: ReturnType<typeof solveXpbdArticulationContacts.prepareSolve> =
+      solveXpbdArticulationContacts.prepareSolve(h);
+    const clamp: ReturnType<typeof prepareClamp> = prepareClamp(h);
+    const lock: ReturnType<typeof prepareLock> = prepareLock(h);
+    return (top, contacts, task, warm) => {
+    const tree: AutoMovieEngineXpbdArticulation.ITree = build(top);
     if (
       !tree.edges.some((edge: AutoMovieEngineXpbdArticulation.IEdge): boolean =>
         edge.axes.some(
@@ -295,23 +311,23 @@ export namespace solveXpbdArticulation {
     let held: AutoMovieEngineXpbdArticulation.IHeld;
     let factored: AutoMovieEngineXpbdArticulation.IFactor | null;
     do {
-      factored = solveXpbdArticulationResponse.factor(tree, h);
+      factored = factor(tree);
       if (factored === null) return;
-      held = solveXpbdArticulationContacts.solve(
+      held = solve(
         tree,
         factored,
-        solveXpbdArticulationResponse.propagate(tree, factored, true),
+        solveXpbdArticulationResponse.preparePropagate(tree, factored, true)(),
         contacts,
-        h,
         task,
         warm,
       );
     } while (
-      clamp(tree, factored, held.response, h) ||
-      lock(tree, joints, held.response, h)
+      clamp(tree, factored, held.response) ||
+      lock(tree, held.response)
     );
     AutoMovieEngineXpbdArticulation.commit(held);
     apply(tree, held.response);
+    };
   }
 
   /*
@@ -376,16 +392,14 @@ export namespace solveXpbdArticulation {
               ),
             ),
           );
-    return joint.joint.axes.map(
+    return joint.axes.map(
       (
-        declared: IAutoMoviePhysicalJointAxis,
+        fixed: AutoMovieEngineXpbdJoint.IAxis,
         index: number,
       ): AutoMovieEngineXpbdArticulation.IAxis => {
         const e: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           frame,
-          chart === undefined
-            ? UNIT[declared.axis]!
-            : chart[order!.indexOf(declared.axis)]!,
+          chart === undefined ? fixed.unit : chart[fixed.turn!]!,
         );
         const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
           anchor,
@@ -408,12 +422,18 @@ export namespace solveXpbdArticulation {
    * Hold every free motor whose impulse `b - h c qd'` exceeds its cap on that
    * impulse's direction at the cap; true when any was newly held.
    */
-  function clamp(
+  function prepareClamp(
+    h: number,
+  ): (
     tree: AutoMovieEngineXpbdArticulation.ITree,
     factored: AutoMovieEngineXpbdArticulation.IFactor,
     response: AutoMovieEngineXpbdArticulation.IResponse,
-    h: number,
-  ): boolean {
+  ) => boolean {
+    const capOf: (
+      motor: AutoMovieEngineXpbdJoint.IMotor,
+      impulse: number,
+    ) => number = AutoMovieEngineXpbdJoint.prepareCap(h);
+    return (tree, factored, response) => {
     let clamped: boolean = false;
     tree.edges.forEach(
       (edge: AutoMovieEngineXpbdArticulation.IEdge, e: number): void => {
@@ -429,7 +449,7 @@ export namespace solveXpbdArticulation {
               return;
             const mu: number =
               f.impulse[k]! - f.damping[k]! * response.rates[e]![k]!;
-            const cap: number = AutoMovieEngineXpbdJoint.cap(axis.motor, mu, h);
+            const cap: number = capOf(axis.motor, mu);
             if (Math.abs(mu) > cap) {
               axis.fixed = Math.sign(mu) * cap;
               clamped = true;
@@ -439,6 +459,7 @@ export namespace solveXpbdArticulation {
       },
     );
     return clamped;
+    };
   }
 
   /*
@@ -451,28 +472,25 @@ export namespace solveXpbdArticulation {
    * again, at most once more per newly locked axis (the caps' loop). True when
    * any axis was newly locked.
    */
-  function lock(
-    tree: AutoMovieEngineXpbdArticulation.ITree,
-    joints: readonly AutoMovieEngineXpbdJoint[],
-    response: AutoMovieEngineXpbdArticulation.IResponse,
+  function prepareLock(
     h: number,
-  ): boolean {
+  ): (
+    tree: AutoMovieEngineXpbdArticulation.ITree,
+    response: AutoMovieEngineXpbdArticulation.IResponse,
+  ) => boolean {
+    return (tree, response) => {
     let locked: boolean = false;
     tree.edges.forEach(
       (edge: AutoMovieEngineXpbdArticulation.IEdge, e: number): void => {
-        const joint: AutoMovieEngineXpbdJoint = joints[e]!;
+        const joint: AutoMovieEngineXpbdJoint = edge.joint;
         const relative: IAutoMovieQuaternion = readXpbdJointRelation(joint);
         edge.axes.forEach(
           (axis: AutoMovieEngineXpbdArticulation.IAxis, k: number): void => {
             if (axis.locked === true || axis.fixed !== undefined) return;
-            const declared: IAutoMoviePhysicalJointAxis = joint.joint.axes[k]!;
-            const q: number | null = readXpbdJointCoordinate(
-              joint.joint,
-              relative,
-              declared,
-            );
+            const fixed: AutoMovieEngineXpbdJoint.IAxis = joint.axes[k]!;
+            const q: number | null = fixed.coordinate(relative);
             const rate: number = axis.present + response.rates[e]![k]!;
-            if (q !== null && reachesXpbdJointBound(declared, q + rate * h)) {
+            if (q !== null && fixed.reaches(q + rate * h)) {
               axis.locked = true;
               locked = true;
             }
@@ -481,14 +499,6 @@ export namespace solveXpbdArticulation {
       },
     );
     return locked;
+    };
   }
-
-  /*
-   * Each joint-frame axis by name.
-   */
-  const UNIT: Readonly<Record<string, IAutoMovieVector3>> = {
-    x: { x: 1, y: 0, z: 0 },
-    y: { x: 0, y: 1, z: 0 },
-    z: { x: 0, y: 0, z: 1 },
-  };
 }

@@ -33,31 +33,38 @@ import { solveXpbdSupportComplementarityImplementation } from "./solveXpbdSuppor
 export namespace solveXpbdArticulationContacts {
   /*
    * The motors' response with the tree held at its pressed supports.
-   * Parameter tree: The tree.
-   * Parameter factored: Its factor for this substep.
-   * Parameter base: The motors' response as if the tree floated.
-   * Parameter contacts: The step's contacts.
    * Parameter h: The substep, seconds.
-   * Parameter task: The root's momentum task, when the supports should meet one.
-   * Parameter warm: The tree's active sets from the previous substep, for the
-   * task's cascade.
-   * Returns: The combined response with the impulses to record; `base` itself,
-   * recording nothing, when no support takes part or the rows are singular.
+   * Returns: The combined response, with the impulses to record, of a tree, its
+   * factor for this substep, the motors' response as if the tree floated, the
+   * step's contacts, the root's momentum task, when the supports should meet
+   * one, and the tree's active sets from the previous substep, for the task's
+   * cascade; `base` itself, recording nothing, when no support takes part or
+   * the rows are singular.
    */
-  export function solve(
+  export function prepareSolve(
+    h: number,
+  ): (
     tree: AutoMovieEngineXpbdArticulation.ITree,
     factored: AutoMovieEngineXpbdArticulation.IFactor,
     base: AutoMovieEngineXpbdArticulation.IResponse,
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-    h: number,
     task?: AutoMovieEngineXpbdWorld.IRootTask,
     warm?: AutoMovieEngineXpbdSupportRows.IWarm,
-  ): AutoMovieEngineXpbdArticulation.IHeld {
-    const set: AutoMovieEngineXpbdArticulation.ISet = readXpbdArticulationSupportRows.collect(
-      tree,
-      contacts,
+  ) => AutoMovieEngineXpbdArticulation.IHeld {
+    const collect: ReturnType<
+      typeof readXpbdArticulationSupportRows.prepareCollect
+    > = readXpbdArticulationSupportRows.prepareCollect(h);
+    const collectTask: ReturnType<
+      typeof readXpbdArticulationSupportRows.prepareCollect
+    > = readXpbdArticulationSupportRows.prepareCollect(h, true);
+    const solveTask: ReturnType<
+      typeof solveXpbdArticulationTask.prepareSolveTask
+    > = solveXpbdArticulationTask.prepareSolveTask(
       h,
+      solveXpbdArticulationResponse.preparePropagate,
     );
+    return (tree, factored, base, contacts, task, warm) => {
+    const set: AutoMovieEngineXpbdArticulation.ISet = collect(tree, contacts);
     if (set.rows.length === 0) return { response: base, records: [] };
     // Without a feasible cascade this substep, the supports hold the motors'
     // own response, as for a tree without a root task. The task holds only
@@ -67,28 +74,29 @@ export namespace solveXpbdArticulationContacts {
     if (task !== undefined) {
       const kept: AutoMovieEngineXpbdArticulation.ISet = keep(
         tree,
-        readXpbdArticulationSupportRows.collect(tree, contacts, h, true),
+        collectTask(tree, contacts),
         task.released,
       );
       if (kept.rows.length === 0) return { response: base, records: [] };
       const tasked: AutoMovieEngineXpbdArticulation.IHeld | null =
-        solveXpbdArticulationTask.solveTask(
+        solveTask(
           tree,
           factored,
           base,
           kept,
-          h,
           task,
           warm ?? { first: [], second: [] },
-          solveXpbdArticulationResponse.propagate,
         );
       if (tasked !== null) return tasked;
     }
+    const propagate: ReturnType<
+      typeof solveXpbdArticulationResponse.preparePropagate
+    > = solveXpbdArticulationResponse.preparePropagate(tree, factored, false);
     const responses: AutoMovieEngineXpbdArticulation.IResponse[] = set.rows.map(
       (
         row: AutoMovieEngineXpbdArticulation.IRow,
       ): AutoMovieEngineXpbdArticulation.IResponse =>
-        solveXpbdArticulationResponse.propagate(tree, factored, false, {
+        propagate({
           state: row.state,
           impulse: AutoMovieEngineXpbdSupportRows.impulse(row),
         }),
@@ -116,6 +124,7 @@ export namespace solveXpbdArticulationContacts {
     });
     if (lambda === null) return { response: base, records: [] };
     return readXpbdArticulationContactResponse.combine(base, responses, lambda, set);
+    };
   }
 
   /*

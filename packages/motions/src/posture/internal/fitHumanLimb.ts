@@ -16,9 +16,9 @@ import type {
 
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
-import { admitHumanLimbGoal } from "./admitHumanLimbGoal";
-import { solveHumanLimbFit } from "./solveHumanLimbFit";
-import { admitHumanLimbReach } from "./admitHumanLimbGoal";
+import { prepareAdmitHumanLimbGoal } from "./admitHumanLimbGoal";
+import { prepareSolveHumanLimbFit } from "./solveHumanLimbFit";
+import { prepareAdmitHumanLimbReach } from "./admitHumanLimbGoal";
 import type { IHumanContactFreedomAxis } from "./IHumanContactFreedomAxis";
 import { humanContactFreedomAxis } from "./humanContactFreedomAxis";
 
@@ -50,53 +50,49 @@ import { humanContactFreedomAxis } from "./humanContactFreedomAxis";
  * the kept pass's, in the frame the limb is solved in (a left limb's in its
  * mirror image), which is the frame a `near` for the same limb is read in.
  * Parameter body: The performer's body.
- * Parameter pose: The pose before the fit.
  * Parameter limb: The limb.
- * Parameter attached: Its goal, attached or not.
- * Parameter placed: The arms already placed, whose room the arm keeps.
- * Parameter rival: Where the other arm's wrist will be, while it is still to be
- * fitted.
- * Parameter near: A nearby fit of the same limb to continue; omitted, the fit is
- * solved cold.
  * Parameter policy: The ordinary fit, or an owned continuous curve's current
  * hinged correction (`HumanLimbFitPolicy`).
- * Returns: The pose with the limb fitted, and the seed that continues it.
+ * Returns: The reader, at the pose before the fit, its goal, attached or not,
+ * the arms already placed, whose room the arm keeps, where the other arm's
+ * wrist will be, while it is still to be fitted, and a nearby fit of the same
+ * limb to continue (omitted, the fit is solved cold), of the pose with the limb
+ * fitted, and the seed that continues it.
  * When a continued arm's arc of swivels admitting the
  * hand's asked turn vanished (`IAutoMovieSwivelSeed.vanished`); a `parameter`
  * refusal on `<limb>.<field>` for a goal with a coordinate that is not
  * finite (`admitHumanLimbGoal`); a `reach` refusal on `<limb>.point` for an
  * exact goal past the limb's reach (`admitHumanLimbGoal.reach`).
  */
-export function fitHumanLimb(
+export function prepareFitHumanLimb(
   body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
   limb: AutoMovieHumanLimb,
+  policy: HumanLimbFitPolicy = "ordinary",
+): (
+  pose: IAutoMoviePose,
   attached: IAutoMovieHumanLimbGoal,
   placed: readonly AutoMovieHumanSide[],
   rival?: IAutoMovieVector3,
   near?: IAutoMovieSwivelNear,
-  policy: HumanLimbFitPolicy = "ordinary",
-): IAutoMovieSeededChainFit {
-  return rolled(
-    admitHumanLimbReach(
-      body,
-      pose,
-      limb,
-      admitHumanLimbGoal(limb, attached),
-    ),
-    (goal: IAutoMovieHumanLimbGoal): IAutoMovieSeededChainFit =>
-      solveHumanLimbFit({
-        body,
-        pose,
-        limb,
-        goal,
-        placed,
-        rival,
-        near,
-        policy,
-        frame: "world",
-      }),
-  );
+) => IAutoMovieSeededChainFit {
+  const admitGoal: ReturnType<typeof prepareAdmitHumanLimbGoal> =
+    prepareAdmitHumanLimbGoal(limb);
+  const admitReach: ReturnType<typeof prepareAdmitHumanLimbReach> =
+    prepareAdmitHumanLimbReach(body, limb);
+  const solve: ReturnType<typeof prepareSolveHumanLimbFit> =
+    prepareSolveHumanLimbFit({ body, limb, policy, frame: "world" });
+  return (
+    pose: IAutoMoviePose,
+    attached: IAutoMovieHumanLimbGoal,
+    placed: readonly AutoMovieHumanSide[],
+    rival?: IAutoMovieVector3,
+    near?: IAutoMovieSwivelNear,
+  ): IAutoMovieSeededChainFit =>
+    rolled(
+      admitReach(pose, admitGoal(attached)),
+      (goal: IAutoMovieHumanLimbGoal): IAutoMovieSeededChainFit =>
+        solve({ pose, goal, placed, rival, near }),
+    );
 }
 
 /*
@@ -129,7 +125,7 @@ function rolled(
       ...attached,
       rotation: AutoMovieEngineQuaternion.multiply(
         asked,
-        AutoMovieEngineQuaternion.fromAxisAngle(free.axis, free.start),
+        AutoMovieEngineQuaternion.prepareAxisAngle(free.axis)(free.start),
       ),
     };
     const biased: IAutoMovieSeededChainFit = run(preferred);
@@ -142,13 +138,15 @@ function rolled(
     first.seed?.unreached !== true
   )
     return first;
+  const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle(free.axis);
   function at(turn: number): IAutoMovieSeededChainFit | undefined {
     try {
       const fitted: IAutoMovieSeededChainFit = run({
         ...attached,
         rotation: AutoMovieEngineQuaternion.multiply(
           asked!,
-          AutoMovieEngineQuaternion.fromAxisAngle(free!.axis, turn),
+          about(turn),
         ),
       });
       return fitted.seed?.unreached === true ? undefined : fitted;

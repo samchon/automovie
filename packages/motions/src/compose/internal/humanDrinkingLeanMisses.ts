@@ -1,25 +1,18 @@
 import type { IAutoMovieMotionHumanDrinkingArm } from "@automovie/interface";
 
 import { humanDrinkingArmDrinks } from "./humanDrinkingArmDrinks";
-import type { IHumanDrinkingLeanMisses } from "./IHumanDrinkingLeanMisses";
 
 /*
- * A reader of the arms one lean's attempt tried.
- * Returns: The reader, holding nothing yet.
+ * The least miss of the vessel's axis, degrees, among the arms of one lean's
+ * attempt that drink, with one more arm tried: the least so far, none before
+ * the first that drinks.
  */
-export function humanDrinkingLeanMisses(): IHumanDrinkingLeanMisses {
-  let miss: number | undefined;
-  return {
-    begin: (): void => {
-      miss = undefined;
-    },
-    see: (arm: IAutoMovieMotionHumanDrinkingArm.IArm): void => {
-      if (
-        humanDrinkingArmDrinks(arm) &&
-        (miss === undefined || arm.tilt < miss)
-      )
-        miss = arm.tilt;
-    },
-    least: (): number | undefined => miss,
-  };
+export function humanDrinkingLeanMisses(
+  miss: number | undefined,
+  arm: IAutoMovieMotionHumanDrinkingArm.IArm,
+): number | undefined {
+  return humanDrinkingArmDrinks(arm) &&
+    (miss === undefined || arm.tilt < miss)
+    ? arm.tilt
+    : miss;
 }

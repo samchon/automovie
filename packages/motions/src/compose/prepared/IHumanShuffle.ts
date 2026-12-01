@@ -55,11 +55,22 @@ export interface IHumanShuffle {
   land: number;
 
   /* The trailing foot's window in the first step; it stays when absent. */
-  trail?: readonly [number, number];
+  trail?: IHumanShuffle.ISpan;
 
   /* One step's length, seconds. */
   span: number;
 
   /* The motion's length, seconds. */
   duration: number;
+}
+
+export namespace IHumanShuffle {
+  /* A foot's window in a step. */
+  export interface ISpan {
+    /* The second it leaves. */
+    start: number;
+
+    /* The second it stands again. */
+    end: number;
+  }
 }

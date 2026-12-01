@@ -1,11 +1,11 @@
 import {
-  AutoMovieHumanoidBone,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftSkin,
   IAutoMovieSoftTethers,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 import { AutoMovieEngineSoftBody } from "../AutoMovieEngineSoftBody";
+import { AutoMovieEngineSoftMaxParticles } from "../AutoMovieEngineSoftMaxParticles";
 
 /*
  * Admit a domain's tethers and skin.
@@ -44,12 +44,16 @@ export function validateSoftSkin(
   const skin: IAutoMovieSoftSkin | null = domain.skin ?? null;
   if (skin === null) return;
 
-  // By particle.
-  const anchored: boolean[] = [];
+  // Whether each admitted particle is anchored, skinned and already listed.
+  const admitted: number = Math.min(count, AutoMovieEngineSoftMaxParticles);
+  const anchored: boolean[] = Array.from(
+    { length: admitted },
+    (): boolean => false,
+  );
   for (const anchor of domain.anchors) anchored[anchor.particle] = true;
-  const skinned: boolean[] = [];
+  const skinned: boolean[] = anchored.map((): boolean => false);
   for (const entry of skin.particles) skinned[entry.particle] = true;
-  const seen: boolean[] = [];
+  const seen: boolean[] = anchored.map((): boolean => false);
   skin.particles.forEach(
     (entry: IAutoMovieSoftSkin.IParticle, index: number): void => {
       const path: string = `${root}.skin.particles[${index}]`;
@@ -84,29 +88,35 @@ export function validateSoftSkin(
           `a skinned particle needs one to four weights, but has ${entry.weights.length}`,
           entry.weights.length,
         );
-      const bones: AutoMovieHumanoidBone[] = [];
-      let sum: number = 0;
-      entry.weights.forEach(
-        (weight: IAutoMovieSoftSkin.IWeight, at: number): void => {
-          AutoMovieEngineSoftBody.validateSoftNumeric(
-            out,
-            `${path}.weights[${at}].weight`,
-            "skin weight",
-            weight.weight,
-            0,
-            true,
-            1,
+      for (const [at, weight] of entry.weights.entries()) {
+        AutoMovieEngineSoftBody.validateSoftNumeric(
+          out,
+          `${path}.weights[${at}].weight`,
+          "skin weight",
+          weight.weight,
+          0,
+          true,
+          1,
+        );
+        if (
+          entry.weights
+            .slice(0, at)
+            .some(
+              (other: IAutoMovieSoftSkin.IWeight): boolean =>
+                other.bone === weight.bone,
+            )
+        )
+          out.push(
+            "type",
+            `${path}.weights[${at}].bone`,
+            `skin bone "${weight.bone}" is weighted twice`,
+            weight.bone,
           );
-          if (bones.includes(weight.bone))
-            out.push(
-              "type",
-              `${path}.weights[${at}].bone`,
-              `skin bone "${weight.bone}" is weighted twice`,
-              weight.bone,
-            );
-          bones.push(weight.bone);
-          sum += weight.weight;
-        },
+      }
+      const sum: number = entry.weights.reduce(
+        (total: number, weight: IAutoMovieSoftSkin.IWeight): number =>
+          total + weight.weight,
+        0,
       );
       if (entry.weights.length !== 0 && Math.abs(sum - 1) > 1e-6)
         out.push(
@@ -175,13 +185,15 @@ function surfaced(
     for (let c: number = column - 1; c <= column; ++c) {
       if (r < 0 || c < 0 || r + 1 >= rows || c + 1 >= columns) continue;
       const p: number = r * columns + c;
-      for (const triangle of [
+      for (const [a, b, d] of [
         [p, p + 1, p + columns + 1],
         [p, p + columns + 1, p + columns],
       ] as const)
         if (
-          triangle.includes(particle) &&
-          triangle.every((vertex: number): boolean => skinned[vertex] === true)
+          (a === particle || b === particle || d === particle) &&
+          skinned[a] === true &&
+          skinned[b] === true &&
+          skinned[d] === true
         )
           return true;
     }

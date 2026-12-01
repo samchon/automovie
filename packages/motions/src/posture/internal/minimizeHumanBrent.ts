@@ -14,18 +14,33 @@ import type { IMinimizeHumanBrentMinimum } from "./IMinimizeHumanBrentMinimum";
  * tolerance), and the search ends once `x` lies within `2 tol` of the bracket's
  * middle less half its width. On a unimodal function the point found is the
  * minimum within `3 tol`; on any other it is a local minimum.
- * Parameter f: The function.
- * Parameter a: The interval's low end.
- * Parameter b: The interval's high end, above `a`.
- * Parameter t: The absolute tolerance, in the variable's own units, from the call
- * site's requirement.
- * Returns: The point found and the function there.
+ * Parameter tolerance: The absolute tolerance, in the variable's own units, from
+ * the call site's requirement.
+ * Returns: The reader of the point found and the function there, from the
+ * function, the interval's low end and its high end, above the low one.
  */
-export function minimizeHumanBrent(
+export function prepareMinimizeHumanBrent(
+  tolerance: number,
+): (
   f: (x: number) => number,
   a: number,
   b: number,
+) => IMinimizeHumanBrentMinimum {
+  return (
+    f: (x: number) => number,
+    a: number,
+    b: number,
+  ): IMinimizeHumanBrentMinimum => minimum(tolerance, f, a, b);
+}
+
+/*
+ * One search.
+ */
+function minimum(
   t: number,
+  f: (x: number) => number,
+  a: number,
+  b: number,
 ): IMinimizeHumanBrentMinimum {
   let low: number = a;
   let high: number = b;

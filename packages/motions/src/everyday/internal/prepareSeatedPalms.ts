@@ -2,12 +2,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { handReach } from "./handReach";
+import { prepareHandReach } from "./handReach";
 import { prepareThighSkin } from "./prepareThighSkin";
-import { seatedFlatHand } from "./seatedFlatHand";
+import { prepareSeatedFlatHand } from "./seatedFlatHand";
 
 /*
  * Prepare thigh-local rays and the flat palms' geometry for a seated shift. The
@@ -24,7 +23,6 @@ export function prepareSeatedPalms(
     root: { x: 0, y: 0, z: 0 },
     limbs: {},
   };
-  const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   return { left: prepare("left"), right: prepare("right") };
 
   /*
@@ -33,11 +31,10 @@ export function prepareSeatedPalms(
   function prepare(side: AutoMovieHumanSide): IPalm {
     return {
       skin: prepareThighSkin(body, side),
-      reach: handReach(
+      reach: prepareHandReach(
         body,
-        seatedFlatHand(body, local, side, 1),
+        prepareSeatedFlatHand(body, side)(local, 1),
         side,
-        identity,
         "palm",
       ),
     };
@@ -55,8 +52,8 @@ interface IPalm {
   readonly skin: ReturnType<typeof prepareThighSkin>;
 
   /*
-   * Depth of the flat hand past its palm in a given wrist-local direction,
-   * metres.
+   * Depth of the flat hand past its palm along a world direction at a world
+   * rotation of the hand, metres.
    */
-  readonly reach: ReturnType<typeof handReach>;
+  readonly reach: ReturnType<typeof prepareHandReach>;
 }

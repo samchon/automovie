@@ -20,6 +20,8 @@ import type {
   IAutoMovieMotionHumanRepeatJoint,
   IAutoMovieMotionHumanRepeatTrace,
   IAutoMovieMotionHumanVariation,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -34,12 +36,12 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanPathError } from "../compose/prepared/prepareHumanPathError";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { humanReachTrajectoryArm } from "../compose/internal/humanReachTrajectoryArm";
 import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
 import type { IHumanStrokeStroked } from "../compose/internal/IHumanStrokeStroked";
@@ -123,9 +125,9 @@ export namespace AutoMovieMotionHumanRepeat {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanRepeat.IOf<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const from: number = props.phases.at(props.from);
-    const to: number = props.phases.at(props.to);
-    if (!(to > from))
+    const begins: number = props.phases.at(props.from);
+    const ends: number = props.phases.at(props.to);
+    if (!(ends > begins))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
@@ -138,8 +140,9 @@ export namespace AutoMovieMotionHumanRepeat {
         "AutoMovieMotionHumanRepeat.of with a joint stroke's orbit",
         [context, props],
       );
-    if (props.stroke.type === "joint") return joint(context, props, from, to);
-    return arm(context, props, from, to);
+    if (props.stroke.type === "joint")
+      return joint(context, props, begins, ends);
+    return arm(context, props, begins, ends);
   }
 
   /**
@@ -255,10 +258,10 @@ export namespace AutoMovieMotionHumanRepeat {
  * Each cycle's ends and turn, seconds, in order: the keys a stroke rests at.
  */
 function rests(clock: IHumanStrokeClock): number[] {
-  return clock.bounds.flatMap((start: number, c: number): number[] =>
+  return clock.bounds.flatMap((time: number, c: number): number[] =>
     c === clock.amplitudes.length
-      ? [start]
-      : [start, (start + clock.bounds[c + 1]!) / 2],
+      ? [time]
+      : [time, (time + clock.bounds[c + 1]!) / 2],
   );
 }
 
@@ -269,15 +272,18 @@ function rests(clock: IHumanStrokeClock): number[] {
 function arm<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRepeat.IOf<Instant>,
-  from: number,
-  to: number,
+  start: number,
+  end: number,
 ): IAutoMovieMotionHumanPreparedPart {
   const side: AutoMovieHumanSide = humanStrokeSide(
     context,
     props.stroke,
     props.effector,
   );
-  const limb: AutoMovieHumanLimb = `${side}Arm`;
+  const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
+  const held: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieHumanLimbGoal = prepareHeld(context, side);
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
   // The draws a goal's reaching reads (a partner's reaction time).
   const reactions: IAutoMovieMotionHumanVariation.IUse[] = [];
@@ -285,20 +291,19 @@ function arm<Instant extends string>(
     stroke: props.stroke,
     ...(props.effector === undefined ? {} : { effector: props.effector }),
     count: props.count,
-    at: from,
-    until: to,
+    at: start,
+    until: end,
     ...(props.envelope === undefined ? {} : { envelope: props.envelope }),
     ...(props.events === undefined ? {} : { events: props.events }),
     uses,
-    base: (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal =>
-      held(context, posture, side),
+    base: held,
     reader: (goal: IAutoMovieMotionHumanEffectorGoal) =>
       humanReachTrajectoryArm(context, {
         side,
         goal,
         shape: "relaxed",
-        opening: from,
-        contact: from,
+        opening: start,
+        contact: start,
         back: 0,
         uses,
         variations: reactions,
@@ -310,50 +315,59 @@ function arm<Instant extends string>(
   // over the entry posture and each key then fitted on the body beneath at
   // its second, whose goal a twist or an aim turns.
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const rest: IAutoMovieHumanLimbGoal = held(context, entry, side);
-  function path(seconds: number): IAutoMovieRigidTransform {
-    const goal: IAutoMovieHumanLimbGoal = stroked.hold.read(entry, seconds);
+  const rested: IAutoMovieQuaternion = held(entry).rotation!;
+  function path(t: number): IAutoMovieRigidTransform {
+    const goal: IAutoMovieHumanLimbGoal = stroked.hold.read(entry, t);
     return {
       position: goal.point,
-      rotation: goal.rotation ?? rest.rotation!,
+      rotation: goal.rotation ?? rested,
     };
   }
   const stops: readonly number[] = rests(stroked.clock);
-  const times: readonly number[] = stops.flatMap(
-    (start: number, i: number): number[] =>
+  const times: readonly IStrokeTime[] = stops.flatMap(
+    (time: number, i: number): IStrokeTime[] =>
       i + 1 === stops.length
-        ? [start]
+        ? [{ type: "stop", time }]
         : placeHumanKeys({
-            times: [start, stops[i + 1]!],
-            error: (keys: readonly number[]): ((seconds: number) => number) =>
+            times: [time, stops[i + 1]!],
+            error: (keys: readonly number[]): ((t: number) => number) =>
               prepareHumanPathError(path, keys),
-          }).slice(0, -1),
+          })
+            .slice(0, -1)
+            .map(
+              (time: number, j: number): IStrokeTime => ({
+                type: j === 0 ? "stop" : "pass",
+                time,
+              }),
+            ),
   );
-  const under: (seconds: number) => IAutoMovieMotionHumanPosture =
+  const under: (t: number) => IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(context);
+  const resolve: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
+    AutoMovieMotionHumanPose.prepareResolve(context);
   return prepareHumanPart({
     tracks: [
       prepareHumanLimbTrack({
-        from,
-        to,
+        from: start,
+        to: end,
         body: context.body,
         limb,
         command: "AutoMovieMotionHumanRepeat.of",
         ...(context.work === undefined ? {} : { work: context.work }),
-        keys: times.map((seconds: number): IHumanLimbKey => {
-          const beneath: IAutoMovieMotionHumanPosture = under(seconds);
+        keys: times.map(({ type, time }: IStrokeTime): IHumanLimbKey => {
+          const beneath: IAutoMovieMotionHumanPosture = under(time);
           const goal: IAutoMovieHumanLimbGoal = stroked.hold.read(
             beneath,
-            seconds,
+            time,
           );
           return {
-            type: stops.includes(seconds) ? "stop" : "pass",
-            time: seconds,
+            type,
+            time,
             goal: {
               ...goal,
-              rotation: goal.rotation ?? held(context, beneath, side).rotation!,
+              rotation: goal.rotation ?? held(beneath).rotation!,
             },
-            pose: AutoMovieMotionHumanPose.resolve(context, beneath),
+            pose: resolve(beneath),
           };
         }),
       }),
@@ -373,25 +387,40 @@ function arm<Instant extends string>(
  * The arm's goal a posture holds: its own, else its posed hand, turn and
  * elbow.
  */
-function held(
+function prepareHeld(
   context: IAutoMovieMotionHumanActionContext,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-): IAutoMovieHumanLimbGoal {
-  const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[`${side}Arm`];
-  if (goal !== undefined) return goal;
-  const bones: IAutoMovieResolvedBones = humanFrameScope.posed(
-    context.body,
-    posture,
-    [`${side}Hand`, `${side}LowerArm`],
-  );
-  const hand: IAutoMovieResolvedBone =
-    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-  return {
-    point: hand.worldPosition,
-    rotation: hand.worldRotation,
-    bend: bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal {
+  const left: boolean = side === "left";
+  const hand: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
+  const elbow: AutoMovieHumanoidBone = left ? "leftLowerArm" : "rightLowerArm";
+  const handIndex: number = AutoMovieEngineBoneIndex[hand];
+  const elbowIndex: number = AutoMovieEngineBoneIndex[elbow];
+  const posed: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieResolvedBones = humanFrameScope.preparePosed(context.body, [
+    hand,
+    elbow,
+  ]);
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
+    const goal: IAutoMovieHumanLimbGoal | undefined = left
+      ? posture.limbs.leftArm
+      : posture.limbs.rightArm;
+    if (goal !== undefined) return goal;
+    const bones: IAutoMovieResolvedBones = posed(posture);
+    const wrist: IAutoMovieResolvedBone = bones[handIndex]!;
+    return {
+      point: wrist.worldPosition,
+      rotation: wrist.worldRotation,
+      bend: bones[elbowIndex]!.worldPosition,
+    };
   };
+}
+
+/* A key's second, where a stroke rests or passes. */
+interface IStrokeTime {
+  type: "stop" | "pass";
+  time: number;
 }
 
 /*
@@ -403,18 +432,18 @@ function held(
 function joint<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRepeat.IOf<Instant>,
-  from: number,
-  to: number,
+  start: number,
+  end: number,
 ): IAutoMovieMotionHumanPreparedPart {
   const stroke: IAutoMovieMotionHumanRepeatJoint =
     props.stroke as IAutoMovieMotionHumanRepeatJoint;
   const clock: IHumanStrokeClock = humanStrokeClock(context, {
     count: props.count,
-    at: from,
-    until: to,
+    at: start,
+    until: end,
     ...(props.envelope === undefined ? {} : { envelope: props.envelope }),
   });
-  const seconds: number[] = rests(clock);
+  const times: number[] = rests(clock);
   return prepareHumanPart({
     tracks: (
       Object.entries(stroke.angles) as [
@@ -427,11 +456,11 @@ function joint<Instant extends string>(
         readonly [number, number, number],
       ]): IAutoMovieMotionHumanPreparedJoint =>
         prepareHumanJointTrack({
-          from,
-          to,
+          from: start,
+          to: end,
           bone,
           blend: "add",
-          angles: seconds.map(
+          angles: times.map(
             (
               time: number,
               k: number,
@@ -456,9 +485,9 @@ function joint<Instant extends string>(
       props.events === undefined
         ? []
         : humanStrokeDecisive(stroke, clock).map(
-            (at: number, n: number): IAutoMovieMotionEvent => ({
+            (time: number, n: number): IAutoMovieMotionEvent => ({
               name: `${props.events}${n + 1}`,
-              share: at / props.phases.duration,
+              share: time / props.phases.duration,
             }),
           ),
     variations: clock.variations,
@@ -477,8 +506,7 @@ function excursion(
   effector: IAutoMovieMotionHumanRepeat.ILength["effector"],
 ): number {
   function at(target: IAutoMovieMotionFrameTarget): IAutoMovieVector3 {
-    return AutoMovieMotionHumanFrame.at(context, { target, seconds: 0 })
-      .position;
+    return prepareHumanFrame(context, target)().at(0).position;
   }
   switch (stroke.type) {
     case "between":
@@ -499,7 +527,14 @@ function excursion(
       );
       const joint: IAutoMovieVector3 = at({
         type: "link",
-        link: stroke.about === "wrist" ? `${side}Hand` : `${side}LowerArm`,
+        link:
+          side === "left"
+            ? stroke.about === "wrist"
+              ? "leftHand"
+              : "leftLowerArm"
+            : stroke.about === "wrist"
+              ? "rightHand"
+              : "rightLowerArm",
       });
       return (
         ((Math.abs(stroke.angle) * Math.PI) / 180) *

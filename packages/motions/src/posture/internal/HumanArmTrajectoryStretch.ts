@@ -15,11 +15,12 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
 import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
 import { readHumanArmPaceSlower } from "./readHumanArmPaceSlower";
-import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
+import { prepareHumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 /*
  * One stretch of an arm trajectory solved by trajectory optimisation alone:
@@ -132,25 +133,29 @@ export namespace HumanArmTrajectoryStretch {
    * The frame grid's instants nearest given seconds, as knots: the first and
    * the last instant always, no instant twice.
    * Parameter grid: The frame grid's seconds.
-   * Parameter of: The seconds, ascending.
-   * Returns: The knots' grid indices, ascending.
+   * Returns: The reader of the knots' grid indices, ascending, at seconds,
+   * ascending.
    */
-  export function snap(
+  export function prepareSnap(
     grid: readonly number[],
-    of: readonly number[],
-  ): number[] {
-    const out: number[] = [0];
-    let near: number = 0;
-    for (const t of of) {
-      while (
-        near + 1 < grid.length &&
-        Math.abs(grid[near + 1]! - t) <= Math.abs(grid[near]! - t)
-      )
-        ++near;
-      if (near > out[out.length - 1]!) out.push(near);
-    }
-    if (out[out.length - 1] !== grid.length - 1) out.push(grid.length - 1);
-    return out;
+  ): (times: readonly number[]) => number[] {
+    const segment: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        grid.length,
+        (index: number): number => grid[index]!,
+        "next",
+      );
+    return (times: readonly number[]): number[] => {
+      const out: number[] = [0];
+      for (const t of times) {
+        const k: number = segment(t);
+        const near: number =
+          Math.abs(grid[k + 1]! - t) <= Math.abs(grid[k]! - t) ? k + 1 : k;
+        if (near > out[out.length - 1]!) out.push(near);
+      }
+      if (out[out.length - 1] !== grid.length - 1) out.push(grid.length - 1);
+      return out;
+    };
   }
 
   /*
@@ -257,40 +262,37 @@ export namespace HumanArmTrajectoryStretch {
     dense: boolean,
   ): ISolved {
     let at: IKnots = from;
+    const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+      prepareHumanArmTrajectoryEvaluate(grid.fine);
     // Read alone, the knots' rates are the playback's own, so the trajectory
     // read on the frame grid is the trajectory played.
     function knotRates(
       on: IKnots,
-      answer: ReturnType<typeof HumanArmOptimiser.optimise>,
-    ): ReturnType<typeof HumanArmOptimiser.optimise> {
+      answer: HumanArmOptimiser.IOptimised,
+    ): HumanArmOptimiser.IOptimised {
       return !dense && !on.context.still && grid.fine.n > on.context.n
         ? {
             ...answer,
-            rates: HumanArmTrajectoryKnots.bounded(on.context, answer.x),
+            rates: HumanArmTrajectoryKnots.prepareBounded(on.context)(answer.x),
           }
         : answer;
     }
-    let solved: ReturnType<typeof HumanArmOptimiser.optimise> = knotRates(
+    let solved: HumanArmOptimiser.IOptimised = knotRates(
       at,
-      HumanArmOptimiser.optimise(
+      HumanArmOptimiser.prepareOptimise(
         at.context,
-        seed,
-        penalty,
         dense ? grid.fine : undefined,
-        undefined,
         pinned,
-      ),
+      )(seed, penalty),
     );
     let played: IHumanArmTrajectoryReading;
     for (;;) {
       const knotted: boolean = !at.context.still && grid.fine.n > at.context.n;
       const x: number[][][] = knotted
-        ? HumanArmTrajectoryKnots.read(
+        ? HumanArmTrajectoryKnots.prepareRead(
             at.context.times,
             grid.fine.times,
-            solved.x,
-            solved.rates,
-          )
+          )(solved.x, solved.rates)
         : solved.x;
       // Read alone, the knots leave the trajectory between them to the frame
       // grid's reading. Read densely, the solve read the trajectory's terms on
@@ -301,7 +303,7 @@ export namespace HumanArmTrajectoryStretch {
         knotted &&
         (!dense ||
           solved.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
-          ? HumanArmTrajectoryEvaluate(grid.fine, x)
+          ? evaluate(x)
           : solved.evaluation;
       played = { x, evaluation };
       if (!knotted || evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
@@ -314,16 +316,16 @@ export namespace HumanArmTrajectoryStretch {
       const affected: number[] = [];
       knots.forEach((g: number, i: number): void => {
         if (i + 1 >= knots.length || knots[i + 1]! - g < 2) return;
-        for (const arm of evaluation.swept)
-          for (const sweep of arm[g] ?? [])
-            if (
+        let fails: boolean = evaluation.swept.some((arm) =>
+          (arm[g] ?? []).some(
+            (sweep) =>
               1000 * (sweep.lower - sweep.clear) >
-                HUMAN_ARM_TRAJECTORY_TOLERANCE &&
-              !affected.includes(i)
-            )
-              affected.push(i);
+              HUMAN_ARM_TRAJECTORY_TOLERANCE,
+          ),
+        );
         for (let h: number = g + 1; h < knots[i + 1]!; ++h)
-          if (evaluation.failing[h] && !affected.includes(i)) affected.push(i);
+          if (evaluation.failing[h]) fails = true;
+        if (fails) affected.push(i);
       });
       if (affected.length === 0) break;
       const next: IKnots = on(
@@ -344,14 +346,15 @@ export namespace HumanArmTrajectoryStretch {
               curve(grid.grid[g]!).coordinates,
             ]);
           }
-          return next.knots.map((g: number): number[][] =>
-            HumanArmTrajectoryKnots.at(
+          const read: ReturnType<typeof HumanArmTrajectoryKnots.prepareAt> =
+            HumanArmTrajectoryKnots.prepareAt(
               before,
               arm,
               rates.velocities[a]!,
               rates.accelerations[a]!,
-              grid.grid[g]!,
-            ),
+            );
+          return next.knots.map((g: number): number[][] =>
+            read(grid.grid[g]!),
           );
         },
       );
@@ -361,20 +364,21 @@ export namespace HumanArmTrajectoryStretch {
       );
       at = next;
       if (pinned !== undefined)
-        pinned = HumanArmSeed.holds(
+        pinned = HumanArmSeed.prepareHolds(
           at.problem,
           at.context,
-          carried,
           before,
           pinned,
-        );
+        )(carried);
       solved = knotRates(
         at,
-        HumanArmOptimiser.optimise(
+        HumanArmOptimiser.prepareOptimise(
           at.context,
+          dense ? grid.fine : undefined,
+          pinned,
+        )(
           carried,
           solved.penalty,
-          dense ? grid.fine : undefined,
           !dense || rates === undefined
             ? undefined
             : {
@@ -385,7 +389,6 @@ export namespace HumanArmTrajectoryStretch {
                   arm.map((v: number[][]): number[] => v[2]!),
                 ),
               },
-          pinned,
         ),
       );
     }
@@ -417,14 +420,9 @@ export namespace HumanArmTrajectoryStretch {
    * on the frame grid, and the solution it was reached at is told.
    * Parameter grid: The grid.
    * Parameter last: The unadmitted solve.
-   * Parameter told: Where a `duration` refusal's solution is told.
-   * Returns: The refusal.
+   * Returns: The refusal, and a `duration` refusal's solution.
    */
-  export function refused(
-    grid: IGrid,
-    last: ISolved,
-    told: HumanArmTrajectory.IMirrorTold,
-  ): AutoMovieMotionHumanRefusal {
+  export function refused(grid: IGrid, last: ISolved): IRefused {
     const at: readonly number[] = last.context.times;
     const n: number = last.context.n;
     const span: number = at[n - 1]! - at[0]!;
@@ -437,16 +435,19 @@ export namespace HumanArmTrajectoryStretch {
       .map((a: HumanArmTrajectory.IArm): string => a.side)
       .join(" and ");
     if (worst.axis !== "duration")
-      return new AutoMovieMotionHumanRefusal({
+      return {
+        refusal: new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: worst.axis,
         value: worst.value,
         feasible: null,
         reason: `no path of the ${arms} arm over the action keeps the hand on its site, the arm clear and its speed within the law's own pace: ${worst.what}`,
         fix: "put the hand on a site its arm reaches with the body clear",
-      });
-    told.state = { times: [...at], x: last.x, penalty: last.penalty };
-    return new AutoMovieMotionHumanRefusal({
+        }),
+      };
+    return {
+      state: { times: [...at], x: last.x, penalty: last.penalty },
+      refusal: new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "duration",
       value: span,
@@ -464,7 +465,17 @@ export namespace HumanArmTrajectoryStretch {
       },
       reason: `no path of the ${arms} arm over the action keeps the hand on its site, the arm clear and its speed within the law's own pace: ${worst.what}`,
       fix: "give the action more time",
-    });
+      }),
+    };
+  }
+
+  /*
+   * An unadmitted solve's refusal, and the solution a `duration` refusal was
+   * reached at.
+   */
+  export interface IRefused {
+    refusal: AutoMovieMotionHumanRefusal;
+    state?: HumanArmTrajectory.IMirrorTold["state"];
   }
 
   /*
@@ -474,14 +485,15 @@ export namespace HumanArmTrajectoryStretch {
    */
   export function played(solved: ISolved): HumanArmTrajectory.ISolved {
     const rates: HumanArmTrajectoryKnots.IRates =
-      solved.rates ?? HumanArmTrajectoryKnots.bounded(solved.context, solved.x);
+      solved.rates ??
+      HumanArmTrajectoryKnots.prepareBounded(solved.context)(solved.x);
     return {
       trajectories: solved.problem.arms.map(
         (
           _: HumanArmTrajectory.IArm,
           a: number,
-        ): ReturnType<typeof HumanArmTrajectoryPlayback> =>
-          HumanArmTrajectoryPlayback(
+        ): ReturnType<typeof prepareHumanArmTrajectoryPlayback> =>
+          prepareHumanArmTrajectoryPlayback(
             solved.context.setups,
             solved.context.times,
             solved.x,
@@ -520,15 +532,15 @@ export namespace HumanArmTrajectoryStretch {
     read: Reading,
     times: readonly number[],
   ): HumanArmTrajectory.ISolved {
-    const seconds: number[] = readHumanArmFrameGrid(
+    const frames: number[] = readHumanArmFrameGrid(
       times[0]!,
       times[times.length - 1]!,
     );
-    const author: HumanArmTrajectory.IProblem = read(seconds);
+    const author: HumanArmTrajectory.IProblem = read(frames);
     const flip: boolean = isHumanArmMirrorLeftFirst(author);
     const reading: Reading = flip
-      ? (t: readonly number[]): HumanArmTrajectory.IProblem =>
-          mirrorHumanArmTrajectory(read(t))
+      ? (at: readonly number[]): HumanArmTrajectory.IProblem =>
+          mirrorHumanArmTrajectory(read(at))
       : read;
     const problem: HumanArmTrajectory.IProblem = flip
       ? mirrorHumanArmTrajectory(author)
@@ -542,26 +554,24 @@ export namespace HumanArmTrajectoryStretch {
     const grid: IGrid = {
       reading,
       contextOf,
-      grid: seconds,
+      grid: frames,
       fine: contextOf(problem),
     };
-    const from: IKnots = on(grid, snap(seconds, times));
+    const from: IKnots = on(grid, prepareSnap(frames)(times));
     const c: HumanArmTrajectoryModel.IContext = from.context;
     const span: number = c.times[c.n - 1]! - c.times[0]!;
     const seed: number[][][] = c.rest.map(
       (rest: number[], a: number): number[][] =>
         c.times.map((t: number): number[] => {
-          const share: number = c.open ? 0 : (t - c.times[0]!) / span;
+          const u: number = c.open ? 0 : (t - c.times[0]!) / span;
           return rest.map(
-            (v: number, d: number): number => v + (c.back[a]![d]! - v) * share,
+            (v: number, d: number): number => v + (c.back[a]![d]! - v) * u,
           );
         }),
     );
     const solved: ISolved = optimise(grid, from, seed);
     if (met(solved)) return played(solved);
-    const refusal: AutoMovieMotionHumanRefusal = refused(grid, solved, {
-      flip,
-    });
+    const { refusal }: IRefused = refused(grid, solved);
     throw flip ? mirrorHumanArmRefusal(refusal) : refusal;
   }
 }

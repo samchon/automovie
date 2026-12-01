@@ -5,40 +5,57 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { putDownTargetRequireRigid } from "./putDownTargetRequireRigid";
+import { preparePutDownTargetRequireRigid } from "./putDownTargetRequireRigid";
 
 /*
  * The raw rigid socket frame at the prop's displayed articulation state.
  */
-export function putDownTargetSocketFrame(
+export function preparePutDownTargetSocketFrame(
   reader: IAutoMovieMotionHumanPropReader,
   id: string,
-  seconds: number,
-): IAutoMovieRigidTransform {
-  const prop: string = reader.prop.subject;
-  const contacts: readonly IAutoMovieAffordance[] =
-    reader.prop.articulate === undefined
-      ? (reader.prop.affordances ?? [])
-      : reader.prop.articulate(reader.state?.(seconds) ?? {}).affordances;
-  const found: IAutoMovieAffordance | undefined = contacts.find(
-    (a: IAutoMovieAffordance): boolean => a.id === id,
-  );
-  if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "onto",
-      value: `${prop}.${id}`,
-      feasible: {
-        kind: "alternatives",
-        values: contacts.map((a: IAutoMovieAffordance): string => a.id),
-      },
-      reason: `${prop} has no socket named ${id}`,
-      fix: "name a socket the prop declares",
-    });
-  const frame: IAutoMovieRigidTransform = {
-    position: found.frame.translation,
-    rotation: found.frame.rotation,
+): (t: number) => IAutoMovieRigidTransform {
+  const { prop } = reader;
+  const subject: string = prop.subject;
+  const rigid: (frame: IAutoMovieRigidTransform, t: number) => void =
+    preparePutDownTargetRequireRigid(`${subject}.${id}`);
+  function find(
+    contacts: readonly IAutoMovieAffordance[],
+  ): IAutoMovieAffordance | undefined {
+    return contacts.find((a: IAutoMovieAffordance): boolean => a.id === id);
+  }
+  function framed(
+    found: IAutoMovieAffordance | undefined,
+    contacts: readonly IAutoMovieAffordance[],
+    t: number,
+  ): IAutoMovieRigidTransform {
+    if (found === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "onto",
+        value: `${subject}.${id}`,
+        feasible: {
+          kind: "alternatives",
+          values: contacts.map((a: IAutoMovieAffordance): string => a.id),
+        },
+        reason: `${subject} has no socket named ${id}`,
+        fix: "name a socket the prop declares",
+      });
+    const frame: IAutoMovieRigidTransform = {
+      position: found.frame.translation,
+      rotation: found.frame.rotation,
+    };
+    rigid(frame, t);
+    return frame;
+  }
+  if (prop.articulate === undefined) {
+    const contacts: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
+    const found: IAutoMovieAffordance | undefined = find(contacts);
+    return (t: number): IAutoMovieRigidTransform => framed(found, contacts, t);
+  }
+  return (t: number): IAutoMovieRigidTransform => {
+    const contacts: readonly IAutoMovieAffordance[] = prop.articulate!(
+      reader.state?.(t) ?? {},
+    ).affordances;
+    return framed(find(contacts), contacts, t);
   };
-  putDownTargetRequireRigid(frame, `${prop}.${id}`, seconds);
-  return frame;
 }

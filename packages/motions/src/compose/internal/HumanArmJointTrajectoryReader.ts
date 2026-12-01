@@ -2,13 +2,13 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 /*
  * A prepared trajectory's reader.
- * Parameter seconds: The carry's second.
- * Parameter posture: That second's posture, with the carried arms' goals.
- * Parameter share: That second's share.
+ * Parameter t: The carry's time.
+ * Parameter posture: The posture there, with the carried arms' goals.
+ * Parameter ratio: The carry's ratio there.
  * Returns: The carried posture.
  */
 export type HumanArmJointTrajectoryReader = (
-  seconds: number,
+  t: number,
   posture: IAutoMovieMotionHumanPosture,
-  share: number,
+  ratio: number,
 ) => IAutoMovieMotionHumanPosture;

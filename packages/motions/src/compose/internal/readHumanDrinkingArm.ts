@@ -1,3 +1,4 @@
+import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { prepareDrinkingShoulder } from "./measureDrinkingShoulder";
 import {
   AutoMovieEngineBoneIndex,
@@ -10,7 +11,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDrinkingArm,
   IAutoMovieMotionHumanPosture,
@@ -70,6 +70,8 @@ export function prepareHumanDrinkingArm(
   const frames: IHumanPoseBones = preparePoseBones(body, requested);
   const measured: ReturnType<typeof prepareDrinkingShoulder> =
     prepareDrinkingShoulder(side);
+  const angles: ReturnType<typeof prepareHumanArmAnglesAngles> =
+    prepareHumanArmAnglesAngles(side);
   const range: IAutoMovieAngleRange | null =
     AutoMovieEngineKinematics.getConstraint(
       forearm,
@@ -134,10 +136,7 @@ export function prepareHumanDrinkingArm(
       const bones: IAutoMovieResolvedBones = frames(pose);
       const shoulder: IAutoMovieMotionHumanDrinkingArm.IMeasuredResult =
         measured(bones, posture.yaw);
-      const twist: number =
-        pose.joints.find(
-          (j: IAutoMovieJointPose): boolean => j.bone === forearm,
-        )?.twist ?? 0;
+      const twist: number = angles(pose).lower[2];
       const arm: IHumanDrinkingArmObservation = {
         tilt:
           axis === undefined

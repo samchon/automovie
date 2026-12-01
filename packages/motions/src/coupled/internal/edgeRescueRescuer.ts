@@ -50,7 +50,6 @@ export function edgeRescueRescuer(
   const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const staged: IStaged[] = [];
   function back(behind: number, aside: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
@@ -60,28 +59,24 @@ export function edgeRescueRescuer(
       AutoMovieEngineVector3.scale(scene.along, aside),
     );
   }
-  function on(
-    key: string,
-    point: IAutoMovieVector3,
-    normal: IAutoMovieVector3 = up,
-  ): IAutoMovieMotionTarget {
-    staged.push({ key, point, normal });
-    return { kind: "prop", subject: p.ledge, point: key };
-  }
+  // A contact on the ledge's top at a staged point, and the point it names.
   function bear(
     part: IAutoMovieMotionHumanSupport.Part,
     key: string,
     point: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanSupport.IContact {
+  ): IPlace {
     return {
-      part,
-      kind: "bear",
-      target: on(key, point),
+      contact: {
+        part,
+        kind: "bear",
+        target: { kind: "prop", subject: p.ledge, point: key },
+      },
+      staged: { key, point, normal: up },
     };
   }
-  function knees(behind: number): IAutoMovieMotionHumanSupport.IContact[] {
+  function knees(behind: number): IPlace[] {
     return (["left", "right"] as const).map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanSupport.IContact =>
+      (side: AutoMovieHumanSide): IPlace =>
         bear(
           `${side}Knee`,
           `${side}Knee${behind}`,
@@ -89,24 +84,26 @@ export function edgeRescueRescuer(
         ),
     );
   }
-  function grip(
-    key: string,
-    point: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanSupport.IContact {
+  function grip(key: string, point: IAutoMovieVector3): IPlace {
     return {
-      part: "rightHand",
-      kind: "grip",
-      target: on(key, point, AutoMovieEngineVector3.scale(scene.out, -1)),
+      contact: {
+        part: "rightHand",
+        kind: "grip",
+        target: { kind: "prop", subject: p.ledge, point: key },
+      },
+      staged: {
+        key,
+        point,
+        normal: AutoMovieEngineVector3.scale(scene.out, -1),
+      },
     };
   }
   const entry: IAutoMovieResolvedBones = poseBones(
     context.body,
     context.entry.pose,
   );
-  const feet: IAutoMovieMotionHumanSupport.IContact[] = (
-    ["left", "right"] as const
-  ).map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanSupport.IContact =>
+  const feet: IPlace[] = (["left", "right"] as const).map(
+    (side: AutoMovieHumanSide): IPlace =>
       bear(
         `${side}Foot`,
         `${side}FootStart`,
@@ -177,7 +174,7 @@ export function edgeRescueRescuer(
       AutoMovieEngineVector3.subtract(under, scene.lip),
       scene.out,
     ) + measure.hand;
-  const brace: IAutoMovieMotionHumanSupport.IContact = bear(
+  const brace: IPlace = bear(
     "leftHand",
     "brace",
     past > 0
@@ -187,13 +184,13 @@ export function edgeRescueRescuer(
         )
       : under,
   );
-  const prone: IAutoMovieMotionHumanSupport.IContact[] = [
+  const prone: IPlace[] = [
     bear("front", "chest", lain("abdomen")),
     bear("leftKnee", "leftKneeProne", lain("kneeLeft")),
     bear("rightKnee", "rightKneeProne", lain("kneeRight")),
     grip("catch", scene.grip),
   ];
-  const stances: IAutoMovieMotionHumanSupport.IStance[] = [
+  const placed: IPlacedStance[] = [
     {
       contacts: feet,
       seconds: 0.3,
@@ -227,7 +224,7 @@ export function edgeRescueRescuer(
   ];
   if (scene.holds) {
     const half: number = (scene.kneel - scene.haul) / 2;
-    stances.push(
+    placed.push(
       {
         contacts: [
           ...knees(0.7),
@@ -256,6 +253,17 @@ export function edgeRescueRescuer(
       },
     );
   }
+  const stances: IAutoMovieMotionHumanSupport.IStance[] = placed.map(
+    ({ contacts, ...stance }: IPlacedStance): IAutoMovieMotionHumanSupport.IStance => ({
+      ...stance,
+      contacts: contacts.map((place: IPlace) => place.contact),
+    }),
+  );
+  // The staged points the contacts name, in the order the stances list them.
+  const staged: IStaged[] = placed.flatMap(
+    (stance: IPlacedStance): IStaged[] =>
+      stance.contacts.map((place: IPlace): IStaged => place.staged),
+  );
   function latest(key: string | undefined): IStaged | undefined {
     let found: IStaged | undefined;
     for (const one of staged) if (one.key === key) found = one;
@@ -263,13 +271,13 @@ export function edgeRescueRescuer(
   }
   const aim: IAutoMovieMotionHumanActionContext["aim"] = (
     reference: IAutoMovieMotionTarget,
-    seconds: number,
+    t: number,
   ) => {
     const known: IStaged | undefined =
       reference.kind === "prop" && reference.subject === p.ledge
         ? latest(reference.point)
         : undefined;
-    return known === undefined ? context.aim(reference, seconds) : known;
+    return known === undefined ? context.aim(reference, t) : known;
   };
   const plan: IAutoMovieMotionHumanActionPlan = planSupport({
     ...context,
@@ -288,18 +296,17 @@ export function edgeRescueRescuer(
     },
   );
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds: number,
+    t: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture => {
     const shown: IAutoMovieMotionHumanPosture = plan.posture(
-      seconds,
+      t,
       channels,
       projection,
     );
-    if (!scene.holds || seconds < scene.caught || seconds > scene.kneel)
-      return shown;
-    const point: IAutoMovieVector3 = scene.gripAt(seconds);
+    if (!scene.holds || t < scene.caught || t > scene.kneel) return shown;
+    const point: IAutoMovieVector3 = scene.gripAt(t);
     // The support's own arm goal carried onto the shared grip, its bend moved
     // with it, so the elbow keeps the side the support's trajectory gave it.
     const own: IAutoMovieHumanLimbGoal | undefined = shown.limbs.rightArm;
@@ -321,9 +328,10 @@ export function edgeRescueRescuer(
       },
     };
   };
-  function share(seconds: number): number {
-    return Math.min(1, seconds / span);
+  function prepareShare(total: number): (t: number) => number {
+    return (t: number): number => Math.min(1, t / total);
   }
+  const share: ReturnType<typeof prepareShare> = prepareShare(span);
   const contacts: IAutoMovieMotionHumanContactWindow[] = plan.contacts.filter(
     (window: IAutoMovieMotionHumanContactWindow): boolean =>
       !(window.part === "rightHand" && window.kind === "grip"),
@@ -338,6 +346,21 @@ export function edgeRescueRescuer(
     });
   return { ...plan, posture, contacts, base: { kind: "kneeling" } };
 }
+
+/*
+ * A support contact and the staged point it names.
+ */
+interface IPlace {
+  contact: IAutoMovieMotionHumanSupport.IContact;
+  staged: IStaged;
+}
+
+/*
+ * A support stance whose contacts still carry their staged points.
+ */
+type IPlacedStance = Omit<IAutoMovieMotionHumanSupport.IStance, "contacts"> & {
+  contacts: IPlace[];
+};
 
 /*
  * A staged point on the ledge's top: its world point and its normal.

@@ -3,8 +3,8 @@ import type {
   IAutoMovieStepPlanner,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
-import { AutoMovieEngineKeyframeSearch } from "../motion/AutoMovieEngineKeyframeSearch";
 
 /**
  * Deterministic drift-triggered support placement, precomputed at a fixed rate.

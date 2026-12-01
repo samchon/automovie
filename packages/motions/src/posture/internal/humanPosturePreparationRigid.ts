@@ -1,28 +1,36 @@
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
-import { humanPosturePreparationTryRigid } from "./humanPosturePreparationTryRigid";
+import { prepareHumanPosturePreparationTryRigid } from "./humanPosturePreparationTryRigid";
 
 /*
  * Construct a fresh rigid placement of a prepared joint-only shape.
  */
-export function humanPosturePreparationRigid(
+export function prepareHumanPosturePreparationRigid(
   prepared: IHumanPosturePreparationPrepared,
+): (
   root: IAutoMovieVector3,
   yaw: number,
   pitch: number,
   roll: number,
-): IHumanPosturePreparationPlaced {
-  const placed: IHumanPosturePreparationPlaced | undefined = humanPosturePreparationTryRigid(
-    prepared,
-    root,
-    yaw,
-    pitch,
-    roll,
-  );
-  if (placed === undefined)
-    throw new Error(
-      "Rigid posture placement requires a placeable joint-only source",
+) => IHumanPosturePreparationPlaced {
+  const rigid = prepareHumanPosturePreparationTryRigid(prepared);
+  return (
+    root: IAutoMovieVector3,
+    yaw: number,
+    pitch: number,
+    roll: number,
+  ): IHumanPosturePreparationPlaced => {
+    const placed: IHumanPosturePreparationPlaced | undefined = rigid(
+      root,
+      yaw,
+      pitch,
+      roll,
     );
-  return placed;
+    if (placed === undefined)
+      throw new Error(
+        "Rigid posture placement requires a placeable joint-only source",
+      );
+    return placed;
+  };
 }

@@ -48,19 +48,28 @@ export function sleep<Chain extends sleep.IChain<Chain>>(
       reason: `${params.changes} changes leave no stillness in ${params.duration} s`,
       fix: "sleep longer or change position fewer times",
     });
+  // The seeded draws, in the order they are used: a weight for each stillness,
+  // then a position for each change.
   const next: () => number = HumanArmConnect.generator(params.seed);
-  const weights: number[] = Array.from(
-    { length: params.changes + 1 },
-    (): number => 0.5 + next(),
+  const draws: number[] = Array.from(
+    { length: 2 * params.changes + 1 },
+    (): number => next(),
   );
+  const weights: number[] = draws
+    .slice(0, params.changes + 1)
+    .map((u: number): number => 0.5 + u);
   const total: number = weights.reduce(
     (a: number, b: number): number => a + b,
     0,
   );
+  const draw: ReturnType<typeof prepareDraw> = prepareDraw();
   let current: IAutoMovieMotionHumanTurnOver.Position | undefined;
   let out: Chain = chain;
   for (let i: number = 0; i < params.changes; ++i) {
-    const to: IAutoMovieMotionHumanTurnOver.Position = draw(next(), current);
+    const to: IAutoMovieMotionHumanTurnOver.Position = draw(
+      draws[params.changes + 1 + i]!,
+      current,
+    );
     current = to;
     const turn: IAutoMovieMotionHumanTurnOver = {
       to,
@@ -115,22 +124,27 @@ const POSITIONS: readonly IAutoMovieMotionHumanTurnOver.Position[] = [
 /*
  * A position drawn by prevalence, excluding the current one.
  */
-function draw(
+function prepareDraw(): (
   u: number,
   current: IAutoMovieMotionHumanTurnOver.Position | undefined,
-): IAutoMovieMotionHumanTurnOver.Position {
-  const options: IAutoMovieMotionHumanTurnOver.Position[] = POSITIONS.filter(
-    (p: IAutoMovieMotionHumanTurnOver.Position): boolean => p !== current,
-  );
-  const sum: number = options.reduce(
-    (a: number, p: IAutoMovieMotionHumanTurnOver.Position): number =>
-      a + PREVALENCE[p],
-    0,
-  );
-  let left: number = u * sum;
-  for (const p of options) {
-    left -= PREVALENCE[p];
-    if (left < 0) return p;
-  }
-  return options.at(-1)!;
+) => IAutoMovieMotionHumanTurnOver.Position {
+  return (
+    u: number,
+    current: IAutoMovieMotionHumanTurnOver.Position | undefined,
+  ): IAutoMovieMotionHumanTurnOver.Position => {
+    const options: IAutoMovieMotionHumanTurnOver.Position[] = POSITIONS.filter(
+      (p: IAutoMovieMotionHumanTurnOver.Position): boolean => p !== current,
+    );
+    const sum: number = options.reduce(
+      (a: number, p: IAutoMovieMotionHumanTurnOver.Position): number =>
+        a + PREVALENCE[p],
+      0,
+    );
+    let left: number = u * sum;
+    for (const p of options) {
+      left -= PREVALENCE[p];
+      if (left < 0) return p;
+    }
+    return options.at(-1)!;
+  };
 }

@@ -213,16 +213,13 @@ export function prepareHumanArmCarriage(
         most: Record<AutoMovieHumanSide, number>,
         t: number,
       ): Record<AutoMovieHumanSide, number> => {
-        const { joints: raw, ...rest }: IAutoMovieMotionHumanPosture = posture(
-          t,
-          undefined,
-          project,
-        );
-        const { joints: clear }: IAutoMovieMotionHumanPosture = cleared(
-          { ...rest, joints: raw },
+        const at: IAutoMovieMotionHumanPosture = posture(t, undefined, project);
+        const raw: IAutoMovieMotionHumanPosture["joints"] = at.joints;
+        const clear: IAutoMovieMotionHumanPosture["joints"] = cleared(
+          at,
           undefined,
           most,
-        );
+        ).joints;
         return {
           left: left
             ? Math.max(

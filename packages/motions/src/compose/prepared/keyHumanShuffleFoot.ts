@@ -11,8 +11,8 @@ import type { IHumanPathKey } from "./IHumanPathKey";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { prepareHumanPathKeys } from "./prepareHumanPathKeys";
-import { swingHumanShuffleFoot } from "./swingHumanShuffleFoot";
-import { windowHumanShuffle } from "./windowHumanShuffle";
+import { prepareSwingHumanShuffleFoot } from "./swingHumanShuffleFoot";
+import { prepareWindowHumanShuffle } from "./windowHumanShuffle";
 
 /*
  * A foot's keys through its steps: each window on minimum-jerk progress (Flash
@@ -26,32 +26,31 @@ export function keyHumanShuffleFoot(
   feet: readonly IHumanShuffleFeet[],
   side: AutoMovieHumanSide,
 ): IHumanLegKey[] {
+  const prepareSwing: (
+    index: number,
+  ) => (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement =
+    prepareSwingHumanShuffleFoot(body, shuffle, feet, side);
+  const windowOf: (index: number) => IHumanShuffle.ISpan | undefined =
+    prepareWindowHumanShuffle(shuffle, side);
   return Array.from(
     { length: shuffle.count },
     (_unused: unknown, index: number): IHumanLegKey[] => {
-      const window: readonly [number, number] | undefined = windowHumanShuffle(
-        shuffle,
-        side,
-        index,
-      );
+      const window: IHumanShuffle.ISpan | undefined = windowOf(index);
       if (window === undefined) return [];
+      const { start, end }: IHumanShuffle.ISpan = window;
+      const swing: (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement =
+        prepareSwing(index);
       return prepareHumanPathKeys(
-        (seconds: number): IAutoMovieRigidTransform => {
-          const foot: IAutoMovieMotionHumanFoot.IPlacement =
-            swingHumanShuffleFoot(
-              body,
-              shuffle,
-              feet,
-              side,
-              index,
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (seconds - window[0]) / (window[1] - window[0]),
-              ),
-            );
+        (t: number): IAutoMovieRigidTransform => {
+          const foot: IAutoMovieMotionHumanFoot.IPlacement = swing(
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (t - start) / (end - start),
+            ),
+          );
           return { position: foot.ankle, rotation: foot.rotation };
         },
-        window[0],
-        window[1],
+        start,
+        end,
       ).map(
         (key: IHumanPathKey): IHumanLegKey => ({
           type: key.type,

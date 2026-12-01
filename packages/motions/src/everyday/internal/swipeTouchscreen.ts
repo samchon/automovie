@@ -28,7 +28,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { swipeTouchscreenScreen } from "./swipeTouchscreenScreen";
-import { swipeTouchscreenStroke } from "./swipeTouchscreenStroke";
+import {
+  prepareSwipeTouchscreenStroke,
+  swipeTouchscreenStroke,
+} from "./swipeTouchscreenStroke";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
@@ -81,7 +84,7 @@ function planSwipeTouchscreen(
           : `The ${side} hand already holds ${held}`,
       fix: "release the hand contact before the swipe or choose the other hand",
     });
-  const seconds: number = swipeTouchscreenStroke.seconds(params.duration);
+  const duration: number = swipeTouchscreenStroke.duration(params.duration);
   const {
     center,
     first,
@@ -144,11 +147,11 @@ function planSwipeTouchscreen(
     origin,
   );
   const { clock, touchIn, touchOut, point }: swipeTouchscreenStroke.IStroke =
-    swipeTouchscreenStroke({
+    prepareSwipeTouchscreenStroke({
       first,
       last,
       rest,
-      seconds,
+      duration,
       start,
       tempo: context.tempo ?? 1,
     });
@@ -208,8 +211,8 @@ function planSwipeTouchscreen(
     });
 
   const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
-  function weight(seconds: number): number {
-    return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  function weight(t: number): number {
+    return clock.envelope(["start", "ready"], ["relax", "end"], t);
   }
   const arm: IAutoMovieMotionHumanPrimitive = humanArmPhraseStroke({
     body,
@@ -218,12 +221,12 @@ function planSwipeTouchscreen(
     origin,
     path: (
       _: IAutoMovieMotionHumanPosture,
-      elapsed: number,
-      progress: number,
+      t: number,
+      ratio: number,
     ): IAutoMovieMotionHumanArmTarget.ITarget => ({
       ...target,
-      point: point(progress),
-      bend: AutoMovieEngineVector3.lerp(elbow, target.bend, weight(elapsed)),
+      point: point(ratio),
+      bend: AutoMovieEngineVector3.lerp(elbow, target.bend, weight(t)),
     }),
   });
   const entryFingers: IAutoMovieMotionHumanPosture["joints"] =
@@ -232,35 +235,35 @@ function planSwipeTouchscreen(
     side,
     "point",
   );
-  const digits: AutoMovieHumanoidBone[] = Object.keys(
-    pointing,
-  ) as AutoMovieHumanoidBone[];
+  // Each pointing digit with the flexion it enters with, in the shape's order.
+  const digits: {
+    digit: AutoMovieHumanoidBone;
+    entered: readonly [number, number, number];
+    pointed: readonly [number, number, number];
+  }[] = (Object.keys(pointing) as AutoMovieHumanoidBone[]).map(
+    (digit: AutoMovieHumanoidBone) => ({
+      digit,
+      entered: entryFingers[digit] ?? [0, 0, 0],
+      pointed: pointing[digit]!,
+    }),
+  );
   const swipe: IAutoMovieMotionHumanPrimitive = {
     ...arm,
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      elapsed: number,
-      before?: (seconds: number) => IAutoMovieMotionHumanPosture,
+      t: number,
+      before?: (t: number) => IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture => {
-      const share: number = weight(elapsed);
-      if (share === 0) return posture;
-      const moved: IAutoMovieMotionHumanPosture = arm.write(
-        posture,
-        elapsed,
-        before,
-      );
-      if (share === 1) return moved;
-      for (const digit of digits) {
-        const flexed: readonly [number, number, number] = entryFingers[
-          digit
-        ] ?? [0, 0, 0];
-        const pointed: readonly [number, number, number] = pointing[digit]!;
+      const blend: number = weight(t);
+      if (blend === 0) return posture;
+      const moved: IAutoMovieMotionHumanPosture = arm.write(posture, t, before);
+      if (blend === 1) return moved;
+      for (const { digit, entered, pointed } of digits)
         moved.joints[digit] = [
-          flexed[0] + (pointed[0] - flexed[0]) * share,
-          flexed[1] + (pointed[1] - flexed[1]) * share,
-          flexed[2] + (pointed[2] - flexed[2]) * share,
+          entered[0] + (pointed[0] - entered[0]) * blend,
+          entered[1] + (pointed[1] - entered[1]) * blend,
+          entered[2] + (pointed[2] - entered[2]) * blend,
         ];
-      }
       return moved;
     },
   };

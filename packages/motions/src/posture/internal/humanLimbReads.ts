@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionPlanting,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionPlanting } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -39,74 +36,97 @@ export function humanLimbReads(
     >
   >,
 ): IAutoMovieMotionHumanLimbReads.IReads {
-  const parents: (AutoMovieHumanoidBone | null | undefined)[] =
-    [];
-  for (const bone of skeleton.bones as readonly IAutoMovieBone[])
-    if (parents[AutoMovieEngineBoneIndex[bone.bone]] === undefined) parents[AutoMovieEngineBoneIndex[bone.bone]] = bone.parent;
+  // A bone's ancestors, nearest first, each name resolved to its record once.
+  function ancestors(name: AutoMovieHumanoidBone): AutoMovieHumanoidBone[] {
+    const parent: AutoMovieHumanoidBone | null | undefined = (
+      skeleton.bones as readonly IAutoMovieBone[]
+    ).find((bone: IAutoMovieBone): boolean => bone.bone === name)?.parent;
+    return parent === null || parent === undefined
+      ? []
+      : [parent, ...ancestors(parent)];
+  }
   function read(
-    limb: AutoMovieHumanLimb,
-    placed: boolean,
+    obstacles: readonly AutoMovieHumanoidBone[],
+    own: readonly AutoMovieHumanoidBone[],
+    effector: AutoMovieHumanoidBone,
+    constants: AutoMovieEngineMotionPlanting.IChainConstants | undefined,
   ): IAutoMovieMotionHumanLimbReads.IRead {
-    const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
-    const arm: boolean = limb.endsWith("Arm");
-    const others: AutoMovieHumanSide[] = placed
-      ? [side === "left" ? "right" : "left"]
-      : [];
-    const obstacles: HumanLimbReadsReadObstacles = arm
-      ? readHumanArmObstacleBones(others)
-      : [];
-
     // The view's bones: the obstacles and the limb's own, closed under
     // parents as `HumanLimbView.of` climbs them.
-    const bones: AutoMovieHumanoidBone[] = obstacles.filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
-    for (const part of arm
-      ? (["UpperArm", "LowerArm", "Hand"] as const)
-      : (["UpperLeg", "LowerLeg", "Foot", "Toes"] as const))
-      if (!bones.includes(`${side}${part}`)) bones.push(`${side}${part}`);
-    for (const bone of [...bones])
-      for (
-        let parent: AutoMovieHumanoidBone | null | undefined =
-          parents[AutoMovieEngineBoneIndex[bone]];
-        parent !== null && parent !== undefined && !bones.includes(parent);
-        parent = parents[AutoMovieEngineBoneIndex[parent]]
-      )
-        if (!bones.includes(parent)) bones.push(parent);
+    const kept: AutoMovieHumanoidBone[] = [...obstacles, ...own];
 
     // The source read's bones: the obstacles, the effector, and the chain
     // root's parent where it has one.
-    const requested: AutoMovieHumanoidBone[] = obstacles.filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
-    if (!requested.includes(`${side}${arm ? "Hand" : "Foot"}`)) requested.push(`${side}${arm ? "Hand" : "Foot"}`);
-    const constants: AutoMovieEngineMotionPlanting.IChainConstants | undefined =
-      chains[limb];
-    if (constants !== undefined && constants.parent !== null && !requested.includes(constants.parent)) requested.push(constants.parent);
-    return { bones, requested, demand: resolution.prepareBones(requested) };
+    const requested: AutoMovieHumanoidBone[] = [
+      ...obstacles,
+      effector,
+      ...(constants === undefined || constants.parent === null
+        ? []
+        : [constants.parent]),
+    ].filter(first);
+    return {
+      bones: [...kept, ...kept.flatMap(ancestors)].filter(first),
+      requested,
+      demand: resolution.prepareBones(requested),
+    };
   }
-  const limbs: readonly AutoMovieHumanLimb[] = [
-    "leftArm",
-    "rightArm",
-    "leftLeg",
-    "rightLeg",
-  ];
-  const out: Partial<
-    Record<
-      AutoMovieHumanLimb,
-      readonly [
-        IAutoMovieMotionHumanLimbReads.IRead,
-        IAutoMovieMotionHumanLimbReads.IRead,
-      ]
-    >
-  > = {};
-  for (const limb of limbs) out[limb] = [read(limb, false), read(limb, true)];
-  return out as IAutoMovieMotionHumanLimbReads.IReads;
+  function arm(
+    other: AutoMovieHumanSide,
+    own: readonly AutoMovieHumanoidBone[],
+    hand: AutoMovieHumanoidBone,
+    constants: AutoMovieEngineMotionPlanting.IChainConstants | undefined,
+  ): readonly [
+    IAutoMovieMotionHumanLimbReads.IRead,
+    IAutoMovieMotionHumanLimbReads.IRead,
+  ] {
+    return [
+      read(readHumanArmObstacleBones([]), own, hand, constants),
+      read(readHumanArmObstacleBones([other]), own, hand, constants),
+    ];
+  }
+  function leg(
+    own: readonly AutoMovieHumanoidBone[],
+    foot: AutoMovieHumanoidBone,
+    constants: AutoMovieEngineMotionPlanting.IChainConstants | undefined,
+  ): readonly [
+    IAutoMovieMotionHumanLimbReads.IRead,
+    IAutoMovieMotionHumanLimbReads.IRead,
+  ] {
+    return [read([], own, foot, constants), read([], own, foot, constants)];
+  }
+  return {
+    leftArm: arm(
+      "right",
+      ["leftUpperArm", "leftLowerArm", "leftHand"],
+      "leftHand",
+      chains.leftArm,
+    ),
+    rightArm: arm(
+      "left",
+      ["rightUpperArm", "rightLowerArm", "rightHand"],
+      "rightHand",
+      chains.rightArm,
+    ),
+    leftLeg: leg(
+      ["leftUpperLeg", "leftLowerLeg", "leftFoot", "leftToes"],
+      "leftFoot",
+      chains.leftLeg,
+    ),
+    rightLeg: leg(
+      ["rightUpperLeg", "rightLowerLeg", "rightFoot", "rightToes"],
+      "rightFoot",
+      chains.rightLeg,
+    ),
+  };
 }
 
 /*
- * The alternatives of `HumanLimbReadsReadObstacles`'s site.
+ * Whether a bone stands where its name first does.
  */
-type HumanLimbReadsReadObstacles =
-  | readonly AutoMovieHumanoidBone[]
-  | readonly AutoMovieHumanoidBone[];
+function first(
+  bone: AutoMovieHumanoidBone,
+  at: number,
+  list: readonly AutoMovieHumanoidBone[],
+): boolean {
+  return list.indexOf(bone) === at;
+}

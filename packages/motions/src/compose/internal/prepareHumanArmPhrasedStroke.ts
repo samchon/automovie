@@ -15,7 +15,7 @@ export function prepareHumanArmPhrasedStroke(
   props: IAutoMovieMotionHumanArmPhrase.IStrokeProps & IStrokeContact,
   validateOnset?: (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => void,
 ): IAutoMovieMotionHumanPrimitive {
   return humanArmPhraseStrokePrimitive(props, validateOnset, true);

@@ -70,22 +70,30 @@ export function HumanRideHands(
   // In fixed-seat rowing most thorax inclination comes from the pelvic
   // swing (Agius et al. 2023, §4.1), about the seat that stays planted.
   const bearing: IAutoMovieVector3 = seated.socket(context.body, riding);
-  function bow(degrees: number): IAutoMovieMotionHumanPosture {
-    if (degrees === 0) return riding;
-    if (!fixedSeat) return HumanMountRider.leant(riding, degrees);
-    const angles: Pick<IAutoMovieMotionHumanPosture, OfBowAngles> = {
-      yaw: riding.yaw,
-      pitch: riding.pitch + degrees,
-      roll: riding.roll,
-    };
-    return {
-      ...riding,
-      ...angles,
-      root: seated.root(context.body, bearing, angles),
-    };
-  }
-  const holding: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
-    (side: AutoMovieHumanSide): boolean => handles[side] !== undefined,
+  const bow: (degrees: number) => IAutoMovieMotionHumanPosture = fixedSeat
+    ? (degrees: number): IAutoMovieMotionHumanPosture => {
+        if (degrees === 0) return riding;
+        const angles: Pick<IAutoMovieMotionHumanPosture, OfBowAngles> = {
+          yaw: riding.yaw,
+          pitch: riding.pitch + degrees,
+          roll: riding.roll,
+        };
+        return {
+          ...riding,
+          ...angles,
+          root: seated.root(context.body, bearing, angles),
+        };
+      }
+    : (degrees: number): IAutoMovieMotionHumanPosture =>
+        degrees === 0 ? riding : HumanMountRider.leant(riding, degrees);
+  // The hands that hold, left first, each with its handle.
+  const held: IHeld[] = [];
+  if (handles.left !== undefined)
+    held.push({ side: "left", left: true, handle: handles.left });
+  if (handles.right !== undefined)
+    held.push({ side: "right", left: false, handle: handles.right });
+  const holding: AutoMovieHumanSide[] = held.map(
+    ({ side }: IHeld): AutoMovieHumanSide => side,
   );
 
   // Each round riding handle's palm depth on a fixed seat, measured once.
@@ -93,13 +101,11 @@ export function HumanRideHands(
 
   const reach: (
     points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
-  ) => number = HumanMountReach.reach(
+  ) => number = HumanMountReach.prepareReach(
     context.body,
-    riding,
-    holding,
-    bow,
     fixedSeat ? ROWING : undefined,
-  );
+  )(riding, holding, bow);
+  const wrist = HumanMountRider.prepareWrist(context.body);
 
   const seat: IAutoMovieAffordance | undefined =
     fixedSeat && holding.length === 2
@@ -113,17 +119,24 @@ export function HumanRideHands(
       : fixedSeatGripReach(context.body, riding, seat, origin);
 
   // What a hand holds, where the support has it at a film second: the point and its normal, and the axis a handle is wrapped about, its frame's +X, carried with the support.
-  function gripAt(
-    held: IHumanRideHandsHandle,
-    film: number,
+  function prepareGripAt(
+    source: IHumanRideHandsHandle,
+    cross: number | undefined,
+  ): (
+    t: number,
     frame: IAutoMovieRigidTransform,
     sample?: AutoMovieEngineRigidCarrierSample.IRead,
-  ): HumanRideHands.IMaterialGrip {
-    const { id, rest, affordance } = held;
+  ) => HumanRideHands.IMaterialGrip {
+    const { id, rest, affordance } = source;
+    return (
+      t: number,
+      frame: IAutoMovieRigidTransform,
+      sample?: AutoMovieEngineRigidCarrierSample.IRead,
+    ): HumanRideHands.IMaterialGrip => {
     const placed: IAutoMovieTransform | undefined = sample?.point(id);
     const part: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
       placed === undefined
-        ? support.prop.point?.(id, film, support.state?.(film) ?? {})
+        ? support.prop.point?.(id, t, support.state?.(t) ?? {})
         : {
             point: placed.translation,
             rotation: placed.rotation,
@@ -149,9 +162,9 @@ export function HumanRideHands(
       affordance.symmetry === "round" &&
       affordance.aperture !== undefined;
     return {
-      ...(material ? { palmDepth: held.palmDepth } : {}),
-      ...(held.reinPalm === undefined ? {} : { reinPalm: held.reinPalm }),
-      ...(held.cross === undefined ? {} : { cross: held.cross }),
+      ...(material ? { palmDepth: source.palmDepth } : {}),
+      ...(source.reinPalm === undefined ? {} : { reinPalm: source.reinPalm }),
+      ...(cross === undefined ? {} : { cross }),
       point:
         part?.point ??
         AutoMovieEngineVector3.add(
@@ -175,6 +188,7 @@ export function HumanRideHands(
               z: 0,
             }),
           }),
+    };
     };
   }
 
@@ -202,7 +216,7 @@ export function HumanRideHands(
       );
       points[side] =
         fixedSeat || grip.reinPalm !== undefined
-          ? HumanMountRider.wrist(context.body, riding, {
+          ? wrist(riding, {
               ...grip,
               point,
               normal: AutoMovieEngineQuaternion.rotateVector(back, grip.normal),
@@ -265,66 +279,100 @@ export function HumanRideHands(
 
   // Each grip keeps the side the fingers closed over when taken. A
   // world-forward sign test at every stroke could flip the hand on an oar.
-  const across: Partial<
-    Record<
-      AutoMovieHumanSide,
-      NonNullable<IAutoMovieMotionHumanMountRider.IHoldGrip["across"]>
-    >
-  > = {};
-  function gripsAt(
-    film: number,
+  const prepareGripsAt = (
+    across: IAcross,
+    crossed: ICrossed,
+  ): ((
+    t: number,
     frame: IAutoMovieRigidTransform,
     sample?: AutoMovieEngineRigidCarrierSample.IRead,
-  ): Grips {
-    const grips: Grips = {};
-    for (const side of holding) {
-      const grip: IAutoMovieMotionHumanMountRider.IHoldGrip = gripAt(
-        handles[side]!,
-        film,
-        frame,
-        sample,
-      );
-      const handed: IAutoMovieMotionHumanMountRider.IHoldGrip["across"] =
-        across[side];
-      grips[side] = handed === undefined ? grip : { ...grip, across: handed };
-    }
-    return grips;
-  }
+  ) => Grips) => {
+    const readers: IReader[] = held.map(
+      ({ left, handle }: IHeld): IReader => ({
+        left,
+        at: prepareGripAt(handle, left ? crossed.left : crossed.right),
+        across: left ? across.left : across.right,
+      }),
+    );
+    return (
+      t: number,
+      frame: IAutoMovieRigidTransform,
+      sample?: AutoMovieEngineRigidCarrierSample.IRead,
+    ): Grips => {
+      const grips: Grips = {};
+      for (const reader of readers) {
+        const grip: IAutoMovieMotionHumanMountRider.IHoldGrip = reader.at(
+          t,
+          frame,
+          sample,
+        );
+        const handed: HumanRideHands.IMaterialGrip =
+          reader.across === undefined
+            ? grip
+            : { ...grip, across: reader.across };
+        if (reader.left) grips.left = handed;
+        else grips.right = handed;
+      }
+      return grips;
+    };
+  };
 
   // Each holding hand's fingers are closed once on the support's own colliders where it stands when the ride begins (`closeRideHandGrips`).
 
-  const begun: Grips = gripsAt(context.start, origin);
-  Object.assign(across, sideRideGrips(begun, riding));
-  for (const side of holding)
-    if (across[side] !== undefined)
-      begun[side] = { ...begun[side]!, across: across[side] };
-  // The angle each rein crosses its palm at, chosen once where the hold begins (`crossRideReinGrip`), kept by its handle for every second after.
+  const begun: Grips = prepareGripsAt({}, {})(context.start, origin);
+  const across: IAcross = sideRideGrips(begun, riding);
+  for (const { left } of held) {
+    const handed: IAutoMovieMotionHumanMountRider.IHoldGrip["across"] = left
+      ? across.left
+      : across.right;
+    if (handed === undefined) continue;
+    if (left) begun.left = { ...begun.left!, across: handed };
+    else begun.right = { ...begun.right!, across: handed };
+  }
+  // The angle each rein crosses its palm at, chosen once where the hold begins (`crossRideReinGrip`), kept for every second after.
   // The lean the reins are crossed on, read where the hold begins.
-  const reaching: IAutoMovieMotionHumanPosture | undefined = holding.some(
-    (side: AutoMovieHumanSide): boolean =>
-      handles[side]!.reinPalm !== undefined && begun[side]?.axis !== undefined,
+  const reaching: IAutoMovieMotionHumanPosture | undefined = held.some(
+    ({ left, handle }: IHeld): boolean =>
+      handle.reinPalm !== undefined &&
+      (left ? begun.left : begun.right)?.axis !== undefined,
   )
     ? bow(lean(begun, origin))
     : undefined;
-  for (const side of holding) {
-    const handle: IHumanRideHandsHandle = handles[side]!;
-    const grip: HumanRideHands.IMaterialGrip | undefined = begun[side];
+  let shownLeft: boolean = false;
+  let shownRight: boolean = false;
+  if (shown !== undefined)
+    for (const side of shown.holding)
+      if (side === "left") shownLeft = true;
+      else shownRight = true;
+  let leftCross: number | undefined;
+  let rightCross: number | undefined;
+  for (const { side, left, handle } of held) {
+    const grip: HumanRideHands.IMaterialGrip | undefined = left
+      ? begun.left
+      : begun.right;
     if (
       handle.reinPalm === undefined ||
       grip?.axis === undefined ||
       reaching === undefined
     )
       continue;
-    handle.cross = crossRideReinGrip(
+    const cross: number = crossRideReinGrip(
       context.body,
       side,
       reaching,
       grip,
       handle.reinPalm,
-      shown?.holding.includes(side) === true ? shown : undefined,
+      (left ? shownLeft : shownRight) ? shown : undefined,
     );
-    begun[side] = { ...grip, cross: handle.cross };
+    if (left) {
+      leftCross = cross;
+      begun.left = { ...grip, cross };
+    } else {
+      rightCross = cross;
+      begun.right = { ...grip, cross };
+    }
   }
+  const gripsAt = prepareGripsAt(across, { left: leftCross, right: rightCross });
   let working: ReturnType<typeof fixedSeatGripPosture>;
   let alternatives: ReturnType<typeof fixedSeatWorkingPostures>;
   if (
@@ -420,10 +468,12 @@ export function HumanRideHands(
   const ids: Partial<Record<AutoMovieHumanSide, string>> = {};
   const declared: Partial<Record<AutoMovieHumanSide, IAutoMovieAffordance>> =
     {};
-  for (const side of holding) {
-    ids[side] = handles[side]!.id;
-    if (handles[side]!.affordance !== undefined)
-      declared[side] = handles[side]!.affordance;
+  for (const { left, handle } of held) {
+    if (left) ids.left = handle.id;
+    else ids.right = handle.id;
+    if (handle.affordance === undefined) continue;
+    if (left) declared.left = handle.affordance;
+    else declared.right = handle.affordance;
   }
   const closures: Partial<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanPosture["joints"]>
@@ -508,6 +558,47 @@ const ROWING: readonly [number, number] = [-28, 49];
  * The alternatives of `OfBowAngles`'s site.
  */
 type OfBowAngles = "yaw" | "pitch" | "roll";
+
+/*
+ * A hand that holds: its side, whether it is the left and its handle.
+ */
+interface IHeld {
+  side: AutoMovieHumanSide;
+  left: boolean;
+  handle: IHumanRideHandsHandle;
+}
+
+/*
+ * A hold's reader and the side of the axis its fingers keep.
+ */
+interface IReader {
+  left: boolean;
+  at: (
+    t: number,
+    frame: IAutoMovieRigidTransform,
+    sample?: AutoMovieEngineRigidCarrierSample.IRead,
+  ) => HumanRideHands.IMaterialGrip;
+  across: NonNullable<IAutoMovieMotionHumanMountRider.IHoldGrip["across"]> | undefined;
+}
+
+/*
+ * The side of the axis each hand's fingers lie on, once taken.
+ */
+type IAcross = Partial<
+  Record<
+    AutoMovieHumanSide,
+    NonNullable<IAutoMovieMotionHumanMountRider.IHoldGrip["across"]>
+  >
+>;
+
+/*
+ * The angle each rein crosses its palm at, degrees, chosen where the hold
+ * begins.
+ */
+interface ICrossed {
+  left?: number | undefined;
+  right?: number | undefined;
+}
 
 /*
  * Each hand's current, complete support-relative hold.

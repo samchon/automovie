@@ -27,7 +27,9 @@ export function admitCarExitSill(
   function acrossSill(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const ankle: IAutoMovieVector3 = starts[side].ankle;
     const inside: number = -outward(ankle);
-    const landed: IAutoMovieVector3 = landing.limbs[`${side}Leg`]!.point;
+    const landed: IAutoMovieVector3 = (
+      side === "left" ? landing.limbs.leftLeg : landing.limbs.rightLeg
+    )!.point;
     return AutoMovieEngineVector3.lerp(
       ankle,
       landed,

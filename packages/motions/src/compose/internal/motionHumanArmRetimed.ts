@@ -18,24 +18,46 @@ export function motionHumanArmRetimed(
   earlier: IAutoMovieMotionHumanArmPlanned.IWarm,
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
 ): IAutoMovieMotionHumanArmTrajectory.IState | undefined {
-  const from: IAutoMovieMotionHumanArmPlanned.ISpan = earlier.span;
-  function carried(
-    t: number,
-    a: number,
-    b: number,
-    p: number,
-    q: number,
-  ): number {
-    return b > a ? p + ((t - a) / (b - a)) * (q - p) : p;
-  }
+  const before: IAutoMovieMotionHumanArmPlanned.ISpan = earlier.span;
+  const reach: (t: number) => number = prepareCarried(
+    before.start,
+    before.ready,
+    span.start,
+    span.ready,
+  );
+  const hold: (t: number) => number = prepareCarried(
+    before.ready,
+    before.relax,
+    span.ready,
+    span.relax,
+  );
+  const back: (t: number) => number = prepareCarried(
+    before.relax,
+    before.end,
+    span.relax,
+    span.end,
+  );
   const times: number[] = earlier.state.times.map((t: number): number =>
-    t <= from.ready
-      ? carried(t, from.start, from.ready, span.start, span.ready)
-      : t <= from.relax
-        ? carried(t, from.ready, from.relax, span.ready, span.relax)
-        : carried(t, from.relax, from.end, span.relax, span.end),
+    t <= before.ready ? reach(t) : t <= before.relax ? hold(t) : back(t),
   );
   for (let k: number = 1; k < times.length; ++k)
     if (times[k]! <= times[k - 1]!) return undefined;
   return { times, x: earlier.state.x, penalty: earlier.state.penalty };
+}
+
+/*
+ * A second of one phrase at the same ratio of another, the other's start where
+ * the first has no length.
+ */
+function prepareCarried(
+  a: number,
+  b: number,
+  p: number,
+  q: number,
+): (t: number) => number {
+  const length: number = b - a;
+  const carried: number = q - p;
+  return b > a
+    ? (t: number): number => p + ((t - a) / length) * carried
+    : (): number => p;
 }

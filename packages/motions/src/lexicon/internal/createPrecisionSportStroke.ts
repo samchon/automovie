@@ -26,6 +26,9 @@ import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import type { IMotionIntervalPrepared } from "../../compose/internal/IMotionIntervalPrepared";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
+import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -243,14 +246,32 @@ export function createPrecisionSportStroke<P extends Stroke>(
           },
         };
       }
-      const rising: readonly [string, string] = ["start", "ready"];
-      const falling: readonly [string, string] = ["relax", "end"];
+      const presence: (t: number) => number = prepareMotionClockEnvelope(
+        clock,
+        ["start", "ready"],
+        ["relax", "end"],
+      );
+      const finishing: IMotionIntervalPrepared = prepareMotionClock(
+        clock,
+        "stroke",
+        "strokeEnd",
+      );
+      const coiling: IMotionIntervalPrepared = prepareMotionClock(
+        clock,
+        "start",
+        "ready",
+      );
+      const uncoiling: IMotionIntervalPrepared = prepareMotionClock(
+        clock,
+        "strokeStart",
+        "stroke",
+      );
       const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
         t,
         channels,
         projection,
       ): IAutoMovieMotionHumanPosture => {
-        const influence: number = clock.envelope(rising, falling, t);
+        const influence: number = presence(t);
         // A bare hand meets the ball open and firm, with the heel and palm of
         // a float serve or the fingers of a set, never the fist a bare strike
         // closes, whose curled fingers stand off the palm into the thigh the
@@ -282,11 +303,10 @@ export function createPrecisionSportStroke<P extends Stroke>(
                 address(planned, influence),
                 influence *
                   sign *
-                  (PrecisionStrokeKeys.FINISH *
-                    clock.progress("stroke", "strokeEnd", t) -
+                  (PrecisionStrokeKeys.FINISH * finishing.progress(t) -
                     PrecisionStrokeKeys.COIL *
-                      clock.progress("start", "ready", t) *
-                      (1 - clock.progress("strokeStart", "stroke", t))),
+                      coiling.progress(t) *
+                      (1 - uncoiling.progress(t))),
               );
         const current: IAutoMovieMotionHumanPosture = keyed;
         if (

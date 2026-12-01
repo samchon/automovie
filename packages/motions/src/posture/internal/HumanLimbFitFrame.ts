@@ -35,9 +35,15 @@ export function HumanLimbFitFrame(
     x: pose.root.translation.x,
     y: pose.root.translation.y,
     z: pose.root.translation.z,
-    into: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, -heading),
+    into: about(-heading),
   };
 }
+
+/*
+ * The turn about the world's up.
+ */
+const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 /*
  * A world point in the frame.

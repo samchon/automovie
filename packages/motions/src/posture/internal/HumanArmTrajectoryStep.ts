@@ -7,29 +7,45 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
  * ranges (`ranged`), which the subproblem meets only to its linearisation and
  * its solver's tolerance.
  * Parameter c: The context.
- * Parameter x: Each arm's coordinates at each waypoint.
- * Parameter step: The subproblem's solution, by waypoint and then arm.
  * Parameter pinned: Exact positions of the solved hold poses.
- * Returns: The new iterate.
+ * Returns: The reader of the new iterate, at each arm's coordinates at each
+ * waypoint and the subproblem's solution, by waypoint and then arm.
  */
-export function HumanArmTrajectoryStep(
+export function prepareHumanArmTrajectoryStep(
   c: StepContext,
+  pinned?: HumanArmSeed.IHolds,
+): (
   x: readonly (readonly number[])[][],
   step: Float64Array,
-  pinned?: HumanArmSeed.IHolds,
-): number[][][] {
-  return x.map((arm: readonly (readonly number[])[], a: number): number[][] =>
-    arm.map((v: readonly number[], k: number): number[] => {
-      if (!HumanArmTrajectoryModel.inner(c, k)) return [...v];
-      const held: number[] | undefined = pinned?.[k]?.[a];
-      if (held !== undefined && c.sites[a]![k] !== undefined) return [...held];
-      const out: number[] = [...v];
-      c.free[a]!.forEach((d: number, f: number): void => {
-        out[d] = out[d]! + step[(k - 1) * c.width + c.offset[a]! + f]!;
-      });
-      return HumanArmTrajectoryModel.ranged(c, a, out);
-    }),
+) => number[][][] {
+  const inner: (k: number) => boolean = HumanArmTrajectoryModel.prepareInner(c);
+  const ranged: readonly ((v: readonly number[]) => number[])[] = c.free.map(
+    (_: readonly number[], a: number): ((v: readonly number[]) => number[]) =>
+      HumanArmTrajectoryModel.prepareRanged(c, a),
   );
+  const held: readonly (readonly (readonly number[] | undefined)[])[] =
+    c.free.map(
+      (_: readonly number[], a: number): (readonly number[] | undefined)[] =>
+        c.times.map((_t: number, k: number): readonly number[] | undefined =>
+          c.sites[a]![k] === undefined ? undefined : pinned?.[k]?.[a],
+        ),
+    );
+  return (
+    x: readonly (readonly number[])[][],
+    step: Float64Array,
+  ): number[][][] =>
+    x.map((arm: readonly (readonly number[])[], a: number): number[][] =>
+      arm.map((v: readonly number[], k: number): number[] => {
+        if (!inner(k)) return [...v];
+        const still: readonly number[] | undefined = held[a]![k];
+        if (still !== undefined) return [...still];
+        const out: number[] = [...v];
+        c.free[a]!.forEach((d: number, f: number): void => {
+          out[d] = out[d]! + step[(k - 1) * c.width + c.offset[a]! + f]!;
+        });
+        return ranged[a]!(out);
+      }),
+    );
 }
 
 /*

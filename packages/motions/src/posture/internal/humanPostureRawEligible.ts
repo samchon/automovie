@@ -7,12 +7,8 @@ import { humanPostureRawFree } from "./humanPostureRawFree";
  */
 export function humanPostureRawEligible(posture: IAutoMovieMotionHumanPosture): boolean {
   if (posture.digits !== undefined) return false;
-  for (const [limb, goal] of Object.entries(posture.limbs))
-    if (
-      (limb !== "leftLeg" && limb !== "rightLeg") ||
-      goal === undefined ||
-      !humanPostureRawFree(goal)
-    )
-      return false;
-  return true;
+  if ("leftArm" in posture.limbs || "rightArm" in posture.limbs) return false;
+  return Object.values(posture.limbs).every(
+    (goal): boolean => goal !== undefined && humanPostureRawFree(goal),
+  );
 }

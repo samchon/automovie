@@ -10,6 +10,7 @@ import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import { prepareReachesXpbdJointBound } from "./internal/reachesXpbdJointBound";
 import { prepareReadXpbdJointCoordinate } from "./internal/readXpbdJointCoordinate";
+import { prepareReadXpbdJointDirections } from "./internal/readXpbdJointDirections";
 import { solveXpbdJoints } from "./internal/solveXpbdJoints";
 
 /**
@@ -39,6 +40,13 @@ export class AutoMovieEngineXpbdJoint {
   public readonly joint: IAutoMoviePhysicalJoint;
   /** Its free axes, in the profile's order. */
   public readonly axes: readonly AutoMovieEngineXpbdJoint.IAxis[];
+  /**
+   * Its motion subspace's directions, free then locked, at the child frame's
+   * rotation relative to the parent's.
+   */
+  public readonly directions: (
+    relative: IAutoMovieQuaternion,
+  ) => IAutoMovieVector3[];
   /** Velocity motors by free axis. */
   public readonly motors: (AutoMovieEngineXpbdJoint.IMotor | undefined)[] = [];
 
@@ -60,6 +68,7 @@ export class AutoMovieEngineXpbdJoint {
     this.parent = parent;
     this.child = child;
     this.joint = joint;
+    this.directions = prepareReadXpbdJointDirections(joint);
     this.axes = joint.axes.map(
       (declared): AutoMovieEngineXpbdJoint.IAxis => ({
         declared,

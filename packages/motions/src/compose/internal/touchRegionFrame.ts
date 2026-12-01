@@ -8,12 +8,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionTarget,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import { HUMAN_TARGET_TRUNK } from "./HUMAN_TARGET_TRUNK";
-import { resolveHumanTarget } from "./resolveHumanTarget";
+import { prepareResolveHumanTarget } from "./resolveHumanTarget";
 
 /*
  * A region of a target as a frame: a person's region or a prop's point through
@@ -22,38 +23,46 @@ import { resolveHumanTarget } from "./resolveHumanTarget";
  * not move that limb leaves where it was.
  * Parameter context: The action's context.
  * Parameter target: The target.
- * Parameter seconds: Film seconds.
- * Parameter posture: The posture so far.
  * Parameter entry: The supplier of the bones to read a region off the trunk on (the
  * entry pose's), called only for such a region.
- * Returns: The point and the outward normal.
+ * Returns: The point and the outward normal at film seconds, on the posture so
+ * far.
  */
-export function touchRegionFrame(
+export function prepareTouchRegionFrame(
   context: Pick<IAutoMovieMotionHumanActionContext, "aim" | "body">,
   target: IAutoMovieMotionTarget,
-  seconds: number,
-  posture: IAutoMovieMotionHumanPosture,
   entry: TouchRegionFrameEntry,
-): Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal"> {
+): (
+  t: number,
+  posture: IAutoMovieMotionHumanPosture,
+) => Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal"> {
   if (target.kind === "self") {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       context.body.surfaces.regions[target.region];
     if (!HUMAN_TARGET_TRUNK.includes(frame.bone)) {
+      const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+      const place: (
+        bone: IAutoMovieResolvedBone,
+      ) => IAutoMovieHumanoidSurfaces.IPlaceResult =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          frame,
+        );
       // The bones are read only here, so a region on the trunk never calls
       // the supplier.
-      const placed: IAutoMovieHumanoidSurfaces.IPlaceResult =
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          frame,
-          entry()[AutoMovieEngineBoneIndex[frame.bone]]!,
+      return (): Pick<
+        IAutoMovieMotionHumanTarget.IPlace,
+        "point" | "normal"
+      > => {
+        const placed: IAutoMovieHumanoidSurfaces.IPlaceResult = place(
+          entry()[bone]!,
         );
-      return { point: placed.point, normal: placed.normal };
+        return { point: placed.point, normal: placed.normal };
+      };
     }
   }
-  return resolveHumanTarget(
+  return prepareResolveHumanTarget(
     context,
     target,
-    seconds,
-    posture,
     HUMAN_TARGET_DEFAULTS.ahead,
   );
 }

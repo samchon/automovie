@@ -81,14 +81,17 @@ export function closeRideHandGrips(
         axis: AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
       };
     }
-    closures[side] = HumanMountRider.closed(
-      body,
-      side,
-      posture,
-      closureGrip,
-      support.prop.shapes!,
-      origin,
-    );
+    const closed: IAutoMovieMotionHumanPosture["joints"] =
+      HumanMountRider.closed(
+        body,
+        side,
+        posture,
+        closureGrip,
+        support.prop.shapes!,
+        origin,
+      );
+    if (side === "left") closures.left = closed;
+    else closures.right = closed;
   }
   return closures;
 }

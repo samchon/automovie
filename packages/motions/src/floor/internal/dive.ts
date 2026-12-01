@@ -215,43 +215,35 @@ export namespace dive {
       kind === "dive" ? { x: toLeft, y: 0, z: 0 } : { x: 0, y: 0, z: 1 },
     );
 
-    // The joints a share of the way from `from` to the kind's shape,
+    // The joints a ratio of the way from `from` to the kind's shape,
     // mirrored for a dive to the right, turned about the kind's axis.
-    const targets: [
+    const targets: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const [bone, angles] of Object.entries(SHAPES[kind]) as [
       AutoMovieHumanoidBone,
       readonly [number, number, number],
-    ][] = (
-      Object.entries(SHAPES[kind]) as [
-        AutoMovieHumanoidBone,
-        readonly [number, number, number],
-      ][]
-    ).map(
-      ([bone, angles]: [
-        AutoMovieHumanoidBone,
-        readonly [number, number, number],
-      ]): [AutoMovieHumanoidBone, readonly [number, number, number]] => [
+    ][])
+      targets[
         kind === "dive" && toLeft < 0
           ? ((bone.startsWith("left")
               ? bone.replace(/^left/, "right")
               : bone.replace(/^right/, "left")) as AutoMovieHumanoidBone)
-          : bone,
-        angles,
-      ],
-    );
+          : bone
+      ] = angles;
     function prepareShape(
       from: IAutoMovieMotionHumanPosture["joints"],
     ): ShapeReader {
       // The joints the shape leaves alone stay as `from` holds them.
-      const blend: (share: number) => IAutoMovieMotionHumanPosture["joints"] =
-        prepareHumanShapeBlend(from, {
-          ...from,
-          ...Object.fromEntries(targets),
-        });
-      return (share: number, turn: number): IAutoMovieMotionHumanPosture => {
+      const blend: (
+        ratio: number,
+      ) => IAutoMovieMotionHumanPosture["joints"] = prepareHumanShapeBlend(
+        from,
+        { ...from, ...targets },
+      );
+      return (ratio: number, turn: number): IAutoMovieMotionHumanPosture => {
         return {
           ...entry,
           root: { x: 0, y: 0, z: 0 },
-          joints: blend(share),
+          joints: blend(ratio),
           limbs: {},
           ...(kind === "dive"
             ? { roll: entry.roll - toLeft * turn }
@@ -263,16 +255,13 @@ export namespace dive {
     // the stance's bent knees among them, so the crouch's first second places
     // the root where the entry stands it and the legs as the entry bends
     // them, rather than straight legs under a root raised off the stance's.
-    const shown: IAutoMovieMotionHumanPosture["joints"] = Object.fromEntries(
-      context.entry.pose.joints.map(
-        (
-          joint: IAutoMovieJointPose,
-        ): [AutoMovieHumanoidBone, readonly [number, number, number]] => [
-          joint.bone,
-          [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
-        ],
-      ),
-    );
+    const shown: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const joint of context.entry.pose.joints)
+      shown[joint.bone] = [
+        joint.flexion ?? 0,
+        joint.abduction ?? 0,
+        joint.twist ?? 0,
+      ];
     const shape: ShapeReader = prepareShape({ ...entry.joints, ...shown });
     const readAnkles: IHumanPoseBones = preparePoseBones(
       body,
@@ -294,7 +283,7 @@ export namespace dive {
       right: { ankle: feet.right.ankle, rotation: feet.right.rotation },
     };
     const crouchedOn: (
-      share: number,
+      ratio: number,
       on?: Feet,
       projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieMotionHumanPosture = diveCrouchedOn({
@@ -345,7 +334,7 @@ export namespace dive {
     const lift: Lift = diveLift({ kind, excess, rolled });
     const toeOff: number = Math.min(TOE_OFF, crouch);
     const crouched: (
-      seconds: number,
+      t: number,
       projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieMotionHumanPosture = diveCrouched({
       crouch,
@@ -379,14 +368,13 @@ export namespace dive {
     for (const bone of landedBones)
       if (bone !== undefined) lowest = Math.min(lowest, bone.worldPosition.y);
     const readHips: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_HIPS);
-    function hips(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-      return readHips(
-        resolveHumanPosture(
-          body,
-          posture, { requested: HUMAN_BONES_HIPS },
-        ).pose,
+    const hips: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 = (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieVector3 =>
+      readHips(
+        resolveHumanPosture(body, posture, { requested: HUMAN_BONES_HIPS })
+          .pose,
       )[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-    }
     const startHips: IAutoMovieVector3 = hips(takeoff);
     const landedHips: IAutoMovieVector3 =
       landedBones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
@@ -397,11 +385,11 @@ export namespace dive {
     };
 
     const duration: number = crouch + travel + rest;
-    function share(seconds: number): number {
-      return seconds / duration;
+    function ratio(t: number): number {
+      return t / duration;
     }
     const contacts: IAutoMovieMotionHumanContactWindow[] = diveContacts({
-      share,
+      ratio,
       crouch,
       kind,
       travel,
@@ -410,20 +398,21 @@ export namespace dive {
     return {
       duration,
       events: [
-        { name: "takeOff", share: share(crouch) },
-        { name: "landed", share: share(crouch + travel) },
+        { name: "takeOff", share: ratio(crouch) },
+        { name: "landed", share: ratio(crouch + travel) },
       ],
       contacts,
       physicalWindow: { from: crouch, to: crouch + travel },
       posture: (
-        seconds: number,
+        t: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        if (t <= crouch) return crouched(t, projection);
-        if (t >= crouch + travel) return { ...landedShape, root: landed };
-        const u: number = (t - crouch) / travel;
+        const clamped: number = Math.min(duration, Math.max(0, t));
+        if (clamped <= crouch) return crouched(clamped, projection);
+        if (clamped >= crouch + travel)
+          return { ...landedShape, root: landed };
+        const u: number = (clamped - crouch) / travel;
         const s: number =
           kind === "dive"
             ? u
@@ -450,7 +439,7 @@ export namespace dive {
    * One changing share/turn of a fixed entered or solved-launch articulation.
    */
   export type ShapeReader = (
-    share: number,
+    ratio: number,
     turn: number,
   ) => IAutoMovieMotionHumanPosture;
 

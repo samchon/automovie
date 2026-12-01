@@ -50,51 +50,51 @@ function humanCustodyWorn(
 }
 
 /*
- * The records a placement leaves from the share it lands at: a wear on its
+ * The records a placement leaves from the ratio it lands at: a wear on its
  * bone (with its tie), a mount on its socket; a rest leaves the prop where it
  * was laid, so it leaves none.
  *
  * Throws the refusals of `humanCustodyWorn` and `humanCustodyLink`.
  */
-export function humanCustodyPlaced(
+export function prepareHumanCustodyPlaced(
   context: IAutoMovieMotionHumanActionContext,
   prop: string,
   destination: IAutoMovieMotionHumanCustody.IDestination,
   bond: IAutoMovieMotionHumanCustody.IBond | undefined,
-  share: number,
-): Pick<IAutoMovieMotionHumanPreparedPart, "wears" | "mounts"> {
+): (
+  ratio: number,
+) => Pick<IAutoMovieMotionHumanPreparedPart, "wears" | "mounts"> {
   switch (destination.type) {
     case "rest":
-      return { wears: [], mounts: [] };
+      return () => ({ wears: [], mounts: [] });
     case "wear": {
       const wearing: IHumanCustodyWorn = humanCustodyWorn(context, destination);
-      return {
-        wears: [
-          {
-            prop,
-            bone: wearing.bone,
-            from: share,
-            ...(wearing.wearer === context.subject
-              ? {}
-              : { wearer: wearing.wearer }),
-            ...(bond === undefined ? {} : { link: humanCustodyLink(bond) }),
-          },
-        ],
-        mounts: [],
+      const tied: {
+        wearer?: string;
+        link?: IAutoMovieMotionPropWearLink;
+      } = {
+        ...(wearing.wearer === context.subject
+          ? {}
+          : { wearer: wearing.wearer }),
+        ...(bond === undefined ? {} : { link: humanCustodyLink(bond) }),
       };
+      return (ratio: number) => ({
+        wears: [{ prop, bone: wearing.bone, from: ratio, ...tied }],
+        mounts: [],
+      });
     }
     case "mount":
-      return {
+      return (ratio: number) => ({
         wears: [],
         mounts: [
           {
             prop,
             onto: destination.entity,
             point: destination.site,
-            from: share,
+            from: ratio,
           },
         ],
-      };
+      });
   }
 }
 

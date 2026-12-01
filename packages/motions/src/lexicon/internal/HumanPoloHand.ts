@@ -153,56 +153,69 @@ export namespace HumanPoloHand {
    * Parameter deviation: The wrist's deviation, radians, positive ulnar.
    * Returns: The wrist, the hand's rotation and the working point.
    */
-  export function place(
+  export function preparePlace(
     hand: IHand,
     plane: IPlane,
+  ): (
     shoulder: IAutoMovieVector3,
     wrist: number,
     arm: number,
     deviation: number,
-  ): IStation {
-    const r: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(plane.u, Math.cos(arm)),
-      AutoMovieEngineVector3.scale(plane.w, Math.sin(arm)),
+  ) => IStation {
+    const off: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      plane.normal,
+      hand.across,
     );
-    const a: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(plane.u, -Math.sin(arm)),
-      AutoMovieEngineVector3.scale(plane.w, Math.cos(arm)),
+    const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      plane.normal,
+      -hand.across,
     );
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.scale(r, Math.cos(deviation)),
-      AutoMovieEngineVector3.scale(a, Math.sin(deviation)),
-    );
-    const shaft: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(r, Math.sin(deviation)),
-        AutoMovieEngineVector3.scale(a, Math.cos(deviation)),
-      ),
-      -1,
-    );
-    const joint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
-        shoulder,
-        AutoMovieEngineVector3.scale(plane.normal, hand.across),
-      ),
-      AutoMovieEngineVector3.scale(r, wrist),
-    );
-    return {
-      wrist: joint,
-      rotation: alignHumanHandSurface(
-        { normal: hand.fingers, forward: hand.shaft },
-        { normal: toward, forward: shaft },
-      ),
-      head: AutoMovieEngineVector3.add(
-        joint,
+    return (
+      shoulder: IAutoMovieVector3,
+      wrist: number,
+      arm: number,
+      deviation: number,
+    ): IStation => {
+      const r: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(plane.u, Math.cos(arm)),
+        AutoMovieEngineVector3.scale(plane.w, Math.sin(arm)),
+      );
+      const a: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(plane.u, -Math.sin(arm)),
+        AutoMovieEngineVector3.scale(plane.w, Math.cos(arm)),
+      );
+      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.scale(r, Math.cos(deviation)),
+        AutoMovieEngineVector3.scale(a, Math.sin(deviation)),
+      );
+      const shaft: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(toward, hand.along),
-            AutoMovieEngineVector3.scale(shaft, hand.out),
-          ),
-          AutoMovieEngineVector3.scale(plane.normal, -hand.across),
+          AutoMovieEngineVector3.scale(r, Math.sin(deviation)),
+          AutoMovieEngineVector3.scale(a, Math.cos(deviation)),
         ),
-      ),
+        -1,
+      );
+      const joint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(shoulder, off),
+        AutoMovieEngineVector3.scale(r, wrist),
+      );
+      return {
+        wrist: joint,
+        rotation: alignHumanHandSurface(
+          { normal: hand.fingers, forward: hand.shaft },
+          { normal: toward, forward: shaft },
+        ),
+        head: AutoMovieEngineVector3.add(
+          joint,
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(toward, hand.along),
+              AutoMovieEngineVector3.scale(shaft, hand.out),
+            ),
+            back,
+          ),
+        ),
+      };
     };
   }
 

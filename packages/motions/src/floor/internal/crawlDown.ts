@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
@@ -67,18 +68,16 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
   function middle(pair: Record<AutoMovieHumanSide, IAutoMovieVector3>) {
     return AutoMovieEngineVector3.lerp(pair.left, pair.right, 0.5);
   }
-  function hipsOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return middle(
-      hipJoints(
-        body,
-        posture.root,
-        humanPostureHeading(posture),
-        posture.joints.hips,
-      ),
-    );
-  }
+  const hipsOf: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
+    prepareHipsOf(body);
+  // The hips' middle of the standing posture, the same at every moment.
+  const standingHips: IAutoMovieVector3 = hipsOf(S);
+  const rootFor: ReturnType<typeof crawlFrame.prepareRootFor> =
+    crawlFrame.prepareRootFor(body);
+  const flatHands: ReturnType<typeof crawlFrame.prepareFlatHands> =
+    crawlFrame.prepareFlatHands();
 
-  // Each standing foot rolled onto its toes (`crawlFeet.rolled`), what
+  // Each standing foot rolled onto its toes (`crawlFeet.prepareRoll`), what
   // the roll leaves short of the tucked foot taken up on the way.
   function prepareRoll(
     side: AutoMovieHumanSide,
@@ -99,27 +98,22 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     AutoMovieHumanSide,
     ReturnType<typeof crawlFeet.prepareRoll>
   > = { left: prepareRoll("left"), right: prepareRoll("right") };
-  function roll(
-    side: AutoMovieHumanSide,
-    share: number,
-  ): ReturnType<ReturnType<typeof crawlFeet.prepareRoll>> {
-    return rollers[side](share);
-  }
   function short(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(tucked[side].at, roll(side, 1).mtp);
+    return AutoMovieEngineVector3.subtract(
+      tucked[side].at,
+      rollers[side](1).mtp,
+    );
   }
   const shorts = { left: short("left"), right: short("right") };
+  // Each foot's contact on its toes' joint, the same at every moment.
+  const contacts: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+    left: humanFootOffset(body, "left", "mtp"),
+    right: humanFootOffset(body, "right", "mtp"),
+  };
 
-  function armed(
-    posture: IAutoMovieMotionHumanPosture,
-    toward: Record<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanArmAngles.IAngles
-    > | null,
-    share: number,
-  ): IAutoMovieMotionHumanPosture {
-    return crawlFrame.armed(body, posture, holding, toward ?? holding, share);
-  }
+  // The arms held at their entry angles.
+  const armed: ReturnType<typeof crawlFrame.prepareArmed> =
+    crawlFrame.prepareArmed(body, holding, holding);
 
   /*
    * Both palm goals are overwritten here; keep their original flat fingers.
@@ -129,7 +123,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     back: number,
     lean: number,
   ): IAutoMovieMotionHumanPosture {
-    return crawlFrame.flatHands(props.kneeling(base, back, lean, false));
+    return flatHands(props.kneeling(base, back, lean, false));
   }
 
   // The way down's states, solved once.
@@ -306,7 +300,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
           humanBalanceShift(
             body,
             (back: number): IAutoMovieMotionHumanPosture =>
-              armed(heldKneeling(base, back, 0), null, 0),
+              armed(heldKneeling(base, back, 0), 0),
             satBack / m.hipHeight,
           ),
         )
@@ -347,8 +341,8 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     const ends: number[] = crawlDownTiming(
       body,
       [
-        armed(S, null, 0),
-        armed(heldKneeling(base, satBack, 0), null, 0),
+        armed(S, 0),
+        armed(heldKneeling(base, satBack, 0), 0),
         leant,
         crawling,
       ],
@@ -391,21 +385,20 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     };
     const out: IAutoMovieMotionHumanPosture = {
       ...tilted,
-      root: crawlFrame.rootFor(
-        body,
+      root: rootFor(
         tilted,
-        AutoMovieEngineVector3.lerp(hipsOf(S), hipsOf(to), u),
+        AutoMovieEngineVector3.lerp(standingHips, hipsOf(to), u),
       ),
     };
     for (const side of sides) {
-      const r = roll(side, u);
+      const r = rollers[side](u);
       out.limbs[`${side}Leg`] = {
         point: AutoMovieEngineVector3.add(
           r.placement.ankle,
           AutoMovieEngineVector3.scale(shorts[side], u),
         ),
         rotation: r.placement.rotation,
-        contact: humanFootOffset(body, side, "mtp"),
+        contact: { ...contacts[side] },
         bend: AutoMovieEngineVector3.lerp(
           S.limbs[`${side}Leg`]!.bend,
           to.limbs[`${side}Leg`]!.bend,
@@ -424,17 +417,21 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     crawlFrame.prepareArmed(body, holding, s.angles);
   function write(
     base: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
     weight: number = 0,
   ): IAutoMovieMotionHumanPosture {
+    // The first stretch that has not ended by `t`.
     const k: number = Math.max(
       1,
-      s.ends.findIndex((end: number): boolean => seconds < end),
+      AutoMovieEngineKeyframeSearch.firstAfter(
+        s.ends.length,
+        (index: number): number => s.ends[index]!,
+        t,
+      ),
     );
-    if (seconds >= s.ends[s.ends.length - 1]!)
-      return props.kneeling(base, 0, 1);
+    if (t >= s.ends[s.ends.length - 1]!) return props.kneeling(base, 0, 1);
     const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      (seconds - s.ends[k - 1]!) / (s.ends[k]! - s.ends[k - 1]!),
+      (t - s.ends[k - 1]!) / (s.ends[k]! - s.ends[k - 1]!),
     );
     function lerp(a: number, b: number): number {
       return a + (b - a) * u;
@@ -464,7 +461,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     // from standing, then leans from them.
     const landing: number = s.ends[s.ends.length - 2]!;
     const reach: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      seconds / landing,
+      t / landing,
     );
     if (k === 1)
       return carriedArms(
@@ -489,7 +486,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
  * and the feet of a bear crawl, as the supports take the body one after
  * another.
  *
- * Each foot rolls onto its toes where it stood (`crawlFeet.rolled`), into the
+ * Each foot rolls onto its toes where it stood (`crawlFeet.prepareRoll`), into the
  * tucked foot the crawl kneels on, so no sole contact slides and no toe sinks.
  * Until a second support bears, the feet alone carry the body: the body first
  * sits down onto its knees with the trunk upright, the hips as far back as the
@@ -522,7 +519,7 @@ export namespace crawlDown {
      */
     write(
       base: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       weight?: number,
     ): IAutoMovieMotionHumanPosture;
 
@@ -542,6 +539,23 @@ export namespace crawlDown {
      */
     seconds: number;
   }
+}
+
+/*
+ * Prepare the middle of a posture's hip joints, world metres.
+ */
+function prepareHipsOf(
+  body: IAutoMovieMotionHumanBody,
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
+    const joints = hipJoints(
+      body,
+      posture.root,
+      humanPostureHeading(posture),
+      posture.joints.hips,
+    );
+    return AutoMovieEngineVector3.lerp(joints.left, joints.right, 0.5);
+  };
 }
 
 /*

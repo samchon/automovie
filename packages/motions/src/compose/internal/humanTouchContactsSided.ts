@@ -24,7 +24,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * When a rest names the other hand's arm on a touch of
  * one hand.
  */
-export function humanTouchContactsSided(
+export function prepareHumanTouchContactsSided(
   declared:
     | readonly IAutoMovieMotionHumanTouchContacts.IDeclared[]
     | undefined,
@@ -58,10 +58,10 @@ export function humanTouchContactsSided(
           ? (`left${bone.slice(5)}` as AutoMovieHumanoidBone)
           : bone;
   }
-  return (
+  function restsOf(
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanTouchContacts.IRest[] =>
-    rests
+  ): IAutoMovieMotionHumanTouchContacts.IRest[] {
+    return rests
       .filter(
         (rest: IAutoMovieMotionHumanTouchContacts.IDeclared): boolean =>
           (rest.hand === "first") === (side === first),
@@ -75,4 +75,11 @@ export function humanTouchContactsSided(
           subject,
         }),
       );
+  }
+  const left: IAutoMovieMotionHumanTouchContacts.IRest[] = restsOf("left");
+  const right: IAutoMovieMotionHumanTouchContacts.IRest[] = restsOf("right");
+  return (
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanTouchContacts.IRest[] =>
+    side === "left" ? left : right;
 }

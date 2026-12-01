@@ -129,13 +129,18 @@ export namespace AutoMovieMotionHumanIntercept {
     const flight: IFlight = read(context, props);
     // A catching arm meets the prop with the elbow kept bent at least the
     // defaults' margin, so it has room left to give.
-    const defaults: IAutoMovieMotionHumanDefault.IUse[] = [];
+    const bent: IAutoMovieMotionHumanDefault.INumbered = defaulted(
+      context,
+      "reach.margin",
+    );
+    const defaults: IAutoMovieMotionHumanDefault.IUse[] = [bent.use];
     const margin: IAutoMovieMotionGoal.IMargin = {
       type: "bend",
-      least: defaulted(context, "reach.margin", defaults),
+      least: bent.value,
     };
     const arms: IArm[] = (props.sides ?? SIDES).map(
-      (side: AutoMovieHumanSide): IArm => arm(context, side, flight, margin),
+      (side: AutoMovieHumanSide): IArm =>
+        prepareArm(context, side, flight, margin),
     );
     return props.at === undefined
       ? earliest(props, flight, arms, defaults)
@@ -191,32 +196,42 @@ export namespace AutoMovieMotionHumanIntercept {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.IGive<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+    const frequency: IAutoMovieMotionHumanDefault.INumbered = defaulted(
+      context,
+      "give.frequency",
+    );
+    const damping: IAutoMovieMotionHumanDefault.INumbered = defaulted(
+      context,
+      "give.damping",
+    );
     const spring: IAutoMovieMotionOscillator.ISpring = {
-      frequency: defaulted(context, "give.frequency", uses),
-      damping: defaulted(context, "give.damping", uses),
+      frequency: frequency.value,
+      damping: damping.value,
     };
-    const depth: number = defaulted(context, "give.depth", uses);
+    const depth: IAutoMovieMotionHumanDefault.INumbered = defaulted(
+      context,
+      "give.depth",
+    );
     const turn: IAutoMovieMotionOscillator.IPeak =
       AutoMovieEngineMotionOscillator.peak(spring);
-    const from: number = props.intercept.seconds;
-    const to: number =
+    const start: number = props.intercept.seconds;
+    const end: number =
       props.until === undefined
         ? props.phases.duration
         : props.phases.at(props.until);
-    if (!(to > from))
+    if (!(end > start))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "until",
         value: props.until,
         feasible: {
           kind: "range",
-          minimum: from,
+          minimum: start,
           maximum: props.phases.duration,
           unit: "s",
           open: "minimum",
         },
-        reason: `the give ends at ${to.toFixed(3)} s, not after the meeting at ${from.toFixed(3)} s`,
+        reason: `the give ends at ${end.toFixed(3)} s, not after the meeting at ${start.toFixed(3)} s`,
         fix: "end the give at an instant after the contact",
       });
     // The hands start along the object's incoming velocity at its speed, or
@@ -230,7 +245,7 @@ export namespace AutoMovieMotionHumanIntercept {
         ? ZERO
         : AutoMovieEngineVector3.scale(
             props.intercept.velocity,
-            Math.min(speed, depth / turn.reach) / speed,
+            Math.min(speed, depth.value / turn.reach) / speed,
           );
     const settled: number = AutoMovieEngineMotionOscillator.settling({
       ...spring,
@@ -238,18 +253,22 @@ export namespace AutoMovieMotionHumanIntercept {
     });
     // The response keyed at the meeting, at its turn (a stop: its rate is
     // zero there) and where it has settled, those inside the window.
-    const times: number[] = [from, from + turn.seconds, from + settled].filter(
-      (seconds: number, i: number, all: number[]): boolean =>
-        seconds <= to && (i === 0 || seconds > all[i - 1]!),
+    const times: number[] = [
+      start,
+      start + turn.seconds,
+      start + settled,
+    ].filter(
+      (time: number, i: number, all: number[]): boolean =>
+        time <= end && (i === 0 || time > all[i - 1]!),
     );
     // The give holds its full weight and lets go over the response's settling
     // time, or over the whole window when that is shorter, so the weight's
     // fall meets a hand already back at rest within `SETTLED` of its peak.
-    const release: number = to - Math.min(to - from, settled);
+    const release: number = end - Math.min(end - start, settled);
     const weight: AutoMovieEngineMotionKeyCurve.IKey[] = [
-      { time: from, value: 1 },
-      ...(release > from ? [{ time: release, value: 1 }] : []),
-      { time: to, value: 0 },
+      { time: start, value: 1 },
+      ...(release > start ? [{ time: release, value: 1 }] : []),
+      { time: end, value: 0 },
     ].map(
       (key: { time: number; value: number }): AutoMovieEngineMotionKeyCurve.IKey => ({
         type: "stop",
@@ -258,14 +277,19 @@ export namespace AutoMovieMotionHumanIntercept {
     );
     const held: IHeld[] = props.sides.map(
       (side: AutoMovieHumanSide, i: number): IHeld =>
-        heldAt(context, side, i, from),
+        prepareHeldAt(context, side, i)(start),
     );
     return prepareHumanPart({
       tracks: held.map(
-        (hand: IHeld): IAutoMovieMotionHumanPreparedLimb =>
-          prepareHumanLimbTrack({
-            from,
-            to,
+        (hand: IHeld): IAutoMovieMotionHumanPreparedLimb => {
+          const given: (props: {
+            t: number;
+            first: boolean;
+            shift: IAutoMovieVector3;
+          }) => IHumanLimbKey = prepareGiven(context, hand);
+          return prepareHumanLimbTrack({
+            from: start,
+            to: end,
             weight,
             body: context.body,
             limb: hand.beneath.limb,
@@ -273,20 +297,21 @@ export namespace AutoMovieMotionHumanIntercept {
               ? {}
               : { input: hand.beneath.input.name }),
             keys: times.map(
-              (seconds: number): IHumanLimbKey =>
-                given(context, hand, {
-                  seconds,
-                  first: seconds === from,
+              (t: number): IHumanLimbKey =>
+                given({
+                  t,
+                  first: t === start,
                   shift: AutoMovieEngineMotionOscillator.advance({
                     ...spring,
                     state: { value: ZERO, rate },
-                    seconds: seconds - from,
+                    seconds: t - start,
                   }).value,
                 }),
             ),
             command: "AutoMovieMotionHumanIntercept.give",
             ...(context.work === undefined ? {} : { work: context.work }),
-          }),
+          });
+        },
       ),
       inputs: held.flatMap(
         (hand: IHeld): IAutoMovieMotionHumanPreparedInput[] =>
@@ -295,11 +320,16 @@ export namespace AutoMovieMotionHumanIntercept {
       events: [
         {
           name: "secured",
-          share: Math.min(1, (from + turn.seconds) / props.phases.duration),
+          share: Math.min(1, (start + turn.seconds) / props.phases.duration),
         },
       ],
       // The meeting's own reads travel with the give that follows it.
-      defaults: [...props.intercept.defaults, ...uses],
+      defaults: [
+        ...props.intercept.defaults,
+        frequency.use,
+        damping.use,
+        depth.use,
+      ],
       variations: props.intercept.variations,
     });
   }
@@ -358,26 +388,27 @@ interface IHeld {
  * The goal the parts beneath hold for a hand at the meeting, or the refusal
  * of a hand none places there.
  */
-function heldAt(
+function prepareHeldAt(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   index: number,
-  seconds: number,
-): IHeld {
-  const beneath: IHumanLimbBeneath | undefined = humanLimbBeneath(
-    context,
-    `${side}Arm`,
-    seconds,
-  );
-  if (beneath === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: `sides[${index}]`,
-      value: side,
-      reason: `no part beneath holds the ${side} hand's goal at the meeting, so it has nothing to give with`,
-      fix: "give only with the hands a grip or a reach beneath places at the contact",
-    });
-  return { side, beneath };
+): (t: number) => IHeld {
+  return (t: number): IHeld => {
+    const beneath: IHumanLimbBeneath | undefined = humanLimbBeneath(
+      context,
+      side === "left" ? "leftArm" : "rightArm",
+      t,
+    );
+    if (beneath === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: `sides[${index}]`,
+        value: side,
+        reason: `no part beneath holds the ${side} hand's goal at the meeting, so it has nothing to give with`,
+        fix: "give only with the hands a grip or a reach beneath places at the contact",
+      });
+    return { side, beneath };
+  };
 }
 
 /*
@@ -385,46 +416,54 @@ function heldAt(
  * shift there in the frame the goal is held in, its elbow on the natural pole
  * of the moved wrist on the entry body.
  */
-function given(
+function prepareGiven(
   context: IAutoMovieMotionHumanActionContext,
   hand: IHeld,
-  props: { seconds: number; first: boolean; shift: IAutoMovieVector3 },
-): IHumanLimbKey {
-  const held: IHumanLimbBeneathGoal = humanLimbBeneathGoal(
-    context,
-    hand.beneath,
-    props.seconds,
-  );
-  const frame: IAutoMovieRigidTransform | undefined = held.frame;
-  // The hanging arm's bend where the natural pole is undefined: a catch
-  // declares no pole of its own.
-  const bend: IAutoMovieVector3 =
-    humanNaturalBend(
+): (props: {
+  t: number;
+  first: boolean;
+  shift: IAutoMovieVector3;
+}) => IHumanLimbKey {
+  const hanging: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+    context.body,
+    hand.side,
+  )(context.entry.posture);
+  return (props): IHumanLimbKey => {
+    const held: IHumanLimbBeneathGoal = humanLimbBeneathGoal(
       context,
-      hand.side,
-      AutoMovieEngineVector3.add(held.world, props.shift),
-    ) ??
-    AutoMovieMotionHumanBend.hang(context.body, context.entry.posture, hand.side);
-  return {
-    // The hand leaves the meeting moving, so it passes through its first key;
-    // the response is at rest at its turn and once it has settled.
-    type: props.first ? "pass" : "stop",
-    time: props.seconds,
-    goal: {
-      point: AutoMovieEngineVector3.add(
-        held.point,
-        frame === undefined
-          ? props.shift
-          : AutoMovieEngineRigidTransform.localDirection(frame, props.shift),
-      ),
-      rotation: held.rotation,
-      bend:
-        frame === undefined
-          ? bend
-          : AutoMovieEngineRigidTransform.localPoint(frame, bend),
-    },
-    pose: context.entry.pose,
-    ...(frame === undefined ? {} : { frame }),
+      hand.beneath,
+      props.t,
+    );
+    const frame: IAutoMovieRigidTransform | undefined = held.frame;
+    // The hanging arm's bend where the natural pole is undefined: a catch
+    // declares no pole of its own.
+    const bend: IAutoMovieVector3 =
+      humanNaturalBend(
+        context,
+        hand.side,
+        AutoMovieEngineVector3.add(held.world, props.shift),
+      ) ?? hanging;
+    return {
+      // The hand leaves the meeting moving, so it passes through its first key;
+      // the response is at rest at its turn and once it has settled.
+      type: props.first ? "pass" : "stop",
+      time: props.t,
+      goal: {
+        point: AutoMovieEngineVector3.add(
+          held.point,
+          frame === undefined
+            ? props.shift
+            : AutoMovieEngineRigidTransform.localDirection(frame, props.shift),
+        ),
+        rotation: held.rotation,
+        bend:
+          frame === undefined
+            ? bend
+            : AutoMovieEngineRigidTransform.localPoint(frame, bend),
+      },
+      pose: context.entry.pose,
+      ...(frame === undefined ? {} : { frame }),
+    };
   };
 }
 
@@ -437,7 +476,7 @@ interface IFlight {
   start: number;
   end: number;
   width: number;
-  point(seconds: number): IAutoMovieVector3;
+  point(t: number): IAutoMovieVector3;
 }
 
 /*
@@ -445,7 +484,7 @@ interface IFlight {
  */
 interface IArm {
   side: AutoMovieHumanSide;
-  read(seconds: number): IReading;
+  read(t: number): IReading;
 }
 
 /*
@@ -461,12 +500,12 @@ interface IReading {
 }
 
 /*
- * One hand's earliest meeting.
+ * One hand's meeting: its second and the hand's reading there.
  */
 interface ICandidate {
   arm: IArm;
-  seconds: number;
-  slack: number;
+  time: number;
+  reading: IReading;
 }
 
 function read(
@@ -495,16 +534,16 @@ function read(
       reason: "the prop's reader tracks no flights",
       fix: "intercept the prop inside a performance that places its launches",
     });
-  function film(seconds: number): number {
-    return context.start + seconds;
+  function film(t: number): number {
+    return context.start + t;
   }
   const lo: number = Math.min(props.from, props.at ?? props.from);
   const hi: number = Math.max(props.to, props.at ?? props.to);
   const launch: IAutoMovieMotionPropLaunch = launched(context, props);
   const owner: NonNullable<IAutoMovieMotionHumanPropReader["launchAt"]> =
     launchAt;
-  function owns(seconds: number): boolean {
-    return owner(film(seconds)) === launch;
+  function owns(t: number): boolean {
+    return owner(film(t)) === launch;
   }
   // The flight's span inside [lo, hi]: the first grid second the launch owns
   // the prop and the first after it that it no longer does, each boundary
@@ -546,12 +585,10 @@ function read(
         ) - TOLERANCE;
   const approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
     reader.flightApproach?.(film(end), film(start));
-  const sample: (seconds: number) => IAutoMovieRigidTransform =
+  const sample: (t: number) => IAutoMovieRigidTransform =
     approach !== undefined && approach.launch === launch
-      ? (seconds: number): IAutoMovieRigidTransform =>
-          approach.sample(film(seconds))
-      : (seconds: number): IAutoMovieRigidTransform =>
-          reader.frame(film(seconds));
+      ? (t: number): IAutoMovieRigidTransform => approach.sample(film(t))
+      : (t: number): IAutoMovieRigidTransform => reader.frame(film(t));
   const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = launch.sphere;
   return {
     launch,
@@ -564,8 +601,8 @@ function read(
             (affordance: IAutoMovieAffordance): boolean =>
               affordance.aperture !== undefined,
           )?.aperture ?? 0),
-    point: (seconds: number): IAutoMovieVector3 => {
-      const frame: IAutoMovieRigidTransform = sample(seconds);
+    point: (t: number): IAutoMovieVector3 => {
+      const frame: IAutoMovieRigidTransform = sample(t);
       return sphere === undefined
         ? frame.position
         : AutoMovieEngineVector3.add(
@@ -612,35 +649,36 @@ function launched(
  * near surface; and the aimed movement's time over that travel at the
  * performer's skill (`AutoMovieMotionHumanVariation.accuracy`).
  */
-function arm(
+function prepareArm(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   flight: IFlight,
   margin: IAutoMovieMotionGoal.IMargin,
 ): IArm {
+  const half: number = flight.width / 2;
   return {
     side,
-    read: (seconds: number): IReading => {
+    read: (t: number): IReading => {
       const measured: IAutoMovieMotionHumanReach.IMeasured =
         AutoMovieMotionHumanReach.measure(context, {
           limb: side === "left" ? "leftArm" : "rightArm",
           side,
           target: {
             type: "world",
-            transform: { position: flight.point(seconds), rotation: IDENTITY },
+            transform: { position: flight.point(t), rotation: IDENTITY },
           },
-          seconds,
+          seconds: t,
           effector: { type: "hand", side, surface: "palm" },
           margin,
         });
-      const travel: number = Math.max(0, measured.travel - flight.width / 2);
+      const travel: number = Math.max(0, measured.travel - half);
       const accurate: IAutoMovieMotionHumanVariation.IAccurate =
         AutoMovieMotionHumanVariation.accuracy(context, {
           distance: travel,
           target: flight.width,
         });
       return {
-        slack: measured.slack + flight.width / 2,
+        slack: measured.slack + half,
         travel,
         needed: accurate.seconds,
         uses: accurate.uses,
@@ -649,13 +687,46 @@ function arm(
   };
 }
 
-function slack(hand: IArm, seconds: number): number {
-  return hand.read(seconds).slack;
+/*
+ * Whether a hand meets the prop by its reading at a second.
+ */
+function meets(reading: IReading, t: number): boolean {
+  return reading.slack >= 0 && t >= reading.needed;
 }
 
-function meets(hand: IArm, seconds: number): boolean {
-  const reading: IReading = hand.read(seconds);
-  return reading.slack >= 0 && seconds >= reading.needed;
+/*
+ * A hand's first meeting between two seconds: the first grid second it meets
+ * the prop at, its boundary closed by bisection.
+ */
+function first(hand: IArm, lo: number, hi: number): ICandidate | undefined {
+  const count: number = Math.ceil((hi - lo) / STEP);
+  let previous: number = lo;
+  for (let i: number = 0; i <= count; ++i) {
+    const time: number = Math.min(hi, lo + i * STEP);
+    const reading: IReading = hand.read(time);
+    if (!meets(reading, time)) {
+      previous = time;
+      continue;
+    }
+    if (i !== 0) {
+      // The boundary between the last miss and this meeting; the
+      // bisection returns its missing side, a tolerance short of it.
+      const closer: number =
+        AutoMovieEngineMath.bracketedBisection(
+          (t: number): boolean => meets(hand.read(t), t),
+          time,
+          previous,
+          TOLERANCE,
+        ) + TOLERANCE;
+      if (closer < time) {
+        const closed: IReading = hand.read(closer);
+        if (meets(closed, closer))
+          return { arm: hand, time: closer, reading: closed };
+      }
+    }
+    return { arm: hand, time, reading };
+  }
+  return undefined;
 }
 
 function earliest(
@@ -666,48 +737,21 @@ function earliest(
 ): IAutoMovieMotionHumanIntercept.IIntercept {
   const lo: number = Math.max(props.from, flight.start);
   const hi: number = Math.min(props.to, flight.end);
-  const candidates: ICandidate[] = [];
-  if (lo <= hi)
-    for (const hand of arms) {
-      function holds(seconds: number): boolean {
-        return meets(hand, seconds);
-      }
-      const count: number = Math.ceil((hi - lo) / STEP);
-      let previous: number = lo;
-      for (let i: number = 0; i <= count; ++i) {
-        const seconds: number = Math.min(hi, lo + i * STEP);
-        if (!holds(seconds)) {
-          previous = seconds;
-          continue;
-        }
-        let found: number = seconds;
-        if (i !== 0) {
-          // The boundary between the last miss and this meeting; the
-          // bisection returns its missing side, a tolerance short of it.
-          const closer: number =
-            AutoMovieEngineMath.bracketedBisection(
-              holds,
-              seconds,
-              previous,
-              TOLERANCE,
-            ) + TOLERANCE;
-          if (closer < seconds && holds(closer)) found = closer;
-        }
-        candidates.push({
-          arm: hand,
-          seconds: found,
-          slack: slack(hand, found),
-        });
-        break;
-      }
-    }
+  const candidates: readonly (ICandidate | undefined)[] =
+    lo <= hi
+      ? arms.map((hand: IArm): ICandidate | undefined => first(hand, lo, hi))
+      : [];
   const chosen: ICandidate | undefined = candidates.reduce<
     ICandidate | undefined
   >(
-    (best: ICandidate | undefined, next: ICandidate): ICandidate =>
-      best === undefined ||
-      next.seconds < best.seconds ||
-      (next.seconds === best.seconds && next.slack > best.slack)
+    (
+      best: ICandidate | undefined,
+      next: ICandidate | undefined,
+    ): ICandidate | undefined =>
+      next !== undefined &&
+      (best === undefined ||
+        next.time < best.time ||
+        (next.time === best.time && next.reading.slack > best.reading.slack))
         ? next
         : best,
     undefined,
@@ -721,7 +765,7 @@ function earliest(
       reason: `${props.prop}'s path never comes within reach of ${arms.map((hand: IArm): string => `the ${hand.side} hand`).join(" or ")} in time between ${props.from.toFixed(3)} and ${props.to.toFixed(3)} s`,
       fix: "widen the window to the seconds a reach could meet it, or stand on the prop's path",
     });
-  return meeting(flight, chosen.arm, chosen.seconds, defaults);
+  return meeting(flight, chosen, defaults);
 }
 
 function pinned(
@@ -744,18 +788,29 @@ function pinned(
       reason: `the prop is not on this flight at ${at.toFixed(3)} s`,
       fix: "pin the meeting to a second while the prop is in flight",
     });
-  const able: IArm[] = arms.filter((hand: IArm): boolean => meets(hand, at));
-  const chosen: IArm | undefined = able.reduce<IArm | undefined>(
-    (best: IArm | undefined, next: IArm): IArm =>
-      best === undefined || slack(next, at) > slack(best, at) ? next : best,
+  const candidates: ICandidate[] = arms.map(
+    (hand: IArm): ICandidate => ({
+      arm: hand,
+      time: at,
+      reading: hand.read(at),
+    }),
+  );
+  const able: ICandidate[] = candidates.filter(
+    (candidate: ICandidate): boolean => meets(candidate.reading, at),
+  );
+  const chosen: ICandidate | undefined = able.reduce<ICandidate | undefined>(
+    (best: ICandidate | undefined, next: ICandidate): ICandidate =>
+      best === undefined || next.reading.slack > best.reading.slack
+        ? next
+        : best,
     undefined,
   );
   if (chosen === undefined) {
-    const nearest: IArm = arms.reduce(
-      (best: IArm, next: IArm): IArm =>
-        slack(next, at) > slack(best, at) ? next : best,
+    const nearest: ICandidate = candidates.reduce(
+      (best: ICandidate, next: ICandidate): ICandidate =>
+        next.reading.slack > best.reading.slack ? next : best,
     );
-    const short: number = -slack(nearest, at);
+    const short: number = -nearest.reading.slack;
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "at",
@@ -763,27 +818,25 @@ function pinned(
       feasible: span(flight, arms),
       reason:
         short > 0
-          ? `at ${at.toFixed(3)} s the prop passes ${short.toFixed(3)} m beyond the ${nearest.side} hand's reach`
-          : `at ${at.toFixed(3)} s a reach to the prop needs ${nearest.read(at).needed.toFixed(3)} s from the entry pose`,
+          ? `at ${at.toFixed(3)} s the prop passes ${short.toFixed(3)} m beyond the ${nearest.arm.side} hand's reach`
+          : `at ${at.toFixed(3)} s a reach to the prop needs ${nearest.reading.needed.toFixed(3)} s from the entry pose`,
       fix: "pin the meeting to a second the reach can make, or stand closer to the prop's path",
     });
   }
-  return meeting(flight, chosen, at, defaults);
+  return meeting(flight, chosen, defaults);
 }
 
 function meeting(
   flight: IFlight,
-  hand: IArm,
-  seconds: number,
+  met: ICandidate,
   defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
 ): IAutoMovieMotionHumanIntercept.IIntercept {
-  const before: number = Math.max(flight.start, seconds - VELOCITY_STEP);
-  const after: number = Math.min(flight.end, seconds + VELOCITY_STEP);
-  const reading: IReading = hand.read(seconds);
+  const before: number = Math.max(flight.start, met.time - VELOCITY_STEP);
+  const after: number = Math.min(flight.end, met.time + VELOCITY_STEP);
   return {
-    seconds,
-    point: flight.point(seconds),
-    side: hand.side,
+    seconds: met.time,
+    point: flight.point(met.time),
+    side: met.arm.side,
     velocity:
       after > before
         ? AutoMovieEngineVector3.scale(
@@ -794,10 +847,10 @@ function meeting(
             1 / (after - before),
           )
         : ZERO,
-    reach: reading.travel,
+    reach: met.reading.travel,
     width: flight.width,
     defaults,
-    variations: reading.uses,
+    variations: met.reading.uses,
   };
 }
 
@@ -809,31 +862,32 @@ function span(
   flight: IFlight,
   arms: readonly IArm[],
 ): IAutoMovieMotionHumanRefusalRange | null {
-  let first: number | null = null;
-  let last: number | null = null;
+  let opening: number | null = null;
+  let closing: number | null = null;
   const count: number = Math.ceil((flight.end - flight.start) / STEP);
   for (let i: number = 0; i <= count; ++i) {
-    const seconds: number = Math.min(flight.end, flight.start + i * STEP);
-    if (arms.some((hand: IArm): boolean => meets(hand, seconds))) {
-      if (first === null) first = seconds;
-      last = seconds;
+    const t: number = Math.min(flight.end, flight.start + i * STEP);
+    if (arms.some((hand: IArm): boolean => meets(hand.read(t), t))) {
+      if (opening === null) opening = t;
+      closing = t;
     }
   }
-  return first === null
+  return opening === null
     ? null
-    : { kind: "range", minimum: first, maximum: last, unit: "s" };
+    : { kind: "range", minimum: opening, maximum: closing, unit: "s" };
 }
 
 function defaulted(
   context: IAutoMovieMotionHumanActionContext,
   key: IAutoMovieMotionHumanDefault.Key,
-  uses: IAutoMovieMotionHumanDefault.IUse[],
-): number {
+): IAutoMovieMotionHumanDefault.INumbered {
   const valued: IAutoMovieMotionHumanDefault.IValued =
     AutoMovieMotionHumanDefaults.value(context, { key });
-  uses.push(valued.use);
   // Every give key holds a number; only the recourse ladder holds a list.
-  return typeof valued.value === "number" ? valued.value : 0;
+  return {
+    value: typeof valued.value === "number" ? valued.value : 0,
+    use: valued.use,
+  };
 }
 
 /*

@@ -8,37 +8,41 @@ import { AutoMovieEnginePhysics } from "@automovie/engine";
  * offsets, so no probe of either lies inside the other while it is positive,
  * nor enters it while the two travel less than it. Negative infinity where
  * their shapes meet.
- * Parameter a: One segment, placed.
- * Parameter aPart: Its segment of the tangle model.
- * Parameter b: The other, placed.
- * Parameter bPart: Its segment of the tangle model.
- * Returns: Metres.
+ * Parameter aPart: One segment of the tangle model.
+ * Parameter bPart: The other.
+ * Returns: The reader of the metres from the two segments, placed.
  */
-export function humanLinkCertificateClearance(
-  a: IAutoMovieMotionHumanColliders.IPlaced,
+export function prepareHumanLinkCertificateClearance(
   aPart: IAutoMovieMotionHumanAuditTangleModel.IPart,
-  b: IAutoMovieMotionHumanColliders.IPlaced,
   bPart: IAutoMovieMotionHumanAuditTangleModel.IPart,
-): number {
+): (
+  a: IAutoMovieMotionHumanColliders.IPlaced,
+  b: IAutoMovieMotionHumanColliders.IPlaced,
+) => number {
   const offset: number = Math.max(aPart.offset, bPart.offset);
-  const theirs: AutoMovieEnginePhysicsGjkTypes.ISolid[] = b.shapes.map(
-    (
-      shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-    ): AutoMovieEnginePhysicsGjkTypes.ISolid =>
-      AutoMovieEnginePhysics.physicalShapeGjkSolid(b.pose, shape),
-  );
-  let least: number = Infinity;
-  for (const shape of a.shapes) {
-    const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
-      AutoMovieEnginePhysics.physicalShapeGjkSolid(a.pose, shape);
-    for (const other of theirs) {
-      least = Math.min(
-        least,
-        AutoMovieEnginePhysics.physicalShapeGjk(solid, other, offset).lower -
-          offset,
-      );
-      if (least <= 0) return least;
+  return (
+    a: IAutoMovieMotionHumanColliders.IPlaced,
+    b: IAutoMovieMotionHumanColliders.IPlaced,
+  ): number => {
+    const theirs: AutoMovieEnginePhysicsGjkTypes.ISolid[] = b.shapes.map(
+      (
+        shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
+      ): AutoMovieEnginePhysicsGjkTypes.ISolid =>
+        AutoMovieEnginePhysics.physicalShapeGjkSolid(b.pose, shape),
+    );
+    let least: number = Infinity;
+    for (const shape of a.shapes) {
+      const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
+        AutoMovieEnginePhysics.physicalShapeGjkSolid(a.pose, shape);
+      for (const other of theirs) {
+        least = Math.min(
+          least,
+          AutoMovieEnginePhysics.physicalShapeGjk(solid, other, offset).lower -
+            offset,
+        );
+        if (least <= 0) return least;
+      }
     }
-  }
-  return least;
+    return least;
+  };
 }

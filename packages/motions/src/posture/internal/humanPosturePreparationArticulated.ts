@@ -12,13 +12,12 @@ import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPos
 export function humanPosturePreparationArticulated(placed: IHumanPosturePreparationPlaced): IAutoMovieMotionHumanPosture {
   const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     placed.solved;
-  const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const joint of solved.pose.joints)
-    joints[joint.bone] = [
-      joint.flexion ?? 0,
-      joint.abduction ?? 0,
-      joint.twist ?? 0,
-    ];
+  const joints: IAutoMovieMotionHumanPosture["joints"] = Object.fromEntries(
+    solved.pose.joints.map((joint) => [
+      joint.bone,
+      [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
+    ]),
+  );
   const posture: IAutoMovieMotionHumanPosture = placed.posture;
   return {
     root: { ...posture.root },

@@ -18,17 +18,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
 import type { IHumanLimbKey } from "../prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { poseStand, swayStand } from "./poseStand";
-import { requireStandFloor, settleStand } from "./settleStand";
+import { preparePoseStand, prepareSwayStand } from "./poseStand";
+import { prepareRequireStandFloor, settleStand } from "./settleStand";
 import { STAND_SETTLE } from "./STAND_SETTLE";
 import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
 
@@ -57,25 +57,33 @@ export function prepareStandPart(
     },
   });
   const settle: number = Math.min(STAND_SETTLE, duration);
-  requireStandFloor(context, stand, settle);
+  prepareRequireStandFloor(context, stand)(settle);
   const frame: IAutoMovieRigidTransform | undefined =
     stand.on === undefined
       ? undefined
       : context.prop(stand.on.prop).frame(context.start);
-  const keys: readonly IKey[] = SHARES.map((share: number): IKey => {
-    const written: IAutoMovieMotionHumanPosture = poseStand(
-      context.body,
-      stand,
-      AutoMovieEngineMotionSampling.minimumJerkShare(share),
+  const pose: ReturnType<typeof preparePoseStand> = preparePoseStand(
+    context.body,
+    stand,
+  );
+  const clear: ReturnType<typeof prepareHumanArmSwing> = prepareHumanArmSwing(
+    context.body,
+    SIDES,
+  );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
+  const keys: readonly IKey[] = SHARES.map((ratio: number): IKey => {
+    const written: IAutoMovieMotionHumanPosture = pose(
+      AutoMovieEngineMotionSampling.minimumJerkShare(ratio),
       { x: 0, y: 0, z: 0 },
     );
     const posture: IAutoMovieMotionHumanPosture =
-      share === 1 ? written : HumanArmSwing(context.body, written, SIDES);
+      ratio === 1 ? written : clear(written);
     return {
-      type: share === 0 || share === 1 ? "stop" : "pass",
-      time: share * settle,
+      type: ratio === 0 || ratio === 1 ? "stop" : "pass",
+      time: ratio * settle,
       posture,
-      pose: resolveHumanPosture(context.body, posture).pose,
+      pose: resolve(posture).pose,
     };
   });
   const window: IWindow = {
@@ -83,13 +91,26 @@ export function prepareStandPart(
     to: duration,
     ...(frame === undefined ? {} : { input: SUPPORT }),
   };
+  function plant(
+    part: "leftFoot" | "rightFoot",
+    support: IAutoMovieMotionHumanPreparedContact["support"],
+  ): IAutoMovieMotionHumanPreparedContact {
+    return {
+      part,
+      kind: "plant",
+      from: 0,
+      to: duration,
+      support:
+        stand.on === undefined
+          ? support
+          : { kind: "prop", subject: stand.on.prop },
+    };
+  }
   return prepareHumanPart({
     tracks: [
-      root(context, stand, props, settle, window, frame),
-      ...SIDES.map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedTrack =>
-          leg(context, side, keys, window, frame),
-      ),
+      root(context, stand, pose, props, settle, window, frame),
+      leg(context, "left", keys, window, frame),
+      leg(context, "right", keys, window, frame),
       ...joints(keys, duration),
     ],
     inputs:
@@ -101,18 +122,10 @@ export function prepareStandPart(
               target: { type: "root", entity: stand.on.prop },
             },
           ],
-    contacts: SIDES.map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedContact => ({
-        part: `${side}Foot`,
-        kind: "plant",
-        from: 0,
-        to: duration,
-        support:
-          stand.on === undefined
-            ? stand.supports[side]
-            : { kind: "prop", subject: stand.on.prop },
-      }),
-    ),
+    contacts: [
+      plant("leftFoot", stand.supports.left),
+      plant("rightFoot", stand.supports.right),
+    ],
     ends: { kind: "standing" },
   });
 }
@@ -124,18 +137,19 @@ export function prepareStandPart(
 function root(
   context: IAutoMovieMotionHumanActionContext,
   stand: IHumanStandSettle,
+  pose: ReturnType<typeof preparePoseStand>,
   props: IStandPartProps,
   settle: number,
   window: IWindow,
   frame: IAutoMovieRigidTransform | undefined,
 ): IAutoMovieMotionHumanPreparedTrack {
-  const across: (share: number) => number =
+  const across: (ratio: number) => number =
     AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
       context.random("swayX"),
       props.duration,
       STAND_SWAY_FREQUENCY,
     );
-  const along: (share: number) => number =
+  const along: (ratio: number) => number =
     AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
       context.random("swayZ"),
       props.duration,
@@ -146,7 +160,7 @@ function root(
       ? 0
       : Math.ceil(4 * STAND_SWAY_FREQUENCY * (props.duration - settle));
   const times: readonly number[] = [
-    ...SHARES.map((share: number): number => share * settle),
+    ...SHARES.map((ratio: number): number => ratio * settle),
     ...Array.from(
       { length: quarters },
       (_value: unknown, i: number): number =>
@@ -158,17 +172,21 @@ function root(
     pitch: 0,
     roll: 0,
   });
+  const sway: ReturnType<typeof prepareSwayStand> = prepareSwayStand(
+    stand,
+    props.side ?? "right",
+  );
+  const local: ((point: IAutoMovieVector3) => IAutoMovieVector3) | undefined =
+    frame === undefined
+      ? undefined
+      : AutoMovieEngineRigidTransform.prepareLocalPoint(frame);
   return prepareHumanRootTrack({
     ...window,
     position: times.map(
       (time: number, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-        const place: IAutoMovieVector3 = poseStand(
-          context.body,
-          stand,
+        const place: IAutoMovieVector3 = pose(
           AutoMovieEngineMotionSampling.minimumJerkShare(time / settle),
-          swayStand(
-            stand,
-            props.side ?? "right",
+          sway(
             across(time / props.duration),
             along(time / props.duration),
           ),
@@ -176,10 +194,7 @@ function root(
         return {
           type: i === 0 || i === times.length - 1 ? "stop" : "pass",
           time,
-          value:
-            frame === undefined
-              ? place
-              : AutoMovieEngineRigidTransform.localPoint(frame, place),
+          value: local === undefined ? place : local(place),
         };
       },
     ),
@@ -209,37 +224,41 @@ function leg(
   window: IWindow,
   frame: IAutoMovieRigidTransform | undefined,
 ): IAutoMovieMotionHumanPreparedTrack {
+  const left: boolean = side === "left";
+  const framed: IFramed | undefined =
+    frame === undefined
+      ? undefined
+      : {
+          frame,
+          local: AutoMovieEngineRigidTransform.prepareLocalPoint(frame),
+          inverse: AutoMovieEngineQuaternion.inverse(frame.rotation),
+        };
   return prepareHumanLimbTrack({
     ...window,
     body: context.body,
-    limb: `${side}Leg`,
+    limb: left ? "leftLeg" : "rightLeg",
     command: "AutoMovieMotionHumanBase.stand",
     ...(context.work === undefined ? {} : { work: context.work }),
     keys: keys.map((key: IKey): IHumanLimbKey => {
-      const goal: IAutoMovieHumanLimbGoal = key.posture.limbs[`${side}Leg`]!;
+      const { leftLeg, rightLeg } = key.posture.limbs;
+      const goal: IAutoMovieHumanLimbGoal = (left ? leftLeg : rightLeg)!;
       const rotation: IAutoMovieRigidTransform["rotation"] = goal.rotation!;
       return {
         type: key.type,
         time: key.time,
         pose: key.pose,
-        ...(frame === undefined
+        ...(framed === undefined
           ? { goal: { ...goal, rotation } }
           : {
-              frame,
+              frame: framed.frame,
               goal: {
                 ...goal,
-                point: AutoMovieEngineRigidTransform.localPoint(
-                  frame,
-                  goal.point,
-                ),
+                point: framed.local(goal.point),
                 rotation: AutoMovieEngineQuaternion.multiply(
-                  AutoMovieEngineQuaternion.inverse(frame.rotation),
+                  framed.inverse,
                   rotation,
                 ),
-                bend: AutoMovieEngineRigidTransform.localPoint(
-                  frame,
-                  goal.bend!,
-                ),
+                bend: framed.local(goal.bend!),
               },
             }),
       };
@@ -328,6 +347,15 @@ interface IKey {
    * That posture's pose.
    */
   pose: IAutoMoviePose;
+}
+
+/*
+ * The frame a leg is keyed in, with its inverse readings.
+ */
+interface IFramed {
+  frame: IAutoMovieRigidTransform;
+  local: (point: IAutoMovieVector3) => IAutoMovieVector3;
+  inverse: IAutoMovieRigidTransform["rotation"];
 }
 
 /*

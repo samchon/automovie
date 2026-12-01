@@ -1,20 +1,18 @@
-import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { noteHumanArmExcess } from "./noteHumanArmExcess";
 
 /*
- * Note an exact reading: its excess while the probe or corner lies outside
- * the shape, no bound otherwise.
- * Parameter into: The accumulator, or undefined where the reading keeps none.
- * Parameter at: The bucket.
+ * A bucket's bound after an exact reading: its excess while the probe or corner
+ * lies outside the shape, no bound otherwise.
+ * Parameter noted: The bucket's bound before it, millimetres.
  * Parameter short: The exact excess, millimetres.
  * Parameter gap: The probe's or corner's distance from the shape's surface,
  * metres, negative inside.
+ * Returns: The bucket's bound, millimetres.
  */
 export function noteHumanArmExcessExact(
-  into: IHumanArmExcess | undefined,
-  at: number,
+  noted: number,
   short: number,
   gap: number,
-): void {
-  noteHumanArmExcess(into, at, gap > 0 ? short : Infinity);
+): number {
+  return noteHumanArmExcess(noted, gap > 0 ? short : Infinity);
 }

@@ -30,12 +30,13 @@ export function prepareHumanTrunkPoseBendRoom(
     weights.cervical > 0
       ? prepareHumanTrunkPoseRoom(body, "neck", axis)
       : undefined;
+  // The side bend to the left is a negative abduction.
+  const side: number = axis === 1 ? -1 : 1;
   return (
     { joints }: IAutoMovieMotionHumanPosture,
     sign: number,
   ): number => {
-    // The side bend to the left is a negative abduction.
-    const toward: number = axis === 1 ? -sign : sign;
+    const toward: number = side * sign;
     let sum: number = 0;
     if (spine !== undefined)
       sum += spine((joints.spine ?? HUMAN_TRUNK_POSE_ZERO)[axis], toward);

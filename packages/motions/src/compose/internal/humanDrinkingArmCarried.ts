@@ -5,7 +5,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanTouchEffectorLocal } from "./humanTouchEffectorLocal";
+import { prepareHumanTouchEffectorLocal } from "./humanTouchEffectorLocal";
 
 /*
  * The hand's world rotation on the way to a vessel's place and back
@@ -35,33 +35,45 @@ import { humanTouchEffectorLocal } from "./humanTouchEffectorLocal";
  * Returns: The rotation at a posture, a second, the blend's hand rotation,
  * the two ends' and the carry's weight, world.
  */
-export function humanDrinkingArmCarried(
+export function prepareHumanDrinkingArmCarried(
   touch: Pick<IAutoMovieMotionHumanTouch.ITouch, "body" | "side" | "rest" | "effector" | "held">,
   tipped: (weight: number) => number,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
+  t: number,
   hand: IAutoMovieQuaternion,
   start: IAutoMovieQuaternion,
   end: IAutoMovieQuaternion,
   weight: number,
 ) => IAutoMovieQuaternion {
   const { body, side } = touch;
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const axis: IAutoMovieVector3 =
     touch.held === undefined
-      ? humanTouchEffectorLocal(body, side, touch.effector)
-          .forward
+      ? prepareHumanTouchEffectorLocal(body, side)(touch.effector).forward
       : AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(touch.held),
-          {
-            x: 0,
-            y: 1,
-            z: 0,
-          },
+          up,
         );
+  const none: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  // A direction turned toward another by a ratio of their shortest arc.
+  function toward(
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+    ratio: number,
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.slerp(
+        none,
+        AutoMovieEngineMath.rotationBetween(a, b),
+        ratio,
+      ),
+      a,
+    );
+  }
   return (
     _posture: IAutoMovieMotionHumanPosture,
-    _seconds: number,
+    _t: number,
     hand: IAutoMovieQuaternion,
     start: IAutoMovieQuaternion,
     end: IAutoMovieQuaternion,
@@ -70,21 +82,6 @@ export function humanDrinkingArmCarried(
     // The vessel's axis tipped from upright by its share of the goal's
     // end's lean, then the axis the held end shows turned toward it by the
     // carry's weight, each along the shortest arc.
-    function toward(
-      a: IAutoMovieVector3,
-      b: IAutoMovieVector3,
-      share: number,
-    ): IAutoMovieVector3 {
-      return AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.slerp(
-          AutoMovieEngineQuaternion.identity(),
-          AutoMovieEngineMath.rotationBetween(a, b),
-          share,
-        ),
-        a,
-      );
-    }
-    const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const from: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       start,
       axis,

@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 import { HumanMountedPaths } from "./HumanMountedPaths";
 
 /*
@@ -70,7 +71,7 @@ export function prepareHumanMountedTransfer(
   ).map(([limb, fitted]: [AutoMovieHumanLimb, Joints]): IHandoff => {
     const goalFirst: boolean = from.limbs[limb] !== undefined;
     return {
-      limb,
+      omit: prepareOmitHumanLimbs([limb]),
       bones: (
         Object.entries(fitted) as [
           AutoMovieHumanoidBone,
@@ -137,7 +138,7 @@ export function prepareHumanMountedTransfer(
         }),
       };
     }
-    for (const { limb, bones } of handoffs) {
+    for (const { omit, bones } of handoffs) {
       const joints: IAutoMovieMotionHumanPosture["joints"] = {
         ...out.joints,
       };
@@ -147,7 +148,7 @@ export function prepareHumanMountedTransfer(
           a[1] + (b[1] - a[1]) * ratio,
           a[2] + (b[2] - a[2]) * ratio,
         ];
-      out = { ...out, limbs: drop(out.limbs, limb), joints };
+      out = { ...out, limbs: omit(out.limbs), joints };
     }
     out = {
       ...out,
@@ -190,23 +191,6 @@ function lay(
 }
 
 /*
- * The limbs without one limb's goal.
- */
-function drop(
-  limbs: IAutoMovieMotionHumanPosture["limbs"],
-  limb: AutoMovieHumanLimb,
-): IAutoMovieMotionHumanPosture["limbs"] {
-  const { leftArm, rightArm, leftLeg, rightLeg }: IAutoMovieMotionHumanPosture["limbs"] =
-    limbs;
-  return {
-    ...(limb === "leftArm" || leftArm === undefined ? {} : { leftArm }),
-    ...(limb === "rightArm" || rightArm === undefined ? {} : { rightArm }),
-    ...(limb === "leftLeg" || leftLeg === undefined ? {} : { leftLeg }),
-    ...(limb === "rightLeg" || rightLeg === undefined ? {} : { rightLeg }),
-  };
-}
-
-/*
  * A limb's end turned between the rotations of two keys.
  */
 interface ITurn {
@@ -220,7 +204,9 @@ interface ITurn {
  * A handed-off limb: each bone's angles blended from `a` to `b`.
  */
 interface IHandoff {
-  limb: AutoMovieHumanLimb;
+  omit: (
+    goals: IAutoMovieMotionHumanPosture["limbs"],
+  ) => IAutoMovieMotionHumanPosture["limbs"];
   bones: IBlend[];
 }
 

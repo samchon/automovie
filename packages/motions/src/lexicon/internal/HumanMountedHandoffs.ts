@@ -9,6 +9,7 @@ import type {
 
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanLimbChain } from "../../posture/internal/humanLimbChain";
+import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 
 /*
  * Each transfer's limb hand-offs: a limb a goal moves at one end of a transfer
@@ -31,7 +32,7 @@ export function HumanMountedHandoffs(
       index === 0 ? entry : keys[index - 1]!;
     const after: IAutoMovieMotionHumanPosture = keys[index]!;
     const out: Partial<Record<AutoMovieHumanLimb, Joints>> = {};
-    for (const limb of LIMBS) {
+    for (const limb of HUMAN_POSTURE_LIMBS) {
       const a: IAutoMovieHumanLimbGoal | undefined = before.limbs[limb];
       const b: IAutoMovieHumanLimbGoal | undefined = after.limbs[limb];
       if ((a === undefined) === (b === undefined)) continue;
@@ -67,13 +68,3 @@ export function HumanMountedHandoffs(
  * A limb's joints by bone, clinical degrees `[flexion, abduction, twist]`.
  */
 type Joints = IAutoMovieMotionHumanPosture["joints"];
-
-/*
- * The four limbs a key may move by a goal.
- */
-const LIMBS: readonly AutoMovieHumanLimb[] = [
-  "leftArm",
-  "rightArm",
-  "leftLeg",
-  "rightLeg",
-];

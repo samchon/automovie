@@ -90,7 +90,7 @@ export namespace staggerRecover {
     /*
      * Its start, seconds since the push.
      */
-    from: number;
+    start: number;
 
     /*
      * Its centre of pressure, from the entry's centre of mass.
@@ -116,7 +116,7 @@ export namespace staggerRecover {
     /*
      * The weight shift's seconds, with `to`; held at `to` after them.
      */
-    span?: number;
+    duration?: number;
   }
 
   /*
@@ -179,6 +179,21 @@ export namespace staggerRecover {
    * the recovery's steps.
    */
   export interface ISchedule {
+    /*
+     * The steps of a foot, in order.
+     * Parameter side: The stepping foot.
+     * Returns: The steps.
+     */
+    of: (side: AutoMovieHumanSide) => readonly IStep[];
+
+    /*
+     * The latest step of a foot that has started by a second.
+     * Parameter side: The stepping foot.
+     * Parameter t: Seconds since the push.
+     * Returns: The step's place, or undefined when the foot has started none.
+     */
+    started: (side: AutoMovieHumanSide, t: number) => number | undefined;
+
     /*
      * The latest step of a foot that has landed by a second, within a slack.
      * Parameter side: The stepping foot.
@@ -244,6 +259,20 @@ export namespace staggerRecover {
       );
     }
     return {
+      of: (side: AutoMovieHumanSide): readonly IStep[] =>
+        (side === "left" ? left : right).map(
+          (place: number): IStep => steps[place]!,
+        ),
+      started: (side: AutoMovieHumanSide, t: number): number | undefined => {
+        const list: readonly number[] = side === "left" ? left : right;
+        return list[
+          AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+            list.length,
+            (index: number): number => steps[list[index]!]!.start,
+            t,
+          ) - 1
+        ];
+      },
       landed: (
         side: AutoMovieHumanSide,
         t: number,

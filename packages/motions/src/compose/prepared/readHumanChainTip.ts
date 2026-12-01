@@ -42,7 +42,7 @@ export function prepareReadHumanChainTip(
     return (
       bones: IAutoMovieSkeletonPoseResolution.IReading,
     ): IAutoMovieVector3 =>
-      AutoMovieEngineRigidTransform.point(frame(bones), tip);
+      AutoMovieEngineRigidTransform.preparePoint(frame(bones))(tip);
   }
   return (
     bones: IAutoMovieSkeletonPoseResolution.IReading,

@@ -6,15 +6,14 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { standStance } from "./standStance";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareStandStance } from "./standStance";
 
 export function standQuietKey(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanLieDown.IPose {
-  const pose: IAutoMoviePose = resolveHumanPosture(
-    body,
-    standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed),
+  const pose: IAutoMoviePose = prepareResolveHumanPosture(body)(
+    prepareStandStance(body)({ x: 0, y: 0, z: 0 }, 0, body.relaxed),
   ).pose;
   const joints: IAutoMovieMotionHumanJoints.Angles = {};
   for (let i: number = 0; i < pose.joints.length; ++i) {

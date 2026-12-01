@@ -91,10 +91,10 @@ export function coverBreach(
     articulation: "hinge",
     from: impact,
     to: 1,
-    travel: (seconds: number): number =>
+    travel: (t: number): number =>
       travel *
       AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.max(0, Math.min(1, (seconds - at) / SWING)),
+        Math.max(0, Math.min(1, (t - at) / SWING)),
       ),
   };
   return {
