@@ -64,8 +64,6 @@ namespace FamilyConicInventory {
    */
   const NETS: Record<string, { kind: "volume" | "feature"; feature: string; carries: string }> = {
     "trunk.low": { kind: "volume", feature: "natal cleft; perineal notch between the thighs", carries: "the hips, abdomen and lower back inside the tape; 60 to 80 mm at 808 to 848 mm high between the thigh roots front and back (run 1), 22 to 35 mm up to 928 mm on the back median" },
-    "trunk.crotch": { kind: "feature", feature: "inguinal fold", carries: "the groin's fold, -0.28 to 0.53 mm" },
-    "trunk.crotch.twin": { kind: "feature", feature: "inguinal fold (other side)", carries: "the twin of trunk.crotch" },
     "trunk.chest.back": { kind: "volume", feature: "thoracic spinal furrow; scapulae's medial borders", carries: "the upper back, -6.5 to 16.7 mm" },
     "trunk.chest.front": { kind: "volume", feature: "sternal groove; suprasternal notch; clavicles' line", carries: "the chest front and the collarbones, -3.7 to 16.1 mm" },
     "trunk.chest.side": { kind: "volume", feature: "lateral chest pocket under the arm; anterior axillary fold", carries: "the chest's side and shoulder slope, -39 to 28 mm" },

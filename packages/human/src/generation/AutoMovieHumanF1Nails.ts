@@ -85,12 +85,6 @@ export namespace AutoMovieHumanF1Nails {
     const from: number = family.knots[0]!;
     const to: number = family.knots.at(-1)!;
     const end: number = family.tips?.[1]?.tip ?? to;
-    const count: number = Math.ceil(to - from) + 1;
-    const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(family, Array.from({ length: count }, (_: unknown, i: number): number => from + ((to - from) * i) / (count - 1)));
-    if (loft.chain === null) throw new Error("f1's " + family.name + " does not loft for its nail");
-    const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
-    const { plate, bed }: { plate: string; bed: string } = names(family.name);
-
     // The skin from a little before the last joint to the tip, read once on a net `SKIN.station` mm by `2 pi / SKIN.phases` rad and
     // bilinear between its points: the law asks for some hundred thousand points, and on a digit, whose skin turns on radii of 5 mm
     // and more, a chord that long stands `SKIN.station^2 / (8 * 5)`, 2 micrometres, off the skin.
@@ -98,6 +92,12 @@ export namespace AutoMovieHumanF1Nails {
     let joint: number = 0;
     for (let k: number = 0; k + 2 < centres.length; ++k) joint += Math.hypot(centres[k + 1]![0] - centres[k]![0], centres[k + 1]![1] - centres[k]![1], centres[k + 1]![2] - centres[k]![2]);
     const first: number = Math.max(from, joint - SKIN.before);
+    const count: number = Math.ceil(to - first) + 1;
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(family, Array.from({ length: count }, (_: unknown, i: number): number => first + ((to - first) * i) / (count - 1)));
+    if (loft.chain === null) throw new Error("f1's " + family.name + " does not loft for its nail");
+    const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
+    const { plate, bed }: { plate: string; bed: string } = names(family.name);
+
     const rows: number = Math.ceil((end - first) / SKIN.station) + 1;
     const pitch: number = (end - first) / (rows - 1);
     const net: AutoMovieVector3Tuple[][] = Array.from({ length: rows }, (_, i) => {

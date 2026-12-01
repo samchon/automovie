@@ -752,10 +752,9 @@ namespace FamilyConicLowerTrunk {
     mirror: "self" | "twin" | "none";
   }
 
-  /** The stored nets inside the stretch: `trunk.low` round the whole trunk, `trunk.crotch` and its twin, `trunk.navel`; the chest's begin at `TO`. */
+  /** The stored nets inside the stretch: `trunk.low` round the whole trunk, `trunk.navel`; the chest's begin at `TO`. */
   const WINDOWS: IWindow[] = [
     { net: "trunk.low", mirror: "self" },
-    { net: "trunk.crotch", mirror: "twin" },
     { net: "trunk.navel", mirror: "self" },
   ];
 
@@ -1412,7 +1411,7 @@ namespace FamilyConicLowerTrunk {
         Math.max(START, relief.stations.start),
         Math.min(TO, relief.stations.end),
       ];
-      // A window that does not reach into the fitted stretch carries nothing of it (`trunk.crotch` ends at 88 mm).
+      // A window that does not reach into the fitted stretch carries nothing of it.
       if (clipped[1] - clipped[0] < 4 * rowMm) continue;
       const rows: number = Math.max(
         7,

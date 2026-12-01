@@ -236,7 +236,6 @@ namespace FamilyConicRebase {
    */
   const TRUNK: readonly [string, string][] = [
     ["trunk.low", "pelvis"],
-    ["trunk.crotch", "pelvis"],
     ["trunk.navel", "pelvis"],
     ["trunk.chest", "thorax"],
     ["trunk.fold", "thorax"],
