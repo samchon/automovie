@@ -1,18 +1,19 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmTrajectory } from "./AutoMovieMotionHumanArmTrajectory";
+import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "./AutoMovieMotionHumanArmTrajectory";
 import { motionHumanArmJointCarry } from "./motionHumanArmJointCarry";
 
 /*
@@ -25,7 +26,7 @@ import { motionHumanArmJointCarry } from "./motionHumanArmJointCarry";
  * trajectory. A knot is accepted to the solver's own angular resolution
  * (`AutoMovieEngineRomTolerance`, degrees, the paper's criteria in absolute form), and no
  * stretch is knotted finer than the frame grid the display reads
- * (`AutoMovieMotionHumanArmTrajectory.STEP`).
+ * (`HUMAN_ARM_TRAJECTORY_STEP`).
  *
  * A knot's arm is the held angles where the carry has not left them (share 0),
  * the goal's own solution where it has arrived (share 1), and the carry's
@@ -45,7 +46,7 @@ export function motionHumanArmJointTrajectory(
   stretches: readonly (readonly [number, number])[],
   input: (seconds: number) => motionHumanArmJointTrajectory.IInput,
 ): motionHumanArmJointTrajectory.Trajectory {
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const kept: readonly (readonly [number, number])[] = stretches.filter(
     ([a, b]: readonly [number, number]): boolean => b > a,
@@ -63,7 +64,7 @@ export function motionHumanArmJointTrajectory(
           angles(body, input(seconds), sides, resolution),
         tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
         maxKnots:
-          Math.ceil((to - from) / AutoMovieMotionHumanArmTrajectory.STEP) + 1,
+          Math.ceil((to - from) / HUMAN_ARM_TRAJECTORY_STEP) + 1,
       }),
     }),
   );
@@ -167,8 +168,8 @@ export namespace motionHumanArmJointTrajectory {
       carry: (
         seconds: number,
         input: IInput,
-        resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-        projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+        resolution?: IAutoMoviePoseResolution.ISource,
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         if (recording) {
           recorded = input;
@@ -249,8 +250,8 @@ export namespace motionHumanArmJointTrajectory {
     carry(
       seconds: number,
       input: IInput,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture;
 
     /*
@@ -309,12 +310,12 @@ function angles(
   body: IAutoMovieMotionHumanBody,
   input: motionHumanArmJointTrajectory.IInput,
   sides: readonly AutoMovieHumanSide[],
-  resolution: ReturnType<typeof prepareHumanPoseResolution>,
+  resolution: IAutoMoviePoseResolution.Getter,
 ): number[] {
   const share: number = Math.min(1, Math.max(0, input.share));
   const pose: IAutoMoviePose | undefined =
     share >= 1
-      ? resolveHumanPosture.seeded(
+      ? resolveHumanPosture(
           body,
           input.posture,
           undefined,
@@ -336,7 +337,7 @@ function angles(
   return sides.flatMap((side: AutoMovieHumanSide): number[] => {
     if (pose !== undefined) {
       const arm: IAutoMovieMotionHumanArmAngles.IAngles =
-        AutoMovieMotionHumanArmAngles.angles(pose, side);
+        humanArmAnglesAngles(pose, side);
       return [...arm.upper, ...arm.lower, ...arm.hand];
     }
     const from: IAutoMovieMotionHumanArmAngles.IAngles | undefined =

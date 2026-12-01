@@ -23,10 +23,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { walk } from "../locomotion/walk";
-import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
+import { AutoMovieMotionHumanLeg, humanLegArc } from "./AutoMovieMotionHumanLeg";
 import { motionHumanChannel } from "./motionHumanChannel";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { planWalk } from "../locomotion/walk";
+import { walkLongestStep } from "../locomotion/walk";
 
 /*
  * The stepping solvers behind `AutoMovieMotionHumanStep`: a walk to a root
@@ -73,7 +74,7 @@ export namespace motionHumanStepping {
       context,
       { target: props.target, seconds: from },
     );
-    const walked: IAutoMovieMotionHumanActionPlan = walk.plan({
+    const walked: IAutoMovieMotionHumanActionPlan = planWalk({
       ...context,
       start: context.start + from,
       params: {
@@ -95,7 +96,7 @@ export namespace motionHumanStepping {
         reason: `the steps take ${walked.duration.toFixed(3)} s, but ${props.from} to ${props.to} lasts ${(to - from).toFixed(3)} s`,
         fix: "lengthen the window to the steps' seconds or step to a nearer target",
       });
-    const merge: ReturnType<typeof motionHumanChannel.prepareMerge> =
+    const merge: (base: IAutoMovieMotionHumanPosture, written: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture =
       motionHumanChannel.prepareMerge(CHANNELS);
     const shifted = (share: number): number =>
       (from + share * walked.duration) / total;
@@ -204,7 +205,7 @@ export namespace motionHumanStepping {
         impulse: props.impulse,
         length: placed.centre.y - floor,
         support: placed.base,
-        reach: walk.longestStep() * hip,
+        reach: walkLongestStep() * hip,
         margin: inputs.margin,
         step: inputs.step,
       });
@@ -290,7 +291,7 @@ export namespace motionHumanStepping {
       for (const swing of swings[foot]) {
         if (seconds < swing.from) return held;
         if (seconds < swing.to)
-          return AutoMovieMotionHumanLeg.arc(
+          return humanLegArc(
             swing.departure,
             swing.arrival,
             inputs.clearance,

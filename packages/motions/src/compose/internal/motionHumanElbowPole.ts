@@ -39,7 +39,7 @@ export function motionHumanElbowPole(
         ...posture.joints,
         [lower]: [joint[0] + motionHumanElbowPole.FLEX, joint[1], joint[2]],
       },
-    }),
+    }).pose,
     undefined,
     new Set<AutoMovieHumanoidBone>([hand]),
   ).get(hand)!.worldPosition;

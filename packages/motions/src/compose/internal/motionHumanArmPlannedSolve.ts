@@ -12,15 +12,15 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 import { certifyHumanArmTracks } from "../../posture/internal/certifyHumanArmTracks";
-import type { AutoMovieMotionHumanArmTrajectory } from "./AutoMovieMotionHumanArmTrajectory";
-import type { AutoMovieMotionHumanArmPlanned } from "./AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
+import type { humanArmTrajectoryTrajectory } from "./AutoMovieMotionHumanArmTrajectory";
+import type { IHumanArmPlannedRefusal, humanArmPlannedPlanned } from "./AutoMovieMotionHumanArmPlanned";
+import { prepareHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import type { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
 import type { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 import { motionHumanArmRetimed } from "./motionHumanArmRetimed";
 
 /*
- * The solve of an arms' plan (`AutoMovieMotionHumanArmPlanned.planned`): the
+ * The solve of an arms' plan (`humanArmPlannedPlanned`): the
  * laid trajectory kept when admitted; otherwise independent paths for a pair with
  * separate sites whose trajectory fails on collision, certified together; otherwise
  * the optimiser seeded by the trajectory and an earlier plan's solution, its own
@@ -116,7 +116,7 @@ export function motionHumanArmPlannedSolve(
         if (plan !== undefined && told.state !== undefined)
           (plan.last ??= new Map()).set(key, { span, state: told.state });
         // The plan's replan reads which group refused (`within`).
-        const refused: AutoMovieMotionHumanArmPlanned.IRefusal | undefined =
+        const refused: IHumanArmPlannedRefusal | undefined =
           refusal();
         if (refused !== undefined) {
           refused.group = key;
@@ -130,7 +130,7 @@ export function motionHumanArmPlannedSolve(
     }
   }
   // Each hand plays the finger state its bases carried, between the
-  // instants the plan read (`AutoMovieMotionHumanArmPlayed.prepare`).
+  // instants the plan read (`prepareHumanArmPlayed`).
   const instants: number[] = [...fingers.keys()].sort(
     (x: number, y: number): number => x - y,
   );
@@ -143,7 +143,7 @@ export function motionHumanArmPlannedSolve(
         const played: (
           seconds: number,
         ) => IAutoMovieMotionHumanPosture["joints"] =
-          AutoMovieMotionHumanArmPlayed.prepare(
+          prepareHumanArmPlayed(
             instants,
             instants.map(
               (t: number): IAutoMovieMotionHumanPosture["joints"] =>
@@ -237,12 +237,12 @@ export namespace motionHumanArmPlannedSolve {
     /*
      * The group's handover; nothing is read or kept when absent.
      */
-    plan: Parameters<typeof AutoMovieMotionHumanArmPlanned.planned>[4];
+    plan: Parameters<typeof humanArmPlannedPlanned>[4];
 
     /*
-     * The laid trajectory (`AutoMovieMotionHumanArmTrajectory.trajectory`).
+     * The laid trajectory (`humanArmTrajectoryTrajectory`).
      */
-    laid: ReturnType<typeof AutoMovieMotionHumanArmTrajectory.trajectory>;
+    laid: ReturnType<typeof humanArmTrajectoryTrajectory>;
 
     /*
      * An arm's own fit (`motionHumanArmPlannedReads`).
@@ -297,15 +297,15 @@ export namespace motionHumanArmPlannedSolve {
 
     /*
      * Where the plan in scope names a refusing group
-     * (`AutoMovieMotionHumanArmPlanned.within`).
+     * (`humanArmPlannedWithin`).
      * Returns: The refusal record; none outside a plan or when none is asked.
      */
-    refusal: () => AutoMovieMotionHumanArmPlanned.IRefusal | undefined;
+    refusal: () => IHumanArmPlannedRefusal | undefined;
 
     /*
      * The planner, for each arm's own plan
-     * (`AutoMovieMotionHumanArmPlanned.planned`).
+     * (`humanArmPlannedPlanned`).
      */
-    planned: typeof AutoMovieMotionHumanArmPlanned.planned;
+    planned: typeof humanArmPlannedPlanned;
   }
 }

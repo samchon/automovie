@@ -5,11 +5,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanArmCarryTrajectory } from "./AutoMovieMotionHumanArmCarryTrajectory";
+import { humanArmCarryTrajectoryArms } from "./AutoMovieMotionHumanArmCarryTrajectory";
 
 /*
  * Deprecated: a carry's path is the planner's, so a law moves its arm with
@@ -61,8 +62,8 @@ export function motionHumanArmJointCarry(
   >,
   share: number,
   planned?: IAutoMovieMotionHumanPosture,
-  source?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+  source?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieMotionHumanPosture {
   const s: number = Math.min(1, Math.max(0, share));
   const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
@@ -83,31 +84,15 @@ export function motionHumanArmJointCarry(
     }
     return { ...posture, joints, limbs };
   }
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution(source);
-  const solved: IAutoMoviePose = resolveHumanPosture.seeded(
-    body,
-    posture,
-    undefined,
-    undefined,
-    resolution,
-    undefined,
-    projection,
-  ).pose;
+  const solved: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined, resolution).pose;
   const planning: IAutoMoviePose =
     planned === undefined
       ? solved
-      : resolveHumanPosture.seeded(
-          body,
-          planned,
-          undefined,
-          undefined,
-          resolution,
-          undefined,
-          projection,
-        ).pose;
-  const trajectories: ReturnType<typeof AutoMovieMotionHumanArmCarryTrajectory.arms> =
-    AutoMovieMotionHumanArmCarryTrajectory.arms(
+      : resolveHumanPosture(body, planned, undefined, undefined, resolution).pose;
+  const trajectories: ReturnType<typeof humanArmCarryTrajectoryArms> =
+    humanArmCarryTrajectoryArms(
       body,
       sides,
       from,

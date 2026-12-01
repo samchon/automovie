@@ -18,7 +18,7 @@ export namespace HumanWeaponGirth {
   export function legRadii(
     body: ILegRadiiBody,
   ): [GirthRadii, GirthRadii, GirthRadii] {
-    const m: typeof body.measure = body.measure;
+    const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
     const foot: number = FOOT_RADIUS_SHARE * m.ankleHeight;
     return [
       [m.thighRadius, m.shankRadius],
@@ -39,7 +39,7 @@ export namespace HumanWeaponGirth {
   export function armRadii(
     body: IArmRadiiBody,
   ): [GirthRadii, GirthRadii, GirthRadii] {
-    const m: typeof body.measure = body.measure;
+    const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
     return [
       [m.upperArmRadius, m.forearmRadius],
       [m.forearmRadius, m.forearmRadius],

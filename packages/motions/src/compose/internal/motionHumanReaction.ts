@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { AutoMovieMotionHumanVariationDraw } from "./AutoMovieMotionHumanVariationDraw";
+import { humanVariationDrawNormals } from "./AutoMovieMotionHumanVariationDraw";
 
 /*
  * The one reaction-time draw: a simple reaction's range read at a skill and
@@ -18,7 +18,7 @@ import { AutoMovieMotionHumanVariationDraw } from "./AutoMovieMotionHumanVariati
  * `s = sqrt(ln(1 + c^2))` from its coefficient of variation `c`: the
  * log-normal of that mean and coefficient, as a duration's draw is
  * (`HumanSkill.jitter`). The draw is truncated at
- * `AutoMovieMotionHumanVariationDraw.TRUNCATE` spreads, so the time is bounded
+ * `HUMAN_VARIATION_DRAW_TRUNCATE` spreads, so the time is bounded
  * and needs no floor. `AutoMovieMotionHumanVariation.reaction` reads it with
  * the performer's style and instance draws combined; a sync's latency outside
  * an action (`HumanResponse`) reads it from its own stream.
@@ -125,7 +125,7 @@ export namespace motionHumanReaction {
     return seconds(
       skill,
       range,
-      AutoMovieMotionHumanVariationDraw.normals({ random, index: 0 }, 1)[0]!,
+      humanVariationDrawNormals({ random, index: 0 }, 1)[0]!,
     );
   }
 }

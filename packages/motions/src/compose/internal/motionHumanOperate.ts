@@ -30,11 +30,11 @@ import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { AutoMovieMotionHumanArmPhrase } from "./AutoMovieMotionHumanArmPhrase";
-import { AutoMovieMotionHumanArmTarget } from "./AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanLeanInto } from "./AutoMovieMotionHumanLeanInto";
-import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
+import { humanArmPhraseStroke, prepareHumanArmPhrasedStroke } from "./AutoMovieMotionHumanArmPhrase";
+import { humanArmTargetGoal, humanArmTargetOrigin, humanArmTargetPoint } from "./AutoMovieMotionHumanArmTarget";
+import { humanBaseUnder } from "./AutoMovieMotionHumanBase";
+import { solveHumanLeanInto } from "./AutoMovieMotionHumanLeanInto";
+import { HUMAN_REACH_LEAN_LIMIT } from "./AutoMovieMotionHumanReach";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { motionClock } from "./motionClock";
 import { motionHumanTiming } from "./motionHumanTiming";
@@ -168,7 +168,7 @@ export namespace motionHumanOperate {
         ? operateInsert.tool(context, mechanism, side)
         : undefined;
     const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-      AutoMovieMotionHumanArmTarget.origin(
+      humanArmTargetOrigin(
         body,
         poseBones(
           body,
@@ -187,7 +187,7 @@ export namespace motionHumanOperate {
     const distance: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
         place.point,
-        AutoMovieMotionHumanArmTarget.point(context.entry.posture, origin),
+        humanArmTargetPoint(context.entry.posture, origin),
       ),
     );
     const reach: number = motionHumanTiming.aimed(
@@ -206,7 +206,7 @@ export namespace motionHumanOperate {
     );
     const duration: number = clock.duration;
     const base: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.under(context, duration);
+      humanBaseUnder(context, duration);
     const hand: ReturnType<typeof operateHand> = operateHand(context, {
       clock,
       place,
@@ -220,7 +220,7 @@ export namespace motionHumanOperate {
     // The lean into a part beyond the standing arm.
     const standing: IAutoMovieMotionHumanPosture = base.posture(0);
     const lean: IAutoMovieMotionHumanLeanInto.ILean =
-      AutoMovieMotionHumanLeanInto.solve({
+      solveHumanLeanInto({
         body,
         standing,
         side,
@@ -229,11 +229,11 @@ export namespace motionHumanOperate {
         limit:
           place.point.y < body.measure.hipHeight
             ? STOOP
-            : AutoMovieMotionHumanReach.LEAN_LIMIT,
+            : HUMAN_REACH_LEAN_LIMIT,
         wrist: hand.wrist,
         // The arm on the part at the stroke's start, as the stroke grips it.
         arm: (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal =>
-          AutoMovieMotionHumanArmTarget.goal(body, side, target(posture, 0)),
+          humanArmTargetGoal(body, side, target(posture, 0)),
         refuse: (beyond: number, limit: number): string =>
           `${context.subject}: the ${mechanism.kind} stays ${(1000 * beyond).toFixed(0)} mm beyond the ${side} arm at a lean of ${limit} degrees; a part this far is walked up to first`,
       });
@@ -307,7 +307,7 @@ export namespace motionHumanOperate {
       });
     }
     const plan: IAutoMovieMotionHumanActionPlan = {
-      ...compose(AutoMovieMotionHumanArmPhrase.stroke(stroke)),
+      ...compose(humanArmPhraseStroke(stroke)),
       ...HumanPhysics.declared(context.params, window),
       ...(part === undefined
         ? {}
@@ -318,7 +318,7 @@ export namespace motionHumanOperate {
       // observes zero progress at the current film second, and an insertion
       // still validates its starting roll against the current trunk.
       const prepared: IAutoMovieMotionHumanActionPlan = compose(
-        AutoMovieMotionHumanArmPhrase.preparedStroke(
+        prepareHumanArmPhrasedStroke(
           stroke,
           part !== undefined || mechanism.kind === "insert"
             ? (posture, seconds): void => {

@@ -72,7 +72,7 @@ export namespace motionHumanArmCarryHung {
     > = {};
     out[member.side] = HumanArmClearance.baseline(
       member.body,
-      resolveHumanPosture.seeded(member.body, rested(member, posture)).pose,
+      resolveHumanPosture(member.body, rested(member, posture)).pose,
       member.side,
       member.rest,
     );

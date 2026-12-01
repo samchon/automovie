@@ -2,15 +2,17 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanWeapon } from "./HumanWeapon";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * Fit one actual striking trajectory and read its fixed limb endpoint bones. The
@@ -46,27 +48,19 @@ export function HumanWeaponBones(
   kept?: (
     seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
   ) => void,
-  prepared?: ReturnType<typeof poseBones.prepare>,
+  prepared?: IHumanPoseBones,
 ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-  const frames: ReturnType<typeof poseBones.prepare> =
-    prepared ?? poseBones.prepare(body, requested);
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const frames: IHumanPoseBones =
+    prepared ?? preparePoseBones(body, requested);
+  const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const projector: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
-  function projection(): ReturnType<typeof prepareHumanPostureProjection> {
+  const projector: IAutoMovieMotionHumanPosture.Projection =
+    body.projection;
+  function projection(): IAutoMovieMotionHumanPosture.Projection {
     return projector;
   }
   const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    resolveHumanPosture.seeded(
-      body,
-      trajectory(seconds, channels, resolution, projection),
-      undefined,
-      near ?? {},
-      resolution,
-      requested,
-      projection(),
-    );
+    resolveHumanPosture(body, trajectory(seconds, channels, resolution, projection), undefined, near ?? {}, resolution, requested);
   kept?.(solved.seeds);
   return frames(solved.pose, resolution());
 }

@@ -36,7 +36,7 @@ import { poseBones } from "../../posture/internal/poseBones";
  * `side` when the body has no bone for that hand, naming the hands it has.
  */
 export function motionHumanHeld(
-  context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
+  context: Pick<IAutoMovieMotionHumanActionContext, "body" | "entry" | "prop">,
   side: AutoMovieHumanSide,
   prop: string,
 ): IAutoMovieMotionHumanHeld.IHeld {
@@ -258,8 +258,3 @@ export namespace motionHumanHeld {
     };
   }
 }
-
-/*
- * The alternatives of `OfContext`'s site.
- */
-type OfContext = "body" | "entry" | "prop";

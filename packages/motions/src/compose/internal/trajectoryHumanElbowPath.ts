@@ -11,12 +11,12 @@ import type {
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanArmPlanned } from "./AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
+import { humanArmPlannedPlanned } from "./AutoMovieMotionHumanArmPlanned";
+import { humanArmPlayedWritten } from "./AutoMovieMotionHumanArmPlayed";
 
 /*
  * An arm's change of elbow path over a stretch of a continued trajectory, planned
- * by the trajectory planner (`AutoMovieMotionHumanArmPlanned.planned`).
+ * by the trajectory planner (`humanArmPlannedPlanned`).
  *
  * A trajectory that continues an arm's swivel from one instant to the next keeps it
  * on one elbow path: where the arc of swivels that takes the hand's asked turn
@@ -48,7 +48,7 @@ export function trajectoryHumanElbowPath(
     delete limbs[limb];
     return { ...at, limbs };
   }
-  return AutoMovieMotionHumanArmPlanned.planned(
+  return humanArmPlannedPlanned(
     body,
     {
       start: from,
@@ -311,13 +311,13 @@ export namespace trajectoryHumanElbowPath {
       body,
       resolveHumanPosture(
         body,
-        AutoMovieMotionHumanArmPlayed.written(
+        humanArmPlayedWritten(
           posture,
           side(limb),
           arm,
           arm.digits,
         ),
-      ),
+      ).pose,
       limb,
     );
   }

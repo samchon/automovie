@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
@@ -16,13 +17,11 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
-import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import type { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmObservation } from "./AutoMovieMotionHumanArmObservation";
-import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
-import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
+import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { humanArmObservationLongest } from "./AutoMovieMotionHumanArmObservation";
+import { HUMAN_ARM_PLANNED_STEP } from "./AutoMovieMotionHumanArmPlannedData";
+import { humanArmPlayedGrasp, prepareHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import { motionHumanArmAimed } from "./motionHumanArmAimed";
 import { motionHumanArmBase } from "./motionHumanArmBase";
 
@@ -91,15 +90,7 @@ export function motionHumanArmPlannedReads(
           ? continuing(latest.seeds)
           : {};
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture.seeded(
-          body,
-          without(posture),
-          undefined,
-          near,
-          resolution,
-          undefined,
-          projection,
-        );
+        resolveHumanPosture(body, without(posture), undefined, near, resolution);
       found = { posture, pose: solved.pose };
       latest = { seconds: t, seeds: solved.seeds };
       read.set(t, found);
@@ -159,7 +150,7 @@ export function motionHumanArmPlannedReads(
           (o: IAutoMovieMotionHumanArmPlanned.IPlanned): boolean =>
             o === c || p.limbs[`${o.side}Arm`] === undefined,
         );
-      found = AutoMovieMotionHumanArmAngles.angles(
+      found = humanArmAnglesAngles(
         carries.length === 1
           ? HumanLimbFit.fit(
               body,
@@ -182,25 +173,17 @@ export function motionHumanArmPlannedReads(
                 undefined,
                 resolution,
               ).pose
-            : resolveHumanPosture.seeded(
-                body,
-                {
+            : resolveHumanPosture(body, {
                   ...p,
                   limbs: { ...p.limbs, [`${c.side}Arm`]: aimed(a, t) },
-                },
-                undefined,
-                undefined,
-                resolution,
-                undefined,
-                projection,
-              ).pose,
+                }, undefined, undefined, resolution).pose,
         c.side,
       );
       fits[a]!.set(t, found);
     }
     return found;
   }
-  function travel(t: number, sign: PlannedTravelSign): number {
+  function travel(t: number, sign: -1 | 1): number {
     let longest: number = 0;
     const p: IAutoMovieMotionHumanPosture = at(t).posture;
     carries.forEach(
@@ -215,18 +198,10 @@ export function motionHumanArmPlannedReads(
         const base: IAutoMoviePose =
           carries.length === 1
             ? at(t).pose
-            : resolveHumanPosture.seeded(
-                body,
-                { ...p, limbs },
-                undefined,
-                undefined,
-                resolution,
-                undefined,
-                projection,
-              ).pose;
+            : resolveHumanPosture(body, { ...p, limbs }, undefined, undefined, resolution).pose;
         longest = Math.max(
           longest,
-          AutoMovieMotionHumanArmObservation.longest(
+          humanArmObservationLongest(
             body,
             base,
             c.side,
@@ -272,7 +247,7 @@ export function motionHumanArmPlannedReads(
           c: IAutoMovieMotionHumanArmPlanned.IPlanned,
           a: number,
         ): IAutoMovieMotionHumanPosture["joints"] =>
-          AutoMovieMotionHumanArmPlayed.grasp(
+          humanArmPlayedGrasp(
             body,
             at(t).pose,
             at(t).posture,
@@ -286,7 +261,7 @@ export function motionHumanArmPlannedReads(
           a: number,
         ): IAutoMovieMotionHumanPosture["joints"] =>
           reaching(c, t)
-            ? AutoMovieMotionHumanArmPlayed.prepare(
+            ? prepareHumanArmPlayed(
                 [0, 1],
                 [{ ...c.rest.fingers }, shaped[a]!],
               )(c.weight(t))
@@ -420,12 +395,12 @@ export namespace motionHumanArmPlannedReads {
     /*
      * The plan's exact forward-kinematics preparation.
      */
-    resolution: ReturnType<typeof prepareHumanPoseResolution>;
+    resolution: IAutoMoviePoseResolution.Getter;
 
     /*
      * The plan's range-of-motion projector.
      */
-    projection: ReturnType<typeof prepareHumanPostureProjection>;
+    projection: IAutoMovieMotionHumanPosture.Projection;
 
     /*
      * The values the planner reads each goal family at, by the family's key
@@ -488,7 +463,7 @@ export namespace motionHumanArmPlannedReads {
      * Parameter sign: The reach or the return.
      * Returns: The arc, metres.
      */
-    travel: (t: number, sign: PlannedTravelSign) => number;
+    travel: (t: number, sign: -1 | 1) => number;
 
     /*
      * Each instant's base, by second.
@@ -519,10 +494,6 @@ export namespace motionHumanArmPlannedReads {
     ) => boolean;
   }
 }
-/*
- * The alternatives of `PlannedTravelSign`'s site.
- */
-type PlannedTravelSign = -1 | 1;
 
 /*
  * The record of `IPlannedAtFound`'s site.
@@ -552,7 +523,7 @@ type IPlannedReadEntry = {
  * The spacing of the trajectory's waypoints, seconds at most: the frame grid
  * (`AutoMovieMotionHumanArmTrajectory.STEP`).
  */
-const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
+const STEP: number = HUMAN_ARM_PLANNED_STEP;
 /*
  * How far from the instant resolved last an instant's base continues its fits,
  * seconds: a frame of the grid and a half, so the next frame does and a

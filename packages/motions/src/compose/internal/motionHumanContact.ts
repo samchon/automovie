@@ -18,7 +18,7 @@ export namespace motionHumanContact {
    * When the plan names a contact no event of it bears.
    */
   export function share(
-    plan: Pick<IAutoMovieMotionHumanActionPlan, OfPlan>,
+    plan: Pick<IAutoMovieMotionHumanActionPlan, "contact" | "events">,
   ): number | undefined {
     if (plan.contact === undefined) return undefined;
     const found: IAutoMovieMotionEvent | undefined = plan.events.find(
@@ -39,14 +39,9 @@ export namespace motionHumanContact {
    * When the plan names a contact no event of it bears.
    */
   export function seconds(
-    plan: Pick<IAutoMovieMotionHumanActionPlan, OfPlan | "duration">,
+    plan: Pick<IAutoMovieMotionHumanActionPlan, "contact" | "events" | "duration">,
   ): number | undefined {
     const at: number | undefined = share(plan);
     return at === undefined ? undefined : at * plan.duration;
   }
 }
-
-/*
- * The alternatives of `OfPlan`'s site.
- */
-type OfPlan = "contact" | "events";

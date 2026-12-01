@@ -6,14 +6,16 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieGripKind,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePoseResolution,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -25,14 +27,16 @@ import { HumanGraspSearch } from "../../handling/internal/HumanGraspSearch";
 import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { AutoMovieMotionHumanContact } from "./AutoMovieMotionHumanContact";
-import { AutoMovieMotionHumanGripCandidates } from "./AutoMovieMotionHumanGripCandidates";
+import { humanContactFreedom } from "./AutoMovieMotionHumanContact";
+import { humanGripCandidatesOf } from "./AutoMovieMotionHumanGripCandidates";
+import type { IHumanGripCandidatesFamily } from "./AutoMovieMotionHumanGripCandidates";
 import { motionHumanBendStrain } from "./motionHumanBendStrain";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * The grasp a grip takes an affordance by: among the grasps its shape admits,
@@ -72,8 +76,8 @@ export function motionHumanGripChoice(
     .prop.affordances?.find(
       (a: IAutoMovieAffordance): boolean => a.id === props.site,
     );
-  const family: AutoMovieMotionHumanGripCandidates.IFamily =
-    AutoMovieMotionHumanGripCandidates.of(context.body, {
+  const family: IHumanGripCandidatesFamily =
+    humanGripCandidatesOf(context.body, {
       target,
       side: props.side,
       grip,
@@ -112,7 +116,7 @@ export function motionHumanGripChoice(
       ...(affordance === undefined
         ? {}
         : {
-            freedom: AutoMovieMotionHumanContact.freedom({
+            freedom: humanContactFreedom({
               body: context.body,
               side: props.side,
               affordance,
@@ -146,7 +150,7 @@ export function motionHumanGripChoice(
           },
           context.prop(props.prop).frame(context.start + props.seconds),
         );
-  const required: Parameters<typeof HumanGrasp.reachable>[8] =
+  const required: IAutoMovieMotionHumanGrasp.IReachableRequired | undefined =
     present === undefined
       ? undefined
       : {
@@ -232,8 +236,8 @@ export function motionHumanGripChoice(
   const declared: IAutoMovieMotionHumanGrasp.IReach | undefined =
     present === undefined ? rank([0], [0]) : undefined;
   // A carry's arm readers, prepared at its first strain read.
-  let resolution: ReturnType<typeof prepareHumanPoseResolution> | undefined;
-  let readArm: ReturnType<typeof poseBones.prepare> | undefined;
+  let resolution: IAutoMoviePoseResolution.Getter | undefined;
+  let readArm: IHumanPoseBones | undefined;
   const held: boolean =
     declared !== undefined &&
     declared.miss <= tolerance &&
@@ -278,7 +282,7 @@ export function motionHumanGripChoice(
         position: reach.wrist.point,
         rotation: reach.wrist.rotation,
       });
-      const strain: ReturnType<typeof AutoMovieMotionHumanBend.strainOf> =
+      const strain: ((upper: IAutoMovieQuaternion, lower: IAutoMovieQuaternion, lowerWorld: IAutoMovieQuaternion) => number) | null =
         AutoMovieMotionHumanBend.strainOf({
           body: context.body,
           side: props.side,
@@ -287,9 +291,9 @@ export function motionHumanGripChoice(
       if (strain === null) return 0;
       // Only the arm is resolved, as the grasp search resolves it.
       resolution ??= prepareHumanPoseResolution();
-      readArm ??= poseBones.prepare(context.body, ARM[props.side]);
+      readArm ??= preparePoseBones(context.body, ARM[props.side]);
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readArm(
-        resolveHumanPosture.seeded(
+        resolveHumanPosture(
           context.body,
           {
             ...posture,
@@ -458,6 +462,6 @@ export namespace motionHumanGripChoice {
     grip: AutoMovieGripKind;
     colliders: IAutoMovieMotionHumanGrasp.ITarget["colliders"];
     aperture: number;
-    freedom?: ReturnType<typeof AutoMovieMotionHumanContact.freedom>;
+    freedom?: ReturnType<typeof humanContactFreedom>;
   }
 }

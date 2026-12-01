@@ -32,7 +32,7 @@ export function motionHumanElbowPlace(
     side === "left" ? "leftUpperArm" : "rightUpperArm";
   const shoulder: IAutoMovieVector3 = poseBones(
     body,
-    resolveHumanPosture(body, { ...posture, limbs: {} }),
+    resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
     undefined,
     new Set<AutoMovieHumanoidBone>([bone]),
   ).get(bone)!.worldPosition;

@@ -15,12 +15,12 @@ import type {
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
-import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmTrajectory } from "./AutoMovieMotionHumanArmTrajectory";
+import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { humanArmTrajectoryGrid } from "./AutoMovieMotionHumanArmTrajectory";
 import { trajectoryHumanElbowPath } from "./trajectoryHumanElbowPath";
 import { trajectoryLimbSwivelKnots } from "./trajectoryLimbSwivelKnots";
 import { trajectorySwivelStrides } from "./trajectorySwivelStrides";
+import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*
  * The swivel-and-branch trajectory of a plan's limb goals, read by a display that
@@ -116,7 +116,7 @@ export namespace trajectoryLimbSwivels {
    * time, one knot after another (interval continuation: the swivel is the one
    * free coordinate of an arm on its goal, Tolani, Goswami and Badler 2000,
    * section 3.2.4, and its feasible arc moves with the goal). Its knots lie on
-   * the frame grid (`AutoMovieMotionHumanArmTrajectory.STEP`) and at the plan's
+   * the frame grid (`HUMAN_ARM_TRAJECTORY_STEP`) and at the plan's
    * instants. The first is placed at the swivels the limbs enter the span with
    * (`IPrepare.entry`), cold without them; every later one is a fit continuing
    * the knot just before it, so each knot is reached from its neighbour by the
@@ -246,7 +246,7 @@ export namespace trajectoryLimbSwivels {
             from.held?.has(limb) !== false
           )
             continue;
-          shown ??= resolveHumanPosture(body, { ...posture, limbs: {} });
+          shown ??= resolveHumanPosture(body, { ...posture, limbs: {} }).pose;
           const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
             body,
             shown,
@@ -268,10 +268,10 @@ export namespace trajectoryLimbSwivels {
       // plain resolve.
       let solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
       if (Object.keys(continued).length === 0)
-        solved = resolveHumanPosture.seeded(body, posture);
+        solved = resolveHumanPosture(body, posture);
       else {
         const assembly: IAutoMovieMotionHumanPosture.IAssembled =
-          resolveHumanPostureSource.assemble(body, posture);
+          assembleHumanPosture(body, posture);
         solved = refitHumanPosture(
           body,
           assembly.pose,
@@ -320,7 +320,7 @@ export namespace trajectoryLimbSwivels {
 
     // Put the frame grid between the plan's instants so a rounded frame and
     // its event cannot introduce a near-zero interval in the spline.
-    const times: readonly number[] = AutoMovieMotionHumanArmTrajectory.grid({
+    const times: readonly number[] = humanArmTrajectoryGrid({
       ...span,
       ready: span.start,
       relax: span.start,
@@ -609,8 +609,8 @@ export namespace trajectoryLimbSwivels {
           k: number,
           limb: trajectoryHumanElbowPath.Limb,
         ): IAutoMovieMotionHumanArmAngles.IAngles =>
-          AutoMovieMotionHumanArmAngles.angles(
-            resolveHumanPosture.seeded(
+          humanArmAnglesAngles(
+            resolveHumanPosture(
               body,
               goals(times[k]!),
               undefined,

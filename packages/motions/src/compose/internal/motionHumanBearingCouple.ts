@@ -4,9 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionCoupling,
@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanBearingDownLie,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
+  IAutoMovieMotionHumanCarriedCouplingLoad,
   IAutoMovieMotionHumanCarriedCouplingPose,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
@@ -28,6 +29,8 @@ import type {
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
   IAutoMovieMotionMeetingTiming,
+  IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -43,15 +46,16 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
-import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "./AutoMovieMotionHumanArmCarry";
-import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
-import { HumanCarriedCouplingCouple } from "./HumanCarriedCouplingCouple";
-import { HumanCarriedCouplingLoad } from "./HumanCarriedCouplingLoad";
-import { HumanCarriedCouplingPose } from "./HumanCarriedCouplingPose";
-import { HumanCarriedCouplingSeat } from "./HumanCarriedCouplingSeat";
+import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "./AutoMovieMotionHumanArmCarry";
+import { humanHandShape } from "./AutoMovieMotionHumanHand";
+import { humanCarriedCouplingCoupleCouple } from "./HumanCarriedCouplingCouple";
+import type { IHumanCarriedCouplingCoupleKeyed, IHumanCarriedCouplingCoupleRoles } from "./HumanCarriedCouplingCouple";
+import { humanCarriedCouplingLoadLean } from "./HumanCarriedCouplingLoad";
+import { humanCarriedCouplingPoseBones, humanCarriedCouplingPoseHolds, humanCarriedCouplingPoseKey, humanCarriedCouplingPoseStance, humanCarriedCouplingPoseStood, prepareHumanCarriedCouplingPosePosture } from "./HumanCarriedCouplingPose";
+import type { IHumanCarriedCouplingSeatSeat } from "./HumanCarriedCouplingSeat";
 import { HumanCarriedGrip } from "./HumanCarriedGrip";
-import { HumanCarriedLean } from "./HumanCarriedLean";
+import { humanCarriedLeanTipped } from "./HumanCarriedLean";
 
 /*
  * One role of a body borne on others, the body of
@@ -59,7 +63,7 @@ import { HumanCarriedLean } from "./HumanCarriedLean";
  *
  * The group is solved once through the performance's meeting record, whose key
  * names the coupling's key and the whole cast, so whichever role plans first,
- * every role reads one coupling (`HumanCarriedCouplingCouple.couple`). The
+ * every role reads one coupling (`humanCarriedCouplingCoupleCouple`). The
  * borne part rides the first bearer's resting bone at the key offset, read live
  * at every second; a bearer's part lays each holding palm on its held region in
  * that bone's frame, shapes the hand, and for a lone bearer takes the key
@@ -182,9 +186,9 @@ function borne(
 ): IAutoMovieMotionHumanAuthoring.IPart {
   const carried: (
     bearers: Parameters<
-      ReturnType<typeof HumanCarriedCouplingPose.preparePosture>
+      ReturnType<typeof prepareHumanCarriedCouplingPosePosture>
     >[0],
-  ) => IAutoMovieMotionHumanPosture = HumanCarriedCouplingPose.preparePosture(
+  ) => IAutoMovieMotionHumanPosture = prepareHumanCarriedCouplingPosePosture(
     context.body,
     coupling,
     row(props.key),
@@ -463,7 +467,7 @@ function borne(
 function footloose(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  pose: Parameters<typeof poseBones>[1],
+  pose: IAutoMoviePose,
 ): IAutoMovieMotionHumanPosture {
   const hips: IAutoMovieResolvedBone = poseBones(
     body,
@@ -520,7 +524,7 @@ function bearer(
     props.role === "second" ? props.secondKey! : props.key;
   const own: IAutoMovieMotionHumanCarried.IRow = row(key);
   const coupled: IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult =
-    HumanCarriedCouplingPose.holds(bodyOf("borne"), coupling, own, props.role);
+    humanCarriedCouplingPoseHolds(bodyOf("borne"), coupling, own, props.role);
   // A lone bearer carries the body on its own stance; two helpers keep
   // theirs, since the body rides the first and a tip of either would carry
   // the other's contacts off it.
@@ -530,7 +534,7 @@ function bearer(
       ? coupling.key.stance
       : { incline: 0, depth: 0 };
   const gripStance: IAutoMovieMotionHumanPosture =
-    HumanCarriedCouplingPose.stance(body, stance);
+    humanCarriedCouplingPoseStance(body, stance);
   const anchorBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
     coupled.anchor,
   ]);
@@ -549,7 +553,7 @@ function bearer(
     region: AutoMovieHumanoidRegion,
   ): IAutoMovieMotionHumanCarriedCouplingPose.IHold => {
     const borne: IAutoMovieMotionHumanBody = bodyOf("borne");
-    const keyed: IAutoMovieMotionHumanPosture = HumanCarriedCouplingPose.key(
+    const keyed: IAutoMovieMotionHumanPosture = humanCarriedCouplingPoseKey(
       row(props.key),
       coupling.key.legs,
     );
@@ -558,7 +562,7 @@ function bearer(
     const placed: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         surface,
-        poseBones(borne, resolveHumanPosture(borne, keyed)).get(surface.bone)!,
+        poseBones(borne, resolveHumanPosture(borne, keyed).pose).get(surface.bone)!,
       );
     // The key's region in the first bearer's anchor frame, and the world's
     // down there with that bearer in its key stance.
@@ -574,7 +578,7 @@ function bearer(
     );
     const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(
-        HumanCarriedCouplingPose.stood(
+        humanCarriedCouplingPoseStood(
           bodyOf("bearer"),
           coupling.bearers === undefined
             ? coupling.key.stance
@@ -606,7 +610,7 @@ function bearer(
     if (grip.type === "own") {
       // The own region where it lies with the bearer in its stance.
       const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        HumanCarriedCouplingPose.stood(body, stance);
+        humanCarriedCouplingPoseStood(body, stance);
       const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
         body.surfaces.regions[grip.region];
       const place: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
@@ -629,7 +633,7 @@ function bearer(
     if (frame === undefined) return null;
     const other: IAutoMovieMotionHumanBody = bodyOf(grip.role);
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      HumanCarriedCouplingPose.stood(other, { incline: 0, depth: 0 });
+      humanCarriedCouplingPoseStood(other, { incline: 0, depth: 0 });
     const anchored: IAutoMovieResolvedBone = bones.get(
       grip.role === "bearer" ? coupling.anchor : frame.anchor,
     )!;
@@ -701,22 +705,22 @@ function bearer(
           clasped !== null || local.forward !== undefined ? "front" : "hang",
         ...(hold.shape === undefined ? {} : { shape: hold.shape }),
       });
-    const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmCarry.carried(
+    const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried(
       {
         body,
         side,
         from: at.reach,
         to: at.back,
-        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+        rest: humanArmAnglesAngles(context.entry.pose, side),
         goal: (
           posture: IAutoMovieMotionHumanPosture,
           _seconds: number,
-          resolution?: Parameters<typeof HumanCarriedCouplingPose.bones>[3],
+          resolution?: IAutoMoviePoseResolution.ISource,
         ): IAutoMovieHumanLimbGoal => {
           // The palm, not the wrist, lies on the held region, facing it, in
           // the frame of the bone the borne body rides, so a layer that tips
           // the bearer after this part carries the hand with the body.
-          const anchor: IAutoMovieResolvedBone = HumanCarriedCouplingPose.bones(
+          const anchor: IAutoMovieResolvedBone = humanCarriedCouplingPoseBones(
             body,
             posture,
             coupled.anchor,
@@ -826,7 +830,7 @@ function bearer(
     });
     if (hold.shape !== undefined)
       primitives.push(
-        AutoMovieMotionHumanHand.shape({
+        humanHandShape({
           side,
           shape: hold.shape,
           from: at.reach,
@@ -845,8 +849,8 @@ function bearer(
   // The lone bearer takes the key stance (its trunk inclined and its knees
   // lowered) and tips about its feet by the pair's balance as its hands take
   // the body, which rides it and so tips with it.
-  const tip: ReturnType<typeof HumanCarriedCouplingLoad.lean> =
-    HumanCarriedCouplingLoad.lean(body, coupling, props.role);
+  const tip: IAutoMovieMotionHumanCarriedCouplingLoad.ILeanResult =
+    humanCarriedCouplingLoadLean(body, coupling, props.role);
   const modifier: IAutoMovieMotionHumanModifier = {
     name: "bearing.stance",
     stage: "balance",
@@ -861,7 +865,7 @@ function bearer(
     write: ({
       posture,
     }: IAutoMovieMotionHumanModifier.IWrite): IAutoMovieMotionHumanPosture =>
-      HumanCarriedLean.tipped(
+      humanCarriedLeanTipped(
         (stance.incline === 0 && stance.depth === 0) ||
           posture.limbs.leftLeg === undefined ||
           posture.limbs.rightLeg === undefined
@@ -912,7 +916,7 @@ function kind(
           (r: IAutoMovieMotionMeetingRole): boolean => r.name === name,
         );
       const second: IAutoMovieMotionMeetingRole | undefined = of("second");
-      return HumanCarriedCouplingCouple.couple(
+      return humanCarriedCouplingCoupleCouple(
         ROLES,
         of("bearer")!.body,
         of("borne")!.body,
@@ -934,8 +938,8 @@ function kind(
 function keyed(
   key: IAutoMovieMotionHumanBearing.ICoupleKey,
   elbow: number,
-): HumanCarriedCouplingCouple.IKeyed {
-  const seats: HumanCarriedCouplingSeat.ISeat[] = seated(key);
+): IHumanCarriedCouplingCoupleKeyed {
+  const seats: IHumanCarriedCouplingSeatSeat[] = seated(key);
   return {
     row: row(key),
     ...(seats.length === 0
@@ -1171,7 +1175,7 @@ const TRIO: readonly CastRole[] = ["bearer", "borne", "second"];
  * region.
  */
 const GROUND: string = "ground";
-const ROLES: HumanCarriedCouplingCouple.IRoles = {
+const ROLES: IHumanCarriedCouplingCoupleRoles = {
   BEARER: "bearer",
   BORNE: "borne",
   GROUND,
@@ -1210,12 +1214,12 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  */
 function seated(
   key: IAutoMovieMotionHumanBearing.ICoupleKey,
-): HumanCarriedCouplingSeat.ISeat[] {
+): IHumanCarriedCouplingSeatSeat[] {
   return key.holds.flatMap(
     (
       hold: IAutoMovieMotionHumanBearing.ICoupleHold | null,
       index: number,
-    ): HumanCarriedCouplingSeat.ISeat[] =>
+    ): IHumanCarriedCouplingSeatSeat[] =>
       hold === null ||
       hold.grips.type === "borne" ||
       hold.grips.at === undefined

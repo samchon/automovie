@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Returns: The modifiers.
  */
 export function motionManner(
-  context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
+  context: Pick<IAutoMovieMotionHumanActionContext, "skill" | "random" | "tempo">,
   manner: IAutoMovieMotionManner | undefined,
 ): IAutoMovieMotionManner.IModifiers {
   const own: IAutoMovieMotionManner.IModifiers =
@@ -82,7 +82,7 @@ export namespace motionManner {
    * (coefficients of variation 0.07 and 0.025); the extent's are provisional.
    */
   export const BOUNDS: Readonly<
-    Record<BOUNDSEntryItem, readonly [novice: number, elite: number]>
+    Record<"tempo" | "extent", readonly [novice: number, elite: number]>
   > = {
     tempo: [0.14, 0.05],
     extent: [0.2, 0.08],
@@ -155,7 +155,7 @@ export namespace motionManner {
    */
   export function time(
     clock: IAutoMovieMotionClock,
-    modifiers: Pick<IAutoMovieMotionManner.IModifiers, TimeModifiers>,
+    modifiers: Pick<IAutoMovieMotionManner.IModifiers, "tempo" | "hold">,
     spans: IAutoMovieMotionManner.ISpans = {},
   ): IAutoMovieMotionClock {
     const named = new Set<string>(
@@ -258,21 +258,6 @@ export namespace motionManner {
     "spreading",
   ] as const satisfies readonly IAutoMovieMotionManner.Preset[];
 }
-
-/*
- * The alternatives of `TimeModifiers`'s site.
- */
-type TimeModifiers = "tempo" | "hold";
-
-/*
- * The alternatives of `OfContext`'s site.
- */
-type OfContext = "skill" | "random" | "tempo";
-
-/*
- * The alternatives of `BOUNDSEntryItem`'s site.
- */
-type BOUNDSEntryItem = "tempo" | "extent";
 
 /*
  * The timing and path skills used when a manner leaves consistency to the

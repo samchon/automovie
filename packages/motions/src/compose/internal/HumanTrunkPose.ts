@@ -5,9 +5,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieJointConstraint,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -21,7 +22,9 @@ import type {
   IAutoMovieMotionHumanRoot,
   IAutoMovieMotionHumanTrunk,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -40,10 +43,11 @@ import { minimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanJoints } from "./AutoMovieMotionHumanJoints";
-import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanRoot } from "./AutoMovieMotionHumanRoot";
+import { humanJointsPulse } from "./AutoMovieMotionHumanJoints";
+import { humanLegGoal, prepareHumanLegGoal } from "./AutoMovieMotionHumanLeg";
+import { humanRootExcursion, placeHumanRoot, travelHumanRoot } from "./AutoMovieMotionHumanRoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 
 /*
  * The trunk's one solver: every pose operation that leans, turns, sinks, bows
@@ -390,7 +394,7 @@ export namespace HumanTrunkPose {
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
         _before?: IAutoMovieMotionHumanPrimitive.Reader,
-        resolution?: Parameters<typeof lowerHumanPosture>[3],
+        resolution?: IAutoMoviePoseResolution.ISource,
       ): IAutoMovieMotionHumanPosture =>
         settle(
           props.body,
@@ -514,7 +518,7 @@ export namespace HumanTrunkPose {
     posture: IAutoMovieMotionHumanPosture,
     shift?: IAutoMovieVector3,
     legs?: Pick<IAutoMovieMotionHumanPosture["limbs"], "leftLeg" | "rightLeg">,
-    resolution?: Parameters<typeof lowerHumanPosture>[3],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanPosture {
     const travel: IAutoMovieVector3 = HumanFrame.point(
       { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
@@ -606,7 +610,7 @@ export namespace HumanTrunkPose {
     present: number,
     sign: number,
   ): number {
-    const limits: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
+    const limits: IAutoMovieJointConstraint | null =
       AutoMovieEngineKinematics.getConstraint(
         bone,
         readHumanBone(body, bone)?.constraint ?? null,
@@ -808,7 +812,7 @@ export namespace HumanTrunkPose {
     fall: readonly [string, string],
     degrees: number,
   ): IAutoMovieMotionHumanPrimitive {
-    return AutoMovieMotionHumanJoints.pulse(clock, rise, fall, {
+    return humanJointsPulse(clock, rise, fall, {
       chest: [0, 0, CHEST * degrees],
       spine: [0, 0, (1 - CHEST) * degrees],
     });
@@ -851,7 +855,7 @@ export namespace HumanTrunkPose {
     let twisted: number = 0;
     for (const bone of ["spine", "chest"] as const) {
       const was: readonly [number, number, number] = joints[bone] ?? ZERO;
-      const limits: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
+      const limits: IAutoMovieJointConstraint | null =
         constraint(body, bone);
       const next: [number, number, number] = [
         was[0],
@@ -864,7 +868,7 @@ export namespace HumanTrunkPose {
     }
     for (const bone of ["neck", "head"] as const) {
       const was: readonly [number, number, number] = joints[bone] ?? ZERO;
-      const limits: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
+      const limits: IAutoMovieJointConstraint | null =
         constraint(body, bone);
       joints[bone] = [
         was[0],
@@ -886,11 +890,11 @@ export namespace HumanTrunkPose {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
   ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+    const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture.seeded(body, posture, undefined, {}, resolution).pose,
+      resolveHumanPosture(body, posture, undefined, {}, resolution).pose,
       resolution(),
       HumanBoneGroups.FEET,
     );
@@ -926,7 +930,7 @@ export namespace HumanTrunkPose {
   ): IAutoMovieMotionHumanPosture {
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     for (const side of legs)
-      limbs[`${side}Leg`] = AutoMovieMotionHumanLeg.goal(
+      limbs[`${side}Leg`] = humanLegGoal(
         body,
         posture,
         side,
@@ -954,12 +958,12 @@ export namespace HumanTrunkPose {
     const goals: Partial<
       Record<
         AutoMovieHumanSide,
-        ReturnType<typeof AutoMovieMotionHumanLeg.prepareGoal>
+        ReturnType<typeof prepareHumanLegGoal>
       >
     > = {};
     for (const side of legs)
       if (goals[side] === undefined)
-        goals[side] = AutoMovieMotionHumanLeg.prepareGoal(
+        goals[side] = prepareHumanLegGoal(
           body,
           side,
           feet[side],
@@ -1140,7 +1144,7 @@ export namespace HumanTrunkPose {
         window.by,
         "the crouch prescribes the trunk pitch and moves the hips under it",
       );
-    const lower: ReturnType<typeof prepareCrouch> = prepareCrouch(
+    const lower: (posture: IAutoMovieMotionHumanPosture, share: number, weight?: number) => IAutoMovieMotionHumanPosture = prepareCrouch(
       props,
       window,
     );
@@ -1197,7 +1201,7 @@ export namespace HumanTrunkPose {
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
     > = footing(props.body, props.standing);
-    const planting: ReturnType<typeof preparePlanted> = preparePlanted(
+    const planting: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture = preparePlanted(
       props.body,
       feet,
       legs,
@@ -1408,7 +1412,7 @@ export namespace HumanTrunkPose {
         ...posture.limbs,
       };
       for (const side of ["left", "right"] as const)
-        limbs[`${side}Leg`] = AutoMovieMotionHumanLeg.goal(
+        limbs[`${side}Leg`] = humanLegGoal(
           body,
           posture,
           side,
@@ -1494,7 +1498,7 @@ export namespace HumanTrunkPose {
       shares: IKneeShares,
     ): ((
       inclination: number,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+      resolution?: IAutoMoviePoseResolution.ISource,
     ) => IAutoMovieMotionHumanPosture) => {
       // Moving and tipping the root leave these raw leg goals unchanged.
       // Share only their current placements, rebuilding the actual knees
@@ -1516,7 +1520,7 @@ export namespace HumanTrunkPose {
       });
       return (
         inclination: number,
-        resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+        resolution?: IAutoMoviePoseResolution.ISource,
       ): IAutoMovieMotionHumanPosture => {
         const inclined: IAutoMovieMotionHumanTrunk.IInclineResult = inclineLed(
           moved.joints,
@@ -1650,7 +1654,7 @@ export namespace HumanTrunkPose {
     shares: IKneeShares,
   ) => (
     inclination: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieMotionHumanPosture;
 
   /*
@@ -1691,12 +1695,12 @@ export namespace HumanTrunkPose {
         "the counterbalance primitive moves the root under the extended limb",
       );
     if (window === null)
-      return AutoMovieMotionHumanRoot.excursion(clock, rise, fall, {
+      return humanRootExcursion(clock, rise, fall, {
         point: { x: 0, y: 0, z: 0 },
         yaw: 0,
       });
     const back: number = balanced(body, extended);
-    return AutoMovieMotionHumanRoot.travel({
+    return travelHumanRoot({
       from: clock.at(rise[0]),
       to: clock.at(fall[1]),
       offset: (seconds: number): IAutoMovieMotionHumanRoot.IOffset => ({
@@ -1728,7 +1732,7 @@ export namespace HumanTrunkPose {
     extended: IAutoMovieMotionHumanPosture,
   ): number {
     function shifted(b: number): IAutoMovieMotionHumanPosture {
-      return AutoMovieMotionHumanRoot.place(extended, {
+      return placeHumanRoot(extended, {
         point: { x: 0, y: 0, z: -b },
         yaw: 0,
       });
@@ -1826,7 +1830,7 @@ export namespace HumanTrunkPose {
     pose: IAutoMoviePose,
     side: AutoMovieHumanSide,
   ): IHanging {
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       pose,
       undefined,
@@ -2234,7 +2238,7 @@ interface IAxis {
  * One freedom's range, or none.
  */
 type Limits = NonNullable<
-  ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
+  IAutoMovieJointConstraint | null
 >["twist"];
 
 /*
@@ -2396,7 +2400,7 @@ function feasibleOffset(
     return -AutoMovieEngineVector3.dot(c, direction);
   }
   if (step === 0) return most;
-  const found: ReturnType<typeof minimizeHumanBrent> = minimizeHumanBrent(
+  const found: minimizeHumanBrent.IMinimum = minimizeHumanBrent(
     (theta: number): number => {
       const value: number = largest(theta);
       return value === -Infinity ? -most : -value;
@@ -2465,7 +2469,7 @@ function shoulder(
   return poseBones(
     body,
     authoredHumanTrunkPose(body, posture, posture.joints),
-    prepareHumanPoseResolution.read(undefined),
+    readHumanPoseResolution(undefined),
     new Set<AutoMovieHumanoidBone>([bone]),
   ).get(bone)!.worldPosition;
 }
@@ -2485,7 +2489,7 @@ function flexionLimit(bone: AutoMovieHumanoidBone): number {
 function constraint(
   body: IAutoMovieMotionHumanBody,
   bone: AutoMovieHumanoidBone,
-): ReturnType<typeof AutoMovieEngineKinematics.getConstraint> {
+): IAutoMovieJointConstraint | null {
   return AutoMovieEngineKinematics.getConstraint(
     bone,
     readHumanBone(body, bone)?.constraint ?? null,

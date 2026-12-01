@@ -17,9 +17,10 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { AutoMovieMotionHumanFootRelaxData } from "./AutoMovieMotionHumanFootRelaxData";
+import { HUMAN_FOOT_RELAX_ROLL_LEAST, HUMAN_FOOT_RELAX_ROLL_MOST } from "./AutoMovieMotionHumanFootRelaxData";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { walkLegDorsal } from "../locomotion/walkLeg";
 
 /*
  * The placement a foot bearing a share of the weight can hold.
@@ -58,7 +59,7 @@ export function motionHumanFootRelax(
     posture.joints.hips,
     prepareHumanPoseResolution()(),
   )[side];
-  const direction: ReturnType<typeof HumanFoot.headingPitch> =
+  const direction: HumanFoot.IHeadingPitch =
     HumanFoot.headingPitch(placement.rotation);
   const lean: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareWalkLegLean(body, direction.heading);
@@ -78,7 +79,7 @@ export function motionHumanFootRelax(
   }
   const pivot: IAutoMovieMotionHumanFoot.Point = ball ? "ball" : "mtp";
   const forefoot: IAutoMovieVector3 = prepareHumanFootPoint(body, side, pivot)(placement);
-  const dorsal: number = walkLeg.dorsal(share);
+  const dorsal: number = walkLegDorsal(share);
   // The ankle's room at the shank's lean is closed form; raising the heel
   // about the toes' joint moves the ankle and so the lean, so the excess
   // is taken off again from where it leaves the ankle, a fixed number of
@@ -191,9 +192,9 @@ function sideways(
   // lays the sole square to the shank is minus the lean.
   const square: number = -(Math.atan2(across, up) * 180) / Math.PI;
   const demand: number = square - asked;
-  return demand > AutoMovieMotionHumanFootRelaxData.ROLL_MOST
-    ? demand - AutoMovieMotionHumanFootRelaxData.ROLL_MOST
-    : demand < AutoMovieMotionHumanFootRelaxData.ROLL_LEAST
-      ? demand - AutoMovieMotionHumanFootRelaxData.ROLL_LEAST
+  return demand > HUMAN_FOOT_RELAX_ROLL_MOST
+    ? demand - HUMAN_FOOT_RELAX_ROLL_MOST
+    : demand < HUMAN_FOOT_RELAX_ROLL_LEAST
+      ? demand - HUMAN_FOOT_RELAX_ROLL_LEAST
       : 0;
 }

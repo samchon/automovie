@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -14,10 +15,9 @@ import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajecto
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
-import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmObservation } from "./AutoMovieMotionHumanArmObservation";
-import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
+import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { humanArmObservationSite } from "./AutoMovieMotionHumanArmObservation";
+import { HUMAN_ARM_PLANNED_STEP } from "./AutoMovieMotionHumanArmPlannedData";
 import { AutoMovieMotionHumanArmRide } from "./AutoMovieMotionHumanArmRide";
 import type { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 
@@ -189,7 +189,7 @@ export function motionHumanArmPlannedProblem(
       return undefined;
     let found: IAutoMovieMotionHumanArmAngles.IAngles | undefined = ends.get(a);
     if (found === undefined) {
-      found = AutoMovieMotionHumanArmAngles.angles(
+      found = humanArmAnglesAngles(
         HumanLimbFit.fit(
           body,
           at(t).pose,
@@ -239,7 +239,7 @@ export function motionHumanArmPlannedProblem(
             if (!holding(c, t)) return undefined;
             const pose: IAutoMoviePose = at(t).pose;
             const own: HumanArmTrajectoryModel.ISite =
-              AutoMovieMotionHumanArmObservation.site(
+              humanArmObservationSite(
                 body,
                 pose,
                 c,
@@ -255,7 +255,7 @@ export function motionHumanArmPlannedProblem(
             // through the plan, not the hand as posed when it is read.
             if (c.grasp !== undefined && c.on!.endsWith("Hand")) {
               const held: HumanArmTrajectoryModel.ISite =
-                AutoMovieMotionHumanArmObservation.site(
+                humanArmObservationSite(
                   body,
                   pose,
                   lead,
@@ -372,7 +372,7 @@ export namespace motionHumanArmPlannedProblem {
     /*
      * The plan's exact forward-kinematics preparation.
      */
-    resolution: ReturnType<typeof prepareHumanPoseResolution>;
+    resolution: IAutoMoviePoseResolution.Getter;
 
     /*
      * The least waypoints a second (`AutoMovieMotionHumanArmPlanned.LEAST`).
@@ -419,7 +419,7 @@ export namespace motionHumanArmPlannedProblem {
  * The spacing of the trajectory's waypoints, seconds at most: the frame grid
  * (`AutoMovieMotionHumanArmTrajectory.STEP`).
  */
-const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
+const STEP: number = HUMAN_ARM_PLANNED_STEP;
 /*
  * The intervals a reach or a return is first cut into at most, by its arc:
  * TrajOpt plans an arm's whole path on eleven timesteps, ten intervals

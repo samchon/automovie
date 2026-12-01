@@ -1,11 +1,20 @@
-import { AutoMovieEngineHumanoidRestFrame, AutoMovieEngineTransform, AutoMovieEngineVector3, AutoMovieEngineMotionPlanting, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineTransform,
+  AutoMovieEngineVector3,
+  AutoMovieEngineMotionPlanting,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
+  IAutoMoviePreparedChainPlant,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -32,14 +41,14 @@ export function motionHumanBendChain(
   source?: motionHumanBendChain.IPrepared,
 ): motionHumanBendChain.IChain | null {
   const shared: motionHumanBendChain.IPrepared | undefined = source;
-  const axes: ReturnType<typeof AutoMovieEngineKinematics.skeletonJointAxes> =
+  const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     body.poseResolution.jointAxes;
   const pose: IAutoMoviePose = shared?.pose ?? trunkPose(body, posture);
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+  const resolution: IAutoMoviePoseResolution.Getter =
     shared?.resolution ?? prepareHumanPoseResolution();
   if (shared !== undefined) shared.resolution = resolution;
   try {
-    const prepared: ReturnType<typeof AutoMovieEngineMotionPlanting.prepareChainPlant> = AutoMovieEngineMotionPlanting.prepareChainPlant(
+    const prepared: IAutoMoviePreparedChainPlant | null = AutoMovieEngineMotionPlanting.prepareChainPlant(
       {
         skeleton: body.skeleton,
         pose,
@@ -108,7 +117,7 @@ export namespace motionHumanBendChain {
     /*
      * The forward-kinematics workspace, dropped once both sides are prepared.
      */
-    resolution: ReturnType<typeof prepareHumanPoseResolution> | undefined;
+    resolution: IAutoMoviePoseResolution.Getter | undefined;
 
     /*
      * The sides prepared so far.
@@ -130,7 +139,7 @@ export namespace motionHumanBendChain {
     /*
      * The engine's preparation of the chain.
      */
-    prepared: NonNullable<ReturnType<typeof AutoMovieEngineMotionPlanting.prepareChainPlant>>;
+    prepared: IAutoMoviePreparedChainPlant;
 
     /*
      * The shoulder joint, world metres.
@@ -145,7 +154,7 @@ export namespace motionHumanBendChain {
     /*
      * The rig's clinical axes by bone.
      */
-    axes: ReturnType<typeof AutoMovieEngineKinematics.skeletonJointAxes>;
+    axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
 
     /*
      * The hand's joint as the chain's pose holds it, the effector's current
@@ -171,7 +180,7 @@ export namespace motionHumanBendChain {
   export function prepare(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanBend.ISolve["posture"],
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IPrepared {
     return {
       pose: trunkPose(body, posture),
@@ -202,7 +211,7 @@ function trunkPose(
       roll,
       joints: posture.joints,
       limbs: {},
-    });
+    }).pose;
   return {
     skeleton: body.skeleton.id,
     root: AutoMovieEngineTransform.of(

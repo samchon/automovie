@@ -2,16 +2,15 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { AutoMovieMotionHumanArmObservation } from "./AutoMovieMotionHumanArmObservation";
+import { humanArmObservationAim } from "./AutoMovieMotionHumanArmObservation";
 
 /*
  * A planner's reader of its arms' goals (`AutoMovieMotionHumanArmPlanned`):
  * each arm's goal at an instant as the plan perceives it
- * (`AutoMovieMotionHumanArmObservation.aim`), read once an instant. A goal
+ * (`humanArmObservationAim`), read once an instant. A goal
  * whose hand target places its elbow by the elbow search searches it cold, so
  * its elbow is the circle's least-strain place at that instant whatever the
  * instants read before it.
@@ -24,8 +23,8 @@ import { AutoMovieMotionHumanArmObservation } from "./AutoMovieMotionHumanArmObs
 export function motionHumanArmAimed(
   carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[],
   at: (t: number) => IAutoMovieMotionHumanArmAimedAt,
-  resolution: ReturnType<typeof prepareHumanPoseResolution>,
-  projection: ReturnType<typeof prepareHumanPostureProjection>,
+  resolution: IAutoMoviePoseResolution.Getter,
+  projection: IAutoMovieMotionHumanPosture.Projection,
 ): (a: number, t: number) => IAutoMovieHumanLimbGoal {
   const goals: Map<number, IAutoMovieHumanLimbGoal>[] = carries.map(
     (): Map<number, IAutoMovieHumanLimbGoal> => new Map(),
@@ -33,7 +32,7 @@ export function motionHumanArmAimed(
   return (a: number, t: number): IAutoMovieHumanLimbGoal => {
     let found: IAutoMovieHumanLimbGoal | undefined = goals[a]!.get(t);
     if (found !== undefined) return found;
-    found = AutoMovieMotionHumanArmObservation.aim(
+    found = humanArmObservationAim(
       carries[a]!,
       at(t).posture,
       t,

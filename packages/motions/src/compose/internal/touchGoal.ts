@@ -12,10 +12,10 @@ import type {
 
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { motionClock } from "./motionClock";
-import { AutoMovieMotionHumanTouchEffector } from "./AutoMovieMotionHumanTouchEffector";
-import { AutoMovieMotionHumanTouchForm } from "./AutoMovieMotionHumanTouchForm";
+import { humanTouchEffectorGoal, humanTouchEffectorPad } from "./AutoMovieMotionHumanTouchEffector";
+import { HUMAN_TOUCH_FORM_FORMS, humanTouchFormTangent } from "./AutoMovieMotionHumanTouchForm";
 import { AutoMovieMotionHumanTouchLaid } from "./AutoMovieMotionHumanTouchLaid";
-import { AutoMovieMotionHumanTouchUpright } from "./AutoMovieMotionHumanTouchUpright";
+import { humanTouchUprightTip } from "./AutoMovieMotionHumanTouchUpright";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -39,11 +39,11 @@ export function touchGoal(
   AutoMovieMotionHumanRefusal.Bound.whole("count", props.count);
   const { body, clock, side } = props;
   const form: IAutoMovieMotionHumanTouchForm.IForm =
-    AutoMovieMotionHumanTouchForm.FORMS[props.kind];
+    HUMAN_TOUCH_FORM_FORMS[props.kind];
   const hand: number = body.measure.hand * (props.extent ?? 1);
   const standoff: number =
     (props.standoff ?? 0) +
-    AutoMovieMotionHumanTouchEffector.pad(body, side, props.effector);
+    humanTouchEffectorPad(body, side, props.effector);
   const held: IAutoMovieMotionHumanFrame = {
     origin: props.entry.root,
     yaw: props.entry.yaw,
@@ -88,7 +88,7 @@ export function touchGoal(
       const place: ReturnType<IAutoMovieMotionHumanTouch.ITouch["region"]> =
         props.region(posture, seconds, resolution, projection);
       const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(place.normal);
-      const tangent: IAutoMovieVector3 = AutoMovieMotionHumanTouchForm.tangent(
+      const tangent: IAutoMovieVector3 = humanTouchFormTangent(
         normal,
         posture.yaw,
         props.tangent ?? "up",
@@ -120,7 +120,7 @@ export function touchGoal(
         yaw: posture.yaw,
       };
       const laid: IAutoMovieHumanLimbGoal =
-        AutoMovieMotionHumanTouchEffector.goal(
+        humanTouchEffectorGoal(
           body,
           side,
           props.effector,
@@ -152,7 +152,7 @@ export function touchGoal(
           ? undefined
           : AutoMovieEngineQuaternion.normalize(
               AutoMovieEngineQuaternion.multiply(
-                AutoMovieMotionHumanTouchUpright.tip(normal, lean),
+                humanTouchUprightTip(normal, lean),
                 AutoMovieEngineQuaternion.multiply(turn, props.held),
               ),
             );

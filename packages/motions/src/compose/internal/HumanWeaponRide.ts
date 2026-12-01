@@ -266,14 +266,14 @@ export namespace HumanWeaponRide {
         AutoMovieEngineVector3.add(b, shift),
       ).distance;
     }
-    function axis(k: ContactAxisK): IAutoMovieVector3 {
+    function axis(k: 0 | 1 | 2): IAutoMovieVector3 {
       return {
         x: k === 0 ? NORMAL_STEP : 0,
         y: k === 1 ? NORMAL_STEP : 0,
         z: k === 2 ? NORMAL_STEP : 0,
       };
     }
-    function slope(k: ContactSlopeK): number {
+    function slope(k: 0 | 1 | 2): number {
       return gap(axis(k)) - gap(AutoMovieEngineVector3.scale(axis(k), -1));
     }
     const gradient: IAutoMovieVector3 = {
@@ -312,13 +312,3 @@ export namespace HumanWeaponRide {
     return posture;
   }
 }
-
-/*
- * The alternatives of `ContactSlopeK`'s site.
- */
-type ContactSlopeK = 0 | 1 | 2;
-
-/*
- * The alternatives of `ContactAxisK`'s site.
- */
-type ContactAxisK = 0 | 1 | 2;

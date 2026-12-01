@@ -5,12 +5,13 @@ import type {
   IAutoMovieJointConstraint,
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
+  IAutoMovieSwingTwistResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import type { motionHumanBendChain } from "./motionHumanBendChain";
-import type { AutoMovieMotionHumanBendSearch } from "./AutoMovieMotionHumanBendSearch";
+import type { IHumanBendSearchAngles } from "./AutoMovieMotionHumanBendSearch";
 
 /*
  * The strain of an elbow place on a prepared chain.
@@ -29,10 +30,10 @@ export function motionHumanBendStrain(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   rotation: IAutoMovieQuaternion | undefined,
-  neutral: AutoMovieMotionHumanBendSearch.IAngles | null,
+  neutral: IHumanBendSearchAngles | null,
   lowerAxes: IAutoMovieJointAxes,
 ): (
-  u: AutoMovieMotionHumanBendSearch.IAngles,
+  u: IHumanBendSearchAngles,
   lowerWorld: () => IAutoMovieQuaternion,
 ) => number {
   const prepared: motionHumanBendChain.IChain["prepared"] =
@@ -48,7 +49,7 @@ export function motionHumanBendStrain(
   const wrist: number | null = half(hand?.flexion ?? null);
   const handAxes: IAutoMovieJointAxes | undefined = wristOf.axes;
   return (
-    u: AutoMovieMotionHumanBendSearch.IAngles,
+    u: IHumanBendSearchAngles,
     lowerWorld: () => IAutoMovieQuaternion,
   ): number => {
     let strain: number =
@@ -72,7 +73,7 @@ export function motionHumanBendStrain(
       const needed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(lowerWorld()), rotation),
       );
-      const split: ReturnType<typeof AutoMovieEngineMath.decomposeSwingTwist> = AutoMovieEngineMath.decomposeSwingTwist(
+      const split: IAutoMovieSwingTwistResult = AutoMovieEngineMath.decomposeSwingTwist(
         needed,
         lowerAxes.twist,
       );
@@ -86,7 +87,7 @@ export function motionHumanBendStrain(
       // the clinical angles of its joint (the engine's decomposition on the
       // hand's own chart), whose signs name the same motion on either hand,
       // where a sign read about a rig axis is the other hand's opposite.
-      const bent: AutoMovieMotionHumanBendSearch.IAngles | null =
+      const bent: IHumanBendSearchAngles | null =
         handAxes === undefined
           ? null
           : AutoMovieEngineKinematics.decomposeJointRotation(
@@ -135,11 +136,11 @@ export namespace motionHumanBendStrain {
   export function least(
     chain: motionHumanBendChain.IChain,
     rotation: IAutoMovieQuaternion | undefined,
-    neutral: AutoMovieMotionHumanBendSearch.IAngles | null,
-  ): ((u: AutoMovieMotionHumanBendSearch.IAngles) => number) | null {
+    neutral: IHumanBendSearchAngles | null,
+  ): ((u: IHumanBendSearchAngles) => number) | null {
     if (rotation === undefined) return null;
     const halves: IHalves = halvesOf(chain.prepared.upperDomain.constraint);
-    return (u: AutoMovieMotionHumanBendSearch.IAngles): number =>
+    return (u: IHumanBendSearchAngles): number =>
       Math.min(
         neutral === null
           ? 0

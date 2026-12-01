@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
@@ -40,28 +41,20 @@ export namespace HumanTouchArmReference {
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
     goal: IAutoMovieHumanLimbGoal,
-    source?: Parameters<typeof resolveHumanPosture.seeded>[4],
-    projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+    source?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
     fitted?: (
       goal: IAutoMovieHumanLimbGoal,
     ) => Parameters<typeof humanLimbReference>[0],
   ): NonNullable<IAutoMovieHumanLimbGoal["reference"]> {
-    const limb: ReferenceLimb = `${side}Arm`;
+    const limb: "leftArm" | "rightArm" = `${side}Arm`;
     const solved: IAutoMovieHumanLimbReference = humanLimbReference(
       fitted !== undefined
         ? fitted(goal)
-        : resolveHumanPosture.seeded(
-            body,
-            {
+        : resolveHumanPosture(body, {
               ...posture,
               limbs: { ...posture.limbs, [limb]: goal },
-            },
-            undefined,
-            undefined,
-            source,
-            undefined,
-            projection,
-          ).pose,
+            }, undefined, undefined, source).pose,
       limb,
     );
 
@@ -110,8 +103,3 @@ export namespace HumanTouchArmReference {
    */
   export const MARGIN: number = 5;
 }
-
-/*
- * The alternatives of `ReferenceLimb`'s site.
- */
-type ReferenceLimb = "leftArm" | "rightArm";

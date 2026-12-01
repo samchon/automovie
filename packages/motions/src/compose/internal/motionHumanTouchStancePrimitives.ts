@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanTouchStance,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import type { motionHumanTouchStanceMoves } from "./motionHumanTouchStanceMoves";
 
 /*
@@ -88,7 +88,7 @@ export function motionHumanTouchStancePrimitives(
           posture: IAutoMovieMotionHumanPosture,
           seconds: number,
           _before?: IAutoMovieMotionHumanPrimitive.Reader,
-          resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+          resolution?: IAutoMoviePoseResolution.ISource,
           projection?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[4],
         ): IAutoMovieMotionHumanPosture => {
           const k: number = share(seconds);

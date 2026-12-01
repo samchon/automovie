@@ -1,8 +1,9 @@
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionClockInstant,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
@@ -17,10 +18,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "./AutoMovieMotionHumanArmCarry";
-import { AutoMovieMotionHumanArmPlanned } from "./AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionInterval } from "./AutoMovieMotionInterval";
+import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "./AutoMovieMotionHumanArmCarry";
+import { humanArmPlannedDecided, humanArmPlannedTogether } from "./AutoMovieMotionHumanArmPlanned";
+import { motionIntervalProgress } from "./AutoMovieMotionInterval";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { trajectoryArmGoalBase } from "./trajectoryArmGoalBase";
 import { trajectoryArmGoalShownRests } from "./trajectoryArmGoalShownRests";
@@ -30,7 +31,7 @@ import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
 /*
  * A law's arm goal, written afresh at every second of its plan, planned instead
  * as one admitted trajectory of the arm over a span
- * (`AutoMovieMotionHumanArmCarry.carried` with the span).
+ * (`humanArmCarryCarried` with the span).
  *
  * A plan whose posture writes a moving or turning arm goal at each second
  * leaves the limb fit to solve every second alone: where two arm solutions
@@ -68,7 +69,7 @@ import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
  * members.
  * Returns: The plan with the arm written by its planned trajectory.
  * When no arm trajectory meets the trajectory's constraints
- * (`AutoMovieMotionHumanArmCarry.carried`), as the plan is composed.
+ * (`humanArmCarryCarried`), as the plan is composed.
  * When the plan writes no goal for the arm at an instant the
  * trajectory reads.
  */
@@ -100,7 +101,7 @@ export function trajectoryArmGoal(
     // The choice is the planner's own search over every trajectory's families at
     // once (`motionHumanArmPlannedChoice`), a choice admitted where every
     // trajectory, laid in turn from the arm the one before left, is admitted by
-    // its planner's own admission (`AutoMovieMotionHumanArmPlanned.decided`);
+    // its planner's own admission (`humanArmPlannedDecided`);
     // the trajectories are then laid at it and solved.
     prepare: (): void => {
       const values: ReadonlyMap<string, readonly number[]> =
@@ -111,7 +112,7 @@ export function trajectoryArmGoal(
               family.choose(choice.get(key)!);
             const trial: IAutoMovieMotionHumanActionPlan = chain(props, later);
             try {
-              AutoMovieMotionHumanArmPlanned.decided(
+              humanArmPlannedDecided(
                 { values: choice, trial: true },
                 (): void => trial.prepare?.(),
               );
@@ -124,7 +125,7 @@ export function trajectoryArmGoal(
         ).values;
       for (const [key, family] of families) family.choose(values.get(key)!);
       traced = chain(props, later);
-      AutoMovieMotionHumanArmPlanned.decided(
+      humanArmPlannedDecided(
         { values, trial: false },
         (): void => traced.prepare?.(),
       );
@@ -186,7 +187,7 @@ function lay(props: trajectoryArmGoal.IProps): IAutoMovieMotionHumanActionPlan {
   // when the first of them is prepared, each arm on its own hold.
   const group: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
     props.together ??
-    (arms.length > 1 ? AutoMovieMotionHumanArmPlanned.together() : undefined);
+    (arms.length > 1 ? humanArmPlannedTogether() : undefined);
   const beside: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
     props.beside;
   const kept: Map<trajectoryArmGoal.Limb, IAutoMovieMotionHumanPosture["joints"]> =
@@ -210,7 +211,7 @@ function lay(props: trajectoryArmGoal.IProps): IAutoMovieMotionHumanActionPlan {
     const back: IAutoMoviePose = resolveHumanPosture(
       props.context.body,
       read((arm.span ?? props.span).end),
-    );
+    ).pose;
     const chain: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>(trajectoryArmGoal.bones(arm.side));
     const angles: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -278,7 +279,7 @@ function lay(props: trajectoryArmGoal.IProps): IAutoMovieMotionHumanActionPlan {
         arm.span ?? props.span,
         events,
       );
-      return AutoMovieMotionHumanArmCarry.carried({
+      return humanArmCarryCarried({
         ...(group === undefined ? {} : { together: group }),
         ...(beside === undefined ? {} : { beside }),
         ...(arm.disc === undefined ? {} : { disc: arm.disc }),
@@ -309,17 +310,17 @@ function lay(props: trajectoryArmGoal.IProps): IAutoMovieMotionHumanActionPlan {
         // (`after: "angles"`), so the seam after the span meets it.
         ...(span.relax < span.end - 1e-9
           ? {
-              back: AutoMovieMotionHumanArmAngles.angles(
-                resolveHumanPosture(props.context.body, read(span.end)),
+              back: humanArmAnglesAngles(
+                resolveHumanPosture(props.context.body, read(span.end)).pose,
                 arm.side,
               ),
             }
           : {}),
         weight: (seconds: number): number =>
           seconds <= span.relax
-            ? AutoMovieMotionInterval.progress(span.start, span.ready, seconds)
+            ? motionIntervalProgress(span.start, span.ready, seconds)
             : 1 -
-              AutoMovieMotionInterval.progress(span.relax, span.end, seconds),
+              motionIntervalProgress(span.relax, span.end, seconds),
         goal: (
           _posture: IAutoMovieMotionHumanPosture,
           seconds: number,
@@ -419,7 +420,7 @@ export namespace trajectoryArmGoal {
      * arm from which the display's trajectory of the plan's own goal runs to a
      * trajectory that starts later, which leaves from where that one shows the arm
      * (`trajectoryArmGoalShownRests`); the arm as the action is entered when absent
-     * (`AutoMovieMotionHumanArmAngles.angles` of the entry pose), the rest every trajectory takes unless
+     * (`humanArmAnglesAngles` of the entry pose), the rest every trajectory takes unless
      * its law states another.
      */
     rest?: IAutoMovieMotionHumanArmAngles.IAngles;
@@ -428,7 +429,7 @@ export namespace trajectoryArmGoal {
      * The arm's own instants, for an arm of `with` whose span differs; the
      * trajectory's `span` when absent. Arms laid together whose spans differ stay
      * one trajectory problem, each arm's site read on its own hold
-     * (`AutoMovieMotionHumanArmPlanned.planned`).
+     * (`humanArmPlannedPlanned`).
      */
     span?: IAutoMovieMotionHumanArmPlanned.ISpan;
   }
@@ -541,7 +542,7 @@ export namespace trajectoryArmGoal {
 
   /*
    * An arm's rest: the one its law states, else the arm as the action is
-   * entered (`AutoMovieMotionHumanArmAngles.angles` of the entry pose), so a
+   * entered (`humanArmAnglesAngles` of the entry pose), so a
    * trajectory plans from the
    * entry state (motion laws, law-design.md "Entry state").
    * Parameter context: The action's context.
@@ -554,7 +555,7 @@ export namespace trajectoryArmGoal {
   ): IAutoMovieMotionHumanArmAngles.IAngles {
     return (
       arm.rest ??
-      AutoMovieMotionHumanArmAngles.angles(context.entry.pose, arm.side)
+      humanArmAnglesAngles(context.entry.pose, arm.side)
     );
   }
 
@@ -593,7 +594,7 @@ export namespace trajectoryArmGoal {
   /*
    * A named instant of the plan's clock.
    */
-  export type Instant = Parameters<typeof motionClock>[1][number];
+  export type Instant = IAutoMovieMotionClockInstant;
 
   /*
    * What a traced arm does after its span (`IProps.after`).

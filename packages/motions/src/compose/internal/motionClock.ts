@@ -7,7 +7,8 @@ import type {
   IAutoMovieMotionPhraseDurations,
 } from "@automovie/interface";
 
-import { AutoMovieMotionInterval } from "./AutoMovieMotionInterval";
+import { motionIntervalLinear } from "./AutoMovieMotionInterval";
+import type { IMotionIntervalPrepared } from "./AutoMovieMotionInterval";
 
 /*
  * A clock from a duration and its named instants.
@@ -55,7 +56,7 @@ export function motionClock(
     return seconds;
   }
   function linear(from: string, to: string, seconds: number): number {
-    return AutoMovieMotionInterval.linear(at(from), at(to), seconds);
+    return motionIntervalLinear(at(from), at(to), seconds);
   }
   function progress(from: string, to: string, seconds: number): number {
     return AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -124,7 +125,7 @@ export namespace motionClock {
     clock: Pick<IAutoMovieMotionClock, "linear" | "progress">,
     from: string,
     to: string,
-  ): AutoMovieMotionInterval.IPrepared {
+  ): IMotionIntervalPrepared {
     return {
       linear: (seconds: number): number => clock.linear(from, to, seconds),
       progress: (seconds: number): number => clock.progress(from, to, seconds),

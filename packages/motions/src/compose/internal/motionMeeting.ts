@@ -14,9 +14,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { AutoMovieMotionHumanTarget } from "./AutoMovieMotionHumanTarget";
-import { AutoMovieMotionMeetingData } from "./AutoMovieMotionMeetingData";
+import { humanTargetFallback } from "./AutoMovieMotionHumanTarget";
+import { motionMeetingMean } from "./AutoMovieMotionMeetingData";
 import { agreeMotionJointTiming } from "./agreeMotionJointTiming";
+import type { IAgreeMotionJointTimingRole } from "./agreeMotionJointTiming";
 
 /*
  * The meeting of a mutual action.
@@ -83,7 +84,7 @@ export function motionMeeting(
       z: r.posture.root.z,
     }),
   );
-  const origin: IAutoMovieVector3 = AutoMovieMotionMeetingData.mean(floors);
+  const origin: IAutoMovieVector3 = motionMeetingMean(floors);
 
   // From the first role toward the others: the second role of two, and
   // the middle of the rest when more meet, so no later role's place alone
@@ -92,7 +93,7 @@ export function motionMeeting(
     ordered.length < 2
       ? { x: 0, y: 0, z: 0 }
       : AutoMovieEngineVector3.subtract(
-          AutoMovieMotionMeetingData.mean(floors.slice(1)),
+          motionMeetingMean(floors.slice(1)),
           floors[0]!,
         );
   const frame: IAutoMovieMotionHumanFrame = {
@@ -127,10 +128,10 @@ export function motionMeeting(
           IAutoMovieVector3,
         ] => [
           name,
-          AutoMovieMotionMeetingData.mean(
+          motionMeetingMean(
             ordered.map(
               (r: IAutoMovieMotionMeetingRole): IAutoMovieVector3 =>
-                AutoMovieMotionHumanTarget.fallback(r.body, r.posture, place)
+                humanTargetFallback(r.body, r.posture, place)
                   .point,
             ),
           ),
@@ -150,7 +151,7 @@ export function motionMeeting(
       (
         r: IAutoMovieMotionMeetingRole,
         i: number,
-      ): agreeMotionJointTiming.IRole => {
+      ): IAgreeMotionJointTimingRole => {
         const t: IAutoMovieMotionMeetingTiming = timings[i]!;
         return {
           subject: r.subject,
@@ -214,7 +215,7 @@ export function motionMeeting(
     roles: ordered.map(
       (
         r: IAutoMovieMotionMeetingRole,
-      ): Pick<IAutoMovieMotionMeetingRole, OfResult> => ({
+      ): Pick<IAutoMovieMotionMeetingRole, "name" | "subject"> => ({
         name: r.name,
         subject: r.subject,
       }),
@@ -251,7 +252,7 @@ export namespace motionMeeting {
   export function place(
     meeting: IAutoMovieMotionMeeting,
     contact: string,
-    posture: Pick<IAutoMovieMotionHumanPosture, PlacePosture>,
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   ): IAutoMovieMotionHumanTarget.IPlace {
     const local: IAutoMovieVector3 | undefined = meeting.contacts[contact];
     if (local === undefined)
@@ -312,13 +313,3 @@ export namespace motionMeeting {
     };
   }
 }
-
-/*
- * The alternatives of `PlacePosture`'s site.
- */
-type PlacePosture = "root" | "yaw";
-
-/*
- * The alternatives of `OfResult`'s site.
- */
-type OfResult = "name" | "subject";

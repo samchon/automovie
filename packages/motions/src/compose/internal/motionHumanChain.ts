@@ -172,7 +172,7 @@ export namespace motionHumanChain {
       (limb: AutoMovieHumanLimb): boolean => posture.limbs[limb] !== undefined,
     );
     const pose: IAutoMoviePose = fitted
-      ? resolveHumanPosture.seeded(
+      ? resolveHumanPosture(
           body,
           posture,
           undefined,

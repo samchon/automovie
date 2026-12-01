@@ -5,8 +5,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -106,9 +107,7 @@ export namespace HumanRegrip {
       hand.position,
       found.pivot,
     );
-    const turning: ReturnType<
-      typeof AutoMovieEngineQuaternion.prepareAxisAngle
-    > = AutoMovieEngineQuaternion.prepareAxisAngle(found.direction);
+    const turning: (angleDeg: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(found.direction);
     return (progress: number): IAutoMovieHumanLimbGoal => {
       const turn: IAutoMovieQuaternion = turning(angle * shape(progress));
       return {
@@ -179,7 +178,7 @@ export namespace HumanRegrip {
         AutoMovieEngineQuaternion.inverse(start.rotation),
       ),
     );
-    const turning: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
+    const turning: (t: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareSlerp(
         AutoMovieEngineQuaternion.identity(),
         arc,
@@ -373,9 +372,7 @@ function line(
       rotation: inverse,
     };
     for (const shape of prop.shapes) {
-      const bounds: ReturnType<
-        typeof AutoMovieEnginePhysics.physicalShapeBounds
-      > = AutoMovieEnginePhysics.physicalShapeBounds(relative, shape);
+      const bounds: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(relative, shape);
       low = Math.min(low, bounds.min.x);
       high = Math.max(high, bounds.max.x);
     }

@@ -33,7 +33,7 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 export function putDownTarget(
   context: Pick<
     IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
-    OfContext
+    "params" | "body" | "prop" | "start"
   >,
   pose: OfPose,
 ): IAutoMovieRigidTransform | undefined {
@@ -111,7 +111,7 @@ export namespace putDownTarget {
     const time: number = context.start + seconds;
     requireRigid(offset, context.params.prop, context.start);
     const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-      poseBones(body, resolveHumanPosture(body, posture)).get(`${side}Hand`)!,
+      poseBones(body, resolveHumanPosture(body, posture).pose).get(`${side}Hand`)!,
     );
     const prop: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
       wrist,
@@ -316,7 +316,7 @@ export namespace putDownTarget {
   export function seated(
     context: Pick<
       IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
-      SeatedContext
+      "params" | "prop" | "start"
     >,
     rested?: IAutoMovieVector3,
   ): IAutoMovieRigidTransform {
@@ -461,16 +461,6 @@ function rigid(frame: IAutoMovieRigidTransform): boolean {
  * The supplier of the body's pose at the entry.
  */
 type OfPose = () => IAutoMoviePose;
-
-/*
- * The alternatives of `OfContext`'s site.
- */
-type OfContext = "params" | "body" | "prop" | "start";
-
-/*
- * The alternatives of `SeatedContext`'s site.
- */
-type SeatedContext = "params" | "prop" | "start";
 
 /*
  * The record of `ITrackMountsItem2`'s site.

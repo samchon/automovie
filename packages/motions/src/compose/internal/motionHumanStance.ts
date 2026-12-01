@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
+import { placeHumanLeg, prepareHumanLegArc } from "./AutoMovieMotionHumanLeg";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
@@ -154,8 +154,8 @@ export namespace motionHumanStance {
       .map((side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => {
         const window: readonly [number, number] = windows[side];
         const arc: (progress: number) => IAutoMovieMotionHumanFoot.IPlacement =
-          AutoMovieMotionHumanLeg.prepareArc(context.entry.feet[side], to[side], props.clearance);
-        const primitive: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.place({
+          prepareHumanLegArc(context.entry.feet[side], to[side], props.clearance);
+        const primitive: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
           body,
           side,
           from: props.from,

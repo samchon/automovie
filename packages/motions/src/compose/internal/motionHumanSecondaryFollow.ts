@@ -25,6 +25,7 @@ import type {
   IAutoMovieMotionInfluence,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedJointAngles,
   IAutoMovieSecondaryChain,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -35,7 +36,7 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanJoints } from "./AutoMovieMotionHumanJoints";
+import { humanJointsChannels } from "./AutoMovieMotionHumanJoints";
 
 /*
  * A chain of the body following its driver bone with damped motion over a
@@ -132,7 +133,7 @@ export function motionHumanSecondaryFollow<Instant extends string>(
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     return poseBones(
       body,
-      resolveHumanPosture.seeded(
+      resolveHumanPosture(
         body,
         posture,
         undefined,
@@ -150,7 +151,7 @@ export function motionHumanSecondaryFollow<Instant extends string>(
   const modifier: IAutoMovieMotionHumanModifier = {
     name: `secondary.follow ${props.from}-${props.to} ${chain.join(",")}`,
     stage: "layer",
-    channels: AutoMovieMotionHumanJoints.channels(
+    channels: humanJointsChannels(
       Object.fromEntries(
         chain.map(
           (
@@ -359,9 +360,7 @@ function prepareJoint(
           ),
         ),
       );
-      const read: ReturnType<
-        typeof AutoMovieEngineKinematics.decomposeJointRotation
-      > = AutoMovieEngineKinematics.decomposeJointRotation(
+      const read: IAutoMovieResolvedJointAngles = AutoMovieEngineKinematics.decomposeJointRotation(
         local,
         axes,
         AutoMovieEngineHumanoidRestFrame[bone],

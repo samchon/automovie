@@ -14,8 +14,8 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmTrajectory } from "./AutoMovieMotionHumanArmTrajectory";
+import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "./AutoMovieMotionHumanArmTrajectory";
 import { trajectoryArmGoal } from "./trajectoryArmGoal";
 import { trajectoryLimbSwivels } from "./trajectoryLimbSwivels";
 
@@ -54,7 +54,7 @@ export function trajectoryArmGoalShownRests(
   function limb(arm: trajectoryArmGoal.IArm): trajectoryArmGoal.Limb {
     return `${arm.side}Arm`;
   }
-  const step: number = AutoMovieMotionHumanArmTrajectory.STEP;
+  const step: number = HUMAN_ARM_TRAJECTORY_STEP;
   const instants: number[] = plan.events
     .map((event: IAutoMovieMotionEvent): number => event.share * plan.duration)
     .filter((t: number): boolean => t > 0 && t < start - 1e-9);
@@ -70,10 +70,10 @@ export function trajectoryArmGoalShownRests(
   if (written.length < arms.length) {
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...at.limbs };
     for (const arm of arms) delete limbs[limb(arm)];
-    const pose: IAutoMoviePose = resolveHumanPosture(body, { ...at, limbs });
+    const pose: IAutoMoviePose = resolveHumanPosture(body, { ...at, limbs }).pose;
     for (const arm of arms)
       if (!written.includes(arm))
-        out.set(limb(arm), AutoMovieMotionHumanArmAngles.angles(pose, arm.side));
+        out.set(limb(arm), humanArmAnglesAngles(pose, arm.side));
   }
   if (written.length === 0) return out;
 
@@ -86,7 +86,7 @@ export function trajectoryArmGoalShownRests(
   let entered: IAutoMoviePose = resolveHumanPosture(body, {
     ...first,
     limbs: bare,
-  });
+  }).pose;
   for (const arm of written)
     entered = HumanArmClearance.posed(
       entered,
@@ -118,13 +118,13 @@ export function trajectoryArmGoalShownRests(
       tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
       prescribed: true,
     };
-  const pose: IAutoMoviePose = resolveHumanPosture.seeded(
+  const pose: IAutoMoviePose = resolveHumanPosture(
     body,
     at,
     undefined,
     near,
   ).pose;
   for (const arm of written)
-    out.set(limb(arm), AutoMovieMotionHumanArmAngles.angles(pose, arm.side));
+    out.set(limb(arm), humanArmAnglesAngles(pose, arm.side));
   return out;
 }

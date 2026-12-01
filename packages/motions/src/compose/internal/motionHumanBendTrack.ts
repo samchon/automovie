@@ -6,8 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
-import { AutoMovieMotionHumanBendWalk } from "./AutoMovieMotionHumanBendWalk";
+import { HUMAN_ARM_PLANNED_STEP } from "./AutoMovieMotionHumanArmPlannedData";
+import { humanBendWalkNext, walkHumanBendWalk } from "./AutoMovieMotionHumanBendWalk";
+import type { IHumanBendWalkSolved } from "./AutoMovieMotionHumanBendWalk";
 import { motionHumanBendPreparation } from "./motionHumanBendPreparation";
 
 /*
@@ -59,7 +60,7 @@ export function motionHumanBendTrack(
       for (const t of times) {
         const posture: IAutoMovieMotionHumanPosture = before(t);
         solved.push(
-          AutoMovieMotionHumanBendWalk.next(
+          humanBendWalkNext(
             request(posture, props.goal(posture, t)),
             solved[solved.length - 1] ?? null,
           )?.seed ?? null,
@@ -88,8 +89,8 @@ export function motionHumanBendTrack(
       const width: number = times[next]! - times[k]!;
       const share: number =
         width > 0 ? Math.min(1, Math.max(0, (seconds - times[k]!) / width)) : 0;
-      const found: AutoMovieMotionHumanBendWalk.ISolved | null =
-        AutoMovieMotionHumanBendWalk.walk(solve, {
+      const found: IHumanBendWalkSolved | null =
+        walkHumanBendWalk(solve, {
           branch: a.branch,
           swivel: a.swivel + (b.swivel - a.swivel) * share,
         });
@@ -102,4 +103,4 @@ export function motionHumanBendTrack(
  * The knots' spacing, seconds: the frame grid the planner's holds are sampled
  * on (`AutoMovieMotionHumanArmTrajectory.STEP`).
  */
-const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
+const STEP: number = HUMAN_ARM_PLANNED_STEP;

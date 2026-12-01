@@ -20,7 +20,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
+import { placeHumanLeg, prepareHumanLegArc } from "./AutoMovieMotionHumanLeg";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
@@ -30,7 +30,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
  * turned about the pivot's ball (or the middle of the two ankles) by the turn
  * and moved by the travel; on a last step that changes lead, each foot lands
  * on the mirror, across the facing through the stance's middle, of the other
- * foot's place instead. A swinging foot rides `AutoMovieMotionHumanLeg.arc`
+ * foot's place instead. A swinging foot rides `humanLegArc`
  * from its place to the next on minimum-jerk progress over its window
  * (Flash and Hogan 1985), lifted by the clearance when it steps and not at
  * all when it is dragged; a pivot foot turns about its ball on the floor. The
@@ -257,7 +257,7 @@ export function motionHumanShuffle<Instant extends string>(
                   rotation: at.rotation,
                 };
               }
-            : AutoMovieMotionHumanLeg.prepareArc(places[side][k]!, places[side][k + 1]!, rise),
+            : prepareHumanLegArc(places[side][k]!, places[side][k + 1]!, rise),
       );
     return (seconds: number): IAutoMovieMotionHumanFoot.IPlacement => {
       for (let k: number = 0; k < count; ++k) {
@@ -289,7 +289,7 @@ export function motionHumanShuffle<Instant extends string>(
     props.free === true && props.pivot !== undefined ? other(props.pivot) : undefined;
   function leg(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive[] {
     if (side === free || windowOf(side, 0) === undefined) return [];
-    const primitive: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.place({
+    const primitive: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
       body: context.body,
       side,
       from: lift,

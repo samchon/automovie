@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanRange,
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanTouchStance,
+  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,10 +16,10 @@ import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanRange } from "./AutoMovieMotionHumanRange";
-import type { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRise } from "./AutoMovieMotionHumanRise";
+import { humanLegGoal } from "./AutoMovieMotionHumanLeg";
+import { humanRangeDegrees } from "./AutoMovieMotionHumanRange";
+import type { prepareHumanReachCheck } from "./AutoMovieMotionHumanReach";
+import { humanRiseFoot, humanRiseLift } from "./AutoMovieMotionHumanRise";
 
 /*
  * The posture moves of a touch stance
@@ -59,7 +60,7 @@ export function motionHumanTouchStanceMoves(
           ? posture.root
           : AutoMovieEngineVector3.add(
               posture.root,
-              AutoMovieMotionHumanRise.lift(body, ankles, degrees),
+              humanRiseLift(body, ankles, degrees),
             ),
       joints:
         girdle === 0
@@ -81,7 +82,7 @@ export function motionHumanTouchStanceMoves(
     const motion: IAutoMovieMotionHumanRange.Motion =
       degrees > 0 ? "external" : "internal";
     const spans: readonly number[] = TWISTED.map((bone: TwistedBone): number =>
-      AutoMovieMotionHumanRange.degrees(bone, motion, "full"),
+      humanRangeDegrees(bone, motion, "full"),
     );
     const total: number = spans.reduce(
       (sum: number, span: number): number => sum + span,
@@ -126,7 +127,7 @@ export function motionHumanTouchStanceMoves(
       (sum: number, bone: TwistedBone): number =>
         sum +
         Math.abs(
-          AutoMovieMotionHumanRange.degrees(
+          humanRangeDegrees(
             bone,
             angle > 0 ? "external" : "internal",
             "full",
@@ -141,7 +142,7 @@ export function motionHumanTouchStanceMoves(
   function shoulders(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, posture),
+      resolveHumanPosture(body, posture).pose,
       undefined,
       HumanBoneGroups.SHOULDERS,
     );
@@ -159,20 +160,20 @@ export function motionHumanTouchStanceMoves(
     posture: IAutoMovieMotionHumanPosture,
     ankles: IAutoMovieMotionHumanRise.Stance,
     degrees: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanPosture {
-    const left: IAutoMovieHumanLimbGoal = AutoMovieMotionHumanLeg.goal(
+    const left: IAutoMovieHumanLimbGoal = humanLegGoal(
       body,
       posture,
       "left",
-      AutoMovieMotionHumanRise.foot(body, "left", ankles.left, degrees),
+      humanRiseFoot(body, "left", ankles.left, degrees),
       true,
     );
-    const right: IAutoMovieHumanLimbGoal = AutoMovieMotionHumanLeg.goal(
+    const right: IAutoMovieHumanLimbGoal = humanLegGoal(
       body,
       posture,
       "right",
-      AutoMovieMotionHumanRise.foot(body, "right", ankles.right, degrees),
+      humanRiseFoot(body, "right", ankles.right, degrees),
       true,
     );
     const raised: IAutoMovieMotionHumanPosture = {
@@ -223,7 +224,7 @@ export namespace motionHumanTouchStanceMoves {
     /*
      * The working arm's reach check.
      */
-    checkReach: ReturnType<typeof AutoMovieMotionHumanReach.prepareCheck>;
+    checkReach: ReturnType<typeof prepareHumanReachCheck>;
   }
 
   /*
@@ -303,7 +304,7 @@ export namespace motionHumanTouchStanceMoves {
       posture: IAutoMovieMotionHumanPosture,
       ankles: IAutoMovieMotionHumanRise.Stance,
       degrees: number,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+      resolution?: IAutoMoviePoseResolution.ISource,
     ) => IAutoMovieMotionHumanPosture;
   }
 }

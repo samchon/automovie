@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanBendSearch } from "./AutoMovieMotionHumanBendSearch";
+import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "./AutoMovieMotionHumanBendSearch";
 
 /*
  * Rank actual elbow candidates on the original bend point's radial side. Cold
@@ -19,8 +19,8 @@ export function motionHumanBendSide(
   bend: IAutoMovieVector3,
 ): IRank {
   return (
-    candidate: AutoMovieMotionHumanBendSearch.ICandidate,
-  ): AutoMovieMotionHumanBendSearch.IScore => {
+    candidate: IHumanBendSearchCandidate,
+  ): IHumanBendSearchScore => {
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(wrist, shoulder),
     );
@@ -56,8 +56,8 @@ export namespace motionHumanBendSide {
     const unit: IAutoMovieVector3 | undefined =
       AutoMovieEngineVector3.length(hint) < 1e-9 ? undefined : AutoMovieEngineVector3.normalize(hint);
     return (
-      candidate: AutoMovieMotionHumanBendSearch.ICandidate,
-    ): AutoMovieMotionHumanBendSearch.IScore => {
+      candidate: IHumanBendSearchCandidate,
+    ): IHumanBendSearchScore => {
       const a: IAutoMovieVector3 = across(shoulder, axis, candidate.elbow);
       if (unit === undefined || AutoMovieEngineVector3.length(a) < 1e-9)
         return ranked(0, candidate);
@@ -70,8 +70,8 @@ export namespace motionHumanBendSide {
  * The existing actual candidate-to-score function type.
  */
 type IRank = (
-  candidate: AutoMovieMotionHumanBendSearch.ICandidate,
-) => AutoMovieMotionHumanBendSearch.IScore;
+  candidate: IHumanBendSearchCandidate,
+) => IHumanBendSearchScore;
 
 /*
  * Original subtraction followed by removal of the component along the axis.
@@ -90,8 +90,8 @@ function across(
  */
 function ranked(
   side: number,
-  candidate: AutoMovieMotionHumanBendSearch.ICandidate,
-): AutoMovieMotionHumanBendSearch.IScore {
+  candidate: IHumanBendSearchCandidate,
+): IHumanBendSearchScore {
   return side <= SIDE
     ? {
         get overshoot(): number {

@@ -18,8 +18,8 @@ import type {
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanTarget } from "./AutoMovieMotionHumanTarget";
-import { AutoMovieMotionHumanTargetGrid } from "./AutoMovieMotionHumanTargetGrid";
+import { AutoMovieMotionHumanTarget, HUMAN_TARGET_DEFAULTS } from "./AutoMovieMotionHumanTarget";
+import { humanTargetGridHeight } from "./AutoMovieMotionHumanTargetGrid";
 
 /*
  * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.KINDS`) declares,
@@ -120,7 +120,7 @@ export function motionHumanMeetingKind(
     );
     return contact.type === "hand"
       ? role.posture.root.y +
-          AutoMovieMotionHumanTargetGrid.height(role.body, contact.height) *
+          humanTargetGridHeight(role.body, contact.height) *
             role.body.measure.stature
       : null;
   }
@@ -259,12 +259,12 @@ export function motionHumanMeetingKind(
           role.contact.type === "hand"
             ? {
                 ...AutoMovieMotionHumanTarget.DEFAULTS.ahead,
-                height: AutoMovieMotionHumanTargetGrid.height(
+                height: humanTargetGridHeight(
                   context.body,
                   role.contact.height,
                 ),
               }
-            : AutoMovieMotionHumanTarget.DEFAULTS.ahead,
+            : HUMAN_TARGET_DEFAULTS.ahead,
         ],
       ),
     );

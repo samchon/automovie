@@ -2,7 +2,7 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmCarry, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTarget, IAutoMovieMotionTarget, IAutoMovieResolvedBone } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTarget } from "./AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_DEFAULTS, HUMAN_TARGET_TRUNK, resolveHumanTarget } from "./AutoMovieMotionHumanTarget";
 
 /*
  * A region of a target as a frame: a person's region or a prop's point through
@@ -18,20 +18,20 @@ import { AutoMovieMotionHumanTarget } from "./AutoMovieMotionHumanTarget";
  * Returns: The point and the outward normal.
  */
 export function touchRegionFrame(
-  context: Pick<IAutoMovieMotionHumanActionContext, TouchRegionFrameContext>,
+  context: Pick<IAutoMovieMotionHumanActionContext, "aim" | "body">,
   target: IAutoMovieMotionTarget,
   seconds: number,
   posture: IAutoMovieMotionHumanPosture,
   entry: TouchRegionFrameEntry,
   resolution?: Parameters<IAutoMovieMotionHumanArmCarry.ICarry["goal"]>[2],
-): Pick<IAutoMovieMotionHumanTarget.IPlace, TouchRegionFrameResult> {
+): Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal"> {
   if (target.kind === "self") {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       context.body.surfaces.regions[target.region];
-    if (!AutoMovieMotionHumanTarget.TRUNK.has(frame.bone)) {
+    if (!HUMAN_TARGET_TRUNK.has(frame.bone)) {
       // The bones are read only here, so a region on the trunk never calls
       // the supplier.
-      const placed: ReturnType<typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace> =
+      const placed: IAutoMovieHumanoidSurfaces.IPlaceResult =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
           entry().get(frame.bone)!,
@@ -39,20 +39,15 @@ export function touchRegionFrame(
       return { point: placed.point, normal: placed.normal };
     }
   }
-  return AutoMovieMotionHumanTarget.resolve(
+  return resolveHumanTarget(
     context,
     target,
     seconds,
     posture,
-    AutoMovieMotionHumanTarget.DEFAULTS.ahead,
+    HUMAN_TARGET_DEFAULTS.ahead,
     resolution,
   );
 }
-
-/*
- * The alternatives of `TouchRegionFrameResult`'s site.
- */
-type TouchRegionFrameResult = "point" | "normal";
 
 /*
  * The supplier of the bones a region off the trunk is read on.
@@ -61,8 +56,3 @@ type TouchRegionFrameEntry = () => ReadonlyMap<
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone
 >;
-
-/*
- * The alternatives of `TouchRegionFrameContext`'s site.
- */
-type TouchRegionFrameContext = "aim" | "body";

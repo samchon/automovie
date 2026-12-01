@@ -1,34 +1,36 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBend,
+  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanBendChain } from "./motionHumanBendChain";
-import { AutoMovieMotionHumanBendSearch } from "./AutoMovieMotionHumanBendSearch";
+import { humanBendSearchStrained, prepareHumanBendSearch } from "./AutoMovieMotionHumanBendSearch";
+import type { IHumanBendSearchCandidate, IHumanBendSearchScore, searchHumanBendSearch } from "./AutoMovieMotionHumanBendSearch";
 import { motionHumanBendSide } from "./motionHumanBendSide";
 
 /*
  * Prepare one actual unchanged body/trunk/side for all of its requested sweeps.
  */
 export function motionHumanBendPreparation(
-  fixed: Pick<IAutoMovieMotionHumanBend.ISolve, OfFixed>,
+  fixed: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture" | "side">,
   source?: motionHumanBendChain.IPrepared,
 ): motionHumanBendPreparation.IPrepared {
-  const search: ReturnType<typeof AutoMovieMotionHumanBendSearch.prepare> =
-    AutoMovieMotionHumanBendSearch.prepare(fixed, source);
+  const search: ReturnType<typeof prepareHumanBendSearch> =
+    prepareHumanBendSearch(fixed, source);
   return {
     solve: (
       goal: motionHumanBendPreparation.IGoal,
     ): IAutoMovieVector3 => {
-      const found: OfFound = search(
+      const found: IHumanBendSearchCandidate | string = search(
         goal,
         (): ((
-          candidate: AutoMovieMotionHumanBendSearch.ICandidate,
-        ) => AutoMovieMotionHumanBendSearch.IScore) =>
-          AutoMovieMotionHumanBendSearch.strained,
+          candidate: IHumanBendSearchCandidate,
+        ) => IHumanBendSearchScore) =>
+          humanBendSearchStrained,
       );
       if (typeof found !== "string" && found.overshoot === 0)
         return found.elbow;
@@ -51,15 +53,15 @@ export function motionHumanBendPreparation(
       goal: motionHumanBendPreparation.IGoal,
       bend: IAutoMovieVector3,
     ): number => {
-      const found: OfFound2 = search(
+      const found: IHumanBendSearchCandidate | string = search(
         goal,
         (
           chain: Parameters<
-            Parameters<typeof AutoMovieMotionHumanBendSearch.search>[1]
+            Parameters<typeof searchHumanBendSearch>[1]
           >[0],
         ): ((
-          candidate: AutoMovieMotionHumanBendSearch.ICandidate,
-        ) => AutoMovieMotionHumanBendSearch.IScore) =>
+          candidate: IHumanBendSearchCandidate,
+        ) => IHumanBendSearchScore) =>
           motionHumanBendSide.prepare(
             chain.shoulder,
             goal.point,
@@ -82,7 +84,7 @@ export namespace motionHumanBendPreparation {
    * Variable fields of the existing bend request, after body/trunk/side are
    * fixed.
    */
-  export type IGoal = Pick<IAutoMovieMotionHumanBend.ISolve, Goal>;
+  export type IGoal = Pick<IAutoMovieMotionHumanBend.ISolve, "point" | "rotation" | "fallback">;
 
   /*
    * Two original numerical queries on one fixed body/trunk/side geometry.
@@ -155,8 +157,8 @@ export namespace motionHumanBendPreparation {
    * operation.
    */
   export function both(
-    fixed: Pick<IAutoMovieMotionHumanBend.ISolve, BothFixed>,
-    resolution?: Parameters<typeof motionHumanBendChain.prepare>[2],
+    fixed: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture">,
+    resolution?: IAutoMoviePoseResolution.ISource,
   ): (side: AutoMovieHumanSide) => IPrepared {
     let source: motionHumanBendChain.IPrepared | undefined;
     const sides: Partial<Record<AutoMovieHumanSide, IPrepared>> = {};
@@ -178,28 +180,3 @@ export namespace motionHumanBendPreparation {
     };
   }
 }
-
-/*
- * The alternatives of `BothFixed`'s site.
- */
-type BothFixed = "body" | "posture";
-
-/*
- * The alternatives of `OfFound2`'s site.
- */
-type OfFound2 = AutoMovieMotionHumanBendSearch.ICandidate | string;
-
-/*
- * The alternatives of `OfFound`'s site.
- */
-type OfFound = AutoMovieMotionHumanBendSearch.ICandidate | string;
-
-/*
- * The alternatives of `OfFixed`'s site.
- */
-type OfFixed = "body" | "posture" | "side";
-
-/*
- * The alternatives of `Goal`'s site.
- */
-type Goal = "point" | "rotation" | "fallback";

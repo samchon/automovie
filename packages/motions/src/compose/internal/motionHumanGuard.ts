@@ -3,20 +3,23 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * The fighting guard's two glove goals on a posture's trunk
@@ -59,7 +62,7 @@ export namespace motionHumanGuard {
   ) => Record<"leftArm" | "rightArm", IAutoMovieHumanLimbGoal> {
     const regions: IAutoMovieMotionHumanBody["surfaces"]["regions"] =
       body.surfaces.regions;
-    const frames: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const frames: IHumanPoseBones = preparePoseBones(
       body,
       new Set<AutoMovieHumanoidBone>([
         regions.face.bone,
@@ -75,9 +78,9 @@ export namespace motionHumanGuard {
     return (
       posture: IAutoMovieMotionHumanPosture,
     ): Record<"leftArm" | "rightArm", IAutoMovieHumanLimbGoal> => {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
+      const read: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution();
-      const pose: IAutoMoviePose = resolveHumanPosture.seeded(
+      const pose: IAutoMoviePose = resolveHumanPosture(
         body,
         { ...posture, limbs: {} },
         undefined,
@@ -93,9 +96,7 @@ export namespace motionHumanGuard {
         ),
       );
       function goal(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
-        const jaw: ReturnType<
-          typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal
-        > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
+        const jaw: Omit<IAutoMovieHumanoidSurfaces.IPlaceResult, "forward"> = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
           regions[side === "left" ? "jawLeft" : "jawRight"],
           bones.get(regions[side === "left" ? "jawLeft" : "jawRight"].bone)!,
         );

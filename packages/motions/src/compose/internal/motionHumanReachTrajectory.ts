@@ -4,15 +4,17 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetPlace,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorFoot,
@@ -38,7 +40,7 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { AutoMovieMotionHumanArmTarget } from "./AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "./AutoMovieMotionHumanArmTarget";
 import { motionHumanContactFreedom } from "./motionHumanContactFreedom";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
@@ -136,7 +138,7 @@ export namespace motionHumanReachTrajectory {
       );
       // Like Godot's TwoBoneIK3D::_init_joints, bind the fixed rig geometry
       // separately from the current target frame.
-      const align: ReturnType<typeof alignHumanHandSurface.prepare> =
+      const align: (world: Pick<IAutoMovieMotionHumanHand.IFrame, "normal" | "forward">) => IAutoMovieQuaternion =
         alignHumanHandSurface.prepare(rest);
       const offset: Readonly<IAutoMovieVector3> = Object.freeze({
         ...rest.point,
@@ -296,7 +298,7 @@ export namespace motionHumanReachTrajectory {
       effector.point ?? "sole",
     );
     const contact: IAutoMovieVector3 = footLocal(context, props.side, socket);
-    const align: ReturnType<typeof alignHumanHandSurface.prepare> =
+    const align: (world: Pick<IAutoMovieMotionHumanHand.IFrame, "normal" | "forward">) => IAutoMovieQuaternion =
       alignHumanHandSurface.prepare({
         normal: socket.normal,
         forward: socket.forward ?? AHEAD,
@@ -624,9 +626,9 @@ function armGoal(
   props: motionHumanReachTrajectory.IGoal,
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
-  target: Parameters<typeof AutoMovieMotionHumanArmTarget.goal>[2],
+  target: Omit<IAutoMovieMotionHumanArmTarget.ITarget, "curl">,
 ): IAutoMovieHumanLimbGoal {
-  const goal: IAutoMovieHumanLimbGoal = AutoMovieMotionHumanArmTarget.goal(
+  const goal: IAutoMovieHumanLimbGoal = humanArmTargetGoal(
     context.body,
     props.side,
     target,
@@ -634,7 +636,7 @@ function armGoal(
   const rule: IAutoMovieMotionHumanReach.IElbow["type"] | undefined =
     props.bend?.type;
   if (rule === "level" || rule === "forearmLevel") {
-    const request: Parameters<typeof AutoMovieMotionHumanBend.level>[0] = {
+    const request: IAutoMovieMotionHumanBend.ISolve = {
       body: context.body,
       posture,
       side: props.side,

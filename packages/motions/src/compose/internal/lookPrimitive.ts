@@ -4,14 +4,14 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { HumanGaze } from "./HumanGaze";
+import { humanGazeAim } from "./HumanGaze";
 
 /*
  * The eyes and the head brought toward a target by a weight: the gaze
  * primitive, on the head channel only.
  *
  * The split between eyes and head and the exact solution of each eye belong to
- * HumanGaze.aim; this primitive gives it the target as a frame of the
+ * humanGazeAim; this primitive gives it the target as a frame of the
  * action and a weight, and claims the head channel only. The trunk's share of a
  * far gaze is the trunk channel's to write, so a gaze here never recruits it,
  * and a target too far to the side stays visibly short. Re-exported as
@@ -37,9 +37,9 @@ export function lookPrimitive(
 
       // Eyes recruited alone leave the neck and the head where the
       // posture holds them: the head's weight is what moves them toward
-      // the cervical split even at no share (`HumanGaze.aim`), and a
+      // the cervical split even at no share (`humanGazeAim`), and a
       // standing neck need not lie on that split's stack.
-      return HumanGaze.aim(
+      return humanGazeAim(
         props.body,
         posture,
         props.target(posture, seconds),

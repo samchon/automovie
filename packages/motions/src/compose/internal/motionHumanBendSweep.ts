@@ -3,6 +3,7 @@ import {
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
   AutoMovieEngineKinematicsJointRotation,
+  AutoMovieEngineKinematicsTypes,
   AutoMovieEngineMotionDistalTwist,
   AutoMovieEngineMotionJointProjection,
   AutoMovieEngineQuaternion,
@@ -10,9 +11,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieBone,
+  IAutoMovieHingedArticulation,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
@@ -33,8 +35,8 @@ import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoM
 import { HumanArmObstacleBones } from "../../posture/internal/HumanArmObstacleBones";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { AutoMovieMotionHumanBendBound } from "./AutoMovieMotionHumanBendBound";
-import type { AutoMovieMotionHumanBendSearch } from "./AutoMovieMotionHumanBendSearch";
+import { prepareHumanBendBound } from "./AutoMovieMotionHumanBendBound";
+import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "./AutoMovieMotionHumanBendSearch";
 import type { motionHumanBendChain } from "./motionHumanBendChain";
 import { motionHumanBendStrain } from "./motionHumanBendStrain";
 
@@ -55,7 +57,7 @@ import { motionHumanBendStrain } from "./motionHumanBendStrain";
  * Parameter score: The ranking of a candidate.
  * Parameter near: The seed of a nearby solve to refine instead of sweeping
  * (`IAutoMovieSwivelNear`).
- * Parameter byStrain: Whether `score` is `AutoMovieMotionHumanBendSearch.strained`,
+ * Parameter byStrain: Whether `score` is `humanBendSearchStrained`,
  * whose deviation is the strain: a cold sweep is then decided
  * by branch and bound on the strain's certified swivel-interval bound
  * (`AutoMovieMotionHumanBendBound`).
@@ -70,8 +72,8 @@ export function motionHumanBendSweep(
   rotation: IAutoMovieQuaternion | undefined,
   neutral: IAutoMovieResolvedJointAngles | null,
   score: (
-    candidate: AutoMovieMotionHumanBendSearch.ICandidate,
-  ) => AutoMovieMotionHumanBendSearch.IScore,
+    candidate: IHumanBendSearchCandidate,
+  ) => IHumanBendSearchScore,
   near?: IAutoMovieSwivelNear,
   byStrain: boolean = false,
 ): IAutoMovieMotionHumanBendSweepResult | null {
@@ -399,9 +401,7 @@ export function motionHumanBendSweep(
   // continued from a seed continues its twist.
   const distal: boolean =
     rotation !== undefined && lowerAxes.twistPlacement === "distal";
-  const composeLower: ReturnType<
-    typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
-  > = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+  const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
     lowerBasis,
     AutoMovieEngineHumanoidRestFrame[lowerBone],
   );
@@ -490,7 +490,7 @@ export function motionHumanBendSweep(
   function read(
     upper: IAutoMovieQuaternion,
     lower: IAutoMovieQuaternion,
-  ): AutoMovieMotionHumanBendSearch.ICandidate {
+  ): IHumanBendSearchCandidate {
     const u: IAutoMovieResolvedJointAngles =
       AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
         upper,
@@ -584,10 +584,10 @@ export function motionHumanBendSweep(
     side,
   );
   const bound:
-    | ReturnType<typeof AutoMovieMotionHumanBendBound.prepare>
+    | NonNullable<AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]>
     | undefined =
     byStrain && near === undefined && neutral !== null
-      ? AutoMovieMotionHumanBendBound.prepare({
+      ? prepareHumanBendBound({
           basis: upperBasis,
           frame: AutoMovieEngineHumanoidRestFrame[upperBone],
           range: upperRange,
@@ -632,7 +632,7 @@ export function motionHumanBendSweep(
       score: (
         upper: IAutoMovieQuaternion,
         lower: IAutoMovieQuaternion,
-      ): AutoMovieMotionHumanBendSearch.IScore => {
+      ): IHumanBendSearchScore => {
         return score(read(upper, lower));
       },
 
@@ -643,9 +643,7 @@ export function motionHumanBendSweep(
     });
   }
   function complete() {
-    const solved: ReturnType<
-      typeof AutoMovieEngineKinematics.hingedArmArticulation
-    > = solve();
+    const solved: IAutoMovieHingedArticulation | null = solve();
     return solved === null
       ? null
       : {
@@ -687,6 +685,6 @@ type IAutoMovieMotionHumanBendSweepMid = {
  * The record of `IAutoMovieMotionHumanBendSweepResult`'s site.
  */
 type IAutoMovieMotionHumanBendSweepResult = {
-  candidate: AutoMovieMotionHumanBendSearch.ICandidate;
+  candidate: IHumanBendSearchCandidate;
   seed: IAutoMovieSwivelSeed;
 };

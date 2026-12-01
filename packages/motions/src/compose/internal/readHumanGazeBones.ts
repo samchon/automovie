@@ -1,15 +1,18 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineSkeletonPose,
+  AutoMovieEngineTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTurnHumanPosture,
+  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
+import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 
 /*
  * Read actual gaze frames through the body's demand of the mode's names: the
@@ -32,16 +35,16 @@ export function readHumanGazeBones(
   posture: IAutoMovieMotionHumanPosture,
   mode: Mode,
   joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+  resolution?: IAutoMoviePoseResolution.ISource,
 ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-  let readers: Partial<Record<Mode, ReturnType<typeof poseBones.prepareTuples>>> | undefined =
+  let readers: Partial<Record<Mode, AutoMovieEngineSkeletonPose.ITupleReader>> | undefined =
     PREPARED.get(body);
   if (readers === undefined) {
     readers = {};
     PREPARED.set(body, readers);
   }
-  const read: ReturnType<typeof poseBones.prepareTuples> = (readers[mode] ??=
-    poseBones.prepareTuples(body, NAMES[mode]));
+  const read: AutoMovieEngineSkeletonPose.ITupleReader = (readers[mode] ??=
+    body.poseResolution.prepareTuples(NAMES[mode]));
   const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
     turnHumanPosture({ ...posture, limbs: {} });
   return read(joints)(
@@ -49,7 +52,7 @@ export function readHumanGazeBones(
       skeleton: body.skeleton.id,
       root: AutoMovieEngineTransform.of(turned.position, turned.rotation),
     },
-    prepareHumanPoseResolution.read(resolution),
+    readHumanPoseResolution(resolution),
   );
 }
 
@@ -72,5 +75,5 @@ const NAMES: Readonly<Record<Mode, ReadonlySet<AutoMovieHumanoidBone>>> = {
  */
 const PREPARED: WeakMap<
   IAutoMovieMotionHumanBody,
-  Partial<Record<Mode, ReturnType<typeof poseBones.prepareTuples>>>
+  Partial<Record<Mode, AutoMovieEngineSkeletonPose.ITupleReader>>
 > = new WeakMap();

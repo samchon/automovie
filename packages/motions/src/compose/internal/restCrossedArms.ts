@@ -18,14 +18,13 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../locomotion/stand";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { standPosture } from "../locomotion/stand";
 
 /*
  * Both arms of a crossed-arms rest, set once per body before either hand
@@ -128,10 +127,10 @@ export namespace restCrossedArms {
 function prepare(
   body: IAutoMovieMotionHumanBody,
 ): Record<AutoMovieHumanSide, restCrossedArms.IArm> {
-  const posture: IAutoMovieMotionHumanPosture = stand.posture(body, ORIGIN, 0);
+  const posture: IAutoMovieMotionHumanPosture = standPosture(body, ORIGIN, 0);
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, posture),
+    resolveHumanPosture(body, posture).pose,
   );
   const radius: number = body.measure.forearmRadius;
   const trunk: IAutoMovieMotionHumanColliders.IPlaced[] = HumanColliders.placed(
@@ -597,7 +596,7 @@ interface IArm {
   /*
    * The hand's turn that lays that palm on a frame.
    */
-  align: ReturnType<typeof alignHumanHandSurface.prepare>;
+  align: (world: Pick<IAutoMovieMotionHumanHand.IFrame, "normal" | "forward">) => IAutoMovieQuaternion;
 
   /*
    * The upper arm's measured radius, where the other palm lies.

@@ -4,24 +4,25 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionWeaponContact,
   IAutoMovieMotionWeaponPath,
+  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { HumanWeaponBones } from "./HumanWeaponBones";
 import type { HumanWeaponRecord } from "./HumanWeaponRecord";
 import { HumanWeaponSample } from "./HumanWeaponSample";
 import { HumanWeaponTable } from "./HumanWeaponTable";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * A striking limb as the capsule weapons the performance's joint contact
@@ -59,8 +60,8 @@ export namespace HumanWeapon {
   export type Trajectory = (
     seconds: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: () => ReturnType<typeof prepareHumanPostureProjection>,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: () => IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture;
 
   /*
@@ -79,9 +80,9 @@ export namespace HumanWeapon {
     trajectory: Trajectory,
     side: AutoMovieHumanSide,
     seconds: number,
-    near?: Parameters<typeof HumanWeaponBones>[5],
-    kept?: Parameters<typeof HumanWeaponBones>[6],
-    prepared?: Parameters<typeof HumanWeaponBones>[7],
+    near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
+    kept?: (seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"]) => void,
+    prepared?: IHumanPoseBones,
   ): IAutoMovieVector3[] {
     return posed(
       body,
@@ -110,8 +111,8 @@ export namespace HumanWeapon {
   export function frames(
     body: IAutoMovieMotionHumanBody,
     limb: AutoMovieHumanLimb,
-  ): ReturnType<typeof poseBones.prepare> {
-    return poseBones.prepare(body, ENDS[limb]);
+  ): IHumanPoseBones {
+    return preparePoseBones(body, ENDS[limb]);
   }
 
   /*
@@ -167,9 +168,9 @@ export namespace HumanWeapon {
     trajectory: Trajectory,
     side: AutoMovieHumanSide,
     seconds: number,
-    near?: Parameters<typeof HumanWeaponBones>[5],
-    kept?: Parameters<typeof HumanWeaponBones>[6],
-    prepared?: Parameters<typeof HumanWeaponBones>[7],
+    near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
+    kept?: (seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"]) => void,
+    prepared?: IHumanPoseBones,
   ): IAutoMovieVector3[] {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       HumanWeaponBones(
@@ -315,9 +316,6 @@ export namespace HumanWeapon {
     return HumanWeaponSample.sample(weapons, seconds);
   }
 
-
-
-
   /*
    * The first of an action's resolved contacts.
    * Parameter events: The action's weapons' contacts.
@@ -341,7 +339,7 @@ export namespace HumanWeapon {
    * When the chain has no such capsule.
    */
   export function axis(
-    chain: Pick<IChain, AxisChain>,
+    chain: Pick<IChain, "ids" | "ends">,
     id: string,
     seconds: number,
   ): readonly [IAutoMovieVector3, IAutoMovieVector3] {
@@ -357,22 +355,12 @@ export namespace HumanWeapon {
    */
   function radius(
     radii: RadiusRadii,
-  ): Pick<IAutoMovieMotionWeaponPath, RadiusResult> {
+  ): Pick<IAutoMovieMotionWeaponPath, "radius" | "tailRadius"> {
     return radii[0] === radii[1]
       ? { radius: radii[0] }
       : { radius: radii[0], tailRadius: radii[1] };
   }
 }
-
-/*
- * The alternatives of `AxisChain`'s site.
- */
-type AxisChain = "ids" | "ends";
-
-/*
- * The alternatives of `RadiusResult`'s site.
- */
-type RadiusResult = "radius" | "tailRadius";
 
 /*
  * A capsule's radii at its two axis ends, metres.

@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanKnotTiming } from "../../posture/internal/HumanKnotTiming";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { AutoMovieMotionHumanVariationDraw } from "./AutoMovieMotionHumanVariationDraw";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./AutoMovieMotionHumanVariationDraw";
 import { HumanTracePath } from "./HumanTracePath";
 
 /*
@@ -246,7 +246,7 @@ function sized(
   const share: number = range.style ?? AutoMovieMotionHumanVariation.STYLE;
   const envelope: number =
     HumanSkill.quantity(context.skill, range.axis ?? "path", novice, elite) *
-    AutoMovieMotionHumanVariationDraw.TRUNCATE *
+    HUMAN_VARIATION_DRAW_TRUNCATE *
     (Math.sqrt(share) + Math.sqrt(1 - share));
   const fit: number =
     envelope === 0 ? 0 : Math.min(1, (room - 1) / envelope);

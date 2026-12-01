@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariationDraw } from "./AutoMovieMotionHumanVariationDraw";
+import { HUMAN_VARIATION_DRAW_MARGIN, HUMAN_VARIATION_DRAW_TRUNCATE, humanVariationDrawBasis, humanVariationDrawCell, humanVariationDrawDisc, humanVariationDrawQuantity, humanVariationDrawScalar } from "./AutoMovieMotionHumanVariationDraw";
 import { motionHumanTiming } from "./motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
@@ -19,8 +19,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * 1].
  */
 export function motionHumanVariation(
-  context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
-  manner: Pick<IAutoMovieMotionManner, OfManner> | undefined,
+  context: Pick<IAutoMovieMotionHumanActionContext, "skill" | "series">,
+  manner: Pick<IAutoMovieMotionManner, "variation" | "consistency"> | undefined,
 ): IAutoMovieMotionHumanVariation.ISource | undefined {
   const variation: number = manner?.variation ?? 0;
   AutoMovieMotionHumanRefusal.Bound.within("manner.variation", variation, 0, 1);
@@ -117,7 +117,7 @@ export namespace motionHumanVariation {
    * (provisional).
    */
   export const SPREADS: Readonly<
-    Record<SPREADSEntryItem, readonly [novice: number, elite: number]>
+    Record<"place" | "strike" | "direction" | "amount" | "duration" | "pause" | "swivel" | "bend" | "curvature", readonly [novice: number, elite: number]>
   > = {
     place: [0.04, 0.013],
     strike: [0.5, 0.2],
@@ -136,7 +136,7 @@ export namespace motionHumanVariation {
    * share of the path's length (provisional; twice the novice's spread, so a
    * full variation is not shrunk).
    */
-  export const BOUNDS: Readonly<Record<BOUNDSEntryItem, number>> = {
+  export const BOUNDS: Readonly<Record<"direction" | "bend" | "curvature", number>> = {
     direction: 10,
     bend: 0.1,
     curvature: 0.04,
@@ -170,7 +170,7 @@ export namespace motionHumanVariation {
   ): IAutoMovieMotionHumanVariation.ITangent {
     if (source === undefined || props.radius <= 0) return CENTRE;
     const intent: number =
-      AutoMovieMotionHumanVariationDraw.quantity(
+      humanVariationDrawQuantity(
         source,
         "path",
         SPREADS.strike,
@@ -191,9 +191,9 @@ export namespace motionHumanVariation {
     const shrink: number = Math.min(
       1,
       props.radius /
-        (AutoMovieMotionHumanVariationDraw.TRUNCATE * Math.max(...spreads)),
+        (HUMAN_VARIATION_DRAW_TRUNCATE * Math.max(...spreads)),
     );
-    const [a, b] = AutoMovieMotionHumanVariationDraw.disc(source.series(key));
+    const [a, b] = humanVariationDrawDisc(source.series(key));
     const first: number = shrink * spreads[0] * a;
     const second: number = shrink * spreads[1] * b;
     return {
@@ -228,7 +228,7 @@ export namespace motionHumanVariation {
     if (length <= 1e-9) return vector;
     const spread: number =
       source.variation *
-      AutoMovieMotionHumanVariationDraw.quantity(
+      humanVariationDrawQuantity(
         source,
         "path",
         SPREADS.direction,
@@ -237,17 +237,17 @@ export namespace motionHumanVariation {
       BOUNDS.direction,
       gap === undefined
         ? Infinity
-        : (AutoMovieMotionHumanVariationDraw.MARGIN * gap) / 2,
+        : (HUMAN_VARIATION_DRAW_MARGIN * gap) / 2,
     );
     const shrink: number = Math.min(
       1,
-      bound / (AutoMovieMotionHumanVariationDraw.TRUNCATE * spread),
+      bound / (HUMAN_VARIATION_DRAW_TRUNCATE * spread),
     );
-    const [a, b] = AutoMovieMotionHumanVariationDraw.disc(source.series(key));
+    const [a, b] = humanVariationDrawDisc(source.series(key));
     const turn: number = (shrink * spread * Math.hypot(a, b) * Math.PI) / 180;
     if (turn === 0) return vector;
     const heading: number = Math.atan2(b, a);
-    const [along, first, second] = AutoMovieMotionHumanVariationDraw.basis(
+    const [along, first, second] = humanVariationDrawBasis(
       vector,
     ) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
     return AutoMovieEngineVector3.scale(
@@ -286,7 +286,7 @@ export namespace motionHumanVariation {
     if (source === undefined) return seconds;
     return (
       seconds +
-      AutoMovieMotionHumanVariationDraw.scalar(
+      humanVariationDrawScalar(
         source,
         key,
         "timing",
@@ -316,14 +316,14 @@ export namespace motionHumanVariation {
     if (source === undefined) return seconds;
     return (
       seconds +
-      AutoMovieMotionHumanVariationDraw.scalar(
+      humanVariationDrawScalar(
         source,
         key,
         "timing",
         SPREADS.pause,
         seconds,
         Math.min(
-          AutoMovieMotionHumanVariationDraw.cell(
+          humanVariationDrawCell(
             Object.values(motionHumanTiming.PAUSES),
             seconds,
           ),
@@ -333,32 +333,3 @@ export namespace motionHumanVariation {
     );
   }
 }
-
-/*
- * The alternatives of `OfManner`'s site.
- */
-type OfManner = "variation" | "consistency";
-
-/*
- * The alternatives of `OfContext`'s site.
- */
-type OfContext = "skill" | "series";
-
-/*
- * The alternatives of `BOUNDSEntryItem`'s site.
- */
-type BOUNDSEntryItem = "direction" | "bend" | "curvature";
-
-/*
- * The alternatives of `SPREADSEntryItem`'s site.
- */
-type SPREADSEntryItem =
-  | "place"
-  | "strike"
-  | "direction"
-  | "amount"
-  | "duration"
-  | "pause"
-  | "swivel"
-  | "bend"
-  | "curvature";
