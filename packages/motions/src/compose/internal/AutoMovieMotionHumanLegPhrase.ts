@@ -71,31 +71,6 @@ export function humanLegPhraseBetween(
 }
 
 /*
- * Prepare repeated interpolation of one unchanged pair of placements. The
- * ankle still extrapolates outside the unit interval, while the quaternion
- * receives the original explicit [0, 1] clamp.
- * Parameter from: The unchanged departure placement, borrowed for this reader.
- * Parameter to: The unchanged arrival placement, borrowed for this reader.
- * Returns: A reader producing a fresh ankle, rotation and placement at every
- * actual share.
- */
-export function prepareHumanLegPhraseBetween(
-  from: IAutoMovieMotionHumanFoot.IPlacement,
-  to: IAutoMovieMotionHumanFoot.IPlacement,
-): (share: number) => IAutoMovieMotionHumanFoot.IPlacement {
-  const rotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
-    AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
-  const ankle: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
-    AutoMovieEngineVector3.prepareLerp(from.ankle, to.ankle);
-  return (share: number): IAutoMovieMotionHumanFoot.IPlacement => {
-    return {
-      ankle: ankle(share),
-      rotation: rotation(Math.min(1, Math.max(0, share))),
-    };
-  };
-}
-
-/*
  * A swing: the foot is drawn to a chamber by `ready`, extends from
  * `strokeStart` and passes its target at `stroke` at speed. With a follow
  * phase it travels on past the target and slows to rest at `strokeEnd` (a
