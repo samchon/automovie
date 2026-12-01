@@ -12,7 +12,7 @@ import type { IHumanPosturePreparationSource } from "./IHumanPosturePreparationS
  */
 export function humanPosturePreparationSource(
   prepared: IHumanPosturePreparationPrepared,
-  requested: ReadonlySet<AutoMovieHumanoidBone>,
+  requested: readonly AutoMovieHumanoidBone[],
 ): IHumanPosturePreparationObservation | undefined {
   const fixed: IHumanPosturePreparationSource = prepared.source;
   if (!fixed.placeable) return undefined;

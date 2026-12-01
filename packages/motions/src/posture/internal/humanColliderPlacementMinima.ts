@@ -1,5 +1,13 @@
 import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanColliders, IAutoMoviePhysicalShape, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { IHumanColliderPlacementMinimaSelection } from "./IHumanColliderPlacementMinimaSelection";
 
 /*
@@ -8,7 +16,7 @@ import type { IHumanColliderPlacementMinimaSelection } from "./IHumanColliderPla
  */
 export function humanColliderPlacementMinima(
   segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   selection?: IHumanColliderPlacementMinimaSelection,
 ): number[] {
   const byName: ReadonlyMap<string, IAutoMovieResolvedBone> = bones;

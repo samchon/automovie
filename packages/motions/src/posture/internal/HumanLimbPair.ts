@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -12,7 +13,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
@@ -176,16 +177,13 @@ function solved(
   assess?: HumanLimbPair.Assessment,
 ): HumanLimbPair.IFitted {
   let authoredBones:
-    | Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>
+    | IAutoMovieResolvedBones
     | undefined;
-  function readAuthored(): ReadonlyMap<
-    AutoMovieHumanoidBone,
-    IAutoMovieResolvedBone
-  > {
+  function readAuthored(): IAutoMovieResolvedBones {
     if (authoredBones === undefined) {
-      const requested: Set<AutoMovieHumanoidBone> = new Set();
-      if (goals.left.on !== undefined) requested.add(goals.left.on);
-      if (goals.right.on !== undefined) requested.add(goals.right.on);
+      const requested: AutoMovieHumanoidBone[] = [];
+      if (goals.left.on !== undefined && !requested.includes(goals.left.on)) requested.push(goals.left.on);
+      if (goals.right.on !== undefined && !requested.includes(goals.right.on)) requested.push(goals.right.on);
       authoredBones = poseBones(body, pose, requested);
     }
     return authoredBones;
@@ -276,7 +274,7 @@ function solved(
     };
 
   // Each arm's forearm against the other arm's segments alone.
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     both,
     HUMAN_BONES_ARMS,
@@ -292,8 +290,8 @@ function solved(
       HumanArmOvershoot(
         body,
         shapes,
-        bones.get(`${side}LowerArm`)!.worldPosition,
-        bones.get(`${side}Hand`)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
         side,
       ) > 0
     );

@@ -1,7 +1,7 @@
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { poseBones } from "./poseBones";
 
@@ -10,8 +10,8 @@ import { poseBones } from "./poseBones";
  */
 export function humanPosturePreparationBones(
   prepared: IHumanPosturePreparationPrepared,
-  requested?: ReadonlySet<AutoMovieHumanoidBone>,
-): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  requested?: readonly AutoMovieHumanoidBone[],
+): IAutoMovieResolvedBones {
   return poseBones(
     prepared.source.body,
     prepared.source.solved.pose,

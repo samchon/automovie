@@ -4,7 +4,7 @@ import type {
   IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
-import { surfaceHeightAtSpace } from "../../internal/surfaceHeightAtSpace";
+import { readSurfaceGround } from "../../internal/readSurfaceGround";
 import { AutoMovieEngineWorld } from "../../AutoMovieEngineWorld";
 
 /*
@@ -34,6 +34,6 @@ export namespace readGroundHeight {
     );
     return surface === null
       ? null
-      : surfaceHeightAtSpace(surface, point.x, point.z, true);
+      : readSurfaceGround(surface, point.x, point.z, true);
   }
 }

@@ -1,5 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { HumanFitBalanceBase } from "./HumanFitBalanceBase";
 import { readHumanFoot } from "./readHumanFoot";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
@@ -24,7 +34,7 @@ import { humanFitBalanceDistance } from "./humanFitBalanceDistance";
  */
 export function HumanFitBalance(
   body: IAutoMovieMotionHumanBody,
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   points: readonly IAutoMovieVector3[] = readHumanFoot(body, bones).base(),
   com: IAutoMovieVector3 = humanFitBalanceCentre(body, bones),
   owners?: readonly AutoMovieHumanoidBone[],
@@ -46,7 +56,7 @@ export function HumanFitBalance(
       : {
           riders: corners.map(
             (c: IHumanFitBalanceBaseCorner): IHumanFitBalanceRider => {
-              const b: IAutoMovieResolvedBone = bones.get(owners[c.i]!)!;
+              const b: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[owners[c.i]!]]!;
               const world: IAutoMovieVector3 = points[c.i]!;
               return {
                 bone: owners[c.i]!,

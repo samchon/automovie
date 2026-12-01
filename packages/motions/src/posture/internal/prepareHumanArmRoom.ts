@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
@@ -17,6 +18,7 @@ import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 import { HumanArmOvershoot } from "./HumanArmOvershoot";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * One arm's room (`HumanArmClearance.room`) read for many joint angles of that
@@ -66,12 +68,12 @@ export function prepareHumanArmRoom(
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
 
   // The bones the arm's joints move: the shoulder's subtree.
-  const moved: Set<AutoMovieHumanoidBone> = new Set();
+  const moved: AutoMovieHumanoidBone[] = [];
   const pending: AutoMovieHumanoidBone[] = [upper];
   while (pending.length !== 0) {
     const bone: AutoMovieHumanoidBone = pending.pop()!;
-    if (moved.has(bone)) continue;
-    moved.add(bone);
+    if (moved.includes(bone)) continue;
+    moved.push(bone);
     const children: readonly IAutoMovieBone[] | undefined =
       body.topology.childrenByParent.get(bone);
     if (children !== undefined)
@@ -79,20 +81,19 @@ export function prepareHumanArmRoom(
   }
 
   // Which of the arm's three joints the pose carries: only those are written.
-  const carried: Set<AutoMovieHumanoidBone> = new Set();
+  const carried: AutoMovieHumanoidBone[] = [];
   for (const joint of pose.joints)
-    if (joint.bone === upper || joint.bone === lower || joint.bone === hand)
-      carried.add(joint.bone);
+    if ((joint.bone === upper || joint.bone === lower || joint.bone === hand) && !carried.includes(joint.bone)) carried.push(joint.bone);
 
   // The body as the pose puts it, read and placed once.
-  const base: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const base: IAutoMovieResolvedBones =
     read?.bones ?? poseBones(body, pose);
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
     read?.placed ?? HumanColliderPlacement(body, base);
   const slots: number[] = [];
   placed.forEach(
     (segment: IAutoMovieMotionHumanColliders.IPlaced, index: number): void => {
-      if (moved.has(segment.bone)) slots.push(index);
+      if (moved.includes(segment.bone)) slots.push(index);
     },
   );
   const place: ReturnType<typeof prepareHumanCollidersPlaced> =
@@ -112,7 +113,7 @@ export function prepareHumanArmRoom(
       ? undefined
       : (degrees: number): boolean => degrees - baseline.segments > threshold;
   function measure(
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     current: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     prepared: Parameters<typeof AutoMovieMotionHumanAuditTangle.arm>[4],
   ): number {
@@ -120,8 +121,8 @@ export function prepareHumanArmRoom(
       HumanArmOvershoot(
         body,
         HumanArmClearance.obstacles(body, bones, other, current),
-        bones.get(lower)!.worldPosition,
-        bones.get(hand)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[lower]]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[hand]]!.worldPosition,
         side,
         others,
         false,
@@ -151,7 +152,7 @@ export function prepareHumanArmRoom(
       [lower, arm.lower],
       [hand, arm.hand],
     ] as const)
-      if (carried.has(bone))
+      if (carried.includes(bone))
         edits.push({
           bone,
           flexion: angles[0],
@@ -160,13 +161,11 @@ export function prepareHumanArmRoom(
         });
 
     // The whole body's bones in their original order, the subtree's replaced.
-    const turned: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const turned: IAutoMovieResolvedBones =
       fixed.resolveMap(edits);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
-      base,
-    );
+    const bones: (IAutoMovieResolvedBone | undefined)[] = base.slice();
     for (const [bone, frame] of turned)
-      if (bones.has(bone)) bones.set(bone, frame);
+      if (bones[AutoMovieEngineBoneIndex[bone]] !== undefined) bones[AutoMovieEngineBoneIndex[bone]] = frame;
 
     // The whole body's placed segments in the profile's order, the subtree's replaced.
     const again: IAutoMovieMotionHumanColliders.IPlaced[] = place(bones);

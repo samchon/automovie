@@ -309,6 +309,19 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    */
   beneath?: readonly IAutoMovieMotionHumanPreparedPart[];
 
+  /**
+   * The action that carries the body under this one, whose motion is the first
+   * of `beneath`; absent unless it is performed over another action.
+   */
+  carrier?: IAutoMovieMotionHumanActionContext.ICarrier;
+
+  /**
+   * The action's time scale, which every span physics does not fix takes
+   * (`motionManner`): above 1 while the action is prepared again slower than
+   * its hands can move; 1 when absent.
+   */
+  tempo?: number;
+
   /** Contacts that stop this motion's strikes; none when absent. */
   stops?: readonly IAutoMovieMotionWeaponContact[];
 
@@ -323,6 +336,18 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
 export namespace IAutoMovieMotionHumanActionContext {
   /** Resolve an event of an earlier action or a cue track into film seconds. */
   export type Instant = (at: AutoMovieMotionHumanScheduledInstant) => number;
+
+  /** The action an overlay is performed over. */
+  export interface ICarrier {
+    /** Its name. */
+    name: AutoMovieMotionHumanActionKey;
+
+    /**
+     * The first prop it plants a foot on, which carries an overlay that begins
+     * with it; absent on the ground.
+     */
+    support?: IAutoMovieMotionHumanContactWindow.ISupport;
+  }
 
   /** A tool's point that must reach a target after a grasp. */
   export interface IDemand {

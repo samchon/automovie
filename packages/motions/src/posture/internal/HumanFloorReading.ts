@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -7,10 +8,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
 import { poseBones } from "./poseBones";
@@ -33,7 +35,7 @@ export function HumanFloorReading(
   bearing: readonly RegExp[],
   targets: readonly IOfTargetsItem[],
 ): IHumanFloorReadingReading {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, posture).pose,
   );
@@ -90,7 +92,7 @@ export function HumanFloorReading(
     parts,
     members,
     points: targets.map((target: IOfTarget): IAutoMovieVector3 => {
-      const at: IAutoMovieResolvedBone = bones.get(target.bone)!;
+      const at: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[target.bone]]!;
       return target.point === undefined
         ? at.worldPosition
         : AutoMovieEngineVector3.add(
@@ -103,7 +105,7 @@ export function HumanFloorReading(
     }),
     turns: targets.map(
       (target: IOfTarget2): IAutoMovieQuaternion =>
-        bones.get(target.bone)!.worldRotation,
+        bones[AutoMovieEngineBoneIndex[target.bone]]!.worldRotation,
     ),
     lows,
     owners,

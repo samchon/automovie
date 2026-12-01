@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
@@ -12,6 +13,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -33,21 +35,21 @@ import type { IHumanBall } from "./IHumanBall";
  */
 export function prepareHumanDigitHanging(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  left: ReadonlySet<AutoMovieHumanoidBone>,
-  right: ReadonlySet<AutoMovieHumanoidBone>,
+  left: readonly AutoMovieHumanoidBone[],
+  right: readonly AutoMovieHumanoidBone[],
 ):
   | ((
-      shoulders: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+      shoulders: IAutoMovieResolvedBones,
     ) => boolean | undefined)
   | undefined {
   const hands: IHangingHand[] = [];
   for (const side of ["left", "right"] as const) {
-    const carried: ReadonlySet<AutoMovieHumanoidBone> =
+    const carried: readonly AutoMovieHumanoidBone[] =
       side === "left" ? left : right;
     const joint: AutoMovieHumanoidBone = `${side}UpperArm`;
-    if (!carried.has(`${side}Hand`)) return undefined;
+    if (!carried.includes(`${side}Hand`)) return undefined;
     const digits: IHangingDigit[] = [];
     for (const digit of HUMAN_DIGIT_NAMES) {
       const chain: IAutoMovieCurlChainUntilContact.IChain = humanGripChain(
@@ -57,7 +59,7 @@ export function prepareHumanDigitHanging(
       );
       if (
         !chain.bones.every((bone: AutoMovieHumanoidBone): boolean =>
-          carried.has(bone),
+          carried.includes(bone),
         )
       )
         return undefined;
@@ -81,29 +83,27 @@ export function prepareHumanDigitHanging(
           shape,
           pose: collider.pose,
           sphere,
-          carrier: left.has(collider.bone)
+          carrier: left.includes(collider.bone)
             ? 0
-            : right.has(collider.bone)
+            : right.includes(collider.bone)
               ? 1
               : -1,
         });
       }
     }
     hands.push({
-      shoulder: bones.get(joint)!,
-      hand: bones.get(`${side}Hand`)!.worldPosition,
+      shoulder: bones[AutoMovieEngineBoneIndex[joint]]!,
+      hand: bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
       digits,
       shapes,
     });
   }
   return (
-    shoulders: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    shoulders: IAutoMovieResolvedBones,
   ): boolean | undefined => {
     for (const hand of hands) {
       const before: IAutoMovieVector3 = hand.shoulder.worldPosition;
-      const after: IAutoMovieVector3 | undefined = shoulders.get(
-        hand.shoulder.bone,
-      )?.worldPosition;
+      const after: IAutoMovieVector3 | undefined = shoulders[AutoMovieEngineBoneIndex[hand.shoulder.bone]]?.worldPosition;
       if (
         after === undefined ||
         !Object.is(before.x, after.x) ||
@@ -115,7 +115,7 @@ export function prepareHumanDigitHanging(
     const turns: IAutoMovieQuaternion[] = hands.map(
       (hand: IHangingHand): IAutoMovieQuaternion =>
         AutoMovieEngineQuaternion.multiply(
-          shoulders.get(hand.shoulder.bone)!.worldRotation,
+          shoulders[AutoMovieEngineBoneIndex[hand.shoulder.bone]]!.worldRotation,
           AutoMovieEngineQuaternion.inverse(hand.shoulder.worldRotation),
         ),
     );

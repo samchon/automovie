@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -55,8 +58,8 @@ export function humanHoldMeshAdapt(
           to: at(side as Side, bone.parent),
           length: AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
-              body.rest.get(bone.bone)!,
-              body.rest.get(bone.parent)!,
+              body.rest[AutoMovieEngineBoneIndex[bone.bone]]!,
+              body.rest[AutoMovieEngineBoneIndex[bone.parent]]!,
             ),
           ),
         });
@@ -79,21 +82,21 @@ export function humanHoldMeshAdapt(
       ),
     });
   function adapted(side: Side): IAutoMovieMotionHumanMeeting.IMeshRole {
-    const joints: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
+    const joints: (IAutoMovieVector3 | undefined)[] = [];
     for (const bone of key[side].bones.keys())
-      joints.set(bone, result.points[at(side, bone)]!);
+      joints[AutoMovieEngineBoneIndex[bone]] = result.points[at(side, bone)]!;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
     for (const [limb, end, middle] of HUMAN_HOLD_MESH_LIMBS) {
-      const point: IAutoMovieVector3 | undefined = joints.get(end);
-      const bend: IAutoMovieVector3 | undefined = joints.get(middle);
+      const point: IAutoMovieVector3 | undefined = joints[AutoMovieEngineBoneIndex[end]];
+      const bend: IAutoMovieVector3 | undefined = joints[AutoMovieEngineBoneIndex[middle]];
       if (point !== undefined && bend !== undefined)
         limbs[limb] = { point, bend };
     }
     return {
       joints,
       shift: AutoMovieEngineVector3.subtract(
-        joints.get("hips") ?? ORIGIN,
-        key[side].bones.get("hips")?.worldPosition ?? ORIGIN,
+        joints[AutoMovieEngineBoneIndex.hips] ?? ORIGIN,
+        key[side].bones[AutoMovieEngineBoneIndex.hips]?.worldPosition ?? ORIGIN,
       ),
       limbs,
     };

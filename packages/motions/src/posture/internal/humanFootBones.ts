@@ -18,15 +18,14 @@ import { HUMAN_FOOT_SOCKETS } from "./HUMAN_FOOT_SOCKETS";
 export function humanFootBones(
   body: IAutoMovieMotionHumanBody,
   sides: readonly AutoMovieHumanSide[] = ["left", "right"],
-): ReadonlySet<AutoMovieHumanoidBone> {
-  const bones: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
+): readonly AutoMovieHumanoidBone[] {
+  const bones: AutoMovieHumanoidBone[] = [];
   for (const side of sides) {
     for (const socket of HUMAN_FOOT_SOCKETS)
-      bones.add(
-        body.surfaces.sockets[`${socket}${side === "left" ? "Left" : "Right"}`]
-          .bone,
-      );
-    for (const frame of HumanFootOutline(body, side)) bones.add(frame.bone);
+      if (!bones.includes(body.surfaces.sockets[`${socket}${side === "left" ? "Left" : "Right"}`]
+          .bone)) bones.push(body.surfaces.sockets[`${socket}${side === "left" ? "Left" : "Right"}`]
+          .bone);
+    for (const frame of HumanFootOutline(body, side)) if (!bones.includes(frame.bone)) bones.push(frame.bone);
   }
   return bones;
 }

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -24,7 +25,7 @@ export function prepareHumanFootSole(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3[] {
-  const ankle: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
+  const ankle: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
   const local: IAutoMovieVector3[] = [
     ...HUMAN_FOOT_SOCKETS.map(
       (socket: IAutoMovieMotionHumanFoot.Socket): IAutoMovieVector3 =>
@@ -36,7 +37,7 @@ export function prepareHumanFootSole(
           ? frame.point
           : AutoMovieEngineVector3.add(
               AutoMovieEngineVector3.subtract(
-                body.rest.get(frame.bone)!,
+                body.rest[AutoMovieEngineBoneIndex[frame.bone]]!,
                 ankle,
               ),
               frame.point,

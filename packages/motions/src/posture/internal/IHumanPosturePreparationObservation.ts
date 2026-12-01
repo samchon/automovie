@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 /*
  * Independent observations of one canonical preparation source.
@@ -15,5 +18,5 @@ export interface IHumanPosturePreparationObservation {
   /*
    * Fresh demanded FK under this preparation's canonical rig and pose.
    */
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  bones: IAutoMovieResolvedBones;
 }

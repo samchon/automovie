@@ -10,7 +10,7 @@ import { resolveHumanPosture } from "./resolveHumanPosture";
  */
 export function humanMaterialContactPreparePosture(
   body: IAutoMovieMotionHumanBody,
-  names: ReadonlySet<AutoMovieHumanoidBone> = body.colliders.bones,
+  names: readonly AutoMovieHumanoidBone[] = body.colliders.bones,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   face: IHumanMaterialContactFace,

@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanPreparedFits } from "./IAutoMovieMotionHumanPreparedFits";
 import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
 
 /**
@@ -14,4 +15,10 @@ export interface IAutoMovieMotionHumanPreparedGoals
 
   /** The posture track's place among the motion's, taken as it is ordered. */
   slot: number;
+
+  /**
+   * What the goals are closed from, once the performance has prepared the
+   * placed act; a read before closes each goal on its own.
+   */
+  fits?: IAutoMovieMotionHumanPreparedFits;
 }

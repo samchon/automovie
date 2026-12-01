@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionKinematics,
 } from "@automovie/engine";
 import type {
@@ -55,8 +56,8 @@ export function readHumanLimbSeed(
   const end: IAutoMovieResolvedBone | undefined = poseBones(
     body,
     image,
-    new Set([chain.effector]),
-  ).get(chain.effector);
+    [chain.effector],
+  )[AutoMovieEngineBoneIndex[chain.effector]];
   if (end === undefined) return null;
   function joint(bone: AutoMovieHumanoidBone): IAutoMovieJointPose {
     let found: IAutoMovieJointPose = {

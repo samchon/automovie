@@ -1,5 +1,14 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, AutoMovieHumanSide, IAutoMovieMotionHumanFoot, IAutoMovieHumanoidSurfaces } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 
 /*
  * A foot's three sole sockets on displayed bones, heel first, each placed on
@@ -12,7 +21,7 @@ import { AutoMovieEngineKinematics } from "@automovie/engine";
  */
 export function humanFootSockets(
   body: IAutoMovieMotionHumanBody,
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanFoot.ISocket[] {
   return (["heel", "ball", "toe"] as const).map(
@@ -27,7 +36,7 @@ export function humanFootSockets(
         socket,
         point: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
           frame,
-          bones.get(frame.bone)!,
+          bones[AutoMovieEngineBoneIndex[frame.bone]]!,
         ),
       };
     },

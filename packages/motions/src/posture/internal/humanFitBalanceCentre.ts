@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 
 /*
@@ -9,7 +13,7 @@ import { AutoMovieEngineKinematics } from "@automovie/engine";
  */
 export function humanFitBalanceCentre(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): IAutoMovieVector3 {
   return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
     body.massModel,

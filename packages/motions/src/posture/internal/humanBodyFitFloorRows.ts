@@ -12,7 +12,7 @@ import { humanBodyFitRowsLow } from "./humanBodyFitRowsLow";
  * Parameter rowed: The candidates, as indices into the reading's heights.
  * Returns: One row per candidate.
  */
-export function humanBodyFitFloorRows(step: IHumanBodyFitRowsStep, rowed: ReadonlySet<number>): IHumanBodyFitRowsRead[] {
+export function humanBodyFitFloorRows(step: IHumanBodyFitRowsStep, rowed: readonly number[]): IHumanBodyFitRowsRead[] {
   const all: readonly number[] = step.index;
   return Array.from(
     rowed,

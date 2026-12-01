@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -25,8 +26,8 @@ export function carryHumanDigitGoal(
   const placed: IAutoMovieResolvedBone = poseBones(
     body,
     pose,
-    new Set([bone]),
-  ).get(bone)!;
+    [bone],
+  )[AutoMovieEngineBoneIndex[bone]]!;
   return {
     point: AutoMovieEngineVector3.add(
       placed.worldPosition,

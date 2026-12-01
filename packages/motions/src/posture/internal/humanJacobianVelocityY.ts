@@ -15,7 +15,7 @@ export function humanJacobianVelocityY(
   bone: AutoMovieHumanoidBone,
   point: IAutoMovieVector3,
 ): number {
-  if (motion.moves !== null && !motion.moves.has(bone)) return 0;
+  if (motion.moves !== null && !motion.moves.includes(bone)) return 0;
   return (
     motion.linear.y +
     (motion.angular.z * point.x - motion.angular.x * point.z)

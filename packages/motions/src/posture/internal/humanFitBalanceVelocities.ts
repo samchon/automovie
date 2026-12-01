@@ -1,5 +1,16 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieMotionHumanJacobian, IAutoMovieVector3, IAutoMovieResolveCenterOfMass } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import { humanJacobianVelocity } from "./humanJacobianVelocity";
 
 /*
@@ -11,7 +22,7 @@ import { humanJacobianVelocity } from "./humanJacobianVelocity";
  */
 export function humanFitBalanceVelocities(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   motions: readonly IAutoMovieMotionHumanJacobian.IMotion[],
 ): IAutoMovieVector3[] {
   const m: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
@@ -32,7 +43,7 @@ export function humanFitBalanceVelocities(
           m.segments[i]!;
         let at: IAutoMovieVector3 | null | undefined = points[i];
         if (at === undefined) {
-          const b: IAutoMovieResolvedBone | undefined = bones.get(s.bone);
+          const b: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex[s.bone]];
           if (b === undefined) {
             points[i] = null;
             continue;

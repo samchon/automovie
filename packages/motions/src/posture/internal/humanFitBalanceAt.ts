@@ -1,5 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
@@ -20,7 +28,7 @@ import { humanFitBalanceDistance } from "./humanFitBalanceDistance";
 export function humanFitBalanceAt(
   reading: IHumanFitBalanceReading,
   k: number,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   com: IAutoMovieVector3,
 ): number {
   const through: IHumanFitBalanceBaseThrough | undefined =
@@ -28,7 +36,7 @@ export function humanFitBalanceAt(
   if (reading.riders === undefined || through === undefined)
     return humanFitBalanceDistance(reading.anchors, k, com, reading.normals[k]!);
   function placed(r: IHumanFitBalanceRider): IAutoMovieVector3 {
-    const b: IAutoMovieResolvedBone = bones.get(r.bone)!;
+    const b: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[r.bone]]!;
     return AutoMovieEngineVector3.add(
       b.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(b.worldRotation, r.local),

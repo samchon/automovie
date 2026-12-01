@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieMotionHumanColliders } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { HumanColliderDistance } from "./HumanColliderDistance";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 
@@ -20,7 +25,7 @@ import { HumanColliderPlacement } from "./HumanColliderPlacement";
  */
 export function humanCollidersDistanceToSegment(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
   taper?: readonly [number, number],

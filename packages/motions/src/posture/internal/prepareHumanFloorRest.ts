@@ -2,7 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "./resolveHumanPosture";
@@ -11,6 +11,7 @@ import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IPrepareHumanFloorRestRest } from "./IPrepareHumanFloorRestRest";
 import { humanColliderBones } from "./humanColliderBones";
 import { prepareHumanColliderMinima } from "./prepareHumanColliderMinima";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Prepare one unchanged body's reader of how a posture rests on a level
@@ -36,15 +37,13 @@ export function prepareHumanFloorRest(
   posture: IAutoMovieMotionHumanPosture,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IPrepareHumanFloorRestRest {
-  const requested: Set<AutoMovieHumanoidBone> = new Set(
-    humanColliderBones(body),
-  );
-  if (pivot !== undefined) requested.add(pivot);
+  const requested: AutoMovieHumanoidBone[] = [...humanColliderBones(body)];
+  if (pivot !== undefined && !requested.includes(pivot)) requested.push(pivot);
   const frames: IHumanPoseBones = preparePoseBones(
     body,
     requested,
   );
-  const minimum: ( bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>, ) => number[] =
+  const minimum: ( bones: IAutoMovieResolvedBones, ) => number[] =
     prepareHumanColliderMinima(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
@@ -54,12 +53,12 @@ export function prepareHumanFloorRest(
       ...posture,
       root: { ...posture.root, y: 0 },
     };
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
+    const bones: IAutoMovieResolvedBones = frames(
       resolveHumanPosture(body, lifted).pose,
     );
     const floor: number = -minimum(bones)[0]!;
     if (pivot === undefined) return { floor };
-    const at: IAutoMovieVector3 = bones.get(pivot)!.worldPosition;
+    const at: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[pivot]]!.worldPosition;
     return {
       floor,
       pivot: { x: at.x - lifted.root.x, y: at.y, z: at.z - lifted.root.z },

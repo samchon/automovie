@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -14,7 +15,7 @@ import type {
   IAutoMovieMotionHumanHandPinchBox,
   IAutoMoviePhysicalShapeBox,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -79,10 +80,10 @@ export function solveHumanPinch(
   const box: IAutoMovieMotionHumanHandPinchBox = props.item;
 
   // On the neutral wrist, so the result is wrist-relative.
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const bones: IAutoMovieResolvedBones =
     poseBones(body, poseHumanJoints(body, solved.joints));
   const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-    bones.get(`${props.side}Hand`)!,
+    bones[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!,
   );
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     wrist.rotation,
@@ -110,13 +111,15 @@ export function solveHumanPinch(
   // (`bracketedMinimum`) to the engine's angular resolution. The support's
   // outward normal (the box's +Y in the air) is turned onto it, so the hand
   // stays on the free side of what the box rests on.
-  const hand: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  const hand: readonly AutoMovieHumanoidBone[] = [
     `${props.side}Hand` as AutoMovieHumanoidBone,
     ...DIGITS.flatMap(
       (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
         humanGripBones(props.side, digit),
     ),
-  ]);
+  ].filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
   const placed: readonly IHumanColliderPlacementPlaced[] =
     prepareHumanCollidersPlaced(body, hand)(bones);
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

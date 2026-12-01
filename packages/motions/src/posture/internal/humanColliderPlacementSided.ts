@@ -55,10 +55,10 @@ export function humanColliderPlacementSided(
   }
   const canonical: Map<string, AutoMovieHumanoidBone> = new Map();
   for (const bone of body.skeleton.bones) canonical.set(bone.bone, bone.bone);
-  const bones: Set<AutoMovieHumanoidBone> = new Set();
+  const bones: AutoMovieHumanoidBone[] = [];
   for (const segment of out) {
     const bone: AutoMovieHumanoidBone | undefined = canonical.get(segment.bone);
-    if (bone !== undefined) bones.add(bone);
+    if (bone !== undefined && !bones.includes(bone)) bones.push(bone);
   }
   return { segments: out, bones };
 }

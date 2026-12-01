@@ -1,5 +1,11 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanColliders, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 
 /*
@@ -7,7 +13,7 @@ import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPla
  */
 export function humanColliderPlacementPlace(
   segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): IHumanColliderPlacementPlaced[] {
   const byName: ReadonlyMap<string, IAutoMovieResolvedBone> = bones;
   const out: IHumanColliderPlacementPlaced[] = [];

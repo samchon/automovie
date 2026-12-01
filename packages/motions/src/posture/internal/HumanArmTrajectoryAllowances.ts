@@ -165,7 +165,7 @@ export function HumanArmTrajectoryAllowances(
               s: IAutoMovieMotionHumanArmGeometry.IShape,
               shape: number,
             ): void => {
-              const lower: boolean = frame.resting.has(s.part);
+              const lower: boolean = frame.resting.includes(s.part);
               const kept: readonly number[] = readDeclared
                 ? SEGMENTS.map((own: HumanArmTrajectoryModel.Segment): number =>
                     give(
@@ -289,7 +289,7 @@ export function HumanArmTrajectoryAllowances(
               (body): number =>
                 give(
                   lying(a, k, own, body.bone) ||
-                    (own === "lowerArm" && frame.resting.has(body.part)),
+                    (own === "lowerArm" && frame.resting.includes(body.part)),
                 ),
             ));
           }
@@ -302,7 +302,7 @@ export function HumanArmTrajectoryAllowances(
                   ? "lowerArm"
                   : "hand";
             const slack: readonly number[] | undefined =
-              anyRests || (own === "lowerArm" && frame.resting.size !== 0)
+              anyRests || (own === "lowerArm" && frame.resting.length !== 0)
                 ? skins(own)
                 : undefined;
             frame.body.forEach(
@@ -508,7 +508,7 @@ function sameInsideLayout(
       return (
         body.part === previous.part &&
         body.corner === previous.corner &&
-        frame.resting.has(body.part) === prior.resting.has(previous.part)
+        frame.resting.includes(body.part) === prior.resting.includes(previous.part)
       );
     }) &&
     frame.colliders.every((col, i): boolean => {

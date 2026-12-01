@@ -1,8 +1,23 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeNearest, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeNearest,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { IHumanMaterialContactPair } from "./IHumanMaterialContactPair";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 
 /*
@@ -16,21 +31,21 @@ export function humanMaterialContactPreparePair(
   partner: IAutoMovieMotionHumanBody,
   other: AutoMovieHumanoidBone,
 ): (
-  a: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  b: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  a: IAutoMovieResolvedBones,
+  b: IAutoMovieResolvedBones,
   ownNormal: IAutoMovieVector3,
   otherNormal: IAutoMovieVector3,
   tolerance: number,
 ) => IHumanMaterialContactPair | undefined {
-  const first: ( bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>, ) => IHumanColliderPlacementPlaced[] =
-    prepareHumanCollidersPlaced(body, new Set([own]));
-  const second: ( bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>, ) => IHumanColliderPlacementPlaced[] =
-    prepareHumanCollidersPlaced(partner, new Set([other]));
+  const first: ( bones: IAutoMovieResolvedBones, ) => IHumanColliderPlacementPlaced[] =
+    prepareHumanCollidersPlaced(body, [own]);
+  const second: ( bones: IAutoMovieResolvedBones, ) => IHumanColliderPlacementPlaced[] =
+    prepareHumanCollidersPlaced(partner, [other]);
   return (a, b, ownNormal, otherNormal, tolerance) => {
     if (AutoMovieEngineVector3.dot(ownNormal, otherNormal) >= 0)
       return undefined;
-    const ownBone: IAutoMovieResolvedBone | undefined = a.get(own);
-    const otherBone: IAutoMovieResolvedBone | undefined = b.get(other);
+    const ownBone: IAutoMovieResolvedBone | undefined = a[AutoMovieEngineBoneIndex[own]];
+    const otherBone: IAutoMovieResolvedBone | undefined = b[AutoMovieEngineBoneIndex[other]];
     if (ownBone === undefined || otherBone === undefined) return undefined;
     let best: number = Infinity;
     let pair: IHumanMaterialContactPair | undefined;

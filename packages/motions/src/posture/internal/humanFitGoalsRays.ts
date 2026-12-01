@@ -1,12 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanFitGoals, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFitGoals,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { humanFitGoalsLandmark } from "./humanFitGoalsLandmark";
 
 /*
  * Endpoint-minus-vertex rays; a zero ray does not define an included angle.
  */
 export function humanFitGoalsRays(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   target: IAutoMovieMotionHumanFitGoals.IAngle,
 ): [IAutoMovieVector3, IAutoMovieVector3] {
   const vertex: IAutoMovieVector3 = humanFitGoalsLandmark(bones, target.points[1]);

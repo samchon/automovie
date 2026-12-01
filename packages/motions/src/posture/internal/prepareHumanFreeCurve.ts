@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
@@ -7,7 +8,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieJointRotationFrame,
@@ -70,10 +70,7 @@ export function prepareHumanFreeCurve(
         )
       : Infinity;
   const radians: number = (AutoMovieEngineRomTolerance * Math.PI) / 180;
-  const legality: Map<
-    AutoMovieHumanoidBone,
-    (joint: IAutoMovieJointPose) => number
-  > = new Map();
+  const legality: (((joint: IAutoMovieJointPose) => number) | undefined)[] = [];
   for (const bone of body.skeleton.bones) {
     const constraint: IAutoMovieJointConstraint | null =
       AutoMovieEngineKinematics.getConstraint(
@@ -82,9 +79,7 @@ export function prepareHumanFreeCurve(
       );
     const frame: IAutoMovieJointRotationFrame | undefined =
       AutoMovieEngineSwingTwistRange.of(bone.bone, body.skeleton);
-    legality.set(
-      bone.bone,
-      AutoMovieEngineKinematics.prepareJointRomOvershoot(
+    legality[AutoMovieEngineBoneIndex[bone.bone]] = AutoMovieEngineKinematics.prepareJointRomOvershoot(
         bone.bone,
         constraint,
         constraint === null ||
@@ -97,8 +92,7 @@ export function prepareHumanFreeCurve(
               frame,
               constraint,
             ),
-      ),
-    );
+      );
   }
   const { cold, observe, correct }: IHumanFreeCurveFitFits = HumanFreeCurveFit(
     { body, at, tolerance, radians, legality },

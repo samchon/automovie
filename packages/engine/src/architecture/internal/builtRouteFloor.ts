@@ -10,9 +10,7 @@ import {
 } from "../../math/internal/closestPointOnSegmentXZMath";
 import { closestSegmentDistanceSquared } from "../../math/internal/closestSegmentDistanceSquared";
 import { AutoMovieEngineFootprintEpsilon } from "../../space/AutoMovieEngineFootprintEpsilon";
-import {
-  surfaceHeightAtSpace,
-} from "../../space/internal/surfaceHeightAtSpace";
+import { readSurfaceGround } from "../../space/internal/readSurfaceGround";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 
 /*
@@ -386,7 +384,7 @@ export namespace builtRouteFloor {
   ): IAutoMovieVector3 {
     return {
       x: point.x,
-      y: surfaceHeightAtSpace(floor.surface, point.x, point.z),
+      y: readSurfaceGround(floor.surface, point.x, point.z),
       z: point.z,
     };
   }

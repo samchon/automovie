@@ -8,6 +8,7 @@ import type {
 
 import { HUMAN_POSTURE_LIMBS } from "./HUMAN_POSTURE_LIMBS";
 import { humanLimbChain } from "./humanLimbChain";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Select world limb fits needed by explicit bone observations. All directly
@@ -18,7 +19,7 @@ import { humanLimbChain } from "./humanLimbChain";
 export function selectHumanPostureGoals(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  requested: ReadonlySet<AutoMovieHumanoidBone>,
+  requested: readonly AutoMovieHumanoidBone[],
 ): IAutoMovieMotionHumanPosture["limbs"] {
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = posture.limbs;
   if (posture.digits !== undefined) return limbs;
@@ -26,16 +27,16 @@ export function selectHumanPostureGoals(
     const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
     if (goal !== undefined && !simple(goal, limb.endsWith("Leg"))) return limbs;
   }
-  const ancestors: Set<AutoMovieHumanoidBone> = new Set();
+  const ancestors: AutoMovieHumanoidBone[] = [];
   for (const bone of requested) {
     let current: AutoMovieHumanoidBone | null | undefined = bone;
     while (
       current !== undefined &&
       current !== null &&
-      !ancestors.has(current)
+      !ancestors.includes(current)
     ) {
-      ancestors.add(current);
-      current = body.bones.get(current)?.parent;
+      if (!ancestors.includes(current)) ancestors.push(current);
+      current = body.bones[AutoMovieEngineBoneIndex[current]]?.parent;
     }
   }
   const selected: IAutoMovieMotionHumanPosture["limbs"] = {};
@@ -56,7 +57,7 @@ export function selectHumanPostureGoals(
       changed.push(limb === "leftLeg" ? "leftToes" : "rightToes");
     if (
       !changed.some((bone: AutoMovieHumanoidBone): boolean =>
-        ancestors.has(bone),
+        ancestors.includes(bone),
       )
     )
       continue;

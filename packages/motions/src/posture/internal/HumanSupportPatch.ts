@@ -1,5 +1,11 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { readHumanFoot } from "./readHumanFoot";
 import { humanSupportPatchPoint } from "./humanSupportPatchPoint";
@@ -10,7 +16,7 @@ import { humanSupportPatchPoint } from "./humanSupportPatchPoint";
  */
 export function HumanSupportPatch(
   body: IAutoMovieMotionHumanBody,
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   contact: IAutoMovieMotionHumanContactWindow,
   support?: IAutoMovieRigidTransform,
 ): IAutoMovieVector3[] {

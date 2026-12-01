@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -28,7 +29,7 @@ export function readHumanHandFrame(
   offset: () => IAutoMovieMotionHumanHand.IFrame,
   digital: boolean,
 ): IAutoMovieMotionHumanHand.IFrame {
-  const hand: WorldBone = bones.get(`${side}Hand`)!;
+  const hand: WorldBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const local: IAutoMovieMotionHumanHand.IFrame = offset();
   function turn(v: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, v);
@@ -44,7 +45,7 @@ export function readHumanHandFrame(
     typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
   > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
     actual,
-    bones.get(actual.bone)!,
+    bones[AutoMovieEngineBoneIndex[actual.bone]]!,
   );
   return {
     point: placed.point,
@@ -76,7 +77,7 @@ export function prepareHumanHandFramePoint(
       readHumanHandFrame(body, bones, side, surface, offset, true).point;
   let local: IAutoMovieVector3 | undefined;
   return (bones: Bones): IAutoMovieVector3 => {
-    const hand: WorldBone = bones.get(`${side}Hand`)!;
+    const hand: WorldBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     if (local === undefined) {
       const point: IAutoMovieVector3 = offset().point;
       local = { x: point.x, y: point.y, z: point.z };
@@ -103,9 +104,9 @@ export function humanHandFrameBones(
   side: AutoMovieHumanSide,
   surface: IAutoMovieMotionHumanHand.Surface,
   digital: boolean,
-): ReadonlySet<AutoMovieHumanoidBone> {
-  const requested: Set<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
+): readonly AutoMovieHumanoidBone[] {
+  const requested: AutoMovieHumanoidBone[] =
+    [`${side}Hand`];
   if (digital) requested.add(region(body, side, surface).bone);
   return requested;
 }
@@ -113,7 +114,7 @@ export function humanHandFrameBones(
 /*
  * Current rigid world frames read by both complete and point-only hand queries.
  */
-type Bones = ReadonlyMap<AutoMovieHumanoidBone, WorldBone>;
+type Bones = readonly (WorldBone | undefined)[];
 
 /*
  * The two current world transform values used by hand-surface seating.

@@ -9,7 +9,7 @@ export interface IHumanFreeCurveFitObserved {
   /*
    * The legs' hip, knee and ankle bones.
    */
-  names: ReadonlySet<AutoMovieHumanoidBone>;
+  names: readonly AutoMovieHumanoidBone[];
 
   /*
    * Those bones of a pose, read through the bound demand.

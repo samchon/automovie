@@ -12,18 +12,18 @@ import { lerpEnvelope } from "../../math/internal/lerpEnvelope";
  * Evaluate the canonical surface height at XZ without checking footprint
  * membership.
  */
-export function surfaceHeightAtSpace(
+export function readSurfaceGround(
   surface: IAutoMovieHeightSurface,
   x: number,
   z: number,
 ): number;
-export function surfaceHeightAtSpace(
+export function readSurfaceGround(
   surface: IAutoMovieWorldSurface,
   x: number,
   z: number,
   paired: true,
 ): IAutoMovieWorldGroundSample;
-export function surfaceHeightAtSpace(
+export function readSurfaceGround(
   surface: IAutoMovieHeightSurface,
   x: number,
   z: number,

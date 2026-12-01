@@ -58,7 +58,7 @@ export function fitHumanDigits(
   body: IAutoMovieMotionHumanBody,
   pose: IAutoMoviePose,
   digits: IAutoMovieMotionHumanPosture["digits"],
-  requested?: ReadonlySet<AutoMovieHumanoidBone>,
+  requested?: readonly AutoMovieHumanoidBone[],
 ): IAutoMoviePose {
   if (digits === undefined) return pose;
   if (requested !== undefined) {
@@ -155,4 +155,4 @@ const RATE: number = 5000;
  * Ordered clinical admission with no unobserved output frames or numerical
  * digit solve.
  */
-const NO_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set();
+const NO_BONES: readonly AutoMovieHumanoidBone[] = [];

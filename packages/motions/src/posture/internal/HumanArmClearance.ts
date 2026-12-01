@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
@@ -17,6 +17,7 @@ import { poseBones } from "./poseBones";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "./HUMAN_ARM_OBSTACLE_BONES_TRUNK";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The room a forearm needs beside its own trunk and beside the other arm.
@@ -50,7 +51,7 @@ export namespace HumanArmClearance {
    */
   export function trunk(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): IAutoMovieMotionHumanColliders.IPlaced[] {
     return HumanColliderPlacement(body, bones).filter(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
@@ -74,15 +75,15 @@ export namespace HumanArmClearance {
    */
   export function obstacles(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     arms: readonly AutoMovieHumanSide[] = [],
     placed?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   ): IAutoMovieMotionHumanColliders.IPlaced[] {
-    const limbs: ReadonlySet<AutoMovieHumanoidBone> =
+    const limbs: readonly AutoMovieHumanoidBone[] =
       readHumanArmObstacleBones(arms);
     return (placed ?? HumanColliderPlacement(body, bones)).filter(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-        limbs.has(segment.bone),
+        limbs.includes(segment.bone),
     );
   }
 
@@ -289,7 +290,7 @@ function roomTerms(
   others: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   baseline: IAutoMovieMotionHumanArmClearance.IBaseline,
 ): IAutoMovieMotionHumanArmClearance.IBaseline {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     HumanArmClearance.posed(pose, side, arm),
   );
@@ -305,8 +306,8 @@ function roomTerms(
           [side === "left" ? "right" : "left"],
           placed,
         ),
-        bones.get(`${side}LowerArm`)!.worldPosition,
-        bones.get(`${side}Hand`)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
         side,
         others,
         false,

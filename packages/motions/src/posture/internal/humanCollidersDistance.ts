@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieMotionHumanColliders } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { humanCollidersDistanceToSegment } from "./humanCollidersDistanceToSegment";
 
 /*
@@ -12,7 +17,7 @@ import { humanCollidersDistanceToSegment } from "./humanCollidersDistanceToSegme
  */
 export function humanCollidersDistance(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   point: IAutoMovieVector3,
 ): IAutoMovieMotionHumanColliders.IDistance {
   return humanCollidersDistanceToSegment(body, bones, point, point);

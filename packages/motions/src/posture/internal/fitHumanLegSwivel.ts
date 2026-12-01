@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -38,7 +39,7 @@ export function fitHumanLegSwivel(
   bend: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieMotionHumanLegChain.ISwivel {
-  const restHip: IAutoMovieVector3 = body.rest.get(`${side}UpperLeg`)!;
+  const restHip: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!;
   const hips: IAutoMoviePose = {
     skeleton: body.skeleton.id,
     root: {
@@ -51,13 +52,13 @@ export function fitHumanLegSwivel(
     },
     joints: [],
   };
-  const requested: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
+  const requested: readonly AutoMovieHumanoidBone[] =
+    [
       "hips",
       `${side}UpperLeg`,
       `${side}LowerLeg`,
       `${side}Foot`,
-    ]);
+    ];
   const fitted: IAutoMovieSeededChainFit = applyHumanLimbFit(
     body,
     hips,

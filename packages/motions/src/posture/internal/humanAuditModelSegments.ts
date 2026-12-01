@@ -14,12 +14,12 @@ import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieMotion
  */
 export function humanAuditModelSegments(
   body: IAutoMovieMotionHumanBody,
-): ReadonlySet<AutoMovieHumanoidBone> {
-  return new Set<AutoMovieHumanoidBone>(
-    body.tangle.parts.map(
+): readonly AutoMovieHumanoidBone[] {
+  return body.tangle.parts.map(
       (
         part: IAutoMovieMotionHumanAuditTangleModel.IPart,
       ): AutoMovieHumanoidBone => part.bone,
-    ),
-  );
+    ).filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
 }

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -11,6 +12,7 @@ import type {
   IAutoMoviePlantChain,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -41,10 +43,7 @@ export function humanLimbGoalWorld(
   pose: IAutoMoviePose,
   limb: AutoMovieHumanLimb,
   goal: IAutoMovieHumanLimbGoal,
-  readAuthored?: () => ReadonlyMap<
-    AutoMovieHumanoidBone,
-    IAutoMovieResolvedBone
-  >,
+  readAuthored?: () => IAutoMovieResolvedBones,
 ): IAutoMovieHumanLimbGoal {
   const on: AutoMovieHumanoidBone | undefined = goal.on;
   if (on === undefined) return goal;
@@ -55,9 +54,9 @@ export function humanLimbGoalWorld(
     );
   const resolved: IAutoMovieResolvedBone | undefined = (
     readAuthored === undefined
-      ? poseBones(body, pose, new Set([on]))
+      ? poseBones(body, pose, [on])
       : readAuthored()
-  ).get(on);
+  )[AutoMovieEngineBoneIndex[on]];
   if (resolved === undefined)
     throw new Error(`A ${limb} goal is attached to ${on}, which the rig lacks`);
   // Bound after narrowing: the hoisted `place` and `collider` below read it.

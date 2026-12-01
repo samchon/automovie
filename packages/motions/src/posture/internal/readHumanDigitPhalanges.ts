@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -6,6 +7,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -14,14 +16,14 @@ import type {
  * posed bones.
  */
 export function readHumanDigitPhalanges(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   chain: IAutoMovieCurlChainUntilContact.IChain,
 ): IAutoMovieVector3[] {
   const points: IAutoMovieVector3[] = chain.bones.map(
     (b: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-      bones.get(b)!.worldPosition,
+      bones[AutoMovieEngineBoneIndex[b]]!.worldPosition,
   );
-  const last: IAutoMovieResolvedBone = bones.get(chain.bones.at(-1)!)!;
+  const last: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[chain.bones.at(-1)!]]!;
   points.push(
     AutoMovieEngineVector3.add(
       last.worldPosition,

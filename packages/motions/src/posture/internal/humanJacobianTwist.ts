@@ -15,7 +15,7 @@ export function humanJacobianTwist(
   bone: AutoMovieHumanoidBone,
   origin: IAutoMovieVector3,
 ): IAutoMovieMotionHumanJacobian.ITwist {
-  if (motion.moves !== null && !motion.moves.has(bone))
+  if (motion.moves !== null && !motion.moves.includes(bone))
     return { angular: HUMAN_JACOBIAN_ZERO, linear: HUMAN_JACOBIAN_ZERO };
   return {
     angular: motion.angular,

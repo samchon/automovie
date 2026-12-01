@@ -1,4 +1,7 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -27,7 +30,7 @@ export function assembleHumanPosture(
   posture: IAutoMovieMotionHumanPosture,
   base?: IAutoMoviePose,
 ): IAutoMovieMotionHumanPosture.IAssembled {
-  const kept: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
+  const kept: readonly (IAutoMovieJointPose | undefined)[] = new Map(
     (base?.joints ?? []).map(
       (
         joint: IAutoMovieJointPose,
@@ -50,7 +53,7 @@ export function assembleHumanPosture(
         posture.joints[bone.bone];
       return set === undefined
         ? projection.joints(
-            kept.get(bone.bone) ?? {
+            kept[AutoMovieEngineBoneIndex[bone.bone]] ?? {
               bone: bone.bone,
               flexion: 0,
               abduction: 0,

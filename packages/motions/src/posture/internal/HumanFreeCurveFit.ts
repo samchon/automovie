@@ -1,4 +1,10 @@
-import { AutoMovieEngineHingedArmSwivel, AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -9,6 +15,7 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSwivelNear,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -84,10 +91,10 @@ export function HumanFreeCurveFit(
     const right: boolean = raw.limbs.rightLeg !== undefined;
     const observed: IHumanFreeCurveFitObserved =
       sets[left && right ? "both" : left ? "left" : "right"];
-    const names: ReadonlySet<AutoMovieHumanoidBone> = observed.names;
+    const names: readonly AutoMovieHumanoidBone[] = observed.names;
     const source: IHumanPosturePreparationObservation | undefined =
       humanPosturePreparationSource(prepared, names);
-    let bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    let bones: IAutoMovieResolvedBones;
     if (source === undefined) {
       const pose: IHumanPosturePreparationPrepared["pose"] = prepared.pose;
       for (const joint of pose.joints)
@@ -110,9 +117,9 @@ export function HumanFreeCurveFit(
     const rotations: IAutoMovieQuaternion[] = [];
     for (const [limb, goal] of limbs) {
       const side: AutoMovieHumanSide = limb === "leftLeg" ? "left" : "right";
-      const hip: IAutoMovieResolvedBone = bones.get(`${side}UpperLeg`)!;
-      const knee: IAutoMovieResolvedBone = bones.get(`${side}LowerLeg`)!;
-      const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+      const hip: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!;
+      const knee: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!;
+      const foot: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
       const length: number =
         AutoMovieEngineVector3.distance(hip.worldPosition, knee.worldPosition) +
         AutoMovieEngineVector3.distance(knee.worldPosition, foot.worldPosition);
@@ -189,7 +196,7 @@ export function HumanFreeCurveFit(
     twist: number | null,
   ): boolean {
     return (
-      (legality.get(bone)?.({ bone, flexion, abduction, twist }) ?? Infinity) <=
+      (legality[AutoMovieEngineBoneIndex[bone]]?.({ bone, flexion, abduction, twist }) ?? Infinity) <=
       AutoMovieEngineRomTolerance
     );
   }
@@ -279,11 +286,11 @@ function observedOf(
   body: IAutoMovieMotionHumanBody,
   sides: readonly AutoMovieHumanSide[],
 ): IHumanFreeCurveFitObserved {
-  const names: Set<AutoMovieHumanoidBone> = new Set();
+  const names: AutoMovieHumanoidBone[] = [];
   for (const side of sides) {
-    names.add(`${side}UpperLeg`);
-    names.add(`${side}LowerLeg`);
-    names.add(`${side}Foot`);
+    if (!names.includes(`${side}UpperLeg`)) names.push(`${side}UpperLeg`);
+    if (!names.includes(`${side}LowerLeg`)) names.push(`${side}LowerLeg`);
+    if (!names.includes(`${side}Foot`)) names.push(`${side}Foot`);
   }
   return { names, read: preparePoseBones(body, names) };
 }

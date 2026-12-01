@@ -66,8 +66,8 @@ export function HumanArmTrajectoryMaterialSweep(
       )
         continue;
       if (
-        frame.resting.has(frame.shapes[pair.shape]!.part) &&
-        c.frames[a]![n]!.resting.has(frame.shapes[pair.shape]!.part)
+        frame.resting.includes(frame.shapes[pair.shape]!.part) &&
+        c.frames[a]![n]!.resting.includes(frame.shapes[pair.shape]!.part)
       )
         continue;
       active.set(key, pair);

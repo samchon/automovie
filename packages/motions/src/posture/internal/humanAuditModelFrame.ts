@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanAuditTangleModel, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { IHumanAuditModelFrame } from "./IHumanAuditModelFrame";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
@@ -14,7 +20,7 @@ import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/en
  */
 export function humanAuditModelFrame(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
   externals: readonly IAutoMovieMotionHumanColliders.IExternal[] = [],
 ): IHumanAuditModelFrame {

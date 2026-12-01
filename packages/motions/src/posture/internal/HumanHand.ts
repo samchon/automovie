@@ -201,7 +201,7 @@ export namespace HumanHand {
     const socket: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
     const bone: AutoMovieHumanoidBone = socket.bone;
-    if (!humanColliderBones(body).has(bone)) return undefined;
+    if (!humanColliderBones(body).includes(bone)) return undefined;
     const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     const sample: ReturnType<typeof humanCollidersReading> =
       humanCollidersReading(
@@ -450,10 +450,7 @@ export namespace HumanHand {
    */
   export function frame(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<
-      AutoMovieHumanoidBone,
-      Pick<IAutoMovieResolvedBone, HumanWorldFrameKey>
-    >,
+    bones: readonly (Pick<IAutoMovieResolvedBone, HumanWorldFrameKey> | undefined)[],
     side: AutoMovieHumanSide,
     surface: IAutoMovieMotionHumanHand.Surface,
     form: IAutoMovieMotionHumanHand.Shape = "relaxed",
@@ -476,7 +473,7 @@ export namespace HumanHand {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     surface: IAutoMovieMotionHumanHand.Surface,
-  ): ReadonlySet<AutoMovieHumanoidBone> {
+  ): readonly AutoMovieHumanoidBone[] {
     return humanHandFrameBones(body, side, surface, digital(surface));
   }
 

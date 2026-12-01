@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieMotionHumanColliders } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { humanCollidersReading } from "./HumanColliders";
 
 /*
@@ -20,7 +25,7 @@ import { humanCollidersReading } from "./HumanColliders";
  */
 export function humanCollidersCast(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   from: IAutoMovieVector3,
   direction: IAutoMovieVector3,
   reach: number,

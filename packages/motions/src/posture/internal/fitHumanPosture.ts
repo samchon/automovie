@@ -29,7 +29,7 @@ export function fitHumanPosture(
   body: IAutoMovieMotionHumanBody,
   assembled: IAutoMovieMotionHumanPosture.IAssembled,
   near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
-  requested?: ReadonlySet<AutoMovieHumanoidBone>,
+  requested?: readonly AutoMovieHumanoidBone[],
   route: IHumanPostureRoute = { assembled: true },
 ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
   const posture: IAutoMovieMotionHumanPosture = {

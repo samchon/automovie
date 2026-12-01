@@ -1,6 +1,6 @@
 import type { IAutoMovieColor } from "@automovie/interface";
 
-import { linearColorToSrgbHex } from "./linearColorToSrgbHex";
+import { AutoMovieEngineMath } from "../AutoMovieEngineMath";
 
 /*
  * Decode one sRGB `#RRGGBB` swatch into the linear color materials are typed
@@ -36,7 +36,7 @@ export function srgbHexToLinearColorMath(hex: string): IAutoMovieColor {
   return {
     ...decoded,
     a: 1,
-    hex: linearColorToSrgbHex(decoded),
+    hex: AutoMovieEngineMath.linearColorToSrgbHex(decoded),
   };
 }
 

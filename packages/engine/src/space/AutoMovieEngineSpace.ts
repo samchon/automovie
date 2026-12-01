@@ -3,7 +3,7 @@ import { isWalkableSpace } from "./internal/isWalkableSpace";
 import { spaceGroundSpace } from "./internal/spaceGroundSpace";
 import { supportContactsForSpace } from "./internal/supportContactsForSpace";
 import { surfaceAtSpace } from "./internal/surfaceAtSpace";
-import { surfaceHeightAtSpace } from "./internal/surfaceHeightAtSpace";
+import { readSurfaceGround } from "./internal/readSurfaceGround";
 
 import {
   type AutoMovieRingPlacement,
@@ -286,7 +286,7 @@ export namespace AutoMovieEngineSpace {
    * Use `surfaceContains` separately when the query must lie in a footprint.
    */
   export function surfaceHeightAt(surface: IAutoMovieHeightSurface, x: number, z: number): number {
-    return surfaceHeightAtSpace(surface, x, z);
+    return readSurfaceGround(surface, x, z);
   }
 }
 

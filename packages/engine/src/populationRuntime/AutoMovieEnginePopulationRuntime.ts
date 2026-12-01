@@ -42,7 +42,7 @@ import { AutoMovieEnginePopulationFormation } from "./AutoMovieEnginePopulationF
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
 import { seededValueMath } from "../math/internal/seededValueMath";
-import { surfaceHeightAtSpace } from "../space/internal/surfaceHeightAtSpace";
+import { readSurfaceGround } from "../space/internal/readSurfaceGround";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineInstanceChunkSize } from "./AutoMovieEngineInstanceChunkSize";
@@ -217,7 +217,7 @@ export namespace AutoMovieEnginePopulationRuntime {
       instanceSet.layout.kind === "scatter" &&
       instanceSet.layout.ground !== undefined
     )
-      position.y += surfaceHeightAtSpace(
+      position.y += readSurfaceGround(
         { height: instanceSet.layout.ground },
         position.x,
         position.z,

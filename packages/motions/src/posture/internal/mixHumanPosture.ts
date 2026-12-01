@@ -54,10 +54,12 @@ export function mixHumanPosture(
     );
   }
   const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const bone of new Set([
+  for (const bone of [
     ...Object.keys(from.joints),
     ...Object.keys(to.joints),
-  ]) as Set<AutoMovieHumanoidBone>) {
+  ].filter(
+(value: string, at: number, list: readonly string[]): boolean => list.indexOf(value) === at,
+) as AutoMovieHumanoidBone[]) {
     const a: readonly [number, number, number] = from.joints[bone] ?? [0, 0, 0];
     const b: readonly [number, number, number] = to.joints[bone] ?? [0, 0, 0];
     joints[bone] = [lerp(a[0], b[0]), lerp(a[1], b[1]), lerp(a[2], b[2])];

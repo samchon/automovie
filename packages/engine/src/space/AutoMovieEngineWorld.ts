@@ -24,7 +24,7 @@ import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterva
 import {
   closestPointOnSegmentXZMath,
 } from "../math/internal/closestPointOnSegmentXZMath";
-import { surfaceHeightAtSpace } from "./internal/surfaceHeightAtSpace";
+import { readSurfaceGround } from "./internal/readSurfaceGround";
 import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 
 /*
@@ -431,7 +431,7 @@ export namespace AutoMovieEngineWorld {
     surface: IAutoMovieWorldSurface,
     point: IAutoMovieGroundQueryPoint,
   ): number {
-    return surfaceHeightAtSpace(surface, point.x, point.z);
+    return readSurfaceGround(surface, point.x, point.z);
   }
 }
 

@@ -300,17 +300,16 @@ export namespace HumanArmTrajectoryStretch {
       // tolerance: one of whose sweeps fails (the reading keeps an
       // interval's sweeps by its first knot), or one with a failing frame
       // strictly inside it. One of a single frame cannot be split.
-      const affected: Set<number> = new Set();
+      const affected: number[] = [];
       knots.forEach((g: number, i: number): void => {
         if (i + 1 >= knots.length || knots[i + 1]! - g < 2) return;
         for (const arm of evaluation.swept)
           for (const sweep of arm[g] ?? [])
-            if (1000 * (sweep.lower - sweep.clear) > HUMAN_ARM_TRAJECTORY_TOLERANCE)
-              affected.add(i);
+            if (1000 * (sweep.lower - sweep.clear) > HUMAN_ARM_TRAJECTORY_TOLERANCE && !affected.includes(i)) affected.push(i);
         for (let h: number = g + 1; h < knots[i + 1]!; ++h)
-          if (evaluation.failing[h]) affected.add(i);
+          if (evaluation.failing[h] && !affected.includes(i)) affected.push(i);
       });
-      if (affected.size === 0) break;
+      if (affected.length === 0) break;
       const next: IKnots = on(grid, splitHumanArmWaypoints(knots, [...affected]));
       // The played trajectory carried onto the new knots: each new knot's
       // position, velocity and acceleration read on the old knots' quintics,

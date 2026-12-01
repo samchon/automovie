@@ -1,4 +1,11 @@
-import { AutoMovieEngineDefaultJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineDefaultJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieChainBone, IAutoMovieJointAxes, IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieRestFrame, IAutoMovieVector3 } from "@automovie/interface";
 import { humanPostureHeading } from "./humanPostureHeading";
 import { HUMAN_JACOBIAN_ZERO } from "./HUMAN_JACOBIAN_ZERO";
@@ -25,7 +32,7 @@ import { HUMAN_JACOBIAN_ZERO } from "./HUMAN_JACOBIAN_ZERO";
 export function readHumanJacobian(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieChainBone>,
+  bones: readonly (IAutoMovieChainBone | undefined)[],
   variables: readonly IAutoMovieMotionHumanJacobian.IVariable[],
   projection?: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
 ): IReading {
@@ -44,12 +51,12 @@ export function readHumanJacobian(
   let clamp:
     | ((joint: IAutoMovieJointPose) => IAutoMovieJointPose)
     | undefined = projection;
-  let prepared: Map<AutoMovieHumanoidBone, IJointReading> | undefined;
-  const clamped: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map();
+  let prepared: (IJointReading | undefined)[] | undefined;
+  const clamped: (IAutoMovieJointPose | undefined)[] = [];
   function turning(
     axis: IAutoMovieVector3,
     pivot: IAutoMovieVector3,
-    moves: ReadonlySet<AutoMovieHumanoidBone> | null,
+    moves: readonly AutoMovieHumanoidBone[] | null,
   ): IAutoMovieMotionHumanJacobian.IMotion {
     return {
       angular: axis,
@@ -96,9 +103,9 @@ export function readHumanJacobian(
           null,
         );
       const bone: AutoMovieHumanoidBone = variable.bone;
-      let reading: IJointReading | undefined = prepared?.get(bone);
+      let reading: IJointReading | undefined = prepared?.[AutoMovieEngineBoneIndex[bone]];
       if (reading === undefined) {
-        const def: IAutoMovieBone = body.bones.get(bone)!;
+        const def: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex[bone]]!;
         const basis: IAutoMovieJointAxes =
           AutoMovieEngineKinematics.normalizeJointAxes(
             body.poseResolution.jointAxes[bone] ??
@@ -122,7 +129,7 @@ export function readHumanJacobian(
         const parent: IAutoMovieQuaternion =
           def.parent === null
             ? heading
-            : bones.get(def.parent)!.worldRotation;
+            : bones[AutoMovieEngineBoneIndex[def.parent]]!.worldRotation;
         const order: readonly Name[] =
           basis.rotationOrder === "flexion-abduction-twist"
             ? ["flexion", "abduction", "twist"]
@@ -139,9 +146,9 @@ export function readHumanJacobian(
           ],
           carried: carriedBy(body, bone),
         };
-        clamped.set(bone, joint);
-        prepared ??= new Map();
-        prepared.set(bone, reading);
+        clamped[AutoMovieEngineBoneIndex[bone]] = joint;
+        prepared ??= [];
+        prepared[AutoMovieEngineBoneIndex[bone]] = reading;
       }
       const name: Name = NAMES[variable.axis];
       const depth: number = reading.order.indexOf(name);
@@ -172,7 +179,7 @@ export function readHumanJacobian(
           ),
           RADIAN / (reading.frame?.[name]?.sign ?? 1),
         ),
-        bones.get(bone)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
         reading.carried,
       );
     },
@@ -198,7 +205,7 @@ interface IReading {
   /*
    * Exact actual projections already used while forming joint variables.
    */
-  clamped: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieJointPose>;
+  clamped: readonly (IAutoMovieJointPose | undefined)[];
 }
 
 /*
@@ -234,7 +241,7 @@ interface IJointReading {
   /*
    * The bones the joint carries, its own included.
    */
-  carried: ReadonlySet<AutoMovieHumanoidBone>;
+  carried: readonly AutoMovieHumanoidBone[];
 }
 
 /*
@@ -243,12 +250,12 @@ interface IJointReading {
 function carriedBy(
   body: IAutoMovieMotionHumanBody,
   bone: AutoMovieHumanoidBone,
-): Set<AutoMovieHumanoidBone> {
-  const out: Set<AutoMovieHumanoidBone> = new Set();
+): AutoMovieHumanoidBone[] {
+  const out: AutoMovieHumanoidBone[] = [];
   const stack: AutoMovieHumanoidBone[] = [bone];
   while (stack.length !== 0) {
     const at: AutoMovieHumanoidBone = stack.pop()!;
-    out.add(at);
+    if (!out.includes(at)) out.push(at);
     for (const child of body.topology.childrenByParent.get(at) ?? [])
       stack.push(child.bone);
   }

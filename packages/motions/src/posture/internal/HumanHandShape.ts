@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -17,6 +18,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -214,18 +216,18 @@ export function humanHandDigit(
       }),
     ),
   };
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     pose,
   );
   function at(segment: DigitAtSegment): IAutoMovieVector3 {
-    return bones.get(`${side}${name}${segment}` as AutoMovieHumanoidBone)!
+    return bones[AutoMovieEngineBoneIndex[`${side}${name}${segment}` as AutoMovieHumanoidBone]]!
       .worldPosition;
   }
   return AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(
-        bones.get(`${side}Hand`)!.worldRotation,
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
       ),
       AutoMovieEngineVector3.subtract(at("Distal"), at("Proximal")),
     ),
@@ -312,7 +314,7 @@ export function humanHandTip(
       twist: a![2],
     }),
   );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     { skeleton: body.skeleton.id, root: null, joints },
   );
@@ -323,7 +325,7 @@ export function humanHandTip(
     typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
   > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
     region,
-    bones.get(region.bone)!,
+    bones[AutoMovieEngineBoneIndex[region.bone]]!,
   );
   // A pad is where its digit bears on a surface it lies on: the point of
   // the digit's own collider farthest along the pad's outward normal, the
@@ -335,7 +337,7 @@ export function humanHandTip(
   const point: IAutoMovieVector3 = surface.endsWith("Pad")
     ? padOf(body, bones, region.bone, placed)
     : placed.point;
-  const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+  const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.worldRotation,
   );
@@ -363,7 +365,7 @@ export function humanHandTip(
  */
 function padOf(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   bone: AutoMovieHumanoidBone,
   placed: ReturnType<
     typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
@@ -373,7 +375,7 @@ function padOf(
   let reach: number = -Infinity;
   for (const collider of HumanColliderPlacement(
     body,
-    new Map([[bone, bones.get(bone)!]]),
+    new Map([[bone, bones[AutoMovieEngineBoneIndex[bone]]!]]),
   )) {
     if (collider.bone !== bone) continue;
     const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

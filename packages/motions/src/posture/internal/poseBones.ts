@@ -2,7 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 /*
@@ -27,7 +27,7 @@ import type {
 export function poseBones(
   body: IAutoMovieMotionHumanBody,
   pose: IAutoMoviePose,
-  requested?: ReadonlySet<AutoMovieHumanoidBone>,
-): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  requested?: readonly AutoMovieHumanoidBone[],
+): IAutoMovieResolvedBones {
   return body.poseResolution.resolveMap(pose, requested);
 }

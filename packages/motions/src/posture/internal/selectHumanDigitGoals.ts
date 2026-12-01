@@ -20,7 +20,7 @@ import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
 export function selectHumanDigitGoals(
   body: IAutoMovieMotionHumanBody,
   digits: NonNullable<IAutoMovieMotionHumanPosture["digits"]>,
-  requested: ReadonlySet<AutoMovieHumanoidBone>,
+  requested: readonly AutoMovieHumanoidBone[],
 ): NonNullable<IAutoMovieMotionHumanPosture["digits"]> {
   try {
     // The requested bones and every ancestor of one, each once.
@@ -59,7 +59,7 @@ export function selectHumanDigitGoals(
       if (
         chain.some(
           (bone: AutoMovieHumanoidBone): boolean =>
-            !body.topology.reachableBones.has(bone),
+            !body.topology.reachableBones.includes(bone),
         )
       )
         return digits;
@@ -72,7 +72,7 @@ export function selectHumanDigitGoals(
         body.surfaces.regions[key];
       if (
         region === undefined ||
-        !body.topology.reachableBones.has(region.bone)
+        !body.topology.reachableBones.includes(region.bone)
       )
         return digits;
       if (

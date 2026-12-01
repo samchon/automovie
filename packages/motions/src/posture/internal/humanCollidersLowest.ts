@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 import { lowestHumanColliders } from "./lowestHumanColliders";
 
 /*
@@ -15,7 +18,7 @@ import { lowestHumanColliders } from "./lowestHumanColliders";
  */
 export function humanCollidersLowest(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): number {
   const low: number = lowestHumanColliders(body, bones);
   if (low === Infinity)

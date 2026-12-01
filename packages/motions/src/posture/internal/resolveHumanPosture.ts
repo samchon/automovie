@@ -49,7 +49,7 @@ export function resolveHumanPosture(
   posture: IAutoMovieMotionHumanPosture,
   base?: IAutoMoviePose,
   near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
-  requested?: ReadonlySet<AutoMovieHumanoidBone>,
+  requested?: readonly AutoMovieHumanoidBone[],
 ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
   // A base's records are not the assembly's own, so only a base-free assembly
   // skips the fits' admission.

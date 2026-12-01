@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanFitGoals, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFitGoals,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { humanFitGoalsBounds } from "./humanFitGoalsBounds";
 import { humanFitGoalsRays } from "./humanFitGoalsRays";
 
@@ -11,7 +15,7 @@ import { humanFitGoalsRays } from "./humanFitGoalsRays";
  * If the target is invalid or either ray has zero length.
  */
 export function humanFitGoalsAngle(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   target: IAutoMovieMotionHumanFitGoals.IAngle,
 ): number {
   humanFitGoalsBounds(target);

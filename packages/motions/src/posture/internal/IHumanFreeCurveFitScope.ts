@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone, IAutoMovieJointPose } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieJointPose,
+} from "@automovie/interface";
 
 /*
  * What a free-leg curve builds its fits from.
@@ -29,8 +33,5 @@ export interface IHumanFreeCurveFitScope {
   /*
    * Each bone's prepared ROM overshoot scorer.
    */
-  legality: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    (joint: IAutoMovieJointPose) => number
-  >;
+  legality: readonly (((joint: IAutoMovieJointPose) => number) | undefined)[];
 }

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieMotionHumanColliders } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 /*
  * A pose's bones and placed segments, as `poseBones` and
@@ -8,7 +11,7 @@ export interface IPrepareHumanArmRoomRead {
   /*
    * Each bone's frame.
    */
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  bones: IAutoMovieResolvedBones;
   /*
    * The placed segments, in the profile's order.
    */

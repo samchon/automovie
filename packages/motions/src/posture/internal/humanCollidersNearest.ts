@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieMotionHumanColliders, IAutoMoviePhysicalShapeNearest } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShapeNearest,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { HumanColliderDistance } from "./HumanColliderDistance";
 import { AutoMovieEnginePhysics } from "@automovie/engine";
@@ -19,7 +25,7 @@ import { AutoMovieEnginePhysics } from "@automovie/engine";
  */
 export function humanCollidersNearest(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
 ): IAutoMovieMotionHumanColliders.INearestResult {

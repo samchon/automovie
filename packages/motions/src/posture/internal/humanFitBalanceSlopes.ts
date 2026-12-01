@@ -1,4 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanJacobian, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import { humanFitBalanceVelocities } from "./humanFitBalanceVelocities";
 import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
@@ -18,7 +23,7 @@ import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
  */
 export function humanFitBalanceSlopes(
   body: IAutoMovieMotionHumanBody,
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   motions: readonly IAutoMovieMotionHumanJacobian.IMotion[],
   reading: IHumanFitBalanceReading,
   columns: readonly IAutoMovieVector3[] = humanFitBalanceVelocities(body, bones, motions),

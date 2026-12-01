@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { humanColliderPlacementPlace } from "./humanColliderPlacementPlace";
 
@@ -10,7 +13,7 @@ import { humanColliderPlacementPlace } from "./humanColliderPlacementPlace";
  */
 export function HumanColliderPlacement(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): IHumanColliderPlacementPlaced[] {
   return humanColliderPlacementPlace(body.colliders.segments, bones);
 }

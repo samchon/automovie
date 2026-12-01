@@ -1,12 +1,14 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
+  IAutoMovieClampPose,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanBodyFitTypesBalance,
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanQuadraticProgram,
   IAutoMovieMotionHumanSequentialConvex,
-  IAutoMovieVector3, IAutoMovieClampPose, AutoMovieHumanoidBone, IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanBodyFitMerit } from "./HumanBodyFitMerit";
@@ -106,10 +108,10 @@ export function humanBodyFitFit(
     props.exterior;
   if (
     exterior !== undefined &&
-    ((exterior.bones.size > 0 && exterior.obstacles.length > 0) ||
+    ((exterior.bones.length > 0 && exterior.obstacles.length > 0) ||
       (exterior.contacts?.length ?? 0) > 0)
   ) {
-    const place: ( bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>, ) => IHumanColliderPlacementPlaced[] =
+    const place: ( bones: IAutoMovieResolvedBones, ) => IHumanColliderPlacementPlaced[] =
       prepareHumanCollidersPlaced(body, exterior.bones);
     const read: HumanFitExteriorReader = humanFitExteriorPrepare(
       exterior.obstacles,
@@ -210,14 +212,11 @@ export function humanBodyFitFit(
         price: coefficient,
         touching: e.touching,
       };
-      const rowed: Set<number> = new Set();
+      const rowed: number[] = [];
       at.heights.forEach((h: number, c: number): void => {
         const low: number = at.lows[at.of[c]!]!;
-        if (
-          !e.touchingSet.has(c) &&
-          (h < 0 || (low <= NEAR && h <= low + HUMAN_FOOT_BEARING))
-        )
-          rowed.add(c);
+        if ((!e.touchingSet.includes(c) &&
+          (h < 0 || (low <= NEAR && h <= low + HUMAN_FOOT_BEARING))) && !rowed.includes(c)) rowed.push(c);
       });
       const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] = [
         ...HumanBodyFitRows(step),

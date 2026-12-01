@@ -1,8 +1,6 @@
-import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
-import type { IAutoMovieMotionHumanResolveHumanPosture } from "./IAutoMovieMotionHumanResolveHumanPosture";
 
 /**
  * A body's posture by the action second, for a motion that is a function of
@@ -37,32 +35,15 @@ export interface IAutoMovieMotionHumanPreparedPosture
   driven: readonly AutoMovieMotionHumanChannel[];
 
   /**
-   * The posture at an action second: an index and arithmetic over what its
-   * preparation solved, the same in any reading order.
+   * The action seconds over which nothing a leg's fit reads moves; none when
+   * absent.
    */
-  read: (seconds: number) => IAutoMovieMotionHumanPreparedPosture.IRead;
-}
+  legsStill?: readonly [number, number];
 
-/** Companion contracts of {@link IAutoMovieMotionHumanPreparedPosture}. */
-export namespace IAutoMovieMotionHumanPreparedPosture {
-  /** One second of the motion. */
-  export interface IRead {
-    /** The posture, with its limbs' and digits' goals. */
-    posture: IAutoMovieMotionHumanPosture;
-
-    /** The prepared swivel and branch each limb's goal is closed from. */
-    near: IAutoMovieMotionHumanResolveHumanPosture.INear;
-
-    /** The legs' prepared fit while they and the body under them hold still. */
-    legs?: ILegs;
-  }
-
-  /** The legs' fit over a window in which nothing a leg's fit reads moves. */
-  export interface ILegs {
-    /** The legs' joints in the skeleton's bone order, none for another bone. */
-    joints: readonly (IAutoMovieJointPose | undefined)[];
-
-    /** The legs' seeds. */
-    seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
-  }
+  /**
+   * The posture, with its limbs' and digits' goals, at an action second: an
+   * index and arithmetic over what its preparation solved, the same in any
+   * reading order.
+   */
+  read: (seconds: number) => IAutoMovieMotionHumanPosture;
 }

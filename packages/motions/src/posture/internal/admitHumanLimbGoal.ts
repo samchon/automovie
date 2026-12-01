@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -99,11 +102,11 @@ export function admitHumanLimbReach(
   const bones = poseBones(
     body,
     pose,
-    new Set([chain.upper, chain.lower, chain.effector]),
+    [chain.upper, chain.lower, chain.effector],
   );
-  const root: IAutoMovieVector3 = bones.get(chain.upper)!.worldPosition;
-  const middle: IAutoMovieVector3 = bones.get(chain.lower)!.worldPosition;
-  const end: IAutoMovieVector3 = bones.get(chain.effector)!.worldPosition;
+  const root: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[chain.upper]]!.worldPosition;
+  const middle: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[chain.lower]]!.worldPosition;
+  const end: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[chain.effector]]!.worldPosition;
   const length: number =
     AutoMovieEngineVector3.distance(root, middle) +
     AutoMovieEngineVector3.distance(middle, end);

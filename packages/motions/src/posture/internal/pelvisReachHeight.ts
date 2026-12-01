@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -38,7 +39,7 @@ export function pelvisReachHeight(
   const heading: IAutoMovieQuaternion = humanFrameTurn(yaw);
   const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     hips,
-    AutoMovieEngineQuaternion.rotateVector(heading, body.rest.get("hips")!),
+    AutoMovieEngineQuaternion.rotateVector(heading, body.rest[AutoMovieEngineBoneIndex.hips]!),
   );
   const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
     body,

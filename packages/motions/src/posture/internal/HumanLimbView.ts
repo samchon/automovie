@@ -40,23 +40,23 @@ export function HumanLimbView(
   // climbed until one it holds.
   const others: boolean =
     arm && placed.some((other: AutoMovieHumanSide): boolean => other !== side);
-  const kept: ReadonlySet<AutoMovieHumanoidBone> =
+  const kept: readonly AutoMovieHumanoidBone[] =
     body.reads[limb][others ? 1 : 0].bones;
-  let read: ReadonlySet<AutoMovieHumanoidBone> = kept;
-  if (goal.on !== undefined && !kept.has(goal.on)) {
-    const grown: Set<AutoMovieHumanoidBone> = new Set(kept);
+  let read: readonly AutoMovieHumanoidBone[] = kept;
+  if (goal.on !== undefined && !kept.includes(goal.on)) {
+    const grown: AutoMovieHumanoidBone[] = [...kept];
     for (
       let bone: AutoMovieHumanoidBone | null | undefined = goal.on;
-      bone !== null && bone !== undefined && !grown.has(bone);
+      bone !== null && bone !== undefined && !grown.includes(bone);
       bone = readHumanBone(body, bone)?.parent
     )
-      grown.add(bone);
+      if (!grown.includes(bone)) grown.push(bone);
     read = grown;
   }
   const joints: IAutoMovieJointPose[] = [];
   const at: number[] = [];
   pose.joints.forEach((joint: IAutoMovieJointPose, index: number): void => {
-    if (!read.has(joint.bone)) return;
+    if (!read.includes(joint.bone)) return;
     joints.push(joint);
     at.push(index);
   });
@@ -107,12 +107,12 @@ export function mergeHumanLimbView(
   back: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
 ): IAutoMoviePose {
   if (result === source) return full;
-  const given: Set<IAutoMovieJointPose> = new Set(source);
-  const kept: Set<IAutoMovieJointPose> = new Set();
+  const given: IAutoMovieJointPose[] = source;
+  const kept: IAutoMovieJointPose[] = [];
   const swapped: IAutoMovieJointPose[] = [];
   const appended: IAutoMovieJointPose[] = [];
   for (const joint of result)
-    if (given.has(joint)) kept.add(joint);
+    if (given.includes(joint)) if (!kept.includes(joint)) kept.push(joint);
     else if (joint.bone === replaced) swapped.push(joint);
     else appended.push(joint);
 
@@ -127,7 +127,7 @@ export function mergeHumanLimbView(
       return;
     }
     const mine: IAutoMovieJointPose = source[next++]!;
-    if (kept.has(mine)) joints.push(joint);
+    if (kept.includes(mine)) joints.push(joint);
     else if (mine.bone === replaced && swap < swapped.length)
       joints.push(back(swapped[swap++]!));
   });
@@ -139,4 +139,4 @@ export function mergeHumanLimbView(
  * No bone demanded: forward kinematics then admits every record and composes no
  * frame.
  */
-const NONE: ReadonlySet<AutoMovieHumanoidBone> = new Set();
+const NONE: readonly AutoMovieHumanoidBone[] = [];

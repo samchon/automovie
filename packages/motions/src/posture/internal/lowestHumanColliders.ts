@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 import { humanColliderPlacementMinima } from "./humanColliderPlacementMinima";
 
 /*
@@ -6,7 +9,7 @@ import { humanColliderPlacementMinima } from "./humanColliderPlacementMinima";
  */
 export function lowestHumanColliders(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): number {
   return humanColliderPlacementMinima(body.colliders.segments, bones)[0]!;
 }

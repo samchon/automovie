@@ -6,10 +6,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieSeededChainFit,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanLimbPair } from "./HumanLimbPair";
@@ -163,11 +162,11 @@ export function refitHumanPosture(
             pose,
             other,
             coming,
-            (): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+            (): IAutoMovieResolvedBones =>
               poseBones(
                 body,
                 pose,
-                coming.on === undefined ? undefined : new Set([coming.on]),
+                coming.on === undefined ? undefined : [coming.on],
               ),
           ).point;
     const fitted: IAutoMovieSeededChainFit = applyHumanLimbFit(

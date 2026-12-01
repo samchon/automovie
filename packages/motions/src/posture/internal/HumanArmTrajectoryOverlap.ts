@@ -752,7 +752,7 @@ export namespace HumanArmTrajectoryOverlap {
     k: number,
     s: IAutoMovieMotionHumanArmGeometry.IShape,
   ): boolean {
-    return s.external === true && !c.frames[a]![k]!.resting.has(s.part);
+    return s.external === true && !c.frames[a]![k]!.resting.includes(s.part);
   }
 }
 

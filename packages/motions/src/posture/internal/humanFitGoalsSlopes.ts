@@ -1,5 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanFitGoals, IAutoMovieMotionHumanJacobian, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFitGoals,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { humanJacobianVelocity } from "./humanJacobianVelocity";
 import { humanFitGoalsRays } from "./humanFitGoalsRays";
 import { humanFitGoalsLandmark } from "./humanFitGoalsLandmark";
@@ -14,7 +19,7 @@ import { humanFitGoalsLandmark } from "./humanFitGoalsLandmark";
  * derivative.
  */
 export function humanFitGoalsSlopes(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   motions: readonly IAutoMovieMotionHumanJacobian.IMotion[],
   target: IAutoMovieMotionHumanFitGoals.IAngle,
 ): number[] {
@@ -76,7 +81,7 @@ export function humanFitGoalsSlopes(
  * original read for later unchanged-bone motions.
  */
 function velocity(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   points: IAutoMovieMotionHumanFitGoals.Landmark,
   motion: IAutoMovieMotionHumanJacobian.IMotion,
   positions: IAutoMovieVector3[],

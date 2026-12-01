@@ -2,6 +2,7 @@ import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody } from "@automovi
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
 import { prepareHumanJointBlendFrame } from "./prepareHumanJointBlendFrame";
 import { blendHumanJointPair } from "./blendHumanJointPair";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Prepare the selected joints' blend frames. A name without one is blended in
@@ -15,17 +16,14 @@ import { blendHumanJointPair } from "./blendHumanJointPair";
  */
 export function prepareBlendHumanJoint(
   body: Pick<IAutoMovieMotionHumanBody, "bones" | "skeleton">,
-  needed: ReadonlySet<AutoMovieHumanoidBone> = new Set(),
+  needed: readonly AutoMovieHumanoidBone[] = [],
 ): (
   bone: AutoMovieHumanoidBone,
   from: readonly [number, number, number],
   to: readonly [number, number, number],
   share: number,
 ) => readonly [number, number, number] {
-  const frames: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    IHumanJointBlendFrame | null
-  > = new Map(
+  const frames: readonly (IHumanJointBlendFrame | null | undefined)[] = new Map(
     [...needed].map(
       (
         bone: AutoMovieHumanoidBone,
@@ -41,7 +39,7 @@ export function prepareBlendHumanJoint(
     to: readonly [number, number, number],
     share: number,
   ): readonly [number, number, number] => {
-    const frame: IHumanJointBlendFrame | null | undefined = frames.get(bone);
+    const frame: IHumanJointBlendFrame | null | undefined = frames[AutoMovieEngineBoneIndex[bone]];
     return blendHumanJointPair(
       frame === undefined ? prepareHumanJointBlendFrame(body, bone) : frame,
       from,

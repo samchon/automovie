@@ -1,4 +1,12 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanContactWindow, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMoviePhysicalShapeSurfaceAnchor } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShapeSurfaceAnchor,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
@@ -12,7 +20,7 @@ import { resolveHumanPosture } from "./resolveHumanPosture";
  */
 export function humanMaterialContactPrepareFloor(
   body: IAutoMovieMotionHumanBody,
-  names: ReadonlySet<AutoMovieHumanoidBone>,
+  names: readonly AutoMovieHumanoidBone[],
 ): (
   posture: IAutoMovieMotionHumanPosture,
   height: number,
@@ -21,7 +29,7 @@ export function humanMaterialContactPrepareFloor(
     body,
     names,
   );
-  const placed: ( bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>, ) => IHumanColliderPlacementPlaced[] =
+  const placed: ( bones: IAutoMovieResolvedBones, ) => IHumanColliderPlacementPlaced[] =
     prepareHumanCollidersPlaced(body, names);
   const down: IAutoMovieVector3 = AutoMovieEngineVector3.scale(HUMAN_MATERIAL_CONTACT_NORMAL, -1);
   return (posture, height) => {

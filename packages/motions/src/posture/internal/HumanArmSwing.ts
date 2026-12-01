@@ -1,4 +1,7 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,7 +11,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { standStance } from "../../compose/locomotion/standStance";
@@ -267,7 +270,7 @@ function cleared(
     ...posture.joints,
   };
   const base: IAutoMoviePose = resolveHumanPosture(body, standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed)).pose;
-  const standingBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const standingBones: IAutoMovieResolvedBones = poseBones(
     body,
     base,
   );
@@ -317,7 +320,7 @@ function cleared(
     // Every candidate turns this arm alone, so the rest of the body is
     // posed and placed once for the search (`prepareHumanArmRoom`), which
     // reads each candidate's room as `HumanArmClearance.room` does.
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const bones: IAutoMovieResolvedBones =
         poseBones(body, pose);
     const read: IPrepareHumanArmRoomRead = { bones, placed: HumanColliderPlacement(body, bones) };
     const room: ReturnType<typeof prepareHumanArmRoom> = prepareHumanArmRoom(
@@ -429,8 +432,8 @@ function stance(
         [side === "left" ? "right" : "left"],
         placed,
       ),
-      bones.get(`${side}LowerArm`)!.worldPosition,
-      bones.get(`${side}Hand`)!.worldPosition,
+      bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
       side,
       [],
       false,

@@ -15,9 +15,7 @@ import { AutoMovieEngineLoftReliefCompose } from "./AutoMovieEngineLoftReliefCom
 import { AutoMovieEngineLoftSectionNative } from "./AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftViewRead } from "./AutoMovieEngineLoftViewRead";
 import { AutoMovieEngineLoftViewSource } from "./AutoMovieEngineLoftViewSource";
-import {
-  loftViewWorldJetConstruction,
-} from "./construction/internal/loftViewWorldJetConstruction";
+import { originalViewJet } from "./construction/internal/originalViewJet";
 
 /**
  * Original native field values and physical2 before any loft or mesh.
@@ -44,8 +42,8 @@ export namespace AutoMovieEngineLoftViewFullSource {
     const axis: IAutoMovieLoftViewFullSource.IInput["axis"] = input.axis;
     const reliefs: NonNullable<IAutoMovieLoftViewFullSource.IInput["reliefs"]> =
       [...(input.reliefs ?? [])];
-    const worldJet: ReturnType<typeof loftViewWorldJetConstruction.prepare> =
-      loftViewWorldJetConstruction.prepare(source, axis);
+    const worldJet: ReturnType<typeof originalViewJet.prepare> =
+      originalViewJet.prepare(source, axis);
     let pointStation: number | undefined;
     let pointSection: PointReader | null = null;
 

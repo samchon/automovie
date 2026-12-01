@@ -19,7 +19,9 @@ export function prepareHumanShapeBlend(
   to: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
 ): (weight: number) => IAutoMovieMotionHumanPosture["joints"] {
   const keys: IKey[] = [
-    ...new Set([...Object.keys(from), ...Object.keys(to)]),
+    ...[...Object.keys(from), ...Object.keys(to)].filter(
+(value: string, at: number, list: readonly string[]): boolean => list.indexOf(value) === at,
+),
   ].map((name: string): IKey => {
     const bone: AutoMovieHumanoidBone = name as AutoMovieHumanoidBone;
     const a: readonly [number, number, number] = from[bone] ?? ZERO;

@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieMotionHumanContactWindow, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
@@ -12,12 +18,12 @@ import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
  */
 export function humanMaterialContactPrepareBody(
   body: IAutoMovieMotionHumanBody,
-  names: ReadonlySet<AutoMovieHumanoidBone>,
+  names: readonly AutoMovieHumanoidBone[],
 ): (
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   face: IHumanMaterialContactFace,
 ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
-  const placed: ( bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>, ) => IHumanColliderPlacementPlaced[] =
+  const placed: ( bones: IAutoMovieResolvedBones, ) => IHumanColliderPlacementPlaced[] =
     prepareHumanCollidersPlaced(body, names);
   return (bones, face) => {
     let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;

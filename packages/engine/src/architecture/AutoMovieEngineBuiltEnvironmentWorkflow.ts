@@ -50,7 +50,7 @@ import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { modelRestParts } from "../film/internal/modelRestParts";
 import { modelRestFaces } from "../film/internal/modelRestFaces";
 import { propSupportProbes } from "../film/internal/propSupportProbes";
-import { surfaceHeightAtSpace } from "../space/internal/surfaceHeightAtSpace";
+import { readSurfaceGround } from "../space/internal/readSurfaceGround";
 import { AutoMovieEngineSupportTolerance } from "./AutoMovieEngineSupportTolerance";
 import { AutoMovieEngineSpace } from "../space";
 import { modelRestPartsExtent } from "../film/internal/modelRestPartsExtent";
@@ -1246,7 +1246,7 @@ function undersideGap(
   let gap: number | null = null;
   for (const probe of propSupportProbes(face, bounds)) {
     const rise: number =
-      surfaceHeightAtSpace(face.height, probe.x, probe.z) - bounds.max.y;
+      readSurfaceGround(face.height, probe.x, probe.z) - bounds.max.y;
     gap = gap === null ? rise : Math.min(gap, rise);
   }
   return gap;

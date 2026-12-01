@@ -37,7 +37,7 @@ import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 import { AutoMovieEngineSpace } from "../space";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { surfaceHeightAtSpace } from "../space/internal/surfaceHeightAtSpace";
+import { readSurfaceGround } from "../space/internal/readSurfaceGround";
 import {
   transformedBoxBoundsMath,
 } from "../math/internal/transformedBoxBoundsMath";
@@ -265,7 +265,7 @@ export namespace AutoMovieEngineProp {
         return AutoMovieEngineTransform.of(
           {
             x: anchor.x,
-            y: surfaceHeightAtSpace(entry.surface, anchor.x, anchor.z),
+            y: readSurfaceGround(entry.surface, anchor.x, anchor.z),
             z: anchor.z,
           },
           { x: 0, y: 0, z: 0, w: 1 },
@@ -563,7 +563,7 @@ export namespace AutoMovieEngineProp {
     let gap: number | null = null;
     for (const probe of propSupportProbes(props.face, bounds)) {
       const rise: number =
-        bounds.min.y - surfaceHeightAtSpace(props.face.height, probe.x, probe.z);
+        bounds.min.y - readSurfaceGround(props.face.height, probe.x, probe.z);
       gap = gap === null ? rise : Math.min(gap, rise);
     }
     return gap;

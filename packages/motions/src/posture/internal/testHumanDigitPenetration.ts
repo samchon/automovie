@@ -1,8 +1,7 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { readHumanDigitDepth } from "./readHumanDigitDepth";
@@ -21,7 +20,7 @@ import { HumanColliderPlacement } from "./HumanColliderPlacement";
  */
 export function testHumanDigitPenetration(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     HumanColliderPlacement(body, bones),
 ): boolean {

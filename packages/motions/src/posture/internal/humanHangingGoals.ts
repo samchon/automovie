@@ -1,12 +1,13 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { poseBones } from "./poseBones";
 import { resolveHumanPosture } from "./resolveHumanPosture";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * A posture whose hands are their own goals: each hand where the posture shows
@@ -21,17 +22,17 @@ export function humanHangingGoals(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanPosture {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, posture).pose,
   );
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
   for (const side of ["left", "right"] as const) {
-    const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+    const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     limbs[`${side}Arm`] = {
       point: hand.worldPosition,
       rotation: hand.worldRotation,
-      bend: bones.get(`${side}LowerArm`)!.worldPosition,
+      bend: bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
     };
   }
   return { ...posture, limbs };

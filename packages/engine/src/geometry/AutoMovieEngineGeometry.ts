@@ -154,7 +154,7 @@ import { measureMeshGap } from "./internal/measureMeshGap";
 import { AutoMovieEnginePlanarEpsilon } from "./AutoMovieEnginePlanarEpsilon";
 import { AutoMovieEnginePrimitiveRadialSegments } from "./AutoMovieEnginePrimitiveRadialSegments";
 import { AutoMovieEnginePrimitiveSphereRings } from "./AutoMovieEnginePrimitiveSphereRings";
-import { surfaceHeightAtSpace } from "../space/internal/surfaceHeightAtSpace";
+import { readSurfaceGround } from "../space/internal/readSurfaceGround";
 import { AutoMovieEngineSpace } from "../space";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineSweep } from "./AutoMovieEngineSweep";
@@ -10894,7 +10894,7 @@ function tessellatePolygons(
     const index: number = positions.length / 3;
     positions.push(
       point.x,
-      surfaceHeightAtSpace(surface, point.x, point.z),
+      readSurfaceGround(surface, point.x, point.z),
       point.z,
     );
     vertexByPlan.set(key, index);

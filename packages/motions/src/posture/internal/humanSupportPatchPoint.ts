@@ -1,18 +1,27 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieMotionHumanContactWindow, IAutoMovieVector3, IAutoMovieHumanoidSurfaces } from "@automovie/interface";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { humanSupportPatchFrame } from "./humanSupportPatchFrame";
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 
 /*
  * Place the touching surface's centre in world metres.
  */
 export function humanSupportPatchPoint(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   contact: IAutoMovieMotionHumanContactWindow,
 ): IAutoMovieVector3 {
   const surface: IAutoMovieHumanoidSurfaces.IFrame = humanSupportPatchFrame(body, contact);
   return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
     surface,
-    bones.get(surface.bone)!,
+    bones[AutoMovieEngineBoneIndex[surface.bone]]!,
   ).point;
 }

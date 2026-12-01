@@ -118,6 +118,12 @@ export namespace IAutoMovieMotionHumanSegment {
 
     /** Props this person's actions left held, in placement order. */
     holds: IAutoMovieMotionHumanSegment.IHeld[];
+
+    /**
+     * Prepare the person's actions shown at a film second before it is read;
+     * set only while the performance prepares its actions.
+     */
+    ready?: (seconds: number) => void;
   }
 
   /** A layer and the film seconds it runs in. */

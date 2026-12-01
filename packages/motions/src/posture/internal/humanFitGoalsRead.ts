@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieMotionHumanFitGoals } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFitGoals,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 import type { IHumanFitGoalsReading } from "./IHumanFitGoalsReading";
 import { humanFitGoalsAngle } from "./humanFitGoalsAngle";
 import { humanFitBalanceCentre } from "./humanFitBalanceCentre";
@@ -14,7 +18,7 @@ import { humanFitBalanceCentre } from "./humanFitBalanceCentre";
  */
 export function humanFitGoalsRead(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   angles: readonly IAutoMovieMotionHumanFitGoals.IAngle[],
   centre?: IAutoMovieMotionHumanFitGoals.ICentre,
 ): IHumanFitGoalsReading {

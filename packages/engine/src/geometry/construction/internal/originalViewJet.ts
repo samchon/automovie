@@ -17,7 +17,7 @@ import { AutoMovieEngineConstruction } from "../../AutoMovieEngineConstruction";
 /*
  * Read an original positive section's world total2 before lofting.
  */
-export namespace loftViewWorldJetConstruction {
+export namespace originalViewJet {
   export function at(
     source: IAutoMovieLoftViewSource.ISource,
     axis: IAutoMovieAxis,

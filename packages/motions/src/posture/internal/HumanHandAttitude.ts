@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
@@ -18,7 +19,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -71,8 +72,8 @@ export namespace HumanHandAttitude {
     const upper: AutoMovieHumanoidBone = `${side}UpperArm`;
     const lower: AutoMovieHumanoidBone = `${side}LowerArm`;
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
-    const requested: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([upper, lower, hand]);
+    const requested: readonly AutoMovieHumanoidBone[] =
+      [upper, lower, hand];
     const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
     function read(bone: AutoMovieHumanoidBone): [number, number, number] {
       const joint: IAutoMovieJointPose | undefined = pose.joints.find(
@@ -108,32 +109,32 @@ export namespace HumanHandAttitude {
     }
     function bones(
       at: IAutoMovieMotionHumanPosture,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    ): IAutoMovieResolvedBones {
       const pose: IAutoMoviePose = resolveHumanPosture(body, at, undefined, undefined, requested).pose;
       return poseBones(body, pose, requested);
     }
     const readWrist: ReturnType<typeof wrist> = wrist(body, hand);
     const forearm: [number, number, number] = read(lower);
     const first: [number, number, number] = readWrist(
-      poseBones(body, pose, requested).get(lower)!.worldRotation,
+      poseBones(body, pose, requested)[AutoMovieEngineBoneIndex[lower]]!.worldRotation,
       rotation,
     );
     if (preserveForearm) return written(forearm, first);
 
     // What the wrist leaves of the turn about the forearm's length.
-    const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
+    const shown: IAutoMovieResolvedBones = bones(
       written(forearm, first),
     );
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
-        shown.get(hand)!.worldPosition,
-        shown.get(lower)!.worldPosition,
+        shown[AutoMovieEngineBoneIndex[hand]]!.worldPosition,
+        shown[AutoMovieEngineBoneIndex[lower]]!.worldPosition,
       ),
     );
     const left: number = twist(
       AutoMovieEngineQuaternion.multiply(
         rotation,
-        AutoMovieEngineQuaternion.inverse(shown.get(hand)!.worldRotation),
+        AutoMovieEngineQuaternion.inverse(shown[AutoMovieEngineBoneIndex[hand]]!.worldRotation),
       ),
       along,
     );
@@ -141,13 +142,13 @@ export namespace HumanHandAttitude {
 
     // The forearm's clinical twist per degree about its axis, read off the
     // rig, and the forearm turned by the residual, clamped to its range.
-    const nudged: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
+    const nudged: IAutoMovieResolvedBones = bones(
       written([forearm[0], forearm[1], forearm[2] + 1], first),
     );
     const rate: number = twist(
       AutoMovieEngineQuaternion.multiply(
-        nudged.get(hand)!.worldRotation,
-        AutoMovieEngineQuaternion.inverse(shown.get(hand)!.worldRotation),
+        nudged[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
+        AutoMovieEngineQuaternion.inverse(shown[AutoMovieEngineBoneIndex[hand]]!.worldRotation),
       ),
       along,
     );
@@ -170,7 +171,7 @@ export namespace HumanHandAttitude {
     return written(
       next,
       readWrist(
-        bones(written(next, first)).get(lower)!.worldRotation,
+        bones(written(next, first))[AutoMovieEngineBoneIndex[lower]]!.worldRotation,
         rotation,
       ),
     );

@@ -72,12 +72,14 @@ export function prepareHumanSeededKnots<T>(props: IPrepareHumanAdaptiveKnotsSeed
     props.requiredTimes === undefined
       ? grid
       : [
-          ...new Set([
+          ...[
             ...grid,
             ...props.requiredTimes.filter(
               (time: number): boolean => props.from < time && time < props.to,
             ),
-          ]),
+          ].filter(
+(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
+),
         ].sort((a: number, b: number): number => a - b);
 
   // Evaluate each knot from the one before, including the required events.

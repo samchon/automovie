@@ -72,9 +72,7 @@ import {
   type IAutoMovieConstructionOutlineParameter,
   type IAutoMovieViewAxisJet,
 } from "@automovie/interface";
-import {
-  loftViewWorldJetConstruction,
-} from "./construction/internal/loftViewWorldJetConstruction";
+import { originalViewJet } from "./construction/internal/originalViewJet";
 import { realizeConstruction } from "./construction/internal/realizeConstruction";
 import type { AutoMovieEngineSolidTraceSolve } from "./AutoMovieEngineSolidTraceSolve";
 import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
@@ -2271,7 +2269,7 @@ export namespace AutoMovieEngineConstruction {
     station: number,
     phase: number,
   ): IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
-    return loftViewWorldJetConstruction.at(source, axis, station, phase);
+    return originalViewJet.at(source, axis, station, phase);
   }
 
   /**

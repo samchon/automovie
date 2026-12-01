@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
@@ -17,6 +18,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { humanGripBones } from "../../compose/internal/humanGripBones";
@@ -92,11 +94,11 @@ export function solveHumanPinchSeed(
   const indexPad: IAutoMovieHumanoidSurfaces.IFrame = pad(body, side, "index");
   const frames: IHumanPoseBones = preparePoseBones(
     body,
-    new Set<AutoMovieHumanoidBone>([
+    [
       `${side}Hand`,
       thumbPad.bone,
       indexPad.bone,
-    ]),
+    ],
   );
 
   // Every free axis of every joint of both digits, in the digits' order.
@@ -141,7 +143,7 @@ export function solveHumanPinchSeed(
   function pose(x: readonly number[]): IAutoMoviePose {
     return { ...start, joints: [...others, ...fitted(x)] };
   }
-  function pads(bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>): IPads {
+  function pads(bones: IAutoMovieResolvedBones): IPads {
     return {
       thumb: place(thumbPad, bones),
       index: place(indexPad, bones),
@@ -220,7 +222,7 @@ export function solveHumanPinchSeed(
   });
 
   const result: IAutoMoviePose = pose(solved);
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(result);
+  const bones: IAutoMovieResolvedBones = frames(result);
   const at: IPads = pads(bones);
   for (const joint of result.joints)
     joints[joint.bone] = [
@@ -228,7 +230,7 @@ export function solveHumanPinchSeed(
       joint.abduction ?? 0,
       joint.twist ?? 0,
     ];
-  const wrist: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+  const wrist: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     wrist.worldRotation,
   );
@@ -305,11 +307,11 @@ function pad(
 /* A pad's world point and unit normal on resolved bones. */
 function place(
   frame: IAutoMovieHumanoidSurfaces.IFrame,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): IPlace {
   const placed: IAutoMovieHumanoidSurfaces.IPlaceResult = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
     frame,
-    bones.get(frame.bone)!,
+    bones[AutoMovieEngineBoneIndex[frame.bone]]!,
   );
   return {
     point: placed.point,

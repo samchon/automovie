@@ -1,5 +1,10 @@
 import { AutoMovieEnginePhysicalShapeRay } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { prepareHumanColliderDistance } from "./prepareHumanColliderDistance";
@@ -11,7 +16,7 @@ import { prepareHumanColliderDistance } from "./prepareHumanColliderDistance";
  */
 export function humanCollidersReading(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): IReadingResult {
   const segment: IReadingResult["segment"] = prepareHumanColliderDistance(
     HumanColliderPlacement(body, bones),

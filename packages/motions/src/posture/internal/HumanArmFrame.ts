@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -9,6 +13,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -46,7 +51,7 @@ export function HumanArmFrame(
 ): IAutoMovieMotionHumanArmGeometry.IFrame {
   const body: IAutoMovieMotionHumanBody = setup.body;
   const bones: IAutoMovieMotionHumanArmGeometry.ISetup["bones"] = setup.bones;
-  const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const resolved: IAutoMovieResolvedBones =
     poseBones(body, base.pose);
   const side: AutoMovieHumanSide = bones.upper.startsWith("left")
     ? "left"
@@ -57,13 +62,11 @@ export function HumanArmFrame(
     parentBone === null ? undefined : parents.get(parentBone);
   if (parent === undefined)
     throw new Error(`The arm's shoulder ${bones.upper} needs a posed parent.`);
-  const hand: IAutoMovieResolvedBone = resolved.get(bones.hand)!;
+  const hand: IAutoMovieResolvedBone = resolved[AutoMovieEngineBoneIndex[bones.hand]]!;
   // The middle fingertip: the distal phalanx's end, its joint carried by
   // the phalanx's own tip offset (`humanGripChain`), the point the speed
   // bound reads. The distal joint alone stood a phalanx short of it.
-  const distal: IAutoMovieResolvedBone | undefined = resolved.get(
-    `${side}MiddleDistal`,
-  );
+  const distal: IAutoMovieResolvedBone | undefined = resolved[AutoMovieEngineBoneIndex[`${side}MiddleDistal`]];
   const end: IAutoMovieVector3 =
     distal === undefined
       ? hand.worldPosition
@@ -89,12 +92,10 @@ export function HumanArmFrame(
         )
       : carried(base.tip);
   function carried(pose: IAutoMoviePose): IAutoMovieVector3 {
-    const shaped: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const shaped: IAutoMovieResolvedBones =
       poseBones(body, pose);
-    const carrier: IAutoMovieResolvedBone = shaped.get(setup.bones.hand)!;
-    const last: IAutoMovieResolvedBone | undefined = shaped.get(
-      `${side}MiddleDistal`,
-    );
+    const carrier: IAutoMovieResolvedBone = shaped[AutoMovieEngineBoneIndex[setup.bones.hand]]!;
+    const last: IAutoMovieResolvedBone | undefined = shaped[AutoMovieEngineBoneIndex[`${side}MiddleDistal`]];
     return AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(carrier.worldRotation),
       last === undefined
@@ -159,8 +160,7 @@ export function HumanArmFrame(
     .filter((part: number | undefined): part is number => part !== undefined);
   // The performer's own segments the hand is laid on rest with it too.
   const restsOwn: readonly AutoMovieHumanoidBone[] = base.restsOwn ?? [];
-  const restingAll: ReadonlySet<number> = new Set(
-    restsOwn.length === 0
+  const restingAll: readonly number[] = (restsOwn.length === 0
       ? resting
       : [
           ...resting,
@@ -170,8 +170,9 @@ export function HumanArmFrame(
               i: number,
             ): number[] => (restsOwn.includes(part.bone) ? [i] : []),
           ),
-        ],
-  );
+        ]).filter(
+(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
+);
   const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] = [];
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
     HumanColliderPlacement(body, resolved);
@@ -210,8 +211,8 @@ export function HumanArmFrame(
   const corners: IAutoMovieMotionHumanArmGeometry.IFrame["body"] = [];
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const frames: Record<HumanArmSegment, IAutoMovieResolvedBone> = {
-    upper: resolved.get(bones.upper)!,
-    lower: resolved.get(bones.lower)!,
+    upper: resolved[AutoMovieEngineBoneIndex[bones.upper]]!,
+    lower: resolved[AutoMovieEngineBoneIndex[bones.lower]]!,
     hand,
   };
   const inverses: Partial<Record<HumanArmSegment, IAutoMovieQuaternion>> = {

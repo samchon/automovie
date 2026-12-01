@@ -4,7 +4,7 @@ import {
   IAutoMovieSurface,
 } from "@automovie/interface";
 import { surfaceAtSpace } from "./surfaceAtSpace";
-import { surfaceHeightAtSpace } from "./surfaceHeightAtSpace";
+import { readSurfaceGround } from "./readSurfaceGround";
 import { AutoMovieEngineSpace } from "../AutoMovieEngineSpace";
 
 /*
@@ -19,5 +19,5 @@ export function heightAtSpace(
   const surface: IAutoMovieSurface | null = surfaceAtSpace(space, x, z, prepared);
   if (surface === null) return null;
   if (!space.walkable.includes(surface.id)) return null;
-  return surfaceHeightAtSpace(surface, x, z);
+  return readSurfaceGround(surface, x, z);
 }

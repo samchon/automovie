@@ -16,7 +16,7 @@ import { humanPosturePreparationTranslated } from "./humanPosturePreparationTran
 export function humanPosturePreparationPlaced(
   prepared: IHumanPosturePreparationPrepared,
   model: IAutoMovieResolveCenterOfMass.IModel,
-  requested: ReadonlySet<AutoMovieHumanoidBone>,
+  requested: readonly AutoMovieHumanoidBone[],
   centre: IAutoMovieVector3,
 ): IHumanPosturePreparationPlaced {
   const com: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(

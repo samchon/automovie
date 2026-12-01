@@ -1,4 +1,4 @@
-import { bracketedMinimumMath } from "../../math/internal/bracketedMinimumMath";
+import { orderedMinimum } from "../../math/internal/orderedMinimum";
 import { AutoMovieEngineHingedArmSwivel } from "../AutoMovieEngineHingedArmSwivel";
 import { hingedSwivelAhead } from "./hingedSwivelAhead";
 import type { hingedSwivelBounded } from "./hingedSwivelBounded";
@@ -8,7 +8,7 @@ import type { hingedSwivelBounded } from "./hingedSwivelBounded";
  * continued fit spans more, `AutoMovieEngineHingedArmSwivel.reach`), by Brent's method
  * for a bracketed one-dimensional extremum (Brent 1973, "Algorithms for
  * Minimization without Derivatives", chapter 5, `localmin`;
- * `bracketedMinimum.ordered`), under the caller's complete candidate order.
+ * `orderedMinimum`), under the caller's complete candidate order.
  *
  * Brent keeps the bracket by the order's comparisons, so on a swivel score
  * that is unimodal in the bracket it holds the same least candidate golden
@@ -37,7 +37,7 @@ export function refineHingedSwivel<T extends hingedSwivelBounded.IScore>(
   // Brent's search stops once its bracket is at most four times its
   // tolerance, so a quarter of golden section's final width keeps it no wider.
   const width: number = 2 * half * AutoMovieEngineHingedArmSwivel.GOLDEN ** passes;
-  return bracketedMinimumMath.ordered<T>({
+  return orderedMinimum<T>({
     probe,
     better,
     value: (candidate: T): number =>

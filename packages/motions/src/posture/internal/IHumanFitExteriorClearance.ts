@@ -7,7 +7,7 @@ export interface IHumanFitExteriorClearance {
   /*
    * The bones whose ordinary exterior pairs aim inside nonpenetration.
    */
-  bones: ReadonlySet<AutoMovieHumanoidBone>;
+  bones: readonly AutoMovieHumanoidBone[];
 
   /*
    * The solver precision, metres.

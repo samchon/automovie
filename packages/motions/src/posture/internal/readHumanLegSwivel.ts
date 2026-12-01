@@ -1,17 +1,18 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHingedArmSwivel,
   IAutoMovieHingedChainGeometry,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLegChain,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,16 +28,16 @@ import { prepareHumanLegGeometry } from "./prepareHumanLegGeometry";
 export function readHumanLegSwivel(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): IAutoMovieMotionHumanLegChain.ISwivel {
-  const thigh: IAutoMovieResolvedBone = bones.get(`${side}UpperLeg`)!;
-  const shank: IAutoMovieResolvedBone = bones.get(`${side}LowerLeg`)!;
+  const thigh: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!;
+  const shank: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!;
   const chain: IAutoMovieHingedChainGeometry = prepareHumanLegGeometry(
     body,
     side,
-    bones.get("hips")!.worldRotation,
+    bones[AutoMovieEngineBoneIndex.hips]!.worldRotation,
     thigh.worldPosition,
-    bones.get(`${side}Foot`)!.worldPosition,
+    bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
   );
   const upper: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.inverse(chain.upper.worldRotation),

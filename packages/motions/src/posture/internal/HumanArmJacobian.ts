@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -66,19 +67,19 @@ export namespace HumanArmJacobian {
       lower,
       hand,
     }: IAutoMovieMotionHumanArmGeometry.ISetup["bones"] = setup.bones;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieChainBone> = new Map();
-    bones.set(upper, {
+    const bones: (IAutoMovieChainBone | undefined)[] = [];
+    bones[AutoMovieEngineBoneIndex[upper]] = {
       worldPosition: placed.shoulder,
       worldRotation: placed.upper,
-    });
-    bones.set(lower, {
+    };
+    bones[AutoMovieEngineBoneIndex[lower]] = {
       worldPosition: placed.elbow,
       worldRotation: placed.lower,
-    });
-    bones.set(hand, {
+    };
+    bones[AutoMovieEngineBoneIndex[hand]] = {
       worldPosition: placed.wrist,
       worldRotation: placed.hand,
-    });
+    };
     const posture: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 0, z: 0 },
       yaw: 0,
@@ -103,11 +104,11 @@ export namespace HumanArmJacobian {
     );
     const joints: readonly IAutoMovieMotionHumanJacobian.IMotion[] =
       reading.motions;
-    const lowerJoint: IAutoMovieJointPose = reading.clamped.get(lower)!;
+    const lowerJoint: IAutoMovieJointPose = reading.clamped[AutoMovieEngineBoneIndex[lower]]!;
     const flexion: number = lowerJoint.flexion ?? 0;
     const abduction: number = lowerJoint.abduction ?? 0;
     const twist: number = lowerJoint.twist ?? 0;
-    const handJoint: IAutoMovieJointPose = reading.clamped.get(hand)!;
+    const handJoint: IAutoMovieJointPose = reading.clamped[AutoMovieEngineBoneIndex[hand]]!;
     const kept: readonly number[] = [
       flexion,
       abduction,

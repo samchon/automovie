@@ -5,7 +5,7 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { surfaceAtSpace } from "./surfaceAtSpace";
-import { surfaceHeightAtSpace } from "./surfaceHeightAtSpace";
+import { readSurfaceGround } from "./readSurfaceGround";
 import { AutoMovieEngineSpace } from "../AutoMovieEngineSpace";
 
 /*
@@ -27,7 +27,7 @@ export function supportContactsForSpace(
     if (surface === null) continue;
     contacts.push({
       x: point.x,
-      y: surfaceHeightAtSpace(surface, point.x, point.z),
+      y: readSurfaceGround(surface, point.x, point.z),
       z: point.z,
     });
   }

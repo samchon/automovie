@@ -25,12 +25,6 @@ import {
   mergePosesMotionSampling,
 } from "../perform/internal/mergePosesMotionSampling";
 import {
-  carriedAccelerationPeakMotionSampling,
-} from "./internal/carriedAccelerationPeakMotionSampling";
-import {
-  carriedRatePeakMotionSampling,
-} from "./internal/carriedRatePeakMotionSampling";
-import {
   cubicBezierEasingMotionSampling,
 } from "./internal/cubicBezierEasingMotionSampling";
 import {
@@ -67,7 +61,7 @@ export namespace AutoMovieEngineMotionSampling {
 
   /** The peak of {@link carriedRate}, in durations. */
   export function carriedRatePeak(): number {
-    return carriedRatePeakMotionSampling;
+    return 16 / 81;
   }
 
   /** The quintic displacement per unit initial acceleration, carried into rest. */
@@ -82,7 +76,7 @@ export namespace AutoMovieEngineMotionSampling {
 
   /** The peak of {@link carriedAcceleration}, in squared durations. */
   export function carriedAccelerationPeak(): number {
-    return carriedAccelerationPeakMotionSampling;
+    return 54 / 3125;
   }
 
   /**

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionKinematics,
   AutoMovieEngineMotionPlanting,
   AutoMovieEngineQuaternion,
@@ -13,6 +14,7 @@ import type {
   IAutoMoviePose,
   IAutoMoviePreparedChainPlant,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
@@ -81,25 +83,24 @@ export function solveHumanLimbChain(
   const arm: boolean = limb.endsWith("Arm");
   const kept: IAutoMovieMotionHumanBody["reads"][AutoMovieHumanLimb][number] =
     body.reads[limb][arm && others.length !== 0 ? 1 : 0];
-  const authored: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    attached.on === undefined || kept.requested.has(attached.on)
+  const authored: IAutoMovieResolvedBones =
+    attached.on === undefined || kept.requested.includes(attached.on)
       ? kept.demand.map(pose)
       : poseBones(
           body,
           pose,
-          new Set([
+          [
             ...(arm ? readHumanArmObstacleBones(others) : []),
             humanLimbChain(limb).effector,
             attached.on,
             ...(constants === undefined || constants.parent === null
               ? []
               : [constants.parent]),
-          ]),
+          ].filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+),
         );
-  function readAuthored(): ReadonlyMap<
-    AutoMovieHumanoidBone,
-    IAutoMovieResolvedBone
-  > {
+  function readAuthored(): IAutoMovieResolvedBones {
     return authored;
   }
   const goal: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
@@ -159,7 +160,7 @@ export function solveHumanLimbChain(
                     pose.root?.rotation ??
                     AutoMovieEngineQuaternion.identity(),
                 }
-              : authored.get(constants.parent);
+              : authored[AutoMovieEngineBoneIndex[constants.parent]];
           return parent === undefined
             ? null
             : AutoMovieEngineMotionPlanting.placeChainPlant(

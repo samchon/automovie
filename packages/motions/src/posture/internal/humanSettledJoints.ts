@@ -28,15 +28,15 @@ import type {
  */
 export function humanSettledJoints(
   skeleton: IAutoMovieSkeleton,
-): ReadonlySet<AutoMovieHumanoidBone> {
-  const out: Set<AutoMovieHumanoidBone> = new Set();
-  const seen: Set<AutoMovieHumanoidBone> = new Set();
+): readonly AutoMovieHumanoidBone[] {
+  const out: AutoMovieHumanoidBone[] = [];
+  const seen: AutoMovieHumanoidBone[] = [];
   for (const bone of skeleton.bones) {
     // The clamp reads the first record of a name.
-    if (seen.has(bone.bone)) continue;
-    seen.add(bone.bone);
+    if (seen.includes(bone.bone)) continue;
+    seen.push(bone.bone);
     if (WRITTEN.test(bone.bone)) continue;
-    if (idempotent(bone)) out.add(bone.bone);
+    if (idempotent(bone) && !out.includes(bone.bone)) out.push(bone.bone);
   }
   return out;
 }

@@ -1,19 +1,28 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanFitGoals, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanFitGoals,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * World mean with the original ordered sums in one owned accumulator; no
  * borrowed bone or point vector is changed.
  */
 export function humanFitGoalsLandmark(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   points: IAutoMovieMotionHumanFitGoals.Landmark,
 ): IAutoMovieVector3 {
   if (points.length === 0)
     throw new Error("A landmark needs at least one point");
   const sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const point of points) {
-    const bone: IAutoMovieResolvedBone | undefined = bones.get(point.bone);
+    const bone: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex[point.bone]];
     if (bone === undefined)
       throw new Error(`A landmark's bone ${point.bone} is absent`);
     const placed: IAutoMovieVector3 =

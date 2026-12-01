@@ -3,7 +3,7 @@ import {
   IAutoMovieSpace,
   IAutoMovieSurface,
 } from "@automovie/interface";
-import { surfaceHeightAtSpace } from "./surfaceHeightAtSpace";
+import { readSurfaceGround } from "./readSurfaceGround";
 import { AutoMovieEngineSpace } from "../AutoMovieEngineSpace";
 
 /*
@@ -20,7 +20,7 @@ export function surfaceAtSpace(
   for (const entry of prepared.surfaces) {
     if (!AutoMovieEngineSpace.preparedSurfaceContains(entry, x, z)) continue;
     const surface: IAutoMovieSurface = entry.surface;
-    const height: number = surfaceHeightAtSpace(surface, x, z);
+    const height: number = readSurfaceGround(surface, x, z);
     if (height > bestHeight) {
       best = surface;
       bestHeight = height;

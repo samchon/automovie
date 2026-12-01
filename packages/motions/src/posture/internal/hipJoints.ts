@@ -1,10 +1,13 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,7 +30,7 @@ export function hipJoints(
   rotation: IAutoMovieQuaternion,
   pelvis?: readonly [number, number, number],
 ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     {
       skeleton: body.skeleton.id,
@@ -53,10 +56,10 @@ export function hipJoints(
  * Read one fresh hip origin without allocating a per-query side closure.
  */
 function hipOf(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
 ): IAutoMovieVector3 {
-  const hip: IAutoMovieResolvedBone | undefined = bones.get(`${side}UpperLeg`);
+  const hip: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]];
   if (hip === undefined)
     throw new Error(`The rig lacks ${side}UpperLeg, so it has no hip joint`);
   return hip.worldPosition;

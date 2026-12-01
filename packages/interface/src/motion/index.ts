@@ -374,6 +374,7 @@ export type * from "./IAutoMovieMotionHumanPreparedContact";
 export type * from "./IAutoMovieMotionHumanPreparedCurve";
 export type * from "./IAutoMovieMotionHumanPreparedCuts";
 export type * from "./IAutoMovieMotionHumanPreparedDrive";
+export type * from "./IAutoMovieMotionHumanPreparedFits";
 export type * from "./IAutoMovieMotionHumanPreparedGoals";
 export type * from "./IAutoMovieMotionHumanPreparedHold";
 export type * from "./IAutoMovieMotionHumanPreparedInput";

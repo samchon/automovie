@@ -8,6 +8,6 @@ import { humanColliderPlacementSided } from "./humanColliderPlacementSided";
  */
 export function humanColliderBones(
   body: Pick<IAutoMovieMotionHumanBody, HumanColliderRig>,
-): ReadonlySet<AutoMovieHumanoidBone> {
+): readonly AutoMovieHumanoidBone[] {
   return humanColliderPlacementSided(body).bones;
 }

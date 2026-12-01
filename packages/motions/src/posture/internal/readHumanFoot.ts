@@ -1,6 +1,16 @@
 
-import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanFootOutline } from "./HumanFootOutline";
 import { humanFootSockets } from "./humanFootSockets";
@@ -14,7 +24,7 @@ import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
  */
 export function readHumanFoot(
   body: IAutoMovieMotionHumanBody,
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): IReading {
   const placed: Map<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket[]> =
     new Map();
@@ -46,7 +56,7 @@ export function readHumanFoot(
             (frame: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 =>
               AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
                 frame,
-                bones.get(frame.bone)!,
+                bones[AutoMovieEngineBoneIndex[frame.bone]]!,
               ),
           );
           outlines.set(side, corners);

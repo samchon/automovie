@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 import { humanFootOffsetArticulated } from "./humanFootOffsetArticulated";
@@ -15,10 +18,10 @@ export function prepareHumanFootOffset(
   side: AutoMovieHumanSide,
   point: HumanFootOffsetPreparePoint,
 ): (toes: number) => IAutoMovieVector3 {
-  const foot: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
+  const foot: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
   if (point === "mtp") {
     const joint: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      body.rest.get(`${side}Toes`)!,
+      body.rest[AutoMovieEngineBoneIndex[`${side}Toes`]]!,
       foot,
     );
     return (_toes: number): IAutoMovieVector3 => ({ ...joint });
@@ -28,7 +31,7 @@ export function prepareHumanFootOffset(
   if (socket.bone === `${side}Foot`)
     return (_toes: number): IAutoMovieVector3 => socket.point;
   const joint: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    body.rest.get(socket.bone)!,
+    body.rest[AutoMovieEngineBoneIndex[socket.bone]]!,
     foot,
   );
   return (toes: number): IAutoMovieVector3 =>

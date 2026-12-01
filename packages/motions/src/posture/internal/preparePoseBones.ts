@@ -2,7 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
@@ -18,12 +18,12 @@ import type { IHumanPoseBones } from "./IHumanPoseBones";
  */
 export function preparePoseBones(
   body: IAutoMovieMotionHumanBody,
-  requested: ReadonlySet<AutoMovieHumanoidBone>,
+  requested: readonly AutoMovieHumanoidBone[],
 ): IHumanPoseBones {
   const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand =
     body.poseResolution.prepareBones(requested);
   return (
     pose: IAutoMoviePose,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+  ): IAutoMovieResolvedBones =>
     demand.map(pose);
 }

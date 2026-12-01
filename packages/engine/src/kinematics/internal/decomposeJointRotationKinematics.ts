@@ -52,22 +52,18 @@ import { normalizeJointAxesKinematics } from "./normalizeJointAxesKinematics";
  * Parameter domain: Bone and resolved ROM that choose among equivalent charts;
  * omitted or with a `null` constraint, the principal chart is returned.
  */
-export const decomposeJointRotationKinematics: (
-  q: IAutoMovieQuaternion,
-  axes?: IAutoMovieJointAxes,
-  frame?: IAutoMovieRestFrame | undefined,
-  domain?: IAutoMovieJointRotationDomain | undefined,
-) => IAutoMovieResolvedJointAngles = (
+export function decomposeJointRotationKinematics(
   q: IAutoMovieQuaternion,
   axes: IAutoMovieJointAxes = AutoMovieEngineDefaultJointAxes,
   frame?: IAutoMovieRestFrame,
   domain?: IAutoMovieJointRotationDomain,
-): IAutoMovieResolvedJointAngles =>
+): IAutoMovieResolvedJointAngles {
   // The extraction lives in `decomposeJointRotationOnBasis`, which a solver
   // calls directly on a basis it normalized once; this entry admits the basis.
-  decomposeJointRotationOnBasisKinematicsJointRotation.run(
+  return decomposeJointRotationOnBasisKinematicsJointRotation.run(
     q,
     normalizeJointAxesKinematics(axes, "decomposeJointRotation axes"),
     frame,
     domain,
   );
+}

@@ -1,4 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieChainBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieChainBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 import { readHumanJacobian } from "./readHumanJacobian";
 
 /*
@@ -12,7 +17,7 @@ import { readHumanJacobian } from "./readHumanJacobian";
 export function HumanJacobian(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieChainBone>,
+  bones: readonly (IAutoMovieChainBone | undefined)[],
   variables: readonly IAutoMovieMotionHumanJacobian.IVariable[],
 ): IAutoMovieMotionHumanJacobian.IMotion[] {
   return readHumanJacobian(body, posture, bones, variables).motions;

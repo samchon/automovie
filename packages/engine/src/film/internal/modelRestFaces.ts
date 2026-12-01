@@ -8,9 +8,7 @@ import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { convexHull2DMath } from "../../math/internal/convexHull2DMath";
 import { AutoMovieEngineSpace } from "../../space/index";
-import {
-  surfaceHeightAtSpace,
-} from "../../space/internal/surfaceHeightAtSpace";
+import { readSurfaceGround } from "../../space/internal/readSurfaceGround";
 import { modelRestParts } from "./modelRestParts";
 
 /*
@@ -200,7 +198,7 @@ function partFaces(
       };
       return {
         first: hull[0]!,
-        level: surfaceHeightAtSpace(height, hull[0]!.x, hull[0]!.z),
+        level: readSurfaceGround(height, hull[0]!.x, hull[0]!.z),
         face: {
           polygon: {
             outer: AutoMovieEngineSpace.footprintRing(hull),

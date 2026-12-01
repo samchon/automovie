@@ -1,4 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { humanColliderPlacementPlace } from "./humanColliderPlacementPlace";
 
@@ -11,18 +16,18 @@ import { humanColliderPlacementPlace } from "./humanColliderPlacementPlace";
  */
 export function prepareHumanCollidersPlaced(
   body: IAutoMovieMotionHumanBody,
-  requested: ReadonlySet<AutoMovieHumanoidBone>,
+  requested: readonly AutoMovieHumanoidBone[],
 ): (
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ) => IHumanColliderPlacementPlaced[] {
-  const names: Set<string> = new Set();
-  for (const bone of requested) names.add(bone);
+  const names: string[] = [];
+  for (const bone of requested) if (!names.includes(bone)) names.push(bone);
   const selected: IAutoMovieMotionHumanColliders.ISegment[] =
     body.colliders.segments.filter(
       (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
-        names.has(segment.bone),
+        names.includes(segment.bone),
     );
   return (
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): IHumanColliderPlacementPlaced[] => humanColliderPlacementPlace(selected, bones);
 }

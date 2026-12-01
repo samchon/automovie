@@ -1,11 +1,10 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,7 +24,7 @@ import { readHumanDigitPhalanges } from "./readHumanDigitPhalanges";
  */
 export function readHumanDigitDepth(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   side: AutoMovieHumanSide,
   threshold: number = Infinity,

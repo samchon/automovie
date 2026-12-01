@@ -1,12 +1,14 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -21,11 +23,11 @@ import type { IHumanBall } from "./IHumanBall";
  */
 export function readHumanDigitNearBody(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   side: AutoMovieHumanSide,
 ): IAutoMovieCurlChainUntilContact.ICollider[] {
-  const hand: IAutoMovieVector3 = bones.get(`${side}Hand`)!.worldPosition;
+  const hand: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
   return placed
     .filter(
       (p: IAutoMovieMotionHumanColliders.IPlaced): boolean =>

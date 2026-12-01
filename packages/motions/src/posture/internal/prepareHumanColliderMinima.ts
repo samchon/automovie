@@ -1,4 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 import { humanColliderPlacementMinima } from "./humanColliderPlacementMinima";
 import type { IHumanColliderPlacementMinimaSelection } from "./IHumanColliderPlacementMinimaSelection";
 
@@ -9,16 +14,16 @@ import type { IHumanColliderPlacementMinimaSelection } from "./IHumanColliderPla
  */
 export function prepareHumanColliderMinima(
   body: IAutoMovieMotionHumanBody,
-  groups?: readonly ReadonlySet<AutoMovieHumanoidBone>[],
+  groups?: readonly (readonly AutoMovieHumanoidBone[])[],
 ): (
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ) => number[] {
   if (groups === undefined) return bindMinima(body.colliders.segments);
   const membership: Map<string, number[]> = new Map();
   let count: number = 0;
   for (const group of groups) {
     const index: number = count++;
-    const names: Set<AutoMovieHumanoidBone> = new Set(group);
+    const names: AutoMovieHumanoidBone[] = [...group];
     for (const name of names) {
       let entries: number[] | undefined = membership.get(name);
       if (entries === undefined) {
@@ -43,9 +48,9 @@ function bindMinima(
   segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
   selection?: IHumanColliderPlacementMinimaSelection,
 ): (
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ) => number[] {
   return (
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): number[] => humanColliderPlacementMinima(segments, bones, selection);
 }

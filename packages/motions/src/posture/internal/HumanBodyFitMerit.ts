@@ -55,19 +55,17 @@ export function HumanBodyFitMerit(
   // The points the named bearing parts bear on at a reading: each of their
   // support candidates within the bearing margin of the part's lowest,
   // with the bone each rides, so the base moves with them in the rows.
-  const named: Set<string> = new Set(
-    props.balance?.type === "parts"
+  const named: string[] = props.balance?.type === "parts"
       ? props.balance.parts.map((p: RegExp): string => p.source)
-      : [],
-  );
+      : [];
   function supports(r: IHumanFloorReadingReading): IOfSupports {
     const out: IAutoMovieVector3[] = [];
     const owners: AutoMovieHumanoidBone[] = [];
     bearing.forEach((part: RegExp, k: number): void => {
-      if (!named.has(part.source)) return;
-      const mine: Set<number> = new Set(r.members[k] ?? []);
+      if (!named.includes(part.source)) return;
+      const mine: number[] = r.members[k] ?? [];
       r.heights.forEach((h: number, c: number): void => {
-        if (mine.has(r.of[c]!) && h <= r.parts[k]! + HUMAN_FOOT_BEARING) {
+        if (mine.includes(r.of[c]!) && h <= r.parts[k]! + HUMAN_FOOT_BEARING) {
           out.push(r.spots[c]!);
           owners.push(r.owners[r.of[c]!]!);
         }
@@ -118,12 +116,12 @@ export function HumanBodyFitMerit(
   // one reading of the rows the model linearises.
   function misses(
     r: IHumanBodyFitRowsReading,
-    lowest: ReadonlySet<number>,
+    lowest: readonly number[],
     gaps: IHumanFitPairsGap[],
   ): IHumanBodyFitMeritMisses {
     let centreDelta: IAutoMovieVector3 | undefined;
     const floor: number[] = r.heights.map((h: number, c: number): number =>
-      lowest.has(c) ? Math.abs(h) : -h,
+      lowest.includes(c) ? Math.abs(h) : -h,
     );
     const goals: number[][] = targets.map(
       (t: IAutoMovieMotionHumanBodyFitTypes.ITarget, k: number): number[] =>
@@ -192,7 +190,9 @@ export function HumanBodyFitMerit(
     evaluate: (x: Float64Array): IHumanBodyFitMeritEvaluation => {
       const r: IHumanBodyFitRowsReading = read(x);
       const touching: number[] = humanBodyFitLowest(r);
-      const touchingSet: ReadonlySet<number> = new Set(touching);
+      const touchingSet: readonly number[] = touching.filter(
+(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
+);
       const gaps: IHumanFitPairsGap[] = new Array(pairs.length);
       const m: IHumanBodyFitMeritMisses = misses(r, touchingSet, gaps);
       let pull: number = 0;

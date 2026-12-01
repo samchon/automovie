@@ -1,4 +1,9 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion, AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * A posture's actual collider and goal readings, with indices linking bearing
@@ -57,5 +62,5 @@ export interface IHumanFloorReadingReading {
   /*
    * The posed bones read.
    */
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  bones: IAutoMovieResolvedBones;
 }
