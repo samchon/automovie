@@ -21,7 +21,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanStrikingRecord,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
   IAutoMovieMotionHumanWeaponIncoming,
@@ -33,6 +32,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanWeaponStop } from "../compose/internal/HumanWeaponStop";
+import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
@@ -367,7 +368,8 @@ export namespace AutoMovieMotionHumanWeapon {
    * moved on its tangent plane by `aim` and the landing scatter, read live:
    *
    * - `land` and `stop`: on the target, where `stop` also offers the limb
-   *   (`offer`) from `from` to `at` with the strike's record.
+   *   (`offer`) from `from` to `at`; the contact the performance commits
+   *   reaches the act as `context.stops`.
    * - `graze`: one effector width beside the aim, across the strike's line.
    * - `miss`: `clearance` out along the target's normal.
    * - `feint`: the limb is reached, not struck, to the point `share` of its
@@ -403,13 +405,11 @@ export namespace AutoMovieMotionHumanWeapon {
    *   state the share of peak speed it lands at; (axis `to`) when the
    *   follow-through outruns the return: move the return later. As
    *   `AutoMovieMotionHumanReach.strike` refuses the path.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWeapon.IStrike<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     if (props.tracking === "corrected" || props.tracking === "launch")
       return pendingAuthoringMember(
         `AutoMovieMotionHumanWeapon.strike (${props.tracking})`,
@@ -646,7 +646,7 @@ export namespace AutoMovieMotionHumanWeapon {
 
     // A feint is a reach to the shown point and back, never a strike.
     if (outcome.type === "feint") {
-      const reached: IAutoMovieMotionHumanAuthoring.IPart = leg
+      const reached: IAutoMovieMotionHumanPreparedPart = leg
         ? AutoMovieMotionHumanReach.leg(context, {
             phases: props.phases,
             side,
@@ -663,16 +663,16 @@ export namespace AutoMovieMotionHumanWeapon {
             back: props.to,
             ...(props.bend === undefined ? {} : { elbow: props.bend }),
           });
-      return joined([
+      return joinHumanParts([
         reached,
-        AutoMovieMotionHumanAuthoring.part({
+        prepareHumanPart({
           events: [{ name: "shown", share: at / props.phases.duration }],
           defaults,
           variations,
         }),
       ]);
     }
-    const path: IAutoMovieMotionHumanAuthoring.IPart =
+    const path: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanReach.strike(context, {
         phases: props.phases,
         limb,
@@ -688,7 +688,7 @@ export namespace AutoMovieMotionHumanWeapon {
         ...(props.bend === undefined ? {} : { bend: props.bend }),
         ...(props.windup === undefined ? {} : { windup: props.windup }),
       });
-    const shown: IAutoMovieMotionHumanAuthoring.IPart =
+    const shown: IAutoMovieMotionHumanPreparedPart =
       outcome.type === "miss"
         ? {
             ...path,
@@ -698,60 +698,22 @@ export namespace AutoMovieMotionHumanWeapon {
             ),
           }
         : path;
-    const own: IAutoMovieMotionHumanAuthoring.IPart =
-      AutoMovieMotionHumanAuthoring.part({ defaults, variations });
-    if (outcome.type !== "stop") return joined([shown, own]);
-
-    // A stop offers the limb and records the strike, with the committed
-    // contact's second read from the weapon's stop.
-    let met: number | undefined;
-    const record = (): IAutoMovieMotionHumanStrikingRecord.IRecord => {
-      const planned: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-        target: aimed,
-        seconds: at,
-      }).position;
-      return {
-        limb: ENDS[limb],
-        offset: AutoMovieEngineVector3.subtract(
-          planned,
-          AutoMovieMotionHumanFrame.at(context, {
-            target: props.target,
-            seconds: at,
-          }).position,
-        ),
-        planned,
-        // `Reach.strike` refuses a goal beyond the limb, so the planned
-        // contact is reached.
-        reached: planned,
-        status: "reached",
-        stop: (seconds: number): number | undefined =>
-          met !== undefined && met <= seconds ? met : undefined,
-      };
-    };
-    const offered: IAutoMovieMotionHumanAuthoring.IPart = offer(context, {
-      phases: props.phases,
-      weapon: { type: "limb", limb },
-      from: props.from,
-      to: props.at,
-      record,
+    const own: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
+      defaults,
+      variations,
     });
-    return joined([
+    if (outcome.type !== "stop") return joinHumanParts([shown, own]);
+    // A stop offers the limb's capsules over the run to the contact; the
+    // contact the performance commits reaches this act as `context.stops`.
+    return joinHumanParts([
       shown,
       own,
-      {
-        ...offered,
-        weapons: (offered.weapons ?? []).map(
-          (
-            weapon: IAutoMovieMotionHumanAuthoring.IWeapon,
-          ): IAutoMovieMotionHumanAuthoring.IWeapon => ({
-            ...weapon,
-            stop: (events: readonly IAutoMovieMotionWeaponContact[]): void => {
-              met = events[0]?.seconds;
-              weapon.stop(events);
-            },
-          }),
-        ),
-      },
+      offer(context, {
+        phases: props.phases,
+        weapon: { type: "limb", limb },
+        from: props.from,
+        to: props.at,
+      }),
     ]);
   }
 
@@ -887,7 +849,7 @@ function headed<Instant extends string>(
   from: number,
   at: number,
   to: number,
-): IAutoMovieMotionHumanAuthoring.IPart {
+): IAutoMovieMotionHumanPreparedPart {
   const outcome: IAutoMovieMotionHumanWeapon.IOutcome = props.outcome;
   if (outcome.type === "stop" || outcome.type === "graze")
     throw new AutoMovieMotionHumanRefusal({
@@ -946,7 +908,13 @@ function headed<Instant extends string>(
     },
     track: "live",
   };
-  const lean: IAutoMovieMotionHumanAuthoring.IPart =
+  const name: string =
+    outcome.type === "miss"
+      ? "passed"
+      : outcome.type === "feint"
+        ? "shown"
+        : "contact";
+  return joinHumanParts([
     AutoMovieMotionHumanTrunk.lean(context, {
       phases: props.phases,
       from: props.from,
@@ -954,16 +922,8 @@ function headed<Instant extends string>(
       rise: at - from,
       fall: to - at,
       within: [goal],
-    });
-  const name: string =
-    outcome.type === "miss"
-      ? "passed"
-      : outcome.type === "feint"
-        ? "shown"
-        : "contact";
-  return joined([
-    lean,
-    AutoMovieMotionHumanAuthoring.part({
+    }),
+    prepareHumanPart({
       events: [{ name, share: at / props.phases.duration }],
     }),
   ]);
@@ -1028,25 +988,6 @@ function carries(
         effector.type === "forearm";
 }
 
-/*
- * Parts joined into one: every list concatenated in order.
- */
-function joined(
-  parts: readonly IAutoMovieMotionHumanAuthoring.IPart[],
-): IAutoMovieMotionHumanAuthoring.IPart {
-  type Part = IAutoMovieMotionHumanAuthoring.IPart;
-  return AutoMovieMotionHumanAuthoring.part({
-    primitives: parts.flatMap((p: Part) => p.primitives),
-    modifiers: parts.flatMap((p: Part) => p.modifiers),
-    events: parts.flatMap((p: Part) => p.events),
-    claims: parts.flatMap((p: Part) => p.claims),
-    defaults: parts.flatMap((p: Part) => p.defaults),
-    leans: parts.flatMap((p: Part) => p.leans),
-    attachments: parts.flatMap((p: Part) => p.attachments),
-    weapons: parts.flatMap((p: Part) => p.weapons ?? []),
-    variations: parts.flatMap((p: Part) => p.variations ?? []),
-  });
-}
 
 /*
  * Straight into the surface, the default strike direction.
@@ -1081,18 +1022,6 @@ const LEGS: Readonly<Record<AutoMovieHumanLimb, boolean>> = {
   rightArm: false,
   leftLeg: true,
   rightLeg: true,
-};
-
-/*
- * Each limb's end joint, as a strike record names it.
- */
-const ENDS: Readonly<
-  Record<AutoMovieHumanLimb, IAutoMovieMotionHumanStrikingRecord.IRecord["limb"]>
-> = {
-  leftArm: "leftHand",
-  rightArm: "rightHand",
-  leftLeg: "leftFoot",
-  rightLeg: "rightFoot",
 };
 
 /*
