@@ -32,7 +32,7 @@ import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
-import { influenceWeightKeys } from "./internal/influenceWeightKeys";
+import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { humanFootOffset } from "../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../posture/internal/HumanFootRotation";
@@ -299,7 +299,7 @@ export namespace AutoMovieMotionHumanFoot {
           from,
           to,
           ...(live ? { input } : {}),
-          ...influenceWeightKeys(
+          ...humanInfluenceKeys(
             props.phases.influence({ from: props.from, to: props.to }),
           ),
           command: "AutoMovieMotionHumanFoot.plant",

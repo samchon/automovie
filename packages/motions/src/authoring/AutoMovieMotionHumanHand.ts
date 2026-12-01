@@ -61,7 +61,7 @@ import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
 import { humanLimbBeneath } from "./internal/humanLimbBeneath";
 import { humanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
-import { influenceWeightKeys } from "./internal/influenceWeightKeys";
+import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
@@ -493,7 +493,7 @@ export namespace AutoMovieMotionHumanHand {
           return prepareHumanJointTrack({
             from: opens,
             to: closes,
-            ...influenceWeightKeys(influence),
+            ...humanInfluenceKeys(influence),
             bone,
             blend: "replace",
             angles: [
@@ -684,7 +684,7 @@ export namespace AutoMovieMotionHumanHand {
           return prepareHumanJointTrack({
             from: aperture?.from ?? closingFrom,
             to,
-            ...influenceWeightKeys(
+            ...humanInfluenceKeys(
               aperture === undefined
                 ? {
                     from: closingFrom,
