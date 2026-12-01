@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanConversation } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanConversation } from "./HumanConversation";
+import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A participant's gaze requests through a conversation with one partner: the
@@ -16,15 +16,15 @@ import { HumanConversation } from "./HumanConversation";
 export function conversationGaze(
   params: IAutoMovieMotionHumanConversation.IGaze,
 ): IAutoMovieMotionHumanConversation.IGlances {
-  return HumanConversation.glances(
-    params.subject,
-    params.turns,
-    params.random,
-    params.eyes,
-    (turn: IAutoMovieMotionHumanConversation.ITurn): string => {
-      HumanBound.least("turns.from", turn.from, 0, "s");
-      HumanBound.above("turns.to", turn.to, turn.from, "s");
+  return AutoMovieMotionHumanLook.glances({
+    subject: params.subject,
+    turns: params.turns,
+    random: params.random,
+    eyes: params.eyes,
+    partner: (turn: IAutoMovieMotionHumanConversation.ITurn): string => {
+      AutoMovieMotionHumanRefusal.Bound.least("turns.from", turn.from, 0, "s");
+      AutoMovieMotionHumanRefusal.Bound.above("turns.to", turn.to, turn.from, "s");
       return params.partner;
     },
-  );
+  });
 }

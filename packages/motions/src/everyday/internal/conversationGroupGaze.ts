@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanConversation } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanConversation } from "./HumanConversation";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+
+import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 
 /*
  * Plan a participant's gaze from authored turns in a group conversation.
@@ -33,7 +34,7 @@ export function conversationGroupGaze(
     throw new RangeError(
       `conversation subject ${subject} is outside the participant roster`,
     );
-  HumanBound.above("eyes", eyes, 0, "m");
+  AutoMovieMotionHumanRefusal.Bound.above("eyes", eyes, 0, "m");
 
   let previousEnd: number = 0;
   for (const turn of turns) {
@@ -43,17 +44,20 @@ export function conversationGroupGaze(
       );
     if (turn.speaker === turn.addressee)
       throw new RangeError("conversation speaker and addressee must differ");
-    HumanBound.least("turns.from", turn.from, previousEnd, "s");
-    previousEnd = HumanBound.above("turns.to", turn.to, turn.from, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("turns.from", turn.from, previousEnd, "s");
+    previousEnd = AutoMovieMotionHumanRefusal.Bound.above("turns.to", turn.to, turn.from, "s");
   }
 
-  return HumanConversation.glances(
+  return AutoMovieMotionHumanLook.glances({
     subject,
     turns,
     random,
     eyes,
-    (turn: IAutoMovieMotionHumanConversation.IGroupTurn): string =>
-      turn.speaker === subject ? turn.addressee : turn.speaker,
-    true,
-  );
+    // `glances` hands back the turns given, each a group turn.
+    partner: (turn: IAutoMovieMotionHumanConversation.ITurn): string =>
+      turn.speaker === subject
+        ? (turn as IAutoMovieMotionHumanConversation.IGroupTurn).addressee
+        : turn.speaker,
+    release: true,
+  });
 }
