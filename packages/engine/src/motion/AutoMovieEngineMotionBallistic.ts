@@ -1,6 +1,20 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHit,
+  IAutoMoviePhysicalShapeCapsule,
+  IAutoMoviePhysicalShapeSphere,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileContinue,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileState,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * A ball's flight in closed form: parabolas under gravity joined at impact
@@ -31,6 +45,35 @@ export namespace AutoMovieEngineMotionBallistic {
      * stops it there, 1 rebounds losslessly.
      */
     restitution: number;
+
+    /**
+     * Coulomb friction against a spinning ball's sliding contact; none when
+     * absent.
+     *
+     * @todo Not implemented: an impact that gives it keeps its spin.
+     */
+    friction?: number;
+  }
+
+  /** A ball's spin and the lift the air gives it. */
+  export interface ISpin {
+    /** The angular velocity at the start, world radians per second. */
+    angular: IAutoMovieVector3;
+
+    /** The ball's mass, kilograms, positive. */
+    mass: number;
+
+    /** Its moment of inertia over mass times radius squared, positive. */
+    gyration: number;
+
+    /** The Magnus coefficient, not negative; 1 when absent. */
+    magnus?: number;
+
+    /** Seconds the spin takes to halve in air; it keeps its spin when absent. */
+    halflife?: number;
+
+    /** Kilograms per cubic metre; `AutoMovieEngineAir.DENSITY` when absent. */
+    density?: number;
   }
 
   /** The inputs of a flight. */
@@ -55,6 +98,28 @@ export namespace AutoMovieEngineMotionBallistic {
 
     /** The planes it rebounds from; none when absent. */
     impacts?: readonly IImpactPlane[];
+
+    /**
+     * Spin and Magnus lift (MuJoCo da8449a, `src/engine/engine_passive.c`,
+     * `mj_viscousForces`, Apache-2.0); none when absent.
+     *
+     * @todo Not implemented: a flight that gives it throws.
+     */
+    spin?: ISpin;
+
+    /**
+     * Quadratic air drag; none when absent.
+     *
+     * @todo Not implemented: a flight that gives it throws.
+     */
+    drag?: IAutoMovieProjectile.IDrag;
+
+    /**
+     * How the body turns in flight; a state carries no rotation when absent.
+     *
+     * @todo Not implemented: a flight that gives it throws.
+     */
+    attitude?: IAutoMovieProjectile.IAttitude;
   }
 
   /** A ball's state at a second. */
@@ -64,6 +129,12 @@ export namespace AutoMovieEngineMotionBallistic {
 
     /** The velocity, metres per second. */
     velocity: IAutoMovieVector3;
+
+    /** The angular velocity, world radians per second, when the flight spins. */
+    angular?: IAutoMovieVector3;
+
+    /** The rotation, body to world, when the flight states an attitude. */
+    rotation?: IAutoMovieQuaternion;
   }
 
   /** One rebound: its second and the plane it met. */
@@ -95,6 +166,12 @@ export namespace AutoMovieEngineMotionBallistic {
    * @returns The prepared flight.
    */
   export function prepare(flight: IFlight): IPrepared {
+    if (
+      flight.spin !== undefined ||
+      flight.drag !== undefined ||
+      flight.attitude !== undefined
+    )
+      return pendingKernel("AutoMovieEngineMotionBallistic.prepare", [flight]);
     const from: number = flight.from ?? 0;
     const planes: IUnitPlane[] = (flight.impacts ?? []).map(
       (p: IImpactPlane): IUnitPlane => ({
@@ -383,6 +460,152 @@ export namespace AutoMovieEngineMotionBallistic {
         AutoMovieEngineVector3.cross(angular, offset),
       ),
     };
+  }
+
+  /** A launch onto a target at a stated speed. */
+  export interface IAim {
+    /** The launch point, world metres. */
+    origin: IAutoMovieVector3;
+
+    /** The target's place by seconds of flight, world metres. */
+    target: (seconds: number) => IAutoMovieVector3;
+
+    /** The launch speed, metres per second, positive. */
+    speed: number;
+
+    /** Gravity, metres per second squared. */
+    gravity: IAutoMovieVector3;
+
+    /** The flatter or the higher of the two arcs; `direct` when absent. */
+    arc?: "direct" | "high";
+
+    /** Quadratic air drag; none when absent. */
+    drag?: IAutoMovieProjectile.IDrag;
+  }
+
+  /** Why an aim is refused. */
+  export type AimRefusal = "speed" | "range" | "lead";
+
+  /**
+   * Aims a launch of a stated speed so it meets a still or moving target
+   * (bullet3 d3afe76, zlib, for drag; the range equation in closed form).
+   *
+   * @param aim The launch and the target.
+   * @returns The launch, or a refusal: `speed` not positive; `range` past
+   *   reach, with the least speed that reaches; `lead` for a target faster
+   *   than the shot.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function aim(
+    aim: IAim,
+  ): IAutoMovieEnginePrepared<ILaunch> | IAutoMovieEngineRefusal<AimRefusal> {
+    return pendingKernel("AutoMovieEngineMotionBallistic.aim", [aim]);
+  }
+
+  /** A free flight that may touch a round shape. */
+  export interface ITouch {
+    /** The ball's centre at the start, world metres. */
+    origin: IAutoMovieVector3;
+
+    /** Its velocity there, metres per second. */
+    velocity: IAutoMovieVector3;
+
+    /** Gravity, metres per second squared. */
+    gravity: IAutoMovieVector3;
+
+    /** The ball's radius, metres, not negative. */
+    radius: number;
+
+    /** The shape, in `pose`. */
+    shape: IAutoMoviePhysicalShapeSphere | IAutoMoviePhysicalShapeCapsule;
+
+    /** The shape's parent frame at the start, world metres. */
+    pose: IAutoMovieRigidTransform;
+
+    /** The shape's velocity, metres per second; still when absent. */
+    drift?: IAutoMovieVector3;
+
+    /** The seconds searched. */
+    span: number;
+  }
+
+  /**
+   * The first second a ball in free flight touches a sphere or capsule, by the
+   * quartic's least root (bullet3 d3afe76,
+   * `NarrowPhaseCollision/btContinuousConvexCollision.cpp`, zlib).
+   *
+   * @param touch The flight and the shape.
+   * @returns Seconds after the start, 0 when they touch there, or null for
+   *   none within the span.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function touch(touch: ITouch): number | null {
+    return pendingKernel("AutoMovieEngineMotionBallistic.touch", [touch]);
+  }
+
+  /**
+   * A flight's first contact with any of several colliders (bullet3 d3afe76,
+   * `NarrowPhaseCollision/btContinuousConvexCollision.cpp`, zlib).
+   *
+   * @param projectile The flight.
+   * @param colliders What it may meet.
+   * @param span The seconds searched, from its launch.
+   * @param options Its radius, tail and the thinnest collider.
+   * @returns The contact, or null for none.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function contact(
+    projectile: IAutoMovieProjectile,
+    colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
+    span: IAutoMovieProjectileFirstContact.ISpan,
+    options: IAutoMovieProjectileFirstContact.IOptions,
+  ): IAutoMovieHit | null {
+    return pendingKernel("AutoMovieEngineMotionBallistic.contact", [
+      projectile,
+      colliders,
+      span,
+      options,
+    ]);
+  }
+
+  /**
+   * What a body does after a contact: sticks, bounces, rolls or passes (Brach
+   * 1991, Mechanical Impact Dynamics, chapter 4).
+   *
+   * @param projectile The flight that made contact.
+   * @param hit Its contact, with the surface's normal.
+   * @param outcome What happens.
+   * @returns The stretch that follows, on the launch's clock.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function rebound(
+    projectile: IAutoMovieProjectile,
+    hit: IAutoMovieHit,
+    outcome: IAutoMovieProjectileContinue.IOutcome,
+  ): IAutoMovieProjectileContinue.ISegment {
+    return pendingKernel("AutoMovieEngineMotionBallistic.rebound", [
+      projectile,
+      hit,
+      outcome,
+    ]);
+  }
+
+  /**
+   * A rebound's state at a second since the launch, world metres.
+   *
+   * @param segment The stretch `rebound` gave.
+   * @param seconds Seconds since the launch, at or after the stretch's start.
+   * @returns The state.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function reboundAt(
+    segment: IAutoMovieProjectileContinue.ISegment,
+    seconds: number,
+  ): IAutoMovieProjectileState {
+    return pendingKernel("AutoMovieEngineMotionBallistic.reboundAt", [
+      segment,
+      seconds,
+    ]);
   }
 
   /*

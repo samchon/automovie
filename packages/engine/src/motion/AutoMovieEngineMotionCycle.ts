@@ -3,6 +3,9 @@ import type {
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
+import { pendingKernel } from "../internal/pendingKernel";
+import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { bracketedBisection } from "../math/internal/bracketedBisection";
 import { motionCycleDistance } from "./internal/motionCycleDistance";
 
@@ -131,6 +134,52 @@ export namespace AutoMovieEngineMotionCycle {
       period: props.period,
       when: props.when,
     });
+  }
+
+  /** Legs stepping in a wave along the body. */
+  export interface IMetachronal {
+    /** The limb pairs, front to back, at least one. */
+    pairs: readonly IMetachronalPair[];
+
+    /** The share of a stride each foot is planted, above 0 and under 1. */
+    duty: number;
+
+    /** The stride share each pair lands before the one ahead, in [0, 1). */
+    lag: number;
+
+    /** The stride share the two sides are apart, in [0, 1); 0.5 when absent. */
+    opposition?: number;
+  }
+
+  /** One pair's feet. */
+  export interface IMetachronalPair {
+    /** The left foot's effector; none when absent. */
+    left?: string;
+
+    /** The right foot's effector; none when absent. */
+    right?: string;
+  }
+
+  /** Why a wave is refused. */
+  export type MetachronalRefusal = "pairs" | "duty" | "lag";
+
+  /**
+   * Times the footfalls of any number of leg pairs as a wave from back to
+   * front: a lag of 0.5 is a hexapod's tripod (Wilson 1966, "Insect walking",
+   * Annu. Rev. Entomol. 11:103; towr d6c6787,
+   * `towr/include/towr/initialization/gait_generator.h`, BSD-3).
+   *
+   * @param props The pairs, the duty factor and the lags.
+   * @returns The footfall table by effector, or a refusal: `pairs` with no
+   *   foot; `duty` or `lag` out of range.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function metachronal(
+    props: IMetachronal,
+  ):
+    | IAutoMovieEnginePrepared<IAutoMovieMotionCycle.IFootfall[]>
+    | IAutoMovieEngineRefusal<MetachronalRefusal> {
+    return pendingKernel("AutoMovieEngineMotionCycle.metachronal", [props]);
   }
 }
 

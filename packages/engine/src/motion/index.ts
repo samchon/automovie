@@ -92,3 +92,8 @@ export * from "./AutoMovieEngineMotionSail";
 export * from "./AutoMovieEngineMotionFoothold";
 export * from "./AutoMovieEngineMotionMechanism";
 export * from "./AutoMovieEngineMotionTraffic";
+export type * from "./IAutoMovieEngineMotionRetargetChains";
+export type * from "./IAutoMovieEngineMotionRetargetChainsPelvis";
+export type * from "./IAutoMovieEngineMotionRetargetChainsForward";
+export type * from "./IAutoMovieEngineMotionRetargetChainsInverse";
+export type * from "./IAutoMovieEngineMotionRetargetChainsPlant";

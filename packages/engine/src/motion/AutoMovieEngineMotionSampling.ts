@@ -14,8 +14,8 @@ import {
   type IAutoMovieRandom,
   type IAutoMovieTransform,
   type IAutoMovieVector3,
-  IAutoMovieMotionFrameSample,
-  IAutoMovieRigidTransform,
+  type IAutoMovieMotionFrameSample,
+  type IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { blendPoses as blendPosesImplementation } from "../perform/internal/blendPoses";

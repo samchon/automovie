@@ -19,7 +19,7 @@ import {
   type IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
   type IAutoMovieWearableSoftResult,
-  IAutoMovieProjectSoftClothSelfContact,
+  type IAutoMovieProjectSoftClothSelfContact,
 } from "@automovie/interface";
 
 import { pendingKernel } from "../internal/pendingKernel";

@@ -15,7 +15,7 @@ import {
   type IAutoMovieProfile,
   type IAutoMovieRecoilPush,
   type IAutoMovieSkeleton,
-  IAutoMovieRigidTransform,
+  type IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { pendingKernel } from "../internal/pendingKernel";

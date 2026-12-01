@@ -36,19 +36,21 @@ import type { IAutoMovieGaitTableSpeed } from "./IAutoMovieGaitTableSpeed";
  *
  * @template Gait The species' closed gait vocabulary.
  * @template Effector The planting effectors' ids, as the entity declares them.
+ * @template Pair The limb pairs' names, front to back.
  */
 export interface IAutoMovieGaitTable<
   Gait extends string = string,
   Effector extends string = string,
+  Pair extends string = "fore" | "hind",
 > {
   /**
-   * The planting effectors, each with its pair and side: one fore and one hind
+   * The planting effectors, each with its pair and side, at most one of a pair
    * on each side. The first is the reference foot, whose phase is 0 in every
    * gait. A mirrored lead swaps each limb with the one of its pair on the other
    * side, and a fore and a hind landing together form a diagonal pair when
    * their sides differ and a lateral pair when they match.
    */
-  limbs: readonly IAutoMovieGaitTable.ILimb<Effector>[];
+  limbs: readonly IAutoMovieGaitTable.ILimb<Effector, Pair>[];
 
   /**
    * The gaits the speed chooses between, by increasing least speed. Adjacent
@@ -75,7 +77,7 @@ export interface IAutoMovieGaitTable<
   collected?: Readonly<Partial<Record<Gait, Gait>>>;
 
   /** One definition for each ordered or explicit gait. */
-  gaits: Readonly<Partial<Record<Gait, IAutoMovieGaitTable.IGait<Effector>>>>;
+  gaits: Readonly<Partial<Record<Gait, IAutoMovieGaitTable.IGait<Effector, Pair>>>>;
 
   /**
    * The withers height the rows were measured at, metres; positive. An absolute
@@ -97,30 +99,36 @@ export interface IAutoMovieGaitTable<
   hysteresis: number;
 
   /** The share of the foot's travel each pair's top joint follows. */
-  follow: IAutoMovieGaitTable.IPair;
+  follow: IAutoMovieGaitTable.IPair<Pair>;
 }
 
 /** Companion types of {@link IAutoMovieGaitTable}. */
 export namespace IAutoMovieGaitTable {
   /** One planting effector of the table. */
-  export interface ILimb<Effector extends string = string> {
+  export interface ILimb<
+    Effector extends string = string,
+    Pair extends string = "fore" | "hind",
+  > {
     /** The effector's id. */
     effector: Effector;
 
-    /** Its pair: the fore limbs or the hind. */
-    pair: "fore" | "hind";
+    /** Its pair, such as the fore limbs, the hind or an insect's middle. */
+    pair: Pair;
 
     /** Its side of the body. */
     side: "left" | "right";
   }
 
   /** One gait. */
-  export interface IGait<Effector extends string = string> {
+  export interface IGait<
+    Effector extends string = string,
+    Pair extends string = "fore" | "hind",
+  > {
     /**
      * The clock at measured speeds: nonempty, speeds strictly increasing. One
      * row admits one speed.
      */
-    rows: readonly IAutoMovieGaitTable.IRow[];
+    rows: readonly IAutoMovieGaitTable.IRow<Pair>[];
 
     /**
      * Each planting effector's touchdown as a share of the stride, in `[0, 1)`,
@@ -142,20 +150,20 @@ export namespace IAutoMovieGaitTable {
     nod: IAutoMovieGaitTable.INod;
 
     /** The peak carpus and hock fold in the fore and hind swings, degrees. */
-    fold: IAutoMovieGaitTable.IPair;
+    fold: IAutoMovieGaitTable.IPair<Pair>;
 
     /** Each pair's mid-swing clearance, a share of the withers height. */
-    lift: IAutoMovieGaitTable.IPair;
+    lift: IAutoMovieGaitTable.IPair<Pair>;
 
     /**
      * Each pair's swing height as a point on the supporting cannon: 0 at the
      * fetlock, 1 at the carpus or hock. Present, it replaces `lift`.
      */
-    elevation?: IAutoMovieGaitTable.IPair;
+    elevation?: IAutoMovieGaitTable.IPair<Pair>;
   }
 
   /** The clock at one speed. */
-  export interface IRow {
+  export interface IRow<Pair extends string = "fore" | "hind"> {
     /** Speed, metres per second; positive. */
     speed: number;
 
@@ -176,16 +184,21 @@ export namespace IAutoMovieGaitTable {
      * Absent, the hind feet stand as long as the fore.
      */
     hindStance?: number;
+
+    /**
+     * Each pair's ground contact, seconds, in place of `stance` and
+     * `hindStance`.
+     *
+     * @todo Not implemented: the legged laws do not read it yet.
+     */
+    stances?: Readonly<Partial<Record<Pair, number>>>;
   }
 
-  /** A value for each pair of limbs. */
-  export interface IPair {
-    /** The fore pair's value. */
-    fore: number;
-
-    /** The hind pair's value. */
-    hind: number;
-  }
+  /** A value for each pair of limbs, by the pair's name. */
+  export type IPair<Pair extends string = "fore" | "hind"> = Record<
+    Pair,
+    number
+  >;
 
   /** The head's nod in a stride. */
   export interface INod {
