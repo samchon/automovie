@@ -30,29 +30,31 @@ export function prepareHumanChannelMerge(
   written: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieMotionHumanPosture {
   const fixed: readonly AutoMovieMotionHumanChannelClaim[] = [...channels];
-  const owned: ReadonlySet<AutoMovieMotionHumanChannelClaim> = new Set(fixed);
-  const digits: ReadonlySet<AutoMovieHumanDigit> = new Set(
-    HUMAN_POSTURE_DIGITS.filter((digit: AutoMovieHumanDigit): boolean =>
+  const owned: readonly AutoMovieMotionHumanChannelClaim[] = Array.from(fixed).filter(
+(item: AutoMovieMotionHumanChannelClaim, index: number, list: readonly AutoMovieMotionHumanChannelClaim[]): boolean => list.indexOf(item) === index,
+);
+  const digits: readonly AutoMovieHumanDigit[] = Array.from(HUMAN_POSTURE_DIGITS.filter((digit: AutoMovieHumanDigit): boolean =>
       humanChannelClaims(fixed, digit),
-    ),
-  );
-  const turn: boolean = owned.has("trunkTurn");
+    )).filter(
+(item: AutoMovieHumanDigit, index: number, list: readonly AutoMovieHumanDigit[]): boolean => list.indexOf(item) === index,
+);
+  const turn: boolean = owned.includes("trunkTurn");
   const individualDigits: boolean = HUMAN_POSTURE_DIGITS.some(
-    (digit: AutoMovieHumanDigit): boolean => owned.has(digit),
+    (digit: AutoMovieHumanDigit): boolean => owned.includes(digit),
   );
   function coversBone(bone: AutoMovieHumanoidBone): boolean {
-    if (owned.has(motionHumanChannel(bone))) return true;
+    if (owned.includes(motionHumanChannel(bone))) return true;
     if (turn && HUMAN_CHANNEL_TURN.includes(bone)) return true;
     // The channel already covers every finger of a claimed whole hand.
     if (!individualDigits) return false;
     const own: AutoMovieHumanDigit | undefined = humanChannelDigit(bone);
-    return own !== undefined && digits.has(own);
+    return own !== undefined && digits.includes(own);
   }
   function owns(channel: AutoMovieMotionHumanChannelContract): boolean {
-    return owned.has(channel);
+    return owned.includes(channel);
   }
   function ownsDigit(digit: AutoMovieHumanDigit): boolean {
-    return digits.has(digit);
+    return digits.includes(digit);
   }
   return (
     base: IAutoMovieMotionHumanPosture,

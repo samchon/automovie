@@ -1,5 +1,12 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanWalkLegClearance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieEntry,
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanWalkLegClearance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { walkLegCapsulesToes } from "./walkLegCapsules";
 import { prepareWalkLegCapsulesApart } from "./walkLegCapsules";
 import { walkLegCapsulesBones } from "./walkLegCapsules";
@@ -183,10 +190,7 @@ export function walkLegClearanceExcess(
             ),
         ),
     );
-  const depths: Map<
-    IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-    (local: IAutoMovieVector3, floor: number) => number
-  > = new Map();
+  const depths: IAutoMovieEntry<IAutoMovieMotionHumanColliders.IPlaced["shapes"][number], (local: IAutoMovieVector3, floor: number) => number>[] = [];
   let worst: number = 0;
   for (const [from, i, to, j, pair] of meeting) {
     const a: IAutoMovieMotionHumanColliders.IPlaced = segments[from]!.get(i)!;
@@ -208,10 +212,15 @@ export function walkLegClearanceExcess(
       for (const shape of b.shapes) {
         let inside:
           | ((local: IAutoMovieVector3, floor: number) => number)
-          | undefined = depths.get(shape);
+          | undefined = depths.find((entry: IAutoMovieEntry<IAutoMovieMotionHumanColliders.IPlaced["shapes"][number], (local: IAutoMovieVector3, floor: number) => number>): boolean => entry.key === shape)?.value;
         if (inside === undefined) {
           inside = prepareWalkLegBindingInside(shape);
-          depths.set(shape, inside);
+          {
+const at: number = depths.findIndex((entry: IAutoMovieEntry<IAutoMovieMotionHumanColliders.IPlaced["shapes"][number], (local: IAutoMovieVector3, floor: number) => number>): boolean => entry.key === shape);
+const next: IAutoMovieEntry<IAutoMovieMotionHumanColliders.IPlaced["shapes"][number], (local: IAutoMovieVector3, floor: number) => number> = { key: shape, value: inside };
+if (at < 0) depths.push(next);
+else depths[at] = next;
+}
         }
         const depth: number = inside(
           local,

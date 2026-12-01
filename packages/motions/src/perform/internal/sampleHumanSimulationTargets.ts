@@ -24,11 +24,11 @@ export function sampleHumanSimulationTargets(
   body: IAutoMovieMotionHumanBody,
   bones: readonly Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[],
 ): sampleHumanSimulationTargets.IResult {
-  const carried: ReadonlySet<string> = new Set(
-    body.profile.segments.map(
+  const carried: readonly string[] = Array.from(body.profile.segments.map(
       (segment: IAutoMoviePhysicalSegment): string => segment.bone,
-    ),
-  );
+    )).filter(
+(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
+);
   const displayed: Record<string, IAutoMovieRigidTransform>[] = bones.map(
     (
       placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
@@ -36,7 +36,7 @@ export function sampleHumanSimulationTargets(
       Object.fromEntries(
         [...placed.values()]
           .filter((bone: IAutoMovieResolvedBone): boolean =>
-            carried.has(bone.bone),
+            carried.includes(bone.bone),
           )
           .map(
             (

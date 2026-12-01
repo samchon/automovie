@@ -17,14 +17,14 @@ export function humanInteractionMeshLaplacianRows(
   function edge(a: number, b: number): string {
     return a < b ? `${a}|${b}` : `${b}|${a}`;
   }
-  const omitted: Set<string> = new Set(
-    bones.map((bone: IAutoMovieMotionHumanInteractionMesh.IBone): string =>
+  const omitted: string[] = Array.from(bones.map((bone: IAutoMovieMotionHumanInteractionMesh.IBone): string =>
       edge(bone.from, bone.to),
-    ),
-  );
+    )).filter(
+(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
+);
   return neighbours.map((around: readonly number[], i: number): HumanInteractionMeshLaplacianRow => {
     const kept: number[] = around.filter(
-      (j: number): boolean => !omitted.has(edge(i, j)),
+      (j: number): boolean => !omitted.includes(edge(i, j)),
     );
     if (kept.length === 0) return [];
     const distances: number[] = kept.map((j: number): number =>

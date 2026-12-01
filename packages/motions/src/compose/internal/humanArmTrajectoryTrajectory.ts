@@ -1,6 +1,7 @@
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
+  IAutoMovieEntry,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanResolveHumanPosture,
@@ -50,8 +51,8 @@ export function humanArmTrajectoryTrajectory(
   function holding(t: number): boolean {
     return t >= span.ready - 1e-9 && t <= span.relax + 1e-9;
   }
-  const trajectory: Map<number, IAutoMovieMotionHumanArmClearance.IArm[]> =
-    new Map();
+  const trajectory: IAutoMovieEntry<number, IAutoMovieMotionHumanArmClearance.IArm[]>[] =
+    [];
   const fit: (
     t: number,
     goals: readonly IAutoMovieHumanLimbGoal[],
@@ -115,7 +116,12 @@ export function humanArmTrajectoryTrajectory(
       held[0]!,
       entered(props, times[held[0]!]!, span.ready > span.start + 1e-9),
     );
-    trajectory.set(times[previous.k]!, previous.arms);
+    {
+const next: IAutoMovieEntry<number, IAutoMovieMotionHumanArmClearance.IArm[]> = { key: times[previous.k]!, value: previous.arms };
+const at: number = trajectory.findIndex((entry: IAutoMovieEntry<number, IAutoMovieMotionHumanArmClearance.IArm[]>): boolean => entry.key === next.key);
+if (at < 0) trajectory.push(next);
+else trajectory[at] = next;
+}
     let read: string = reading(held[0]!);
     let settled: boolean = false;
     for (let p: number = 1; p < held.length; ++p) {
@@ -123,7 +129,12 @@ export function humanArmTrajectoryTrajectory(
       const next: string = reading(k);
       if (settled && next === read) {
         previous = { ...previous, k };
-        trajectory.set(times[k]!, previous.arms);
+        {
+const next: IAutoMovieEntry<number, IAutoMovieMotionHumanArmClearance.IArm[]> = { key: times[k]!, value: previous.arms };
+const at: number = trajectory.findIndex((entry: IAutoMovieEntry<number, IAutoMovieMotionHumanArmClearance.IArm[]>): boolean => entry.key === next.key);
+if (at < 0) trajectory.push(next);
+else trajectory[at] = next;
+}
         continue;
       }
       const fitted: IHeldFit = knot(k, previous);
@@ -133,7 +144,12 @@ export function humanArmTrajectoryTrajectory(
           JSON.stringify([previous.arms, previous.near]);
       previous = fitted;
       read = next;
-      trajectory.set(times[k]!, previous.arms);
+      {
+const next: IAutoMovieEntry<number, IAutoMovieMotionHumanArmClearance.IArm[]> = { key: times[k]!, value: previous.arms };
+const at: number = trajectory.findIndex((entry: IAutoMovieEntry<number, IAutoMovieMotionHumanArmClearance.IArm[]>): boolean => entry.key === next.key);
+if (at < 0) trajectory.push(next);
+else trajectory[at] = next;
+}
     }
   } catch (error: unknown) {
     if (error instanceof HumanLimbVanishedRefusal) return undefined;
@@ -149,7 +165,7 @@ export function humanArmTrajectoryTrajectory(
         ): (IAutoMovieMotionHumanArmClearance.IArm | undefined)[] =>
           times.map(
             (t: number): IAutoMovieMotionHumanArmClearance.IArm | undefined =>
-              trajectory.get(t)?.[a],
+              trajectory.find((entry: IAutoMovieEntry<number, IAutoMovieMotionHumanArmClearance.IArm[]>): boolean => entry.key === t)?.value?.[a],
           ),
       ),
       props.tempo,

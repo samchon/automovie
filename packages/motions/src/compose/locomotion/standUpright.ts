@@ -4,13 +4,14 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieEntry,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanStandUpright,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HUMAN_BONES_HEAD } from "../../posture/internal/HUMAN_BONES_HEAD";
@@ -168,7 +169,7 @@ export function standUprightAlign(
   // For a trunk flexion, the neck flexion within the comfortable cervical
   // range that brings the ear closest over the hips, and the squared
   // distances of the shoulders and the ear from the hips' vertical.
-  const necks: Map<number, number> = new Map();
+  const necks: IAutoMovieEntry<number, number>[] = [];
   function fit(f: number): number {
     function off(n: number): number {
       return (
@@ -177,7 +178,12 @@ export function standUprightAlign(
       );
     }
     const n: number = bisect(off, STAND_UPRIGHT_NECK);
-    necks.set(f, n);
+    {
+const at: number = necks.findIndex((entry: IAutoMovieEntry<number, number>): boolean => entry.key === f);
+const next: IAutoMovieEntry<number, number> = { key: f, value: n };
+if (at < 0) necks.push(next);
+else necks[at] = next;
+}
     const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
       { spine: f, chest: f, neck: n },
       STAND_UPRIGHT_COLUMN,
@@ -187,8 +193,8 @@ export function standUprightAlign(
     return s * s + e * e;
   }
   const trunk: number = minimum(fit, -STAND_UPRIGHT_TRUNK, STAND_UPRIGHT_TRUNK);
-  if (!necks.has(trunk)) fit(trunk);
-  const neck: number = necks.get(trunk)!;
+  if (!necks.some((entry: IAutoMovieEntry<number, number>): boolean => entry.key === trunk)) fit(trunk);
+  const neck: number = necks.find((entry: IAutoMovieEntry<number, number>): boolean => entry.key === trunk)!.value;
   const head: number = bisect(
     (h: number): number =>
       AutoMovieEngineQuaternion.rotateVector(

@@ -73,7 +73,7 @@ export function kissPresentedHand(
   );
   const support: IAutoMovieVector3[] =
     AutoMovieEngineMath.convexHull2D(corners);
-  const phases: Set<number> = new Set([1]);
+  const phases: number[] = [1];
   const clock: IAutoMovieMotionClock = heldHand.clock;
   // Include all contact-entry and release instants of the original film grid.
   for (
@@ -87,7 +87,7 @@ export function kissPresentedHand(
       ["relax", "end"],
       seconds,
     );
-    if (phase > 0) phases.add(phase);
+    if (phase > 0) { if (!phases.includes(phase)) phases.push(phase); }
   }
   const hipTurns: number[] = (["leftUpperLeg", "rightUpperLeg"] as const).map(
     (bone) => {

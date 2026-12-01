@@ -182,7 +182,7 @@ export namespace heldDigits {
   ): IAutoMovieVector3 {
     const rest: IAutoMovieVector3 = site.frame.translation;
     const pivot: IAutoMovieVector3 = joint.frame.translation;
-    return TURNING.has(joint.kind)
+    return TURNING.includes(joint.kind)
       ? AutoMovieEngineVector3.add(
           pivot,
           AutoMovieEngineQuaternion.rotateVector(
@@ -215,12 +215,12 @@ export namespace heldDigits {
  * The articulation kinds whose travel is a turn about the frame's `+Y`,
  * degrees; every other moves along `+X`.
  */
-const TURNING: ReadonlySet<string> = new Set([
+const TURNING: readonly string[] = [
   "hinge",
   "wheel",
   "knob",
   "crank",
-]);
+];
 
 /*
  * Each hand's digits by name.

@@ -4,9 +4,10 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieEntry,
   IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPreparedDrive,
+  IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -151,13 +152,18 @@ export namespace HumanPerformanceObject {
     seconds: number,
   ): Record<string, number> {
     const out: Record<string, number> = {};
-    const latest: Map<string, IAutoMovieMotionHumanPerformanceState.IWriter> =
-      new Map();
+    const latest: IAutoMovieEntry<string, IAutoMovieMotionHumanPerformanceState.IWriter>[] =
+      [];
     for (const w of ordered) {
       if (w.from > seconds) break;
-      latest.set(w.leader, w);
+      {
+const at: number = latest.findIndex((entry: IAutoMovieEntry<string, IAutoMovieMotionHumanPerformanceState.IWriter>): boolean => entry.key === w.leader);
+const next: IAutoMovieEntry<string, IAutoMovieMotionHumanPerformanceState.IWriter> = { key: w.leader, value: w };
+if (at < 0) latest.push(next);
+else latest[at] = next;
+}
     }
-    for (const w of latest.values())
+    for (const w of latest.map((entry: IAutoMovieEntry<string, IAutoMovieMotionHumanPerformanceState.IWriter>): IAutoMovieMotionHumanPerformanceState.IWriter => entry.value))
       out[w.articulation] = w.travel(Math.min(seconds, w.to));
     return out;
   }

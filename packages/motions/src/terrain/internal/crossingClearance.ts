@@ -86,11 +86,13 @@ export function crossingClearance(
   const placed: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(body, names);
   let collision: ICollision | undefined;
-  const times: Set<number> = new Set([
+  const times: number[] = [
     ...AutoMovieMotionHumanSignature.times(0, plan.duration, options.rate),
     ...(options.marks ?? []),
     plan.duration,
-  ]);
+  ].filter(
+(item: number, index: number, list: readonly number[]): boolean => list.indexOf(item) === index,
+);
   for (const seconds of times) {
     const share: number = seconds / plan.duration;
     const posture: IAutoMovieMotionHumanPosture = plan.posture(seconds);

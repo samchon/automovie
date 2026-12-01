@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieEntry,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
@@ -68,12 +69,14 @@ export function StrikingRollHand(
       ),
     );
   }
-  const fixed: Map<
-    string,
-    ReturnType<typeof StrikingHeld.prepareHand>
-  > = new Map();
+  const fixed: IAutoMovieEntry<string, ReturnType<typeof StrikingHeld.prepareHand>>[] = [];
   const grid: number[][] = StrikingRollHand.grid(cone);
-  for (const values of grid) fixed.set(key(values), rigid(values));
+  for (const values of grid) {
+const next: IAutoMovieEntry<string, ReturnType<typeof StrikingHeld.prepareHand>> = { key: key(values), value: rigid(values) };
+const at: number = fixed.findIndex((entry: IAutoMovieEntry<string, ReturnType<typeof StrikingHeld.prepareHand>>): boolean => entry.key === next.key);
+if (at < 0) fixed.push(next);
+else fixed[at] = next;
+}
   return (
     at: IAutoMovieVector3,
     posture: IAutoMovieMotionHumanStrikingRoll.IChoice["posture"],
@@ -83,7 +86,7 @@ export function StrikingRollHand(
     function frame(
       values: readonly number[],
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-      return (fixed.get(key(values)) ?? rigid(values))(at);
+      return (fixed.find((entry: IAutoMovieEntry<string, ReturnType<typeof StrikingHeld.prepareHand>>): boolean => entry.key === key(values))?.value ?? rigid(values))(at);
     }
     function rank(values: readonly number[]): number {
       const posed: IAutoMovieMotionHumanStrikingHeld.IHandFrame = frame(values);

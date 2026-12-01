@@ -3,9 +3,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  AutoMovieHumanSide,
+  IAutoMovieEntry,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanHandToFaceRows,
@@ -13,8 +14,8 @@ import type {
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionTarget,
   IAutoMoviePhysicalShape,
-  IAutoMovieVector3,
   IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { touchRegionFrame } from "../../compose/internal/touchRegionFrame";
@@ -62,7 +63,7 @@ export function handToFaceRegion(
   const moving: boolean = context.carrier !== undefined;
   // With no carrier the region is read on the entry's bones at every
   // instant, so its seat is read once per region.
-  const still: Map<AutoMovieHumanoidRegion, IAutoMovieVector3> = new Map();
+  const still: IAutoMovieEntry<AutoMovieHumanoidRegion, IAutoMovieVector3>[] = [];
   return (
     side: AutoMovieHumanSide,
     name: AutoMovieHumanoidRegion | null,
@@ -115,7 +116,7 @@ export function handToFaceRegion(
           : {
               ...touched,
               normal:
-                (moving ? undefined : still.get(name)) ??
+                (moving ? undefined : still.find((entry: IAutoMovieEntry<AutoMovieHumanoidRegion, IAutoMovieVector3>): boolean => entry.key === name)?.value) ??
                 seated(name, touched, placeCollider(read())[0]),
             };
       const level: number = Math.hypot(place.normal.x, place.normal.z);
@@ -175,7 +176,12 @@ export function handToFaceRegion(
       )
         rested = candidate;
     }
-    if (!moving) still.set(name, rested);
+    if (!moving) {
+const at: number = still.findIndex((entry: IAutoMovieEntry<AutoMovieHumanoidRegion, IAutoMovieVector3>): boolean => entry.key === name);
+const next: IAutoMovieEntry<AutoMovieHumanoidRegion, IAutoMovieVector3> = { key: name, value: rested };
+if (at < 0) still.push(next);
+else still[at] = next;
+}
     return rested;
   }
 }

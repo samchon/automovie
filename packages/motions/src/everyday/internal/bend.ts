@@ -142,12 +142,12 @@ export namespace bend {
       target,
       requested,
     );
-    const candidates: ReadonlySet<AutoMovieBendStrategy> =
-      new Set<AutoMovieBendStrategy>(
-        requested === "auto"
+    const candidates: readonly AutoMovieBendStrategy[] =
+      Array.from(requested === "auto"
           ? [nominal, "stoop", "semiSquat", "squat"]
-          : [nominal],
-      );
+          : [nominal]).filter(
+(item: AutoMovieBendStrategy, index: number, list: readonly AutoMovieBendStrategy[]): boolean => list.indexOf(item) === index,
+);
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
     const elbow: number =
       ((context.body.relaxed[`${side}LowerArm`]?.[0] ?? 0) * Math.PI) /

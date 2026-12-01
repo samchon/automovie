@@ -35,14 +35,14 @@ export function humanDrinkingLeanLeast<T>(
   attempt: (lean: number) => T | undefined,
   off: () => number | undefined,
 ): T | undefined {
-  const tried: Set<number> = new Set();
+  const tried: number[] = [];
   function once(lean: number): T | undefined {
-    tried.add(lean);
+    if (!tried.includes(lean)) tried.push(lean);
     return attempt(lean);
   }
   let before: number | undefined;
   for (let coarse: number = 0; coarse <= HUMAN_DRINKING_LEAN_MOST + 1e-9; coarse += HUMAN_DRINKING_LEAN_COARSE) {
-    if (tried.has(coarse)) continue;
+    if (tried.includes(coarse)) continue;
     const found: T | undefined = once(coarse);
     if (found === undefined) {
       const miss: number | undefined = off();
@@ -73,7 +73,7 @@ export function humanDrinkingLeanLeast<T>(
         fine <= Math.min(HUMAN_DRINKING_LEAN_MOST, exact + HUMAN_DRINKING_LEAN_STEP) + 1e-9;
         fine += HUMAN_DRINKING_LEAN_STEP
       )
-        if (fine > coarse && !tried.has(fine)) window.push(fine);
+        if (fine > coarse && !tried.includes(fine)) window.push(fine);
       window.sort(
         (a: number, b: number): number =>
           Math.abs(a - exact) - Math.abs(b - exact) || a - b,
@@ -89,7 +89,7 @@ export function humanDrinkingLeanLeast<T>(
       fine < coarse - 1e-9;
       fine += HUMAN_DRINKING_LEAN_STEP
     ) {
-      if (tried.has(fine)) continue;
+      if (tried.includes(fine)) continue;
       const finer: T | undefined = once(fine);
       if (finer !== undefined) return finer;
     }

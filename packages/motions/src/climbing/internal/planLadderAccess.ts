@@ -5,8 +5,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
   AutoMovieHumanSide,
+  IAutoMovieEntry,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -19,6 +19,7 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -194,7 +195,7 @@ export function planLadderAccess(
   const sideRails: ladderAccessRails.IPair = readRails;
 
   type Points = Record<AutoMovieHumanSide, IAutoMovieVector3>;
-  const staged: Map<string, IAutoMovieVector3> = new Map();
+  const staged: IAutoMovieEntry<string, IAutoMovieVector3>[] = [];
   const rung: ReturnType<typeof HumanLadder.prepareRung> =
     HumanLadder.prepareRung(ladder);
   const dip: number = Math.abs(body.rest.get("leftFoot")!.x);
@@ -220,7 +221,12 @@ export function planLadderAccess(
     key: string,
     point: IAutoMovieVector3,
   ): IAutoMovieMotionTarget {
-    staged.set(subject + "/" + key, point);
+    {
+const next: IAutoMovieEntry<string, IAutoMovieVector3> = { key: subject + "/" + key, value: point };
+const at: number = staged.findIndex((entry: IAutoMovieEntry<string, IAutoMovieVector3>): boolean => entry.key === next.key);
+if (at < 0) staged.push(next);
+else staged[at] = next;
+}
     return { kind: "prop", subject, point: key };
   }
   const floor: IAutoMovieMotionHumanPosture = standPosture(
@@ -284,24 +290,26 @@ export function planLadderAccess(
     ),
   );
   const history: IAutoMovieMotionHumanSupport.IStance[] = [];
-  const current: Map<
-    IAutoMovieMotionHumanClimbLadder.Limb,
-    IAutoMovieMotionHumanSupport.IContact
-  > = new Map();
+  const current: IAutoMovieEntry<IAutoMovieMotionHumanClimbLadder.Limb, IAutoMovieMotionHumanSupport.IContact>[] = [];
   function capture(
     event: string,
     seconds: number = planLadderAccessBounds.BEAT,
     stood: boolean = false,
   ): void {
     history.push({
-      contacts: [...current.values()],
+      contacts: [...current.map((entry: IAutoMovieEntry<IAutoMovieMotionHumanClimbLadder.Limb, IAutoMovieMotionHumanSupport.IContact>): IAutoMovieMotionHumanSupport.IContact => entry.value)],
       event,
       seconds,
       ...(stood ? { prefer: GET_UP_POSES_POSES.stood } : {}),
     });
   }
   function put(contact: IAutoMovieMotionHumanSupport.IContact): void {
-    current.set(contact.part as IAutoMovieMotionHumanClimbLadder.Limb, contact);
+    {
+const next: IAutoMovieEntry<IAutoMovieMotionHumanClimbLadder.Limb, IAutoMovieMotionHumanSupport.IContact> = { key: contact.part as IAutoMovieMotionHumanClimbLadder.Limb, value: contact };
+const at: number = current.findIndex((entry: IAutoMovieEntry<IAutoMovieMotionHumanClimbLadder.Limb, IAutoMovieMotionHumanSupport.IContact>): boolean => entry.key === next.key);
+if (at < 0) current.push(next);
+else current[at] = next;
+}
   }
   function hand(
     side: AutoMovieHumanSide,
@@ -389,7 +397,10 @@ export function planLadderAccess(
     capture(side + "Landing");
   }
   for (const side of planLadderAccessBounds.SIDES) {
-    current.delete(side === "left" ? "leftHand" : "rightHand");
+    {
+const at: number = current.findIndex((entry: IAutoMovieEntry<IAutoMovieMotionHumanClimbLadder.Limb, IAutoMovieMotionHumanSupport.IContact>): boolean => entry.key === side === "left" ? "leftHand" : "rightHand");
+if (at >= 0) current.splice(at, 1);
+}
     capture(side + "Release", planLadderAccessBounds.RELEASE, true);
   }
   capture("landing", planLadderAccessBounds.SETTLE, true);
@@ -448,7 +459,7 @@ export function planLadderAccess(
       aim: (reference: IAutoMovieMotionTarget, seconds: number) => {
         const point: IAutoMovieVector3 | undefined =
           reference.kind === "prop"
-            ? staged.get(reference.subject + "/" + reference.point)
+            ? staged.find((entry: IAutoMovieEntry<string, IAutoMovieVector3>): boolean => entry.key === reference.subject + "/" + reference.point)?.value
             : undefined;
         return point === undefined
           ? context.aim(reference, seconds)
@@ -497,9 +508,7 @@ export function planLadderAccess(
           reference.subject !== context.params.ladder
         )
           return;
-        const point: IAutoMovieVector3 | undefined = staged.get(
-          reference.subject + "/" + reference.point,
-        );
+        const point: IAutoMovieVector3 | undefined = staged.find((entry: IAutoMovieEntry<string, IAutoMovieVector3>): boolean => entry.key === reference.subject + "/" + reference.point)?.value;
         if (point === undefined) return;
         const ordinal: number = Number(
           /^rung(\d+):/.exec(reference.point)?.[1],

@@ -5,8 +5,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  IAutoMovieEntry,
   IAutoMovieHit,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
@@ -142,7 +143,7 @@ export namespace HumanPropSweep {
 
     // How each opaque collider's surface moves at its point nearest a flight
     // segment, by the collider's id: a person's and a moving prop's.
-    const surfaces: Map<string, HumanPropSweepColliders.Surface> = new Map();
+    const surfaces: IAutoMovieEntry<string, HumanPropSweepColliders.Surface>[] = [];
     for (const person of self.people.values()) {
       const subject: string = person.performer.subject;
       if (subject === launcher || `person:${subject}` === leave) continue;
@@ -218,7 +219,12 @@ export namespace HumanPropSweep {
           ),
         };
       };
-      surfaces.set(`person:${subject}`, surface);
+      {
+const next: IAutoMovieEntry<string, HumanPropSweepColliders.Surface> = { key: `person:${subject}`, value: surface };
+const at: number = surfaces.findIndex((entry: IAutoMovieEntry<string, HumanPropSweepColliders.Surface>): boolean => entry.key === next.key);
+if (at < 0) surfaces.push(next);
+else surfaces[at] = next;
+}
       colliders.push({
         id: `person:${subject}`,
         // No joint centre of a displayed body moves faster than the audit's
@@ -397,7 +403,12 @@ export namespace HumanPropSweep {
               ),
             };
           };
-          if (fixed === undefined) surfaces.set(id, surface);
+          if (fixed === undefined) {
+const at: number = surfaces.findIndex((entry: IAutoMovieEntry<string, HumanPropSweepColliders.Surface>): boolean => entry.key === id);
+const next: IAutoMovieEntry<string, HumanPropSweepColliders.Surface> = { key: id, value: surface };
+if (at < 0) surfaces.push(next);
+else surfaces[at] = next;
+}
           const collider: IAutoMovieProjectileFirstContact.ICollider =
             fixed !== undefined
               ? placed
@@ -458,7 +469,7 @@ export namespace HumanPropSweep {
     // A moving surface's velocity at the contact, which the bounce leaves
     // relative to; the floor and a prop standing still are at rest.
     const reader: HumanPropSweepColliders.Surface | undefined =
-      surfaces.get(id);
+      surfaces.find((entry: IAutoMovieEntry<string, HumanPropSweepColliders.Surface>): boolean => entry.key === id)?.value;
     const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
       projectile,
       hit.time,

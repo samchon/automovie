@@ -1,6 +1,7 @@
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  IAutoMovieEntry,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanSupport,
@@ -40,14 +41,14 @@ export function supportHeldSocket(
   aimed: IAutoMovieVector3 | null,
 ) => ISupportContactForm =
     prepareSupportContactForm(body, false);
-  const held: Map<string, "heel" | "ball"> = new Map();
+  const held: IAutoMovieEntry<string, "heel" | "ball">[] = [];
   for (const key of keys) {
     // The key's floor feet first held here; the key's pose is resolved only
     // when it sets one down.
     const feet: IAutoMovieMotionHumanSupport.IContact[] = key.contacts.filter(
       (contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
         (contact.part === "leftFoot" || contact.part === "rightFoot") &&
-        !held.has(supportContactId(contact)) &&
+        !held.some((entry: IAutoMovieEntry<string, "heel" | "ball">): boolean => entry.key === supportContactId(contact)) &&
         form(contact, key.place(contact)).bearing !== undefined,
     );
     if (feet.length === 0) continue;
@@ -70,13 +71,15 @@ export function supportHeldSocket(
       const ball: IAutoMovieMotionHumanFoot.ISocket = sole.find(
         (s: IAutoMovieMotionHumanFoot.ISocket): boolean => s.socket === "ball",
       )!;
-      held.set(
-        id,
-        ball.point.y - heel.point.y > HUMAN_FOOT_BEARING ? "heel" : "ball",
-      );
+      {
+const at: number = held.findIndex((entry: IAutoMovieEntry<string, "heel" | "ball">): boolean => entry.key === id);
+const next: IAutoMovieEntry<string, "heel" | "ball"> = { key: id, value: ball.point.y - heel.point.y > HUMAN_FOOT_BEARING ? "heel" : "ball" };
+if (at < 0) held.push(next);
+else held[at] = next;
+}
     }
   }
   return (
     contact: IAutoMovieMotionHumanSupport.IContact,
-  ): "heel" | "ball" | undefined => held.get(supportContactId(contact));
+  ): "heel" | "ball" | undefined => held.find((entry: IAutoMovieEntry<string, "heel" | "ball">): boolean => entry.key === supportContactId(contact))?.value;
 }

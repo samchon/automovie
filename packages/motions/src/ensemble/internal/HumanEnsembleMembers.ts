@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEntry,
   IAutoMovieMotionHumanAttribute,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanEnsemblePlaces,
@@ -319,13 +320,15 @@ function flank(
   if (formation === undefined)
     return free.length < 2 ? [...free] : [free[0]!, free[free.length - 1]!];
   // Each block's last file among its free members.
-  const last: Map<number, number> = new Map();
+  const last: IAutoMovieEntry<number, number>[] = [];
   for (const m of free)
     if (m.slot !== null)
-      last.set(
-        m.slot.block,
-        Math.max(last.get(m.slot.block) ?? 0, m.slot.file),
-      );
+      {
+const at: number = last.findIndex((entry: IAutoMovieEntry<number, number>): boolean => entry.key === m.slot.block);
+const next: IAutoMovieEntry<number, number> = { key: m.slot.block, value: Math.max(last.find((entry: IAutoMovieEntry<number, number>): boolean => entry.key === m.slot.block)?.value ?? 0, m.slot.file) };
+if (at < 0) last.push(next);
+else last[at] = next;
+}
   return [
     ...free.filter(
       (m: IAutoMovieMotionHumanEnsemble.IMember): boolean => m.slot?.file === 0,
@@ -334,7 +337,7 @@ function flank(
       (m: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
         m.slot !== null &&
         m.slot.file !== 0 &&
-        m.slot.file === last.get(m.slot.block),
+        m.slot.file === last.find((entry: IAutoMovieEntry<number, number>): boolean => entry.key === m.slot.block)?.value,
     ),
   ];
 }

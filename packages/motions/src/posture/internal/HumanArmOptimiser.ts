@@ -121,8 +121,10 @@ export namespace HumanArmOptimiser {
       grid === undefined
         ? undefined
         : ((): boolean[] => {
-            const at: Set<number> = new Set(context.times);
-            return grid.times.map((t: number): boolean => at.has(t));
+            const at: number[] = Array.from(context.times).filter(
+(item: number, index: number, list: readonly number[]): boolean => list.indexOf(item) === index,
+);
+            return grid.times.map((t: number): boolean => at.includes(t));
           })();
 
     // The objective's exact quadratic terms, the same at every iterate.

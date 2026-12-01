@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieEntry,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanInteractionMesh,
   IAutoMovieMotionHumanMeeting,
@@ -30,25 +31,30 @@ export function humanHoldMeshAdapt(
   IAutoMovieMotionHumanMeeting.IMeshRole,
 ] {
   const points: IAutoMovieVector3[] = [];
-  const index: Map<string, number> = new Map();
+  const index: IAutoMovieEntry<string, number>[] = [];
   key.forEach(
     (k: IAutoMovieMotionHumanMeeting.IMeshKey, side: number): void => {
       for (const [bone, resolved] of k.bones) {
-        index.set(`${side}:${bone}`, points.length);
+        {
+const next: IAutoMovieEntry<string, number> = { key: `${side}:${bone}`, value: points.length };
+const at: number = index.findIndex((entry: IAutoMovieEntry<string, number>): boolean => entry.key === next.key);
+if (at < 0) index.push(next);
+else index[at] = next;
+}
         points.push(resolved.worldPosition);
       }
     },
   );
   function at(side: Side, bone: AutoMovieHumanoidBone): number {
-    return index.get(`${side}:${bone}`)!;
+    return index.find((entry: IAutoMovieEntry<string, number>): boolean => entry.key === `${side}:${bone}`)!.value;
   }
   const bones: IAutoMovieMotionHumanInteractionMesh.IBone[] = [];
   to.forEach((body: IAutoMovieMotionHumanBody, side: number): void => {
     for (const bone of body.skeleton.bones)
       if (
         bone.parent !== null &&
-        index.has(`${side}:${bone.bone}`) &&
-        index.has(`${side}:${bone.parent}`)
+        index.some((entry: IAutoMovieEntry<string, number>): boolean => entry.key === `${side}:${bone.bone}`) &&
+        index.some((entry: IAutoMovieEntry<string, number>): boolean => entry.key === `${side}:${bone.parent}`)
       )
         bones.push({
           from: at(side as Side, bone.bone),

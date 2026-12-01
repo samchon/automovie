@@ -107,12 +107,14 @@ export function mergeHumanLimbView(
   back: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
 ): IAutoMoviePose {
   if (result === source) return full;
-  const given: Set<IAutoMovieJointPose> = new Set(source);
-  const kept: Set<IAutoMovieJointPose> = new Set();
+  const given: IAutoMovieJointPose[] = Array.from(source).filter(
+(item: IAutoMovieJointPose, index: number, list: readonly IAutoMovieJointPose[]): boolean => list.indexOf(item) === index,
+);
+  const kept: IAutoMovieJointPose[] = [];
   const swapped: IAutoMovieJointPose[] = [];
   const appended: IAutoMovieJointPose[] = [];
   for (const joint of result)
-    if (given.has(joint)) kept.add(joint);
+    if (given.includes(joint)) { if (!kept.includes(joint)) kept.push(joint); }
     else if (joint.bone === replaced) swapped.push(joint);
     else appended.push(joint);
 
@@ -127,7 +129,7 @@ export function mergeHumanLimbView(
       return;
     }
     const mine: IAutoMovieJointPose = source[next++]!;
-    if (kept.has(mine)) joints.push(joint);
+    if (kept.includes(mine)) joints.push(joint);
     else if (mine.bone === replaced && swap < swapped.length)
       joints.push(back(swapped[swap++]!));
   });

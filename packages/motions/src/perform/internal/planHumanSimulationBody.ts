@@ -3,6 +3,7 @@ import {
   AutoMovieEngineText,
 } from "@automovie/engine";
 import type {
+  IAutoMovieEntry,
   IAutoMoviePerformanceMode,
   IAutoMoviePhysicalContactBinding,
   IAutoMoviePhysicalJoint,
@@ -46,12 +47,17 @@ export function planHumanSimulationBody(
   props: planHumanSimulationBody.IProps,
 ): IAutoMoviePhysicalSimulationInput.IBody {
   const profile: IAutoMoviePhysicalProfile = props.profile;
-  const children: Map<string, string[]> = new Map();
+  const children: IAutoMovieEntry<string, string[]>[] = [];
   for (const joint of profile.joints)
-    children.set(joint.parent, [
-      ...(children.get(joint.parent) ?? []),
+    {
+const at: number = children.findIndex((entry: IAutoMovieEntry<string, string[]>): boolean => entry.key === joint.parent);
+const next: IAutoMovieEntry<string, string[]> = { key: joint.parent, value: [
+      ...(children.find((entry: IAutoMovieEntry<string, string[]>): boolean => entry.key === joint.parent)?.value ?? []),
       joint.child,
-    ]);
+    ] };
+if (at < 0) children.push(next);
+else children[at] = next;
+}
   const root: string = profile.segments.find(
     (segment: IAutoMoviePhysicalSegment): boolean =>
       !profile.joints.some(
@@ -62,11 +68,11 @@ export function planHumanSimulationBody(
 
   // The subtrees below a set of bones, the root excepted, in code-unit order.
   function closure(bones: ReadonlySet<string>): string[] {
-    const found: Set<string> = new Set();
+    const found: string[] = [];
     function visit(bone: string): void {
-      if (found.has(bone)) return;
-      found.add(bone);
-      for (const child of children.get(bone) ?? []) visit(child);
+      if (found.includes(bone)) return;
+      if (!found.includes(bone)) found.push(bone);
+      for (const child of children.find((entry: IAutoMovieEntry<string, string[]>): boolean => entry.key === bone)?.value ?? []) visit(child);
     }
     for (const bone of bones) if (bone !== root) visit(bone);
     return [...found].sort(AutoMovieEngineText.compareCodeUnits);

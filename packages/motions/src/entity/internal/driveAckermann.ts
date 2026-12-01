@@ -49,8 +49,7 @@ export function driveAckermann<Link extends string>(
     trajectory,
   );
   const rest: ReadonlyMap<Link, IAutoMovieTransform> = wheels.frames;
-  const coupled: Set<string> = new Set(
-    props.entity.rig.bones
+  const coupled: string[] = Array.from(props.entity.rig.bones
       .filter(
         (bone: (typeof props.entity.rig.bones)[number]): boolean =>
           (bone.joint.type === "revolute" ||
@@ -60,8 +59,9 @@ export function driveAckermann<Link extends string>(
       )
       .map(
         (bone: (typeof props.entity.rig.bones)[number]): string => bone.bone,
-      ),
-  );
+      )).filter(
+(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
+);
   const fit:
     | vehicleRide.Fitted
     | IAutoMovieMotionVehicleDriveFailure
@@ -127,7 +127,7 @@ export function driveAckermann<Link extends string>(
       ).value;
       travels[vehicle.column] = vehicle.ratio * steer.mean;
       for (const wheel of vehicle.wheels)
-        if (wheel.steer !== undefined && !coupled.has(wheel.steer))
+        if (wheel.steer !== undefined && !coupled.includes(wheel.steer))
           travels[wheel.steer] =
             rest.get(wheel.spin)!.translation.x > 0 ? steer.left : steer.right;
       if (supported !== undefined) {

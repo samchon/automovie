@@ -11,17 +11,17 @@ export function humanPostureRawTranslated(
   const out: IAutoMovieMotionHumanPosture = structuredClone(source);
   const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(root, source.root);
   out.root = { ...root };
-  const shifted: Set<object> = new Set();
+  const shifted: object[] = [];
   for (const goal of Object.values(out.limbs)) {
-    if (goal === undefined || goal.on !== undefined || shifted.has(goal))
+    if (goal === undefined || goal.on !== undefined || shifted.includes(goal))
       continue;
-    shifted.add(goal);
+    if (!shifted.includes(goal)) shifted.push(goal);
     goal.point = AutoMovieEngineVector3.add(goal.point, delta);
     goal.bend = AutoMovieEngineVector3.add(goal.bend, delta);
   }
   for (const goal of Object.values(out.digits ?? {}))
-    if (goal !== undefined && goal.on === undefined && !shifted.has(goal)) {
-      shifted.add(goal);
+    if (goal !== undefined && goal.on === undefined && !shifted.includes(goal)) {
+      if (!shifted.includes(goal)) shifted.push(goal);
       goal.point = AutoMovieEngineVector3.add(goal.point, delta);
     }
   if (out.rotation !== undefined)

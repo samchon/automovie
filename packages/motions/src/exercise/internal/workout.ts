@@ -446,12 +446,12 @@ export namespace workout {
         prepareHumanPoseResolution();
       const project: IAutoMovieMotionHumanPosture.Projection =
         body.projection;
-      const tested: Set<IAutoMovieMotionHumanExerciseKey.IKey> = new Set();
+      const tested: IAutoMovieMotionHumanExerciseKey.IKey[] = [];
       const firstWork: number = clock.at(work);
       spans.forEach((span: workoutSpans.ISpan, index: number): void => {
         const at: number = starts[index]!;
-        if (at < firstWork || at > to * duration || tested.has(span.a)) return;
-        tested.add(span.a);
+        if (at < firstWork || at > to * duration || tested.includes(span.a)) return;
+        if (!tested.includes(span.a)) tested.push(span.a);
         admit(write(standing, at, undefined, read, project));
       });
     }

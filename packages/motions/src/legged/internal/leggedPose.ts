@@ -14,6 +14,7 @@ import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEffector,
   IAutoMovieEntity,
+  IAutoMovieEntry,
   IAutoMovieGaitTable,
   IAutoMovieLinkBody,
   IAutoMovieMotionChain,
@@ -128,14 +129,8 @@ export namespace leggedPose {
         "give an entity the engine admits",
       );
     }
-    const bones: Map<Link, IAutoMovieArticulatedRig.IBone<Link>> = new Map(
-      entity.rig.bones.map(
-        (
-          bone: IAutoMovieArticulatedRig.IBone<Link>,
-        ): [Link, IAutoMovieArticulatedRig.IBone<Link>] => [bone.bone, bone],
-      ),
-    );
-    if (neck !== undefined && bones.get(neck)?.joint.type !== "spherical")
+    const bones: IAutoMovieEntry<Link, IAutoMovieArticulatedRig.IBone<Link>>[] = entity.rig.bones.map((bone: IAutoMovieArticulatedRig.IBone<Link>): IAutoMovieEntry<Link, IAutoMovieArticulatedRig.IBone<Link>> => ({ key: bone.bone, value: bone }));
+    if (neck !== undefined && bones.findLast((entry: IAutoMovieEntry<Link, IAutoMovieArticulatedRig.IBone<Link>>): boolean => entry.key === neck)?.value?.joint.type !== "spherical")
       return refuse(
         "neck",
         neck,
@@ -154,17 +149,19 @@ export namespace leggedPose {
     // stops; a trajectory that ends moving ends the plan with it, its feet in the
     // air swinging toward the landings past it (`leggedStances`).
     let last: number = ending;
-    const stancesByEffector: Map<
-      Effector,
-      IAutoMovieMotionLegged.IStance<Effector>[]
-    > = new Map();
+    const stancesByEffector: IAutoMovieEntry<Effector, IAutoMovieMotionLegged.IStance<Effector>[]>[] = [];
     for (const stance of footfalls.stances) {
       if (!moving && Number.isFinite(stance.start))
         last = Math.max(last, stance.start);
       const stances: IAutoMovieMotionLegged.IStance<Effector>[] | undefined =
-        stancesByEffector.get(stance.effector);
+        stancesByEffector.find((entry: IAutoMovieEntry<Effector, IAutoMovieMotionLegged.IStance<Effector>[]>): boolean => entry.key === stance.effector)?.value;
       if (stances === undefined)
-        stancesByEffector.set(stance.effector, [stance]);
+        {
+const at: number = stancesByEffector.findIndex((entry: IAutoMovieEntry<Effector, IAutoMovieMotionLegged.IStance<Effector>[]>): boolean => entry.key === stance.effector);
+const next: IAutoMovieEntry<Effector, IAutoMovieMotionLegged.IStance<Effector>[]> = { key: stance.effector, value: [stance] };
+if (at < 0) stancesByEffector.push(next);
+else stancesByEffector[at] = next;
+}
       else stances.push(stance);
     }
 
@@ -209,7 +206,7 @@ export namespace leggedPose {
         );
       const chain: IAutoMovieMotionChain.ILink[] = [];
       for (const link of effector.chain) {
-        const bone: IAutoMovieArticulatedRig.IBone<Link> = bones.get(link)!;
+        const bone: IAutoMovieArticulatedRig.IBone<Link> = bones.findLast((entry: IAutoMovieEntry<Link, IAutoMovieArticulatedRig.IBone<Link>>): boolean => entry.key === link)!.value;
         if (bone.joint.type !== "spherical")
           return refuse(
             "entity.rig",
@@ -227,7 +224,7 @@ export namespace leggedPose {
           limit: bone.joint.limit,
         });
       }
-      const parent: Link | null = bones.get(effector.chain[0]!)?.parent ?? null;
+      const parent: Link | null = bones.findLast((entry: IAutoMovieEntry<Link, IAutoMovieArticulatedRig.IBone<Link>>): boolean => entry.key === effector.chain[0]!)?.value?.parent ?? null;
       if (parent === null)
         return refuse(
           "entity.rig",
@@ -237,7 +234,7 @@ export namespace leggedPose {
         );
       const sole: IAutoMovieVector3 = rest.effectors[effector.id]!.position;
       const own: IAutoMovieMotionLegged.IStance<Effector>[] =
-        stancesByEffector.get(limb.effector) ?? [];
+        stancesByEffector.find((entry: IAutoMovieEntry<Effector, IAutoMovieMotionLegged.IStance<Effector>[]>): boolean => entry.key === limb.effector)?.value ?? [];
       const n: number = effector.chain.length;
       // The leg's straight reach from its first joint to its tip's joint:
       // the offsets of every link after the first.
@@ -304,7 +301,7 @@ export namespace leggedPose {
         if (
           fold === null ||
           effector.chain.some((link: Link): boolean => {
-            const joint = bones.get(link)!.joint;
+            const joint = bones.findLast((entry: IAutoMovieEntry<Link, IAutoMovieArticulatedRig.IBone<Link>>): boolean => entry.key === link)!.value.joint;
             return (
               joint.type === "spherical" && (joint.locked?.length ?? 0) > 0
             );
@@ -369,7 +366,7 @@ export namespace leggedPose {
       for (
         let ancestor: Link | null = link;
         ancestor !== null;
-        ancestor = bones.get(ancestor)!.parent
+        ancestor = bones.findLast((entry: IAutoMovieEntry<Link, IAutoMovieArticulatedRig.IBone<Link>>): boolean => entry.key === ancestor)!.value.parent
       )
         if (candidates.has(ancestor)) return true;
       return false;
@@ -380,9 +377,7 @@ export namespace leggedPose {
     // `sqrt(3 g / 2 L)`.
     let tailed: ITail<Link> | null = null;
     if (props.tail !== undefined) {
-      const bone: IAutoMovieArticulatedRig.IBone<Link> | undefined = bones.get(
-        props.tail,
-      );
+      const bone: IAutoMovieArticulatedRig.IBone<Link> | undefined = bones.findLast((entry: IAutoMovieEntry<Link, IAutoMovieArticulatedRig.IBone<Link>>): boolean => entry.key === props.tail)?.value;
       if (
         bone?.joint.type !== "spherical" ||
         bone.parent === null ||
@@ -456,15 +451,17 @@ export namespace leggedPose {
         ),
     );
     // Include explicitly cued gaits that lie outside the table's speed order.
-    const gaits: Map<Gait, IGait> = new Map();
+    const gaits: IAutoMovieEntry<Gait, IGait>[] = [];
     for (const stride of footfalls.strides) {
-      if (gaits.has(stride.gait)) continue;
+      if (gaits.some((entry: IAutoMovieEntry<Gait, IGait>): boolean => entry.key === stride.gait)) continue;
       const gait: IAutoMovieGaitTable.IGait<Effector> = leggedTable.gait(
         reading,
         stride.gait,
       );
       const beats: number = leggedTable.leaded(reading, stride.gait) ? 1 : 2;
-      gaits.set(stride.gait, {
+      {
+const at: number = gaits.findIndex((entry: IAutoMovieEntry<Gait, IGait>): boolean => entry.key === stride.gait);
+const next: IAutoMovieEntry<Gait, IGait> = { key: stride.gait, value: {
         minimum: leggedTable.range(reading, stride.gait).minimum ?? 0,
         bob: gait.bob,
         bobRate: 2 * Math.PI * beats,
@@ -472,7 +469,10 @@ export namespace leggedPose {
         nodTiming: gait.nod.timing,
         rises: limbs.map((limb: ILimb<Link>): number => rise(limb, gait)),
         fold: gait.fold,
-      });
+      } };
+if (at < 0) gaits.push(next);
+else gaits[at] = next;
+}
     }
     const fore: Record<IAutoMovieMotionLegged.Lead, number> = {
       left: reading.table.limbs.findIndex(
@@ -521,7 +521,7 @@ export namespace leggedPose {
         limb.strides[left] ?? 0,
         footfalls.strides.length - 1,
       );
-      return gaits.get(footfalls.strides[index]!.gait)!;
+      return gaits.find((entry: IAutoMovieEntry<Gait, IGait>): boolean => entry.key === footfalls.strides[index]!.gait)!.value;
     }
 
     // The links a carriage is read at: each limb's first joint (the height
@@ -551,7 +551,7 @@ export namespace leggedPose {
       const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
       const stride: IAutoMovieMotionLegged.IStride<Gait, Effector> =
         during(seconds);
-      const gait: IGait = gaits.get(stride.gait)!;
+      const gait: IGait = gaits.find((entry: IAutoMovieEntry<Gait, IGait>): boolean => entry.key === stride.gait)!.value;
       const share: number = going(gait.minimum, state.speed);
       const phase: number = leggedTable.wrap(footfalls.cycle.turns(seconds));
       const sink: number =
@@ -830,19 +830,31 @@ export namespace leggedPose {
           );
           // Each key's rate side: a touchdown starts a stance, a lift-off ends
           // one, and the plan's ends and the swing keys take both chords.
-          const sides: Map<number, leggedArticulation.IKey["rate"]> = new Map([
-            [from, "both"],
-            [last, "both"],
-          ]);
+          const sides: IAutoMovieEntry<number, leggedArticulation.IKey["rate"]>[] = [{ key: from, value: "both" }, { key: last, value: "both" }];
           for (const swing of swings)
-            for (const key of swing) sides.set(key.seconds, "both");
+            for (const key of swing) {
+const at: number = sides.findIndex((entry: IAutoMovieEntry<number, leggedArticulation.IKey["rate"]>): boolean => entry.key === key.seconds);
+const next: IAutoMovieEntry<number, leggedArticulation.IKey["rate"]> = { key: key.seconds, value: "both" };
+if (at < 0) sides.push(next);
+else sides[at] = next;
+}
           stances.forEach((stance: IAutoMovieMotionStride.IStance): void => {
             if (Number.isFinite(stance.end))
-              sides.set(clamp(stance.end), "before");
+              {
+const next: IAutoMovieEntry<number, leggedArticulation.IKey["rate"]> = { key: clamp(stance.end), value: "before" };
+const at: number = sides.findIndex((entry: IAutoMovieEntry<number, leggedArticulation.IKey["rate"]>): boolean => entry.key === next.key);
+if (at < 0) sides.push(next);
+else sides[at] = next;
+}
             if (Number.isFinite(stance.start))
-              sides.set(clamp(stance.start), "after");
+              {
+const next: IAutoMovieEntry<number, leggedArticulation.IKey["rate"]> = { key: clamp(stance.start), value: "after" };
+const at: number = sides.findIndex((entry: IAutoMovieEntry<number, leggedArticulation.IKey["rate"]>): boolean => entry.key === next.key);
+if (at < 0) sides.push(next);
+else sides[at] = next;
+}
           });
-          const keys: number[] = [...sides.keys()].sort(
+          const keys: number[] = [...sides.map((entry: IAutoMovieEntry<number, leggedArticulation.IKey["rate"]>): number => entry.key)].sort(
             (a: number, b: number): number => a - b,
           );
           const solved: Map<number, readonly IAutoMovieQuaternion[]> = new Map(
@@ -866,7 +878,7 @@ export namespace leggedPose {
                   gait.fold[limb.pair];
                 if (peak === 0) return;
                 for (const key of swing) {
-                  if (sides.get(key.seconds) !== "both") continue;
+                  if (sides.findLast((entry: IAutoMovieEntry<number, leggedArticulation.IKey["rate"]>): boolean => entry.key === key.seconds)?.value !== "both") continue;
                   const context: ICarried<Link> = anchor(key.seconds);
                   const goal: IGoal = context.goals[k]!;
                   solved.set(
@@ -890,7 +902,7 @@ export namespace leggedPose {
               (seconds: number): leggedArticulation.IKey => ({
                 seconds,
                 rotations: solved.get(seconds)!,
-                rate: sides.get(seconds)!,
+                rate: sides.findLast((entry: IAutoMovieEntry<number, leggedArticulation.IKey["rate"]>): boolean => entry.key === seconds)!.value,
               }),
             ),
           );

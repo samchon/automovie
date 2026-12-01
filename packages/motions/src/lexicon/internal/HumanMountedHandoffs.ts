@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanLimb,
+  IAutoMovieEntry,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -31,17 +32,22 @@ export function HumanMountedHandoffs(
       index === 0 ? entry : keys[index - 1]!;
     const after: IAutoMovieMotionHumanPosture = keys[index]!;
     const out: Partial<Record<AutoMovieHumanLimb, Joints>> = {};
-    const fitted: Map<IAutoMovieMotionHumanPosture, IAutoMoviePose> = new Map();
+    const fitted: IAutoMovieEntry<IAutoMovieMotionHumanPosture, IAutoMoviePose>[] = [];
     for (const limb of LIMBS) {
       const a: IAutoMovieHumanLimbGoal | undefined = before.limbs[limb];
       const b: IAutoMovieHumanLimbGoal | undefined = after.limbs[limb];
       if ((a === undefined) === (b === undefined)) continue;
       const end: IAutoMovieMotionHumanPosture =
         a === undefined ? after : before;
-      let pose: IAutoMoviePose | undefined = fitted.get(end);
+      let pose: IAutoMoviePose | undefined = fitted.find((entry: IAutoMovieEntry<IAutoMovieMotionHumanPosture, IAutoMoviePose>): boolean => entry.key === end)?.value;
       if (pose === undefined) {
         pose = resolveHumanPosture(body, end).pose;
-        fitted.set(end, pose);
+        {
+const at: number = fitted.findIndex((entry: IAutoMovieEntry<IAutoMovieMotionHumanPosture, IAutoMoviePose>): boolean => entry.key === end);
+const next: IAutoMovieEntry<IAutoMovieMotionHumanPosture, IAutoMoviePose> = { key: end, value: pose };
+if (at < 0) fitted.push(next);
+else fitted[at] = next;
+}
       }
       const chain: IAutoMoviePlantChain = humanLimbChain(limb);
       const joints: Joints = {};

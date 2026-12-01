@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieEntry,
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -56,7 +57,7 @@ export function HumanArmTrajectoryMaterialSweep(
     c.sites[a]![n] !== undefined
   )
     return [];
-  const active: Map<number, HumanArmTrajectoryPairs.IPair> = new Map();
+  const active: IAutoMovieEntry<number, HumanArmTrajectoryPairs.IPair>[] = [];
   for (const j of [k, n])
     for (const [key, pair] of contacts[j]?.deepest ?? []) {
       if (
@@ -70,11 +71,16 @@ export function HumanArmTrajectoryMaterialSweep(
         c.frames[a]![n]!.resting.has(frame.shapes[pair.shape]!.part)
       )
         continue;
-      active.set(key, pair);
+      {
+const at: number = active.findIndex((entry: IAutoMovieEntry<number, HumanArmTrajectoryPairs.IPair>): boolean => entry.key === key);
+const next: IAutoMovieEntry<number, HumanArmTrajectoryPairs.IPair> = { key: key, value: pair };
+if (at < 0) active.push(next);
+else active[at] = next;
+}
     }
-  if (active.size === 0) return [];
+  if (active.length === 0) return [];
   const encounters: IEncounter[] = [];
-  for (const [key, pair] of active) {
+  for (const { key: key, value: pair } of active) {
     const part: number = frame.segments[pair.probe - HUMAN_ARM_SURFACE_PROBE]!;
     const shape = frame.shapes[pair.shape]!;
     const first: number = contacts[k]?.deepest.get(key)?.short ?? Infinity;

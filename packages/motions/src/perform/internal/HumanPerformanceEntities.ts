@@ -1,5 +1,6 @@
 import { AutoMovieEngineEntity } from "@automovie/engine";
 import type {
+  IAutoMovieEntry,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionHumanAuthoring,
@@ -108,17 +109,19 @@ function ordered(
   input: IAutoMovieMotionHumanPerformance.IInput,
   entities: readonly IAutoMovieMotionHumanPerformance.IEntity[],
 ): IAutoMovieMotionHumanPerformance.IEntity[] {
-  const performers: Set<string> = new Set(
-    input.performers.map((p: IAutoMovieMotionHumanPerformer): string => p.subject),
-  );
-  const taken: Set<string> = new Set([
+  const performers: string[] = Array.from(input.performers.map((p: IAutoMovieMotionHumanPerformer): string => p.subject)).filter(
+(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
+);
+  const taken: string[] = [
     ...performers,
     ...(input.props ?? []).map((p: IAutoMovieMotionHumanProp): string => p.subject),
-  ]);
+  ].filter(
+(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
+);
   const ids: Map<string, number> = new Map();
   entities.forEach(
     (entity: IAutoMovieMotionHumanPerformance.IEntity, i: number): void => {
-      if (ids.has(entity.id) || taken.has(entity.id))
+      if (ids.has(entity.id) || taken.includes(entity.id))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: `entities[${i}].id`,
@@ -132,7 +135,7 @@ function ordered(
   entities.forEach(
     (entity: IAutoMovieMotionHumanPerformance.IEntity, i: number): void => {
       for (const read of entity.reads ?? []) {
-        if (performers.has(read)) continue;
+        if (performers.includes(read)) continue;
         if (!ids.has(read))
           throw new AutoMovieMotionHumanRefusal({
             kind: "participant",
@@ -149,18 +152,13 @@ function ordered(
     },
   );
   // Kahn's order, ties broken by input order, so it is deterministic.
-  const left: Map<string, number> = new Map(
-    entities.map((e: IAutoMovieMotionHumanPerformance.IEntity): [string, number] => [
-      e.id,
-      (e.reads ?? []).filter((r: string): boolean => !performers.has(r))
-        .length,
-    ]),
-  );
+  const left: IAutoMovieEntry<string, number>[] = entities.map((e: IAutoMovieMotionHumanPerformance.IEntity): IAutoMovieEntry<string, number> => ({ key: e.id, value: (e.reads ?? []).filter((r: string): boolean => !performers.includes(r))
+        .length }));
   const result: IAutoMovieMotionHumanPerformance.IEntity[] = [];
   while (result.length < entities.length) {
     const next: IAutoMovieMotionHumanPerformance.IEntity | undefined =
       entities.find(
-        (e: IAutoMovieMotionHumanPerformance.IEntity): boolean => left.get(e.id) === 0 && !result.includes(e),
+        (e: IAutoMovieMotionHumanPerformance.IEntity): boolean => left.findLast((entry: IAutoMovieEntry<string, number>): boolean => entry.key === e.id)?.value === 0 && !result.includes(e),
       );
     if (next === undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -175,7 +173,12 @@ function ordered(
     result.push(next);
     for (const e of entities)
       if ((e.reads ?? []).includes(next.id))
-        left.set(e.id, left.get(e.id)! - 1);
+        {
+const at: number = left.findIndex((entry: IAutoMovieEntry<string, number>): boolean => entry.key === e.id);
+const next: IAutoMovieEntry<string, number> = { key: e.id, value: left.findLast((entry: IAutoMovieEntry<string, number>): boolean => entry.key === e.id)!.value - 1 };
+if (at < 0) left.push(next);
+else left[at] = next;
+}
   }
   return result;
 }
@@ -188,16 +191,16 @@ function leading(
   input: IAutoMovieMotionHumanPerformance.IInput,
   order: readonly IAutoMovieMotionHumanPerformance.IEntity[],
 ): Set<string> {
-  const performers: Set<string> = new Set(
-    input.performers.map(
+  const performers: string[] = Array.from(input.performers.map(
       (p: IAutoMovieMotionHumanPerformer): string => p.subject,
-    ),
-  );
+    )).filter(
+(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
+);
   const led: Set<string> = new Set();
   for (const entity of order)
     if (
       (entity.reads ?? []).some(
-        (read: string): boolean => performers.has(read) || led.has(read),
+        (read: string): boolean => performers.includes(read) || led.has(read),
       )
     )
       led.add(entity.id);

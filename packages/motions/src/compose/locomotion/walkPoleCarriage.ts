@@ -127,11 +127,11 @@ export function prepareWalkPoleCarriage(
   duration: number,
 ): IWalkPoleCarriageHold[] {
   const out: IWalkPoleCarriageHold[] = [];
-  const seen: Set<string> = new Set();
+  const seen: string[] = [];
   for (const side of ["right", "left"] as const) {
     const prop: string | undefined = context.entry.holds[side];
-    if (prop === undefined || seen.has(prop)) continue;
-    seen.add(prop);
+    if (prop === undefined || seen.includes(prop)) continue;
+    if (!seen.includes(prop)) seen.push(prop);
     const plant: IAutoMovieMotionHumanActionContext.ICut["plant"] =
       context.cut?.plant?.prop === prop ? context.cut.plant : undefined;
     const pole: IWalkPoleFramePole | undefined = walkPoleFrame(

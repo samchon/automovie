@@ -5,9 +5,10 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
+  IAutoMovieEntry,
   IAutoMovieJoint,
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
+  IAutoMovieMotionTrajectory,
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieVehicle,
@@ -62,23 +63,27 @@ export namespace vehicleWheels {
   ): IPrepared<Link> {
     const frames: ReadonlyMap<Link, IAutoMovieTransform> =
       AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig).read();
-    const rolls: Map<Link, vehicleRoll.IPrepared> = new Map();
-    const covered: Map<Link, vehicleRoll.IPrepared> = new Map();
-    const joints: Map<Link, IAutoMovieJoint> = new Map(
-      entity.rig.bones.map(
-        (
-          bone: IAutoMovieEntity<Link>["rig"]["bones"][number],
-        ): [Link, IAutoMovieJoint] => [bone.bone, bone.joint],
-      ),
-    );
+    const rolls: IAutoMovieEntry<Link, vehicleRoll.IPrepared>[] = [];
+    const covered: IAutoMovieEntry<Link, vehicleRoll.IPrepared>[] = [];
+    const joints: IAutoMovieEntry<Link, IAutoMovieJoint>[] = entity.rig.bones.map((bone: IAutoMovieEntity<Link>["rig"]["bones"][number]): IAutoMovieEntry<Link, IAutoMovieJoint> => ({ key: bone.bone, value: bone.joint }));
     const grid: vehicleRoll.IPreparedGrid = vehicleRoll.prepareGrid(trajectory);
     for (const wheel of wheels) {
       const centre: IAutoMovieVector3 = frames.get(wheel.spin)!.translation;
       const along: (state: vehicleRoll.ISample) => number = (
         state: vehicleRoll.ISample,
       ): number => factor(state, rear, centre);
-      rolls.set(wheel.spin, vehicleRoll.prepare(grid, along, true));
-      covered.set(wheel.spin, vehicleRoll.prepare(grid, along, false));
+      {
+const at: number = rolls.findIndex((entry: IAutoMovieEntry<Link, vehicleRoll.IPrepared>): boolean => entry.key === wheel.spin);
+const next: IAutoMovieEntry<Link, vehicleRoll.IPrepared> = { key: wheel.spin, value: vehicleRoll.prepare(grid, along, true) };
+if (at < 0) rolls.push(next);
+else rolls[at] = next;
+}
+      {
+const at: number = covered.findIndex((entry: IAutoMovieEntry<Link, vehicleRoll.IPrepared>): boolean => entry.key === wheel.spin);
+const next: IAutoMovieEntry<Link, vehicleRoll.IPrepared> = { key: wheel.spin, value: vehicleRoll.prepare(grid, along, false) };
+if (at < 0) covered.push(next);
+else covered[at] = next;
+}
     }
     return {
       frames,
@@ -86,20 +91,20 @@ export namespace vehicleWheels {
         const spins: Partial<Record<Link, number>> = {};
         for (const wheel of wheels)
           spins[wheel.spin] = travel(
-            joints.get(wheel.spin)!,
-            (rolls.get(wheel.spin)!.at(seconds) / wheel.radius) * DEGREES,
+            joints.findLast((entry: IAutoMovieEntry<Link, IAutoMovieJoint>): boolean => entry.key === wheel.spin)!.value,
+            (rolls.find((entry: IAutoMovieEntry<Link, vehicleRoll.IPrepared>): boolean => entry.key === wheel.spin)!.value.at(seconds) / wheel.radius) * DEGREES,
           );
         return spins;
       },
       roll: (link: Link, seconds: number): number =>
-        rolls.get(link)!.at(seconds),
+        rolls.find((entry: IAutoMovieEntry<Link, vehicleRoll.IPrepared>): boolean => entry.key === link)!.value.at(seconds),
       rate: (link: Link, seconds: number): number =>
-        rolls.get(link)!.rate(seconds),
+        rolls.find((entry: IAutoMovieEntry<Link, vehicleRoll.IPrepared>): boolean => entry.key === link)!.value.rate(seconds),
       // A cycle's turns never decrease, so it counts the path covered: on a
       // trajectory that never reverses its phase is the spin's own.
       cycles: wheels.map(
         (wheel: IAutoMovieVehicle.IWheel<Link>): IAutoMovieMotionCycle => {
-          const roll: vehicleRoll.IPrepared = covered.get(wheel.spin)!;
+          const roll: vehicleRoll.IPrepared = covered.find((entry: IAutoMovieEntry<Link, vehicleRoll.IPrepared>): boolean => entry.key === wheel.spin)!.value;
           const circumference: number = 2 * Math.PI * wheel.radius;
           return AutoMovieEngineMotionCycle.fromTurns({
             name: `spin:${wheel.spin}`,

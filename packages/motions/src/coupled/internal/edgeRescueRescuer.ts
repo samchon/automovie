@@ -3,8 +3,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  AutoMovieHumanSide,
+  IAutoMovieEntry,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -16,7 +18,6 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
 } from "@automovie/interface";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -48,7 +49,7 @@ export function edgeRescueRescuer(
   const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const staged: Map<string, IStaged> = new Map();
+  const staged: IAutoMovieEntry<string, IStaged>[] = [];
   function back(behind: number, aside: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
@@ -63,7 +64,12 @@ export function edgeRescueRescuer(
     point: IAutoMovieVector3,
     normal: IAutoMovieVector3 = up,
   ): IAutoMovieMotionTarget {
-    staged.set(key, { point, normal });
+    {
+const at: number = staged.findIndex((entry: IAutoMovieEntry<string, IStaged>): boolean => entry.key === key);
+const next: IAutoMovieEntry<string, IStaged> = { key: key, value: { point, normal } };
+if (at < 0) staged.push(next);
+else staged[at] = next;
+}
     return { kind: "prop", subject: p.ledge, point: key };
   }
   function bear(
@@ -254,7 +260,7 @@ export function edgeRescueRescuer(
   ) => {
     const known: IStaged | undefined =
       reference.kind === "prop" && reference.subject === p.ledge
-        ? staged.get(reference.point)
+        ? staged.find((entry: IAutoMovieEntry<string, IStaged>): boolean => entry.key === reference.point)?.value
         : undefined;
     return known === undefined ? context.aim(reference, seconds) : known;
   };

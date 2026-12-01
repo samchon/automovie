@@ -4,9 +4,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieEntry,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
@@ -484,13 +485,10 @@ export namespace AquaticSail {
       body,
       AquaticHeld.seeded(plan.posture(ready), hold.seeds(ready)),
     ).pose;
-    const reaches: Map<
-      AutoMovieHumanSide,
-      readonly [
+    const reaches: IAutoMovieEntry<AutoMovieHumanSide, readonly [
         AutoMovieHumanoidBone,
         (share: number) => readonly [number, number, number],
-      ][]
-    > = new Map();
+      ][]>[] = [];
     for (const side of sides) {
       const from: IAutoMovieMotionHumanArmAngles.IAngles = AquaticPosture.rest(
         body,
@@ -499,9 +497,15 @@ export namespace AquaticSail {
       );
       const to: IAutoMovieMotionHumanArmAngles.IAngles =
         humanArmAnglesAngles(arrived, side);
-      reaches.set(
-        side,
-        (
+      {
+const at: number = reaches.findIndex((entry: IAutoMovieEntry<AutoMovieHumanSide, readonly [
+        AutoMovieHumanoidBone,
+        (share: number) => readonly [number, number, number],
+      ][]>): boolean => entry.key === side);
+const next: IAutoMovieEntry<AutoMovieHumanSide, readonly [
+        AutoMovieHumanoidBone,
+        (share: number) => readonly [number, number, number],
+      ][]> = { key: side, value: (
           [
             [`${side}UpperArm`, from.upper, to.upper],
             [`${side}LowerArm`, from.lower, to.lower],
@@ -512,8 +516,10 @@ export namespace AquaticSail {
             AutoMovieHumanoidBone,
             (share: number) => readonly [number, number, number],
           ] => [bone, blendHumanJointBetween(body, bone, a, b)],
-        ),
-      );
+        ) };
+if (at < 0) reaches.push(next);
+else reaches[at] = next;
+}
     }
     const out: IAutoMovieMotionHumanActionPlan = {
       ...plan,
@@ -534,7 +540,10 @@ export namespace AquaticSail {
         for (const side of sides) {
           if (read[1] !== undefined && !read[1].includes(`${side}Arm`))
             continue;
-          for (const [bone, reach] of reaches.get(side)!)
+          for (const [bone, reach] of reaches.find((entry: IAutoMovieEntry<AutoMovieHumanSide, readonly [
+        AutoMovieHumanoidBone,
+        (share: number) => readonly [number, number, number],
+      ][]>): boolean => entry.key === side)!.value)
             joints[bone] = [...reach(share)];
           delete goals[`${side}Arm`];
         }

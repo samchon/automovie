@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieEntry,
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -60,7 +61,7 @@ export function preparePoleVaultLinks(
     state: Readonly<Record<string, number>>,
   ): IAutoMovieRigidTransform[] => {
     let posed: readonly IAutoMovieAffordance[] | undefined;
-    const frames: Map<string, IAutoMovieRigidTransform> = new Map();
+    const frames: IAutoMovieEntry<string, IAutoMovieRigidTransform>[] = [];
     for (const id of ids) {
       const narrow: IAutoMovieAffordance | undefined = site?.call(
         prop,
@@ -80,13 +81,18 @@ export function preparePoleVaultLinks(
           reason: `${prop.subject} does not expose the posed material frame of ${id}`,
           fix: "stage a pole with readable articulated links",
         });
-      frames.set(id, frame(found));
+      {
+const at: number = frames.findIndex((entry: IAutoMovieEntry<string, IAutoMovieRigidTransform>): boolean => entry.key === id);
+const next: IAutoMovieEntry<string, IAutoMovieRigidTransform> = { key: id, value: frame(found) };
+if (at < 0) frames.push(next);
+else frames[at] = next;
+}
     }
     return prepared.map(
       (grip: IGrip): IAutoMovieRigidTransform =>
         grip.owner === undefined
           ? grip.rest
-          : AutoMovieEngineRigidTransform.compose(frames.get(grip.owner)!, grip.at!),
+          : AutoMovieEngineRigidTransform.compose(frames.find((entry: IAutoMovieEntry<string, IAutoMovieRigidTransform>): boolean => entry.key === grip.owner)!.value, grip.at!),
     );
   };
 }

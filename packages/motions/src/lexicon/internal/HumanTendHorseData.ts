@@ -5,8 +5,8 @@ export namespace HumanTendHorseData {
    * Tasks whose hand closes on what it holds; the others lay the hand on a
    * surface.
    */
-  export const GRIPPED: ReadonlySet<IAutoMovieMotionHumanTendHorse.Task> =
-    new Set<IAutoMovieMotionHumanTendHorse.Task>(["lead", "hoof"]);
+  export const GRIPPED: readonly IAutoMovieMotionHumanTendHorse.Task[] =
+    ["lead", "hoof"];
 
   /*
    * The displayed hand's largest distance from its contact while fully held,

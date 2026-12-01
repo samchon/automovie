@@ -20,12 +20,12 @@ export function motionMannerTime(
   modifiers: Pick<IAutoMovieMotionManner.IModifiers, "tempo" | "hold">,
   spans: IAutoMovieMotionManner.ISpans = {},
 ): IAutoMovieMotionClock {
-  const named = new Set<string>(
-    clock.instants.map((i: IAutoMovieMotionClockInstant): string => i.name),
-  );
+  const named: string[] = Array.from(clock.instants.map((i: IAutoMovieMotionClockInstant): string => i.name)).filter(
+(item: string, index: number, list: readonly string[]): boolean => list.indexOf(item) === index,
+);
   const holds: readonly string[] =
     spans.holds ??
-    ["ready", "strokeEnd"].filter((name: string): boolean => named.has(name));
+    ["ready", "strokeEnd"].filter((name: string): boolean => named.includes(name));
   const fixed: readonly string[] = spans.fixed ?? [];
   for (const name of [...holds, ...fixed]) clock.at(name);
   if (modifiers.tempo === 1 && modifiers.hold === 1) return clock;

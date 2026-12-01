@@ -27,8 +27,7 @@ import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 export function prepareHumanInertialization(
   props: prepareHumanInertialization.IProps,
 ): IAutoMovieMotionHumanPreparedJoint[] {
-  const closed: ReadonlySet<AutoMovieMotionHumanChannel> = new Set(
-    props.motion.tracks.flatMap(
+  const closed: readonly AutoMovieMotionHumanChannel[] = Array.from(props.motion.tracks.flatMap(
       (
         track: IAutoMovieMotionHumanPreparedTrack,
       ): AutoMovieMotionHumanChannel[] =>
@@ -37,8 +36,9 @@ export function prepareHumanInertialization(
         track.to > props.cut - props.start
           ? [track.limb]
           : [],
-    ),
-  );
+    )).filter(
+(item: AutoMovieMotionHumanChannel, index: number, list: readonly AutoMovieMotionHumanChannel[]): boolean => list.indexOf(item) === index,
+);
   return (
     Object.keys({
       ...props.left[0].joints,
@@ -47,7 +47,7 @@ export function prepareHumanInertialization(
   )
     .filter(
       (bone: AutoMovieHumanoidBone): boolean =>
-        !closed.has(motionHumanChannel(bone)),
+        !closed.includes(motionHumanChannel(bone)),
     )
     .map(
       (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => ({

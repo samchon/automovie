@@ -6,8 +6,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  IAutoMovieEntry,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGymnasticsTakeoff,
   IAutoMovieMotionHumanHeld,
@@ -134,19 +135,12 @@ export function poleVaultSwinging(
       ),
     );
   }
-  const handIndex: Map<AutoMovieHumanSide, number> = new Map(
-    pole.hands.map(
-      (
-        hand: IWalkPoleFrameHand,
-        index: number,
-      ): [AutoMovieHumanSide, number] => [hand.side, index],
-    ),
-  );
+  const handIndex: IAutoMovieEntry<AutoMovieHumanSide, number>[] = pole.hands.map((hand: IWalkPoleFrameHand, index: number): IAutoMovieEntry<AutoMovieHumanSide, number> => ({ key: hand.side, value: index }));
   function swingGripOffset(
     side: AutoMovieHumanSide,
     seconds: number,
   ): IAutoMovieRigidTransform {
-    const index: number = handIndex.get(side)!;
+    const index: number = handIndex.findLast((entry: IAutoMovieEntry<AutoMovieHumanSide, number>): boolean => entry.key === side)!.value;
     const hand: IWalkPoleFrameHand = pole.hands[index]!;
     const material: IAutoMovieRigidTransform = materialAt(seconds)[index + 1]!;
     const moved: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(material, {

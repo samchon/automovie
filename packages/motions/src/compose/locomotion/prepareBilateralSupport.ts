@@ -38,16 +38,16 @@ export function prepareBilateralSupport(
     "rightFoot",
   ];
   if (contacts.length !== required.length) return undefined;
-  const partners: ReadonlySet<IAutoMovieMotionHumanSupport.Part> = new Set(
-    contacts.map(
+  const partners: readonly IAutoMovieMotionHumanSupport.Part[] = Array.from(contacts.map(
       (
         contact: IAutoMovieMotionHumanSupport.IContact,
       ): IAutoMovieMotionHumanSupport.Part => contact.part,
-    ),
-  );
+    )).filter(
+(item: IAutoMovieMotionHumanSupport.Part, index: number, list: readonly IAutoMovieMotionHumanSupport.Part[]): boolean => list.indexOf(item) === index,
+);
   if (
     !required.every((part: IAutoMovieMotionHumanSupport.Part): boolean =>
-      partners.has(part),
+      partners.includes(part),
     ) ||
     targets.some(
       (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>

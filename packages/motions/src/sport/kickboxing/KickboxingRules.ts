@@ -30,8 +30,8 @@ export namespace KickboxingRules {
    * Regions a strike may not target (GLORY §5.07 A.2 the back of the head or
    * the back, A.3 the groin).
    */
-  export const FOUL_REGIONS: ReadonlySet<AutoMovieHumanoidRegion> =
-    new Set<AutoMovieHumanoidRegion>([
+  export const FOUL_REGIONS: readonly AutoMovieHumanoidRegion[] =
+    [
       "headBack",
       "nape",
       "upperBack",
@@ -39,13 +39,13 @@ export namespace KickboxingRules {
       "kidneyLeft",
       "kidneyRight",
       "groin",
-    ]);
+    ];
 
   /*
    * Leg regions a linear kick may not target.
    */
-  export const LEG_REGIONS: ReadonlySet<AutoMovieHumanoidRegion> =
-    new Set<AutoMovieHumanoidRegion>([
+  export const LEG_REGIONS: readonly AutoMovieHumanoidRegion[] =
+    [
       "thighFrontLeft",
       "thighFrontRight",
       "thighOuterLeft",
@@ -58,7 +58,7 @@ export namespace KickboxingRules {
       "shinRight",
       "calfLeft",
       "calfRight",
-    ]);
+    ];
 
   /*
    * Why a strike's parameters are a foul, or null when they are legal.
@@ -75,12 +75,12 @@ export namespace KickboxingRules {
       return null;
     const p: IFoulP = params as IFoulP2;
     if (p.at?.kind !== "person") return null;
-    if (FOUL_REGIONS.has(p.at.region))
+    if (FOUL_REGIONS.includes(p.at.region))
       return `a strike at the ${p.at.region} is a foul`;
     if (
       capability === "kick" &&
       p.technique === "push" &&
-      LEG_REGIONS.has(p.at.region)
+      LEG_REGIONS.includes(p.at.region)
     )
       return `a linear kick at the ${p.at.region} is a foul`;
     return null;

@@ -6,9 +6,10 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieEntry,
   IAutoMovieHumanDigitGoal,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -88,7 +89,7 @@ function plan(
     left: [],
     right: [],
   };
-  const byKey: Map<string, number> = new Map();
+  const byKey: IAutoMovieEntry<string, number>[] = [];
   const sites: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
     piano.prop.affordances?.map(
       (site: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [
@@ -173,7 +174,7 @@ function plan(
           "assign a different digit to each key of the chord",
         );
     }
-    if ((byKey.get(score.key) ?? 0) >= score.from)
+    if ((byKey.find((entry: IAutoMovieEntry<string, number>): boolean => entry.key === score.key)?.value ?? 0) >= score.from)
       refuse(
         "notes.key",
         score.key,
@@ -200,7 +201,12 @@ function plan(
     notes.push(note);
     if (simultaneous) group!.push(note);
     else groups[score.hand].push([note]);
-    byKey.set(score.key, score.to);
+    {
+const at: number = byKey.findIndex((entry: IAutoMovieEntry<string, number>): boolean => entry.key === score.key);
+const next: IAutoMovieEntry<string, number> = { key: score.key, value: score.to };
+if (at < 0) byKey.push(next);
+else byKey[at] = next;
+}
     duration = Math.max(duration, score.to);
   }
 
@@ -259,7 +265,7 @@ function plan(
 
   // Simultaneous boundaries share a single arm fit, with the same pair of
   // goals as the displayed pose. Transport uses these actual contact angles.
-  const boundaries: Map<number, Array<IBoundariesItemEntry>> = new Map();
+  const boundaries: IAutoMovieEntry<number, Array<IBoundariesItemEntry>>[] = [];
   for (const side of hands)
     for (const voicing of byHand[side]) {
       const { from, at, release, to } = voicing.score;
@@ -273,12 +279,17 @@ function plan(
       }
       for (const { seconds, end } of checked) {
         const contacts: Array<IPlanContactsItem> =
-          boundaries.get(seconds) ?? [];
+          boundaries.find((entry: IAutoMovieEntry<number, Array<IBoundariesItemEntry>>): boolean => entry.key === seconds)?.value ?? [];
         contacts.push(end === undefined ? { voicing } : { voicing, end });
-        boundaries.set(seconds, contacts);
+        {
+const at: number = boundaries.findIndex((entry: IAutoMovieEntry<number, Array<IBoundariesItemEntry>>): boolean => entry.key === seconds);
+const next: IAutoMovieEntry<number, Array<IBoundariesItemEntry>> = { key: seconds, value: contacts };
+if (at < 0) boundaries.push(next);
+else boundaries[at] = next;
+}
       }
     }
-  for (const [seconds, contacts] of boundaries) {
+  for (const { key: seconds, value: contacts } of boundaries) {
     const arms: IAutoMovieMotionHumanPosture["limbs"] = {
       leftArm: entry.posture.limbs.leftArm,
       rightArm: entry.posture.limbs.rightArm,

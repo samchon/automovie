@@ -44,13 +44,13 @@ export function prepareSupportFloor(
     posture: IAutoMovieMotionHumanPosture,
     contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
   ): void {
-    const pending: Set<string> = new Set();
+    const pending: string[] = [];
     const added: IFloorDatum[] = [];
     for (const contact of contacts) {
       if (contact.target !== undefined) continue;
       const id: string = supportContactId(contact);
-      if (laid.has(id) || pending.has(id)) continue;
-      pending.add(id);
+      if (laid.has(id) || pending.includes(id)) continue;
+      if (!pending.includes(id)) pending.push(id);
       added.push({ id, part: contact.part });
     }
     const points: IAutoMovieVector3[] = supportContactOnFloors(
@@ -75,7 +75,7 @@ export function prepareSupportFloor(
           z: 1,
         }).y
       : 0;
-  const matched: Set<IAutoMovieMotionHumanSupport.IContact> = new Set();
+  const matched: IAutoMovieMotionHumanSupport.IContact[] = [];
   const named: IPrepareSupportFloorNamedItem[] = [];
   for (const contact of contacts) {
     if (
@@ -99,7 +99,7 @@ export function prepareSupportFloor(
     const target: Point = at(contact);
     const ground: boolean = identity.support.kind === "ground";
     if (target === null) {
-      if (ground) matched.add(contact);
+      if (ground) { if (!matched.includes(contact)) matched.push(contact); }
     } else if (!ground || supportContactOnFloor(target))
       named.push({ contact, at: target, ground });
   }
@@ -114,11 +114,11 @@ export function prepareSupportFloor(
         target.z - achieved.z,
       ) <= SAME_PLACE
     )
-      matched.add(observation.contact);
+      { if (!matched.includes(observation.contact)) matched.push(observation.contact); }
   });
   const inherited: IAutoMovieMotionHumanSupport.IContact[] = contacts.filter(
     (contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
-      matched.has(contact),
+      matched.includes(contact),
   );
   recordFloors(entry, inherited);
   return { inherited, laid, recordFloors };

@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieEntry,
   IAutoMovieMotionHumanBilliards,
   IAutoMovieMotionHumanPrecisionDeck,
   IAutoMoviePhysicalFrame,
@@ -43,12 +44,7 @@ export function readPocketed(
       ball,
     ]),
   );
-  const radii: Map<string, number> = new Map(
-    balls.map((ball: IAutoMovieMotionHumanPrecisionDeck.IRigid): [string, number] => [
-      ball.id,
-      radius(ball),
-    ]),
-  );
+  const radii: IAutoMovieEntry<string, number>[] = balls.map((ball: IAutoMovieMotionHumanPrecisionDeck.IRigid): IAutoMovieEntry<string, number> => ({ key: ball.id, value: radius(ball) }));
   const out: IAutoMovieMotionHumanPrecisionDeck.IPocketed[] = [];
   const frames: number = Math.round(result.cache.duration * result.cache.rate);
   for (let index: number = 0; index <= frames && pending.size > 0; ++index) {
@@ -65,7 +61,7 @@ export function readPocketed(
           ball.profile.segments[0]!.centerOfMass,
         ),
       );
-      if (centre.y >= bed - radii.get(id)!) continue;
+      if (centre.y >= bed - radii.findLast((entry: IAutoMovieEntry<string, number>): boolean => entry.key === id)!.value) continue;
       pending.delete(id);
       const mouth: IAutoMovieMotionHumanPrecisionDeck.IPocket | undefined =
         pockets.find(

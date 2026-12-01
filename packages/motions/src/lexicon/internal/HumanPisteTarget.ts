@@ -24,12 +24,12 @@ export function HumanPisteTarget(
 ): void {
   const admitted: boolean =
     kind === "kendo"
-      ? target.kind === "prop" && STRUCK.has(target.point)
+      ? target.kind === "prop" && STRUCK.includes(target.point)
       : target.kind === "person" &&
         (kind === "epee" ||
           (kind === "foil"
-            ? TRUNK.has(target.region)
-            : !BELOW_WAIST.has(target.region)));
+            ? TRUNK.includes(target.region)
+            : !BELOW_WAIST.includes(target.region)));
   if (!admitted)
     throw new AutoMovieMotionHumanRefusal({
       kind: "rule",
@@ -51,7 +51,7 @@ export function HumanPisteTarget(
 /*
  * The foil's valid target: the trunk, without the head, the arms or the legs.
  */
-const TRUNK: ReadonlySet<AutoMovieHumanoidRegion> = new Set([
+const TRUNK: readonly AutoMovieHumanoidRegion[] = [
   "sternum",
   "chestLeft",
   "chestRight",
@@ -66,12 +66,12 @@ const TRUNK: ReadonlySet<AutoMovieHumanoidRegion> = new Set([
   "kidneyLeft",
   "kidneyRight",
   "groin",
-]);
+];
 
 /*
  * The regions below the sabre's valid target, the hips' bend and down.
  */
-const BELOW_WAIST: ReadonlySet<AutoMovieHumanoidRegion> = new Set([
+const BELOW_WAIST: readonly AutoMovieHumanoidRegion[] = [
   "groin",
   "seat",
   "pocketFrontLeft",
@@ -96,15 +96,15 @@ const BELOW_WAIST: ReadonlySet<AutoMovieHumanoidRegion> = new Set([
   "soleRight",
   "heelLeft",
   "heelRight",
-]);
+];
 
 /*
  * The struck regions of kendo armour, as the worn armour names its points.
  */
-const STRUCK: ReadonlySet<string> = new Set([
+const STRUCK: readonly string[] = [
   "men",
   "kote",
   "migiDo",
   "hidariDo",
   "tsuki",
-]);
+];

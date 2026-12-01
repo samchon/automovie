@@ -235,15 +235,15 @@ export namespace AquaticHeld {
             rates[i + 1]!,
           );
     }
-    const read: Set<string> = new Set();
+    const read: string[] = [];
     for (;;) {
       const cut: number[] = [];
       for (let i: number = 0; i + 1 < knots.length; ++i) {
         const from: number = knots[i]!.seconds;
         const to: number = knots[i + 1]!.seconds;
         const key: string = `${from}|${to}`;
-        if (read.has(key)) continue;
-        read.add(key);
+        if (read.includes(key)) continue;
+        if (!read.includes(key)) read.push(key);
         const middle: number = (from + to) / 2;
         const reading: IReading = {
           seconds: middle,

@@ -1,3 +1,4 @@
+import type { IAutoMovieEntry } from "@automovie/interface";
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import { humanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
 import { humanMersenneTwisterUniformInt } from "./humanMersenneTwisterUniformInt";
@@ -164,18 +165,20 @@ export namespace HumanArmPathSimplify {
     const maxEmptySteps: number = states.length;
 
     // Pairwise distances, the states keyed by identity as OMPL keys them.
-    const distances: Map<
-      readonly number[],
-      Map<readonly number[], number>
-    > = new Map();
+    const distances: IAutoMovieEntry<readonly number[], Map<readonly number[], number>>[] = [];
     function pairDistance(a: readonly number[], b: readonly number[]): number {
-      return distances.get(a)!.get(b)!;
+      return distances.find((entry: IAutoMovieEntry<readonly number[], Map<readonly number[], number>>): boolean => entry.key === a)!.value.get(b)!;
     }
     for (let i: number = 0; i < states.length; ++i) {
       const row: Map<readonly number[], number> = new Map();
       for (let j: number = i + 2; j < states.length; ++j)
         row.set(states[j]!, space.distance(states[i]!, states[j]!));
-      distances.set(states[i]!, row);
+      {
+const next: IAutoMovieEntry<readonly number[], Map<readonly number[], number>> = { key: states[i]!, value: row };
+const at: number = distances.findIndex((entry: IAutoMovieEntry<readonly number[], Map<readonly number[], number>>): boolean => entry.key === next.key);
+if (at < 0) distances.push(next);
+else distances[at] = next;
+}
     }
     let result: boolean = false;
     let nochange: number = 0;
@@ -201,7 +204,7 @@ export namespace HumanArmPathSimplify {
         states.splice(p1 + 1, p2 - p1 - 1);
         result = true;
         nochange = 0;
-      } else distances.get(states[p1]!)!.set(states[p2]!, Infinity);
+      } else distances.find((entry: IAutoMovieEntry<readonly number[], Map<readonly number[], number>>): boolean => entry.key === states[p1]!)!.value.set(states[p2]!, Infinity);
     }
     return result;
   }
