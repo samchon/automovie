@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieSkeletonPoseResolution,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionPlan,
@@ -16,7 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -32,10 +32,8 @@ export function prepareVaultArmFrames(
 ): (
   seconds: number,
 ) => (side: AutoMovieHumanSide) => prepareVaultArmFrames.IFrame {
-  const select: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
-    body,
-    ARMS,
-  );
+  const select: IAutoMovieSkeletonPoseResolution.IBoneDemand =
+    body.poseResolution.prepareBones(ARMS);
   const resolution: ReturnType<typeof prepareHumanPoseResolution> =
     prepareHumanPoseResolution();
   const duration: number = supported.duration;
@@ -49,7 +47,7 @@ export function prepareVaultArmFrames(
         undefined,
         resolution,
       );
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = select(
+      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = select.map(
         resolveHumanPosture.seeded(
           body,
           raw,

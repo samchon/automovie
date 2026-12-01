@@ -3,6 +3,7 @@ import {
   AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
+  IAutoMovieSkeletonPoseResolution,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -20,7 +21,6 @@ import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanS
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { CrossingClearanceData } from "./CrossingClearanceData";
@@ -82,10 +82,8 @@ export function crossingClearance(
     prepareHumanPostureProjection(body);
   const names: ReadonlySet<AutoMovieHumanoidBone> =
     options.bones ?? body.colliders.bones;
-  const readBones: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
-    body,
-    names,
-  );
+  const readBones: IAutoMovieSkeletonPoseResolution.IBoneDemand =
+    body.poseResolution.prepareBones(names);
   const placed: ReturnType<typeof HumanColliderPlacement.preparePlaced> =
     HumanColliderPlacement.preparePlaced(body, names);
   let collision: ICollision | undefined;
@@ -111,7 +109,7 @@ export function crossingClearance(
       prepareHumanPostureProjection.project(body, result, project),
       posture.limbs,
     ).pose;
-    for (const segment of placed(readBones(posed))) {
+    for (const segment of placed(readBones.map(posed))) {
       for (const shape of segment.shapes) {
         const bounds: IAutoMoviePhysicalShapeBounds.IResult =
           AutoMovieEnginePhysics.physicalShapeBounds(segment.pose, shape);

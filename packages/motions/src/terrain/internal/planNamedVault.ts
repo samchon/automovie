@@ -4,6 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -28,7 +30,6 @@ import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanInte
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { PlanNamedVaultData } from "./PlanNamedVaultData";
 import { crossingClearance } from "./crossingClearance";
@@ -70,8 +71,7 @@ export function planNamedVault(
   // half its height, the range a step vault's stepping foot reaches.
   planNamedVault.admitTop(deck, measure.hipHeight, ref.point);
   const yaw: number = context.entry.posture.yaw;
-  const bones: ReturnType<typeof poseBones> = poseBones(
-    body,
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(
     context.entry.pose,
   );
   const exit: IAutoMovieMotionHumanPosture = stand.posture(
@@ -298,8 +298,7 @@ function prepareVaultLayer(
     );
   const landing: number =
     palmWindows.length === 0 ? 0 : palmWindows[0]!.from * duration;
-  const landed: ReturnType<typeof poseBones> = poseBones(
-    body,
+  const landed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(
     resolveHumanPosture.seeded(body, supported.posture(landing)).pose,
   );
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

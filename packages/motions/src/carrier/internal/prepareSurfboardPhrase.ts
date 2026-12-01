@@ -21,7 +21,6 @@ import type {
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
@@ -85,7 +84,7 @@ export function prepareSurfboardPhrase(
   const leg: number = body.measure.thigh + body.measure.shank;
   const start: IAutoMovieMotionHumanPosture = entry.posture;
   const origin: IAutoMovieRigidTransform = at(0);
-  const entryHip: IAutoMovieVector3 = poseBones(body, entry.pose).get(
+  const entryHip: IAutoMovieVector3 = body.poseResolution.resolveMap(entry.pose).get(
     "hips",
   )!.worldPosition;
   const localHip: IAutoMovieVector3 = HumanSurfaceBoardContact.local(
@@ -128,7 +127,7 @@ export function prepareSurfboardPhrase(
     limbs: {},
   };
   const proneBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, resolveHumanPosture(body, pronePose));
+    body.poseResolution.resolveMap(resolveHumanPosture(body, pronePose));
   const proneTurn: IAutoMovieQuaternion = humanPostureHeading(pronePose);
   const inverseProne: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(proneTurn);

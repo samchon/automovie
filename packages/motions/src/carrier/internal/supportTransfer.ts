@@ -25,7 +25,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSupportFrame } from "./HumanSupportFrame";
 import { checkSupportTransferDock } from "./checkSupportTransferDock";
@@ -114,7 +113,7 @@ export function supportTransfer(
   });
 
   const entryBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, entry.pose);
+    body.poseResolution.resolveMap(entry.pose);
   const targets: Partial<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
   > = {};

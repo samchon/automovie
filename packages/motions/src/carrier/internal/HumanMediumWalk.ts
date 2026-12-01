@@ -4,6 +4,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMoviePose,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -23,7 +24,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanWater } from "../../perform/internal/HumanWater";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
 import { HumanMediumWalkData } from "./HumanMediumWalkData";
 import { shankTilt } from "./shankTilt";
 import { unloadedFoot } from "./unloadedFoot";
@@ -407,12 +407,11 @@ export namespace HumanMediumWalk {
  */
 function wading(
   body: IAutoMovieMotionHumanBody,
-  pose: Parameters<typeof poseBones>[1],
+  pose: IAutoMoviePose,
   ground: number,
   depth: number,
 ): number {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(
     pose,
   );
   const unit: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

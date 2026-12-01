@@ -4,6 +4,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieSkeletonPoseResolution,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -22,7 +23,6 @@ import { HumanRide } from "../../lexicon/internal/HumanRide";
 import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
@@ -52,10 +52,8 @@ export function HumanSeesawRide(
     ...context,
     params: { on, duration: seconds, seat, hands },
   });
-  const posed: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
-    body,
-    SOLES,
-  );
+  const posed: IAutoMovieSkeletonPoseResolution.IBoneDemand =
+    body.poseResolution.prepareBones(SOLES);
   // Both feet share each preparation observation. The table does not survive
   // the planning call; playback retains only true plant intervals.
   const seen: Map<
@@ -69,7 +67,7 @@ export function HumanSeesawRide(
       | Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket>
       | undefined = seen.get(time);
     if (kept !== undefined) return kept;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = posed(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = posed.map(
       resolveHumanPosture(body, ride.posture(time)),
     );
     function lower(

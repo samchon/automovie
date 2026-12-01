@@ -5,6 +5,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -20,7 +22,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { HumanSwingLeapData } from "./HumanSwingLeapData";
 import { shankTilt } from "./shankTilt";
@@ -49,8 +50,7 @@ export function HumanSwingLeap(
   // The posture's root is the skeleton's origin; the pelvis flies, and the
   // root follows it by the pelvis's rest offset turned by the posture.
   const standing: number = body.rest.get("hips")!.y;
-  const entered: ReturnType<typeof poseBones> = poseBones(
-    body,
+  const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(
     context.entry.pose,
   );
   const pelvis: IAutoMovieVector3 = entered.get("hips")!.worldPosition;

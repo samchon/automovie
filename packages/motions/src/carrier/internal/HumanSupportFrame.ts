@@ -24,7 +24,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { personContactSupport } from "../../law/internal/personContactSupport";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { poseBones } from "../../posture/internal/poseBones";
 
 /*
  * The support the action is entered on: the first bearing contact on a prop or
@@ -157,8 +156,7 @@ export namespace HumanSupportFrame {
         entry.feet[side].planted && rests?.[side] === undefined,
     );
     if (planted.length === 0) return 0;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(
       entry.pose,
     );
     return Math.min(

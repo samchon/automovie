@@ -5,6 +5,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
@@ -20,7 +22,6 @@ import type {
 import { stand } from "../../compose/locomotion/stand";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { poseBones } from "../../posture/internal/poseBones";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 
 /*
@@ -46,7 +47,7 @@ export function treeClimbDrop(
     const frozen: ReturnType<typeof GymnasticsFlight.freeze> =
       GymnasticsFlight.freeze(body, plan.posture(release));
     const hang: IAutoMovieMotionHumanPosture = frozen.posture;
-    const bones: ReturnType<typeof poseBones> = poseBones(body, frozen.pose);
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(frozen.pose);
     const left: IAutoMovieVector3 = bones.get("leftToes")!.worldPosition;
     const right: IAutoMovieVector3 = bones.get("rightToes")!.worldPosition;
     function lowest(

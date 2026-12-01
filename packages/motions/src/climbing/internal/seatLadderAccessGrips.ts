@@ -4,6 +4,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -23,7 +24,6 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
@@ -83,9 +83,8 @@ export function seatLadderAccessGrips(
     from: number,
     to: number,
   ): (seconds: number) => number[] {
-    function bonesAt(t: number): ReturnType<typeof poseBones> {
-      return poseBones(
-        body,
+    function bonesAt(t: number): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+      return body.poseResolution.resolveMap(
         resolveHumanPosture.seeded(body, plan.posture(t)).pose,
       );
     }
@@ -96,7 +95,7 @@ export function seatLadderAccessGrips(
       from,
       to,
       sample: (t: number): number[] => {
-        const bones: ReturnType<typeof poseBones> = bonesAt(t);
+        const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bonesAt(t);
         const wrist: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
         const elbow: IAutoMovieResolvedBone = bones.get(`${side}LowerArm`)!;
         const q: IAutoMovieQuaternion = wrist.worldRotation;
@@ -142,8 +141,7 @@ export function seatLadderAccessGrips(
       const middle: IAutoMovieMotionHumanPosture = plan.posture(
         (from + to) / 2,
       );
-      const shoulder: IAutoMovieVector3 = poseBones(
-        body,
+      const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
         resolveHumanPosture.seeded(body, middle).pose,
       ).get(`${side}UpperArm`)!.worldPosition;
       const behind: boolean =

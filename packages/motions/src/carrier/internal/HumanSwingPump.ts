@@ -4,6 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -16,7 +18,6 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanRide } from "../../lexicon/internal/HumanRide";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSwingPumpData } from "./HumanSwingPumpData";
 
@@ -164,8 +165,7 @@ export function HumanSwingPump(
   );
   if (full !== undefined) {
     const leaning: IAutoMovieMotionHumanPosture = pumping(full);
-    const bones: ReturnType<typeof poseBones> = poseBones(
-      context.body,
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = context.body.poseResolution.resolveMap(
       resolveHumanPosture(context.body, leaning),
     );
     for (const side of ["left", "right"] as const) {

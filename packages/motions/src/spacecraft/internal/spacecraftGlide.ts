@@ -19,7 +19,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { SpacecraftGlideData } from "./SpacecraftGlideData";
 import { spacecraftGlideClock } from "./spacecraftGlideClock";
@@ -153,8 +152,7 @@ function plan(
     turn,
     surface.point,
   );
-  const shoulder: IAutoMovieVector3 = poseBones(
-    context.body,
+  const shoulder: IAutoMovieVector3 = context.body.poseResolution.resolveMap(
     context.entry.pose,
   ).get(`${p.hand}UpperArm`)!.worldPosition;
   const departureWrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
