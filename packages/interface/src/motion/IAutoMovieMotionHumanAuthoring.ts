@@ -29,25 +29,21 @@ import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponCont
 import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
 
 /**
- * Contracts of an authored human action law and the parts it composes
- * (`AutoMovieMotionHumanAuthoring`).
+ * Contracts of an authored human action law and the parts it composes.
  *
- * A law written on them contains no motion math: its plan asks the authoring
- * owners (`AutoMovieMotionHumanPhases`, `AutoMovieMotionHumanReach`,
- * `AutoMovieMotionHumanGrip` and the rest) for parts, and returns them with its
- * phases and base as one act, which `AutoMovieMotionHumanAuthoring.act`
- * composes into the plan the performance reads.
+ * A law written on them contains no motion math: its plan asks the authoring owners
+ * for parts, and returns them with its phases and base as one act, which the act
+ * composer turns into the plan the performance reads.
  */
 export namespace IAutoMovieMotionHumanAuthoring {
   /**
    * What one authoring command contributes to an action: the channel writers it
    * claims, the weighted modifiers it stacks, the events it names, the slots it
-   * occupies, the defaults it consumed, the goals the trunk keeps in reach for
-   * it and the attachments it records.
+   * occupies, the defaults it consumed, the goals the trunk keeps in reach for it and
+   * the attachments it records.
    *
-   * Every command of the authoring owners returns one part. A law passes the
-   * parts its commands returned to `AutoMovieMotionHumanAuthoring.act` and
-   * never builds one by hand.
+   * Every command of the authoring owners returns one part. A law passes the parts
+   * its commands returned to the act composer and never builds one by hand.
    *
    * @todo Delete once every command returns
    *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while
@@ -55,23 +51,20 @@ export namespace IAutoMovieMotionHumanAuthoring {
    */
   export interface IPart {
     /**
-     * Exclusive channel writers; the composition refuses two claiming one
-     * channel over overlapping windows.
+     * Exclusive channel writers; the composition refuses two claiming one channel over
+     * overlapping windows.
      */
     primitives: readonly IAutoMovieMotionHumanPrimitive[];
 
     /** Weighted writers, run after every primitive by stage and then list order. */
     modifiers: readonly IAutoMovieMotionHumanModifier[];
 
-    /**
-     * Events the part names (a contact, a release, a closure), as shares of the
-     * duration.
-     */
+    /** Events the part names (a contact, a release, a closure), as shares of the duration. */
     events: readonly IAutoMovieMotionEvent[];
 
     /**
-     * The slots the part occupies and when, in seconds since the action's
-     * start; the performance refuses a slot held twice at once.
+     * The slots the part occupies and when, in seconds since the action's start; the
+     * performance refuses a slot held twice at once.
      */
     claims: readonly IAutoMovieMotionSlot.IClaim[];
 
@@ -79,17 +72,13 @@ export namespace IAutoMovieMotionHumanAuthoring {
     defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
 
     /**
-     * Goals the trunk keeps within reach for the part, each over its window:
-     * the act solves one lean over every part's goals, the least that keeps
-     * each within reach at every second of its window
-     * (`AutoMovieMotionHumanTrunk.lean`). None for a part that needs no lean.
+     * Goals the trunk keeps within reach for the part, each over its window: the act
+     * solves one lean over every part's goals, the least that keeps each within reach
+     * at every second of its window. None for a part that needs no lean.
      */
     leans: readonly ILean[];
 
-    /**
-     * The props the part holds, wears, mounts, drives or wields, as the plan
-     * records them.
-     */
+    /** The props the part holds, wears, mounts, drives or wields, as the plan records them. */
     attachments: readonly IAttachment[];
 
     /**
@@ -99,64 +88,58 @@ export namespace IAutoMovieMotionHumanAuthoring {
     weapons?: readonly IWeapon[];
 
     /**
-     * The skill ranges the part read, each with the value used
-     * (`AutoMovieMotionHumanVariation`); none when absent.
+     * The skill ranges the part read, each with the value used; none when absent.
      */
     variations?: readonly IAutoMovieMotionHumanVariation.IUse[];
 
     /**
-     * The cues the part gives other entities (a rider's leg aid to the horse, a
-     * whip stroke, a call to a dog), which the performance publishes on each
-     * entity's cue track before that entity's law plans; none when absent.
+     * The cues the part gives other entities (a rider's leg aid to the horse, a whip
+     * stroke, a call to a dog), which the performance publishes on each entity's cue
+     * track before that entity's law plans; none when absent.
      */
     cues?: readonly ICue[];
 
     /**
-     * The ballistic flight the part plans (`AutoMovieMotionHumanFlight.arc`),
-     * which the act reports as the plan's `flight`; one part of an act at most
-     * carries one. None when absent.
+     * The ballistic flight the part plans, which the act reports as the plan's
+     * `flight`; one part of an act at most carries one. None when absent.
      */
     flight?: IAutoMovieMotionHumanFlight;
 
     /**
-     * Joint ranges the part narrows over windows of the action
-     * (`AutoMovieMotionHumanLimits.narrow`), which every fit of the posture
-     * resolver and the arm planner honours while it fits; none when absent.
+     * Joint ranges the part narrows over windows of the action, which every fit of the
+     * posture resolver and the arm planner honours while it fits; none when absent.
      */
     limits?: readonly ILimit[];
 
     /**
-     * The base the act ends on (`{ kind: "lying" }` after a body is set down
-     * lying), which the plan reports as its `base` so the next action enters
-     * from it; parts that name one name the same. The plan's base is as the
-     * composition leaves it when absent.
+     * The base the act ends on (`{ kind: "lying" }` after a body is set down lying),
+     * which the plan reports as its `base` so the next action enters from it; parts that
+     * name one name the same. The plan's base is as the composition leaves it when
+     * absent.
      */
     ends?: IAutoMovieMotionHumanBase;
 
     /**
-     * Contact windows the part holds without claiming a channel (a foot planted
-     * by a contact-stage modifier, a grip a modifier re-asserts), as shares of
-     * the plan's duration like the plan's own; the act appends them to the
-     * plan's contacts after the primitives'. None when absent.
+     * Contact windows the part holds without claiming a channel (a foot planted by a
+     * contact-stage modifier, a grip a modifier re-asserts), as shares of the plan's
+     * duration like the plan's own; the act appends them to the plan's contacts after the
+     * primitives'. None when absent.
      */
     contacts?: readonly IAutoMovieMotionHumanContactWindow[];
 
     /**
-     * Sustained forces the part puts on other performers (a grip's pull that
-     * draws a partner off balance, `AutoMovieMotionHumanForce.pull`), one per
-     * grip site, each naming its subject. `from`, `to` and a rule's argument
-     * are seconds since the action's start, within the action. The performance
-     * moves them to film seconds and adds them to the subject's forces
-     * (`IAutoMovieMotionHumanActionContext.forces`) beside the scene's. None
-     * when absent.
+     * Sustained forces the part puts on other performers (a grip's pull that draws a
+     * partner off balance), one per grip site, each naming its subject. `from`, `to` and
+     * a rule's argument are seconds since the action's start, within the action. The
+     * performance moves them to film seconds and adds them to the subject's forces
+     * (`IAutoMovieMotionHumanActionContext.forces`) beside the scene's. None when absent.
      */
     forces?: readonly IAutoMovieMotionHumanForceSustainedInput[];
   }
 
   /**
-   * Joint ranges narrowed over a window of the action, in degrees on each
-   * joint's flexion, abduction and twist. Two windows that narrow one joint at
-   * once intersect.
+   * Joint ranges narrowed over a window of the action, in degrees on each joint's
+   * flexion, abduction and twist. Two windows that narrow one joint at once intersect.
    */
   export interface ILimit {
     /** The narrowed joints and their ranges. */
@@ -172,8 +155,8 @@ export namespace IAutoMovieMotionHumanAuthoring {
   }
 
   /**
-   * One cue to an entity: what is cued and when. The entity's law reads it from
-   * its cue track and admits it or refuses an unaided change.
+   * One cue to an entity: what is cued and when. The entity's law reads it from its
+   * cue track and admits it or refuses an unaided change.
    */
   export interface ICue {
     /** The cued entity. */
@@ -192,9 +175,9 @@ export namespace IAutoMovieMotionHumanAuthoring {
    *
    * The free trajectory is the act's posture without the modifiers that ride the
    * weapon after its stop, so the capsules show the strike as thrown. After the
-   * performance commits the stops, the act passes each weapon its own contacts
-   * and prepares every modifier again, so a ride re-plans on the committed
-   * stop; a modifier's `prepare` is therefore idempotent.
+   * performance commits the stops, the act passes each weapon its own contacts and
+   * prepares every modifier again, so a ride re-plans on the committed stop; a
+   * modifier's `prepare` is therefore idempotent.
    *
    * @todo Delete once every command returns
    *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while
@@ -207,8 +190,8 @@ export namespace IAutoMovieMotionHumanAuthoring {
     /**
      * The capsules the weapon sweeps.
      *
-     * @param trajectory The act's posture without the `rides` modifiers, at any
-     *   second since the action's start.
+     * @param trajectory The act's posture without the `rides` modifiers, at any second
+     *   since the action's start.
      * @returns The capsules, each with an id unique in the act.
      */
     capsules(
@@ -223,9 +206,8 @@ export namespace IAutoMovieMotionHumanAuthoring {
     stop(events: readonly IAutoMovieMotionWeaponContact[]): void;
 
     /**
-     * The strike's record, when the weapon is a strike; the plan reports it
-     * (`IAutoMovieMotionHumanActionPlan.record`). One weapon of an act at most
-     * carries one.
+     * The strike's record, when the weapon is a strike; the plan reports it. One weapon
+     * of an act at most carries one.
      *
      * @returns The record.
      */
@@ -233,11 +215,10 @@ export namespace IAutoMovieMotionHumanAuthoring {
   }
 
   /**
-   * A goal the trunk keeps within reach over a window of the action: the lean
-   * leaves 0 at `from`, holds the least lean that reaches the goal from `at` to
-   * `until`, and is back at 0 at `to`, minimum-jerk on both ramps. Every second
-   * is since the action's start, in the order `from <= at <= read <= until <=
-   * to`.
+   * A goal the trunk keeps within reach over a window of the action: the lean leaves 0
+   * at `from`, holds the least lean that reaches the goal from `at` to `until`, and is
+   * back at 0 at `to`, minimum-jerk on both ramps. Every second is since the action's
+   * start, in the order `from <= at <= read <= until <= to`.
    *
    * @todo Delete once every command returns
    *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while
@@ -260,10 +241,10 @@ export namespace IAutoMovieMotionHumanAuthoring {
     until?: number;
 
     /**
-     * The last second whose goal the lean reads. From it to `until` the lean
-     * keeps the one it needed there, unchanged, as a hold whose base and goal
-     * are fixed keeps its pose: a handle gripped at `at` and held past the
-     * action is read at `at` alone. `until` when absent.
+     * The last second whose goal the lean reads. From it to `until` the lean keeps the
+     * one it needed there, unchanged, as a hold whose base and goal are fixed keeps its
+     * pose: a handle gripped at `at` and held past the action is read at `at` alone.
+     * `until` when absent.
      */
     read?: number;
 
@@ -318,23 +299,21 @@ export namespace IAutoMovieMotionHumanAuthoring {
     parts: readonly IPart[];
 
     /**
-     * The decisive instant, when the action has one: one of the phases'
-     * instants, which the plan reports as its contact.
+     * The decisive instant, when the action has one: one of the phases' instants,
+     * which the plan reports as its contact.
      */
     decisive?: string;
 
     /**
-     * The physical window the act declares, in action seconds
-     * (`IAutoMovieMotionHumanActionPlan.physicalWindow`): where the engine
+     * The physical window the act declares, in action seconds: where the engine
      * simulates the body instead of the act's posture. None when absent.
      */
     physical?: IAutoMovieMotionHumanActionPlan.IPhysicalWindow;
 
     /**
-     * What this occurrence lets an overlay take, where its parameters decide it
-     * apart from the law (`IAutoMovieMotionHumanActionLaw.yields`): a stair
-     * climb gripping the rail with one hand keeps that arm from overlays. The
-     * plan reports it as its `yields`; the law's when absent.
+     * What this occurrence lets an overlay take, where its parameters decide it apart
+     * from the law: a stair climb gripping the rail with one hand keeps that arm from
+     * overlays. The plan reports it as its `yields`; the law's when absent.
      */
     yields?: IAutoMovieMotionHumanActionPlan["yields"];
   }
@@ -342,9 +321,9 @@ export namespace IAutoMovieMotionHumanAuthoring {
   /**
    * An authored law: an action law whose plan returns an act.
    *
-   * Everything else carries over from the action law (its name, family,
-   * declared cuts, yields, overlay and carrier flags, balance and readers), so
-   * an authored law declares what a written one does.
+   * Everything else carries over from the action law (its name, family, declared
+   * cuts, yields, overlay and carrier flags, balance and readers), so an authored law
+   * declares what a written one does.
    *
    * @template P The law's parameters.
    *
@@ -357,10 +336,8 @@ export namespace IAutoMovieMotionHumanAuthoring {
     "plan"
   > {
     /**
-     * The discipline the law belongs to, whose cited skill differences its
-     * commands read through the context
-     * (`IAutoMovieMotionHumanActionContext.discipline`); the generic ranges
-     * when absent.
+     * The discipline the law belongs to, whose cited skill differences its commands
+     * read through the context; the generic ranges when absent.
      */
     discipline?: IAutoMovieMotionHumanVariation.IDiscipline;
 
@@ -368,17 +345,16 @@ export namespace IAutoMovieMotionHumanAuthoring {
      * Plans one occurrence: the commands' parts and the phases.
      *
      * @param context The occurrence's context.
-     * @returns The act `AutoMovieMotionHumanAuthoring.act` composes.
+     * @returns The act the act composer builds.
      */
     plan(context: IAutoMovieMotionHumanActionContext<P>): IAct;
   }
 
   /**
-   * A prop a part attaches to the performer or drives, each kind the plan
-   * record of the same name with its tag: a hand's hold (`holds`), a worn prop
-   * (`wears`), a prop mounted on another (`mounts`), a driven articulation
-   * (`drives`), the wielded tool (`wields`), one per act, and a prop set flying
-   * (`launches`).
+   * A prop a part attaches to the performer or drives, each kind the plan record of
+   * the same name with its tag: a hand's hold (`holds`), a worn prop (`wears`), a prop
+   * mounted on another (`mounts`), a driven articulation (`drives`), the wielded tool
+   * (`wields`), one per act, and a prop set flying (`launches`).
    */
   export type IAttachment =
     | IAutoMovieMotionHumanAuthoringHold

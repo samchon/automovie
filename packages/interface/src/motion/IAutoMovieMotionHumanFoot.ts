@@ -13,28 +13,27 @@ import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget"
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 
 /**
- * A foot on the floor as a rigid rocker: where its ankle and its sole points
- * are when it pivots about its heel or its ball by a pitch, at a heading.
+ * A foot on the floor as a rigid rocker: where its ankle and its sole points are
+ * when it pivots about its heel or its ball by a pitch, at a heading.
  *
  * Gait analysis describes stance as three rockers (Perry and Burnfield, Gait
- * Analysis, 2nd ed.): the heel rocker, where the foot rolls down about the heel
- * after initial contact; the ankle rocker, foot flat while the tibia advances;
- * and the forefoot rocker, where the heel rises and the foot turns about the
- * metatarsal heads until toe-off. Each is a rotation of the rigid foot about a
- * floor point, so the contact point stays fixed while the ankle moves, which is
- * what keeps a planted foot from sliding.
+ * Analysis, 2nd ed.): the heel rocker, where the foot rolls down about the heel after
+ * initial contact; the ankle rocker, foot flat while the tibia advances; and the
+ * forefoot rocker, where the heel rises and the foot turns about the metatarsal heads
+ * until toe-off. Each is a rotation of the rigid foot about a floor point, so the
+ * contact point stays fixed while the ankle moves, which is what keeps a planted foot
+ * from sliding.
  *
- * The foot's geometry is read from the body's own sockets: the heel and ball
- * points relative to the ankle joint at rest, and `mtp`, the toes' joint, the
- * metatarsophalangeal axis the forefoot rocker turns about with the toes flat
- * (Perry and Burnfield), above the ball's floor point. A socket riding the toes
- * bone (the toe tip, when the profile jointed the toes) bends at the ball by
- * the toes' flexion: through the forefoot rocker the toes extend at the
- * metatarsophalangeal joints and stay flat on the floor while the heel rises
- * (Perry and Burnfield), so a walk extends them by the rocker's angle. `pitch`
- * is in degrees about the foot's lateral axis, positive lifting the toes;
- * `toes` is the toes' flexion from the foot in degrees, positive lifting them;
- * `heading` is the foot's yaw about +Y in degrees (0 faces +Z).
+ * The foot's geometry is read from the body's own sockets: the heel and ball points
+ * relative to the ankle joint at rest, and `mtp`, the toes' joint, the
+ * metatarsophalangeal axis the forefoot rocker turns about with the toes flat (Perry
+ * and Burnfield), above the ball's floor point. A socket riding the toes bone (the toe
+ * tip, when the profile jointed the toes) bends at the ball by the toes' flexion:
+ * through the forefoot rocker the toes extend at the metatarsophalangeal joints and
+ * stay flat on the floor while the heel rises (Perry and Burnfield), so a walk extends
+ * them by the rocker's angle. `pitch` is in degrees about the foot's lateral axis,
+ * positive lifting the toes; `toes` is the toes' flexion from the foot in degrees,
+ * positive lifting them; `heading` is the foot's yaw about +Y in degrees (0 faces +Z).
  */
 export namespace IAutoMovieMotionHumanFoot {
   /**
@@ -75,8 +74,8 @@ export namespace IAutoMovieMotionHumanFoot {
   }
 
   /**
-   * A heel lifted about the ball with the ball fixed (the forefoot rocker), or
-   * a toe lifted about the heel.
+   * A heel lifted about the ball with the ball fixed (the forefoot rocker), or a toe
+   * lifted about the heel.
    *
    * @template Instant The instants the phases name.
    */
@@ -92,13 +91,13 @@ export namespace IAutoMovieMotionHumanFoot {
     /** The instant the rock starts. */
     from: Instant;
     /**
-     * The instant the rock reaches `angle` (a rise onto the toes arriving with
-     * a reach); the window's middle second when absent.
+     * The instant the rock reaches `angle` (a rise onto the toes arriving with a
+     * reach); the window's middle second when absent.
      */
     peak?: Instant;
     /**
-     * The last instant the rock holds `angle` before coming down; `peak` (no
-     * hold) when absent.
+     * The last instant the rock holds `angle` before coming down; `peak` (no hold)
+     * when absent.
      */
     until?: Instant;
     /** The instant the foot is back flat. */
@@ -139,8 +138,8 @@ export namespace IAutoMovieMotionHumanFoot {
   export type Socket = "heel" | "ball" | "toe";
 
   /**
-   * The foot point that stays fixed on the floor while the foot pivots: a named
-   * body point or an explicit ankle-local offset.
+   * The foot point that stays fixed on the floor while the foot pivots: a named body
+   * point or an explicit ankle-local offset.
    */
   export type IPivotPoint = IAutoMovieMotionHumanFootPivotSocket | IAutoMovieMotionHumanFootPivotOffset;
 
@@ -154,31 +153,28 @@ export namespace IAutoMovieMotionHumanFoot {
   }
 
   /**
-   * Where the ankle goes, and how far the toes extend, when a planted foot
-   * reaches a rotation other than the one asked for: the foot turns about its
-   * contact, which stays where the goal put it, and the toes take back the
-   * pitch the foot lost, so they stay on the floor. When the shank leans past
-   * the ankle's dorsal range, this is the heel-off of the terminal stance
-   * rocker (Perry and Burnfield): the heel rises about the ball and the toes
-   * dorsiflex at the metatarsophalangeal joints. The ankle point and the toes' added flexion, degrees,
-   * positive lifting them.
+   * Where the ankle goes, and how far the toes extend, when a planted foot reaches a
+   * rotation other than the one asked for: the foot turns about its contact, which
+   * stays where the goal put it, and the toes take back the pitch the foot lost, so
+   * they stay on the floor. When the shank leans past the ankle's dorsal range, this is
+   * the heel-off of the terminal stance rocker (Perry and Burnfield): the heel rises
+   * about the ball and the toes dorsiflex at the metatarsophalangeal joints. The ankle
+   * point and the toes' added flexion, degrees, positive lifting them.
    */
   export interface IHeelOffResult {
     /**
-     * Ankle position in world metres after lifting the heel about the toe
-     * support.
+     * Ankle position in world metres after lifting the heel about the toe support.
      */
     ankle: IAutoMovieVector3;
     /**
-     * ADDED toe-joint flexion in clinical degrees, positive lifting the toes;
-     * added to existing flexion to keep the sole contact.
+     * ADDED toe-joint flexion in clinical degrees, positive lifting the toes; added to
+     * existing flexion to keep the sole contact.
      */
     toes: number;
   }
   /**
-   * A point of a foot's sole: the `heel`, the `ball`, the `toe`, the middle of
-   * heel and ball (`sole`), or the toes' joint (`mtp`), the forefoot rocker's
-   * axis.
+   * A point of a foot's sole: the `heel`, the `ball`, the `toe`, the middle of heel and
+   * ball (`sole`), or the toes' joint (`mtp`), the forefoot rocker's axis.
    */
   export type Point = "heel" | "ball" | "toe" | "sole" | "mtp";
 
@@ -257,7 +253,7 @@ export namespace IAutoMovieMotionHumanFoot {
   }
 
   /**
-   * A foot placed about a sole point (`placement`).
+   * A foot placed about a sole point.
    */
   export interface IPlacementProps {
     /** The foot. */
@@ -279,14 +275,14 @@ export namespace IAutoMovieMotionHumanFoot {
     toes?: number;
 
     /**
-     * The roll about the foot's forward axis, degrees, positive lifting its
-     * outer border; 0 when absent.
+     * The roll about the foot's forward axis, degrees, positive lifting its outer
+     * border; 0 when absent.
      */
     roll?: number;
   }
 
   /**
-   * A foot's heading, pitch and roll, degrees (`attitude`).
+   * A foot's heading, pitch and roll, degrees.
    */
   export interface IAttitude {
     /** Degrees about +Y; 0 faces world +Z. */
@@ -300,7 +296,7 @@ export namespace IAutoMovieMotionHumanFoot {
   }
 
   /**
-   * A pedal pressed and let up by one foot (`AutoMovieMotionHumanFoot.pedal`).
+   * A pedal pressed and let up by one foot.
    *
    * @template Instant The instants the phases name.
    */

@@ -13,14 +13,13 @@ import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 
 /**
- * The props of `AutoMovieMotionHumanBearing`: a body part bearing on a surface,
- * and a body borne on other performers.
+ * The props of a bearing: a body part bearing on a surface, and a body borne on
+ * other performers.
  */
 export namespace IAutoMovieMotionHumanBearing {
   /**
-   * A body part bearing on a surface over a window
-   * (`AutoMovieMotionHumanBearing.bear`): the seat bones on a chair, the back
-   * on a wall, a forearm on a table, a knee on the floor.
+   * A body part bearing on a surface over a window: the seat bones on a chair, the
+   * back on a wall, a forearm on a table, a knee on the floor.
    */
   export interface IBear<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
@@ -44,23 +43,22 @@ export namespace IAutoMovieMotionHumanBearing {
     replaces?: readonly IAutoMovieMotionHumanEffector[];
 
     /**
-     * The weight the part bears, written as the contact window's `load`, a
-     * share of body weight: named segments' weight or the trunk's lean.
-     * Absent, the window declares no load and shares the body's weight
-     * equally with the other bearing windows.
+     * The weight the part bears, written as the contact window's `load`, a share of
+     * body weight: named segments' weight or the trunk's lean. Absent, the window
+     * declares no load and shares the body's weight equally with the other bearing
+     * windows.
      */
     load?: ILoad;
   }
 
-  /** The weight a bearing part carries (`IBear.load`). */
+  /** The weight a bearing part carries. */
   export type ILoad =
     | IAutoMovieMotionHumanBearingSegmentLoad
     | IAutoMovieMotionHumanBearingLeanLoad;
 
   /**
-   * A chest yielding under another performer's compressions over a window
-   * (`AutoMovieMotionHumanBearing.compress`): a casualty's chest wall under a
-   * rescuer's hands in CPR.
+   * A chest yielding under another performer's compressions over a window: a
+   * casualty's chest wall under a rescuer's hands in CPR.
    */
   export interface ICompress<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
@@ -69,14 +67,14 @@ export namespace IAutoMovieMotionHumanBearing {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /**
-     * The performer's own chest site that yields, its `+Y` the chest's
-     * outward normal; read on the posture so far.
+     * The performer's own chest site that yields, its `+Y` the chest's outward
+     * normal; read on the posture so far.
      */
     site: IAutoMovieMotionFrameTarget;
 
     /**
-     * The partner's contact that presses (the heel of the rescuer's lower
-     * hand), read live with no delay.
+     * The partner's contact that presses (the heel of the rescuer's lower hand), read
+     * live with no delay.
      */
     by: IAutoMovieMotionFrameTarget;
 
@@ -91,14 +89,14 @@ export namespace IAutoMovieMotionHumanBearing {
   }
 
   /**
-   * The roles of a body borne on others (`AutoMovieMotionHumanBearing.couple`):
-   * the first bearer, the borne body and a second helper on the other side.
+   * The roles of a body borne on others: the first bearer, the borne body and a
+   * second helper on the other side.
    */
   export type CoupleRole = "bearer" | "borne" | "second";
 
   /**
-   * One role of a body borne on others (`AutoMovieMotionHumanBearing.couple`):
-   * a person carried, dragged or walked between two helpers.
+   * One role of a body borne on others: a person carried, dragged or walked between
+   * two helpers.
    */
   export interface ICouple<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
@@ -128,22 +126,22 @@ export namespace IAutoMovieMotionHumanBearing {
     to: Instant;
 
     /**
-     * The instant a bearer's hands leave for their holds, reaching them at
-     * `from`, and the borne body's lift onto its bearer begins; `from` when
-     * absent, the hands then holding from the start and the body not lifted.
+     * The instant a bearer's hands leave for their holds, reaching them at `from`,
+     * and the borne body's lift onto its bearer begins; `from` when absent, the hands
+     * then holding from the start and the body not lifted.
      */
     reach?: Instant;
 
     /**
-     * The instant a bearer's hands are back at their rest after letting go at
-     * `to`, and the borne body stands set down below where it rode; `to` when
-     * absent, the hands then holding to the end and the body not set down.
+     * The instant a bearer's hands are back at their rest after letting go at `to`,
+     * and the borne body stands set down below where it rode; `to` when absent, the
+     * hands then holding to the end and the body not set down.
      */
     back?: Instant;
 
     /**
-     * How the borne body is set down over `[to, back]`: on its feet in its own
-     * entry posture, or lying on the floor; on its feet when absent.
+     * How the borne body is set down over `[to, back]`: on its feet in its own entry
+     * posture, or lying on the floor; on its feet when absent.
      */
     down?: ICoupleDown;
   }
@@ -169,17 +167,17 @@ export namespace IAutoMovieMotionHumanBearing {
   }
 
   /**
-   * The borne body's key on a bearer: where it rests, how it is turned and
-   * tipped there, its legs, the bearer's holds and the borne hands that cling.
-   * The key pose is this table posture placed on the bearer with its legs and a
-   * lone bearer's stance changed least so every hold lies within its arm.
+   * The borne body's key on a bearer: where it rests, how it is turned and tipped
+   * there, its legs, the bearer's holds and the borne hands that cling. The key pose
+   * is this table posture placed on the bearer with its legs and a lone bearer's
+   * stance changed least so every hold lies within its arm.
    */
   export interface ICoupleKey {
     /**
-     * The borne region that rests on the bearer. Absent only for a hand seat,
-     * whose body rests on the locked hands alone and touches neither bearer's
-     * trunk (a hold's grip names the borne region it closes under with `at`); a
-     * key with neither is refused.
+     * The borne region that rests on the bearer. Absent only for a hand seat, whose
+     * body rests on the locked hands alone and touches neither bearer's trunk (a
+     * hold's grip names the borne region it closes under with `at`); a key with
+     * neither is refused.
      */
     rests?: AutoMovieHumanoidRegion;
 
@@ -199,10 +197,10 @@ export namespace IAutoMovieMotionHumanBearing {
     straddles?: boolean;
 
     /**
-     * The borne left and right arms: shoulder flexion, shoulder abduction and
-     * elbow flexion, degrees, as the key places them before any hold is fitted,
-     * such as an arm drawn over the bearer's shoulder for the bearer's hand to
-     * hold; null, or all absent, for an arm hanging at clinical zero.
+     * The borne left and right arms: shoulder flexion, shoulder abduction and elbow
+     * flexion, degrees, as the key places them before any hold is fitted, such as an
+     * arm drawn over the bearer's shoulder for the bearer's hand to hold; null, or all
+     * absent, for an arm hanging at clinical zero.
      */
     arms?: readonly [
       readonly [number, number, number] | null,
@@ -210,8 +208,8 @@ export namespace IAutoMovieMotionHumanBearing {
     ];
 
     /**
-     * The bearer's regions the borne left and right wrists go to; null for an
-     * arm that hangs.
+     * The bearer's regions the borne left and right wrists go to; null for an arm
+     * that hangs.
      */
     clings: readonly [
       AutoMovieHumanoidRegion | null,
@@ -223,8 +221,8 @@ export namespace IAutoMovieMotionHumanBearing {
 
     /**
      * Nearer grips, in preference order, for a bearer whose arm cannot reach a
-     * described grip: the borne regions the left and right hands take instead,
-     * null for a hand that lets go. None when absent.
+     * described grip: the borne regions the left and right hands take instead, null
+     * for a hand that lets go. None when absent.
      */
     nearer?: readonly (readonly [
       AutoMovieHumanoidRegion | null,
@@ -232,15 +230,15 @@ export namespace IAutoMovieMotionHumanBearing {
     ])[];
 
     /**
-     * Whether the borne body's lowest region also rests on the floor and bears
-     * its share there, as in a drag; false when absent.
+     * Whether the borne body's lowest region also rests on the floor and bears its
+     * share there, as in a drag; false when absent.
      */
     ground?: boolean;
 
     /**
-     * How far above the bearer's region the resting region is held, in the
-     * bearer's arm lengths (upper arm and forearm), as a lift at the arms'
-     * reach does; it rests on the region when absent.
+     * How far above the bearer's region the resting region is held, in the bearer's
+     * arm lengths (upper arm and forearm), as a lift at the arms' reach does; it rests
+     * on the region when absent.
      */
     rise?: number;
   }
@@ -254,20 +252,20 @@ export namespace IAutoMovieMotionHumanBearing {
     grips: ICoupleGrip;
 
     /**
-     * Where the hand waits on the bearer's own body when no borne body is
-     * coupled: the bearer's region and the wrist's offset from it.
+     * Where the hand waits on the bearer's own body when no borne body is coupled: the
+     * bearer's region and the wrist's offset from it.
      */
     place: ICouplePlace;
 
     /**
-     * The fingers' preferred direction in the frame of the held region's bone,
-     * a unit vector; the region's own when absent.
+     * The fingers' preferred direction in the frame of the held region's bone, a unit
+     * vector; the region's own when absent.
      */
     fingers?: IAutoMovieVector3;
 
     /**
-     * The hand's shape for the hold, such as a flat supporting palm; the hand's
-     * own when absent.
+     * The hand's shape for the hold, such as a flat supporting palm; the hand's own
+     * when absent.
      */
     shape?: IAutoMovieMotionHumanHand.Shape;
   }
@@ -278,8 +276,8 @@ export namespace IAutoMovieMotionHumanBearing {
     region: AutoMovieHumanoidRegion;
 
     /**
-     * The wrist's offset from the region, in arm lengths (upper arm and
-     * forearm) in the bearer's horizontal frame.
+     * The wrist's offset from the region, in arm lengths (upper arm and forearm) in
+     * the bearer's horizontal frame.
      */
     offset: ICoupleOffset;
   }
@@ -297,14 +295,13 @@ export namespace IAutoMovieMotionHumanBearing {
   }
 
   /**
-   * What a bearer's hand holds: a region of the borne body, a region of the
-   * other bearer, or the bearer's own other wrist, as two bearers lock their
-   * hands into a seat. US Army MD0001 §2-21, the two-hand seat: "Each bearer
-   * passes one arm under the casualty's back and the other arm under the
-   * casualty's thigh … grasp each other's wrists securely." §2-22, the
-   * four-hand seat: "Each bearer grasps his own left wrist with his right hand
-   * and grasps the other bearer's right wrist with his left hand. This forms
-   * the seat (packsaddle)."
+   * What a bearer's hand holds: a region of the borne body, a region of the other
+   * bearer, or the bearer's own other wrist, as two bearers lock their hands into a
+   * seat. US Army MD0001 §2-21, the two-hand seat: "Each bearer passes one arm under
+   * the casualty's back and the other arm under the casualty's thigh … grasp each
+   * other's wrists securely." §2-22, the four-hand seat: "Each bearer grasps his own
+   * left wrist with his right hand and grasps the other bearer's right wrist with his
+   * left hand. This forms the seat (packsaddle)."
    */
   export type ICoupleGrip =
     | IAutoMovieMotionHumanBearingBorneGrip

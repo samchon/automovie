@@ -44,36 +44,36 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
- * Contracts of the hand (`AutoMovieMotionHumanHand`): named shapes, the
- * surfaces a hand touches with, and where a surface is on a displayed pose.
+ * Contracts of the hand: named shapes, the surfaces a hand touches with, and
+ * where a surface is on a displayed pose.
  *
- * A hand contact names a surface of the hand and a world goal; the arm is
- * solved to put the surface there (Rosen, GDC 2014, "Animation Bootcamp"). Each
- * surface is a frame of the body's own surfaces: a point, an outward `normal`
- * and a `forward`. So one request fits any hand size.
+ * A hand contact names a surface of the hand and a world goal; the arm is solved
+ * to put the surface there (Rosen, GDC 2014, "Animation Bootcamp"). Each surface
+ * is a frame of the body's own surfaces: a point, an outward `normal` and a
+ * `forward`. So one request fits any hand size.
  *
- * - The palm's forward runs along the fingers, the grip's toward the thumb
- *   side, the fist's down.
+ * - The palm's forward runs along the fingers, the grip's toward the thumb side,
+ *   the fist's down.
  * - The back of the hand and the wrist take the palm's forward.
- * - A digit's tip and pad take the palm normal as their forward and move with
- *   the shape.
+ * - A digit's tip and pad take the palm normal as their forward and move with the
+ *   shape.
  *
- * Shapes are the only finger angles a hand writes, since a pre-shape is a
- * posture of the fingers, not a goal (Jeannerod 1984):
+ * Shapes are the only finger angles a hand writes, since a pre-shape is a posture
+ * of the fingers, not a goal (Jeannerod 1984):
  *
- * - `relaxed`: knuckles 35, middle joints 30, end joints 20 degrees; thumb
- *   hinges 25 each.
+ * - `relaxed`: knuckles 35, middle joints 30, end joints 20 degrees; thumb hinges
+ *   25 each.
  * - `flat`: every finger straight, an open palm.
  * - `point`: the index straight, the others curled as the fist.
  * - `fist`: proximal 85, middle 95, distal 90 degrees; thumb 40 and 50.
  *
- * A hand rotation beyond the forearm's turn or the wrist's range is clamped.
- * The surface then lands off its point by the clamped share, and the frame
- * reader reports where it lands.
+ * A hand rotation beyond the forearm's turn or the wrist's range is clamped. The
+ * surface then lands off its point by the clamped share, and the frame reader
+ * reports where it lands.
  */
 export namespace IAutoMovieMotionHumanHand {
   /**
-   * A named hand shape held over a window (`AutoMovieMotionHumanHand.shape`).
+   * A named hand shape held over a window.
    *
    * @template Instant The instants the phases name.
    */
@@ -87,8 +87,7 @@ export namespace IAutoMovieMotionHumanHand {
     /** The shape. */
     shape: Shape;
     /**
-     * Extra flexion of every finger joint over the shape, degrees; 0 when
-     * absent.
+     * Extra flexion of every finger joint over the shape, degrees; 0 when absent.
      */
     curl?: number;
     /** The instant the shape starts forming. */
@@ -97,7 +96,7 @@ export namespace IAutoMovieMotionHumanHand {
     to?: Instant;
   }
 
-  /** A closure's inputs (`AutoMovieMotionHumanHand.closed`). */
+  /** A closure's inputs. */
   export interface IClosed {
     /** The hand. */
     side: AutoMovieHumanSide;
@@ -127,7 +126,7 @@ export namespace IAutoMovieMotionHumanHand {
     normal: IAutoMovieVector3;
   }
 
-  /** A pinch's inputs (`AutoMovieMotionHumanHand.pinch`). */
+  /** A pinch's inputs. */
   export interface IPinch {
     /** The hand. */
     side: AutoMovieHumanSide;
@@ -146,8 +145,8 @@ export namespace IAutoMovieMotionHumanHand {
     /** The unit opposition axis, from the index pad toward the thumb pad. */
     axis: IAutoMovieVector3;
     /**
-     * The box's frame relative to the wrist joint, its x along `axis`, its x
-     * faces on the pads; present for a box.
+     * The box's frame relative to the wrist joint, its x along `axis`, its x faces
+     * on the pads; present for a box.
      */
     item?: IAutoMovieRigidTransform;
   }
@@ -174,17 +173,16 @@ export namespace IAutoMovieMotionHumanHand {
     until?: Instant;
     /**
      * The hand opens before it closes: from `open.from` the digits leave their
-     * angles for `open.shape`'s, peaking at the defaults key
-     * `grip.preshapePeak`'s share of the way to `at`, then close on the site by
-     * `at`, as a reaching hand's aperture opens and closes (Jeannerod 1984).
-     * The digits close from where they are when absent.
+     * angles for `open.shape`'s, peaking at the defaults key `grip.preshapePeak`'s
+     * share of the way to `at`, then close on the site by `at`, as a reaching
+     * hand's aperture opens and closes (Jeannerod 1984). The digits close from
+     * where they are when absent.
      */
     open?: IOpen<Instant>;
   }
 
   /**
-   * The aperture a closing hand opens to before it closes
-   * (`IClose.open`).
+   * The aperture a closing hand opens to before it closes.
    */
   export interface IOpen<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
@@ -196,8 +194,7 @@ export namespace IAutoMovieMotionHumanHand {
   }
 
   /**
-   * A hand's rotation asked from a named facing
-   * (`AutoMovieMotionHumanHand.facing`).
+   * A hand's rotation asked from a named facing.
    */
   export interface IFacingProps {
     /** The hand. */
@@ -229,20 +226,20 @@ export namespace IAutoMovieMotionHumanHand {
     /** The instant the tip is fully down. */
     at: Instant;
     /**
-     * The instant it starts to lift; held down for the defaults key
-     * `press.hold` after `at` when absent.
+     * The instant it starts to lift; held down for the defaults key `press.hold`
+     * after `at` when absent.
      */
     until?: Instant;
     /**
-     * The instant it is back up on the target; as long after the lift starts as
-     * the descent took when absent.
+     * The instant it is back up on the target; as long after the lift starts as the
+     * descent took when absent.
      */
     to?: Instant;
     /**
-     * The articulation of the target's prop the straight press moves with the
-     * tip, from its entry value to the declared `travel` and back. The
-     * target must be a site of that prop. Omit `drive` to move only the digit.
-     * Use `IDriveHeld` when the digit follows a joint on a held prop.
+     * The articulation of the target's prop the straight press moves with the tip,
+     * from its entry value to the declared `travel` and back. The target must be a
+     * site of that prop. Omit `drive` to move only the digit. Use `IDriveHeld` when
+     * the digit follows a joint on a held prop.
      */
     drive?: string;
   }
@@ -289,13 +286,13 @@ export namespace IAutoMovieMotionHumanHand {
     /** The instant the tips are fully down. */
     at: Instant;
     /**
-     * The instant they start to lift; held down for the defaults key
-     * `press.hold` after `at` when absent.
+     * The instant they start to lift; held down for the defaults key `press.hold`
+     * after `at` when absent.
      */
     until?: Instant;
     /**
-     * The instant they are back up on their keys; as long after the lift starts
-     * as the descent took when absent.
+     * The instant they are back up on their keys; as long after the lift starts as
+     * the descent took when absent.
      */
     to?: Instant;
   }
@@ -320,16 +317,16 @@ export namespace IAutoMovieMotionHumanHand {
     /** The second the note sounds, since the action's start. */
     seconds: number;
     /**
-     * The note's pitch on a piano keyboard, a MIDI note number (60 is middle
-     * C); its pitch class tells a black key (C#, D#, F#, G#, A#) from a white
-     * one. Required to finger a piano passage.
+     * The note's pitch on a piano keyboard, a MIDI note number (60 is middle C);
+     * its pitch class tells a black key (C#, D#, F#, G#, A#) from a white one.
+     * Required to finger a piano passage.
      */
     pitch?: number;
   }
 
   /**
-   * A sequence to finger: a piano passage for one hand, or text touch-typed on
-   * a computer keyboard with both.
+   * A sequence to finger: a piano passage for one hand, or text touch-typed on a
+   * computer keyboard with both.
    *
    * @template Instant The phases' instant names a keystroke is struck at.
    */
@@ -341,8 +338,8 @@ export namespace IAutoMovieMotionHumanHand {
   /** One press of a fingering on a site. */
   export interface ISiteContact {
     /**
-     * The pressed point's frame: its origin on the site's top, its +Y out of
-     * the site.
+     * The pressed point's frame: its origin on the site's top, its +Y out of the
+     * site.
      */
     target: IAutoMovieMotionFrameTarget;
     /** How far the site goes down, metres; the default `press.travel` when absent. */
@@ -373,16 +370,16 @@ export namespace IAutoMovieMotionHumanHand {
     /** The note's or keystroke's index in the sequence. */
     note: number;
     /**
-     * The hand that plays it: the given side for a piano passage, the key's
-     * hand for typing.
+     * The hand that plays it: the given side for a piano passage, the key's hand
+     * for typing.
      */
     side: AutoMovieHumanSide;
     /** The digit that plays it. */
     digit: DigitSurface;
     /**
      * The key the digit rests on between strokes, its home-row key while typing
-     * (`a s d f`, `j k l ;`, the space bar for a thumb); none for a piano
-     * passage, whose hand has no fixed rest.
+     * (`a s d f`, `j k l ;`, the space bar for a thumb); none for a piano passage,
+     * whose hand has no fixed rest.
      */
     home?: string;
   }
@@ -407,8 +404,8 @@ export namespace IAutoMovieMotionHumanHand {
 
   /**
    * The finger joints of a hand on its way to a shape. A hand shape: `relaxed`,
-   * `flat`, `point`, `fist`, or `bridge`, a sprinter's set hand on its
-   * fingertips with the thumb at its neutral beside the forefinger.
+   * `flat`, `point`, `fist`, or `bridge`, a sprinter's set hand on its fingertips
+   * with the thumb at its neutral beside the forefinger.
    */
   export type Shape = "relaxed" | "flat" | "point" | "fist" | "bridge";
 
@@ -430,8 +427,7 @@ export namespace IAutoMovieMotionHumanHand {
     shape: IAutoMovieMotionHumanHand.Shape;
 
     /**
-     * Extra flexion of every finger joint over the shape, degrees; 0 when
-     * absent.
+     * Extra flexion of every finger joint over the shape, degrees; 0 when absent.
      */
     curl?: number;
 
@@ -472,8 +468,8 @@ export namespace IAutoMovieMotionHumanHand {
     normal: IAutoMovieVector3;
 
     /**
-     * Unit forward, perpendicular or not to the normal; only its component
-     * across the normal is used.
+     * Unit forward, perpendicular or not to the normal; only its component across
+     * the normal is used.
      */
     forward: IAutoMovieVector3;
   }
@@ -521,12 +517,10 @@ export namespace IAutoMovieMotionHumanHand {
   }
 
   /**
-   * The strain `solve` ranks elbow places by, for a limb fit that takes its
-   * elbow's hint from its own swivel sweep (`fitChainToTarget`'s `strain`): the
-   * fit's legal candidate of least strain is the place `solve` would take, read
-   * on the fit's own chain. Input props of AutoMovieMotionHumanBend.strainOf.
-   * The body, the arm and the hand's world rotation, when its turn counts as
-   * strain.
+   * The strain `solve` ranks elbow places by, for a limb fit that takes its elbow's
+   * hint from its own swivel sweep: the fit's legal candidate of least strain is the
+   * place `solve` would take, read on the fit's own chain. The body, the arm and the
+   * hand's world rotation, when its turn counts as strain.
    */
   export interface IStrainOfProps {
     /**
@@ -537,8 +531,8 @@ export namespace IAutoMovieMotionHumanHand {
     /** Arm side whose elbow placement is ranked by strain. */
     side: AutoMovieHumanSide;
     /**
-     * Optional desired hand world rotation whose turn contributes to strain;
-     * omitted excludes that requested hand-turn contribution.
+     * Optional desired hand world rotation whose turn contributes to strain; omitted
+     * excludes that requested hand-turn contribution.
      */
     rotation?: IAutoMovieQuaternion | undefined;
   }
@@ -560,7 +554,7 @@ export namespace IAutoMovieMotionHumanHand {
   }
 
   /**
-   * A surface's normal and forward, unit vectors (`align`).
+   * A surface's normal and forward, unit vectors.
    */
   export interface IAlignment {
     /** The outward normal. */
@@ -605,7 +599,7 @@ export namespace IAutoMovieMotionHumanHand {
     digit: DigitSurface;
   }
 
-  /** The hand a press rotation is for and what it faces (`pressFacing`). */
+  /** The hand a press rotation is for and what it faces. */
   export interface IPressFacing {
     /** The hand. */
     side: AutoMovieHumanSide;
@@ -620,7 +614,7 @@ export namespace IAutoMovieMotionHumanHand {
     normal: IAutoMovieVector3;
   }
 
-  /** The hand and the rotation it keeps while it presses (`pressWrist`). */
+  /** The hand and the rotation it keeps while it presses. */
   export interface IPressWrist {
     /** The hand. */
     side: AutoMovieHumanSide;
@@ -632,7 +626,7 @@ export namespace IAutoMovieMotionHumanHand {
     hover: number;
   }
 
-  /** The hand that presses and the height its digits clear (`pressShape`). */
+  /** The hand that presses and the height its digits clear. */
   export interface IPressShape {
     /** The hand. */
     side: AutoMovieHumanSide;
@@ -656,7 +650,7 @@ export namespace IAutoMovieMotionHumanHand {
     normal: IAutoMovieVector3;
   }
 
-  /** The hand's digits while one of them presses (`pressShape`). */
+  /** The hand's digits while one of them presses. */
   export interface IPressShaped {
     /** Every digit's angles, clinical degrees by bone. */
     joints: IAutoMovieMotionHumanPosture["joints"];
@@ -691,7 +685,7 @@ export namespace IAutoMovieMotionHumanHand {
     text: string;
   }
 
-  /** How long typing takes (`measureType`). */
+  /** How long typing takes. */
   export interface ITypeMeasure {
     /** Each keystroke's second since the typing starts. */
     strokes: readonly number[];
@@ -701,10 +695,9 @@ export namespace IAutoMovieMotionHumanHand {
   }
 
   /**
-   * An aperture a closing hand opens to before it closes, in seconds and
-   * joint angles: a grip fitting its own preshape to a speed-bounded reach.
-   * `close` takes it as its third argument; a law states `IClose.open`
-   * instead.
+   * An aperture a closing hand opens to before it closes, in seconds and joint
+   * angles: a grip fitting its own preshape to a speed-bounded reach. `close` takes
+   * it as its third argument; a law states `IClose.open` instead.
    */
   export interface IAperture {
     /** The second the digits start opening, since the action's start. */
@@ -718,7 +711,7 @@ export namespace IAutoMovieMotionHumanHand {
   }
 
   /**
-   * One hand's digits moved through keys with their contacts (`sequence`).
+   * One hand's digits moved through keys with their contacts.
    *
    * @template Instant The instants the phases name.
    */
@@ -771,7 +764,7 @@ export namespace IAutoMovieMotionHumanHand {
     | IAutoMovieMotionHumanHandSequencePose;
 
   /**
-   * A button or a zip worked by the fingers (`fasten`).
+   * A button or a zip worked by the fingers.
    *
    * @template Instant The instants the phases name.
    */
@@ -811,7 +804,7 @@ export namespace IAutoMovieMotionHumanHand {
     | IAutoMovieMotionHumanHandFastenButton
     | IAutoMovieMotionHumanHandFastenZip;
 
-  /** Notes voiced on an instrument (`measureVoice`). */
+  /** Notes voiced on an instrument. */
   export interface IMeasureVoice {
     /** The instrument. */
     instrument: IVoiceInstrument;
@@ -824,7 +817,7 @@ export namespace IAutoMovieMotionHumanHand {
   }
 
   /**
-   * Notes played on an instrument (`voice`).
+   * Notes played on an instrument.
    *
    * @template Instant The instants the phases name.
    */
