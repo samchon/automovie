@@ -33,6 +33,9 @@ import { vclose } from "../../internal/vclose";
  *    line the bar's axis and point carried into the hand's rest frame; the
  *    same bar driven through the hand's knuckles is not.
  * 4. The same call twice gives the same family.
+ * 5. A straight bar (a declared length) keeps the declared end's tilts first
+ *    and the other end's, each turned by 180 degrees, apart for a search that
+ *    finds none of the first admitted; a part with no length has no other end.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the turns, the tilts and their mirror, the admission, the line and determinism.
  * @evidence contracts/development/testing.md#behavioral-verification Draws the family for stored bodies and closes their hands on a capsule bar.
@@ -119,6 +122,24 @@ export async function test_motions_authoring_grip_candidates(): Promise<void> {
         y: 0,
         z: 0,
       });
+      const bar: AutoMovieMotionHumanGripCandidates.IFamily =
+        AutoMovieMotionHumanGripCandidates.of(body, {
+          target: below,
+          side,
+          grip: "power",
+          symmetry: "round",
+          length: 0.3,
+        });
+      TestValidator.predicate(
+        `${name} ${side}: a straight bar keeps its declared end first, the other end apart`,
+        JSON.stringify(bar.tilts) ===
+          JSON.stringify(AutoMovieMotionHumanGripCandidates.tilts(body, side)) &&
+          bar.other.length === bar.tilts.length &&
+          bar.other.every((t: number, i: number): boolean =>
+            nclose(t, bar.tilts[i]! + 180, EPSILON),
+          ) &&
+          family.other.length === 0,
+      );
       TestValidator.predicate(
         `${name} ${side}: a bar through the knuckles is refused`,
         AutoMovieMotionHumanGripCandidates.of(body, {

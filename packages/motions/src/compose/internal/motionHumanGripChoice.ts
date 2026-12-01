@@ -36,8 +36,9 @@ import { AutoMovieMotionHumanGripCandidates } from "./AutoMovieMotionHumanGripCa
  * palm's diagonal (`AutoMovieMotionHumanGripCandidates`); with a use, every
  * turn and the oblique tilts a use may need (`HumanGraspUse.AROUND`,
  * `OBLIQUE`), each also judged holding the tool presented on its use's line
- * (`HumanGraspUse.prepare`); a straight bar (a declared `length`) also end for
- * end, after its declared end. An affordance its shape takes one way alone (no
+ * (`HumanGraspUse.prepare`); a straight bar (a declared `length`) from its
+ * declared end, and end for end only where none of that end's grasps is
+ * admitted. An affordance its shape takes one way alone (no
  * symmetry, no tilt, no length) is taken as declared, with no fit.
  *
  * Refuses with `affordance` (axis `use`) when no grasp holds the use.
@@ -64,8 +65,8 @@ export function motionHumanGripChoice(
       side: props.side,
       grip,
       symmetry: affordance?.symmetry ?? "none",
-      // A straight bar may also be taken end for end, ranked only where the
-      // declared end does not hold.
+      // A straight bar is taken from its declared end, the other end searched
+      // only where none of the first is admitted.
       ...(affordance?.length === undefined
         ? {}
         : { length: affordance.length }),
@@ -110,7 +111,12 @@ export function motionHumanGripChoice(
     };
   }
   // One grasp only: nothing to rank.
-  if (props.use === undefined && turns.length === 1 && tilts.length === 1)
+  if (
+    props.use === undefined &&
+    turns.length === 1 &&
+    tilts.length === 1 &&
+    family.other.length === 0
+  )
     return chosen(turns[0]!, wristAt(turns[0]!, tilts[0]!));
 
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -226,18 +232,44 @@ export function motionHumanGripChoice(
     declared.miss <= tolerance &&
     family.closed(declared.wrist) !== null
       ? declared
-      : nearest()) ?? rank(tilts, turns);
+      : nearest()) ?? widened();
+  // The family ranked by cost: a straight bar's declared end, and its other
+  // end only where the first ranking's grasp is not admissible (its closure
+  // ends inside the object, or the arm does not hold it to the tolerances the
+  // declared grasp is held to), as GraspIt's planner widens its search only
+  // when the ranked grasps fail (`src/EGPlanner/onLineGraspInterface.cpp`,
+  // 83a6d4c). Then the grasp the arm holds is taken, else one whose closure
+  // ends clear, else the one the arm misses least.
+  function widened(): IAutoMovieMotionHumanGrasp.IReach {
+    const first: IAutoMovieMotionHumanGrasp.IReach = rank(tilts, turns);
+    if (props.use !== undefined || family.other.length === 0) return first;
+    const firstClosed: boolean = family.closed(first.wrist) !== null;
+    if (firstClosed && first.miss <= tolerance) return first;
+    const second: IAutoMovieMotionHumanGrasp.IReach = rank(family.other, turns);
+    const secondClosed: boolean = family.closed(second.wrist) !== null;
+    return (secondClosed && second.miss <= tolerance) ||
+      (secondClosed && !firstClosed) ||
+      (secondClosed === firstClosed && second.miss < first.miss)
+      ? second
+      : first;
+  }
   // A grasp the later placements turn away from its declared one: the
   // candidates nearest the declared grasp first, the first whose closure ends
   // clear and whose arm holds the grasp and every placement to the same
   // tolerances taken, as GraspIt takes the first reachable grasp of its
-  // ranked list (`src/EGPlanner/onLineGraspInterface.cpp`, 83a6d4c). The
-  // whole family is ranked by cost only when none holds.
+  // ranked list (`src/EGPlanner/onLineGraspInterface.cpp`, 83a6d4c); a
+  // straight bar's other end only after none of the declared end's holds.
+  // The whole family is ranked by cost only when none holds.
   function nearest(): IAutoMovieMotionHumanGrasp.IReach | undefined {
     if (present !== undefined || rides.length === 0) return undefined;
+    return nearestOf(tilts) ?? nearestOf(family.other);
+  }
+  function nearestOf(
+    tried: readonly number[],
+  ): IAutoMovieMotionHumanGrasp.IReach | undefined {
     const order: [number, number][] = turns
       .flatMap((turn: number): [number, number][] =>
-        tilts.map((tilt: number): [number, number] => [turn, tilt]),
+        tried.map((tilt: number): [number, number] => [turn, tilt]),
       )
       .filter(
         ([turn, tilt]: [number, number]): boolean => turn !== 0 || tilt !== 0,

@@ -31,13 +31,12 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
  *   between the thumb and the index finger (Napier 1956; Young 2003, J. Anat.
  *   202:165; `HumanGraspHand.oblique`), every 15 degrees and the diagonal
  *   itself; 0 otherwise. Every tilt is a candidate from the start. A straight
- *   bar (a declared `length`) may also be taken end for end, a half turn about
- *   the approach that keeps the palm on the same face: each tilt again, turned
- *   by 180 degrees, after the declared ones. The declared grasp is still taken
- *   wherever the arm holds it, and the other end only ranked with the rest
- *   where it does not (`motionHumanGripChoice`), as master's door and ride
- *   holds turned the fingers across a bar the way the body faced
- *   (`HumanMountRider.hold`'s `across`) where the declared side did not suit.
+ *   bar (a declared `length`) may be taken end for end, a half turn about the
+ *   approach that keeps the palm on the same face. Its tilts are the declared
+ *   end's, and the other end's tilts are kept apart (`other`), searched only
+ *   where no grasp of the declared end is admitted, as GraspIt's planner
+ *   widens its search only when the ranked grasps fail
+ *   (`motionHumanGripChoice`).
  * - `closed`: the closure (`HumanGrip.close`) at a candidate's wrist, or
  *   `null` where a closing digit ends deeper in the object than `CONTACT`; the
  *   wrapped part's line in the closed hand's rest frame, so a freedom about
@@ -109,8 +108,13 @@ export namespace AutoMovieMotionHumanGripCandidates {
   export interface IFamily {
     /* Turns about the wrapped axis, degrees, the untilted first. */
     turns: readonly number[];
-    /* Tilts about the approach, degrees, 0 first. */
+    /* Tilts about the approach, degrees, the untilted first: the declared end's. */
     tilts: readonly number[];
+    /*
+     * A straight bar's other end's tilts, degrees, searched only where none of
+     * `tilts` is admitted; none for any other part.
+     */
+    other: readonly number[];
     /*
      * The hand closed at a candidate's wrist, or `null` where it ends inside
      * the object.
@@ -139,15 +143,12 @@ export namespace AutoMovieMotionHumanGripCandidates {
       props.symmetry === "round" && props.grip === "power"
         ? tilts(body, props.side)
         : [0];
+    // A straight bar's declared end first, its other end kept apart.
+    const bar: boolean = props.length !== undefined && props.length > 0;
     return {
       turns: TURNS[props.symmetry],
-      // A straight bar's other end after the declared one: the declared grasp
-      // is kept wherever the arm holds it, and the other end ranked with the
-      // rest only where it does not (`motionHumanGripChoice`).
-      tilts:
-        props.length !== undefined && props.length > 0
-          ? [...own, ...own.map((tilt: number): number => tilt + 180)]
-          : own,
+      tilts: own,
+      other: bar ? own.map((tilt: number): number => tilt + 180) : [],
       closed: (wrist: IAutoMovieMotionHumanHand.IWrist): IClosed | null => {
         const result: IAutoMovieMotionHumanGrip.ICloseResult = HumanGrip.close(
           body,
