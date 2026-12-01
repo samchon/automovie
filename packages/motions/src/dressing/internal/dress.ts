@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
@@ -31,7 +30,6 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { poseBones } from "../../posture/internal/poseBones";
 
 /*
  * Putting on a hat or a pair of glasses held in one hand, with both hands,
@@ -272,12 +270,10 @@ function oppositeSide(
     )
   )
     return undefined;
-  const hand: IAutoMovieVector3 = poseBones(
-    context.body,
-    context.entry.pose,
-    undefined,
-    new Set<AutoMovieHumanoidBone>([`${holder}Hand`]),
-  ).get(`${holder}Hand`)!.worldPosition;
+  const hand: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+    target: { type: "link", link: `${holder}Hand` },
+    seconds: 0,
+  }).position;
   const far = (site: string): number =>
     AutoMovieEngineVector3.distance(
       hand,
