@@ -1,6 +1,9 @@
-import type { IAutoMovieMotionHumanFirefighting } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFirefighting,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { AutoMovieMotionHumanFirefighting } from "../../next/AutoMovieMotionHumanFirefighting";
+import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 
 /*
  * Advance a two-member hose team and work the line: the operator carries the
@@ -12,14 +15,14 @@ import type { AutoMovieMotionHumanFirefighting } from "../../next/AutoMovieMotio
  * Returns: Both chains after the drill, the operator's first.
  */
 export function hoseTeam(
-  nozzle: AutoMovieMotionHumanFirefighting.ITeamMember,
-  backup: AutoMovieMotionHumanFirefighting.ITeamMember,
+  nozzle: ITeamMember,
+  backup: ITeamMember,
   params: IAutoMovieMotionHumanFirefighting.IHoseTeam,
-): AutoMovieMotionHumanFirefighting.Team {
+): readonly [AutoMovieMotionHumanChain, AutoMovieMotionHumanChain] {
   const advance: number = params.advance ?? 0;
   function walk(
-    member: AutoMovieMotionHumanFirefighting.ITeamMember,
-  ): AutoMovieMotionHumanFirefighting.ITeamMember["chain"] {
+    member: ITeamMember,
+  ): AutoMovieMotionHumanChain {
     return advance > 0
       ? member.chain.walk({
           to: { x: member.at.x, y: 0, z: member.at.z + advance },
@@ -42,4 +45,12 @@ export function hoseTeam(
       grip: "backup",
     }),
   ];
+}
+
+/*
+ * A member of the team: their chain so far and where they stand.
+ */
+interface ITeamMember {
+  chain: AutoMovieMotionHumanChain;
+  at: IAutoMovieVector3;
 }

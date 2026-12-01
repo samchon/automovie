@@ -10,7 +10,6 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
-import type { AutoMovieMotionHumanScene } from "../../next/AutoMovieMotionHumanScene";
 
 /*
  * Small directed screen groups: who yields at a restricted passage, and how a
@@ -32,7 +31,7 @@ export namespace sceneSocial {
    */
   export function passage(
     passage: IAutoMovieMotionHumanScene.IPassage,
-  ): AutoMovieMotionHumanScene.IPair {
+  ): readonly [AutoMovieMotionHumanChain, AutoMovieMotionHumanChain] {
     const passer: IAutoMovieMotionHumanScene.IPassageRole =
       passage.priority === "first" ? passage.first : passage.second;
     const yielder: IAutoMovieMotionHumanScene.IPassageRole =

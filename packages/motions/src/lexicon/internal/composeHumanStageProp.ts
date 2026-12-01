@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
-import type { AutoMovieMotionHumanStageFight } from "../../next/AutoMovieMotionHumanStageFight";
 import { HumanStageProp } from "./HumanStageProp";
 
 /*
@@ -24,7 +23,7 @@ export function composeHumanStageProp(
   performer: AutoMovieMotionHumanChainCore,
   beat: IAutoMovieMotionHumanStageProp,
   cue: string,
-  response?: AutoMovieMotionHumanStageFight.IResponse,
+  response?: IResponse,
 ): IAutoMovieChain {
   if (cue.trim() === "") throw new Error("Name the visual prop beat");
   if (response !== undefined) {
@@ -46,4 +45,12 @@ export function composeHumanStageProp(
       .act("flinch", {}, `${cue}.response`)
       .sync({ of: cue, event: "stroke", offset: response.delay ?? 0 }),
   );
+}
+
+/*
+ * The second performer's answer: their chain and the seconds after the cue.
+ */
+interface IResponse {
+  performer: AutoMovieMotionHumanChainCore;
+  delay?: number;
 }

@@ -15,7 +15,6 @@ import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionH
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandrimStroke } from "../../lexicon/internal/HumanHandrimStroke";
 import { humanTravelDoorWay } from "../../lexicon/internal/humanTravelDoorWay";
-import type { AutoMovieMotionHumanScene } from "../../next/AutoMovieMotionHumanScene";
 
 /*
  * Mobility aids in shared everyday spaces: a manual wheelchair through a
@@ -65,7 +64,7 @@ export namespace sceneMobility {
   export function wheelchairRoute<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
     route: IAutoMovieMotionHumanScene.IWheelchairRoute,
-  ): AutoMovieMotionHumanScene.IAssisted<Chain> {
+  ): IAssisted<Chain> {
     const door: string = `${route.id}/door`;
     const helper: AutoMovieMotionHumanChain | undefined =
       route.leaf.type === "held"
@@ -115,7 +114,7 @@ export namespace sceneMobility {
   export function aidRoute<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
     route: IAutoMovieMotionHumanScene.IAidRoute,
-  ): AutoMovieMotionHumanScene.IAssisted<Chain> {
+  ): IAssisted<Chain> {
     const pause: string = `${route.id}/pause`;
     let actor: Chain = chain
       .registered("aidWalk", route.before, `${route.id}/before`)
@@ -201,4 +200,12 @@ function admitDoorway(
       reason: `the ${way.opening.width.toFixed(3)} m opening is narrower than the ${needed.toFixed(3)} m the chair's rims and pushing hands sweep`,
       fix: "widen or fully open the doorway, or route the chair through another opening",
     });
+}
+
+/*
+ * An actor's chain and, with help, the helper's, which starts at film zero.
+ */
+interface IAssisted<Chain extends AutoMovieMotionHumanChainCore> {
+  actor: Chain;
+  helper?: AutoMovieMotionHumanChain;
 }

@@ -20,11 +20,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanRide } from "../../../next/AutoMovieMotionHumanRide";
-import { AutoMovieMotionHumanSwim } from "../../../next/AutoMovieMotionHumanSwim";
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
+import { HumanBikeGuide } from "../../../lexicon/internal/HumanBikeGuide";
+import { HumanBikeTransfer } from "../../../lexicon/internal/HumanBikeTransfer";
 import { HumanRide } from "../../../lexicon/internal/HumanRide";
+import { aquatic } from "../../../sport/internal/aquatic";
 
 /*
  * The integrated aquatic closeout stagings of #3803, each one take through
@@ -146,7 +147,7 @@ export namespace aquaticCloseoutStages {
     );
     return new AutoMovieMotionHumanPerformance({
       seed,
-      laws: [AutoMovieMotionHumanSwim.aquatic],
+      laws: [aquatic],
       performers: STATIONS.map(
         (station: Station): IAutoMovieMotionHumanPerformer => ({
           subject: station,
@@ -189,7 +190,7 @@ export namespace aquaticCloseoutStages {
     const kayakSeat: IAutoMovieVector3 = site(kit.kayak, "seat");
     return new AutoMovieMotionHumanPerformance({
       seed,
-      laws: [AutoMovieMotionHumanSwim.aquatic],
+      laws: [aquatic],
       performers: [
         {
           subject: "canoeist",
@@ -255,7 +256,7 @@ export namespace aquaticCloseoutStages {
   ): AutoMovieMotionHumanPerformance {
     return new AutoMovieMotionHumanPerformance({
       seed,
-      laws: [AutoMovieMotionHumanSwim.aquatic],
+      laws: [aquatic],
       performers: [
         {
           subject: "helm",
@@ -344,7 +345,7 @@ export namespace aquaticCloseoutStages {
     }
     return new AutoMovieMotionHumanPerformance({
       seed,
-      laws: [AutoMovieMotionHumanSwim.aquatic],
+      laws: [aquatic],
       performers: [
         {
           subject: "diver",
@@ -536,9 +537,9 @@ export namespace aquaticCloseoutStages {
       return new AutoMovieMotionHumanPerformance({
         seed,
         laws: [
-          AutoMovieMotionHumanSwim.aquatic,
-          AutoMovieMotionHumanRide.bikeGuide,
-          AutoMovieMotionHumanRide.bikeTransfer,
+          aquatic,
+          HumanBikeGuide,
+          HumanBikeTransfer,
           HumanRide.ride,
         ],
         performers: [
