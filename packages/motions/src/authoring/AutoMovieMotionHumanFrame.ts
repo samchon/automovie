@@ -660,6 +660,116 @@ export namespace AutoMovieMotionHumanFrame {
         });
     }
   }
+
+  /**
+   * Read a doorway's opening: its sides, clear width and height, metres.
+   *
+   * Modeled on three.js `Box3` bounds read by name.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function doorway(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFrame.IDoorwayProps,
+  ): IAutoMovieMotionHumanFrame.IDoorwayResult {
+    // Calls nothing in the engine: the obstacle's declared aperture.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFrame.doorway",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read where a board binds each foot and the edge angle that bites, degrees.
+   *
+   * Modeled on three.js `Object3D.getWorldPosition` on named sites.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function binding(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFrame.IBindingProps,
+  ): IAutoMovieMotionHumanFrame.IBindingResult {
+    // Calls AutoMovieEngineMotionFrame.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFrame.binding",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read the point of a prop's bar at a height, +Z along the bar.
+   *
+   * Modeled on three.js `Line3.closestPointToPointParameter`.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function bar(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFrame.IBarProps,
+  ): IAutoMovieMotionHumanFrame.IPlaceResult {
+    // Calls AutoMovieEngineMath.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFrame.bar",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read a wall's face point in front of a foot at a height, metres.
+   *
+   * Modeled on three.js `Raycaster.intersectObject`.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function wall(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFrame.IWallProps,
+  ): IAutoMovieMotionHumanFrame.IPlaceResult {
+    // Calls AutoMovieMotionHumanFrame.hit and AutoMovieEnginePhysics.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFrame.wall",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read where the feet land beyond an obstacle or a gap.
+   *
+   * Modeled on recastnavigation `9f4ce64`, `DetourNavMesh.h`: off-mesh connection end points.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function beyond(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFrame.IBeyondProps,
+  ): IAutoMovieMotionHumanFrame.IPlaceResult {
+    // Calls AutoMovieEngineMotionSupport.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFrame.beyond",
+      "human-primitives",
+      [context, props],
+    );
+  }
 }
 
 /*

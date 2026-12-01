@@ -31,6 +31,12 @@ export interface IAutoMovieMotionHumanInterruptRow {
 
   /** Offset decay time of an inertialized transition, seconds. */
   blend?: number;
+
+  /**
+   * The event a `phase` cut waits for in the source and enters the target at,
+   * without its count; `entry` decides when absent.
+   */
+  marker?: string;
 }
 
 export namespace IAutoMovieMotionHumanInterruptRow {

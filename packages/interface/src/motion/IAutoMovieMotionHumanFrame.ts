@@ -1,3 +1,8 @@
+import type { IAutoMovieMotionHumanFramePlaced } from "./IAutoMovieMotionHumanFramePlaced";
+import type { IAutoMovieMotionHumanFrameDoorway } from "./IAutoMovieMotionHumanFrameDoorway";
+import type { IAutoMovieMotionHumanFrameBinding } from "./IAutoMovieMotionHumanFrameBinding";
+import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
@@ -244,4 +249,78 @@ export namespace IAutoMovieMotionHumanFrame {
     direction(local: IAutoMovieVector3): IAutoMovieVector3;
   }
 
+  /** A doorway to read. */
+  export interface IDoorwayProps {
+    /** The obstacle that holds the opening: its subject. */
+    obstacle: string;
+
+    /** The opening's id; the obstacle's only one when absent. */
+    aperture?: string;
+  }
+
+  /** A board whose bindings are read. */
+  export interface IBindingProps {
+    /** The board's prop subject. */
+    board: string;
+
+    /** The second read, from the action's start. */
+    seconds: number;
+  }
+
+  /** A point on a prop's bar. */
+  export interface IBarProps {
+    /** The bar's site, +Y along it. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** The point's world height, metres; the bar's middle when absent. */
+    height?: number;
+
+    /** The second read, from the action's start. */
+    seconds: number;
+  }
+
+  /** A point on a wall in front of a foot. */
+  export interface IWallProps {
+    /** The wall's subject. */
+    wall: string;
+
+    /** The foot it is in front of. */
+    side: AutoMovieHumanSide;
+
+    /** Height above the floor, metres. */
+    height: number;
+
+    /** Metres along the wall, positive forward; 0 when absent. */
+    along?: number;
+
+    /** The second read, from the action's start. */
+    seconds: number;
+  }
+
+  /** A landing beyond a gap or an obstacle. */
+  export interface IBeyondProps {
+    /** What is crossed: an obstacle's subject, or the gap between two. */
+    obstacle: string;
+
+    /** Metres from its far edge to the landing heel; 0.1 when absent. */
+    clearance?: number;
+
+    /** The landing's subject, across a gap; the floor when absent. */
+    landing?: string;
+  }
+
+  /** `doorway`'s result. */
+  export type IDoorwayResult =
+    | IAutoMovieMotionHumanFrameDoorway
+    | IAutoMovieMotionHumanMeasureFailure;
+
+  /** `binding`'s result. */
+  export type IBindingResult =
+    | IAutoMovieMotionHumanFrameBinding
+    | IAutoMovieMotionHumanMeasureFailure;
+
+  /** `bar`, `wall` and `beyond`'s result. */
+  export type IPlaceResult =
+    | IAutoMovieMotionHumanFramePlaced
+    | IAutoMovieMotionHumanMeasureFailure;
 }

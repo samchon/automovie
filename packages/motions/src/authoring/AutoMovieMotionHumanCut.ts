@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Declares where a law's action may be cut into another: the legal window in
@@ -152,6 +153,26 @@ export namespace AutoMovieMotionHumanCut {
       rows[cut.target] = [...earlier, read];
     });
     return rows;
+  }
+
+  /**
+   * A cut from one cycle to another where both reach the same marker event.
+   *
+   * Modeled on Godot `7c97c29`, `AnimationNodeSync` in `scene/animation/animation_blend_tree.h`.
+   *
+   * @param props The target, the marker and the window.
+   * @returns The row, for `table`.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function phase(
+    props: IAutoMovieMotionHumanCut.IPhase,
+  ): IAutoMovieMotionHumanCut.IRow {
+    // Calls AutoMovieEngineMotionCycle.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCut.phase",
+      "human-primitives",
+      [props],
+    );
   }
 }
 

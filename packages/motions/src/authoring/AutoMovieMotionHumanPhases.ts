@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesBeats,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
   IAutoMovieMotionManner,
@@ -310,6 +311,28 @@ export namespace AutoMovieMotionHumanPhases {
     return props.shape === "linear"
       ? u
       : AutoMovieEngineMotionSampling.minimumJerkShare(u);
+  }
+
+  /**
+   * Read a music clock: its beats, bars, accents and spans, action seconds.
+   *
+   * Modeled on Tone.js `b48d299`, `Tone/core/clock/Transport.ts`: tempo, time signature and position.
+   *
+   * @param context The occurrence's context.
+   * @param props The source, the meter and the count.
+   * @returns The beats.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function beats(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanPhases.IBeats,
+  ): IAutoMovieMotionHumanPhasesBeats {
+    // Calls AutoMovieEngineMotionCycle.fromTime.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanPhases.beats",
+      "human-primitives",
+      [context, props],
+    );
   }
 }
 

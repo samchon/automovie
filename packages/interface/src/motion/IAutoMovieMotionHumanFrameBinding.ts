@@ -1,0 +1,16 @@
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+
+/** A board's bindings (`AutoMovieMotionHumanFrame.binding`). */
+export interface IAutoMovieMotionHumanFrameBinding {
+  /** Read. */
+  success: true;
+
+  /** The left foot's sole frame, world metres, +Y up out of the board. */
+  left: IAutoMovieRigidTransform;
+
+  /** The right foot's sole frame, likewise. */
+  right: IAutoMovieRigidTransform;
+
+  /** The greatest edge angle that bites, degrees from flat. */
+  bite: number;
+}

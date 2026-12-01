@@ -59,4 +59,25 @@ export namespace IAutoMovieMotionHumanCut {
    * `cut.deliberate`.
    */
   export type Blend = "reflex" | "quick" | "smooth" | "deliberate";
+
+  /** A cut from one cycle to another at a shared phase marker. */
+  export interface IPhase {
+    /** The cyclic action the cut leads into, or `any`. */
+    target: AutoMovieMotionHumanActionKey | "any";
+
+    /**
+     * The event both cycles publish, without its count, such as
+     * `leftHeelStrike`.
+     */
+    marker: string;
+
+    /** The window in which a marker may be taken; `anytime` when absent. */
+    window?: IAutoMovieMotionHumanInterruptRow.IWindow | Window;
+
+    /** Seconds or a named blend after the marker; `smooth` when absent. */
+    blend?: number | Blend;
+
+    /** What the cut keeps; the stance foot when absent. */
+    keep?: IAutoMovieMotionHumanInterruptRow["keep"];
+  }
 }

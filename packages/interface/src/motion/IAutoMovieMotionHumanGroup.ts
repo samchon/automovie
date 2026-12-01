@@ -1,0 +1,156 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionHumanEnsemble } from "./IAutoMovieMotionHumanEnsemble";
+import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
+import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
+import type { IAutoMovieMotionHumanGroupSteered } from "./IAutoMovieMotionHumanGroupSteered";
+import type { IAutoMovieMotionHumanResponse } from "./IAutoMovieMotionHumanResponse";
+import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
+
+/** Contracts of the commands that move many people (`AutoMovieMotionHumanGroup`). */
+export namespace IAutoMovieMotionHumanGroup {
+  /** A member's place in a moving formation. */
+  export interface IStationProps {
+    /** The group. */
+    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble;
+
+    /** The member. */
+    member: IAutoMovieMotionHumanEnsemble.IMember;
+
+    /** The formation kept; the group's own when absent. */
+    formation?: IAutoMovieMotionHumanFormation;
+
+    /** The film second the station is kept until; to the end when absent. */
+    until?: number;
+  }
+
+  /** Members walking or running to goals without colliding. */
+  export interface ICrowd {
+    /** The group. */
+    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble;
+
+    /** Each member's goals in order, world metres, by member index. */
+    goals: readonly (readonly IAutoMovieVector3[])[];
+
+    /** The gait. */
+    gait: "walk" | "run";
+
+    /** The film second the group sets out. */
+    start: number;
+
+    /** The film second the steering ends, after `start`. */
+    until: number;
+
+    /** When each member sets out after `start`; `reaction` when absent. */
+    latency?: IAutoMovieMotionHumanResponse.Latency;
+
+    /**
+     * `calm` keeps personal space; `panic` lets bodies press and push through
+     * an exit. `calm` when absent.
+     */
+    mood?: "calm" | "panic";
+
+    /** Fixed obstacles steered around; none when absent. */
+    obstacles?: readonly IAutoMovieMotionHumanObstacle[];
+
+    /** Members that keep together; none when absent. */
+    groups?: readonly IAutoMovieMotionHumanEnsemble.IGroup[];
+  }
+
+  /** `crowd`'s result. */
+  export type ICrowdResult =
+    | IAutoMovieMotionHumanGroupSteered
+    | IAutoMovieMotionHumanMeasureFailure;
+
+  /** A queue whose head leaves and whose others step up. */
+  export interface IQueue {
+    /** The group, queued in member order from the head. */
+    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble;
+
+    /** Where the head goes, world metres. */
+    exit: IAutoMovieVector3;
+
+    /** The film second the head leaves. */
+    at: number;
+
+    /** Seconds each member waits after the one ahead leaves; 0 when absent. */
+    wait?: number;
+  }
+
+  /** One member's move along a queue or a manoeuvre. */
+  export interface IMove {
+    /** The member's index. */
+    member: number;
+
+    /** The film second it sets out. */
+    at: number;
+
+    /** Points it passes, world metres, the last where it stops. */
+    path: readonly IAutoMovieVector3[];
+
+    /** Heading on arrival, degrees about +Y from +Z. */
+    facing: number;
+  }
+
+  /** A wave of raised bodies passing through a seated crowd. */
+  export interface IWave {
+    /** The group, in its seats. */
+    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble;
+
+    /** Where the wave starts, world metres. */
+    from: IAutoMovieVector3;
+
+    /** The way it travels through the seats, world; normalized. */
+    direction: IAutoMovieVector3;
+
+    /** The film second it starts. */
+    at: number;
+
+    /** Metres per second; 12 when absent (Farkas, Helbing and Vicsek 2002). */
+    speed?: number;
+
+    /** The wave's width, metres; 9 when absent (Farkas et al. 2002). */
+    width?: number;
+  }
+
+  /** One member's part of a wave. */
+  export interface IRaised {
+    /** The member's index. */
+    member: number;
+
+    /** The film second it starts to rise. */
+    rise: number;
+
+    /** The film second it is raised highest. */
+    peak: number;
+
+    /** The film second it is back down. */
+    down: number;
+  }
+
+  /** Hand clapping that falls into step and out of it. */
+  export interface IApplause {
+    /** The group. */
+    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble;
+
+    /** The film second the first member claps. */
+    from: number;
+
+    /** The film second the last member stops. */
+    until: number;
+
+    /**
+     * How far the claps fall into step, from 0, each alone, to 1, all on one
+     * beat; 0 when absent.
+     */
+    sync?: number;
+  }
+
+  /** One member's claps. */
+  export interface IClaps {
+    /** The member's index. */
+    member: number;
+
+    /** The film second of each clap, in order. */
+    claps: readonly number[];
+  }
+}

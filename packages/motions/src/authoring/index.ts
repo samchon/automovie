@@ -13,6 +13,7 @@ export * from "./AutoMovieMotionHumanFoot";
 export * from "./AutoMovieMotionHumanForce";
 export * from "./AutoMovieMotionHumanFrame";
 export * from "./AutoMovieMotionHumanGrip";
+export * from "./AutoMovieMotionHumanGroup";
 export * from "./AutoMovieMotionHumanGuard";
 export * from "./AutoMovieMotionHumanHand";
 export * from "./AutoMovieMotionHumanHandFrame";

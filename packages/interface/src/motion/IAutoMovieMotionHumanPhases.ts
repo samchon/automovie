@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionHumanPhasesCueTrack } from "./IAutoMovieMotionHumanPhasesCueTrack";
+import type { IAutoMovieMotionHumanPhasesTempo } from "./IAutoMovieMotionHumanPhasesTempo";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
@@ -149,5 +151,25 @@ export namespace IAutoMovieMotionHumanPhases {
      * fixed.
      */
     fixed?: boolean;
+  }
+
+  /** Where beats come from. */
+  export type IBeatSource =
+    | IAutoMovieMotionHumanPhasesTempo
+    | IAutoMovieMotionHumanPhasesCueTrack;
+
+  /** A music clock (`AutoMovieMotionHumanPhases.beats`). */
+  export interface IBeats {
+    /** Where the beats come from. */
+    source: IBeatSource;
+
+    /** Beats in a bar, at least 1; 4 when absent. */
+    meter?: number;
+
+    /** The accented beats of a bar, from 1; the first when absent. */
+    accents?: readonly number[];
+
+    /** How many beats are read, at least 1. */
+    count: number;
   }
 }

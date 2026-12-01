@@ -13,6 +13,7 @@ import { leggedLead } from "./internal/leggedLead";
 import { leggedPose } from "./internal/leggedPose";
 import { leggedStances } from "./internal/leggedStances";
 import { leggedStrides } from "./internal/leggedStrides";
+import { pendingAuthoringMember } from "../authoring/internal/pendingAuthoringMember";
 import { leggedTable } from "./internal/leggedTable";
 
 /**
@@ -198,6 +199,30 @@ export namespace AutoMovieMotionLegged {
     });
     if ("success" in posed) return posed;
     return { success: true, footfalls: planned.value, plan: posed };
+  }
+
+  /**
+   * Pose a four-legged entity through keyed postures over planted feet.
+   *
+   * Modeled on Cheetah-Software `c71c5a1`, `FSM_State_RecoveryStand.cpp`: keyed joint postures over stance feet.
+   *
+   * @param props The entity, its feet and the postures.
+   * @returns The plan, or the first defect.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function pose<
+    Gait extends string,
+    Effector extends string,
+    Link extends string,
+  >(
+    props: IAutoMovieMotionLegged.IPose<Gait, Effector, Link>,
+  ): IAutoMovieMotionLegged.IPoseResult<Link> {
+    // Calls AutoMovieEngineMotionChain, AutoMovieEngineMotionKeyCurve and AutoMovieEngineMotionGroundFit.
+    return pendingAuthoringMember(
+      "AutoMovieMotionLegged.pose",
+      "engine-primitives",
+      [props],
+    );
   }
 }
 

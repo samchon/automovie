@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionLeggedPosed } from "./IAutoMovieMotionLeggedPosed";
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieGaitTable } from "./IAutoMovieGaitTable";
 import type { IAutoMovieMotionLeggedFailure } from "./IAutoMovieMotionLeggedFailure";
@@ -366,4 +367,92 @@ export namespace IAutoMovieMotionLegged {
     /** The unit. */
     unit: string;
   }
+
+  /**
+   * A four-legged posture an act passes through: standing square, head to the
+   * ground, sitting, lying on the chest or a side, on the back, reared,
+   * bucking, the fore lowered in a play bow, or a hind foot raised to scratch.
+   */
+  export type Posture =
+    | "stand"
+    | "headDown"
+    | "sit"
+    | "lie"
+    | "lieLeft"
+    | "lieRight"
+    | "supine"
+    | "rear"
+    | "buck"
+    | "playBow"
+    | "scratchLeft"
+    | "scratchRight";
+
+  /** One posture of an act, and what bears the body in it. */
+  export interface IPoseKey<
+    Effector extends string = string,
+    Link extends string = string,
+  > {
+    /** The film second the body is in the posture. */
+    at: number;
+
+    /** The posture. */
+    posture: Posture;
+
+    /** The feet planted through it; the posture's own when absent. */
+    planted?: readonly Effector[];
+
+    /** Links turned from the posture, degrees on each link's own axes. */
+    turns?: Readonly<Partial<Record<Link, readonly [number, number, number]>>>;
+
+    /** Whether the body stops there; it passes through when absent. */
+    stop?: boolean;
+  }
+
+  /** A shake of the body's loose parts, such as a dog drying itself. */
+  export interface IPoseShake<Link extends string = string> {
+    /** The links that shake, from the head backward. */
+    links: readonly Link[];
+
+    /** The film second the shake starts. */
+    from: number;
+
+    /** The film second it ends. */
+    to: number;
+
+    /** Cycles per second, positive. */
+    rate: number;
+
+    /** Degrees each way about the spine's line. */
+    amplitude: number;
+  }
+
+  /** An act of keyed postures (`AutoMovieMotionLegged.pose`). */
+  export interface IPose<
+    Gait extends string = string,
+    Effector extends string = string,
+    Link extends string = string,
+  > {
+    /** The posed entity. */
+    entity: IAutoMovieEntity<Link>;
+
+    /** The gait table that names its feet. */
+    table: IAutoMovieGaitTable<Gait, Effector>;
+
+    /** The body the table is read at. */
+    body: IAutoMovieMotionLegged.IBody;
+
+    /** The postures in time order, at least two. */
+    keys: readonly IPoseKey<Effector, Link>[];
+
+    /** Shakes laid over the postures; none when absent. */
+    shakes?: readonly IPoseShake<Link>[];
+
+    /** The ground; level through the first key's feet when absent. */
+    ground?: IAutoMovieMotionGround;
+  }
+
+  /** `pose`'s result. */
+  export type IPoseResult<Link extends string = string> =
+    | IAutoMovieMotionLeggedPosed<Link>
+    | IAutoMovieMotionLeggedFailure;
 }
