@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -23,6 +20,7 @@ import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
 import { courseHumanElbowPath } from "./courseHumanElbowPath";
 import { courseLimbSwivelKnots } from "./courseLimbSwivelKnots";
+import { courseSwivelStrides } from "./courseSwivelStrides";
 
 /*
  * The swivel-and-branch course of a plan's limb goals, read by a display that
@@ -382,18 +380,13 @@ export namespace courseLimbSwivels {
     // keeping an extrapolated swivel; the knots strode over are laid on the
     // line between the stride's two fitted knots.
     //
-    // The bound is the engine's stated resolution of a swivel
-    // (`AutoMovieEngineRomTolerance`): each swivel and forearm twist of a laid
-    // knot within it of the dense course. Where the swivel is locally
-    // quadratic in time over a stride, the local error model of step-size
-    // control (Hairer, Norsett and Wanner 1993, "Solving Ordinary Differential
-    // Equations I", section II.4), a stride of m grid steps after two fitted
-    // knots d steps apart misses the line through them by |c| m (m + d) at its
-    // far knot, while the chord between its ends misses the path by at most
-    // |c| m^2 / 4, at its middle: m / (4 (m + d)) of the far miss, under a
-    // quarter. So a stride stands where every arm keeps its branch, lands
-    // inside the bracket its fit refines, and misses the line by at most
-    // `STRIDE_ACCEPT`, four times the resolution. The far knot's fit spans
+    // The bound and the stride's length are `courseSwivelStrides`': each
+    // swivel and forearm twist of a laid knot within the engine's stated
+    // resolution of a swivel (`AutoMovieEngineRomTolerance`) of the dense
+    // course, which a far miss within `courseSwivelStrides.ACCEPT` keeps where
+    // the swivel is locally quadratic over the stride. So a stride stands
+    // where every arm keeps its branch, lands inside the bracket its fit
+    // refines, and misses the line by at most that. The far knot's fit spans
     // the stride's m frames and refines within m steps of the last knot
     // (`IAutoMovieSwivelNear.steps`): the swivel's speed limit of one step a
     // frame, the dense course's own, held as a rate rather than one step a
@@ -402,12 +395,11 @@ export namespace courseLimbSwivels {
     // `Modelica/Blocks/Nonlinear.mo`, `SlewRateLimiter`; ruckig 4b30fdc,
     // `max_velocity` over each `delta_time`).
     //
-    // The stride's length is the controller's (Hairer, Norsett and Wanner,
-    // section II.4, as SciPy's `RungeKutta._step_impl` runs it: v1.13.0,
-    // `scipy/integrate/_ivp/rk.py`, lines 149-165): after a miss e, the next
-    // stride is the last one times `SAFETY` (`STRIDE_ACCEPT` / e)^(1/2), the
-    // secant's error being of second order, grown at most `GROWTH` times and
-    // not at all right after a refused stride, which shrinks by the same rule.
+    // The stride's length is the step-size controller's
+    // (`courseSwivelStrides.after`): after a miss e, the next stride is the
+    // last one times `SAFETY` (`ACCEPT` / e)^(1/2), the secant's error being of
+    // second order, grown at most `GROWTH` times and not at all right after a
+    // refused stride, which shrinks by the same rule.
     // A dense knot is a stride of one whose miss comes free, so the course
     // strides only after its swivels kept the bound. What the miss cannot see
     // is read instead: every knot a stride passes has its posture read, and
@@ -509,7 +501,7 @@ export namespace courseLimbSwivels {
           trial === undefined
             ? Infinity
             : missed(expected, trial, last.knot, m);
-        if (trial !== undefined && miss <= STRIDE_ACCEPT) {
+        if (trial !== undefined && miss <= courseSwivelStrides.ACCEPT) {
           const knots: Map<number, courseLimbSwivelKnots.ISwivelKnot> =
             new Map();
           const span: number = times[j]! - times[last.index]!;
@@ -526,14 +518,14 @@ export namespace courseLimbSwivels {
           knots.set(j, trial);
           for (let i: number = k; i <= j; ++i) read.delete(i);
           fitted = [last, { index: j, knot: trial }];
-          stride = strideAfter(m, miss, refused);
+          stride = courseSwivelStrides.after(m, miss, refused);
           refused = false;
           const first: courseLimbSwivelKnots.ISwivelKnot = knots.get(k)!;
           ahead = { expect: first, knots, last: j };
           return first;
         }
         refused = true;
-        m = strideAfter(m, miss, true);
+        m = courseSwivelStrides.after(m, miss, true);
       }
       stride = 1;
       return undefined;
@@ -606,7 +598,7 @@ export namespace courseLimbSwivels {
               ? Infinity
               : missed(predicted(fitted.at(-2), last, k), knot, last.knot);
           fitted = [...fitted.slice(-1), { index: k, knot }];
-          stride = strideAfter(1, miss, refused);
+          stride = courseSwivelStrides.after(1, miss, refused);
           refused = false;
           return knot;
         },
@@ -694,49 +686,6 @@ interface IFitted {
 interface IRead {
   posture: IAutoMovieMotionHumanPosture;
   text: string;
-}
-
-/*
- * The largest miss of a kept stride, degrees of swivel or forearm twist: four
- * times the engine's stated resolution of a swivel
- * (`AutoMovieEngineRomTolerance`), so the knots laid between the stride's ends
- * stay within that resolution of the dense course where the swivel is locally
- * quadratic: the chord misses the path by under a quarter of the far knot's
- * miss of the secant (`courseLimbSwivels.swivels`).
- */
-const STRIDE_ACCEPT: number = 4 * AutoMovieEngineRomTolerance;
-
-/*
- * The step-size controller's safety factor, which keeps the next stride's
- * expected miss under the bound: Hairer, Norsett and Wanner's `fac` = 0.9
- * (1993, section II.4), SciPy's `SAFETY` (v1.13.0,
- * `scipy/integrate/_ivp/rk.py`, line 8).
- */
-const SAFETY: number = 0.9;
-
-/*
- * The most one stride grows over the stride before it: Hairer, Norsett and
- * Wanner's `facmax`, which they keep between 1.5 and 5 (1993, section II.4);
- * the least there that grows a stride of one grid step at all, since a stride
- * is a whole number of steps.
- */
-const GROWTH: number = 2;
-
-/*
- * The stride after one of `m` grid steps that missed its prediction by `miss`
- * degrees: Hairer, Norsett and Wanner's step-size rule (1993, section II.4)
- * for the secant's second-order error, as SciPy's
- * `RungeKutta._step_impl` applies it (v1.13.0, `scipy/integrate/_ivp/rk.py`,
- * lines 149-165): grown at most `GROWTH` times, not grown after a refusal, and
- * shrunk by the same rule when refused. At least one step.
- */
-function strideAfter(m: number, miss: number, refused: boolean): number {
-  const most: number = refused ? 1 : GROWTH;
-  const factor: number =
-    miss === 0
-      ? most
-      : Math.min(most, SAFETY * Math.sqrt(STRIDE_ACCEPT / miss));
-  return Math.max(1, Math.floor(m * factor));
 }
 
 /*

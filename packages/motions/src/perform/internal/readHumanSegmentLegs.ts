@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { courseSwivelStrides } from "../../compose/internal/courseSwivelStrides";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSegmentOverlay } from "./HumanSegmentOverlay";
 
@@ -101,20 +102,43 @@ export namespace readHumanSegmentLegs {
    * and a second is a closed-form evaluation of the prepared knots.
    *
    * A knot stands at every grid frame only where the swivel needs it. The
-   * chain is a predictor-corrector continuation with step-length control
+   * chain is a predictor-corrector continuation with step-size control
    * (Allgower and Georg 1990, "Numerical Continuation Methods", sections 6.1
-   * and 9.2): from the last knot it strides over up to `STRIDE` frames, predicts
-   * each leg's swivel there by the line through the last two knots, and fits
-   * the knot continuing that prediction; the knot stands where the fit lands
-   * on the prediction's branch within `ACCEPT` of it, the stride is halved and
-   * tried again otherwise, and the next stride follows the error just made,
-   * as the controller's `h·(tol/err)^(1/2)` for a second-order predictor. A
-   * one-frame stride continues the knot before as the dense chain did. Knots
-   * also stand on the frames on either side of each of the plan's events and
-   * contact boundaries (`IAutoMovieMotionHumanActionPlan.events`,
-   * `contacts`), the instants where a leg's goal may change: AutoKnots'
-   * knots at the path's event times, others added only where the bound needs
-   * them (Vitenti et al. 2024).
+   * and 9.2), as the display's arm swivel course runs (`courseSwivelStrides`):
+   * the knot a stride of m frames ahead is fitted continuing the last knot
+   * across those m frames, refined within m steps of it
+   * (`IAutoMovieSwivelNear.steps`, the swivel's speed of one step a frame held
+   * as a rate), the same corrector the dense chain runs from the frame before,
+   * so where a fit keeps any seed on a flat stretch the stride holds as the
+   * dense chain would rather than keeping an extrapolated swivel. It stands
+   * where every leg keeps its branch, lands inside that bracket, and misses
+   * the line through the last two knots by at most
+   * `courseSwivelStrides.ACCEPT`; a second between the stride's ends then
+   * reads the quintic through them.
+   *
+   * What the bound guarantees. The chain's knots are not shown: they seed the
+   * display's own continued fit of each leg, which refines its seed within one
+   * step to the seed's tolerance, or takes the closed-form root nearest it
+   * where the goal turns the foot. Where the leg's score is flat in the swivel
+   * that fit keeps its seed, so the seed is the shown swivel; elsewhere the fit
+   * lands on the optimum or root inside the bracket, which a seed moved by far
+   * less than the bracket's half-width does not change. So the bound is the
+   * shown swivel's own: a seed read from a strided chain lies within the
+   * engine's stated resolution of a swivel (`AutoMovieEngineRomTolerance`) of
+   * the seed the dense chain gives there, where the swivel is locally quadratic
+   * over the stride (`courseSwivelStrides`: the chord misses by under a quarter
+   * of the far miss), and the display's fit then lands within that of where
+   * the dense seed takes it.
+   *
+   * The stride's length is the step-size controller's
+   * (`courseSwivelStrides.after`), a one-frame stride's miss coming free. What
+   * the miss cannot see is read: every frame a stride passes has its posture
+   * read, and the stride ends before the first whose legs hold other goals
+   * than the last knot's. Knots also stand on the frames on either side of
+   * each of the plan's events and contact boundaries
+   * (`IAutoMovieMotionHumanActionPlan.events`, `contacts`), the instants
+   * where a leg's goal may change: AutoKnots' knots at the path's event times,
+   * others added only where the bound needs them (Vitenti et al. 2024).
    * Parameter plan: The segment's plan.
    * Parameter body: The performer's body.
    * Returns: Each leg's seed at a plan second.
@@ -130,11 +154,23 @@ export namespace readHumanSegmentLegs {
     function time(k: number): number {
       return Math.min(plan.duration, k * step);
     }
+    // The postures a stride read ahead, by frame, until a knot is fitted
+    // there or strode over.
+    const read: Map<number, IAutoMovieMotionHumanPosture> = new Map();
+    function postureAt(k: number): IAutoMovieMotionHumanPosture {
+      let out: IAutoMovieMotionHumanPosture | undefined = read.get(k);
+      if (out === undefined) {
+        out = plan.posture(time(k), LEGGED);
+        read.set(k, out);
+      }
+      return out;
+    }
     function fitted(
       k: number,
       from: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> | undefined,
+      steps: number = 1,
     ): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
-      return frame(body, plan.posture(time(k), LEGGED), from);
+      return frame(body, postureAt(k), from, steps);
     }
     const stops: number[] = boundaries(plan, step, count);
     const frames: number[] = [0];
@@ -142,6 +178,7 @@ export namespace readHumanSegmentLegs {
       fitted(0, undefined),
     ];
     let stride: number = 1;
+    let refused: boolean = false;
     let stop: number = 0;
     while (frames.at(-1)! < count - 1) {
       const i: number = frames.at(-1)!;
@@ -149,34 +186,30 @@ export namespace readHumanSegmentLegs {
       const limit: number =
         stop < stops.length ? Math.min(count - 1, stops[stop]!) : count - 1;
       let m: number = Math.max(1, Math.min(stride, limit - i));
+      // A stride ends before the first frame whose legs hold other goals
+      // than the last knot's.
+      const held: string = goaled(postureAt(i));
+      for (let f: number = i + 1; m >= 2 && f <= i + m; ++f)
+        if (goaled(postureAt(f)) !== held) m = Math.max(1, f - 1 - i);
       for (;;) {
         const j: number = i + m;
         const predicted: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
           predict(frames, knots, j, step);
-        // A one-frame stride continues the knot before, as the dense chain
-        // did; a longer one continues the prediction and stands only where
-        // the fit confirms it.
+        // Every stride continues the last knot, across its own frames: a
+        // one-frame stride is the dense chain's fit.
         const knot: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
-          fitted(j, m === 1 ? knots.at(-1) : predicted);
-        const error: number = miss(predicted, knot);
-        if (m === 1 || error <= ACCEPT) {
+          fitted(j, knots.at(-1), m);
+        const error: number = miss(predicted, knot, knots.at(-1)!, m);
+        if (m === 1 || error <= courseSwivelStrides.ACCEPT) {
+          for (let f: number = i; f < j; ++f) read.delete(f);
           frames.push(j);
           knots.push(knot);
-          stride =
-            error === 0
-              ? Math.min(STRIDE, 2 * m)
-              : Math.max(
-                  1,
-                  Math.min(
-                    STRIDE,
-                    Math.floor(
-                      m * Math.min(2, 0.9 * Math.sqrt(ACCEPT / error)),
-                    ),
-                  ),
-                );
+          stride = courseSwivelStrides.after(m, error, refused);
+          refused = false;
           break;
         }
-        m = Math.max(1, Math.floor(m / 2));
+        refused = true;
+        m = courseSwivelStrides.after(m, error, true);
       }
     }
     const seconds: number[] = frames.map(time);
@@ -240,18 +273,13 @@ export namespace readHumanSegmentLegs {
   }
 
   /*
-   * The largest stride of the chain, frames (0.27 s on the 1/30 s grid): a
-   * bound on how far a linear prediction is trusted (provisional).
+   * Which legs a posture gives a goal, as one text.
    */
-  const STRIDE: number = 8;
-
-  /*
-   * The largest miss of a confirmed prediction, degrees: a quarter of the step
-   * a continued fit refines within (`AutoMovieEngineHingedArmSwivel.STEP`), so
-   * a seed read between two knots keeps the fit's optimum well inside the
-   * bracket the display's continued fit searches (provisional).
-   */
-  const ACCEPT: number = AutoMovieEngineHingedArmSwivel.STEP / 4;
+  function goaled(posture: IAutoMovieMotionHumanPosture): string {
+    return LEGS.filter(
+      (limb: AutoMovieHumanLimb): boolean => posture.limbs[limb] !== undefined,
+    ).join(",");
+  }
 
   /*
    * The grid frames a knot must stand at: the first frame on or after, and
@@ -321,27 +349,32 @@ export namespace readHumanSegmentLegs {
   /*
    * How far a knot's swivels lie from their prediction, degrees: the largest
    * of its legs'; infinite where a leg appears, vanishes or changes branch, or
-   * lands at the edge of the step its continued fit refines within, where the
-   * optimum may lie further off.
+   * lands near the edge of the bracket its fit, continued from the last knot
+   * across `steps` frames, refines within
+   * (`AutoMovieEngineHingedArmSwivel.reach`), where the optimum may lie
+   * further off.
    */
   function miss(
     predicted: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
     knot: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
+    last: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
+    steps: number,
   ): number {
     if (predicted.size !== knot.size) return Infinity;
     let worst: number = 0;
     for (const [limb, seed] of knot) {
       const expected: IAutoMovieSwivelSeed | undefined = predicted.get(limb);
-      if (expected === undefined || expected.branch !== seed.branch)
-        return Infinity;
-      const off: number = Math.abs(turn(seed.swivel - expected.swivel));
+      const from: IAutoMovieSwivelSeed | undefined = last.get(limb);
       if (
-        off >=
-        AutoMovieEngineHingedArmSwivel.STEP -
-          2 * AutoMovieEngineHingedArmSwivel.RESOLUTION
+        expected === undefined ||
+        expected.branch !== seed.branch ||
+        from === undefined ||
+        Math.abs(turn(seed.swivel - from.swivel)) >=
+          AutoMovieEngineHingedArmSwivel.reach({ steps }) -
+            2 * AutoMovieEngineHingedArmSwivel.RESOLUTION
       )
         return Infinity;
-      worst = Math.max(worst, off);
+      worst = Math.max(worst, Math.abs(turn(seed.swivel - expected.swivel)));
     }
     return worst;
   }
@@ -439,12 +472,13 @@ export namespace readHumanSegmentLegs {
   }
   /*
    * One frame's leg seeds: the posture's leg goals alone, fitted cold or
-   * continuing the frame before.
+   * continuing a knot `steps` frames before.
    */
   function frame(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     previous: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> | undefined,
+    steps: number,
   ): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
     for (const limb of LEGS)
@@ -456,6 +490,7 @@ export namespace readHumanSegmentLegs {
       near[limb] = {
         ...seed,
         tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        ...(steps === 1 ? {} : { steps }),
       };
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       resolveHumanPosture.seeded(body, { ...posture, limbs }, undefined, near);
