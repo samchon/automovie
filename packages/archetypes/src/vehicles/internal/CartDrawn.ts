@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
-import { CartWheel } from "./CartWheel";
+import { buildCartWheelPair } from "./buildCartWheelPair";
 
 /*
  * The drawn carriers on one axle: a horse's cart, a runner's rickshaw and a
@@ -273,7 +273,7 @@ export namespace CartDrawn {
         extent: null,
       });
     }
-    CartWheel.pair(builder, {
+    buildCartWheelPair(builder, {
       track: d.track!,
       radius,
       spokes: 12,
@@ -412,7 +412,7 @@ export namespace CartDrawn {
       ),
       extent: null,
     });
-    CartWheel.pair(builder, {
+    buildCartWheelPair(builder, {
       track: track,
       radius,
       spokes: 12,
@@ -521,7 +521,7 @@ export namespace CartDrawn {
       ),
       extent: null,
     });
-    CartWheel.pair(builder, {
+    buildCartWheelPair(builder, {
       track: d.track!,
       radius,
       spokes: 6,

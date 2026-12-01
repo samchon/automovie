@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeShoppingTrolley } from "../AutoMovieArchetypeShoppingTrolley";
 import { buildCartConstruction } from "../internal/buildCartConstruction";
-import { CartPushed } from "../internal/CartPushed";
+import { buildCartTrolley } from "../internal/buildCartTrolley";
 
 /*
  * Shopping trolley.
@@ -22,5 +22,5 @@ export function createShoppingTrolley(
   AutoMovieArchetypeShoppingTrolley.Affordance,
   AutoMovieArchetypeShoppingTrolley.Dimension
 > {
-  return buildCartConstruction("trolley", params, seed, CartPushed.trolley);
+  return buildCartConstruction("trolley", params, seed, buildCartTrolley);
 }

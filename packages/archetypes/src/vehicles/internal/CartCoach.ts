@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
-import { CartWheel } from "./CartWheel";
+import { buildCartWheelPair } from "./buildCartWheelPair";
 
 /*
  * The drawn carriers on two axles: a wagon and a closed carriage, each with its
@@ -357,7 +357,7 @@ function gear(
 ): void {
   const wheelbase: number = d.wheelbase!;
   const front: number = d.frontWheelDiameter! / 2;
-  CartWheel.pair(builder, {
+  buildCartWheelPair(builder, {
     track: gear.track,
     radius: d.wheelDiameter! / 2,
     spokes: gear.spokes[1],
@@ -366,7 +366,7 @@ function gear(
     spins: ["rearLeftSpin", "rearRightSpin"],
     ...(gear.surface === undefined ? {} : { surface: gear.surface }),
   });
-  const axle: string[] = CartWheel.pair(builder, {
+  const axle: string[] = buildCartWheelPair(builder, {
     track: gear.track,
     radius: front,
     spokes: gear.spokes[0],
