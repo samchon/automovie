@@ -5,7 +5,7 @@ description: Runs discovery rounds and lands their issues in one pull request pe
 
 # Issue campaign
 
-Audit the target branch to a clean discovery round. When authorized, resolve the accepted issues in one pull request per cycle.
+Audit the target branch. When authorized, resolve the accepted issues in one pull request per cycle.
 
 Stay within the authorized phases and the campaign's topic:
 
