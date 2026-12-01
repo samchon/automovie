@@ -1,10 +1,13 @@
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanScene,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionTarget,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import type { AutoMovieMotionHumanScene } from "../../next/AutoMovieMotionHumanScene";
@@ -120,10 +123,19 @@ function through(
   };
 }
 
-// The heading, degrees about +Y, from one floor point toward another.
+// The heading, degrees about +Y, from one floor point toward another: the
+// heading of the turn that carries the body's forward onto that direction.
 function heading(
   from: IAutoMovieMotionHumanScene.IPassageRole["hold"],
   to: IAutoMovieMotionHumanScene.IPassageRole["hold"],
 ): number {
-  return (Math.atan2(to.x - from.x, to.z - from.z) * 180) / Math.PI;
+  return AutoMovieMotionHumanFrame.heading(
+    AutoMovieEngineMath.rotationBetween(
+      FORWARD,
+      AutoMovieEngineVector3.subtract(to, from),
+    ),
+  );
 }
+
+// The body's forward at heading 0.
+const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

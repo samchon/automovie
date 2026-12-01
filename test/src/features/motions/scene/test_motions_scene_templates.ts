@@ -188,6 +188,15 @@ export async function test_motions_scene_templates(): Promise<void> {
     [capabilities(ben), anchors(ben).at(-1)],
     [["walk", "gesture", "stand", "walk"], "door/ben/pass"],
   );
+  // Ben holds at (1, 0, 1) and enters at (0, 0, 0.5): the direction
+  // (-1, 0, -0.5) lies at atan2(-1, -0.5) = -116.565 05 degrees about +Y.
+  const facing: number | undefined = (
+    intents(ben)[0]!.parameters?.params as { face?: number } | undefined
+  )?.face;
+  TestValidator.predicate(
+    "the yielder arrives facing the passage entry",
+    facing !== undefined && Math.abs(facing - -116.56505117707799) < 1e-9,
+  );
   const [anaYields] = AutoMovieMotionHumanScene.passage(roles("second"));
   TestValidator.equals(
     "reversed priority makes the first actor yield",
