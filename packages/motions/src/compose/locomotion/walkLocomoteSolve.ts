@@ -9,8 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../internal/AutoMovieMotionHumanArmCourse";
 import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { AutoMovieMotionHumanArmCourse } from "../internal/AutoMovieMotionHumanArmCourse";
+import { prepareWalkReachSwing } from "./prepareWalkReachSwing";
 import { walkFoot } from "./walkFoot";
 import { walkLocomoteGround } from "./walkLocomoteGround";
 import { walkLocomoteLowering } from "./walkLocomoteLowering";
@@ -22,8 +23,9 @@ import { walkSwing } from "./walkSwing";
 /*
  * A stepping gait's legs at a second: the pelvis settled against the stances
  * and each swinging foot reached inside its leg's ranges under it, the running
- * swings holding the reach of the stance they leave, settled once per swing as
- * the walk is planned.
+ * swings holding the reach of the stance they leave and the backward walking
+ * swings their thigh's flexion at toe-off, settled once per swing as the walk
+ * is planned.
  */
 export namespace walkLocomoteSolve {
   /*
@@ -113,6 +115,60 @@ export namespace walkLocomoteSolve {
           ),
         );
       }
+    // A backward walking swing's thigh flexes no further than at its toe-off
+    // (`prepareWalkReachSwing`): a swing whose travel turns more than 120
+    // degrees from the pelvis's facing steps backward, the footprints' own
+    // rule (`walkStepsFootprints`), and its bound is its thigh's flexion over
+    // the foot it leaves, settled at the toe-off; a foot that stays within the
+    // limb solver's place tolerance steps in place.
+    const flexions: Map<string, number> = new Map();
+    if (gait.swing <= 1) {
+      const flexed: Record<
+        AutoMovieHumanSide,
+        ReturnType<typeof prepareWalkReachSwing.prepareFlexion>
+      > = {
+        left: prepareWalkReachSwing.prepareFlexion(body, "left"),
+        right: prepareWalkReachSwing.prepareFlexion(body, "right"),
+      };
+      for (const swing of swings) {
+        const read: (share: number) => IAutoMovieMotionHumanWalkFoot.IFoot =
+          context.reached(swing.side, swing);
+        const from: IAutoMovieVector3 = read(0).placement.ankle;
+        const to: IAutoMovieVector3 = read(1).placement.ankle;
+        const travel: number = Math.hypot(to.x - from.x, to.z - from.z);
+        if (travel <= walkLocomoteLowering.TOLERANCE) continue;
+        const middle: number = (swing.off + swing.on) / 2;
+        const yaw: number =
+          (context.ground.settle(middle, {
+            left: steps.foot("left", middle),
+            right: steps.foot("right", middle),
+          }).yaw *
+            Math.PI) /
+          180;
+        if (
+          (to.x - from.x) * Math.sin(yaw) + (to.z - from.z) * Math.cos(yaw) >=
+          -0.5 * travel
+        )
+          continue;
+        // The pelvis at the toe-off as every second's solve settles it.
+        const amount: number = steps.amount(swing.off);
+        flexions.set(
+          `${swing.side}:${swing.off}`,
+          flexed[swing.side](
+            context.ground.settle(
+              swing.off,
+              {
+                left: steps.foot("left", swing.off),
+                right: steps.foot("right", swing.off),
+              },
+              amount,
+              context.pelvis(swing.off, steps.phase(swing.off), amount),
+            ),
+            from,
+          ),
+        );
+      }
+    }
     // Each swing's floor-clearing lift, the one search of a swing's read,
     // solved at knots AutoKnots places over the swing's share (Vitenti et
     // al. 2024, arXiv:2412.13423) to the lowering's millimetre
@@ -137,6 +193,10 @@ export namespace walkLocomoteSolve {
                   right: steps.foot("right", t),
                 }),
                 context.reached(swing.side, swing)(u),
+                undefined,
+                undefined,
+                undefined,
+                flexions.get(`${swing.side}:${swing.off}`),
               ).lift,
             ];
           },
@@ -193,6 +253,7 @@ export namespace walkLocomoteSolve {
             : Math.min(swing.u, 0.5),
           gait.swing > 1 ? leaving(leavings, side, swing.off) : undefined,
           Math.max(0, lifts.get(`${side}:${swing.off}`)?.(swing.u)[0] ?? 0),
+          flexions.get(`${side}:${swing.off}`),
         );
       }
       return {

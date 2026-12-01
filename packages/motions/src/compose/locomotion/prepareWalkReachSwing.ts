@@ -28,7 +28,15 @@ import type { walkReach } from "./walkReach";
  * Parameter bounds: The walking reach owner's fixed joint/phase bounds.
  * Returns: The swing constraint reader over a settled pelvis and foot: given a
  * lift solved in preparation, it places the foot there and only raises it by
- * what still sinks under the clearance, with no search.
+ * what still sinks under the clearance, with no search. Given a thigh flexion
+ * bound (a backward step's, `prepareWalkReachSwing.prepareFlexion` at its
+ * toe-off), an ankle the thigh would reach only by flexing further is placed
+ * with the thigh on that bound and the shank folded behind the knee to the
+ * height the swing asks, so the knee alone lifts the foot: in backward walking
+ * the hip is most flexed at toe-off and extends
+ * through the swing, the knee lifting the foot behind it, forward walking
+ * played in reverse (Thorstensson 1986, Exp Brain Res 61:664; Grasso, Bianchi
+ * and Lacquaniti 1998, J Neurophysiol 80:1868).
  */
 export function prepareWalkReachSwing(
   body: IAutoMovieMotionHumanBody,
@@ -40,6 +48,7 @@ export function prepareWalkReachSwing(
   share?: number,
   leaving?: IAutoMovieVector3,
   given?: number,
+  flexion?: number,
 ) => prepareWalkReachSwing.IReached {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const straight: number = m.thigh + m.shank;
@@ -62,6 +71,7 @@ export function prepareWalkReachSwing(
     share?: number,
     leaving?: IAutoMovieVector3,
     given?: number,
+    flexion?: number,
   ): prepareWalkReachSwing.IReached => {
     const h: IAutoMovieVector3 = settled.hips[side];
 
@@ -122,7 +132,45 @@ export function prepareWalkReachSwing(
             : knee,
         );
       }
-      return AutoMovieEngineVector3.add(h, v);
+      return flexed(AutoMovieEngineVector3.add(h, v));
+    }
+    // A backward swing's thigh flexes no further than at its toe-off: an
+    // ankle the thigh would reach only by flexing further is placed with the
+    // thigh on that bound and the shank folded behind the knee to the height
+    // the swing asks, so the knee alone lifts the foot and carries it behind.
+    function flexed(point: IAutoMovieVector3): IAutoMovieVector3 {
+      if (flexion === undefined) return point;
+      const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, h);
+      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(frame),
+        v,
+      );
+      if (local.y >= 0) return point;
+      const down: number = Math.hypot(local.x, local.y);
+      if (
+        Math.atan2(local.z, down) + behind(AutoMovieEngineVector3.length(v)) <=
+        flexion
+      )
+        return point;
+      // In the leg's own plane: the knee on the bound, and the ankle on the
+      // shank's circle about it, as far down the leg as asked, behind it.
+      const beta: number = Math.atan2(local.x, -local.y);
+      const kneeDown: number = m.thigh * Math.cos(flexion);
+      const kneeAhead: number = m.thigh * Math.sin(flexion);
+      const fall: number = Math.max(
+        -m.shank,
+        Math.min(m.shank, down - kneeDown),
+      );
+      const ahead: number = kneeAhead - Math.sqrt(m.shank ** 2 - fall ** 2);
+      const reached: number = kneeDown + fall;
+      return AutoMovieEngineVector3.add(
+        h,
+        AutoMovieEngineQuaternion.rotateVector(frame, {
+          x: reached * Math.sin(beta),
+          y: -reached * Math.cos(beta),
+          z: ahead,
+        }),
+      );
     }
     let ankle: IAutoMovieVector3 = reachOf(foot.placement.ankle);
     let rotation: IAutoMovieQuaternion = foot.placement.rotation;
@@ -219,8 +267,10 @@ export function prepareWalkReachSwing(
         Math.min(1, Math.max(0, 1 - share) / bounds.fade),
       ),
     );
+    // A backward swing's flexion bound holds from its toe-off, where the
+    // departure meets it, so it does not fade in with the ranges.
     let joined: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      foot.placement.ankle,
+      flexed(foot.placement.ankle),
       ankle,
       held,
     );
@@ -329,6 +379,17 @@ export function prepareWalkReachSwing(
             ? AutoMovieEngineQuaternion.slerp(asked, bounded, held)
             : bounded;
       }
+      // A backward swing's thigh stays on its bound through the clearance
+      // raises and the sole's anchor, the knee lifting what they lift.
+      const folded: IAutoMovieVector3 = flexed(joined);
+      if (folded !== joined) {
+        joined = folded;
+        const bounded: IAutoMovieQuaternion = ankleRange(h, joined, asked);
+        turned =
+          share > 0.5
+            ? AutoMovieEngineQuaternion.slerp(asked, bounded, held)
+            : bounded;
+      }
     }
     return { ankle: joined, rotation: turned, toes: foot.toes, lift: raised };
   };
@@ -365,6 +426,40 @@ export namespace prepareWalkReachSwing {
      * How far the ankle was lifted to clear the floor, metres.
      */
     lift: number;
+  }
+
+  /*
+   * Prepare the reading of a leg's thigh flexion, the bound a backward swing
+   * keeps (see `prepareWalkReachSwing`).
+   * Parameter body: The fixed body and leg lengths.
+   * Parameter side: The leg.
+   * Returns: The thigh's forward angle from the pelvis's vertical in the leg's
+   * own plane, radians, the knee bent forward, for an ankle under a settled
+   * pelvis.
+   */
+  export function prepareFlexion(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+  ): (settled: walkReach.IGround, ankle: IAutoMovieVector3) => number {
+    const behind: ReturnType<typeof walkLeg.prepareBehind> =
+      walkLeg.prepareBehind(body);
+    return (settled: walkReach.IGround, ankle: IAutoMovieVector3): number => {
+      const frame: IAutoMovieQuaternion =
+        settled.pelvis ??
+        humanPostureHeading({ yaw: settled.yaw, pitch: 0, roll: 0 });
+      const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        ankle,
+        settled.hips[side],
+      );
+      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(frame),
+        v,
+      );
+      return (
+        Math.atan2(local.z, Math.hypot(local.x, local.y)) +
+        behind(AutoMovieEngineVector3.length(v))
+      );
+    };
   }
 }
 
