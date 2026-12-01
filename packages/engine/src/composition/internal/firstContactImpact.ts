@@ -27,8 +27,11 @@ import { sampleContactWeapon } from "./sampleContactWeapon";
  * clears that body for the grid seconds within the gap over the two bounds
  * together (conservative advancement, Mirtich 1996), so the scan reads it again
  * only as the gap could close; where every body is cleared, the scan skips the
- * cleared grid seconds altogether. A body without a bound is read at every grid
- * step.
+ * cleared grid seconds altogether, and where the gap could close within a step
+ * the scan reads again at that clear time, between grid seconds, so a contact
+ * shorter than a step between bounded parties is found. A body without a bound
+ * is read at every grid step, with the stated blind spot of a contact shorter
+ * than one.
  *
  * The search is one scan (`firstContactImpact.scan`) read to its end
  * or to the horizon; the resolver reads several weapons' scans a grid step at a
@@ -319,6 +322,9 @@ export namespace firstContactImpact {
     let next: number = until < from ? Infinity : first;
     let previous: number = first === 1 ? from : from + (first - 1) * input.step;
     let cleared: number | undefined;
+    // The clear time the last clear read certified ahead of it, 0 where a
+    // party it measured has no bound.
+    let continuing: number = 0;
     return {
       start: (): IScanStartResultShape | undefined => {
         if (next === Infinity || first !== 1) return undefined;
@@ -335,8 +341,69 @@ export namespace firstContactImpact {
       advance: (): IScanAdvanceResultShape | undefined => {
         if (next === Infinity) return undefined;
         const t: number = Math.min(input.to, from + next * input.step);
+
+        // Conservative advancement between grid seconds (Mirtich 1996; FCL
+        // ae86ecd `conservative_advancement_func_matrix-inl.h`): where every
+        // body the last clear read measured was bounded, nothing is met
+        // before that read plus `continuing`, so the scan reads there next,
+        // and again, until the gap closes or the grid second is reached. A
+        // contact shorter than a step between two bounded parties is then
+        // found, not missed; all reads stay inside this step's bracket, so
+        // the resolver's lockstep holds. A party without a bound keeps the
+        // grid alone.
+        for (
+          let reads: number = 0;
+          cleared !== undefined && continuing > 0 && reads < CONTINUOUS;
+          ++reads
+        ) {
+          const tt: number = previous + continuing;
+          if (!(tt < t)) break;
+          const between: IScanReached = gap(tt, false, next - 1);
+          if (between.distance <= 0) return hitAt(tt, between);
+          previous = tt;
+          cleared = between.distance;
+          continuing = safe;
+        }
+        continuing = 0;
         const reached: IScanReached = gap(t, false, next);
-        if (reached.distance <= 0) {
+        if (reached.distance <= 0) return hitAt(t, reached);
+        previous = t;
+        cleared = reached.distance;
+        continuing = safe;
+        next = t >= until ? Infinity : next + 1;
+
+        // Conservative advancement (Mirtich 1996): nothing is met before
+        // `t + safe`, so the grid steps short of it are clear unread. The
+        // scan resumes at the first step not certified, with the step before
+        // it as the bracket's clear end, which is the bracket every step
+        // read would have left; a window certified to its end is finished.
+        if (next !== Infinity && safe > 0) {
+          if (t + safe > until) next = Infinity;
+          else {
+            let clear: number = Math.floor((t + safe - from) / input.step);
+            while (clear >= next && from + clear * input.step >= t + safe)
+              --clear;
+            if (clear >= next) {
+              previous = from + clear * input.step;
+              cleared = undefined;
+              continuing = 0;
+              next = clear + 1;
+            }
+          }
+        }
+        return undefined;
+      },
+    };
+
+    /*
+     * The contact a read found at or inside the surface, bracketed with the
+     * last clear second before it.
+     */
+    function hitAt(
+      t: number,
+      reached: IScanReached,
+    ): IScanAdvanceResultShape {
+      {
           // The crossing lies between the last clear sample and this one. The
           // contact is reported on the touching side: the latest second measured
           // at or inside the surface, which is the bracket's touching end.
@@ -394,31 +461,7 @@ export namespace firstContactImpact {
           next = Infinity;
           return { against, seconds: inside };
         }
-        previous = t;
-        cleared = reached.distance;
-        next = t >= until ? Infinity : next + 1;
-
-        // Conservative advancement (Mirtich 1996): nothing is met before
-        // `t + safe`, so the grid steps short of it are clear unread. The
-        // scan resumes at the first step not certified, with the step before
-        // it as the bracket's clear end, which is the bracket every step
-        // read would have left; a window certified to its end is finished.
-        if (next !== Infinity && safe > 0) {
-          if (t + safe > until) next = Infinity;
-          else {
-            let clear: number = Math.floor((t + safe - from) / input.step);
-            while (clear >= next && from + clear * input.step >= t + safe)
-              --clear;
-            if (clear >= next) {
-              previous = from + clear * input.step;
-              cleared = undefined;
-              next = clear + 1;
-            }
-          }
-        }
-        return undefined;
-      },
-    };
+    }
   }
 
   /** The result of `IScan.start`. */
@@ -471,6 +514,13 @@ export namespace firstContactImpact {
  * bracket the search stopped.
  */
 const RESOLUTION: number = 1e-9;
+
+/*
+ * The most conservative-advancement reads one grid step takes before it
+ * leaves the rest of the step to the grid read: a pass that grazes without
+ * touching shrinks each advance, so the reads stop at a fixed count.
+ */
+const CONTINUOUS: number = 64;
 
 interface IFirstContactImpactResult {
   against: string;

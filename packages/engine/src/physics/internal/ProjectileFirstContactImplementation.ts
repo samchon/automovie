@@ -93,6 +93,28 @@ export namespace ProjectileFirstContactImplementation {
       );
     if (colliders.length === 0) return null;
 
+    // A drag-free sphere against fixed planes meets each plane where a
+    // quadratic in time crosses zero, so its first contact is read in closed
+    // form with no scan and no blind spot.
+    if (
+      projectile.drag === undefined &&
+      options.tail === undefined &&
+      options.departing === undefined
+    ) {
+      const planes: (IPlane | undefined)[] = colliders.map(
+        (c: IAutoMovieProjectileFirstContact.ICollider): IPlane | undefined =>
+          PLANES.get(c),
+      );
+      if (planes.every((p: IPlane | undefined): boolean => p !== undefined))
+        return planeFirstContact(
+          projectile,
+          colliders,
+          planes as IPlane[],
+          span,
+          options.radius,
+        );
+    }
+
     // The resolver's weapon needs an owner no collider is named after.
     const ids: ReadonlySet<string> = new Set(
       colliders.map(
@@ -319,7 +341,7 @@ export namespace ProjectileFirstContactImplementation {
         n,
       );
     }
-    return {
+    const collider: IAutoMovieProjectileFirstContact.ICollider = {
       id,
       speed: (): number => 0,
       distance: (a, b): number => Math.min(height(a), height(b)),
@@ -347,6 +369,8 @@ export namespace ProjectileFirstContactImplementation {
         };
       },
     };
+    PLANES.set(collider, { point: { ...point }, normal: n });
+    return collider;
   }
 
   /*
@@ -483,6 +507,151 @@ export namespace ProjectileFirstContactImplementation {
     };
   }
 }
+
+/*
+ * A plane collider's plane, by the collider `projectilePlaneCollider` built.
+ */
+interface IPlane {
+  point: IAutoMovieVector3;
+  normal: IAutoMovieVector3;
+}
+
+/*
+ * The planes of the colliders `projectilePlaneCollider` built, so the first
+ * contact can recognize a plane without reading it.
+ */
+const PLANES: WeakMap<IAutoMovieProjectileFirstContact.ICollider, IPlane> =
+  new WeakMap();
+
+/*
+ * A drag-free sphere's first contact with fixed planes, in closed form. Its
+ * centre is `origin + v t + g t^2 / 2`, so its height over a plane less its
+ * radius is `a t^2 + b t + c` with `a = (g . n) / 2`, `b = v . n` and `c =
+ * (origin - point) . n - radius`: the contact is the least second in the span
+ * where that falls to zero, or the span's start where it is already at or
+ * below zero (an initial touch is reported, as the sweep reports it). Of two
+ * planes met at one second, the first listed is kept, the sweep's tie rule.
+ * The point and normal are the plane's nearest-point reading there.
+ */
+function planeFirstContact(
+  projectile: IAutoMovieProjectile,
+  colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
+  planes: readonly IPlane[],
+  span: IAutoMovieProjectileFirstContact.ISpan,
+  radius: number,
+): IAutoMovieHit | null {
+  let best: number = Infinity;
+  let which: number = -1;
+  planes.forEach((plane: IPlane, k: number): void => {
+    const n: IAutoMovieVector3 = plane.normal;
+    const a: number = 0.5 * AutoMovieEngineVector3.dot(projectile.gravity, n);
+    const b: number = AutoMovieEngineVector3.dot(projectile.velocity, n);
+    const c: number =
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(projectile.origin, plane.point),
+        n,
+      ) - radius;
+    const at: number = firstNonPositive(a, b, c, span.from, span.to);
+    if (at < best) {
+      best = at;
+      which = k;
+    }
+  });
+  if (which < 0) return null;
+  const collider: IAutoMovieProjectileFirstContact.ICollider = colliders[which]!;
+  const centre: IAutoMovieVector3 = projectileAt(projectile, best).position;
+  const near: IAutoMovieProjectileFirstContact.INearest = collider.nearest(
+    centre,
+    centre,
+    best,
+  );
+  return {
+    time: best,
+    point: near.point,
+    normal: near.normal,
+    collider: collider.id,
+  };
+}
+
+/*
+ * The least second in [from, to] where `a t^2 + b t + c <= 0`, or Infinity
+ * where there is none: `from` itself where it already holds, else the first
+ * root after it, by the cancellation-free quadratic formula (Press et al.,
+ * Numerical Recipes, 5.6).
+ */
+function firstNonPositive(
+  a: number,
+  b: number,
+  c: number,
+  from: number,
+  to: number,
+): number {
+  function value(t: number): number {
+    return (a * t + b) * t + c;
+  }
+  if (value(from) <= 0) return from;
+  const roots: number[] = [];
+  if (a === 0) {
+    if (b !== 0) roots.push(-c / b);
+  } else {
+    const discriminant: number = b * b - 4 * a * c;
+    if (discriminant >= 0) {
+      const q: number =
+        -(b + (b >= 0 ? 1 : -1) * Math.sqrt(discriminant)) / 2;
+      roots.push(q / a);
+      if (q !== 0) roots.push(c / q);
+    }
+  }
+  let least: number = Infinity;
+  for (const root of roots)
+    if (root > from && root <= to && root < least) least = root;
+  if (least === Infinity) return least;
+
+  // The formula's root can round a few doubles to either side of the
+  // crossing. A contact is the first second at or inside the surface, as
+  // the sweep reports it, so settle on the least double after `from` whose
+  // value is not positive: up while the root reads clear, then down while
+  // the double before it still touches.
+  let t: number = least;
+  for (let k: number = 0; k < 64 && value(t) > 0 && t < to; ++k)
+    t = adjacent(t, 1);
+  for (let k: number = 0; k < 64; ++k) {
+    const before: number = adjacent(t, -1);
+    if (!(before > from) || value(before) > 0) break;
+    t = before;
+  }
+  return value(t) <= 0 ? t : Infinity;
+}
+
+/*
+ * The double next to a finite `x` toward positive (`1`) or negative (`-1`)
+ * infinity, by its bit pattern.
+ */
+function adjacent(x: number, direction: 1 | -1): number {
+  if (x === 0)
+    return direction > 0 ? Number.MIN_VALUE : -Number.MIN_VALUE;
+  BITS_FLOAT[0] = x;
+  // The magnitude's bits, low word first (little-endian), grow away from
+  // zero and shrink toward it.
+  const LOW: number = LITTLE ? 0 : 1;
+  const HIGH: number = LITTLE ? 1 : 0;
+  if ((x > 0) === direction > 0) {
+    BITS_WORDS[LOW] = BITS_WORDS[LOW]! + 1;
+    if (BITS_WORDS[LOW] === 0) BITS_WORDS[HIGH] = BITS_WORDS[HIGH]! + 1;
+  } else {
+    if (BITS_WORDS[LOW] === 0) BITS_WORDS[HIGH] = BITS_WORDS[HIGH]! - 1;
+    BITS_WORDS[LOW] = BITS_WORDS[LOW]! - 1;
+  }
+  return BITS_FLOAT[0]!;
+}
+
+/*
+ * A double's bits, read and written through one shared buffer, and whether
+ * the platform stores its low word first.
+ */
+const BITS_FLOAT: Float64Array = new Float64Array(1);
+const BITS_WORDS: Uint32Array = new Uint32Array(BITS_FLOAT.buffer);
+const LITTLE: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 
 /*
  * Admit the earlier untagged spellings once at the boundary; the tagged modes
