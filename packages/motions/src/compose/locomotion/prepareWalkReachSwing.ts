@@ -57,7 +57,16 @@ export function prepareWalkReachSwing(
       m.shank ** 2 +
       2 * m.thigh * m.shank * Math.cos((bounds.knee * Math.PI) / 180),
   );
-  const extensionAt: number = (bounds.extension * Math.PI) / 180;
+  // The span the leg's reach begins to saturate from: its span with the knee
+  // `prepareWalkReachSwing.EASE` degrees short of its bound.
+  const easing: number = Math.sqrt(
+    m.thigh ** 2 +
+      m.shank ** 2 +
+      2 *
+        m.thigh *
+        m.shank *
+        Math.cos(((bounds.knee + prepareWalkReachSwing.EASE) * Math.PI) / 180),
+  );  const extensionAt: number = (bounds.extension * Math.PI) / 180;
   const sideAt: number = Math.tan((bounds.side * Math.PI) / 180);
   const behind: ReturnType<typeof walkLeg.prepareBehind> =
     walkLeg.prepareBehind(body);
@@ -87,7 +96,12 @@ export function prepareWalkReachSwing(
     function reachOf(point: IAutoMovieVector3): IAutoMovieVector3 {
       let v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, h);
       const d: number = AutoMovieEngineVector3.length(v);
-      if (d > limit) v = AutoMovieEngineVector3.scale(v, limit / d);
+      const reached: number = prepareWalkReachSwing.saturate(
+        d,
+        easing,
+        limit,
+      );
+      if (reached !== d) v = AutoMovieEngineVector3.scale(v, reached / d);
       const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(frame),
         v,
@@ -418,6 +432,32 @@ export function prepareWalkReachSwing(
  * The reader's result.
  */
 export namespace prepareWalkReachSwing {
+  /*
+   * The knee's extension, degrees short of its bound (`walkReachShort.KNEE`),
+   * from which a swinging leg's reach saturates toward its limit instead of
+   * stopping on it: in terminal swing the hamstrings brake the knee's
+   * extension before contact (Chumanov, Heiderscheit and Thelen 2011, Med Sci
+   * Sports Exerc 43:525; Novacheck 1998), so the knee slows into its bound,
+   * where a projection onto the limit stopped a sprinting knee extending at
+   * 1,500 degrees a second within one millisecond (provisional width).
+   */
+  export const EASE: number = 15;
+
+  /*
+   * A span carried smoothly to a limit: unchanged up to `from`, then the
+   * exponential approach `limit - w exp(-(d - from) / w)` with `w = limit -
+   * from`, which meets the identity there with the same value and slope and
+   * never passes the limit, so the reached point's velocity never jumps.
+   * Parameter d: The asked span, metres.
+   * Parameter from: Where saturation begins, metres, below `limit`.
+   * Parameter limit: The span never passed, metres.
+   * Returns: The reached span, metres.
+   */
+  export function saturate(d: number, from: number, limit: number): number {
+    const w: number = limit - from;
+    if (d <= from || w <= 0) return Math.min(d, limit);
+    return limit - w * Math.exp(-(d - from) / w);
+  }
   /*
    * A foot as reached, with the lift its search found or was given.
    */
