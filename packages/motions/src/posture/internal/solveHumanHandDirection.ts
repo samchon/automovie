@@ -1,14 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanHandAxis,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHandDirectionSource,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanHandDirectionData } from "./HumanHandDirectionData";
+import type { IHumanHandAxes } from "./IHumanHandAxes";
 import { humanFramePoint } from "./HumanFrame";
+import { readHumanHandAxes } from "./readHumanHandAxes";
 
 /*
  * The world unit vector of a named direction for a hand of a performer heading
@@ -21,16 +21,13 @@ import { humanFramePoint } from "./HumanFrame";
  * [0, 1], when explicit components are all zero, or when an explicit source
  * is empty.
  */
-export function HumanHandDirection(
+export function solveHumanHandDirection(
   side: AutoMovieHumanSide,
   yaw: number,
   input: IAutoMovieMotionHumanHand.Direction,
 ): IAutoMovieVector3 {
   const direction: IAutoMovieMotionHumanHandDirectionSource = sourceOf(input);
-  const named: HumanHandDirectionData.IAxes =
-    side === "left"
-      ? HumanHandDirectionData.AXES.left
-      : HumanHandDirectionData.AXES.right;
+  const named: IHumanHandAxes = readHumanHandAxes(side);
   let local: IAutoMovieVector3;
   if (direction.type === "axis") local = named[direction.axis];
   else if (direction.type === "between") {
@@ -58,31 +55,6 @@ export function HumanHandDirection(
   const unit: IAutoMovieVector3 =
     direction.type === "axis" ? local : AutoMovieEngineVector3.normalize(local);
   return humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw }, unit);
-}
-
-/*
- * Prepare a fixed hand's named axes for changing actual headings.
- * Parameter side: The unchanged acting hand; the ordinary right-side fallback is
- * preserved.
- * Returns: A fresh world vector for each named floor axis and requested
- * yaw in degrees. The local axis stays fixed and each query applies its
- * own heading.
- */
-export function prepareHumanHandDirection(
-  side: AutoMovieHumanSide,
-): (
-  yaw: number,
-  direction: AutoMovieMotionHumanHandAxis,
-) => IAutoMovieVector3 {
-  const local: HumanHandDirectionData.IAxes =
-    side === "left"
-      ? HumanHandDirectionData.AXES.left
-      : HumanHandDirectionData.AXES.right;
-  return (
-    yaw: number,
-    direction: AutoMovieMotionHumanHandAxis,
-  ): IAutoMovieVector3 =>
-    humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw }, local[direction]);
 }
 
 /*

@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanHandDirection } from "../../../../../packages/motions/src/posture/internal/HumanHandDirection";
+import { solveHumanHandDirection } from "../../../../../packages/motions/src/posture/internal/solveHumanHandDirection";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
-import { prepareHumanHandDirection } from "../../../../../packages/motions/src/posture/internal/HumanHandDirection";
+import { prepareHumanHandDirection } from "../../../../../packages/motions/src/posture/internal/prepareHumanHandDirection";
 
 /** Rounding of a heading's turn. */
 const ROUNDING: number = 1e-15;
@@ -38,22 +38,22 @@ export function test_motions_posture_hand_direction(): void {
   TestValidator.predicate(
     "the floor axes",
     vclose(
-      HumanHandDirection("left", 0, { type: "axis", axis: "out" }),
+      solveHumanHandDirection("left", 0, { type: "axis", axis: "out" }),
       { x: 1, y: 0, z: 0 },
       ROUNDING,
     ) &&
       vclose(
-        HumanHandDirection("right", 0, "out"),
+        solveHumanHandDirection("right", 0, "out"),
         { x: -1, y: 0, z: 0 },
         ROUNDING,
       ) &&
       vclose(
-        HumanHandDirection("right", 0, "in"),
+        solveHumanHandDirection("right", 0, "in"),
         { x: 1, y: 0, z: 0 },
         ROUNDING,
       ) &&
       vclose(
-        HumanHandDirection("left", 0, "forward"),
+        solveHumanHandDirection("left", 0, "forward"),
         { x: 0, y: 0, z: 1 },
         ROUNDING,
       ),
@@ -63,12 +63,12 @@ export function test_motions_posture_hand_direction(): void {
   TestValidator.predicate(
     "turned by the heading",
     vclose(
-      HumanHandDirection("left", 90, "forward"),
+      solveHumanHandDirection("left", 90, "forward"),
       { x: 1, y: 0, z: 0 },
       ROUNDING,
     ) &&
       vclose(
-        HumanHandDirection("left", 90, "out"),
+        solveHumanHandDirection("left", 90, "out"),
         { x: 0, y: 0, z: -1 },
         ROUNDING,
       ),
@@ -78,7 +78,7 @@ export function test_motions_posture_hand_direction(): void {
   TestValidator.predicate(
     "between two axes, and explicit components",
     vclose(
-      HumanHandDirection("left", 0, {
+      solveHumanHandDirection("left", 0, {
         type: "between",
         between: ["forward", "up"],
         share: 0.5,
@@ -87,7 +87,7 @@ export function test_motions_posture_hand_direction(): void {
       ROUNDING,
     ) &&
       vclose(
-        HumanHandDirection("right", 0, {
+        solveHumanHandDirection("right", 0, {
           type: "explicit",
           explicit: { out: 1, up: 0, forward: 1 },
           source: "a cue",
@@ -101,25 +101,25 @@ export function test_motions_posture_hand_direction(): void {
   TestValidator.predicate(
     "invalid directions",
     throwsError((): unknown =>
-      HumanHandDirection("left", 0, { between: ["forward", "up"], share: 1.5 }),
+      solveHumanHandDirection("left", 0, { between: ["forward", "up"], share: 1.5 }),
     ) &&
       throwsError(
         (): unknown =>
-          HumanHandDirection("left", 0, {
+          solveHumanHandDirection("left", 0, {
             between: ["up", "down"],
             share: 0.5,
           }),
         "opposite",
       ) &&
       throwsError((): unknown =>
-        HumanHandDirection("left", 0, {
+        solveHumanHandDirection("left", 0, {
           explicit: { out: 0, up: 0, forward: 0 },
           source: "a cue",
         }),
       ) &&
       throwsError(
         (): unknown =>
-          HumanHandDirection("left", 0, {
+          solveHumanHandDirection("left", 0, {
             explicit: { out: 1, up: 0, forward: 0 },
             source: " ",
           }),
@@ -129,8 +129,8 @@ export function test_motions_posture_hand_direction(): void {
 
   TestValidator.equals(
     "a saved untagged between keeps both axes and its share",
-    HumanHandDirection("left", 0, { between: ["forward", "up"], share: 0.5 }),
-    HumanHandDirection("left", 0, {
+    solveHumanHandDirection("left", 0, { between: ["forward", "up"], share: 0.5 }),
+    solveHumanHandDirection("left", 0, {
       type: "between",
       between: ["forward", "up"],
       share: 0.5,
@@ -139,9 +139,9 @@ export function test_motions_posture_hand_direction(): void {
 
   // 5. Prepared.
   const right: ReturnType<typeof prepareHumanHandDirection> =
-    prepareHumanHandDirection("right");
+    preparesolveHumanHandDirection("right");
   const left: ReturnType<typeof prepareHumanHandDirection> =
-    prepareHumanHandDirection("left");
+    preparesolveHumanHandDirection("left");
   const given: IAutoMovieVector3 = right(90, "out");
   const outward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const initial: boolean = vclose(given, outward, ROUNDING);

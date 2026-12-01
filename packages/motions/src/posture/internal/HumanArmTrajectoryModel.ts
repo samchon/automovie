@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanArmGeometryTypes } from "./HumanArmGeometryTypes";
+import type { IHumanArmBase } from "./IHumanArmBase";
 import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
@@ -158,7 +158,7 @@ export namespace HumanArmTrajectoryModel {
     /*
      * The action's original base at a second on its waypoints' clock.
      */
-    at(seconds: number): HumanArmGeometryTypes.IBase;
+    at(seconds: number): IHumanArmBase;
   }
 
   /*

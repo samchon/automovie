@@ -50,11 +50,11 @@ const ORDER: readonly (readonly [number, number])[] = [
 
 /*
  * An arm turned until its room is within its allowance.
- * Parameter props: The arm, the room it lacks over its allowance (degrees; cleared
- * at or below `TOLERANCE`) and how far outside their ranges its joints are
- * (degrees).
- * Returns: The arm's joint angles, the hand's unchanged; the arm with the least
- * lacking room met when no direction clears it.
+ * Parameter props: The arm, the room it lacks over its allowance (degrees;
+ * cleared at or below `TOLERANCE`) and how far outside their ranges its
+ * joints are (degrees).
+ * Returns: The arm's joint angles, the hand's unchanged; the arm with the
+ * least lacking room met when no direction clears it.
  */
 export function solveHumanArmClearing(
   props: ISolveHumanArmClearingInput,
