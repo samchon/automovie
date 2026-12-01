@@ -18,7 +18,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanArm } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArm";
-import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";
 import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -117,7 +116,7 @@ export async function test_motions_posture_arm_pressed_external(): Promise<void>
       rigid: true,
       ...(pressed === undefined
         ? {}
-        : { pressed: { bones: pressed, depth: HumanGrip.PAD } }),
+        : { pressed: { bones: pressed, depth: PAD } }),
     };
     const base: HumanArmTrajectoryContext.IProblem["bases"][number] = {
       pose,
@@ -170,6 +169,13 @@ const HALF: number = 0.004;
 
 /**
  * How far the fingertip sits inside the box, metres: past the planner's
- * millimetre, within a pad's yield (`HumanGrip.PAD`, 1.83 mm).
+ * millimetre, within a pad's yield (`PAD`).
  */
 const SUNK: number = 0.002;
+
+/**
+ * The depth the index pad is declared pressed to, metres: a fingertip pad's
+ * yield of 1.83 mm, stored here as the case's input so the planner is read
+ * against a stated depth.
+ */
+const PAD: number = 0.00183;
