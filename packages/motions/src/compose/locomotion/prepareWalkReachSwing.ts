@@ -13,13 +13,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditContact } from "../../audit/internal/AutoMovieMotionHumanAuditContact";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { walkFoot } from "./walkFoot";
 import { walkLeg } from "./walkLeg";
 import type { walkReach } from "./walkReach";
+import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Prepare one body's swing reach bounds and heel socket for changing feet.
@@ -71,10 +73,10 @@ export function prepareWalkReachSwing(
   const sideAt: number = Math.tan((bounds.side * Math.PI) / 180);
   const behind: ReturnType<typeof walkLeg.prepareBehind> =
     walkLeg.prepareBehind(body);
-  const heel: ReturnType<typeof HumanFoot.prepareHeight> =
-    HumanFoot.prepareHeight(body, side, "heel");
-  const toeAt: ReturnType<typeof HumanFoot.prepareHeight.articulated> =
-    HumanFoot.prepareHeight.articulated(body, side, "toe");
+  const heel: ReturnType<typeof prepareHumanFootHeight> =
+    prepareHumanFootHeight(body, side, "heel");
+  const toeAt: ReturnType<typeof prepareHumanFootHeight.articulated> =
+    prepareHumanFootHeight.articulated(body, side, "toe");
   return (
     settled: walkReach.IGround,
     foot: IAutoMovieMotionHumanWalkFoot.IFoot,
@@ -193,7 +195,7 @@ export function prepareWalkReachSwing(
       HumanFoot.heading(rotation) - settled.yaw,
     );
     if (Math.abs(off) > bounds.twist)
-      rotation = HumanFoot.rotation(
+      rotation = HumanFootRotation(
         settled.yaw + Math.sign(off) * bounds.twist,
         HumanFoot.pitch(rotation),
         HumanFoot.roll(rotation),
@@ -220,7 +222,7 @@ export function prepareWalkReachSwing(
     // trial lift fits the ankle's range again. The lift reaches at most the
     // least toe clearance: restoring a higher scheduled clearance would feed
     // the turn it answers (a raised ankle leans the shank further).
-    const toe: ReturnType<typeof HumanFoot.prepareHeight> = toeAt(foot.toes);
+    const toe: ReturnType<typeof prepareHumanFootHeight> = toeAt(foot.toes);
     function lowest(placement: IAutoMovieMotionHumanFoot.IPlacement): number {
       return Math.min(toe(placement), heel(placement));
     }
@@ -313,7 +315,7 @@ export function prepareWalkReachSwing(
     // is still within the floor's contact height (released as it rises to
     // twice that height), it keeps the horizontal place the swing gave it,
     // so a foot the range turns still lifts before it travels.
-    const contact: number = AutoMovieMotionHumanAuditContact.HEIGHT;
+    const contact: number = HumanFoot.BEARING;
     const risen: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.min(
         1,
@@ -331,20 +333,8 @@ export function prepareWalkReachSwing(
         foot.placement,
         foot.toes,
       );
-      const scheduled: IAutoMovieVector3 = HumanFoot.point(
-        body,
-        side,
-        anchor,
-        foot.placement,
-        foot.toes,
-      );
-      const reached: IAutoMovieVector3 = HumanFoot.point(
-        body,
-        side,
-        anchor,
-        { ankle: joined, rotation: turned },
-        foot.toes,
-      );
+      const scheduled: IAutoMovieVector3 = prepareHumanFootPoint(body, side, anchor, foot.toes)(foot.placement);
+      const reached: IAutoMovieVector3 = prepareHumanFootPoint(body, side, anchor, foot.toes)({ ankle: joined, rotation: turned });
       joined = {
         x: joined.x + (scheduled.x - reached.x) * anchored,
         y: joined.y,
@@ -419,7 +409,7 @@ export function prepareWalkReachSwing(
     let best: IAutoMovieMotionHumanFoot.Socket = "heel";
     let height: number = Infinity;
     for (const socket of HumanFoot.SOCKETS) {
-      const y: number = HumanFoot.point(body, side, socket, placement, toes).y;
+      const y: number = prepareHumanFootPoint(body, side, socket, toes)(placement).y;
       if (y < height) {
         height = y;
         best = socket;

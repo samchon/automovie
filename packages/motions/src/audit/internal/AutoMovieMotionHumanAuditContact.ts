@@ -25,7 +25,7 @@ import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovie
  * plant windows, so a foot that skates along the floor while no window is
  * declared on it goes unread. This reading infers contact the way gait analysis
  * does from kinematics alone: a sole socket (heel, ball or toe) is on the floor
- * while it is no higher than HEIGHT above the floor under that foot
+ * while it is no higher than `HumanFoot.BEARING` above the floor under that foot
  * (`AutoMovieMotionHumanAuditMotion.feet`; where none is, in water or on a
  * saddle, no step is read for a skate), and a socket on the floor is at rest
  * while its horizontal speed is no more than SPEED. Each step between
@@ -56,15 +56,6 @@ import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovie
  */
 export namespace AutoMovieMotionHumanAuditContact {
   /*
-   * The height under which a sole socket is on the floor, metres: the foot's
-   * own bearing height (`HumanFoot.BEARING`), under half the 12.9 mm mean
-   * minimum toe clearance of the swinging foot in normal walking (Winter 1992,
-   * Foot trajectory in human gait, Physical Therapy 72(1):45-53), so a foot at
-   * the lowest point of a normal swing is not read as on the floor.
-   */
-  export const HEIGHT: number = HumanFoot.BEARING;
-
-  /*
    * The horizontal speed under which a socket on the floor is at rest, metres
    * per second: the 50 mm/s marker speed threshold that detects foot contact in
    * barefoot walking (Ghoussayni, Stevens, Durham and Ewins 2004, Assessment
@@ -76,7 +67,7 @@ export namespace AutoMovieMotionHumanAuditContact {
   /*
    * How close two readings are to tie, in the reading's own unit (metres per
    * second or metres): a nanometre per second or a nanometre, far below the
-   * `SPEED` and `HEIGHT` a reading is judged by and far above the rounding of
+   * `SPEED` and `HumanFoot.BEARING` a reading is judged by and far above the rounding of
    * positions differenced over one grid step.
    */
   export const TIE: number = 1e-9;
@@ -204,8 +195,8 @@ export namespace AutoMovieMotionHumanAuditContact {
           )
             for (const socket of sole) {
               if (
-                socket.point.y - floor > HEIGHT ||
-                height(socket) - was > HEIGHT
+                socket.point.y - floor > HumanFoot.BEARING ||
+                height(socket) - was > HumanFoot.BEARING
               )
                 continue;
               const on: IAutoMovieMotionHumanContactWindow.ISupport = carrier(

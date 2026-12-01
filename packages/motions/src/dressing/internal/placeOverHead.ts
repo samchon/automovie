@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -23,7 +24,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
@@ -176,7 +176,7 @@ function planPlaceOverHead(
     AutoMovieEngineVector3.distance(
       HumanHand.offset(body, side, "grip").point,
       HumanHand.offset(body, side, "palm").point,
-    ) + AutoMovieMotionHumanAuditSkin.BUILT;
+    ) + AutoMovieEngineFilmTolerance.SELF;
   const placement: placeOverHeadPath.IPlacement = placeOverHeadPath.prepare({
     wear,
     front,

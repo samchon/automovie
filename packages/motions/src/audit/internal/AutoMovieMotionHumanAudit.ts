@@ -37,13 +37,6 @@ import { AutoMovieMotionHumanAuditTangle } from "./AutoMovieMotionHumanAuditTang
  */
 export namespace AutoMovieMotionHumanAudit {
   /*
-   * The default limits (`AutoMovieMotionHumanAuditLimits`).
-   */
-  export const LIMITS: Readonly<
-    Record<IAutoMovieMotionHumanAudit.Check, number>
-  > = AutoMovieMotionHumanAuditLimits;
-
-  /*
    * The checks in report order.
    */
   export const CHECKS: readonly IAutoMovieMotionHumanAudit.Check[] = [
@@ -81,7 +74,7 @@ export namespace AutoMovieMotionHumanAudit {
       rate,
     );
     const limits: IAutoMovieMotionHumanAudit.ILimits = {
-      ...LIMITS,
+      ...AutoMovieMotionHumanAuditLimits,
       ...options.limits,
     };
     const measures: IAutoMovieMotionHumanAudit.IReport["measures"] = {};
@@ -123,8 +116,8 @@ export namespace AutoMovieMotionHumanAudit {
           motion,
           subject,
           rate,
-          limits.jump ?? LIMITS.jump,
-          limits.reversal ?? LIMITS.reversal,
+          limits.jump ?? AutoMovieMotionHumanAuditLimits.jump,
+          limits.reversal ?? AutoMovieMotionHumanAuditLimits.reversal,
         );
       if (limits.jump !== null) measures.jump = continuity.jump;
       if (limits.reversal !== null) measures.reversal = continuity.reversal;

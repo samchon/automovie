@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineTransform,
@@ -109,7 +110,7 @@ export function test_motions_handling_pickup_digit_trajectory(): void {
         `${name} carry brings the lifted handle in to the carry place`,
         end < upright &&
           radial(place) < radial(raised) &&
-          radial(carried) <= radial(place) + AutoMovieMotionHumanVerdicts.SKIN,
+          radial(carried) <= radial(place) + AutoMovieEngineFilmTolerance.SELF,
       );
       const aperture = HumanGrip.prepareAperture(body, "right");
       const samples = Array.from({ length: SWEEP + 1 }, (_, i) => {

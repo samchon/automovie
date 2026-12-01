@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -9,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
 import { bend } from "../../everyday/internal/bend";
 import { bendLower } from "../../everyday/internal/bendLower";
@@ -169,7 +171,7 @@ export namespace pickUpPosture {
         lateral,
         candidate,
       );
-      if (folded > AutoMovieMotionHumanAuditSkin.BUILT)
+      if (folded > AutoMovieEngineFilmTolerance.SELF)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "prop",
@@ -177,7 +179,7 @@ export namespace pickUpPosture {
           feasible: {
             kind: "range",
             minimum: null,
-            maximum: AutoMovieMotionHumanAuditSkin.BUILT,
+            maximum: AutoMovieEngineFilmTolerance.SELF,
             unit: "m",
           },
           reason: `the ${candidate.strategy} folds the trunk ${(folded * 1000).toFixed(1)} mm into the thighs`,

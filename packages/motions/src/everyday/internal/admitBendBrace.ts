@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionPlan,
@@ -8,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -55,7 +57,7 @@ export function admitBendBrace(
   const station: number = AutoMovieEngineVector3.dot(delta, axis);
   const radial: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(delta, axis, -station);
   const margin: number =
-    body.measure.hand / 2 - AutoMovieMotionHumanAuditTangle.BUILT;
+    body.measure.hand / 2 - AutoMovieEngineFilmTolerance.SELF;
   if (
     AutoMovieEngineVector3.dot(contact.normal, radial) >= 0 ||
     station < margin ||

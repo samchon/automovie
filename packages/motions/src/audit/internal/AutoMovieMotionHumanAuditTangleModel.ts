@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -21,7 +22,6 @@ import { HumanColliderCorners } from "../../posture/internal/HumanColliderCorner
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanAuditSkin } from "./AutoMovieMotionHumanAuditSkin";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
 
 /*
@@ -35,12 +35,6 @@ import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
  * stated on the audit; this holds their construction and the depth arithmetic.
  */
 export namespace AutoMovieMotionHumanAuditTangleModel {
-  /*
-   * The reference overlap beyond which two segments' surfaces are one volume by
-   * their build, metres (`AutoMovieMotionHumanAuditSkin.BUILT`).
-   */
-  export const BUILT: number = AutoMovieMotionHumanAuditSkin.BUILT;
-
   /*
    * The part of the body a bone belongs to when several bones are one part: a
    * hand with its fingers, a foot with its toes.
@@ -419,7 +413,7 @@ function baselines(
         shared = Math.max(shared, baseline[k]!);
       for (let k: number = 0; k < surface; k++)
         baseline[k] =
-          shared > AutoMovieMotionHumanAuditTangleModel.BUILT
+          shared > AutoMovieEngineFilmTolerance.SELF
             ? Infinity
             : shared;
       out[i * parts.length + j] = baseline;

@@ -13,6 +13,7 @@ import { AutoMovieMotionHumanAuditTiming } from "../../../../packages/motions/sr
 import type { motionHumanLaw } from "./motionHumanLaw";
 import type { motionHumanLawSweep } from "./motionHumanLawSweep";
 import { motionHumanRepeat } from "./motionHumanRepeat";
+import { HumanFoot } from "../../../../packages/motions/src/posture/internal/HumanFoot";
 
 /**
  * Perform a staged sweep cell and report timing, motion, contact, range, spin
@@ -77,7 +78,7 @@ export function motionHumanLawSweepCell(
           check,
           contact[check],
           check === "afloat"
-            ? AutoMovieMotionHumanAuditContact.HEIGHT
+            ? HumanFoot.BEARING
             : AutoMovieMotionHumanAuditContact.SPEED,
         );
     }

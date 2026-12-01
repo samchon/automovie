@@ -1,4 +1,7 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineHingedArmSwivel,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
@@ -7,7 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
@@ -76,7 +78,7 @@ export function motionHumanArmPlannedProblem(
     Math.min(
       ...carries.map(
         (c: IAutoMovieMotionHumanArmPlanned.IPlanned): number =>
-          c.disc ?? AutoMovieMotionHumanAuditTangle.BUILT,
+          c.disc ?? AutoMovieEngineFilmTolerance.SELF,
       ),
     );
   function moving(from: number, to: number): number[] {

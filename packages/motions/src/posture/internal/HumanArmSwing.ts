@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { standStance } from "../../compose/locomotion/standStance";
-import { AutoMovieMotionHumanAudit } from "../../audit/internal/AutoMovieMotionHumanAudit";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanArmClearance } from "./HumanArmClearance";
 import { HumanArmSwingData } from "./HumanArmSwingData";
@@ -23,6 +22,7 @@ import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "./prepareHumanPostureProjection";
 import { prepareHumanSampledTrajectory } from "./prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "./resolveHumanPosture";
+import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 
 /*
  * A posture whose arms, written by joint angles with no hand goal (a gait's
@@ -158,7 +158,7 @@ export namespace HumanArmSwing {
    * from the motion audit's continuity limit.
    *
    * - The tolerance is the audit's jump
-   *   (`AutoMovieMotionHumanAudit.LIMITS.jump`), 5 mm, in metres: the largest
+   *   (`AutoMovieMotionHumanAuditLimits.jump`), 5 mm, in metres: the largest
    *   displacement of a joint centre between two readings that the audit does
    *   not call a jump.
    * - The lever is the arm from the shoulder to the fingertips, the upper arm,
@@ -178,7 +178,7 @@ export namespace HumanArmSwing {
   export function precision(body: IAutoMovieMotionHumanBody): number {
     const lever: number =
       body.measure.upperArm + body.measure.forearm + body.measure.hand;
-    return (AutoMovieMotionHumanAudit.LIMITS.jump / lever) * (180 / Math.PI);
+    return (AutoMovieMotionHumanAuditLimits.jump / lever) * (180 / Math.PI);
   }
 
   /*

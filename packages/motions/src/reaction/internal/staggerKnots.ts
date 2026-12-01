@@ -5,7 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditContact } from "../../audit/internal/AutoMovieMotionHumanAuditContact";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -15,6 +14,7 @@ import { prepareHumanPostureProjection } from "../../posture/internal/prepareHum
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
+import { HumanFoot } from "../../posture/internal/HumanFoot";
 
 /*
  * The body readings a stagger's legs and trunk share (`StaggerFeet`,
@@ -131,7 +131,7 @@ export namespace staggerKnots {
     return (
       Math.asin(
         Math.sqrt(
-          AutoMovieMotionHumanAuditContact.HEIGHT /
+          HumanFoot.BEARING /
             (staggerBounds.LIFT * body.measure.hipHeight),
         ),
       ) / Math.PI

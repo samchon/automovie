@@ -1,4 +1,7 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineHingedArmSwivel,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -319,7 +322,7 @@ export namespace AquaticHeld {
           feasible: {
             kind: "range",
             minimum: 0,
-            maximum: AutoMovieMotionHumanAuditTangle.BUILT,
+            maximum: AutoMovieEngineFilmTolerance.SELF,
             unit: "m",
           },
           reason: `the ${worst.a} lies ${(worst.depth * 1000).toFixed(1)} mm in the ${worst.b} at ${seconds.toFixed(3)} s while the hand holds its control`,
@@ -357,7 +360,7 @@ function deepest(
     poseBones(body, pose),
   ))
     if (
-      pair.depth > AutoMovieMotionHumanAuditTangle.BUILT &&
+      pair.depth > AutoMovieEngineFilmTolerance.SELF &&
       (worst === undefined || pair.depth > worst.depth) &&
       arms.some((arm: RegExp): boolean => arm.test(pair.a) || arm.test(pair.b))
     )

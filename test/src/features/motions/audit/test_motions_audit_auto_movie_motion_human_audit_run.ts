@@ -9,6 +9,7 @@ import { AutoMovieMotionHumanAudit } from "../../../../../packages/motions/src/a
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { AutoMovieMotionHumanAuditLimits } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditLimits";
 
 /** Rounding of a few sums, metres. */
 const ROUNDING: number = 1e-9;
@@ -63,7 +64,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_run(): Pr
     "sliding",
     slid.findings.length === 1 &&
       slid.findings[0]!.check === "slip" &&
-      slid.findings[0]!.limit === AutoMovieMotionHumanAudit.LIMITS.slip &&
+      slid.findings[0]!.limit === AutoMovieMotionHumanAuditLimits.slip &&
       nclose(slid.findings[0]!.value, SLIDE, ROUNDING),
   );
   const unread: IAutoMovieMotionHumanAudit.IReport =

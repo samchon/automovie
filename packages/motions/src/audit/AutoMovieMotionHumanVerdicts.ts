@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAudit,
@@ -16,17 +19,16 @@ import type {
 
 import { HumanBound } from "../law/internal/HumanBound";
 import { personContactSupport } from "../law/internal/personContactSupport";
-import { HumanPropFrame } from "../perform/internal/HumanPropFrame";
 import { AutoMovieMotionHumanAudit } from "./internal/AutoMovieMotionHumanAudit";
 import { AutoMovieMotionHumanAuditContact } from "./internal/AutoMovieMotionHumanAuditContact";
 import { AutoMovieMotionHumanAuditPartner } from "./internal/AutoMovieMotionHumanAuditPartner";
 import { AutoMovieMotionHumanAuditRange } from "./internal/AutoMovieMotionHumanAuditRange";
-import { AutoMovieMotionHumanAuditSkin } from "./internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanAuditSpin } from "./internal/AutoMovieMotionHumanAuditSpin";
 import { AutoMovieMotionHumanAuditStatics } from "./internal/AutoMovieMotionHumanAuditStatics";
 import { AutoMovieMotionHumanAuditTiming } from "./internal/AutoMovieMotionHumanAuditTiming";
 import { HumanVerdictsSpan } from "./internal/HumanVerdictsSpan";
 import { solvedHumanAuditSpans } from "./internal/solvedHumanAuditSpans";
+import { HumanFoot } from "../posture/internal/HumanFoot";
 
 /**
  * The verdict report of a performance: every physical bound that holds for any
@@ -66,11 +68,11 @@ import { solvedHumanAuditSpans } from "./internal/solvedHumanAuditSpans";
  * - `statics`: while a held body's bearing contacts all declare their load, the
  *   load-weighted contact centre lies under the centre of mass within 2 % of
  *   stature (`AutoMovieMotionHumanAuditStatics`).
- * - `range`: every joint stays within its range of motion, within `RANGE` (1
+ * - `range`: every joint stays within its range of motion, within `AutoMovieEngineFilmTolerance.RANGE` (1
  *   degree, the least turn a camera shows on a limb).
  * - `unloaded`: a foot no plant holds dorsiflexes no further than an ankle
  *   bearing no weight does (`AutoMovieEngineAnkleDorsiflexion.unloaded`),
- *   within `RANGE`.
+ *   within `AutoMovieEngineFilmTolerance.RANGE`.
  * - `turn`: no bone snaps by more than 5 degrees, the turn left once an interval
  *   is halved until a smooth turn is gone
  *   (`AutoMovieMotionHumanAuditSpin.SNAP`).
@@ -233,7 +235,7 @@ export namespace AutoMovieMotionHumanVerdicts {
           for (const [check, reading, limit] of [
             ["skate", contact.skate, AutoMovieMotionHumanAuditContact.SPEED],
             ["loose", contact.loose, AutoMovieMotionHumanAuditContact.SPEED],
-            ["afloat", contact.afloat, AutoMovieMotionHumanAuditContact.HEIGHT],
+            ["afloat", contact.afloat, HumanFoot.BEARING],
             [
               "unloaded",
               AutoMovieMotionHumanAuditRange.unloaded(
@@ -242,7 +244,7 @@ export namespace AutoMovieMotionHumanVerdicts {
                 who,
                 rate,
               ).overshoot,
-              AutoMovieMotionHumanVerdicts.RANGE,
+              AutoMovieEngineFilmTolerance.RANGE,
             ],
           ] as const)
             measured(
@@ -271,7 +273,7 @@ export namespace AutoMovieMotionHumanVerdicts {
         who,
         "range",
         AutoMovieMotionHumanAuditRange.measure(posed, who, rate).overshoot,
-        AutoMovieMotionHumanVerdicts.RANGE,
+        AutoMovieEngineFilmTolerance.RANGE,
       );
       measured(
         who,
@@ -293,7 +295,7 @@ export namespace AutoMovieMotionHumanVerdicts {
             people[j]!,
             rate,
           ).worst,
-          AutoMovieMotionHumanVerdicts.SKIN,
+          AutoMovieEngineFilmTolerance.SELF,
         );
 
     // Every launched prop's flights, those still airborne at the end apart.
@@ -315,20 +317,6 @@ export namespace AutoMovieMotionHumanVerdicts {
       }
     return { clean: findings.length === 0, findings, unended };
   }
-  /**
-   * The depth a pressed skin gives, metres: how far two bodies may enter each
-   * other, the tangle audit's own skin (`AutoMovieMotionHumanAuditSkin.BUILT`),
-   * which the arm planner admits a trajectory by.
-   */
-  export const SKIN: number = AutoMovieMotionHumanAuditSkin.BUILT;
-
-  /**
-   * How far a joint may pass its range of motion, or an unloaded ankle its
-   * unloaded dorsiflexion, before the verdict reads it, degrees: 1, the least
-   * turn a camera shows on a limb. A joint read past it by less looks within
-   * its range on film (`AutoMovieEngineFilmTolerance.RANGE`).
-   */
-  export const RANGE: number = AutoMovieEngineFilmTolerance.RANGE;
 
   /** The actions whose body the floor does not carry. */
   export const AIRBORNE: readonly string[] = ["swim", "climbLadder"];
@@ -506,7 +494,7 @@ function remember(
                 p: IAutoMovieMotionHumanVerdicts.IPerformance["performers"][number],
               ): boolean => p.subject === support.subject,
             )!.body.surfaces.regions[destination.region].bone;
-      return HumanPropFrame.bone(bones(support.subject, seconds).get(bone)!);
+      return AutoMovieEngineRigidTransform.bone(bones(support.subject, seconds).get(bone)!);
     },
     water: (subject: string, seconds: number): boolean =>
       inWater(performance, subject, seconds),

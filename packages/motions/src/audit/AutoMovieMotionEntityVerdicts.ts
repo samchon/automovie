@@ -161,10 +161,12 @@ export namespace AutoMovieMotionEntityVerdicts {
     const links: Link[] =
       frames.length === 0 ? [] : (Object.keys(frames[0]!.links) as Link[]);
     for (const link of links) {
-      const point = (i: number): IAutoMovieVector3 =>
-        frames[i]!.links[link].position;
-      const moved = (i: number): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.subtract(point(i + 1), point(i));
+      function point(i: number): IAutoMovieVector3 {
+        return frames[i]!.links[link].position;
+      }
+      function moved(i: number): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.subtract(point(i + 1), point(i));
+      }
       for (let i: number = 0; i + 1 < frames.length; ++i) {
         const here: IAutoMovieVector3 = moved(i);
         const before: IAutoMovieVector3 = i > 0 ? moved(i - 1) : here;
@@ -240,8 +242,9 @@ export namespace AutoMovieMotionEntityVerdicts {
       const start: number = Math.max(stance.start, from);
       const end: number = Math.min(stance.end, to);
       if (!(end > start)) continue;
-      const contact = (seconds: number): IAutoMovieVector3 | undefined =>
-        posed(seconds).effectors[stance.effector]?.position;
+      function contact(seconds: number): IAutoMovieVector3 | undefined {
+        return posed(seconds).effectors[stance.effector]?.position;
+      }
       const landed: IAutoMovieVector3 | undefined = contact(start);
       if (landed === undefined) continue;
       const reads: number[] = [start, end];

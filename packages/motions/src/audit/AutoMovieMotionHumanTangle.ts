@@ -37,13 +37,6 @@ import { prepareMotionHumanAuditDepths } from "./internal/prepareMotionHumanAudi
  */
 export namespace AutoMovieMotionHumanTangle {
   /**
-   * How far past its reference depth a probe may lie in a key pose, metres:
-   * the skin's give less the arm solver's own tolerance, so whatever a law
-   * admits the report admits.
-   */
-  export const ALLOWANCE: number = HumanAuditModel.ALLOWANCE;
-
-  /**
    * The body's collider segments placed on posed bones, in the order of the
    * tangle model's `parts`: the segments {@link excess}, {@link margin} and
    * {@link entering} index.

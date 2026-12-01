@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,7 +11,6 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -74,7 +76,7 @@ export namespace easeHumanArms {
   /*
    * The hands an action is entered with off where its trajectory lays them at
    * its start: each wrist farther than the skin the tangle audit allows
-   * (`AutoMovieMotionHumanAuditSkin.BUILT`) from the trajectory's, with that
+   * (`AutoMovieEngineFilmTolerance.SELF`) from the trajectory's, with that
    * side's arm and digit joints as entered, to settle from.
    * Parameter body: The body.
    * Parameter laid: The action's posture at its start, its arms written.
@@ -109,7 +111,7 @@ export namespace easeHumanArms {
         AutoMovieEngineVector3.distance(
           trajectory.get(`${side}Hand`)!.worldPosition,
           entry.get(`${side}Hand`)!.worldPosition,
-        ) <= AutoMovieMotionHumanAuditSkin.BUILT
+        ) <= AutoMovieEngineFilmTolerance.SELF
       )
         continue;
       sides[side] = true;

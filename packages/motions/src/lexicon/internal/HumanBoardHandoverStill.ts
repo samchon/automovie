@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -9,7 +12,6 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
@@ -69,7 +71,7 @@ export function HumanBoardHandoverStill(
           AutoMovieEngineVector3.distance(
             fitted.get(`${held.side}Hand`)!.worldPosition,
             held.point,
-          ) > AutoMovieMotionHumanAuditTangle.BUILT,
+          ) > AutoMovieEngineFilmTolerance.SELF,
       )
     )
       return false;

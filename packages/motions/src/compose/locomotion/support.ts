@@ -1,3 +1,4 @@
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionName,
@@ -13,7 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { SupportData } from "./SupportData";
@@ -107,9 +107,9 @@ export namespace support {
   /*
    * How far a contact may miss its target, millimetres: the give of a pressed
    * skin the audits read a contact with
-   * (`AutoMovieMotionHumanAuditSkin.BUILT`).
+   * (`AutoMovieEngineFilmTolerance.SELF`).
    */
-  export const MISS: number = AutoMovieMotionHumanAuditSkin.BUILT * 1000;
+  export const MISS: number = AutoMovieEngineFilmTolerance.SELF * 1000;
 
   /*
    * Plan a support sequence.

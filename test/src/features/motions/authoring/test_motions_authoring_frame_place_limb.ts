@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -13,7 +14,6 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
@@ -128,7 +128,7 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
                     a,
                     trunk.pose,
                     b,
-                  ) < AutoMovieMotionHumanAuditSkin.BUILT,
+                  ) < AutoMovieEngineFilmTolerance.SELF,
               ),
             ),
         ),

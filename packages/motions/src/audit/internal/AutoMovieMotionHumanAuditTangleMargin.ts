@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -13,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanLinkCertificate } from "../../posture/internal/HumanLinkCertificate";
-import { AutoMovieMotionHumanAuditSkin } from "./AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanAuditTangleModel as M } from "./AutoMovieMotionHumanAuditTangleModel";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
 
@@ -344,7 +344,7 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
    * (`AutoMovieEnginePhysics.shapePairContact`: exact apart, the deepest wire
    * of either inside the other when they overlap). Its reference is the deeper
    * of the two reference postures' exact depths, read once per pair and body
-   * (`reference`); a pair deeper than `AutoMovieMotionHumanAuditSkin.BUILT`
+   * (`reference`); a pair deeper than `AutoMovieEngineFilmTolerance.SELF`
    * there is one volume by its build, as its corners are, and is left to its
    * bone-axis probes. The depth grows no faster than the two segments travel,
    * so its excess stays at or below `K` while they travel less than the signed
@@ -481,7 +481,7 @@ function exactReference(
     -signedDistance(m.stance[i]!, m.stance[j]!),
   );
   const reference: number =
-    depth > AutoMovieMotionHumanAuditSkin.BUILT ? Infinity : depth;
+    depth > AutoMovieEngineFilmTolerance.SELF ? Infinity : depth;
   table[index] = reference;
   return reference;
 }

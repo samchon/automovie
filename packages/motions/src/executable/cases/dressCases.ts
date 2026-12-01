@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -15,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -37,7 +37,7 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * Beyond that: at `stroke` the item's `wear` socket within the held-tool bound
  * (`StrikingRoll.MISS`) of its region on the displayed head, and the left
  * hand's surface within the skin's give a hand resting on the body is allowed
- * (`AutoMovieMotionHumanAuditSkin.BUILT`) of its place there; no hand surface
+ * (`AutoMovieEngineFilmTolerance.SELF`) of its place there; no hand surface
  * inside the head or neck colliders by more than 10 mm through the action
  * (decision 11's penetration bound); and each upper arm's displayed elevation,
  * its angle from the chest's downward axis, at most 121 degrees, the smaller of
@@ -191,7 +191,7 @@ export function dressCases(
           everydayVerdicts.within(
             "free hand on its place on the head",
             steadied,
-            AutoMovieMotionHumanAuditSkin.BUILT,
+            AutoMovieEngineFilmTolerance.SELF,
             "mm",
           ),
           everydayVerdicts.within(

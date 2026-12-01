@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -7,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVerdicts } from "../../audit/AutoMovieMotionHumanVerdicts";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import type { HumanCarriedCouplingFit } from "./HumanCarriedCouplingFit";
 import { HumanCarriedStraddleData } from "./HumanCarriedStraddleData";
@@ -67,7 +70,7 @@ export namespace HumanCarriedStraddle {
       const point: IAutoMovieVector3 = reading.fit.place(
         reading.mine.get(knee)!.worldPosition,
       );
-      return distance(point, point).distance >= -AutoMovieMotionHumanVerdicts.SKIN;
+      return distance(point, point).distance >= -AutoMovieEngineFilmTolerance.SELF;
     });
   }
 }

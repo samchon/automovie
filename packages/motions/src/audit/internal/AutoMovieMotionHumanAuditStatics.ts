@@ -167,26 +167,6 @@ export namespace AutoMovieMotionHumanAuditStatics {
   }
 
   /*
-   * A window's contact point on displayed bones: its region's point, or its
-   * part's default region's.
-   * Parameter body: The body.
-   * Parameter bones: The displayed bones.
-   * Parameter contact: The window.
-   * Returns: World metres.
-   */
-  export const point: typeof HumanSupportPatch.point = HumanSupportPatch.point;
-
-  /*
-   * The corners of a window's contact patch: a foot's bearing sole outline when
-   * the window names no other region, otherwise its contact point.
-   * Parameter body: The body.
-   * Parameter bones: The displayed bones.
-   * Parameter contact: The window.
-   * Returns: World metres.
-   */
-  export const patch: typeof HumanSupportPatch = HumanSupportPatch;
-
-  /*
    * The load-weighted Minkowski sum of the open windows' patches, the shares
    * normalized to sum to one: the hull of the weighted sums of their corners,
    * folded one window at a time.
@@ -220,7 +200,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
                 rotation: AutoMovieEngineQuaternion.identity(),
               }
             : motion.support?.(w.contact.support, seconds);
-      const corners: IAutoMovieVector3[] = patch(
+      const corners: IAutoMovieVector3[] = HumanSupportPatch(
         body,
         bones,
         w.contact,

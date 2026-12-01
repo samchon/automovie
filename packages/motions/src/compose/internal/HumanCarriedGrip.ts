@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -20,7 +21,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVerdicts } from "../../audit/AutoMovieMotionHumanVerdicts";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
@@ -150,7 +150,7 @@ export function HumanCarriedGrip(
         wrist,
       );
     const miss: number = AutoMovieEngineVector3.distance(met, point);
-    let violation: number = miss > AutoMovieMotionHumanVerdicts.SKIN ? miss : 0;
+    let violation: number = miss > AutoMovieEngineFilmTolerance.SELF ? miss : 0;
     if (tangent === undefined)
       tangent = AutoMovieEngineQuaternion.rotateVector(
         goal.rotation!,
@@ -184,7 +184,7 @@ export function HumanCarriedGrip(
   }
   let best: number = error(preferred);
   if (
-    best <= AutoMovieMotionHumanVerdicts.SKIN ||
+    best <= AutoMovieEngineFilmTolerance.SELF ||
     tangent === undefined ||
     radius === 0
   )
@@ -213,14 +213,14 @@ export function HumanCarriedGrip(
       if (violation < best) {
         chosen = AutoMovieEngineQuaternion.rotateVector(back, forward);
         best = violation;
-        if (best <= AutoMovieMotionHumanVerdicts.SKIN) return chosen;
+        if (best <= AutoMovieEngineFilmTolerance.SELF) return chosen;
       }
     }
   }
   // Adjacent sampled rotations displace even the farthest digit by at most one contact skin.
   const intervals: number = Math.ceil(
     Math.PI /
-      Math.asin(Math.min(1, AutoMovieMotionHumanVerdicts.SKIN / (2 * radius))),
+      Math.asin(Math.min(1, AutoMovieEngineFilmTolerance.SELF / (2 * radius))),
   );
   for (let step: number = 1; step <= Math.ceil(intervals / 2); ++step)
     for (const sign of [-1, 1]) {
@@ -235,7 +235,7 @@ export function HumanCarriedGrip(
       if (violation >= best) continue;
       best = violation;
       chosen = AutoMovieEngineQuaternion.rotateVector(back, forward);
-      if (best <= AutoMovieMotionHumanVerdicts.SKIN) return chosen;
+      if (best <= AutoMovieEngineFilmTolerance.SELF) return chosen;
     }
   return chosen;
 }

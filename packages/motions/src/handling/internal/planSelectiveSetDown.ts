@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePhysics,
@@ -33,7 +34,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
@@ -1524,12 +1524,12 @@ const GAP: number = prepareSelectiveSetDownGrip.CONTACT;
 
 /*
  * How far the displayed hand may miss its planned frame where the camera sees
- * no difference, metres: the skin's give (`AutoMovieMotionHumanAuditSkin.BUILT`),
+ * no difference, metres: the skin's give (`AutoMovieEngineFilmTolerance.SELF`),
  * the depth within which the motion audit reads two parts as resting against
  * each other. The wrist joint, a pinch's spin and the landed item's place on
  * its mark are held to it; contacts keep `GAP`.
  */
-const SKIN: number = AutoMovieMotionHumanAuditSkin.BUILT;
+const SKIN: number = AutoMovieEngineFilmTolerance.SELF;
 
 /* The wrist joint in its own frame, the hand's limit point there. */
 const WRIST: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

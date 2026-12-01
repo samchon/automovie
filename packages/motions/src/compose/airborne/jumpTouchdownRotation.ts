@@ -10,11 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAudit } from "../../audit/internal/AutoMovieMotionHumanAudit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { jumpLanding } from "./jumpLanding";
+import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Set an angular target for the physical solve and admit the handed-back
@@ -44,12 +45,12 @@ export function jumpTouchdownRotation(
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
             centre,
-            HumanFoot.point(body, side, point, landed.feet[side]),
+            prepareHumanFootPoint(body, side, point)(landed.feet[side]),
           ),
         ),
       );
 
-  const limit: number = AutoMovieMotionHumanAudit.LIMITS.jump;
+  const limit: number = AutoMovieMotionHumanAuditLimits.jump;
   const angularTolerance: number =
     (2 * Math.asin(Math.min(1, limit / (4 * radius)))) / Math.sqrt(3);
   return {

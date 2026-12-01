@@ -5,7 +5,8 @@ import type { AutoMovieHumanSide, IAutoMovieMotionHumanAuditMeasure, IAutoMovieM
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
-import { AutoMovieMotionHumanAuditStatics } from "./AutoMovieMotionHumanAuditStatics";
+import { HumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
+import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 
 /*
  * Whether a body standing on both feet alone keeps its balance: the margin of
@@ -25,7 +26,7 @@ import { AutoMovieMotionHumanAuditStatics } from "./AutoMovieMotionHumanAuditSta
  * While a part other than a foot bears on the ground (a `bear` window, a knee
  * or a shin, or the `plant` of a palm laid on the floor), the base is the
  * planted feet's outlines and those parts' contact points
- * (`AutoMovieMotionHumanAuditStatics.point`), and the instant is read when
+ * (`HumanSupportPatch.point`), and the instant is read when
  * every open window bears on the ground through the hold. An instant where a
  * hand grips, a seat or a back bears, or a foot is not planted is not read: the
  * feet are not the only support there. Nor is an instant within the pendulum's
@@ -103,10 +104,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
         AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(body.measure.hipHeight),
       );
     const samples: Map<number, IStencilSample> = new Map();
-    const sampleAt: StencilAt = (
-      seconds: number,
-      bones?: Bones,
-    ): IStencilSample => {
+    function sampleAt(seconds: number, bones?: Bones): IStencilSample {
       const known: IStencilSample | undefined = samples.get(seconds);
       if (known !== undefined) return known;
       const read: Bones = bones ?? motion.bones(subject, seconds);
@@ -116,13 +114,10 @@ export namespace AutoMovieMotionHumanAuditBalance {
       };
       samples.set(seconds, sample);
       return sample;
-    };
-    const centreAt: CentreAt = (
-      seconds: number,
-      bones?: Bones,
-    ): IAutoMovieVector3 => {
+    }
+    function centreAt(seconds: number, bones?: Bones): IAutoMovieVector3 {
       return sampleAt(seconds, bones).centre;
-    };
+    }
     const active: ISampledInterval[] = [];
     let next: number = 0;
     for (let i: number = candidates[0]!.from; i < times.length; ++i) {
@@ -355,10 +350,10 @@ export namespace AutoMovieMotionHumanAuditBalance {
               ),
           );
     const support: IAutoMovieVector3[] = [
-      ...HumanFoot.base(body, bones, feet),
+      ...readHumanFoot(body, bones).base(feet),
       ...borne.map(
         (w: IAutoMovieMotionHumanAuditMotion.IWindow): IAutoMovieVector3 =>
-          AutoMovieMotionHumanAuditStatics.point(body, bones, w.contact),
+          HumanSupportPatch.point(body, bones, w.contact),
       ),
     ];
     const a: IAutoMovieVector3 = centre(
@@ -449,11 +444,6 @@ export namespace AutoMovieMotionHumanAuditBalance {
      */
     centre: IAutoMovieVector3;
   }
-
-  /*
-   * Read or allocate the one sample shared by overlapping stencils.
-   */
-  type StencilAt = (seconds: number, bones?: Bones) => IStencilSample;
 }
 
 /*

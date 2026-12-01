@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
@@ -14,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { bendLower } from "../../everyday/internal/bendLower";
 import { bendLowerSolve } from "../../everyday/internal/bendLowerSolve";
@@ -266,7 +266,7 @@ export namespace pickUpLift {
    * position and attitude remain one complete limb goal throughout the lift,
    * with every other limb and digit goal preserved. The hand counts as risen
    * where it falls short by no more than the skin's give
-   * (`AutoMovieMotionHumanAuditSkin.BUILT`, 10 mm): a lift that much short
+   * (`AutoMovieEngineFilmTolerance.SELF`, 10 mm): a lift that much short
    * shows nothing the camera reads as a lift not made.
    * Parameter context: The pick up's context.
    * Parameter side: The lifting arm.
@@ -308,7 +308,7 @@ export namespace pickUpLift {
       ).get(`${side}Hand`)!.worldPosition.y;
     }
     const short: number = 1000 * (lift - (wrist(lifted) - wrist(closed)));
-    const allowed: number = 1000 * AutoMovieMotionHumanAuditSkin.BUILT;
+    const allowed: number = 1000 * AutoMovieEngineFilmTolerance.SELF;
     if (short > allowed)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",

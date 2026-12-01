@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -15,7 +16,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanClearance } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanClearance";
@@ -33,7 +33,7 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  * An arm's `keep` holds its whole trajectory out of a kept partner: the
  * planner lays the partner's segments on every goal it plans and keeps the
  * arm the kept clearance out of them, past them by no more than the skin its
- * trajectory admits (`AutoMovieMotionHumanAuditSkin.BUILT`).
+ * trajectory admits (`AutoMovieEngineFilmTolerance.SELF`).
  *
  * A right hand reaches a point half a metre ahead of the shoulder and a hand
  * span below it, while a second standing performer stands 0.3 m to the right
@@ -143,7 +143,7 @@ export async function test_motions_authoring_reach_keep(): Promise<void> {
   );
   TestValidator.predicate(
     "with keep the arm stays the clearance out of the partner, less the admitted skin",
-    least(kept) >= CLEARANCE - AutoMovieMotionHumanAuditSkin.BUILT - PROBE,
+    least(kept) >= CLEARANCE - AutoMovieEngineFilmTolerance.SELF - PROBE,
   );
   const contact: number = phases.at("contact");
   const palm = (plan: IAutoMovieMotionHumanActionPlan): IAutoMovieVector3 =>

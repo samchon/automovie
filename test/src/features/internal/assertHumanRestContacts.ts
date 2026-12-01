@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -19,7 +20,6 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditSkin";
 import { restGoal } from "../../../../packages/motions/src/everyday/internal/restGoal";
 import { HumanColliders } from "../../../../packages/motions/src/posture/internal/HumanColliders";
 import { HumanHand } from "../../../../packages/motions/src/posture/internal/HumanHand";
@@ -35,7 +35,7 @@ const TOLERANCE: number = 0.015;
  * crossed palm's place is the other upper arm's surface as displayed
  * (`upperArmSurface`), since the law states that place on its own frame, and
  * crossed forearms' colliders stay within the tangle audit's skin
- * (`AutoMovieMotionHumanAuditSkin.BUILT`) of each other at every 30th of a
+ * (`AutoMovieEngineFilmTolerance.SELF`) of each other at every 30th of a
  * second of the hold; any other place is its goal frame read by the frame
  * owner.
  */
@@ -110,7 +110,7 @@ export function assertHumanRestContacts(
         "leftLowerArm",
         "rightLowerArm",
       );
-      if (gap < -AutoMovieMotionHumanAuditSkin.BUILT) {
+      if (gap < -AutoMovieEngineFilmTolerance.SELF) {
         failures.push(
           `crossed forearms lie ${(-gap * 1000).toFixed(1)} mm in each other at ${seconds.toFixed(3)} s`,
         );

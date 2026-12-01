@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
@@ -18,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
@@ -118,7 +118,7 @@ export function placeOverHeadHandGap(
     return {
       gap: (frame: IAutoMovieRigidTransform): number => {
         let gap: number = nearest(points, frame, clear);
-        if (gap < AutoMovieMotionHumanAuditSkin.BUILT) return gap;
+        if (gap < AutoMovieEngineFilmTolerance.SELF) return gap;
         for (const { shape, clasp } of parts)
           for (const part of upper) {
             // Only the pieces at the named wear site may meet the neck.
@@ -126,7 +126,7 @@ export function placeOverHeadHandGap(
             for (const obstacle of part.shapes)
               gap = Math.min(
                 gap,
-                AutoMovieMotionHumanAuditSkin.BUILT +
+                AutoMovieEngineFilmTolerance.SELF +
                   AutoMovieEnginePhysics.physicalShapePairDistance(
                     frame,
                     shape,

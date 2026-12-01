@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineSchedule,
   AutoMovieEngineVector3,
@@ -19,7 +20,6 @@ import type {
 import { personContactSupport } from "../../law/internal/personContactSupport";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
-import { AutoMovieMotionHumanAuditSkin } from "./AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanAuditTangleMargin as Margin } from "./AutoMovieMotionHumanAuditTangleMargin";
 import { AutoMovieMotionHumanAuditTangleModel as M } from "./AutoMovieMotionHumanAuditTangleModel";
 import type { IAutoMovieMotionHumanAuditExemption as IExemption } from "./IAutoMovieMotionHumanAuditExemption";
@@ -62,7 +62,7 @@ import type { IAutoMovieMotionHumanAuditExemption as IExemption } from "./IAutoM
  *   self-collision matrix, which sets aside the pairs that collide in the
  *   default pose (Chitta, Sucan and Cousins 2012, MoveIt, IEEE Robot Autom Mag
  *   19:18). Where that reference depth is itself more than the skin gives
- *   (`BUILT`), the two convex colliders occupy one volume by their build, as
+ *   (`AutoMovieEngineFilmTolerance.SELF`), the two convex colliders occupy one volume by their build, as
  *   the upper arm's and the trunk's do along the flank, and their corners are
  *   set aside altogether, as that matrix does; below it the reference depth is
  *   kept as the allowance. A point of a bone's axis keeps its own reference
@@ -75,17 +75,10 @@ import type { IAutoMovieMotionHumanAuditExemption as IExemption } from "./IAutoM
  * contact window (`exemptions`): the hand is meant to lie there. An arm's
  * segment a law declares lying on a segment of the same person (a self-hug's
  * forearm on the other forearm or on the chest) is read against that segment
- * only beyond `BUILT` over its window: a resting forearm may press the skin as
+ * only beyond `AutoMovieEngineFilmTolerance.SELF` over its window: a resting forearm may press the skin as
  * far as it gives, and no deeper.
  */
 export namespace AutoMovieMotionHumanAuditTangle {
-  /*
-   * The reference overlap beyond which two segments' surfaces are one volume by
-   * their build, metres: the 10 mm a pressed skin gives, the audit's own limit
-   * for a tangle. Two colliders deeper in each other than that while the body
-   * stands at rest cannot be told apart by their corners.
-   */
-  export const BUILT: number = AutoMovieMotionHumanAuditSkin.BUILT;
   /*
    * Read a person's self-penetration over the whole motion.
    *
@@ -526,7 +519,7 @@ function exemptions(
     if (support.kind !== "person" || support.subject !== subject) continue;
 
     // An arm's segment declared lying on a segment of the same person: read
-    // only beyond the skin's give (`BUILT`).
+    // only beyond the skin's give (`AutoMovieEngineFilmTolerance.SELF`).
     const destination: ReturnType<typeof personContactSupport> =
       personContactSupport(support);
     if (destination.type === "bone") {
@@ -539,7 +532,7 @@ function exemptions(
             destination.bone,
           ),
         ],
-        depth: AutoMovieMotionHumanAuditTangle.BUILT,
+        depth: AutoMovieEngineFilmTolerance.SELF,
       });
       continue;
     }

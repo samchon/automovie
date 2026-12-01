@@ -8,10 +8,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditContact } from "../../audit/internal/AutoMovieMotionHumanAuditContact";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { walkFootStance } from "./walkFootStance";
 import { walkFootTakeoff } from "./walkFootTakeoff";
+import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * One foot of a stepping gait at an instant: the rockers of its stance on a
@@ -28,7 +30,7 @@ import { walkFootTakeoff } from "./walkFootTakeoff";
  * lift itself, up to `CLEARANCE`, or within `CLEARANCE` of it at mid-swing. The
  * travel, the turn and the descent of the placements end early, at the share of
  * the swing where the lift has fallen to the contact height of the floor
- * (`AutoMovieMotionHumanAuditContact.HEIGHT`, half the minimum toe clearance):
+ * (`HumanFoot.BEARING`, half the minimum toe clearance):
  * in terminal swing the foot comes to rest over its landing and only then sets
  * down, the heel's horizontal velocity falling through terminal swing as it
  * descends (Winter 1992), so no sole is on the floor while it still travels.
@@ -160,10 +162,10 @@ export namespace walkFoot {
       (stiff ? STIFF : 1) * props.lift * body.measure.hipHeight;
     const settle: number =
       props.settles === false ||
-      height <= AutoMovieMotionHumanAuditContact.HEIGHT
+      height <= HumanFoot.BEARING
         ? 0
         : Math.asin(
-            Math.sqrt(AutoMovieMotionHumanAuditContact.HEIGHT / height),
+            Math.sqrt(HumanFoot.BEARING / height),
           ) / Math.PI;
     const fromAngles: ReturnType<typeof HumanFoot.headingPitch> =
       HumanFoot.headingPitch(props.from.rotation);
@@ -175,10 +177,10 @@ export namespace walkFoot {
     const pitchDelta: number = toAngles.pitch - left;
     const rolled: number = HumanFoot.roll(props.from.rotation);
     const rollDelta: number = HumanFoot.roll(props.to.rotation) - rolled;
-    const heel: ReturnType<typeof HumanFoot.prepareHeight> =
-      HumanFoot.prepareHeight(body, side, "heel");
-    const toe: ReturnType<typeof HumanFoot.prepareHeight.articulated> =
-      HumanFoot.prepareHeight.articulated(body, side, "toe");
+    const heel: ReturnType<typeof prepareHumanFootHeight> =
+      prepareHumanFootHeight(body, side, "heel");
+    const toe: ReturnType<typeof prepareHumanFootHeight.articulated> =
+      prepareHumanFootHeight.articulated(body, side, "toe");
     const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       props.to.ankle,
       props.from.ankle,
@@ -195,7 +197,7 @@ export namespace walkFoot {
     const landing: number =
       heelImpact && settle > 0
         ? (1 -
-            Math.sqrt(1 - AutoMovieMotionHumanAuditContact.HEIGHT / height)) /
+            Math.sqrt(1 - HumanFoot.BEARING / height)) /
           2
         : settle;
     const carriedSeconds: number = (1 - landing) * props.seconds;
@@ -249,7 +251,7 @@ export namespace walkFoot {
       // pitch does.
       const placement: IAutoMovieMotionHumanFoot.IPlacement = {
         ankle,
-        rotation: HumanFoot.rotation(
+        rotation: HumanFootRotation(
           heading,
           left + pitchDelta * level + (props.rates?.pitch ?? 0) * turning,
           rolled + rollDelta * level,
@@ -270,13 +272,7 @@ export namespace walkFoot {
       );
       if (low < clearance) ankle.y += clearance - low;
       if (departure !== undefined && u < settle + settle) {
-        const sole: IAutoMovieVector3 = HumanFoot.point(
-          body,
-          side,
-          departure.socket,
-          placement,
-          toes,
-        );
+        const sole: IAutoMovieVector3 = prepareHumanFootPoint(body, side, departure.socket, toes)(placement);
         const released: number = AutoMovieEngineMotionSampling.minimumJerkShare(
           Math.max(0, (u - settle) / settle),
         );

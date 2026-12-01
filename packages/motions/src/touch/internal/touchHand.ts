@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
@@ -17,7 +20,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import type { AutoMovieMotionHumanTouchContacts } from "../../compose/internal/AutoMovieMotionHumanTouchContacts";
 import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
@@ -181,7 +183,7 @@ export function touchHand(
     ...(disc === undefined ? {} : { disc }),
     ...(attempt === undefined
       ? {}
-      : { skinDistance: AutoMovieMotionHumanAuditSkin.BUILT }),
+      : { skinDistance: AutoMovieEngineFilmTolerance.SELF }),
     ...(target.kind === "self"
       ? { on: body.surfaces.regions[target.region].bone }
       : {}),

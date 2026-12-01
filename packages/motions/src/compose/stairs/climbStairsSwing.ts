@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditContact } from "../../audit/internal/AutoMovieMotionHumanAuditContact";
 import { AutoMovieMotionHumanClearance } from "../internal/AutoMovieMotionHumanClearance";
 import type { HumanFrame } from "../../posture/internal/HumanFrame";
+import { HumanFoot } from "../../posture/internal/HumanFoot";
 
 /*
  * Prepare a stair climb's swings (`climbStairs`): each swinging foot takes the
@@ -16,7 +16,7 @@ import type { HumanFrame } from "../../posture/internal/HumanFrame";
  * travelled on minimum-jerk progress, and lifts before it travels, as a walking
  * foot does (`walkFoot`): its travel along the flight is held until the path
  * has lifted it over the floor's contact height
- * (`AutoMovieMotionHumanAuditContact.HEIGHT`) and released over as much arc
+ * (`HumanFoot.BEARING`) and released over as much arc
  * again on a minimum-jerk weight, so no sole slides while it is still on the
  * floor. Holding the foot back only keeps it farther from the riser it must
  * clear.
@@ -48,7 +48,7 @@ export function climbStairsSwing(
         { z: to.z, y: b.ankle.y },
         required(side),
       );
-    const lifted: number = path.lifted(AutoMovieMotionHumanAuditContact.HEIGHT);
+    const lifted: number = path.lifted(HumanFoot.BEARING);
     const span: number = Math.max(1e-9, Math.min(lifted, 1 - lifted));
     return (s: number): IAutoMovieMotionHumanFoot.IPlacement => {
       const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, s)));

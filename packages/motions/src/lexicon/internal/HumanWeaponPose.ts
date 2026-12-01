@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
@@ -14,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVerdicts } from "../../audit/AutoMovieMotionHumanVerdicts";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -409,7 +409,7 @@ export function HumanWeaponPose(
         const lift: number | undefined = HumanWeaponHeld.rise(
           AutoMovieEngineVector3.subtract(wrist, shoulder),
           along,
-          s.arm - AutoMovieMotionHumanVerdicts.SKIN,
+          s.arm - AutoMovieEngineFilmTolerance.SELF,
         );
         if (lift === undefined)
           throw new AutoMovieMotionHumanRefusal({
@@ -421,7 +421,7 @@ export function HumanWeaponPose(
             feasible: {
               kind: "range",
               minimum: 0,
-              maximum: s.arm - AutoMovieMotionHumanVerdicts.SKIN,
+              maximum: s.arm - AutoMovieEngineFilmTolerance.SELF,
               unit: "m",
             },
             reason: `the ${s.tool.side} hand cannot hold the shouldered piece's butt anywhere along the body's side`,

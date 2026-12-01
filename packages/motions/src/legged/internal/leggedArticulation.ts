@@ -367,14 +367,14 @@ function hermite(
   v1: IAutoMovieVector3,
   T: number,
 ): ISegment {
-  const component = (
-    key: "x" | "y" | "z",
-  ): [number, number, number, number] => [
-    p0[key],
-    v0[key],
-    -(3 * (p0[key] - p1[key]) + T * (2 * v0[key] + v1[key])) / (T * T),
-    (2 * (p0[key] - p1[key]) + T * (v0[key] + v1[key])) / (T * T * T),
-  ];
+  function component(key: "x" | "y" | "z"): [number, number, number, number] {
+    return [
+      p0[key],
+      v0[key],
+      -(3 * (p0[key] - p1[key]) + T * (2 * v0[key] + v1[key])) / (T * T),
+      (2 * (p0[key] - p1[key]) + T * (v0[key] + v1[key])) / (T * T * T),
+    ];
+  }
   const [ax, bx, cx, dx] = component("x");
   const [ay, by, cy, dy] = component("y");
   const [az, bz, cz, dz] = component("z");

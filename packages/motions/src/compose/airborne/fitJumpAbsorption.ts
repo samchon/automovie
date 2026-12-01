@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
-import { AutoMovieMotionHumanAudit } from "../../audit/internal/AutoMovieMotionHumanAudit";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -16,6 +15,8 @@ import { jumpGroundPosture } from "./jumpGroundPosture";
 import type { jumpLanding } from "./jumpLanding";
 import { jumpPath } from "./jumpPath";
 import { jumpState } from "./jumpState";
+import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Fit a rotating floor landing's absorption to its planted soles.
@@ -45,7 +46,7 @@ export function fitJumpAbsorption(
     read: ReturnType<typeof prepareHumanPoseResolution>,
   ) => IAutoMovieMotionHumanPosture,
 ): fitJumpAbsorption.IPath {
-  const limit: number = AutoMovieMotionHumanAudit.LIMITS.jump;
+  const limit: number = AutoMovieMotionHumanAuditLimits.jump;
   const { absorbed, stood }: jumpLanding.ILanding = landing;
   const span: number = stood.y - absorbed.y;
   const authored: fitJumpAbsorption.IPath = { root: absorbed, acceleration: 0 };
@@ -64,11 +65,11 @@ export function fitJumpAbsorption(
   const targets: Record<AutoMovieHumanSide, IAutoMovieVector3[]> = {
     left: HumanFoot.SOCKETS.map(
       (point): IAutoMovieVector3 =>
-        HumanFoot.point(body, "left", point, landing.feet.left),
+        prepareHumanFootPoint(body, "left", point)(landing.feet.left),
     ),
     right: HumanFoot.SOCKETS.map(
       (point): IAutoMovieVector3 =>
-        HumanFoot.point(body, "right", point, landing.feet.right),
+        prepareHumanFootPoint(body, "right", point)(landing.feet.right),
     ),
   };
   const times: number[] = AutoMovieMotionHumanSignature.times(

@@ -1,13 +1,13 @@
 import {
-  AutoMovieEngineVector3,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { HumanArmGeometry as G } from "./HumanArmGeometry";
 import { HumanArmShapes as S } from "./HumanArmShapes";
 import type { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
@@ -87,9 +87,9 @@ export function HumanArmTrajectoryWaypoint(
       );
 
       // A site touches the collider its point lies on, within the depth a
-      // pressed skin gives (`AutoMovieMotionHumanAuditSkin.BUILT`); a site
+      // pressed skin gives (`AutoMovieEngineFilmTolerance.SELF`); a site
       // in free space, however near a collider, touches none.
-      if (best < 0 || least > AutoMovieMotionHumanAuditSkin.BUILT)
+      if (best < 0 || least > AutoMovieEngineFilmTolerance.SELF)
         return undefined;
       touched[a] = best;
       if (on === undefined) heights[a] = least;

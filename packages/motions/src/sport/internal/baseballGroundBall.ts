@@ -1,4 +1,8 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -13,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVerdicts } from "../../audit/AutoMovieMotionHumanVerdicts";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
@@ -135,7 +138,7 @@ export function baseballGroundBall(
     // Bound a pitch bracket by the contact skin over the upper body's
     // measured reach from the hips, and keep the reachable bracket end.
     const tolerance: number =
-      (180 * AutoMovieMotionHumanVerdicts.SKIN) /
+      (180 * AutoMovieEngineFilmTolerance.SELF) /
       (Math.PI * (m.shoulderHeight - m.hipHeight));
     const inclination: number = !outside(0)
       ? 0

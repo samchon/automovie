@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -13,7 +14,6 @@ import type {
 
 import { walkLegBinding } from "./walkLegBinding";
 import { walkLegCapsules } from "./walkLegCapsules";
-import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 
 /*
  * How far two legs of one body pass into each other, read as the tangle audit
@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoM
  * rotation), and the deepest probe of either leg's thigh, shank, foot or toes
  * in a segment of the other beyond the probe's own reference depth there
  * (`AutoMovieMotionHumanAuditTangleModel.excess`). A planner that keeps it
- * within the audit's give (`AutoMovieMotionHumanAuditTangleModel.BUILT`) keeps
+ * within the audit's give (`AutoMovieEngineFilmTolerance.SELF`) keeps
  * two legs that cross, as a sideways recovery's do, clear of each other where
  * the audit would find them run through each other.
  */
@@ -30,9 +30,9 @@ export namespace walkLegClearance {
   /*
    * How far two legs may pass into each other beyond their reference depths,
    * metres: the skin's give, the tangle audit's own limit
-   * (`AutoMovieMotionHumanAuditTangleModel.BUILT`).
+   * (`AutoMovieEngineFilmTolerance.SELF`).
    */
-  export const BOUND: number = AutoMovieMotionHumanAuditTangleModel.BUILT;
+  export const BOUND: number = AutoMovieEngineFilmTolerance.SELF;
 
   /*
    * Prepare one body's leg-collider geometry for a search that reads its legs'

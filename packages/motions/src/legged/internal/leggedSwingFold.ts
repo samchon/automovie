@@ -123,8 +123,9 @@ export namespace leggedSwingFold {
     const q: number = 2 * AutoMovieEngineVector3.dot(local, perpendicular);
     const r: number =
       2 * AutoMovieEngineVector3.dot(local, AutoMovieEngineVector3.cross(k, v));
-    const squared = (theta: number): number =>
-      p + q * Math.cos(theta) + r * Math.sin(theta);
+    function squared(theta: number): number {
+      return p + q * Math.cos(theta) + r * Math.sin(theta);
+    }
     const low: number = (distance - a) ** 2;
     const high: number = (distance + a) ** 2;
     const peak: number = (bound.direction * degrees * Math.PI) / 180;

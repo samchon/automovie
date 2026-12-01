@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -15,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -228,7 +228,7 @@ export namespace embraceFromBehindSolve {
    * - The two bodies are kept apart by trajopt's collision term, the hinge on the
    *   signed distance of every pair against its safety margin
    *   (`trajopt/src/collision_terms.cpp`), the margin the skin the audit allows
-   *   (`AutoMovieMotionHumanAuditSkin.BUILT`): one row per pair of segments,
+   *   (`AutoMovieEngineFilmTolerance.SELF`): one row per pair of segments,
    *   each pair's deepest probe through the hold (`embraceTrunkClear`) at most
    *   that deep.
    * - The bounds are each freedom's range.
@@ -359,7 +359,7 @@ export namespace embraceFromBehindSolve {
             ): HumanSequentialConvexFunctions.Vector =>
               depth(posed(solved(x)), true).map(
                 (pair: number): number =>
-                  pair - AutoMovieMotionHumanAuditSkin.BUILT,
+                  pair - AutoMovieEngineFilmTolerance.SELF,
               ),
             equality: false,
           },
@@ -403,7 +403,7 @@ export namespace embraceFromBehindSolve {
     // `cntTolerance`).
     if (
       into >
-      AutoMovieMotionHumanAuditSkin.BUILT +
+      AutoMovieEngineFilmTolerance.SELF +
         HumanSequentialConvex.DEFAULTS.cntTolerance
     )
       throw refusal(

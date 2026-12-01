@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -29,7 +30,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -125,7 +125,7 @@ export function planHumanHeldSupport(
   ].map(
     (contact: IAutoMovieVector3): IAutoMovieHumanEffectorPointLimit => ({
       contact,
-      bound: AutoMovieMotionHumanAuditSkin.BUILT,
+      bound: AutoMovieEngineFilmTolerance.SELF,
     }),
   );
   function tool(hand: IAutoMovieResolvedBone): IAutoMovieRigidTransform {
@@ -224,7 +224,7 @@ export function planHumanHeldSupport(
         palmPoint(reached),
         palmPoint(target),
       );
-      if (gap > AutoMovieMotionHumanAuditSkin.BUILT) continue;
+      if (gap > AutoMovieEngineFilmTolerance.SELF) continue;
 
       // The arm's own segments (the palm, the forearm and the upper arm) lie
       // where the fit placed them whatever the digits close to, so an arm
@@ -238,7 +238,7 @@ export function planHumanHeldSupport(
       if (
         AutoMovieMotionHumanAuditTangle.pose(body, shownBones).some(
           (pair): boolean =>
-            pair.depth > AutoMovieMotionHumanAuditSkin.BUILT &&
+            pair.depth > AutoMovieEngineFilmTolerance.SELF &&
             ((supportArm.has(pair.a) && !supportDigit(pair.b)) ||
               (supportArm.has(pair.b) && !supportDigit(pair.a))),
         )
@@ -294,7 +294,7 @@ export function planHumanHeldSupport(
             ),
           );
       let reserve: number =
-        AutoMovieMotionHumanAuditSkin.BUILT - Math.abs(toolGap);
+        AutoMovieEngineFilmTolerance.SELF - Math.abs(toolGap);
       if (reserve < bar) continue;
       for (const a of support) {
         for (const b of holding) {
@@ -343,7 +343,7 @@ export function planHumanHeldSupport(
       );
       if (
         issues.some(
-          (pair): boolean => pair.depth > AutoMovieMotionHumanAuditSkin.BUILT,
+          (pair): boolean => pair.depth > AutoMovieEngineFilmTolerance.SELF,
         )
       )
         continue;

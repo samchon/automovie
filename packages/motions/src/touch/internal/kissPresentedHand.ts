@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineVector3,
@@ -12,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HumanGaze } from "../../compose/internal/HumanGaze";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -21,6 +21,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { kissCanLower } from "./kissCanLower";
 import { kissHandClearance } from "./kissHandClearance";
 import { kissPose } from "./kissPose";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Fit the lips to the staged back of a hand while the feet stay planted.
@@ -60,12 +61,7 @@ export function kissPresentedHand(
   const corners: IAutoMovieVector3[] = (["left", "right"] as const).flatMap(
     (side) =>
       (["heel", "toe"] as const).map((socket) => {
-        const p: IAutoMovieVector3 = HumanFoot.point(
-          body,
-          side,
-          socket,
-          stance[side],
-        );
+        const p: IAutoMovieVector3 = prepareHumanFootPoint(body, side, socket)(stance[side]);
         return {
           x: (p.x - hip.x) * Math.cos(yaw) - (p.z - hip.z) * Math.sin(yaw),
           y: 0,
@@ -269,7 +265,7 @@ export function kissPresentedHand(
       worst = depth;
     }
   }
-  return worst <= AutoMovieMotionHumanAuditSkin.BUILT ? best : undefined;
+  return worst <= AutoMovieEngineFilmTolerance.SELF ? best : undefined;
 }
 
 /*

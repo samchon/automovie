@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -13,7 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -166,7 +166,7 @@ export namespace placeOverHeadPath {
     gap: (degrees: number) => number,
   ): number | undefined {
     function clear(degrees: number): boolean {
-      return gap(degrees) >= AutoMovieMotionHumanAuditSkin.BUILT;
+      return gap(degrees) >= AutoMovieEngineFilmTolerance.SELF;
     }
     if (clear(limit)) return limit;
     let off: number = Math.max(0, limit - STEP);
@@ -487,7 +487,7 @@ export namespace placeOverHeadPath {
     return clearsSweep(
       (share: number): number => sweep.gap(between(a, b, share)),
       travel,
-      AutoMovieMotionHumanAuditSkin.BUILT,
+      AutoMovieEngineFilmTolerance.SELF,
     );
   }
 
@@ -547,7 +547,7 @@ const STEP: number = 1;
 /*
  * Refuse an unresolved sweep within one hundredth of the skin distance.
  */
-const SWEEP_RESOLUTION: number = AutoMovieMotionHumanAuditSkin.BUILT / 100;
+const SWEEP_RESOLUTION: number = AutoMovieEngineFilmTolerance.SELF / 100;
 
 /*
  * The model's up, along which a loop's normal lies.

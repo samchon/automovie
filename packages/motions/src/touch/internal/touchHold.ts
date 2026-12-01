@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -486,7 +489,7 @@ function rubbed(
     return deepest;
   }
   const up: number = sink("up");
-  return up > AutoMovieMotionHumanAuditTangleModel.BUILT && sink("across") < up
+  return up > AutoMovieEngineFilmTolerance.SELF && sink("across") < up
     ? "across"
     : "up";
 }
