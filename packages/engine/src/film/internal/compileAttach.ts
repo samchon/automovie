@@ -91,7 +91,7 @@ export function compileAttach(
       ? undefined
       : AutoMovieEngineKinematics.preparePoseResolution();
   function boneAt(pose: IAutoMoviePose): IAutoMovieTransform {
-    return resolveAttachment.run(
+    return resolveAttachment(
       pose,
       props.parentSkeleton,
       attachment,

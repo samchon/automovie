@@ -1,6 +1,6 @@
 import type { IAutoMovieDrawingTriangle } from "@automovie/interface";
 
-import { transformDrawingPoint } from "./transformDrawingPoint";
+import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 
 /*
  * Move every triangle of a list by one column-major affine matrix, usually an
@@ -20,9 +20,9 @@ export function transformDrawingTriangles(
 ): IAutoMovieDrawingTriangle[] {
   return triangles.map(
     (triangle: IAutoMovieDrawingTriangle): IAutoMovieDrawingTriangle => ({
-      a: transformDrawingPoint(matrix, triangle.a),
-      b: transformDrawingPoint(matrix, triangle.b),
-      c: transformDrawingPoint(matrix, triangle.c),
+      a: AutoMovieEngineMatrix4.transformPoint(matrix, triangle.a),
+      b: AutoMovieEngineMatrix4.transformPoint(matrix, triangle.b),
+      c: AutoMovieEngineMatrix4.transformPoint(matrix, triangle.c),
     }),
   );
 }

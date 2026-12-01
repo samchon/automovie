@@ -71,7 +71,7 @@ export namespace AutoMovieEngineSkeletonPose {
     prepared?: IBoneDemand,
     resolution?: IAutoMoviePoseResolution,
   ): IAutoMovieTransform {
-    return resolveAttachmentImplementation.run(
+    return resolveAttachmentImplementation(
       parentPose,
       parentSkeleton,
       attachment,

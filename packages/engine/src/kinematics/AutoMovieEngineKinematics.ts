@@ -85,6 +85,7 @@ import { type AutoMovieEngineDistalEndSwivelReadings } from "./AutoMovieEngineDi
 import { type AutoMovieEngineDistalTwistSwivelRange } from "./AutoMovieEngineDistalTwistSwivelRange";
 import type { AutoMovieEngineKinematicsTypes } from "./AutoMovieEngineKinematicsTypes";
 import { type AutoMovieEngineSwingTwistRange } from "./AutoMovieEngineSwingTwistRange";
+import { AutoMovieHumanoidSurfacePlacement } from "./internal/AutoMovieHumanoidSurfacePlacement";
 import { aimRotationImplementation } from "./internal/aimRotationImplementation";
 import { aimYawPitch as aimYawPitchImplementation } from "./internal/aimYawPitch";
 import { alternateRigJointAngles as alternateRigJointAnglesImplementation } from "./internal/alternateRigJointAngles";
@@ -2225,7 +2226,7 @@ export namespace AutoMovieEngineKinematics {
     profile: IAutoMoviePhysicalProfile,
     neutral?: IPreparedHumanoidNeutralBounds,
   ): IAutoMovieBodyMeasure {
-    return measureAutoMovieHumanoidBodyImplementation.run(
+    return measureAutoMovieHumanoidBodyImplementation(
       skeleton,
       profile,
       neutral,
@@ -2251,7 +2252,7 @@ export namespace AutoMovieEngineKinematics {
     profile: IAutoMoviePhysicalProfile,
     neutral?: IPreparedHumanoidNeutralBounds,
   ): IHumanoidSurfaces {
-    return resolveAutoMovieHumanoidSurfacesImplementation.run(
+    return resolveAutoMovieHumanoidSurfacesImplementation(
       skeleton,
       profile,
       neutral,
@@ -2265,7 +2266,7 @@ export namespace AutoMovieEngineKinematics {
     frame: IAutoMovieHumanoidSurfaces.IFrame,
     bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
   ): IAutoMovieVector3 {
-    return resolveAutoMovieHumanoidSurfacesImplementation.point(frame, bone);
+    return AutoMovieHumanoidSurfacePlacement.point(frame, bone);
   }
   /**
    * Place a bone-local surface normal in world coordinates.
@@ -2274,7 +2275,7 @@ export namespace AutoMovieEngineKinematics {
     frame: Pick<IAutoMovieHumanoidSurfaces.IFrame, "normal">,
     bone: Pick<IAutoMovieResolvedBone, "worldRotation">,
   ): IAutoMovieVector3 {
-    return resolveAutoMovieHumanoidSurfacesImplementation.normal(frame, bone);
+    return AutoMovieHumanoidSurfacePlacement.normal(frame, bone);
   }
   /**
    * Place a bone-local point and normal in world coordinates.
@@ -2283,7 +2284,7 @@ export namespace AutoMovieEngineKinematics {
     frame: IAutoMovieHumanoidSurfaces.IFrame,
     bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
   ): Omit<IAutoMovieHumanoidSurfaces.IPlaceResult, "forward"> {
-    return resolveAutoMovieHumanoidSurfacesImplementation.pointNormal(
+    return AutoMovieHumanoidSurfacePlacement.pointNormal(
       frame,
       bone,
     );
@@ -2384,7 +2385,7 @@ export namespace AutoMovieEngineKinematics {
   export function prepareAutoMovieMassModel(
     source: IMassModel,
   ): IPreparedMassModel {
-    return prepareAutoMovieMassModelImplementation.run(source);
+    return prepareAutoMovieMassModelImplementation(source);
   }
   /**
    * An opaque prepared mass-model handle from {@link prepareAutoMovieMassModel}:
@@ -2524,7 +2525,7 @@ export namespace AutoMovieEngineKinematics {
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
   ): IMassModel {
-    return resolveAutoMovieCenterOfMassImplementation.run(skeleton, profile);
+    return resolveAutoMovieCenterOfMassImplementation(skeleton, profile);
   }
   /** Pendulum length as a share of hip height. */
   export const AUTO_MOVIE_CENTER_OF_MASS_PENDULUM: number =
@@ -2646,7 +2647,7 @@ export namespace AutoMovieEngineKinematics {
     after: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     seconds: number,
   ): IAutoMovieBodyMomentum {
-    return resolveAutoMovieMomentumImplementation.run(
+    return resolveAutoMovieMomentumImplementation(
       model,
       before,
       after,

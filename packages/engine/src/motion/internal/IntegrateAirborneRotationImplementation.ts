@@ -16,7 +16,6 @@ import type { physicalInertiaFactor } from "../../physics/internal/physicalInert
 import type { AutoMovieEngineMotionAirborneRotation } from "../AutoMovieEngineMotionAirborneRotation";
 import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
 import { AutoMovieEngineMotionTrajectoryFailure } from "../AutoMovieEngineMotionTrajectoryFailure";
-import { AirborneConstantShapeHistory } from "./airborne/AirborneConstantShapeHistory";
 import { AirborneMomentumDefect } from "./airborne/AirborneMomentumDefect";
 import { AirborneRotationFlight } from "./airborne/AirborneRotationFlight";
 import { AirborneShapeHistory } from "./airborne/AirborneShapeHistory";
@@ -238,19 +237,6 @@ export namespace IntegrateAirborneRotationImplementation {
     }
     return AirborneRotationFlight(trajectory, variations.length);
   }
-
-  /*
-   * Construct a constant root-frame history from the physical owner's copied
-   * fixed rig and fully resolved bones, preserving their actual clinical frames.
-   * The actual constructor admits whole-curve ownership, zero local kinematic
-   * rates and zero relative momentum; unsupported inputs return undefined so the
-   * consumer retains its ordinary shape history. Snapshots and explicit release
-   * belong to that same constructor. This direct alias shares its exact
-   * input/output types and performs no sampling equality inference or separate
-   * numerical implementation.
-   */
-  export const fixed: typeof AirborneConstantShapeHistory =
-    AirborneConstantShapeHistory;
 
   /*
    * Create an optional callback-free observer for physical history costs. Pass it

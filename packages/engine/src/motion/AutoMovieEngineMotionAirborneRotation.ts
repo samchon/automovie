@@ -10,6 +10,7 @@ import type {
 import type { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieEngineKinematicsTypes } from "../kinematics/AutoMovieEngineKinematicsTypes";
 import { IntegrateAirborneRotationImplementation } from "./internal/IntegrateAirborneRotationImplementation";
+import { AirborneConstantShapeHistory } from "./internal/airborne/AirborneConstantShapeHistory";
 
 /**
  * A body's root orientation in torque-free flight. Its whole-body angular
@@ -154,7 +155,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     span?: IConstantSpan,
     observer?: IObserver,
   ): ICachedHistory | undefined {
-    return IntegrateAirborneRotationImplementation.fixed(
+    return AirborneConstantShapeHistory(
       model,
       skeleton,
       source,

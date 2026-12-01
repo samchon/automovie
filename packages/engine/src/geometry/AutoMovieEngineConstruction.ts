@@ -109,6 +109,13 @@ export namespace AutoMovieEngineConstruction {
     props: IAutoMovieConstructionRealization.IProps,
   ):
     | IAutoMovieConstructionRealization.IRealization
+    | IAutoMovieConstructionRealization.IWithoutSkin;
+
+  export function realize(
+    construction: IAutoMovieConstruction,
+    props: IAutoMovieConstructionRealization.IProps,
+  ):
+    | IAutoMovieConstructionRealization.IRealization
     | IAutoMovieConstructionRealization.IWithoutSkin {
     return realizeConstructionImplementation(construction, props);
   }

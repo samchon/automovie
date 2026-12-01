@@ -1,6 +1,6 @@
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
-import { transformDrawingPoint } from "../../drawing/internal/transformDrawingPoint";
+import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { triangleIndicesOf } from "./triangleIndicesOf";
 
 /*
@@ -27,7 +27,7 @@ export function placeModelPartMesh(
   if (matrix === null) return mesh;
   const positions: number[] = [];
   for (let at: number = 0; at < mesh.positions.length; at += 3) {
-    const point: IAutoMovieVector3 = transformDrawingPoint(matrix, {
+    const point: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(matrix, {
       x: mesh.positions[at]!,
       y: mesh.positions[at + 1]!,
       z: mesh.positions[at + 2]!,

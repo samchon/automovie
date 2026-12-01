@@ -6,7 +6,6 @@ import {
 } from "@automovie/interface";
 
 import { modelPartMatrices } from "./modelPartMatrices";
-import { transformDrawingPoint } from "../drawing/internal/transformDrawingPoint";
 import { realizeGeometry } from "../geometry/internal/realizeGeometry";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 
@@ -39,7 +38,7 @@ export function modelPartPoints(
     const matrix: number[] = matrices.get(part) ?? AutoMovieEngineMatrix4.identity();
     const points: IAutoMovieVector3[] = [];
     for (let index: number = 0; index + 2 < positions.length; index += 3) {
-      const point: IAutoMovieVector3 = transformDrawingPoint(matrix, {
+      const point: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(matrix, {
         x: positions[index]!,
         y: positions[index + 1]!,
         z: positions[index + 2]!,

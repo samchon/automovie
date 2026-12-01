@@ -23,41 +23,6 @@ import { resolveAutoMovieHumanoidSurfaces } from "./resolveAutoMovieHumanoidSurf
 import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
- * Sequential measure and surface derivation share only exact neutral bounds.
- */
-export namespace measureAutoMovieHumanoidBody {
-  /*
-   * Execute the operation without merging a callable with this namespace.
-   */
-  export const run = measureHumanoidBodyRun;
-  /*
-   * Derive measure then surfaces with one synchronous unchanged-profile scope.
-   * Bound preparation performs no shape work before its original observation;
-   * source geometry must remain unchanged for the duration of this call. Both
-   * returned records retain their ordinary independent ownership.
-   */
-  export function withSurfaces(
-    skeleton: IAutoMovieSkeleton,
-    profile: IAutoMoviePhysicalProfile,
-  ): AutoMovieEngineKinematics.IMeasuredBody {
-    const neutral: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds =
-      AutoMovieHumanoidNeutralBounds.prepare(profile);
-    try {
-      const measure: IAutoMovieBodyMeasure = measureAutoMovieHumanoidBody.run(
-        skeleton,
-        profile,
-        neutral,
-      );
-      const surfaces: IAutoMovieHumanoidSurfaces.ISurfaces =
-        resolveAutoMovieHumanoidSurfaces.run(skeleton, profile, neutral);
-      return { measure, surfaces };
-    } finally {
-      AutoMovieHumanoidNeutralBounds.release(neutral);
-    }
-  }
-}
-
-/*
  * Read the anthropometric measure of a canonical humanoid from its rig and
  * physical profile at rest, whatever produced them: a generated Human, a
  * parametric humanoid or an imported character.
@@ -83,7 +48,7 @@ export namespace measureAutoMovieHumanoidBody {
  * Returns: The measure, metres and kilograms.
  * When a bone or segment the measure needs is missing.
  */
-function measureHumanoidBodyRun(
+export function measureAutoMovieHumanoidBody(
   skeleton: IAutoMovieSkeleton,
   profile: IAutoMoviePhysicalProfile,
   neutral?: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds,
@@ -454,6 +419,37 @@ function measureHumanoidBodyRun(
       radius(bone(s, "LowerLeg")),
     ),
   };
+}
+
+/*
+ * Sequential measure and surface derivation share only exact neutral bounds.
+ */
+export namespace measureAutoMovieHumanoidBody {
+  /*
+   * Derive measure then surfaces with one synchronous unchanged-profile scope.
+   * Bound preparation performs no shape work before its original observation;
+   * source geometry must remain unchanged for the duration of this call. Both
+   * returned records retain their ordinary independent ownership.
+   */
+  export function withSurfaces(
+    skeleton: IAutoMovieSkeleton,
+    profile: IAutoMoviePhysicalProfile,
+  ): AutoMovieEngineKinematics.IMeasuredBody {
+    const neutral: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds =
+      AutoMovieHumanoidNeutralBounds.prepare(profile);
+    try {
+      const measure: IAutoMovieBodyMeasure = measureAutoMovieHumanoidBody(
+        skeleton,
+        profile,
+        neutral,
+      );
+      const surfaces: IAutoMovieHumanoidSurfaces.ISurfaces =
+        resolveAutoMovieHumanoidSurfaces(skeleton, profile, neutral);
+      return { measure, surfaces };
+    } finally {
+      AutoMovieHumanoidNeutralBounds.release(neutral);
+    }
+  }
 }
 
 /*

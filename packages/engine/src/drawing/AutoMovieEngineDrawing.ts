@@ -39,6 +39,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { boundaryFacePoint as boundaryFacePointImplementation } from "./internal/boundaryFacePoint";
 import { boundaryShellTriangles as boundaryShellTrianglesImplementation } from "./internal/boundaryShellTriangles";
 import { clipDrawingTriangles as clipDrawingTrianglesImplementation } from "./internal/clipDrawingTriangles";
@@ -76,7 +77,6 @@ import { roundDrawingPoint as roundDrawingPointImplementation } from "./internal
 import { roundDrawingScalar as roundDrawingScalarImplementation } from "./internal/roundDrawingScalar";
 import { roundDrawingVector as roundDrawingVectorImplementation } from "./internal/roundDrawingVector";
 import { sectionDrawingSpaces as sectionDrawingSpacesImplementation } from "./internal/sectionDrawingSpaces";
-import { transformDrawingPoint as transformDrawingPointImplementation } from "./internal/transformDrawingPoint";
 import { transformDrawingTriangles as transformDrawingTrianglesImplementation } from "./internal/transformDrawingTriangles";
 import { triangulatePolygon as triangulatePolygonImplementation } from "./internal/triangulatePolygon";
 
@@ -978,7 +978,7 @@ export namespace AutoMovieEngineDrawing {
     matrix: readonly number[],
     point: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return transformDrawingPointImplementation(matrix, point);
+    return AutoMovieEngineMatrix4.transformPoint(matrix, point);
   }
   /**
    * Move every triangle of a list by one column-major affine matrix, usually an

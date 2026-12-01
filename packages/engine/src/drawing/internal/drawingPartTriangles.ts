@@ -8,7 +8,6 @@ import {
 
 import { realizeGeometry } from "../../geometry/internal/realizeGeometry";
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
-import { transformDrawingPoint } from "./transformDrawingPoint";
 
 /*
  * Triangles of one model part in the model's frame, with the part's own
@@ -70,7 +69,7 @@ export function drawingPartTriangles(
           part.transform.scale,
         );
   function place(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return matrix === null ? point : transformDrawingPoint(matrix, point);
+    return matrix === null ? point : AutoMovieEngineMatrix4.transformPoint(matrix, point);
   }
   const triangles: IAutoMovieDrawingTriangle[] = [];
   for (let index: number = 0; index < indices.length; index += 3)

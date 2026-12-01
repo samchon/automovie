@@ -10,11 +10,11 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { drawingElementTriangles } from "./drawingElementTriangles";
 import { indexDrawingDesign } from "./indexDrawingDesign";
 import { roundDrawingScalar } from "./roundDrawingScalar";
-import { transformDrawingPoint } from "./transformDrawingPoint";
 
 /*
  * Resolve one pinned feature against the design as it stands now.
@@ -66,11 +66,11 @@ export function resolveDrawingFeature(
         3,
       );
     const matrix: number[] = design.matrices.get(element.id)!;
-    const origin: IAutoMovieVector3 = transformDrawingPoint(
+    const origin: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(
       matrix,
       AutoMovieEngineVector3.create(),
     );
-    const tip: IAutoMovieVector3 = transformDrawingPoint(
+    const tip: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(
       matrix,
       AutoMovieEngineVector3.create(
         feature.index === 0 ? 1 : 0,

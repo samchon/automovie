@@ -9,7 +9,7 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { transformDrawingPoint } from "../../drawing/internal/transformDrawingPoint";
+import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { builtEnvironmentWorldMatrices } from "./builtEnvironmentWorldMatrices";
@@ -81,7 +81,7 @@ export function validateBuiltPanelFit(
                 AutoMovieEngineQuaternion.rotateVector(
                   inverse,
                   AutoMovieEngineVector3.subtract(
-                    transformDrawingPoint(world, corner),
+                    AutoMovieEngineMatrix4.transformPoint(world, corner),
                     face.origin,
                   ),
                 );
