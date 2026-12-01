@@ -89,8 +89,11 @@ export namespace AutoMovieMotionLegged {
    * kernel (`AutoMovieEngineMotionStride.place`), its plant under the foot's
    * rest position on the trajectory's carrier at the stance's middle, the neutral
    * point of Raibert's foot placement (Raibert, Legged Robots That Balance,
-   * 1986). A swinging foot rises by `sin(pi u)` over its swing to its gait's
-   * lift (`IAutoMovieGaitTable.IGait.lift`, a share of the withers height), or
+   * 1986). Where that plant takes the foot beyond the leg's reach during the
+   * stance, it moves by the least that holds it in reach
+   * (`IAutoMovieMotionStride.IRange`). A swinging foot rises by `sin(pi u)` over
+   * its swing to its gait's lift (`IAutoMovieGaitTable.IGait.lift`, a share of
+   * the withers height), or
    * to its elevation, a point on the cannon between the fetlock's and the
    * carpus's or hock's heights at rest. The body follows the trajectory, fitted to
    * the ground over its feet's rest positions
