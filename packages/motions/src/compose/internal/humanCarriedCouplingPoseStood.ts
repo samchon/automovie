@@ -19,5 +19,8 @@ export function humanCarriedCouplingPoseStood(
   body: IAutoMovieMotionHumanBody,
   bent: IAutoMovieMotionHumanCarriedCouplingPose.IStoodBent,
 ): IAutoMovieResolvedBones {
-  return poseBones(body, resolveHumanPosture(body, humanCarriedCouplingPoseStance(body, bent)).pose);
+  return poseBones(
+    body,
+    resolveHumanPosture(body, humanCarriedCouplingPoseStance(body, bent)).pose,
+  );
 }

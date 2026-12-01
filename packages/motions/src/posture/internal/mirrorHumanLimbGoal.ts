@@ -40,9 +40,7 @@ export function mirrorHumanLimbGoal(
             }),
           ),
         }),
-    ...(goal.on === undefined
-      ? {}
-      : { on: HumanArmMirror.opposite(goal.on) }),
+    ...(goal.on === undefined ? {} : { on: HumanArmMirror.opposite(goal.on) }),
     ...(goal.clear === undefined
       ? {}
       : { clear: goal.clear.map(HumanArmMirror.reflected) }),
@@ -54,9 +52,8 @@ export function mirrorHumanLimbGoal(
               external: NonNullable<
                 IAutoMovieHumanLimbGoal["clearExternal"]
               >[number],
-            ): NonNullable<
-              IAutoMovieHumanLimbGoal["clearExternal"]
-            >[number] => HumanArmMirror.pressed(HumanArmMirror.framed(external)),
+            ): NonNullable<IAutoMovieHumanLimbGoal["clearExternal"]>[number] =>
+              HumanArmMirror.pressed(HumanArmMirror.framed(external)),
           ),
         }),
     ...(goal.rests === undefined

@@ -56,23 +56,21 @@ export function humanTrunkPoseSunk(
   );
   const levelled: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     goal,
-    humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-      hips,
-    ),
+    humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, hips),
   );
   const left: IAutoMovieHumanLimbGoal | undefined = posture.limbs.leftLeg;
   const right: IAutoMovieHumanLimbGoal | undefined = posture.limbs.rightLeg;
-  const tilted: IAutoMovieMotionHumanTrunk.IInclineResult = humanTrunkPoseIncline(
-    posture.joints,
-    inclination,
-    left === undefined || right === undefined
-      ? Infinity
-      : humanTrunkPosePelvisLimit(body, levelled, posture.yaw, {
-          left: left.point,
-          right: right.point,
-        }),
-  );
+  const tilted: IAutoMovieMotionHumanTrunk.IInclineResult =
+    humanTrunkPoseIncline(
+      posture.joints,
+      inclination,
+      left === undefined || right === undefined
+        ? Infinity
+        : humanTrunkPosePelvisLimit(body, levelled, posture.yaw, {
+            left: left.point,
+            right: right.point,
+          }),
+    );
   const tipped: IAutoMovieMotionHumanPosture = {
     ...posture,
     pitch: posture.pitch + tilted.pitch,
@@ -82,10 +80,7 @@ export function humanTrunkPoseSunk(
     ...tipped,
     root: AutoMovieEngineVector3.subtract(
       goal,
-      AutoMovieEngineQuaternion.rotateVector(
-        humanPostureHeading(tipped),
-        hips,
-      ),
+      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(tipped), hips),
     ),
   };
 }

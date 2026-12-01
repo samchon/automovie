@@ -26,8 +26,12 @@ export function humanGazeDirection(
   posture: IAutoMovieMotionHumanPosture,
   point: IAutoMovieVector3,
 ): IAutoMovieMotionHumanGaze.IDirectionResult {
-  const bones: IAutoMovieResolvedBones =
-    readHumanGazeBones(body, posture, "direction", undefined);
+  const bones: IAutoMovieResolvedBones = readHumanGazeBones(
+    body,
+    posture,
+    "direction",
+    undefined,
+  );
   const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(
       bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
@@ -35,14 +39,14 @@ export function humanGazeDirection(
     ),
     0.5,
   );
-  const hips: IAutoMovieQuaternion = bones[AutoMovieEngineBoneIndex.hips]!.worldRotation;
+  const hips: IAutoMovieQuaternion =
+    bones[AutoMovieEngineBoneIndex.hips]!.worldRotation;
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(hips),
     AutoMovieEngineVector3.subtract(point, eyes),
   );
   return {
     yaw: (Math.atan2(local.x, local.z) * 180) / Math.PI,
-    pitch:
-      (Math.atan2(-local.y, Math.hypot(local.x, local.z)) * 180) / Math.PI,
+    pitch: (Math.atan2(-local.y, Math.hypot(local.x, local.z)) * 180) / Math.PI,
   };
 }

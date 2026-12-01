@@ -89,8 +89,9 @@ export function humanReachTrajectoryArm(
     );
     // Like Godot's TwoBoneIK3D::_init_joints, bind the fixed rig geometry
     // separately from the current target frame.
-    const align: (world: Pick<IAutoMovieMotionHumanHand.IFrame, "normal" | "forward">) => IAutoMovieQuaternion =
-      prepareHumanHandAlignment(rest);
+    const align: (
+      world: Pick<IAutoMovieMotionHumanHand.IFrame, "normal" | "forward">,
+    ) => IAutoMovieQuaternion = prepareHumanHandAlignment(rest);
     const offset: Readonly<IAutoMovieVector3> = Object.freeze({
       ...rest.point,
     });
@@ -100,8 +101,14 @@ export function humanReachTrajectoryArm(
     ): IAutoMovieHumanLimbGoal => {
       const at: IAutoMovieRigidTransform = frame(posture, seconds);
       const rotation: IAutoMovieQuaternion = align({
-        normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, HUMAN_REACH_UP),
-        forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, HUMAN_REACH_AHEAD),
+        normal: AutoMovieEngineQuaternion.rotateVector(
+          at.rotation,
+          HUMAN_REACH_UP,
+        ),
+        forward: AutoMovieEngineQuaternion.rotateVector(
+          at.rotation,
+          HUMAN_REACH_AHEAD,
+        ),
       });
       return armGoal(context, props, posture, seconds, {
         surface,
@@ -146,8 +153,14 @@ export function humanReachTrajectoryArm(
               AutoMovieEngineQuaternion.multiply(
                 onto(
                   AutoMovieEngineQuaternion.rotateVector(whole, line),
-                  AutoMovieEngineQuaternion.rotateVector(at.rotation, HUMAN_REACH_AHEAD),
-                  AutoMovieEngineQuaternion.rotateVector(at.rotation, HUMAN_REACH_UP),
+                  AutoMovieEngineQuaternion.rotateVector(
+                    at.rotation,
+                    HUMAN_REACH_AHEAD,
+                  ),
+                  AutoMovieEngineQuaternion.rotateVector(
+                    at.rotation,
+                    HUMAN_REACH_UP,
+                  ),
                 ),
                 whole,
               ),

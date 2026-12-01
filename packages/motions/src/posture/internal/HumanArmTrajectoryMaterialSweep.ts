@@ -97,13 +97,15 @@ export function HumanArmTrajectoryMaterialSweep(
     const shape = frame.shapes[pair.shape]!;
     const first: number = found(k, pair)?.short ?? Infinity;
     const last: number = found(n, pair)?.short ?? Infinity;
-    if (first > HUMAN_ARM_TRAJECTORY_SKIN + HUMAN_ARM_TRAJECTORY_TOLERANCE || last > HUMAN_ARM_TRAJECTORY_SKIN + HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
+    if (
+      first > HUMAN_ARM_TRAJECTORY_SKIN + HUMAN_ARM_TRAJECTORY_TOLERANCE ||
+      last > HUMAN_ARM_TRAJECTORY_SKIN + HUMAN_ARM_TRAJECTORY_TOLERANCE
+    )
+      continue;
     let worst: number = HUMAN_ARM_TRAJECTORY_TOLERANCE;
     let witness: Omit<HumanArmTrajectorySweep.ISwept, "near"> | undefined;
-    const gap: ReturnType<typeof HumanArmShapes.prepareGap> = HumanArmShapes.prepareGap(
-      frame,
-      pair.shape,
-    );
+    const gap: ReturnType<typeof HumanArmShapes.prepareGap> =
+      HumanArmShapes.prepareGap(frame, pair.shape);
     // HumanArmFrame appends all material corners of each collider together.
     let start: number = pair.probe - HUMAN_ARM_SURFACE_PROBE;
     while (start > 0 && frame.segments[start - 1] === part) --start;
@@ -125,7 +127,8 @@ export function HumanArmTrajectoryMaterialSweep(
       );
       if (
         travel === 0 ||
-        Math.min(first, last) + 1000 * travel <= HUMAN_ARM_TRAJECTORY_SKIN + worst
+        Math.min(first, last) + 1000 * travel <=
+          HUMAN_ARM_TRAJECTORY_SKIN + worst
       )
         continue;
       const lower: number =
@@ -209,8 +212,10 @@ export function HumanArmTrajectoryMaterialSweep(
       curve(seconds).coordinates,
     );
     const point: IAutoMovieVector3 = arm.probes[sweep.probe]![0];
-    const clear: number = HumanArmShapes.gap(actual, sweep.shape, point, point) - radius;
-    if (1000 * (sweep.lower - clear) > HUMAN_ARM_TRAJECTORY_TOLERANCE) result.push(sweep);
+    const clear: number =
+      HumanArmShapes.gap(actual, sweep.shape, point, point) - radius;
+    if (1000 * (sweep.lower - clear) > HUMAN_ARM_TRAJECTORY_TOLERANCE)
+      result.push(sweep);
   }
   return result;
 }

@@ -28,14 +28,17 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 export function solveHumanTrunkBones(
   input: IHumanTrunkBonesInput,
 ): readonly IAutoMovieResolvedBone[] {
-  const resolved: IAutoMovieResolvedBones =
-    poseBones(
-      input.body,
-      authoredHumanTrunkPose(input.body, input.posture, input.posture.joints),
-      input.bones.filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-),
-    );
+  const resolved: IAutoMovieResolvedBones = poseBones(
+    input.body,
+    authoredHumanTrunkPose(input.body, input.posture, input.posture.joints),
+    input.bones.filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    ),
+  );
   return input.bones.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone =>
       resolved[AutoMovieEngineBoneIndex[bone]]!,

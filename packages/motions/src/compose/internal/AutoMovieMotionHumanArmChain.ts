@@ -79,8 +79,7 @@ export function humanArmChainContinued(
   // the blend of their joints, which cuts a sharp goal short, as trajopt
   // imposes a pose term at a timestep (`humanArmTrajectoryGrid`).
   const times: number[] = [];
-  for (let k: number = 0; k * step < duration - 1e-9; ++k)
-    times.push(k * step);
+  for (let k: number = 0; k * step < duration - 1e-9; ++k) times.push(k * step);
   times.push(duration);
   for (const knot of knots)
     if (
@@ -168,8 +167,9 @@ export function humanArmChainContinued(
       body,
       times,
       instants: knots.filter(
-(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
-),
+        (value: number, at: number, list: readonly number[]): boolean =>
+          list.indexOf(value) === at,
+      ),
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
         posture(seconds),
       first: (): IInstant => next(posture(times[0]!)),
@@ -224,7 +224,8 @@ export function humanArmChainContinued(
         };
       },
     }),
-  );    function instant(k: number): IInstant {
+  );
+  function instant(k: number): IInstant {
     return trajectory[k]!;
   }
   const tracks =
@@ -325,12 +326,7 @@ function blend(
     from.lower,
     to.lower,
   );
-  const hand = blendHumanJointBetween(
-    body,
-    `${side}Hand`,
-    from.hand,
-    to.hand,
-  );
+  const hand = blendHumanJointBetween(body, `${side}Hand`, from.hand, to.hand);
   return (share: number): IAutoMovieMotionHumanArmClearance.IArm => ({
     upper: upper(share),
     lower: lower(share),

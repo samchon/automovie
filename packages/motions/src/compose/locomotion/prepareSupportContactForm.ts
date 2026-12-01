@@ -45,7 +45,8 @@ export function prepareSupportContactForm(
   if (normals) {
     const bones: IAutoMovieResolvedBones = poseBones(
       body,
-      resolveHumanPosture(body, standPosture(body, { x: 0, y: 0, z: 0 }, 0)).pose,
+      resolveHumanPosture(body, standPosture(body, { x: 0, y: 0, z: 0 }, 0))
+        .pose,
       HUMAN_BONES_TOES,
     );
     for (const side of ["left", "right"] as const)

@@ -70,11 +70,20 @@ export const RUN_STANCE_MIDDLE: number = 45;
  */
 export const RUN_STANCE_BRACKET: number = 120;
 
-interface IPlanReachAt { z: number; y: number }
+interface IPlanReachAt {
+  z: number;
+  y: number;
+}
 
-interface IPlanStruck { z: number; y: number }
+interface IPlanStruck {
+  z: number;
+  y: number;
+}
 
-interface IPlanAbout { z: number; y: number }
+interface IPlanAbout {
+  z: number;
+  y: number;
+}
 
 interface IPlanProps {
   stride: number;
@@ -84,7 +93,10 @@ interface IPlanProps {
   heels: number;
 }
 
-interface IStanceBob { mean: number; amplitude: number }
+interface IStanceBob {
+  mean: number;
+  amplitude: number;
+}
 
 /*
  * A cruising stance of a gait with a flight.
@@ -99,9 +111,12 @@ export function planRunStance(
   body: IAutoMovieMotionHumanBody,
   props: IPlanProps,
 ): IRunStanceStance {
-  const hip: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
-  const knee: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!;
-  const ankle: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+  const hip: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
+  const knee: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!;
+  const ankle: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
   const thigh: number = distance(hip, knee);
   const shank: number = distance(knee, ankle);
   const thighSquared: number = thigh * thigh;
@@ -135,11 +150,11 @@ export function planRunStance(
   // Contact: the ankle `front` steps ahead of the pelvis when flat, struck
   // on the heel, or on the ball with the heel held up `heels` degrees.
   const struck: IPlanStruck =
-    props.heels > 0 ? about(mtp, -props.heels) : about(heel, WALK_FOOT_STANCE_STRIKE);
+    props.heels > 0
+      ? about(mtp, -props.heels)
+      : about(heel, WALK_FOOT_STANCE_STRIKE);
   const ahead: number =
-    props.front * props.stride +
-    (props.heels > 0 ? mtp.z : heel.z) +
-    struck.z;
+    props.front * props.stride + (props.heels > 0 ? mtp.z : heel.z) + struck.z;
   const contact: number = leg(RUN_STANCE_CONTACT);
   const landing: number =
     struck.y + Math.sqrt(Math.max(0, contact * contact - ahead * ahead));
@@ -152,13 +167,21 @@ export function planRunStance(
     z: ankle.z - props.lead,
   };
   const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(flat, mtp);
-  const rocker: (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number =
-    prepareWalkLegHeelRise(body, "left", ball, 0, WALK_LEG_ROCKER);
+  const rocker: (
+    hip: IAutoMovieVector3,
+    pitch: number,
+    dorsalAt?: number,
+  ) => number = prepareWalkLegHeelRise(body, "left", ball, 0, WALK_LEG_ROCKER);
   const pivot: (
-  pitch: number,
-  contact?: IAutoMovieVector3,
-) => IAutoMovieMotionHumanFoot.IPlacement =
-    prepareHumanFootPivot(body, "left", "mtp", ball, 0);
+    pitch: number,
+    contact?: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanFoot.IPlacement = prepareHumanFootPivot(
+    body,
+    "left",
+    "mtp",
+    ball,
+    0,
+  );
   function bent(height: number): number {
     const at: IAutoMovieVector3 = { x: hip.x, y: height, z: ankle.z };
     const pitch: number = rocker(at, -props.heels);
@@ -227,7 +250,10 @@ export function planRunStance(
  * Parameter u: The share of the swing.
  * Returns: The claim, metres.
  */
-export function runStanceAirborne(ends: readonly [number, number], u: number): number {
+export function runStanceAirborne(
+  ends: readonly [number, number],
+  u: number,
+): number {
   const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
     Math.min(1, Math.max(0, u)),
   );

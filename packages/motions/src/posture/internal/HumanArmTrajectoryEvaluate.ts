@@ -121,7 +121,8 @@ export function HumanArmTrajectoryEvaluate(
         ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
           // An earlier placement serves where it holds the collider probes.
           fixed?.[a]?.[k] ??
-          (same(k) && kept!.reading.placed[a]![k]!.probes.length > HUMAN_ARM_SURFACE_PROBE
+          (same(k) &&
+          kept!.reading.placed[a]![k]!.probes.length > HUMAN_ARM_SURFACE_PROBE
             ? kept!.reading.placed[a]![k]!
             : placeHumanArm(c.setups[a]!, c.frames[a]![k]!, v, true)),
       ),
@@ -269,7 +270,8 @@ export function HumanArmTrajectoryEvaluate(
         const step: number = travel(p);
         // The path objective uses the elbow and wrist, whose travel also
         // bounds speed. Read every contributing probe just once.
-        if (HUMAN_ARM_TRAJECTORY_PATH.includes(p)) objective += HUMAN_ARM_TRAJECTORY_LENGTH * step * step;
+        if (HUMAN_ARM_TRAJECTORY_PATH.includes(p))
+          objective += HUMAN_ARM_TRAJECTORY_LENGTH * step * step;
         note(
           step - limit,
           "speed",
@@ -319,15 +321,19 @@ export function HumanArmTrajectoryEvaluate(
       );
       const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
       if (site !== undefined) {
-        const at: HumanArmTrajectoryPairs.ILocated = HumanArmTrajectoryPairs.located(
-          c,
-          (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-            placed[arm]![k]!,
-          a,
-          k,
-          site,
+        const at: HumanArmTrajectoryPairs.ILocated =
+          HumanArmTrajectoryPairs.located(
+            c,
+            (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
+              placed[arm]![k]!,
+            a,
+            k,
+            site,
+          );
+        const contact: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(
+          placed[a]![k]!,
+          site.contact,
         );
-        const contact: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(placed[a]![k]!, site.contact);
         const off: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.subtract(contact, at.point),
           1000,
@@ -375,7 +381,12 @@ export function HumanArmTrajectoryEvaluate(
             `the hand ${(-lift).toFixed(1)} mm inside its site at ${times[k]!.toFixed(3)} s`,
         );
         objective += HUMAN_ARM_TRAJECTORY_LIFT * lift * lift;
-        for (const limit of HumanArmTrajectoryLimits(site, at, placed[a]![k]!, c.frames[a]![k]!))
+        for (const limit of HumanArmTrajectoryLimits(
+          site,
+          at,
+          placed[a]![k]!,
+          c.frames[a]![k]!,
+        ))
           note(
             limit.distance - limit.allowance,
             "limit",
@@ -410,7 +421,8 @@ export function HumanArmTrajectoryEvaluate(
               "site",
               () =>
                 `the hand turned ${turned.toFixed(2)}° off its site's attitude at ${times[k]!.toFixed(3)} s`,
-              lever * AutoMovieEngineRomTolerance - HUMAN_ARM_TRAJECTORY_TOLERANCE,
+              lever * AutoMovieEngineRomTolerance -
+                HUMAN_ARM_TRAJECTORY_TOLERANCE,
             );
           }
         }
@@ -419,15 +431,30 @@ export function HumanArmTrajectoryEvaluate(
       // exactly (`HumanArmTrajectoryPairs.CUT`). A waypoint's pairs are a
       // function of its own placement, so they are the earlier reading's
       // wherever the waypoint is.
-      const known: HumanArmTrajectoryModel.IEvaluation["pairs"][number][number] | undefined = same(k)
-        ? kept!.reading.pairs[a]![k]
-        : undefined;
+      const known:
+        | HumanArmTrajectoryModel.IEvaluation["pairs"][number][number]
+        | undefined = same(k) ? kept!.reading.pairs[a]![k] : undefined;
       const deepest: HumanArmTrajectoryPairs.IPair[] = !reads(k)
         ? []
-        : (known?.deepest ?? HumanArmTrajectoryPairs.deepest(c, a, k, placed[a]![k]!, HUMAN_ARM_TRAJECTORY_CHECK));
+        : (known?.deepest ??
+          HumanArmTrajectoryPairs.deepest(
+            c,
+            a,
+            k,
+            placed[a]![k]!,
+            HUMAN_ARM_TRAJECTORY_CHECK,
+          ));
       const embedded: HumanArmTrajectoryOverlap.IEmbedded[] =
         known?.embedded ??
-        (reads(k) ? HumanArmTrajectoryOverlap.embedded(c, a, k, placed[a]![k]!, HUMAN_ARM_TRAJECTORY_CHECK) : []);
+        (reads(k)
+          ? HumanArmTrajectoryOverlap.embedded(
+              c,
+              a,
+              k,
+              placed[a]![k]!,
+              HUMAN_ARM_TRAJECTORY_CHECK,
+            )
+          : []);
       pairs[a]![k] = { deepest, embedded };
       for (const pair of deepest) {
         note(
@@ -438,7 +465,8 @@ export function HumanArmTrajectoryEvaluate(
           HUMAN_ARM_TRAJECTORY_SKIN,
         );
         // A declared rest is drawn to where its segments meet.
-        if (pair.rested) objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
+        if (pair.rested)
+          objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
       }
       for (const pair of embedded) {
         note(
@@ -448,7 +476,8 @@ export function HumanArmTrajectoryEvaluate(
             `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone} at ${times[k]!.toFixed(3)} s`,
           HUMAN_ARM_TRAJECTORY_SKIN,
         );
-        if (pair.rested) objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
+        if (pair.rested)
+          objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
       }
     }
     if (!c.still && (c.material?.parts[a] ?? -1) >= 0) {
@@ -488,7 +517,13 @@ export function HumanArmTrajectoryEvaluate(
       crossing[k] =
         (same(k) ? kept!.reading.crossing[k] : undefined) ??
         (reads(k)
-          ? HumanArmTrajectoryOverlap.crossing(c, k, placed[0]![k]!, placed[1]![k]!, HUMAN_ARM_TRAJECTORY_CHECK)
+          ? HumanArmTrajectoryOverlap.crossing(
+              c,
+              k,
+              placed[0]![k]!,
+              placed[1]![k]!,
+              HUMAN_ARM_TRAJECTORY_CHECK,
+            )
           : []);
       for (const pair of crossing[k]!) {
         here = k;
@@ -499,12 +534,15 @@ export function HumanArmTrajectoryEvaluate(
             `probe ${pair.probe} of the ${pair.a === 0 ? "first" : "second"} arm ${pair.short.toFixed(1)} mm inside the other's ${pair.bone} at ${times[k]!.toFixed(3)} s`,
           HUMAN_ARM_TRAJECTORY_SKIN,
         );
-        if (pair.rested) objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
+        if (pair.rested)
+          objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
       }
     }
   // A missed site or task point names what kept the hand off it: an
   // obstacle, a speed or another arm, as read at the same waypoint.
-  function held(w: HumanArmTrajectoryModel.IWorst): HumanArmTrajectoryModel.IWorst {
+  function held(
+    w: HumanArmTrajectoryModel.IWorst,
+  ): HumanArmTrajectoryModel.IWorst {
     const by: IBearing | undefined =
       w.term === "site" || w.term === "limit" ? bearing[w.at] : undefined;
     return by === undefined

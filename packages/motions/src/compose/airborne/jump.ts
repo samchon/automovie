@@ -173,7 +173,11 @@ export function planJump(
   const supportPitch: number = humanFootPitch(support.rotation);
   // A foot still in its heel rocker comes down about its heel first; the
   // push then rises about the toes' joint of the flat foot.
-  const heel: IAutoMovieVector3 = prepareHumanFootPoint(body, takeoff, "heel")(support);
+  const heel: IAutoMovieVector3 = prepareHumanFootPoint(
+    body,
+    takeoff,
+    "heel",
+  )(support);
   const flat: IAutoMovieMotionHumanFoot.IPlacement =
     supportPitch > 0
       ? humanFootPivot(
@@ -185,7 +189,11 @@ export function planJump(
           0,
         )
       : support;
-  const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, takeoff, "mtp")(flat);
+  const ball: IAutoMovieVector3 = prepareHumanFootPoint(
+    body,
+    takeoff,
+    "mtp",
+  )(flat);
   const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
     readUpright(body);
   const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;

@@ -25,7 +25,8 @@ export function bendLowerLateralTilt(
   side: AutoMovieHumanSide,
 ): number {
   const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
-  const shoulder: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!;
+  const shoulder: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!;
   const local: IAutoMovieVector3 = humanFrameLocal(
     { origin: upright.root, yaw: upright.yaw },
     target,

@@ -22,7 +22,10 @@ interface ITiltResult {
   hips: Record<AutoMovieHumanSide, IAutoMovieVector3>;
 }
 
-interface ITiltTrunk { pitch: number; roll: number }
+interface ITiltTrunk {
+  pitch: number;
+  roll: number;
+}
 
 /*
  * A pelvis tilted with the trunk about the hips, as
@@ -58,7 +61,10 @@ export function walkReachHeldTilt(
   );
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     root,
-    AutoMovieEngineQuaternion.rotateVector(upright, body.rest[AutoMovieEngineBoneIndex.hips]!),
+    AutoMovieEngineQuaternion.rotateVector(
+      upright,
+      body.rest[AutoMovieEngineBoneIndex.hips]!,
+    ),
   );
   function at(side: AutoMovieHumanSide): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(

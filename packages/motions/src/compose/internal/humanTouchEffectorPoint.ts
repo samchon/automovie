@@ -23,7 +23,10 @@ import { humanTouchEffectorLocal } from "./humanTouchEffectorLocal";
  */
 export function humanTouchEffectorPoint(
   body: IAutoMovieMotionHumanBody,
-  bones: readonly (Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation"> | undefined)[],
+  bones: readonly (
+    | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
+    | undefined
+  )[],
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
 ): IAutoMovieVector3 {

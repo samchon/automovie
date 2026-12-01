@@ -33,12 +33,7 @@ export function humanArmObservationSite(
     goal,
     goal.on === undefined
       ? undefined
-      : (): IAutoMovieResolvedBones =>
-          poseBones(
-            body,
-            pose,
-            [goal.on!],
-          ),
+      : (): IAutoMovieResolvedBones => poseBones(body, pose, [goal.on!]),
   );
   return {
     point:

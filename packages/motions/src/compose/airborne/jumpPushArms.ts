@@ -21,7 +21,9 @@ export function jumpPushArms(scope: IJumpPushArmsScope): IJumpPushArmsArms {
   const { entry }: IJumpPushArmsScope = scope;
   function prepareArm(side: AutoMovieHumanSide): IArmTrack {
     const from: number = entry.posture.joints[`${side}UpperArm`]?.[0] ?? 0;
-    const rate: number = entry.velocity.joints[AutoMovieEngineBoneIndex[`${side}UpperArm`]]?.[0] ?? 0;
+    const rate: number =
+      entry.velocity.joints[AutoMovieEngineBoneIndex[`${side}UpperArm`]]?.[0] ??
+      0;
     // The jump's elbow rule is the relaxed elbow plus a third of the
     // shoulder's flexion (`jumpJoints.SHOULDER_PER_ELBOW`); the entered
     // elbow's gap from it, and that gap's rate, are what the push fades.
@@ -36,7 +38,9 @@ export function jumpPushArms(scope: IJumpPushArmsScope): IJumpPushArmsArms {
       bending:
         elbow === undefined
           ? 0
-          : (entry.velocity.joints[AutoMovieEngineBoneIndex[`${side}LowerArm`]]?.[0] ?? 0) -
+          : (entry.velocity.joints[
+              AutoMovieEngineBoneIndex[`${side}LowerArm`]
+            ]?.[0] ?? 0) -
             rate / JUMP_JOINTS_SHOULDER_PER_ELBOW,
     };
   }

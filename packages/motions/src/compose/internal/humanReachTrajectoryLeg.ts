@@ -68,13 +68,18 @@ export function humanReachTrajectoryLeg(
       reason: "the bend presets and elbow rules place an elbow, not a knee",
       fix: "name a pole the knee bends toward, or leave the knee to the heading",
     });
-  function knee(posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieVector3 { return props.bend?.type === "pole"
+  function knee(
+    posture: IAutoMovieMotionHumanPosture,
+    seconds: number,
+  ): IAutoMovieVector3 {
+    return props.bend?.type === "pole"
       ? AutoMovieMotionHumanFrame.at(context, {
           target: props.bend.target,
           seconds,
           before: (): IAutoMovieMotionHumanPosture => posture,
         }).position
-      : AutoMovieMotionHumanBend.knee(context.body, posture, props.side); }
+      : AutoMovieMotionHumanBend.knee(context.body, posture, props.side);
+  }
   if (effector.type === "knee" || effector.type === "shin")
     return foldHumanReach(
       context,
@@ -90,11 +95,12 @@ export function humanReachTrajectoryLeg(
     effector.point ?? "sole",
   );
   const contact: IAutoMovieVector3 = footLocal(context, props.side, socket);
-  const align: (world: Pick<IAutoMovieMotionHumanHand.IFrame, "normal" | "forward">) => IAutoMovieQuaternion =
-    prepareHumanHandAlignment({
-      normal: socket.normal,
-      forward: socket.forward ?? HUMAN_REACH_AHEAD,
-    });
+  const align: (
+    world: Pick<IAutoMovieMotionHumanHand.IFrame, "normal" | "forward">,
+  ) => IAutoMovieQuaternion = prepareHumanHandAlignment({
+    normal: socket.normal,
+    forward: socket.forward ?? HUMAN_REACH_AHEAD,
+  });
   const frame: (
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
@@ -105,8 +111,14 @@ export function humanReachTrajectoryLeg(
   ): IAutoMovieHumanLimbGoal => {
     const at: IAutoMovieRigidTransform = frame(posture, seconds);
     const rotation: IAutoMovieQuaternion = align({
-      normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, HUMAN_REACH_UP),
-      forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, HUMAN_REACH_AHEAD),
+      normal: AutoMovieEngineQuaternion.rotateVector(
+        at.rotation,
+        HUMAN_REACH_UP,
+      ),
+      forward: AutoMovieEngineQuaternion.rotateVector(
+        at.rotation,
+        HUMAN_REACH_AHEAD,
+      ),
     });
     return {
       point: AutoMovieEngineVector3.subtract(
@@ -152,8 +164,10 @@ function footLocal(
 ): IAutoMovieVector3 {
   const foot: AutoMovieHumanoidBone = `${side}Foot`;
   if (socket.bone === foot) return socket.point;
-  const ankle: IAutoMovieVector3 | undefined = context.body.rest[AutoMovieEngineBoneIndex[foot]];
-  const joint: IAutoMovieVector3 | undefined = context.body.rest[AutoMovieEngineBoneIndex[socket.bone]];
+  const ankle: IAutoMovieVector3 | undefined =
+    context.body.rest[AutoMovieEngineBoneIndex[foot]];
+  const joint: IAutoMovieVector3 | undefined =
+    context.body.rest[AutoMovieEngineBoneIndex[socket.bone]];
   if (ankle === undefined || joint === undefined) return socket.point;
   return AutoMovieEngineVector3.add(
     socket.point,

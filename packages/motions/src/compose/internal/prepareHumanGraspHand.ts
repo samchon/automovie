@@ -64,7 +64,11 @@ export function prepareHumanGraspHand(
       AutoMovieEngineQuaternion.fromAxisAngle(target.approach, tilt),
       turn,
     );
-    return clearHumanGraspHand(fixed, target, placed(fixed.palm, humanGraspHandNear(target), rotation));
+    return clearHumanGraspHand(
+      fixed,
+      target,
+      placed(fixed.palm, humanGraspHandNear(target), rotation),
+    );
   };
 }
 
@@ -105,12 +109,8 @@ interface IHumanGraspHandPhalanx {
 /*
  * The fingers whose phalanges a grasped bar must clear: the four that wrap it.
  */
-const HUMAN_GRASP_HAND_FINGERS: readonly ["Index", "Middle", "Ring", "Little"] = [
-  "Index",
-  "Middle",
-  "Ring",
-  "Little",
-];
+const HUMAN_GRASP_HAND_FINGERS: readonly ["Index", "Middle", "Ring", "Little"] =
+  ["Index", "Middle", "Ring", "Little"];
 
 /*
  * Read a hand's flat grip frame, palm point and straight finger phalanges.
@@ -152,21 +152,28 @@ function humanGraspHandPhalanges(
       AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
   );
   const wrist: AutoMovieHumanoidBone = `${side}Hand`;
-  const rest: IAutoMovieResolvedBones =
-    poseBones(
-      body,
-      { skeleton: body.skeleton.id, root: null, joints: [] },
-      [wrist, ...bones].filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-),
-    );
-  const origin: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex[wrist]]!.worldPosition;
+  const rest: IAutoMovieResolvedBones = poseBones(
+    body,
+    { skeleton: body.skeleton.id, root: null, joints: [] },
+    [wrist, ...bones].filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    ),
+  );
+  const origin: IAutoMovieVector3 =
+    rest[AutoMovieEngineBoneIndex[wrist]]!.worldPosition;
   const out: IHumanGraspHandPhalanx[] = [];
   for (const bone of bones) {
     const shape: IAutoMoviePhysicalShape | undefined = body.profile.segments
       .find((s: IAutoMoviePhysicalSegment): boolean => s.bone === bone)
-      ?.shapes.find((s: IAutoMoviePhysicalShape): boolean => s.kind === "capsule");
-    const placed: IAutoMovieResolvedBone | undefined = rest[AutoMovieEngineBoneIndex[bone]];
+      ?.shapes.find(
+        (s: IAutoMoviePhysicalShape): boolean => s.kind === "capsule",
+      );
+    const placed: IAutoMovieResolvedBone | undefined =
+      rest[AutoMovieEngineBoneIndex[bone]];
     if (shape === undefined || shape.kind !== "capsule" || placed === undefined)
       continue;
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -211,7 +218,11 @@ function clearHumanGraspHand(
   return back === 0
     ? wrist
     : {
-        point: AutoMovieEngineVector3.addScaled(wrist.point, target.approach, -back),
+        point: AutoMovieEngineVector3.addScaled(
+          wrist.point,
+          target.approach,
+          -back,
+        ),
         rotation: wrist.rotation,
       };
 }
@@ -318,7 +329,10 @@ function humanGraspHandInside(
   const edge: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
   const length: number = AutoMovieEngineVector3.length(edge);
   if (length > 0) {
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(edge, 1 / length);
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      edge,
+      1 / length,
+    );
     // Perpendicular offset w t - c from the segment's line, within reach.
     const w: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
       u,
@@ -347,7 +361,8 @@ function humanGraspHandInside(
     const ua: number = AutoMovieEngineVector3.dot(u, along);
     const aa: number = AutoMovieEngineVector3.dot(a, along);
     let lie: readonly [number, number] | undefined;
-    if (Math.abs(ua) < HUMAN_GRASP_HAND_PARALLEL) lie = aa <= 0 && -aa <= length ? [-Infinity, Infinity] : undefined;
+    if (Math.abs(ua) < HUMAN_GRASP_HAND_PARALLEL)
+      lie = aa <= 0 && -aa <= length ? [-Infinity, Infinity] : undefined;
     else {
       const t0: number = aa / ua;
       const t1: number = (aa + length) / ua;
@@ -389,7 +404,9 @@ function tiltHumanGraspHand(
   around: IAutoMovieQuaternion,
   turn: IAutoMovieQuaternion,
 ): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(around, turn));
+  return AutoMovieEngineQuaternion.normalize(
+    AutoMovieEngineQuaternion.multiply(around, turn),
+  );
 }
 
 /*
@@ -401,7 +418,10 @@ function placed(
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieMotionHumanHand.IWrist {
   return {
-    point: AutoMovieEngineVector3.subtract(point, AutoMovieEngineQuaternion.rotateVector(rotation, palm)),
+    point: AutoMovieEngineVector3.subtract(
+      point,
+      AutoMovieEngineQuaternion.rotateVector(rotation, palm),
+    ),
     rotation,
   };
 }

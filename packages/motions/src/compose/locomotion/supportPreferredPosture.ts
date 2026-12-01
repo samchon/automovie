@@ -51,14 +51,15 @@ export function supportPreferredPosture(
     joints: { ...base.joints, ...body.relaxed, ...preferred.joints },
     limbs: {},
   };
-  const frames: IAutoMovieResolvedBones =
-    poseBones(body, resolveHumanPosture(body, shape).pose);
+  const frames: IAutoMovieResolvedBones = poseBones(
+    body,
+    resolveHumanPosture(body, shape).pose,
+  );
   const lowest: number = humanCollidersLowest(body, frames);
   const form: (
-  contact: IAutoMovieMotionHumanSupport.IContact,
-  aimed: IAutoMovieVector3 | null,
-) => ISupportContactForm =
-    prepareSupportContactForm(body, false);
+    contact: IAutoMovieMotionHumanSupport.IContact,
+    aimed: IAutoMovieVector3 | null,
+  ) => ISupportContactForm = prepareSupportContactForm(body, false);
   const anchors: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [];
   for (const contact of stance.contacts) {
     const at: IAutoMovieVector3 | null = place(contact);
@@ -66,18 +67,21 @@ export function supportPreferredPosture(
   }
   const shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const target of anchors) {
-    const bone: IAutoMovieResolvedBone = frames[AutoMovieEngineBoneIndex[target.bone]]!;
+    const bone: IAutoMovieResolvedBone =
+      frames[AutoMovieEngineBoneIndex[target.bone]]!;
     const relative: IAutoMovieVector3 =
       target.point === undefined
         ? bone.worldPosition
         : AutoMovieEngineVector3.add(
             bone.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, target.point),
+            AutoMovieEngineQuaternion.rotateVector(
+              bone.worldRotation,
+              target.point,
+            ),
           );
     shift.x += (target.goal.x - (relative.x + from.root.x)) / anchors.length;
     if (target.goal.y > 0)
-      shift.y +=
-        (target.goal.y - (relative.y + from.root.y)) / anchors.length;
+      shift.y += (target.goal.y - (relative.y + from.root.y)) / anchors.length;
     shift.z += (target.goal.z - (relative.z + from.root.z)) / anchors.length;
   }
   const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(from.root, shift);

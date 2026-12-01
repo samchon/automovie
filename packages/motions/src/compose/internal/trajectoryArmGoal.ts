@@ -15,7 +15,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "./humanArmCarryCarried";
-import { humanArmPlannedDecided, humanArmPlannedTogether } from "./AutoMovieMotionHumanArmPlanned";
+import {
+  humanArmPlannedDecided,
+  humanArmPlannedTogether,
+} from "./AutoMovieMotionHumanArmPlanned";
 import { motionIntervalProgress } from "./motionIntervalProgress";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { trajectoryArmGoalBase } from "./trajectoryArmGoalBase";
@@ -97,8 +100,9 @@ export function trajectoryArmGoal(
   let traced: IAutoMovieMotionHumanActionPlan = initial;
   return {
     ...initial,
-    posture: (...read: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>) =>
-      traced.posture(...read),
+    posture: (
+      ...read: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
+    ) => traced.posture(...read),
     // The choice is the planner's own search over every trajectory's families at
     // once (`motionHumanArmPlannedChoice`), a choice admitted where every
     // trajectory, laid in turn from the arm the one before left, is admitted by
@@ -126,9 +130,8 @@ export function trajectoryArmGoal(
         ).values;
       for (const [key, family] of families) family.choose(values.get(key)!);
       traced = chain(props, later);
-      humanArmPlannedDecided(
-        { values, trial: false },
-        (): void => traced.prepare?.(),
+      humanArmPlannedDecided({ values, trial: false }, (): void =>
+        traced.prepare?.(),
       );
     },
   };
@@ -187,12 +190,13 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
   // Arms traced together are one trajectory problem: one group, solved
   // when the first of them is prepared, each arm on its own hold.
   const group: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
-    props.together ??
-    (arms.length > 1 ? humanArmPlannedTogether() : undefined);
+    props.together ?? (arms.length > 1 ? humanArmPlannedTogether() : undefined);
   const beside: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
     props.beside;
-  const kept: Map<TrajectoryArmGoalLimb, IAutoMovieMotionHumanPosture["joints"]> =
-    new Map();
+  const kept: Map<
+    TrajectoryArmGoalLimb,
+    IAutoMovieMotionHumanPosture["joints"]
+  > = new Map();
   // Each arm's angles where its trajectory is to end, kept until the composition
   // is laid (trajectoryArmGoalBase), solved once here.
   const returned: Map<
@@ -212,8 +216,9 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
       props.context.body,
       read((arm.span ?? props.span).end),
     ).pose;
-    const chain: readonly AutoMovieHumanoidBone[] =
-      trajectoryArmGoalBones(arm.side);
+    const chain: readonly AutoMovieHumanoidBone[] = trajectoryArmGoalBones(
+      arm.side,
+    );
     const angles: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const joint of back.joints)
       if (chain.includes(joint.bone))
@@ -247,13 +252,16 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
       ? read(seconds)
       : props.base.posture(seconds);
   }
-  const rests: Map<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles> =
-    new Map();
-  const starts: number[] = arms.map(
-      (arm: ITrajectoryArmGoalArm): number => (arm.span ?? props.span).start,
-    ).filter(
-(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
-);
+  const rests: Map<
+    TrajectoryArmGoalLimb,
+    IAutoMovieMotionHumanArmAngles.IAngles
+  > = new Map();
+  const starts: number[] = arms
+    .map((arm: ITrajectoryArmGoalArm): number => (arm.span ?? props.span).start)
+    .filter(
+      (value: number, at: number, list: readonly number[]): boolean =>
+        list.indexOf(value) === at,
+    );
   for (const start of starts)
     if (start > 1e-9)
       for (const [limb, rest] of trajectoryArmGoalShownRests(
@@ -275,10 +283,8 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
   const primitives: IAutoMovieMotionHumanPrimitive[] = arms.map(
     (arm: ITrajectoryArmGoalArm): IAutoMovieMotionHumanPrimitive => {
       const limb: TrajectoryArmGoalLimb = `${arm.side}Arm`;
-      const span: IAutoMovieMotionHumanArmPlanned.ISpan = trajectoryArmGoalKnotted(
-        arm.span ?? props.span,
-        events,
-      );
+      const span: IAutoMovieMotionHumanArmPlanned.ISpan =
+        trajectoryArmGoalKnotted(arm.span ?? props.span, events);
       return humanArmCarryCarried({
         ...(group === undefined ? {} : { together: group }),
         ...(beside === undefined ? {} : { beside }),
@@ -319,8 +325,7 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
         weight: (seconds: number): number =>
           seconds <= span.relax
             ? motionIntervalProgress(span.start, span.ready, seconds)
-            : 1 -
-              motionIntervalProgress(span.relax, span.end, seconds),
+            : 1 - motionIntervalProgress(span.relax, span.end, seconds),
         goal: (
           _posture: IAutoMovieMotionHumanPosture,
           seconds: number,

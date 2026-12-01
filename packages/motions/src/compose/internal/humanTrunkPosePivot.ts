@@ -31,10 +31,7 @@ export function humanTrunkPosePivot(
   const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
   const held: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     posture.root,
-    AutoMovieEngineQuaternion.rotateVector(
-      humanPostureHeading(posture),
-      hips,
-    ),
+    AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), hips),
   );
   const tilted: IAutoMovieMotionHumanPosture = {
     ...posture,
@@ -45,10 +42,7 @@ export function humanTrunkPosePivot(
     ...tilted,
     root: AutoMovieEngineVector3.subtract(
       held,
-      AutoMovieEngineQuaternion.rotateVector(
-        humanPostureHeading(tilted),
-        hips,
-      ),
+      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(tilted), hips),
     ),
   };
 }

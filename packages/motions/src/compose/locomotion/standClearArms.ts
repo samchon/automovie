@@ -44,10 +44,8 @@ export function standClearArms(
   const quiet: Partial<
     Record<AutoMovieHumanoidBone, readonly [number, number, number]>
   > = body.relaxed;
-  const projection: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
-  const clampJoint: IAutoMovieClampPose.IJoints =
-    body.projection.joints;
+  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
+  const clampJoint: IAutoMovieClampPose.IJoints = body.projection.joints;
   const readers: Sinks[] = stances.map(
     (stance: IAutoMovieMotionHumanPosture): Sinks =>
       sinking(body, stance, quiet, projection, clampJoint),
@@ -134,9 +132,9 @@ function sinking(
         ),
       };
     const again: IAutoMoviePose = resolveHumanPosture(body, {
-        ...hung,
-        joints: { ...hung.joints, [bone]: [0, abduction, 0] as const },
-      }).pose;
+      ...hung,
+      joints: { ...hung.joints, [bone]: [0, abduction, 0] as const },
+    }).pose;
     return {
       ...again,
       joints: again.joints.map(

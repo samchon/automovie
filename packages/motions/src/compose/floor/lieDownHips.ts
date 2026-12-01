@@ -19,13 +19,14 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * Parameter prepared: What the plan prepared for it.
  * Returns: The plan's `hips`.
  */
-export function lieDownHips(
-  prepared: ILieDownHipsPrepared,
-): IAutoMovieVector3 {
+export function lieDownHips(prepared: ILieDownHipsPrepared): IAutoMovieVector3 {
   const { from, body }: ILieDownHipsPrepared = prepared;
   return AutoMovieEngineVector3.add(
     from.root,
-    AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(from), body.rest[AutoMovieEngineBoneIndex.hips]!),
+    AutoMovieEngineQuaternion.rotateVector(
+      humanPostureHeading(from),
+      body.rest[AutoMovieEngineBoneIndex.hips]!,
+    ),
   );
 }
 

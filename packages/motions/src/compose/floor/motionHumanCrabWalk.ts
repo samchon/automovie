@@ -183,8 +183,10 @@ export function planHumanCrabWalk<Instant extends string>(
   const ahead: IAutoMovieVector3 =
     params.lead === "head" ? AutoMovieEngineVector3.scale(along, -1) : along;
   const yaw: number = (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
-  const facing: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw);
+  const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    { x: 0, y: 1, z: 0 },
+    yaw,
+  );
   function frame(local: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(facing, local);
   }
@@ -211,7 +213,8 @@ export function planHumanCrabWalk<Instant extends string>(
     body.rest[AutoMovieEngineBoneIndex.leftFoot]?.y ?? 0.08 * (stature / 1.75);
   const palm: number = HUMAN_CRAB_WALK_SKIN;
   const trunk: number =
-    (body.rest[AutoMovieEngineBoneIndex.leftUpperArm]?.y ?? hip + 0.3 * stature) -
+    (body.rest[AutoMovieEngineBoneIndex.leftUpperArm]?.y ??
+      hip + 0.3 * stature) -
     (body.rest[AutoMovieEngineBoneIndex.hips]?.y ?? hip);
   // The hands sit well behind the shoulders, so the forearms incline and
   // the wrists extend within their range to lay the palms flat.
@@ -338,8 +341,10 @@ export function planHumanCrabWalk<Instant extends string>(
   }
 
   // The contacts: each end bears between its swings.
-  const contacts: IAutoMovieMotionHumanContactWindow[] =
-    crabWalkClockContacts(clock, limbs);
+  const contacts: IAutoMovieMotionHumanContactWindow[] = crabWalkClockContacts(
+    clock,
+    limbs,
+  );
   const ready: IAutoMovieMotionHumanPosture = crawl(settled);
   return {
     duration,

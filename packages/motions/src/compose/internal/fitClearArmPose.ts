@@ -88,11 +88,15 @@ export function fitClearArmPose(
     const wrists: IAutoMovieResolvedBones = poseBones(
       props.body,
       stated.entry,
-      sides.map(
-          (side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}Hand`,
-        ).filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-),
+      sides
+        .map((side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}Hand`)
+        .filter(
+          (
+            value: AutoMovieHumanoidBone,
+            at: number,
+            list: readonly AutoMovieHumanoidBone[],
+          ): boolean => list.indexOf(value) === at,
+        ),
     );
     return Math.max(
       ...sides.map(

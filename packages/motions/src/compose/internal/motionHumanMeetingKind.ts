@@ -58,10 +58,9 @@ export function motionHumanMeetingKind(
 ): IAutoMovieMotionMeetingKind {
   const sides: ReadonlyMap<string, AutoMovieHumanSide> = new Map(
     props.roles.map(
-      (role: IAutoMovieMotionHumanMeeting.IShareRole): [
-        string,
-        AutoMovieHumanSide,
-      ] => [role.name, role.side],
+      (
+        role: IAutoMovieMotionHumanMeeting.IShareRole,
+      ): [string, AutoMovieHumanSide] => [role.name, role.side],
     ),
   );
   props.roles.forEach(
@@ -103,13 +102,16 @@ export function motionHumanMeetingKind(
     );
     if (contact.type === "hand")
       return {
-        point: role.bones[AutoMovieEngineBoneIndex[`${side(role.name)}UpperArm`]]!.worldPosition,
+        point:
+          role.bones[AutoMovieEngineBoneIndex[`${side(role.name)}UpperArm`]]!
+            .worldPosition,
         radius:
           role.body.measure.upperArm +
           role.body.measure.forearm +
           role.body.measure.hand / 2,
       };
-    const hips: IAutoMovieVector3 = role.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    const hips: IAutoMovieVector3 =
+      role.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     return {
       point: hips,
       radius: AutoMovieEngineVector3.distance(hips, site(role, contact)),
@@ -247,7 +249,8 @@ export function motionHumanMeetingKind(
     );
     return contact.type === "site"
       ? site(role, contact)
-      : role.bones[AutoMovieEngineBoneIndex[`${side(role.name)}Hand`]]!.worldPosition;
+      : role.bones[AutoMovieEngineBoneIndex[`${side(role.name)}Hand`]]!
+          .worldPosition;
   }
 
   const contacts: Record<string, IAutoMovieMotionHumanTarget.IDefault> =

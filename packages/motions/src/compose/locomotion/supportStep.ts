@@ -118,7 +118,8 @@ export function supportStep(props: ISupportStepProps): number {
   const steps: number = Math.max(
     cleared.length > 0 ? 2 : 1,
     ...crossings.map(
-      (crossing: ISupportTrajectoryCrossing): number => crossing.waypoints.length,
+      (crossing: ISupportTrajectoryCrossing): number =>
+        crossing.waypoints.length,
     ),
   );
   const interval: number =
@@ -243,7 +244,10 @@ export function supportStep(props: ISupportStepProps): number {
           (
             c: ISupportTrajectoryCrossing,
             k: number,
-          ): [ISupportTrajectoryCrossing, IAutoMovieVector3] => [c, up(ends[k]!)],
+          ): [ISupportTrajectoryCrossing, IAutoMovieVector3] => [
+            c,
+            up(ends[k]!),
+          ],
         ),
       );
     }
@@ -510,9 +514,9 @@ export interface ISupportStepProps {
    * The plan's contact forms.
    */
   form: (
-  contact: IAutoMovieMotionHumanSupport.IContact,
-  aimed: IAutoMovieVector3 | null,
-) => ISupportContactForm;
+    contact: IAutoMovieMotionHumanSupport.IContact,
+    aimed: IAutoMovieVector3 | null,
+  ) => ISupportContactForm;
 
   /*
    * How far a contact may miss its target, millimetres.

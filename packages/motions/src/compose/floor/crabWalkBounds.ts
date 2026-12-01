@@ -68,10 +68,10 @@ export function crabWalkBoundsHeight(
         kind: "range",
         unit: "stature",
         minimum: CRAB_WALK_BOUNDS_LOWEST,
-        maximum: (CRAB_WALK_BOUNDS_HIGHEST * measure.hipHeight) / measure.stature,
+        maximum:
+          (CRAB_WALK_BOUNDS_HIGHEST * measure.hipHeight) / measure.stature,
       },
-      reason:
-        "the bent arms and legs hold the pelvis only within this height",
+      reason: "the bent arms and legs hold the pelvis only within this height",
       fix: "give a pelvis height inside the range",
     });
   return metres;
@@ -99,10 +99,7 @@ export function crabWalkBoundsArch(
         : Math.max(0, -flexion.min);
     },
   );
-  const room: number = rooms.reduce(
-    (a: number, b: number): number => a + b,
-    0,
-  );
+  const room: number = rooms.reduce((a: number, b: number): number => a + b, 0);
   if (degrees > room)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -113,8 +110,10 @@ export function crabWalkBoundsArch(
       fix: "crawl without the backbend",
     });
   const arched: IAutoMovieMotionHumanPosture["joints"] = {};
-  CRAB_WALK_BOUNDS_TRUNK.forEach((bone: AutoMovieHumanoidBone, k: number): void => {
-    if (room > 0) arched[bone] = [(-degrees * rooms[k]!) / room, 0, 0];
-  });
+  CRAB_WALK_BOUNDS_TRUNK.forEach(
+    (bone: AutoMovieHumanoidBone, k: number): void => {
+      if (room > 0) arched[bone] = [(-degrees * rooms[k]!) / room, 0, 0];
+    },
+  );
   return arched;
 }

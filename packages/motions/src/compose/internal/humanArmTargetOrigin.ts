@@ -33,7 +33,10 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
  */
 export function humanArmTargetOrigin(
   body: IAutoMovieMotionHumanBody,
-  bones: readonly (Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation"> | undefined)[],
+  bones: readonly (
+    | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
+    | undefined
+  )[],
   frame: IAutoMovieMotionHumanFrame,
   side: AutoMovieHumanSide,
   surface: IAutoMovieMotionHumanHand.Surface,

@@ -37,11 +37,9 @@ export function putDownTarget(
     if (on === undefined) return undefined;
     return AutoMovieEngineRigidTransform.compose(
       AutoMovieEngineRigidTransform.bone(
-        poseBones(
-          context.body,
-          pose(),
-          [on.bone],
-        )[AutoMovieEngineBoneIndex[on.bone]]!,
+        poseBones(context.body, pose(), [on.bone])[
+          AutoMovieEngineBoneIndex[on.bone]
+        ]!,
       ),
       on.offset,
     );

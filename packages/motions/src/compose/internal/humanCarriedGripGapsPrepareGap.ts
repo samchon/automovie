@@ -42,7 +42,8 @@ export function humanCarriedGripGapsPrepareGap(
       place,
       place.forward,
     ).point;
-    const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+    const shoulder: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     if (place.forward !== undefined)
       return AutoMovieEngineVector3.distance(wrist, shoulder) - arm;
     return (

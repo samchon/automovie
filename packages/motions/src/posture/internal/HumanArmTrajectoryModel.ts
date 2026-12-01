@@ -144,7 +144,10 @@ export namespace HumanArmTrajectoryModel {
    */
   export function stepLimit(c: IContext, k: number): number {
     const dt: number = c.times[k + 1]! - c.times[k]!;
-    return 1000 * c.speed((c.times[k]! + c.times[k + 1]!) / 2) * dt - HUMAN_ARM_TRAJECTORY_TOLERANCE;
+    return (
+      1000 * c.speed((c.times[k]! + c.times[k + 1]!) / 2) * dt -
+      HUMAN_ARM_TRAJECTORY_TOLERANCE
+    );
   }
 
   /*
@@ -544,4 +547,3 @@ type ISiteOn = {
    */
   rotation?: IAutoMovieQuaternion;
 };
-

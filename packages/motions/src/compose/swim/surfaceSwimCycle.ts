@@ -101,7 +101,9 @@ export function surfaceSwimCycleInstants(
         { name: `entryLeft${i + 1}`, seconds: (i + lag) * period },
         {
           name: `breath${i + 1}`,
-          seconds: (i + SURFACE_SWIM_CYCLE_PULL + (1 - SURFACE_SWIM_CYCLE_PULL) / 2) * period,
+          seconds:
+            (i + SURFACE_SWIM_CYCLE_PULL + (1 - SURFACE_SWIM_CYCLE_PULL) / 2) *
+            period,
         },
       );
     else instants.push({ name: `cycle${i + 1}`, seconds: i * period });
@@ -115,7 +117,8 @@ export function planSurfaceSwimCycle(
   const { entry, prone, cycles, water, modifiers } = props;
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const period: number = (prone ? SURFACE_SWIM_CYCLE_CYCLE : 1) * modifiers.tempo;
+  const period: number =
+    (prone ? SURFACE_SWIM_CYCLE_CYCLE : 1) * modifiers.tempo;
   const coordination: IAutoMovieMotionHumanVariation.IQuantified | undefined =
     prone
       ? AutoMovieMotionHumanVariation.quantity(context, {
@@ -133,7 +136,9 @@ export function planSurfaceSwimCycle(
         })
       : undefined;
   const lag: number =
-    coordination === undefined ? 0 : SURFACE_SWIM_CYCLE_PROPULSIVE - coordination.value;
+    coordination === undefined
+      ? 0
+      : SURFACE_SWIM_CYCLE_PROPULSIVE - coordination.value;
   const duration: number = cycles * period;
   // The chosen manner already set the period. The phase holds that duration;
   // cycle cues keep their absolute seconds in the act's named events.
@@ -159,10 +164,10 @@ export function planSurfaceSwimCycle(
   const mouth: number = prone
     ? 0
     : solveHumanTrunkRegion({
-      body,
-      posture: entry,
-      region: "mouth",
-    }).point.y - entry.root.y;
+        body,
+        posture: entry,
+        region: "mouth",
+      }).point.y - entry.root.y;
   const primitives: IAutoMovieMotionHumanPrimitive[] = [];
 
   // The root floats: upright with the mouth above the plane, or prone with the hips under it.
@@ -175,9 +180,7 @@ export function planSurfaceSwimCycle(
   const hipOffset: IAutoMovieVector3 | undefined = prone
     ? AutoMovieEngineQuaternion.rotateVector(proneHeading!, hipsRest!)
     : undefined;
-  const turn:
-    | ((angleDeg: number) => IAutoMovieQuaternion)
-    | undefined = prone
+  const turn: ((angleDeg: number) => IAutoMovieQuaternion) | undefined = prone
     ? AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineQuaternion.rotateVector(proneHeading!, {
           x: 0,
@@ -191,7 +194,13 @@ export function planSurfaceSwimCycle(
   function roll(s: number): number {
     return (
       -SURFACE_SWIM_CYCLE_ROLL *
-      Math.sin(2 * Math.PI * (phase(s) - (SURFACE_SWIM_CYCLE_PULL + (1 - SURFACE_SWIM_CYCLE_PULL) / 2) + 0.25))
+      Math.sin(
+        2 *
+          Math.PI *
+          (phase(s) -
+            (SURFACE_SWIM_CYCLE_PULL + (1 - SURFACE_SWIM_CYCLE_PULL) / 2) +
+            0.25),
+      )
     );
   }
   function rolled(
@@ -212,8 +221,10 @@ export function planSurfaceSwimCycle(
     w: number,
   ): IAutoMovieMotionHumanPosture["joints"] {
     const out: IAutoMovieMotionHumanPosture["joints"] = { ...joints };
-    const delta: IAutoMovieMotionHumanJoints.Angles =
-      humanHeadShare(2, -SURFACE_SWIM_CYCLE_TURN * w);
+    const delta: IAutoMovieMotionHumanJoints.Angles = humanHeadShare(
+      2,
+      -SURFACE_SWIM_CYCLE_TURN * w,
+    );
     for (const bone of ["neck", "head"] as const) {
       const at: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
       const by: readonly [number, number, number] = delta[bone]!;
@@ -238,8 +249,7 @@ export function planSurfaceSwimCycle(
             body,
             posture: rolled(breath, -SURFACE_SWIM_CYCLE_ROLL, hips),
             region: "mouth",
-          }).point
-            .y - hips.y;
+          }).point.y - hips.y;
         return Math.min(m.chestDepth / 2, rise - SURFACE_SWIM_CYCLE_CLEAR);
       })()
     : 0;
@@ -304,11 +314,7 @@ export function planSurfaceSwimCycle(
           limbs,
           joints: {
             ...posture.joints,
-            [`${side}UpperLeg`]: [
-              hipFlexion + 15 * k * modifiers.extent,
-              0,
-              0,
-            ],
+            [`${side}UpperLeg`]: [hipFlexion + 15 * k * modifiers.extent, 0, 0],
             [`${side}LowerLeg`]: [kneeFlexion + 15 * Math.max(0, k), 0, 0],
             [`${side}Foot`]: [ankleFlexion, 0, 0],
           },
@@ -342,7 +348,8 @@ export function planSurfaceSwimCycle(
                 elbow: 40 * sine,
               };
             }
-            const w: number = (u - SURFACE_SWIM_CYCLE_PULL) / (1 - SURFACE_SWIM_CYCLE_PULL);
+            const w: number =
+              (u - SURFACE_SWIM_CYCLE_PULL) / (1 - SURFACE_SWIM_CYCLE_PULL);
             const sine: number = Math.sin(Math.PI * w);
             return {
               upper: [
@@ -364,7 +371,12 @@ export function planSurfaceSwimCycle(
         delta: (s: number): IAutoMovieMotionHumanJoints.Angles => {
           const u: number = phase(s);
           const w: number =
-            u < SURFACE_SWIM_CYCLE_PULL ? 0 : Math.sin((Math.PI * (u - SURFACE_SWIM_CYCLE_PULL)) / (1 - SURFACE_SWIM_CYCLE_PULL));
+            u < SURFACE_SWIM_CYCLE_PULL
+              ? 0
+              : Math.sin(
+                  (Math.PI * (u - SURFACE_SWIM_CYCLE_PULL)) /
+                    (1 - SURFACE_SWIM_CYCLE_PULL),
+                );
           return humanHeadShare(2, -SURFACE_SWIM_CYCLE_TURN * w);
         },
       }),

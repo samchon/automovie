@@ -78,9 +78,7 @@ export function motionHumanBendSweep(
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion | undefined,
   neutral: IAutoMovieResolvedJointAngles | null,
-  score: (
-    candidate: IHumanBendSearchCandidate,
-  ) => IHumanBendSearchScore,
+  score: (candidate: IHumanBendSearchCandidate) => IHumanBendSearchScore,
   near?: IAutoMovieSwivelNear,
   byStrain: boolean = false,
 ): IAutoMovieMotionHumanBendSweepResult | null {
@@ -168,10 +166,12 @@ export function motionHumanBendSweep(
       if (among.segments.includes(part.bone)) moved.push(i);
     },
   );
-  const place: ((
-  bones: IAutoMovieResolvedBones,
-) => IHumanColliderPlacementPlaced[]) =
-    prepareHumanCollidersPlaced(body, among.segments);
+  const place: (
+    bones: IAutoMovieResolvedBones,
+  ) => IHumanColliderPlacementPlaced[] = prepareHumanCollidersPlaced(
+    body,
+    among.segments,
+  );
   // The trunk's prepared depths are kept from candidate to candidate; the
   // moved segments' are dropped with each placement (`M.beyond`).
   const targets: NonNullable<
@@ -295,9 +295,9 @@ export function motionHumanBendSweep(
     twisted: () => IAutoMovieQuaternion,
   ): number {
     const at: {
-    bones: IAutoMovieResolvedBones;
-    placed: IAutoMovieMotionHumanColliders.IPlaced[];
-  } = placedAt(elbow, upperWorld, hinged);
+      bones: IAutoMovieResolvedBones;
+      placed: IAutoMovieMotionHumanColliders.IPlaced[];
+    } = placedAt(elbow, upperWorld, hinged);
     if (!distal || twistFree(elbow, hinged, at.placed))
       return AutoMovieMotionHumanAuditTangle.arm(
         body,
@@ -309,13 +309,9 @@ export function motionHumanBendSweep(
         distal ? upperOnly : among,
       );
     const exact: {
-    bones: IAutoMovieResolvedBones;
-    placed: IAutoMovieMotionHumanColliders.IPlaced[];
-  } = placedAt(
-      elbow,
-      upperWorld,
-      twisted(),
-    );
+      bones: IAutoMovieResolvedBones;
+      placed: IAutoMovieMotionHumanColliders.IPlaced[];
+    } = placedAt(elbow, upperWorld, twisted());
     return AutoMovieMotionHumanAuditTangle.arm(
       body,
       exact.bones,
@@ -339,9 +335,9 @@ export function motionHumanBendSweep(
     const excess: (degrees: number) => boolean = (degrees: number): boolean =>
       degrees > 0;
     const at: {
-    bones: IAutoMovieResolvedBones;
-    placed: IAutoMovieMotionHumanColliders.IPlaced[];
-  } = placedAt(elbow, upperWorld, hinged);
+      bones: IAutoMovieResolvedBones;
+      placed: IAutoMovieMotionHumanColliders.IPlaced[];
+    } = placedAt(elbow, upperWorld, hinged);
     if (!distal)
       return (
         AutoMovieMotionHumanAuditTangle.arm(
@@ -368,13 +364,9 @@ export function motionHumanBendSweep(
       return true;
     if (twistFree(elbow, hinged, at.placed)) return false;
     const exact: {
-    bones: IAutoMovieResolvedBones;
-    placed: IAutoMovieMotionHumanColliders.IPlaced[];
-  } = placedAt(
-      elbow,
-      upperWorld,
-      twisted(),
-    );
+      bones: IAutoMovieResolvedBones;
+      placed: IAutoMovieMotionHumanColliders.IPlaced[];
+    } = placedAt(elbow, upperWorld, twisted());
     return (
       AutoMovieMotionHumanAuditTangle.arm(
         body,
@@ -422,10 +414,11 @@ export function motionHumanBendSweep(
   // continued from a seed continues its twist.
   const distal: boolean =
     rotation !== undefined && lowerAxes.twistPlacement === "distal";
-  const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-    lowerBasis,
-    AutoMovieEngineHumanoidRestFrame[lowerBone],
-  );
+  const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
+    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+      lowerBasis,
+      AutoMovieEngineHumanoidRestFrame[lowerBone],
+    );
   const handBone: AutoMovieHumanoidBone = prepared.chain.effector;
   const handBasis: IAutoMovieJointAxes =
     AutoMovieEngineKinematics.normalizeJointAxes(
@@ -599,13 +592,11 @@ export function motionHumanBendSweep(
   }
   // The strain's certified bound over a bracket of swivels, for a cold sweep
   // ranked by the strain itself.
-  const wrist: IHumanBendStrainHand = humanBendStrainHandOf(
-    chain,
-    body,
-    side,
-  );
+  const wrist: IHumanBendStrainHand = humanBendStrainHandOf(chain, body, side);
   const bound:
-    | NonNullable<AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]>
+    | NonNullable<
+        AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]
+      >
     | undefined =
     byStrain && near === undefined && neutral !== null
       ? prepareHumanBendBound({

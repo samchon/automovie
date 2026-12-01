@@ -101,7 +101,9 @@ export function motionHumanLieDown<Instant extends string>(
   const duration: number = props.phases.duration;
   const names: readonly string[] = [
     props.from,
-    ...props.route.map((s: IAutoMovieMotionHumanBase.IFloorStage<Instant>) => s.at),
+    ...props.route.map(
+      (s: IAutoMovieMotionHumanBase.IFloorStage<Instant>) => s.at,
+    ),
   ];
   const route: readonly [string, string][] = props.route.map(
     (s: IAutoMovieMotionHumanBase.IFloorStage<Instant>): [string, string] => [
@@ -139,25 +141,25 @@ export function motionHumanLieDown<Instant extends string>(
   const from: IAutoMovieMotionHumanPosture = entered ?? standing;
   const hips: IAutoMovieVector3 = lieDownHips({ from, body });
   const lower: (
-  posture: IAutoMovieMotionHumanPosture,
-) => IAutoMovieMotionHumanPosture =
-    prepareLowerHumanPosture(body);
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body);
   const rest: (
-  posture: IAutoMovieMotionHumanPosture,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
-) => IPrepareHumanFloorRestRest =
-    prepareHumanFloorRest(body);
+    posture: IAutoMovieMotionHumanPosture,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ) => IPrepareHumanFloorRestRest = prepareHumanFloorRest(body);
   function floor(
     posture: IAutoMovieMotionHumanPosture,
     project: IAutoMovieMotionHumanPosture.Projection,
   ): number {
     return rest({ ...posture, limbs: {} }, project).floor;
   }
-  const folded: ((
-  posture: IAutoMovieMotionHumanPosture,
-  share: number,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
-) => IAutoMovieMotionHumanPosture) | undefined =
+  const folded:
+    | ((
+        posture: IAutoMovieMotionHumanPosture,
+        share: number,
+        projection?: IAutoMovieMotionHumanPosture.Projection,
+      ) => IAutoMovieMotionHumanPosture)
+    | undefined =
     folds === undefined ? undefined : prepareFloorSeat(body, folds);
 
   // Entered standing, the feet stay where they stood while the body goes
@@ -170,8 +172,7 @@ export function motionHumanLieDown<Instant extends string>(
   const readFeet: (
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
-  ) => IAutoMovieResolvedBones =
-    StrikingBody.prepareTrunk(body, feetBones);
+  ) => IAutoMovieResolvedBones = StrikingBody.prepareTrunk(body, feetBones);
   const rollSide: AutoMovieHumanSide | undefined = lieDownRollSide({
     position,
   });
@@ -199,13 +200,9 @@ export function motionHumanLieDown<Instant extends string>(
     current?: IAutoMovieResolvedBones,
   ) => IAutoMovieVector3 = lieDownPelvis({ bearing, readFeet, body });
   const stood: IAutoMovieVector3 | undefined =
-    entered === null
-      ? pelvisOf(posedAt(0, 0), projectAtPlan)
-      : undefined;
+    entered === null ? pelvisOf(posedAt(0, 0), projectAtPlan) : undefined;
   const landed: IAutoMovieVector3 | undefined =
-    entered === null
-      ? pelvisOf(posedAt(0, 1), projectAtPlan)
-      : undefined;
+    entered === null ? pelvisOf(posedAt(0, 1), projectAtPlan) : undefined;
   const shift: (
     index: number,
     posed: IAutoMovieMotionHumanPosture,
@@ -234,7 +231,8 @@ export function motionHumanLieDown<Instant extends string>(
     const decay: number =
       current === undefined
         ? 0
-        : (1 - AutoMovieEngineMotionSampling.minimumJerkShare(u)) * stoodOffset!;
+        : (1 - AutoMovieEngineMotionSampling.minimumJerkShare(u)) *
+          stoodOffset!;
     const rooted: IAutoMovieMotionHumanPosture = {
       ...posed,
       root: {
@@ -282,10 +280,7 @@ export function motionHumanLieDown<Instant extends string>(
   const rollHeel: IAutoMovieVector3 | undefined =
     rollSide === undefined
       ? undefined
-      : rollHeelOf(
-          placed(route.length - 2, 1, projectAtPlan),
-          projectAtPlan,
-        );
+      : rollHeelOf(placed(route.length - 2, 1, projectAtPlan), projectAtPlan);
   const release: LieDownReleaseRelease | undefined = lieDownRelease({
     entered,
     body,
@@ -303,11 +298,11 @@ export function motionHumanLieDown<Instant extends string>(
       : placed(index, w, project);
   }
   const arms: (
-  index: number,
-  weight: number,
-  keyed: (weight: number) => IAutoMovieMotionHumanPosture,
-  project: IAutoMovieMotionHumanPosture.Projection,
-) => IAutoMovieMotionHumanPosture = prepareFloorArmRoom(
+    index: number,
+    weight: number,
+    keyed: (weight: number) => IAutoMovieMotionHumanPosture,
+    project: IAutoMovieMotionHumanPosture.Projection,
+  ) => IAutoMovieMotionHumanPosture = prepareFloorArmRoom(
     body,
     route.map(
       (_: readonly [string, string], index: number) =>

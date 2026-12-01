@@ -47,16 +47,12 @@ export function HumanGraspSearch(
   fixedPosture: boolean = false,
 ): IQuery {
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-  const chain: readonly AutoMovieHumanoidBone[] =
-    [
-      `${side}UpperArm`,
-      `${side}LowerArm`,
-      `${side}Hand`,
-    ];
-  const readArm: IHumanPoseBones = preparePoseBones(
-    body,
-    chain,
-  );
+  const chain: readonly AutoMovieHumanoidBone[] = [
+    `${side}UpperArm`,
+    `${side}LowerArm`,
+    `${side}Hand`,
+  ];
+  const readArm: IHumanPoseBones = preparePoseBones(body, chain);
 
   /*
    * The hand's characteristic length a rotation's miss is carried over,
@@ -112,7 +108,8 @@ export function HumanGraspSearch(
     const bones: IAutoMovieResolvedBones = partial
       ? readArm(pose)
       : poseBones(body, pose);
-    const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    const hand: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
 
     // The reports: the elbow's departure from the hint and the hand's
     // rotation error where the solver reports none.
@@ -415,8 +412,10 @@ function departureOf(
   side: AutoMovieHumanSide,
   key: Pick<IAutoMovieMotionHumanGrasp.IKey, "bend">,
 ): number {
-  const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-  const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+  const hand: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  const shoulder: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     hand.worldPosition,
     shoulder,

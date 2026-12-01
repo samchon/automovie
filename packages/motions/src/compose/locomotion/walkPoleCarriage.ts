@@ -123,7 +123,10 @@ const RIGHT: number = 90;
  * reach the floor hanging.
  */
 export function prepareWalkPoleCarriage(
-  context: Pick<IAutoMovieMotionHumanActionContext, "body" | "entry" | "prop" | "cut">,
+  context: Pick<
+    IAutoMovieMotionHumanActionContext,
+    "body" | "entry" | "prop" | "cut"
+  >,
   events: readonly IAutoMovieMotionEvent[],
   duration: number,
 ): IWalkPoleCarriageHold[] {
@@ -165,23 +168,19 @@ export function prepareWalkPoleCarriage(
         AutoMovieEngineVector3.subtract(point, root),
       );
     }
-    const bones: IAutoMovieResolvedBones =
-      resolveHumanTrunk(
-        context.body,
-        context.entry.posture,
-        {
-          ...context.entry.posture.joints,
-          [`${carrying}UpperArm`]: [0, 0, 0],
-          [`${carrying}LowerArm`]: [RIGHT, 0, 0],
-          [`${carrying}Hand`]: [0, 0, 0],
-        },
-        [
-          "leftUpperArm",
-          "rightUpperArm",
-          `${carrying}Hand`,
-        ],
-      );
-    const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${carrying}Hand`]]!;
+    const bones: IAutoMovieResolvedBones = resolveHumanTrunk(
+      context.body,
+      context.entry.posture,
+      {
+        ...context.entry.posture.joints,
+        [`${carrying}UpperArm`]: [0, 0, 0],
+        [`${carrying}LowerArm`]: [RIGHT, 0, 0],
+        [`${carrying}Hand`]: [0, 0, 0],
+      },
+      ["leftUpperArm", "rightUpperArm", `${carrying}Hand`],
+    );
+    const hand: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[`${carrying}Hand`]]!;
     const grip: IAutoMovieVector3 = local(
       AutoMovieEngineVector3.add(
         hand.worldPosition,
@@ -200,11 +199,10 @@ export function prepareWalkPoleCarriage(
 
     // The lower hand ahead of the trunk's middle, as far across as its
     // grip's distance along the line reaches at the carry.
-    const level: number = pole.fulcrum * Math.cos(radians(WALK_POLE_CARRIAGE_CARRY));
+    const level: number =
+      pole.fulcrum * Math.cos(radians(WALK_POLE_CARRIAGE_CARRY));
     const across: number =
-      level > 0
-        ? degrees(Math.asin(Math.min(1, Math.abs(grip.x) / level)))
-        : 0;
+      level > 0 ? degrees(Math.asin(Math.min(1, Math.abs(grip.x) / level))) : 0;
     const fulcrum: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       grip,
       AutoMovieEngineVector3.scale(
@@ -254,16 +252,17 @@ export function prepareWalkPoleCarriage(
 export function walkPoleCarriageGrips(
   holds: readonly IWalkPoleCarriageHold[],
 ): IAutoMovieMotionHumanContactWindow[] {
-  return holds.flatMap((hold: IWalkPoleCarriageHold): IAutoMovieMotionHumanContactWindow[] =>
-    hold.pole.hands.map(
-      (hand: IWalkPoleFrameHand): IAutoMovieMotionHumanContactWindow => ({
-        part: `${hand.side}Hand`,
-        kind: "grip",
-        from: 0,
-        to: 1,
-        support: { kind: "prop", subject: hold.pole.prop },
-      }),
-    ),
+  return holds.flatMap(
+    (hold: IWalkPoleCarriageHold): IAutoMovieMotionHumanContactWindow[] =>
+      hold.pole.hands.map(
+        (hand: IWalkPoleFrameHand): IAutoMovieMotionHumanContactWindow => ({
+          part: `${hand.side}Hand`,
+          kind: "grip",
+          from: 0,
+          to: 1,
+          support: { kind: "prop", subject: hold.pole.prop },
+        }),
+      ),
   );
 }
 
@@ -280,15 +279,16 @@ export function walkPoleCarriageKept(
   context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
   holds: readonly IWalkPoleCarriageHold[],
 ): IAutoMovieMotionPropHold[] {
-  return holds.flatMap((hold: IWalkPoleCarriageHold): IAutoMovieMotionPropHold[] =>
-    hold.pole.hands.map(
-      (hand: IWalkPoleFrameHand): IAutoMovieMotionPropHold => ({
-        side: hand.side,
-        prop: hold.pole.prop,
-        from: 0,
-        fingers: humanGripFingers(context.entry.pose, hand.side),
-      }),
-    ),
+  return holds.flatMap(
+    (hold: IWalkPoleCarriageHold): IAutoMovieMotionPropHold[] =>
+      hold.pole.hands.map(
+        (hand: IWalkPoleFrameHand): IAutoMovieMotionPropHold => ({
+          side: hand.side,
+          prop: hold.pole.prop,
+          from: 0,
+          fingers: humanGripFingers(context.entry.pose, hand.side),
+        }),
+      ),
   );
 }
 
@@ -342,7 +342,10 @@ export function walkPoleCarriageWrite(
     );
     const elevation: number = Math.max(
       floor,
-      WALK_POLE_CARRIAGE_CARRY + ((hold.drop?.elevation ?? WALK_POLE_CARRIAGE_CARRY) - WALK_POLE_CARRIAGE_CARRY) * share,
+      WALK_POLE_CARRIAGE_CARRY +
+        ((hold.drop?.elevation ?? WALK_POLE_CARRIAGE_CARRY) -
+          WALK_POLE_CARRIAGE_CARRY) *
+          share,
     );
     const carrying: AutoMovieHumanSide = hold.pole.hands[0]!.side;
     const along: IAutoMovieVector3 = line(

@@ -32,21 +32,23 @@ export function humanWeaponLeg(
   side: AutoMovieHumanSide,
   seconds: number,
   near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  kept?: (seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"]) => void,
+  kept?: (
+    seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
+  ) => void,
   prepared?: IHumanPoseBones,
 ): IAutoMovieVector3[] {
-  const bones: IAutoMovieResolvedBones =
-    HumanWeaponBones(
-      body,
-      trajectory,
-      seconds,
-      HUMAN_WEAPON_ENDS[`${side}Leg`],
-      LEG_CHANNELS[side],
-      near,
-      kept,
-      prepared,
-    );
-  const foot: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+  const bones: IAutoMovieResolvedBones = HumanWeaponBones(
+    body,
+    trajectory,
+    seconds,
+    HUMAN_WEAPON_ENDS[`${side}Leg`],
+    LEG_CHANNELS[side],
+    near,
+    kept,
+    prepared,
+  );
+  const foot: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
   return [
     bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition,
     bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,

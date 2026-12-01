@@ -136,17 +136,16 @@ export function planHumanHang(
           const place: IAutoMovieMotionFrameTarget | undefined =
             staged[target.point];
           if (place === undefined) return context.aim(target, seconds);
-          const frame: IAutoMovieRigidTransform =
-            AutoMovieMotionHumanFrame.at(context, {
+          const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+            context,
+            {
               target: place,
               seconds: seconds - context.start,
-            });
+            },
+          );
           return {
             point: frame.position,
-            normal: AutoMovieEngineQuaternion.rotateVector(
-              frame.rotation,
-              UP,
-            ),
+            normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP),
           };
         },
         params: {
@@ -259,9 +258,7 @@ function bracedStances(
         context,
         {
           target:
-            name === undefined
-              ? hold.target
-              : (staged[name] ?? hold.target),
+            name === undefined ? hold.target : (staged[name] ?? hold.target),
           seconds: 0,
         },
       );
@@ -405,8 +402,7 @@ function frictional(
     // The rubbing hold this window bears: its part's, stanced nearest.
     const own: IRubbing | undefined = rubbing
       .filter(
-        (r: IRubbing): boolean =>
-          holdPart(r.hold.effector) === window.part,
+        (r: IRubbing): boolean => holdPart(r.hold.effector) === window.part,
       )
       .sort(
         (a: IRubbing, b: IRubbing): number =>
@@ -424,7 +420,9 @@ function frictional(
     );
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
-      bones[AutoMovieEngineBoneIndex[FRICTION_BONES[effector.type][effector.side]]]!.worldPosition,
+      bones[
+        AutoMovieEngineBoneIndex[FRICTION_BONES[effector.type][effector.side]]
+      ]!.worldPosition,
     );
     const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
       context,

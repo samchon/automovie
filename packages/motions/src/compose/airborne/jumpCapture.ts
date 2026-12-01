@@ -54,11 +54,9 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
   }: IJumpCaptureScope = scope;
   // Ballistics and free goals inherit these same achieved endpoint poses.
   const massBones: AutoMovieHumanoidBone[] = [];
-  for (const segment of model.segments) if (!massBones.includes(segment.bone)) massBones.push(segment.bone);
-  const readMassBones: IHumanPoseBones = preparePoseBones(
-    body,
-    massBones,
-  );
+  for (const segment of model.segments)
+    if (!massBones.includes(segment.bone)) massBones.push(segment.bone);
+  const readMassBones: IHumanPoseBones = preparePoseBones(body, massBones);
   const { takeoff: comT, landing: comL }: IPlan = ((): IPlanResult => {
     return {
       takeoff: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
@@ -88,9 +86,10 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
   // over its time; the offset shortens that distance, so with `D` the
   // distance to a landing over the feet and `T` the flight's time (set by
   // the heights alone) the speed is `D / (T + 1 / omega)` in closed form.
-  const omega: number = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(l),
-  );
+  const omega: number =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(l),
+    );
   const ahead: number = Math.max(
     0,
     (comL.x - comT.x) * Math.sin((landingHeading * Math.PI) / 180) +
@@ -113,10 +112,11 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
     landingHeading,
     landingKnee,
   );
-  const caughtCentre: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-    model,
-    readMassBones(caughtEnds.end.pose),
-  );
+  const caughtCentre: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      model,
+      readMassBones(caughtEnds.end.pose),
+    );
   const { vy, T, launch, land }: IJumpFlightFlight = jumpFlightSolve(
     comT,
     caughtCentre,
@@ -184,7 +184,9 @@ export interface IJumpCaptureScope {
   /*
    * The push's terminal writer's props.
    */
-  endProps: Pick<IJumpPushProps, | "body"
+  endProps: Pick<
+    IJumpPushProps,
+    | "body"
     | "takeoff"
     | "reaching"
     | "supportPitch"
@@ -193,7 +195,8 @@ export interface IJumpCaptureScope {
     | "upright"
     | "heading"
     | "tuck"
-    | "knee">;
+    | "knee"
+  >;
 
   /*
    * The take-off root.
@@ -271,4 +274,7 @@ interface IPlanResult {
   landing: IAutoMovieVector3;
 }
 
-interface IPlan { takeoff: IAutoMovieVector3; landing: IAutoMovieVector3 }
+interface IPlan {
+  takeoff: IAutoMovieVector3;
+  landing: IAutoMovieVector3;
+}

@@ -13,5 +13,8 @@ export function humanChainAxesOf(
   body: IAutoMovieMotionHumanBody,
   bone: AutoMovieHumanoidBone,
 ): IAutoMovieJointAxes | undefined {
-  return body.bones[AutoMovieEngineBoneIndex[bone]]?.axes ?? body.poseResolution.jointAxes[bone];
+  return (
+    body.bones[AutoMovieEngineBoneIndex[bone]]?.axes ??
+    body.poseResolution.jointAxes[bone]
+  );
 }

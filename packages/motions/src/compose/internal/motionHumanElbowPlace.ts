@@ -40,8 +40,14 @@ export function motionHumanElbowPlace(
   )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
   const upper: number = body.measure.upperArm;
   const fore: number = body.measure.forearm;
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(goal.point, shoulder);
-  const d: number = Math.min(upper + fore - 1e-6, AutoMovieEngineVector3.length(line));
+  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    goal.point,
+    shoulder,
+  );
+  const d: number = Math.min(
+    upper + fore - 1e-6,
+    AutoMovieEngineVector3.length(line),
+  );
   const u: IAutoMovieVector3 =
     AutoMovieEngineVector3.length(line) > 1e-9
       ? AutoMovieEngineVector3.normalize(line)
@@ -52,7 +58,9 @@ export function motionHumanElbowPlace(
     AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(toward, u)),
   );
   const w: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(across) > 1e-9 ? AutoMovieEngineVector3.normalize(across) : across;
+    AutoMovieEngineVector3.length(across) > 1e-9
+      ? AutoMovieEngineVector3.normalize(across)
+      : across;
   const cosine: number = Math.max(
     -1,
     Math.min(1, (upper * upper + d * d - fore * fore) / (2 * upper * d)),

@@ -92,8 +92,10 @@ export function motionHumanGetUp<Instant extends string>(
   // On the back the chest faces up.
   const supine: boolean =
     kind === "lying" &&
-    AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entered), FORWARD)
-      .y > 0;
+    AutoMovieEngineQuaternion.rotateVector(
+      humanPostureHeading(entered),
+      FORWARD,
+    ).y > 0;
   const rolls: boolean = supine && route.some((s) => s.stage === "prone");
   const lead: AutoMovieHumanSide = props.lead ?? "right";
   const trail: AutoMovieHumanSide = lead === "right" ? "left" : "right";
@@ -186,12 +188,22 @@ type Bearing = IAutoMovieMotionHumanSupport.Part | "lead" | "trail";
  * trailing knee with both feet in the half kneel.
  */
 const BEARS: Readonly<
-  Record<Exclude<IAutoMovieMotionHumanBase.RiseStage, "palmsDown">, readonly Bearing[]>
+  Record<
+    Exclude<IAutoMovieMotionHumanBase.RiseStage, "palmsDown">,
+    readonly Bearing[]
+  >
 > = {
   sit: ["seat", "leftFoot", "rightFoot", "leftHand", "rightHand"],
   squat: ["leftFoot", "rightFoot"],
   prone: ["front"],
-  quadruped: ["leftHand", "rightHand", "leftKnee", "rightKnee", "leftFoot", "rightFoot"],
+  quadruped: [
+    "leftHand",
+    "rightHand",
+    "leftKnee",
+    "rightKnee",
+    "leftFoot",
+    "rightFoot",
+  ],
   halfKneel: ["trail", "leftFoot", "rightFoot"],
   stood: ["leftFoot", "rightFoot"],
 };

@@ -19,14 +19,18 @@ export function humanGripRestOverlap(
   neighbour: IAutoMovieCurlChainUntilContact.IChain,
 ): IAutoMovieCurlChainUntilContact.IRestOverlap | undefined {
   const bone: AutoMovieHumanoidBone = moving.bones[0]!;
-  const start: IAutoMovieVector3 = neutral[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
-  const otherStart: IAutoMovieVector3 = neutral[AutoMovieEngineBoneIndex[neighbour.bones[0]!]]!.worldPosition;
+  const start: IAutoMovieVector3 =
+    neutral[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+  const otherStart: IAutoMovieVector3 =
+    neutral[AutoMovieEngineBoneIndex[neighbour.bones[0]!]]!.worldPosition;
   const sum: number = moving.radii[0]! + neighbour.radii[0]!;
   if (AutoMovieEngineVector3.distance(start, otherStart) >= sum)
     return undefined;
 
-  const end: IAutoMovieVector3 = neutral[AutoMovieEngineBoneIndex[moving.bones[1]!]]!.worldPosition;
-  const otherEnd: IAutoMovieVector3 = neutral[AutoMovieEngineBoneIndex[neighbour.bones[1]!]]!.worldPosition;
+  const end: IAutoMovieVector3 =
+    neutral[AutoMovieEngineBoneIndex[moving.bones[1]!]]!.worldPosition;
+  const otherEnd: IAutoMovieVector3 =
+    neutral[AutoMovieEngineBoneIndex[neighbour.bones[1]!]]!.worldPosition;
   return {
     bone,
     depth:

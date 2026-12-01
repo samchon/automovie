@@ -29,7 +29,10 @@ import { placeHumanTargetGrid } from "./placeHumanTargetGrid";
  */
 export function humanPlacedGrid(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw" | "pitch" | "roll">,
+  posture: Pick<
+    IAutoMovieMotionHumanPosture,
+    "root" | "yaw" | "pitch" | "roll"
+  >,
   side: AutoMovieHumanSide,
   grid: IAutoMovieMotionHumanTargetGridGrid,
   nudge?: IAutoMovieMotionHumanTargetGrid.INudge,
@@ -37,10 +40,7 @@ export function humanPlacedGrid(
   const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
   const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     posture.root,
-    AutoMovieEngineQuaternion.rotateVector(
-      humanPostureHeading(posture),
-      rest,
-    ),
+    AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), rest),
   );
   const standing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     humanPostureHeading({ yaw: posture.yaw, pitch: 0, roll: 0 }),

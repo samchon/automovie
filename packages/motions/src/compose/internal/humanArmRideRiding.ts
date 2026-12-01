@@ -45,11 +45,7 @@ export function humanArmRideRiding(
       ? "lower"
       : "hand";
   const carried: AutoMovieHumanoidBone = `${side}${owner === "upper" ? "UpperArm" : owner === "lower" ? "LowerArm" : "Hand"}`;
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    pose,
-    [carried],
-  );
+  const bones: IAutoMovieResolvedBones = poseBones(body, pose, [carried]);
   const by: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[carried]]!;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     by.worldRotation,

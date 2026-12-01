@@ -44,7 +44,9 @@ export function lieDownPins(
 /*
  * The pivot writer for the standing route.
  */
-export type LieDownPinsPins = ReturnType<typeof prepareLieDownFootPins> | undefined;
+export type LieDownPinsPins =
+  | ReturnType<typeof prepareLieDownFootPins>
+  | undefined;
 
 /*
  * What `lieDown.plan` prepared for its `plants`.

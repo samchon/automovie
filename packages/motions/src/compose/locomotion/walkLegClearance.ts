@@ -3,7 +3,13 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanWalkLegClearance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanWalkLegClearance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { walkLegCapsulesToes } from "./walkLegCapsules";
 import { prepareWalkLegCapsulesApart } from "./walkLegCapsules";
 import { walkLegCapsulesBones } from "./walkLegCapsules";
@@ -59,7 +65,8 @@ export function walkLegClearanceExcess(
       joint: IAutoMovieVector3,
       end: IAutoMovieVector3,
     ): [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3] {
-      const fit: IWalkLegCapsulesCapsule = fits[AutoMovieEngineBoneIndex[bone]]!;
+      const fit: IWalkLegCapsulesCapsule =
+        fits[AutoMovieEngineBoneIndex[bone]]!;
       const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(end, joint),
       );
@@ -79,7 +86,8 @@ export function walkLegClearanceExcess(
       bone: AutoMovieHumanoidBone,
       joint: IAutoMovieVector3,
     ): [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3] {
-      const fit: IWalkLegCapsulesCapsule = fits[AutoMovieEngineBoneIndex[bone]]!;
+      const fit: IWalkLegCapsulesCapsule =
+        fits[AutoMovieEngineBoneIndex[bone]]!;
       return [
         bone,
         AutoMovieEngineVector3.add(
@@ -109,26 +117,20 @@ export function walkLegClearanceExcess(
   // only where the first's capsule, or its axis where only points of a
   // thigh's or a shank's bone axis are read, comes within the second's
   // capsule's radius of its axis.
-  const meeting: [
-    number,
-    number,
-    number,
-    number,
-    IWalkLegCapsulesReadable,
-  ][] = [];
-  const first: [
-    AutoMovieHumanoidBone,
-    IAutoMovieVector3,
-    IAutoMovieVector3,
-  ][] = axes(one);
+  const meeting: [number, number, number, number, IWalkLegCapsulesReadable][] =
+    [];
+  const first: [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3][] =
+    axes(one);
   const second: [
     AutoMovieHumanoidBone,
     IAutoMovieVector3,
     IAutoMovieVector3,
   ][] = axes(other);
   for (const [a, p0, p1] of first) {
-    const apart: (otherFrom: IAutoMovieVector3, otherTo: IAutoMovieVector3) => number =
-      prepareWalkLegCapsulesApart(p0, p1);
+    const apart: (
+      otherFrom: IAutoMovieVector3,
+      otherTo: IAutoMovieVector3,
+    ) => number = prepareWalkLegCapsulesApart(p0, p1);
     for (const [b, q0, q1] of second) {
       const gap: number = apart(q0, q1);
       for (const [from, x, to, y] of [
@@ -141,7 +143,9 @@ export function walkLegClearanceExcess(
         if (
           pair.probes.length > 0 &&
           gap <
-            (pair.surface || !fits[AutoMovieEngineBoneIndex[x]]!.line ? fits[AutoMovieEngineBoneIndex[x]]!.radius : 0) +
+            (pair.surface || !fits[AutoMovieEngineBoneIndex[x]]!.line
+              ? fits[AutoMovieEngineBoneIndex[x]]!.radius
+              : 0) +
               fits[AutoMovieEngineBoneIndex[y]]!.radius
         )
           meeting.push([from, i, to, j, pair]);
@@ -163,8 +167,10 @@ export function walkLegClearanceExcess(
     new Set<AutoMovieHumanoidBone>(),
   ];
   for (const [from, i, to, j] of meeting) {
-    if (!requested[from]!.includes(m.parts[i]!.bone)) requested[from]!.push(m.parts[i]!.bone);
-    if (!requested[to]!.includes(m.parts[j]!.bone)) requested[to]!.push(m.parts[j]!.bone);
+    if (!requested[from]!.includes(m.parts[i]!.bone))
+      requested[from]!.push(m.parts[i]!.bone);
+    if (!requested[to]!.includes(m.parts[j]!.bone))
+      requested[to]!.push(m.parts[j]!.bone);
   }
   const segments: Map<number, IAutoMovieMotionHumanColliders.IPlaced>[] =
     legs.map(

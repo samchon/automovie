@@ -123,14 +123,14 @@ export function prepareWalkLocomoteSolve(
   };
   // The landings of footfalls taken in place at the arrival, by foot and heel strike.
   const turning: readonly string[] = steps.stances
-      .filter(
-        (s: IAutoMovieMotionHumanWalkSteps.IStance): boolean =>
-          s.inPlace === true,
-      )
-      .map(
-        (s: IAutoMovieMotionHumanWalkSteps.IStance): string =>
-          `${s.side}:${s.from}`,
-      );
+    .filter(
+      (s: IAutoMovieMotionHumanWalkSteps.IStance): boolean =>
+        s.inPlace === true,
+    )
+    .map(
+      (s: IAutoMovieMotionHumanWalkSteps.IStance): string =>
+        `${s.side}:${s.from}`,
+    );
   // A running swing holds its reach from the stance it leaves: a constant
   // of the step, kept by its foot and toe-off.
   const leavings: Map<string, IAutoMovieVector3> = new Map();
@@ -273,8 +273,7 @@ export function prepareWalkLocomoteSolve(
     function reach(side: AutoMovieHumanSide): IWalkFootEnd {
       const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =
         feet[side].swing;
-      if (!legs.includes(side))
-        return walkLocomoteGroundScheduled(feet[side]);
+      if (!legs.includes(side)) return walkLocomoteGroundScheduled(feet[side]);
       if (swing === undefined) return settled.feet[side];
       return ranged[side](
         settled,

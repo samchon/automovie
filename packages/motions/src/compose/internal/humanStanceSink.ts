@@ -28,7 +28,9 @@ export function humanStanceSink(
 ): number {
   const t: number = body.measure.thigh;
   const k: number = body.measure.shank;
-  const span: number = Math.sqrt(t * t + k * k + 2 * t * k * Math.cos((HUMAN_STANCE_KNEE * Math.PI) / 180));
+  const span: number = Math.sqrt(
+    t * t + k * k + 2 * t * k * Math.cos((HUMAN_STANCE_KNEE * Math.PI) / 180),
+  );
   let lowest: number = Number.POSITIVE_INFINITY;
   for (const side of ["left", "right"] as const) {
     const hip: IAutoMovieVector3 = humanFramePoint(
@@ -37,7 +39,9 @@ export function humanStanceSink(
     );
     const dx: number = hip.x - ankles[side].x;
     const dz: number = hip.z - ankles[side].z;
-    const vertical: number = Math.sqrt(Math.max(0, span * span - dx * dx - dz * dz));
+    const vertical: number = Math.sqrt(
+      Math.max(0, span * span - dx * dx - dz * dz),
+    );
     lowest = Math.min(lowest, ankles[side].y + vertical - hip.y);
   }
   return lowest;

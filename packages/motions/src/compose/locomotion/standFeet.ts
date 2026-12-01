@@ -41,16 +41,19 @@ export function standFeet(
   for (const side of sides)
     if (entry.feet[side].planted)
       for (const socket of ["heel", "ball", "toe"] as const)
-        if (!requested.includes(body.surfaces.sockets[
-            `${socket}${side === "left" ? "Left" : "Right"}`
-          ].bone)) requested.push(body.surfaces.sockets[
-            `${socket}${side === "left" ? "Left" : "Right"}`
-          ].bone);
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    entry.pose,
-    requested,
-  );
+        if (
+          !requested.includes(
+            body.surfaces.sockets[
+              `${socket}${side === "left" ? "Left" : "Right"}`
+            ].bone,
+          )
+        )
+          requested.push(
+            body.surfaces.sockets[
+              `${socket}${side === "left" ? "Left" : "Right"}`
+            ].bone,
+          );
+  const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose, requested);
   const planted: AutoMovieHumanSide[] = sides.filter(
     (side: AutoMovieHumanSide): boolean => entry.feet[side].planted,
   );

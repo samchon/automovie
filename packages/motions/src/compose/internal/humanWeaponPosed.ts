@@ -24,7 +24,8 @@ export function humanWeaponPosed(
   bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
 ): IAutoMovieVector3[] {
-  const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  const hand: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const knuckles: IAutoMovieVector3 =
     AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       body.surfaces.sockets[side === "left" ? "fistLeft" : "fistRight"],

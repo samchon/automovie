@@ -47,13 +47,20 @@ export interface ITrajectoryHumanElbowPathTrajectory<Knot> {
   /*
    * The arm a knot shows.
    */
-  arm(knot: Knot, index: number, limb: TrajectoryHumanElbowPathLimb): IAutoMovieMotionHumanArmAngles.IAngles;
+  arm(
+    knot: Knot,
+    index: number,
+    limb: TrajectoryHumanElbowPathLimb,
+  ): IAutoMovieMotionHumanArmAngles.IAngles;
 
   /*
    * The arm's seed a knot carries, which a planned stretch continues; none
    * when absent.
    */
-  seed(knot: Knot, limb: TrajectoryHumanElbowPathLimb): IAutoMovieSwivelSeed | undefined;
+  seed(
+    knot: Knot,
+    limb: TrajectoryHumanElbowPathLimb,
+  ): IAutoMovieSwivelSeed | undefined;
 
   /*
    * A knot of a planned stretch: the arm placed as the plan plays it, the

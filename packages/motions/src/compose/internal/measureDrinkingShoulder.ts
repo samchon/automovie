@@ -33,7 +33,8 @@ export function measureDrinkingShoulder(
   side: AutoMovieHumanSide,
   yaw: number,
 ): IAutoMovieMotionHumanDrinkingArm.IMeasuredResult {
-  const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+  const shoulder: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
     shoulder,

@@ -71,12 +71,18 @@ import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
     });
   }
   if (feet.length === 0) return [];
-  const names: readonly AutoMovieHumanoidBone[] = feet.flatMap((foot: IHeel): AutoMovieHumanoidBone[] => [
+  const names: readonly AutoMovieHumanoidBone[] = feet
+    .flatMap((foot: IHeel): AutoMovieHumanoidBone[] => [
       foot.frame.bone,
       foot.toes,
-    ]).filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
+    ])
+    .filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
   const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, from).pose,
@@ -92,7 +98,8 @@ import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
         foot.frame,
         bones[AutoMovieEngineBoneIndex[foot.frame.bone]]!,
       );
-    const toes: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[foot.toes]]!.worldPosition;
+    const toes: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[foot.toes]]!.worldPosition;
     const current: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
       body,
       bones,

@@ -136,9 +136,9 @@ export function supportKeySolved(
   miss: number,
   swings: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [],
   form: (
-  contact: IAutoMovieMotionHumanSupport.IContact,
-  aimed: IAutoMovieVector3 | null,
-) => ISupportContactForm = prepareSupportContactForm(body),
+    contact: IAutoMovieMotionHumanSupport.IContact,
+    aimed: IAutoMovieVector3 | null,
+  ) => ISupportContactForm = prepareSupportContactForm(body),
   held: boolean = false,
   stancePrefer: boolean = false,
   braced: boolean = false,
@@ -150,9 +150,8 @@ export function supportKeySolved(
       k: number,
     ): ISupportContactForm => form(c, points[k]!),
   );
-  const bearing: RegExp[] = forms.flatMap(
-    (f: ISupportContactForm): RegExp[] =>
-      f.bearing === undefined ? [] : [f.bearing],
+  const bearing: RegExp[] = forms.flatMap((f: ISupportContactForm): RegExp[] =>
+    f.bearing === undefined ? [] : [f.bearing],
   );
   const holding: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
     ...forms.map(
@@ -242,9 +241,7 @@ export function supportKeySolved(
       );
       if (merit.holds(corrected.misses))
         return admittedSupportPosture(aligned, corrected.r.written);
-      if (
-        corrected.violation < Math.min(stated.violation, previous.violation)
-      )
+      if (corrected.violation < Math.min(stated.violation, previous.violation))
         start = aligned;
     }
   }
@@ -422,8 +419,12 @@ export function prepareSupportKeyBlended(
     ...(Object.keys(a.joints) as AutoMovieHumanoidBone[]),
     ...(Object.keys(b.joints) as AutoMovieHumanoidBone[]),
   ].filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
+    (
+      value: AutoMovieHumanoidBone,
+      at: number,
+      list: readonly AutoMovieHumanoidBone[],
+    ): boolean => list.indexOf(value) === at,
+  );
   const pairs: ISupportKeyBlendPair[] = [...bones].map(
     (bone: AutoMovieHumanoidBone): ISupportKeyBlendPair => {
       const from: ISupportKeyBlendPair["from"] = a.joints[bone];
@@ -439,18 +440,26 @@ export function prepareSupportKeyBlended(
       };
     },
   );
-  const fallback: readonly AutoMovieHumanoidBone[] = pairs.flatMap((pair: ISupportKeyBlendPair): AutoMovieHumanoidBone[] =>
+  const fallback: readonly AutoMovieHumanoidBone[] = pairs
+    .flatMap((pair: ISupportKeyBlendPair): AutoMovieHumanoidBone[] =>
       pair.read === undefined ? [pair.bone] : [],
-    ).filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
+    )
+    .filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
   const blend: (
-  bone: AutoMovieHumanoidBone,
-  from: readonly [number, number, number],
-  to: readonly [number, number, number],
-  share: number,
-) => readonly [number, number, number] =
-    prepareBlendHumanJoint(body, fallback);
+    bone: AutoMovieHumanoidBone,
+    from: readonly [number, number, number],
+    to: readonly [number, number, number],
+    share: number,
+  ) => readonly [number, number, number] = prepareBlendHumanJoint(
+    body,
+    fallback,
+  );
   const yaw: number = AutoMovieEngineMath.wrapDegrees(b.yaw - a.yaw);
   const pitch: number = b.pitch - a.pitch;
   const roll: number = b.roll - a.roll;

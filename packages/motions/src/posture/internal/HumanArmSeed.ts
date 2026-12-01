@@ -75,8 +75,9 @@ export namespace HumanArmSeed {
       if (
         !HumanArmTrajectoryModel.inner(context, k) ||
         !context.sites.some(
-          (sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): boolean =>
-            sites[k] !== undefined,
+          (
+            sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[],
+          ): boolean => sites[k] !== undefined,
         )
       ) {
         previous = undefined;
@@ -139,7 +140,9 @@ export namespace HumanArmSeed {
             );
         for (let j: number = previous + 1; j < k; ++j) {
           const share: number = (times[j]! - begin) / (end - begin);
-          knots[j] = splitHumanArmCoordinates(readHumanArmSeedPathAt(route, share));
+          knots[j] = splitHumanArmCoordinates(
+            readHumanArmSeedPathAt(route, share),
+          );
         }
       }
       knots[k] = destination;
@@ -167,8 +170,9 @@ export namespace HumanArmSeed {
       if (
         HumanArmTrajectoryModel.inner(context, k) &&
         context.sites.every(
-          (sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): boolean =>
-            sites[k] !== undefined,
+          (
+            sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[],
+          ): boolean => sites[k] !== undefined,
         )
       )
         return HumanArmSeedHold(
@@ -232,7 +236,10 @@ function path(
           hold && q[dims]! >= 1,
         ).value <= HUMAN_ARM_TRAJECTORY_TOLERANCE,
       reading: (q: readonly number[]): HumanArmConnect.Cover | null => {
-        const read: HumanArmMotionBound.IRead | null = HumanArmMotionBound.read(scene, configuration(q));
+        const read: HumanArmMotionBound.IRead | null = HumanArmMotionBound.read(
+          scene,
+          configuration(q),
+        );
         return read === null
           ? null
           : (other: readonly number[]): boolean => {
@@ -244,7 +251,9 @@ function path(
             };
       },
       seconds: Math.abs(end - begin),
-      velocities: from.flatMap((): readonly number[] => HUMAN_ARM_COORDINATE_RATES),
+      velocities: from.flatMap(
+        (): readonly number[] => HUMAN_ARM_COORDINATE_RATES,
+      ),
     }) ?? [start, goal]
   );
 }

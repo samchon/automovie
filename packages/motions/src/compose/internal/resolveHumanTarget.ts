@@ -29,7 +29,8 @@ export function resolveHumanTarget(
   posture: IAutoMovieMotionHumanPosture,
   place: IAutoMovieMotionHumanTarget.IDefault,
 ): IAutoMovieMotionHumanTarget.IPlace {
-  if (target === undefined) return humanTargetFallback(context.body, posture, place);
+  if (target === undefined)
+    return humanTargetFallback(context.body, posture, place);
   switch (target.kind) {
     case "none":
       return target.line === undefined && target.range === undefined
@@ -47,11 +48,7 @@ export function resolveHumanTarget(
           fix: "aim at a region of the trunk or the head",
         });
       return {
-        ...HumanTrunk.region(
-          context.body,
-          posture,
-          target.region,
-        ),
+        ...HumanTrunk.region(context.body, posture, target.region),
         solid: true,
       };
     }

@@ -104,7 +104,10 @@ export const STAND_UPRIGHT_COLUMN: readonly AutoMovieHumanoidBone[] = [
  */
 export const STAND_UPRIGHT_LOW: number = 0.005;
 
-interface IBisectClosed { low: number; high: number }
+interface IBisectClosed {
+  low: number;
+  high: number;
+}
 
 /*
  * Solve a body's alignment: the plumb-line trunk and neck, the level head,
@@ -116,10 +119,8 @@ interface IBisectClosed { low: number; high: number }
 export function standUprightAlign(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanStandUpright.IAlignment {
-  const readers: Map<
-    readonly AutoMovieHumanoidBone[],
-    IHumanPoseBones
-  > = new Map();
+  const readers: Map<readonly AutoMovieHumanoidBone[], IHumanPoseBones> =
+    new Map();
   function bones(
     joints: Partial<Record<AutoMovieHumanoidBone, number>>,
     requested: readonly AutoMovieHumanoidBone[],
@@ -139,8 +140,7 @@ export function standUprightAlign(
         }),
       ),
     };
-    let read: IHumanPoseBones | undefined =
-      readers.get(requested);
+    let read: IHumanPoseBones | undefined = readers.get(requested);
     if (read === undefined) {
       read = preparePoseBones(body, requested);
       readers.set(requested, read);
@@ -152,14 +152,13 @@ export function standUprightAlign(
     a: AutoMovieHumanoidBone,
     b: AutoMovieHumanoidBone,
   ): IAutoMovieVector3 {
-    const p: IAutoMovieVector3 = map[AutoMovieEngineBoneIndex[a]]!.worldPosition;
-    const q: IAutoMovieVector3 = map[AutoMovieEngineBoneIndex[b]]!.worldPosition;
+    const p: IAutoMovieVector3 =
+      map[AutoMovieEngineBoneIndex[a]]!.worldPosition;
+    const q: IAutoMovieVector3 =
+      map[AutoMovieEngineBoneIndex[b]]!.worldPosition;
     return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, z: (p.z + q.z) / 2 };
   }
-  const base: IAutoMovieResolvedBones = bones(
-    {},
-    STAND_UPRIGHT_BASE,
-  );
+  const base: IAutoMovieResolvedBones = bones({}, STAND_UPRIGHT_BASE);
   const hips: number = mid(base, "leftUpperLeg", "rightUpperLeg").z;
   const ankles: number = mid(base, "leftFoot", "rightFoot").z;
   // For a trunk flexion, the neck flexion within the comfortable cervical
@@ -169,8 +168,7 @@ export function standUprightAlign(
   function fit(f: number): number {
     function off(n: number): number {
       return (
-        ear(bones({ spine: f, chest: f, neck: n }, HUMAN_BONES_HEAD)) -
-        hips
+        ear(bones({ spine: f, chest: f, neck: n }, HUMAN_BONES_HEAD)) - hips
       );
     }
     const n: number = bisect(off, STAND_UPRIGHT_NECK);
@@ -189,10 +187,9 @@ export function standUprightAlign(
   const head: number = bisect(
     (h: number): number =>
       AutoMovieEngineQuaternion.rotateVector(
-        bones(
-          { spine: trunk, chest: trunk, neck, head: h },
-          HUMAN_BONES_HEAD,
-        )[AutoMovieEngineBoneIndex.head]!.worldRotation,
+        bones({ spine: trunk, chest: trunk, neck, head: h }, HUMAN_BONES_HEAD)[
+          AutoMovieEngineBoneIndex.head
+        ]!.worldRotation,
         { x: 0, y: 0, z: 1 },
       ).y,
     STAND_UPRIGHT_HEAD_RANGE,
@@ -208,7 +205,8 @@ export function standUprightAlign(
   // Translating the pelvis by this difference places the measured hip
   // midpoint over planted ankles regardless of the rig's neutral offset.
   const ahead: number =
-    STAND_UPRIGHT_EARLY_HIP_AHEAD * (body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP);
+    STAND_UPRIGHT_EARLY_HIP_AHEAD *
+    (body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP);
   return { joints, lean: ahead - (hips - ankles) };
 }
 
@@ -216,9 +214,7 @@ export function standUprightAlign(
  * The head joint, at the atlanto-occipital joint near the ear's height,
  * standing for the ear.
  */
-function ear(
-  map: IAutoMovieResolvedBones,
-): number {
+function ear(map: IAutoMovieResolvedBones): number {
   return map[AutoMovieEngineBoneIndex.head]!.worldPosition.z;
 }
 
@@ -233,7 +229,12 @@ function minimum(
   lo: number,
   hi: number,
 ): number {
-  return AutoMovieEngineMath.bracketedMinimum(cost, lo, hi, STAND_UPRIGHT_LOW / 3).at;
+  return AutoMovieEngineMath.bracketedMinimum(
+    cost,
+    lo,
+    hi,
+    STAND_UPRIGHT_LOW / 3,
+  ).at;
 }
 
 /*

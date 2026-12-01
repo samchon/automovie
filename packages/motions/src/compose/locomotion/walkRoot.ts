@@ -22,8 +22,10 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 export function walkRoot(
   props: IProps,
 ): Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "root" | "amount"> {
-  const a: IAutoMovieVector3 = props.body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
-  const b: IAutoMovieVector3 = props.body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+  const a: IAutoMovieVector3 =
+    props.body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+  const b: IAutoMovieVector3 =
+    props.body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
   const rest: IAutoMovieVector3 = {
     x: (a.x + b.x) / 2,
     y: 0,
@@ -123,7 +125,9 @@ export function walkRoot(
     const sway: number = swayScale * a * Math.cos(phase / stride);
     const bob: number =
       props.bob === undefined
-        ? a * bobScale * (WALK_ROOT_BOB_MEAN + WALK_ROOT_BOB * Math.cos(phase / T))
+        ? a *
+          bobScale *
+          (WALK_ROOT_BOB_MEAN + WALK_ROOT_BOB * Math.cos(phase / T))
         : a *
           l *
           (props.bob.mean -
@@ -220,7 +224,10 @@ export const WALK_ROOT_BOB_MEAN: number = -WALK_ROOT_BOB;
  */
 export const WALK_ROOT_LOADING: number = 0.1;
 
-interface IPropsBob { mean: number; amplitude: number }
+interface IPropsBob {
+  mean: number;
+  amplitude: number;
+}
 
 /*
  * Fixed body, path and timing inputs of a stepping take's unconstrained root.

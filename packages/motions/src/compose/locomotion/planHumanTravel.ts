@@ -41,11 +41,7 @@ export function planHumanTravel<Instant extends string>(
   if (props.pass !== undefined) return passing(context, props, props.pass);
   const from: number = props.phases.at(props.from);
   const to: number = props.phases.at(props.to);
-  const walked: IHumanPlan = routed(
-    context,
-    props,
-    from,
-  );
+  const walked: IHumanPlan = routed(context, props, from);
   const seconds: number = walked.duration;
   if (to - from < seconds - 1e-9)
     throw new AutoMovieMotionHumanRefusal({
@@ -78,15 +74,14 @@ export function planHumanTravel<Instant extends string>(
           params: {},
         })(rest)
       : undefined;
-  const variations: NonNullable<
-    IHumanPlan["variations"]
-  > = [...(walked.variations ?? []), ...(settled?.variations ?? [])];
+  const variations: NonNullable<IHumanPlan["variations"]> = [
+    ...(walked.variations ?? []),
+    ...(settled?.variations ?? []),
+  ];
   return {
     duration,
     events: walked.events.map(
-      (
-        event: IAutoMovieMotionEvent,
-      ): IAutoMovieMotionEvent => ({
+      (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...event,
         share: shifted(event.share),
       }),
@@ -199,16 +194,13 @@ function stood(
   const entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
   const pose: IAutoMovieMotionHumanActionContext["entry"]["pose"] =
     resolveHumanPosture(context.body, posture).pose;
-  const bones: IAutoMovieResolvedBones = poseBones(
-    context.body,
-    pose,
-    FEET,
-  );
+  const bones: IAutoMovieResolvedBones = poseBones(context.body, pose, FEET);
   const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   function foot(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanActionContext["entry"]["feet"][AutoMovieHumanSide] {
-    const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    const bone: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
     return {
       ...entry.feet[side],
       ankle: bone.worldPosition,
@@ -344,17 +336,13 @@ function passing<Instant extends string>(
     );
   }
   const repeated: readonly string[] = second.events
-    .map(
-      (event: IAutoMovieMotionEvent): string =>
-        event.name,
-    )
+    .map((event: IAutoMovieMotionEvent): string => event.name)
     .filter((name: string): boolean => !NUMBERED.test(name));
-  const variations: NonNullable<IHumanPlan["variations"]> =
-    [
-      ...(first.variations ?? []),
-      ...(second.variations ?? []),
-      ...(settled?.variations ?? []),
-    ];
+  const variations: NonNullable<IHumanPlan["variations"]> = [
+    ...(first.variations ?? []),
+    ...(second.variations ?? []),
+    ...(settled?.variations ?? []),
+  ];
   const defaults: NonNullable<IHumanPlan["defaults"]> = [
     ...(first.defaults ?? []),
     ...(second.defaults ?? []),
@@ -368,17 +356,13 @@ function passing<Instant extends string>(
             !repeated.includes(event.name),
         )
         .map(
-          (
-            event: IAutoMovieMotionEvent,
-          ): IAutoMovieMotionEvent => ({
+          (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
             ...event,
             share: early(event.share),
           }),
         ),
       ...second.events.map(
-        (
-          event: IAutoMovieMotionEvent,
-        ): IAutoMovieMotionEvent => {
+        (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => {
           const numbered: RegExpExecArray | null = NUMBERED.exec(event.name);
           return {
             ...event,

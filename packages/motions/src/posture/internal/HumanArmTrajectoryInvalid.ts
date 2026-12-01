@@ -58,13 +58,15 @@ export function HumanArmTrajectoryInvalid(
       site !== undefined &&
       (site.limits !== undefined || site.skinDistance !== undefined)
     ) {
-      const at: HumanArmTrajectoryPairs.ILocated = HumanArmTrajectoryPairs.located(
-        c,
-        (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced => placed[arm]!,
-        a,
-        k,
-        site,
-      );
+      const at: HumanArmTrajectoryPairs.ILocated =
+        HumanArmTrajectoryPairs.located(
+          c,
+          (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
+            placed[arm]!,
+          a,
+          k,
+          site,
+        );
       for (const limit of HumanArmTrajectoryLimits(
         site,
         at,
@@ -94,7 +96,14 @@ export function HumanArmTrajectoryInvalid(
           () =>
             `${nameArmTrajectoryPair(c, a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
         );
-    for (const pair of HumanArmTrajectoryOverlap.embedded(c, a, k, placed[a]!, 0, excess))
+    for (const pair of HumanArmTrajectoryOverlap.embedded(
+      c,
+      a,
+      k,
+      placed[a]!,
+      0,
+      excess,
+    ))
       note(
         pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
         () =>
@@ -130,7 +139,10 @@ export function HumanArmTrajectoryInvalid(
  * Parameter note: Receives each term, coordinate units, and what it is.
  */
 export function readHumanArmCoordinateExcess(
-  c: Pick<HumanArmTrajectoryModel.IContext, "free" | "bounds" | "rest" | "back">,
+  c: Pick<
+    HumanArmTrajectoryModel.IContext,
+    "free" | "bounds" | "rest" | "back"
+  >,
   a: number,
   v: readonly number[],
   note: (value: number, what: () => string) => void,
@@ -166,4 +178,3 @@ export function humanArmSwingRadius(
     Math.hypot(c.back[a]![0]!, c.back[a]![1]!),
   );
 }
-

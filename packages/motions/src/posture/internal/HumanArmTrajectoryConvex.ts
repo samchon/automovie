@@ -112,7 +112,8 @@ export namespace HumanArmTrajectoryConvex {
     }
     // The Jacobians of every probe, the contact and the hand's rotation
     // (`HumanArmTrajectoryJacobians`).
-    const jac: IHumanArmTrajectoryJacobiansJacobian[][] = HumanArmTrajectoryJacobians(c, x, at);
+    const jac: IHumanArmTrajectoryJacobiansJacobian[][] =
+      HumanArmTrajectoryJacobians(c, x, at);
     function along(
       a: number,
       k: number,
@@ -152,7 +153,10 @@ export namespace HumanArmTrajectoryConvex {
           c.frames[a]![k]!;
         const after: IAutoMovieMotionHumanArmGeometry.IFrame =
           c.frames[a]![k + 1]!;
-        const turn: IAutoMovieQuaternion = readHumanArmTravelBack(before, after);
+        const turn: IAutoMovieQuaternion = readHumanArmTravelBack(
+          before,
+          after,
+        );
         // The path's probes, then the speed's not among them, each once.
         for (const probe of c.still
           ? []
@@ -269,15 +273,19 @@ export namespace HumanArmTrajectoryConvex {
         const placedK: IAutoMovieMotionHumanArmGeometry.IPlaced =
           at.placed[a]![k]!;
         if (site !== undefined) {
-          const at: HumanArmTrajectoryPairs.ILocated = HumanArmTrajectoryPairs.located(
-            c,
-            (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-              at0.placed[arm]![k]!,
-            a,
-            k,
-            site,
+          const at: HumanArmTrajectoryPairs.ILocated =
+            HumanArmTrajectoryPairs.located(
+              c,
+              (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
+                at0.placed[arm]![k]!,
+              a,
+              k,
+              site,
+            );
+          const contact0: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(
+            placedK,
+            site.contact,
           );
-          const contact0: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(placedK, site.contact);
           // The contact's motion, less the riding segment's motion at it: the
           // relative contact; a site that rides nothing has none.
           function relative(dir: IAutoMovieVector3): ILinear {
@@ -304,20 +312,45 @@ export namespace HumanArmTrajectoryConvex {
           // the offsets' squares (`CostFromErrFunc`, squared) and the slide's
           // excess past the region's disc (`ConstraintFromErrFunc`), each by
           // its forward-difference Jacobian.
-          const error: HumanArmTrajectorySiteError.IReading = HumanArmTrajectorySiteError.read(c, at0.placed, x, a, k, site, index);
+          const error: HumanArmTrajectorySiteError.IReading =
+            HumanArmTrajectorySiteError.read(
+              c,
+              at0.placed,
+              x,
+              a,
+              k,
+              site,
+              index,
+            );
           if (fixSite === "region" && site.disc > 0) {
             rows.push(
-              ...HumanArmTrajectorySiteError.region(error, 1000 * site.disc, `d|${a}|${k}`, variables),
+              ...HumanArmTrajectorySiteError.region(
+                error,
+                1000 * site.disc,
+                `d|${a}|${k}`,
+                variables,
+              ),
             );
             variables += error.offsets.length;
           } else if (fixSite) {
             // Project the contact onto its authored disc. Each tangent
             // coordinate of that choice is fixed in the subproblem, so
             // improving clearance cannot exchange it for a site miss.
-            rows.push(...HumanArmTrajectorySiteError.equalities(error, 1000 * site.disc, `d|${a}|${k}`));
+            rows.push(
+              ...HumanArmTrajectorySiteError.equalities(
+                error,
+                1000 * site.disc,
+                `d|${a}|${k}`,
+              ),
+            );
           } else {
             error.offsets.forEach((o: number, i: number): void => {
-              square(HUMAN_ARM_TRAJECTORY_SITE, o, error.index, error.offsetRows[i]!);
+              square(
+                HUMAN_ARM_TRAJECTORY_SITE,
+                o,
+                error.index,
+                error.offsetRows[i]!,
+              );
             });
             rows.push({
               key: `d|${a}|${k}`,
@@ -343,7 +376,9 @@ export namespace HumanArmTrajectoryConvex {
             });
             square(HUMAN_ARM_TRAJECTORY_LIFT, lift, v.idx, v.coef);
           }
-          rows.push(...humanArmTrajectoryLimitRows(c, at0, jac, a, k, site, mu, index));
+          rows.push(
+            ...humanArmTrajectoryLimitRows(c, at0, jac, a, k, site, mu, index),
+          );
           if (site.rotation !== undefined) {
             // Off the asked rotation turned by the hand's twist about the
             // site's free axis (`HumanArmTrajectoryPairs.held`), and only across that axis: the
@@ -389,7 +424,8 @@ export namespace HumanArmTrajectoryConvex {
             u: Infinity,
             weight: mu,
           });
-          if (pair.rested) square(HUMAN_ARM_TRAJECTORY_LIFT, -pair.short, v.idx, v.coef);
+          if (pair.rested)
+            square(HUMAN_ARM_TRAJECTORY_LIFT, -pair.short, v.idx, v.coef);
         }
         // The body's corners in the arm's own colliders: only the arm moves,
         // so the corner's distance falls by the shape's motion along its
@@ -415,7 +451,8 @@ export namespace HumanArmTrajectoryConvex {
             u: Infinity,
             weight: mu,
           });
-          if (pair.rested) square(HUMAN_ARM_TRAJECTORY_LIFT, -pair.short, v.idx, v.coef);
+          if (pair.rested)
+            square(HUMAN_ARM_TRAJECTORY_LIFT, -pair.short, v.idx, v.coef);
         }
         // The chart and coordinate domains, elastic, have one row owner.
         rows.push(...HumanArmTrajectoryRanges(c, a, k, arm[k]!, index, mu));
@@ -451,7 +488,8 @@ export namespace HumanArmTrajectoryConvex {
             u: Infinity,
             weight: mu,
           });
-          if (pair.rested) square(HUMAN_ARM_TRAJECTORY_LIFT, -pair.short, s.idx, s.coef);
+          if (pair.rested)
+            square(HUMAN_ARM_TRAJECTORY_LIFT, -pair.short, s.idx, s.coef);
         }
     if (variables === vars) return { n: vars, band, p, q, rows };
     // A still contact's auxiliary coordinates follow its joint coordinates.

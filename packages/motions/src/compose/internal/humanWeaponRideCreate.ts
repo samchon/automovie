@@ -63,13 +63,14 @@ const HUMAN_WEAPON_RIDE_STEP: number = 1 / 240;
  * Parameter props: The stop, the met person and the weapon's axis.
  * Returns: The ride.
  */
-export function humanWeaponRideCreate(props: IHumanWeaponRideProps): IHumanWeaponRide {
+export function humanWeaponRideCreate(
+  props: IHumanWeaponRideProps,
+): IHumanWeaponRide {
   const met: IHumanWeaponRideContact | null = contact(props);
   if (met === null) return { carry: unchanged };
   // Bound after narrowing: the hoisted `frame` below reads it.
   const bone: AutoMovieHumanoidBone = met.bone;
-  const requested: readonly AutoMovieHumanoidBone[] =
-    [bone];
+  const requested: readonly AutoMovieHumanoidBone[] = [bone];
   function frame(seconds: number): IHumanWeaponRideFrame {
     const resolved: IAutoMovieResolvedBone = props
       .other()
@@ -178,8 +179,10 @@ const AXIS_SAMPLES: number = 8;
  */
 function contact(props: IHumanWeaponRideProps): IHumanWeaponRideContact | null {
   const other: IAutoMovieMotionHumanPerformerReader = props.other();
-  const bones: IAutoMovieResolvedBones =
-    other.bones(props.stop, humanColliderBones(other.body));
+  const bones: IAutoMovieResolvedBones = other.bones(
+    props.stop,
+    humanColliderBones(other.body),
+  );
   const geometry: ReturnType<typeof humanCollidersReading> =
     humanCollidersReading(other.body, bones);
   const [a, b] = props.axis(props.stop);

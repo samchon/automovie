@@ -37,16 +37,12 @@ export function prepareSupportHeldLegs(
       ? "left"
       : "right";
     for (const bone of ["UpperLeg", "LowerLeg", "Foot", "Toes"] as const)
-      if (!requested.includes(`${side}${bone}`)) requested.push(`${side}${bone}`);
+      if (!requested.includes(`${side}${bone}`))
+        requested.push(`${side}${bone}`);
   }
   if (requested.length === 0) return null;
-  const placed: IHumanPoseBones = preparePoseBones(
-    body,
-    requested,
-  );
-  const minimum: (
-  bones: IAutoMovieResolvedBones,
-) => number[] =
+  const placed: IHumanPoseBones = preparePoseBones(body, requested);
+  const minimum: (bones: IAutoMovieResolvedBones) => number[] =
     prepareHumanColliderMinima(body, [requested]);
   const held: PrepareSupportHeldLegsHeldLeg[] = frames.flatMap(
     (
@@ -70,7 +66,13 @@ export function prepareSupportHeldLegs(
       project: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanResolveHumanPosture.INear => {
       const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
-        resolveHumanPosture(body, posture, undefined, undefined, requested).seeds;
+        resolveHumanPosture(
+          body,
+          posture,
+          undefined,
+          undefined,
+          requested,
+        ).seeds;
       const out: Partial<
         Record<PrepareSupportHeldLegsHeldLeg, IAutoMovieSwivelNear>
       > = {};

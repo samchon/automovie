@@ -33,12 +33,10 @@ export function readHumanGazeBones(
     body.poseResolution.prepareTuples(NAMES[mode]);
   const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
     turnHumanPosture({ ...posture, limbs: {} });
-  return read(joints)(
-    {
-      skeleton: body.skeleton.id,
-      root: AutoMovieEngineTransform.of(turned.position, turned.rotation),
-    },
-  );
+  return read(joints)({
+    skeleton: body.skeleton.id,
+    root: AutoMovieEngineTransform.of(turned.position, turned.rotation),
+  });
 }
 
 /*

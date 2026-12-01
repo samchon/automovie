@@ -27,13 +27,22 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  */
 export function humanGraspReachStanding(
   body: IAutoMovieMotionHumanBody,
-  bones: readonly (Pick<IAutoMovieResolvedBone, StandingBonesEntry> | undefined)[],
+  bones: readonly (
+    | Pick<IAutoMovieResolvedBone, StandingBonesEntry>
+    | undefined
+  )[],
 ): IAutoMovieMotionHumanPosture {
-  const yaw: number = humanFrameHeading(bones[AutoMovieEngineBoneIndex.hips]!.worldRotation);
-  const l: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
-  const r: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
-  const restL: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
-  const restR: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+  const yaw: number = humanFrameHeading(
+    bones[AutoMovieEngineBoneIndex.hips]!.worldRotation,
+  );
+  const l: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+  const r: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+  const restL: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+  const restR: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
   const centre: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw },
     { x: (restL.x + restR.x) / 2, y: 0, z: (restL.z + restR.z) / 2 },

@@ -22,8 +22,10 @@ export function humanTrunkPoseAxis(
   posture: IAutoMovieMotionHumanPosture,
 ): IHumanTrunkPoseAxis {
   const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
-  const left: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
-  const right: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!;
+  const left: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
+  const right: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!;
   return {
     point: AutoMovieEngineVector3.add(
       posture.root,

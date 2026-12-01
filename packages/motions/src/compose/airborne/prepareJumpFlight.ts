@@ -37,9 +37,9 @@ export function prepareJumpFlight(
   duration: number,
 ): IPrepareJumpFlightReader {
   const requested: AutoMovieHumanoidBone[] = [];
-  for (const segment of model.segments) if (!requested.includes(segment.bone)) requested.push(segment.bone);
-  const shapeAt: IJumpAirbornePrepared =
-    prepareJumpAirborne(shape);
+  for (const segment of model.segments)
+    if (!requested.includes(segment.bone)) requested.push(segment.bone);
+  const shapeAt: IJumpAirbornePrepared = prepareJumpAirborne(shape);
   const root: IAutoMovieVector3 = { ...shape.start.root };
   const curve: IPrepareHumanFreeCurveReader = prepareHumanFreeCurve(
     body,
@@ -52,16 +52,8 @@ export function prepareJumpFlight(
     centre: IAutoMovieVector3,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IHumanPosturePreparationPlaced => {
-    const prepared: IHumanPosturePreparationPrepared = curve(
-      share,
-      projection,
-    );
-    return humanPosturePreparationPlaced(
-      prepared,
-      model,
-      requested,
-      centre,
-    );
+    const prepared: IHumanPosturePreparationPrepared = curve(share, projection);
+    return humanPosturePreparationPlaced(prepared, model, requested, centre);
   };
 }
 

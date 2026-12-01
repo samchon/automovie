@@ -364,8 +364,7 @@ export function planWalkSteps(
     input.travel === undefined &&
     swing > T &&
     (Math.abs(arrival) * 5) / 6 >
-      (Math.asin(Math.min(1, half / Math.max(stridden, half))) * 180) /
-        Math.PI;
+      (Math.asin(Math.min(1, half / Math.max(stridden, half))) * 180) / Math.PI;
   const closing: number = flightTurn
     ? Math.ceil(Math.abs(arrival) / turnStep)
     : walkHeadingClosing(arrival, turnStep);
@@ -386,9 +385,7 @@ export function planWalkSteps(
     facing !== undefined
       ? Math.max(
           0,
-          Math.ceil(Math.abs(ending - yaw0) / turnStep) -
-            pace.steps -
-            turning,
+          Math.ceil(Math.abs(ending - yaw0) / turnStep) - pace.steps - turning,
         )
       : turnAtArrival
         ? closing
@@ -410,9 +407,7 @@ export function planWalkSteps(
     last +
     Math.max(
       WALK_ROOT_LOADING * 2 * T,
-      raised > 0
-        ? WALK_FOOT_STANCE_HEEL_SHARE * walkFootStanceLanding(T)
-        : 0,
+      raised > 0 ? WALK_FOOT_STANCE_HEEL_SHARE * walkFootStanceLanding(T) : 0,
     );
   function progress(t: number): number {
     return pace.progress(t - lag);

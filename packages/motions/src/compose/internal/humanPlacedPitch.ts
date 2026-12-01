@@ -2,7 +2,10 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { humanPlacedGirdle } from "./humanPlacedGirdle";
 

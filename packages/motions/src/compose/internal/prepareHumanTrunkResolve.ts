@@ -36,11 +36,9 @@ export function prepareHumanTrunkResolve(
     const staged: IAutoMovieSkeletonPoseResolution.ITupleRead = read(joints);
     const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
       turnHumanPosture({ ...posture, limbs: {} });
-    return staged(
-      {
-        skeleton: body.skeleton.id,
-        root: AutoMovieEngineTransform.of(turned.position, turned.rotation),
-      },
-    );
+    return staged({
+      skeleton: body.skeleton.id,
+      root: AutoMovieEngineTransform.of(turned.position, turned.rotation),
+    });
   };
 }

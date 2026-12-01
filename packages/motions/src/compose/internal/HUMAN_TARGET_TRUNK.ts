@@ -21,17 +21,16 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
  * region of the performer's own body is read on the posture only on these;
  * one on any other bone rides a limb not solved yet.
  */
-export const HUMAN_TARGET_TRUNK: readonly AutoMovieHumanoidBone[] =
-  [
-    "hips",
-    "spine",
-    "chest",
-    "upperChest",
-    "neck",
-    "head",
-    "leftEye",
-    "rightEye",
-    "jaw",
-    "leftShoulder",
-    "rightShoulder",
-  ];
+export const HUMAN_TARGET_TRUNK: readonly AutoMovieHumanoidBone[] = [
+  "hips",
+  "spine",
+  "chest",
+  "upperChest",
+  "neck",
+  "head",
+  "leftEye",
+  "rightEye",
+  "jaw",
+  "leftShoulder",
+  "rightShoulder",
+];

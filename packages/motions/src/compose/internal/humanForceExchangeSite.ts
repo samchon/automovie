@@ -22,7 +22,8 @@ export function humanForceExchangeSite(
   at: IAutoMovieHumanForceSite,
 ): IAutoMovieVector3 {
   if (at.type === "bone") {
-    const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[at.bone]]!;
+    const bone: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[at.bone]]!;
     return AutoMovieEngineVector3.add(
       bone.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, at.point),

@@ -52,7 +52,8 @@ export function prepareLieDownFootPins(
         socket === "toe"
           ? (AutoMovieEngineKinematics.getConstraint(
               `${side}Toes`,
-              body.bones[AutoMovieEngineBoneIndex[`${side}Toes`]]?.constraint ?? null,
+              body.bones[AutoMovieEngineBoneIndex[`${side}Toes`]]?.constraint ??
+                null,
             )?.flexion?.max ?? 0)
           : 0,
       point: humanFootSockets(body, standing, side).find(
@@ -69,8 +70,10 @@ export function prepareLieDownFootPins(
       ...posture.joints,
     };
     for (const { side, socket, point, extension } of feet) {
-      const ankle: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-      const knee: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!;
+      const ankle: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+      const knee: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!;
       if (socket === "toe") {
         // The front of the forefoot stays level on its entry point while
         // the heel rises, up to the toe hinge's admitted extension. The

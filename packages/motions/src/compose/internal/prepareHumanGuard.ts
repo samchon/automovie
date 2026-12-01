@@ -59,28 +59,24 @@ export function prepareHumanGuard(
 ) => Record<"leftArm" | "rightArm", IAutoMovieHumanLimbGoal> {
   const regions: IAutoMovieMotionHumanBody["surfaces"]["regions"] =
     body.surfaces.regions;
-  const frames: IHumanPoseBones = preparePoseBones(
-    body,
-    [
-      regions.face.bone,
-      regions.jawLeft.bone,
-      regions.jawRight.bone,
-      regions.earLeft.bone,
-      regions.earRight.bone,
-      "leftUpperArm",
-      "rightUpperArm",
-    ],
-  );
+  const frames: IHumanPoseBones = preparePoseBones(body, [
+    regions.face.bone,
+    regions.jawLeft.bone,
+    regions.jawRight.bone,
+    regions.earLeft.bone,
+    regions.earRight.bone,
+    "leftUpperArm",
+    "rightUpperArm",
+  ]);
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): Record<"leftArm" | "rightArm", IAutoMovieHumanLimbGoal> => {
-    const pose: IAutoMoviePose = resolveHumanPosture(
-      body,
-      { ...posture, limbs: {} },
-    ).pose;
-    const bones: IAutoMovieResolvedBones =
-      frames(pose);
+    const pose: IAutoMoviePose = resolveHumanPosture(body, {
+      ...posture,
+      limbs: {},
+    }).pose;
+    const bones: IAutoMovieResolvedBones = frames(pose);
     const forward: IAutoMovieVector3 = horizontal(
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceNormal(
         regions.face,
@@ -88,16 +84,26 @@ export function prepareHumanGuard(
       ),
     );
     function goal(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
-      const jaw: Omit<IAutoMovieHumanoidSurfaces.IPlaceResult, "forward"> = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-        regions[side === "left" ? "jawLeft" : "jawRight"],
-        bones[AutoMovieEngineBoneIndex[regions[side === "left" ? "jawLeft" : "jawRight"].bone]]!,
-      );
+      const jaw: Omit<IAutoMovieHumanoidSurfaces.IPlaceResult, "forward"> =
+        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
+          regions[side === "left" ? "jawLeft" : "jawRight"],
+          bones[
+            AutoMovieEngineBoneIndex[
+              regions[side === "left" ? "jawLeft" : "jawRight"].bone
+            ]
+          ]!,
+        );
       const ear: IAutoMovieVector3 =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
           regions[side === "left" ? "earLeft" : "earRight"],
-          bones[AutoMovieEngineBoneIndex[regions[side === "left" ? "earLeft" : "earRight"].bone]]!,
+          bones[
+            AutoMovieEngineBoneIndex[
+              regions[side === "left" ? "earLeft" : "earRight"].bone
+            ]
+          ]!,
         ).point;
-      const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+      const shoulder: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
       const at: IAutoMovieVector3 = humanGuardFist({
         jaw: jaw.point,
         outward: horizontal(jaw.normal),
@@ -189,7 +195,10 @@ function humanGuardGlove(
     body.surfaces.sockets[side === "left" ? "fistLeft" : "fistRight"].point,
   );
   return {
-    point: AutoMovieEngineVector3.subtract(at, AutoMovieEngineVector3.scale(along, reach)),
+    point: AutoMovieEngineVector3.subtract(
+      at,
+      AutoMovieEngineVector3.scale(along, reach),
+    ),
     bend: elbow,
   };
 }

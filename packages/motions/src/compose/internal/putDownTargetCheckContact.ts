@@ -47,7 +47,9 @@ export function putDownTargetCheckContact(
   const time: number = context.start + seconds;
   putDownTargetRequireRigid(offset, context.params.prop, context.start);
   const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-    poseBones(body, resolveHumanPosture(body, posture).pose)[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
+    poseBones(body, resolveHumanPosture(body, posture).pose)[
+      AutoMovieEngineBoneIndex[`${side}Hand`]
+    ]!,
   );
   const prop: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     wrist,
@@ -58,7 +60,11 @@ export function putDownTargetCheckContact(
       ? prop
       : AutoMovieEngineRigidTransform.compose(
           prop,
-          putDownTargetSocketFrame(context.prop(context.params.prop), onto.via, time),
+          putDownTargetSocketFrame(
+            context.prop(context.params.prop),
+            onto.via,
+            time,
+          ),
         );
   const target: IAutoMovieRigidTransform = putDownTargetWorldSocket(
     context.prop(onto.prop),
@@ -86,8 +92,7 @@ export function putDownTargetCheckContact(
 
   // Use the 15-degree alignment bound of the static aperture placement specification.
   const angle: number =
-    (AutoMovieEngineQuaternion.angle(source.rotation, target.rotation) *
-      180) /
+    (AutoMovieEngineQuaternion.angle(source.rotation, target.rotation) * 180) /
     Math.PI;
   if (angle > 15)
     throw new AutoMovieMotionHumanRefusal({

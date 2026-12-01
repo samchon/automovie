@@ -43,31 +43,32 @@ export function prepareSupportPinFloor(
     ...humanColliderBones(body),
     target.bone,
   ].filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
+    (
+      value: AutoMovieHumanoidBone,
+      at: number,
+      list: readonly AutoMovieHumanoidBone[],
+    ): boolean => list.indexOf(value) === at,
+  );
   const posed: (
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
-  ) => IAutoMovieResolvedBones =
-    StrikingBody.prepareTrunk(body, requested);
-  const minima: (
-  bones: IAutoMovieResolvedBones,
-) => number[] =
+  ) => IAutoMovieResolvedBones = StrikingBody.prepareTrunk(body, requested);
+  const minima: (bones: IAutoMovieResolvedBones) => number[] =
     prepareHumanColliderMinima(body);
   const offset: IAutoMovieVector3 = target.point ?? { x: 0, y: 0, z: 0 };
   return (
     posture: IAutoMovieMotionHumanPosture,
     projection: IAutoMovieMotionHumanPosture.Projection,
   ): ISupportPinFloor => {
-    const bones: IAutoMovieResolvedBones =
-      posed(
-        {
-          ...posture,
-          root: { ...posture.root, y: 0 },
-        },
-        projection,
-      );
-    const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[target.bone]]!;
+    const bones: IAutoMovieResolvedBones = posed(
+      {
+        ...posture,
+        root: { ...posture.root, y: 0 },
+      },
+      projection,
+    );
+    const bone: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[target.bone]]!;
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       bone.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, offset),
@@ -78,4 +79,3 @@ export function prepareSupportPinFloor(
     };
   };
 }
-

@@ -31,9 +31,9 @@ export function prepareHumanChannelMerge(
 ) => IAutoMovieMotionHumanPosture {
   const fixed: readonly AutoMovieMotionHumanChannelClaim[] = [...channels];
   const owned: readonly AutoMovieMotionHumanChannelClaim[] = fixed;
-  const digits: readonly AutoMovieHumanDigit[] = HUMAN_POSTURE_DIGITS.filter((digit: AutoMovieHumanDigit): boolean =>
-      humanChannelClaims(fixed, digit),
-    );
+  const digits: readonly AutoMovieHumanDigit[] = HUMAN_POSTURE_DIGITS.filter(
+    (digit: AutoMovieHumanDigit): boolean => humanChannelClaims(fixed, digit),
+  );
   const turn: boolean = owned.includes("trunkTurn");
   const individualDigits: boolean = HUMAN_POSTURE_DIGITS.some(
     (digit: AutoMovieHumanDigit): boolean => owned.includes(digit),

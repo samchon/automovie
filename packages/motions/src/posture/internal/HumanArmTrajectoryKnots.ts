@@ -378,7 +378,9 @@ export namespace HumanArmTrajectoryKnots {
     const spread: [number, number][][] = w.map(
       (row: readonly IWeight[]): [number, number][] =>
         row
-          .filter((v: IWeight): boolean => HumanArmTrajectoryModel.inner(c, v.knot))
+          .filter((v: IWeight): boolean =>
+            HumanArmTrajectoryModel.inner(c, v.knot),
+          )
           .map((v: IWeight): [number, number] => [
             (v.knot - 1) * stride + v.block * width,
             v.weight,

@@ -50,19 +50,17 @@ export function readHumanCarriedCouplingRigid(
   legs: readonly [number, number, number],
   stance: IAutoMovieMotionHumanCarriedCouplingFit.IFit["stance"],
   swivel: number = 0,
-  keyBones?: ((
-  posture: IAutoMovieMotionHumanPosture,
-  joints?: IAutoMovieMotionHumanPosture["joints"],
-) => IAutoMovieResolvedBones),
+  keyBones?: (
+    posture: IAutoMovieMotionHumanPosture,
+    joints?: IAutoMovieMotionHumanPosture["joints"],
+  ) => IAutoMovieResolvedBones,
 ): IHumanCarriedCouplingRigidRead {
   const keyed: IAutoMovieMotionHumanPosture = humanCarriedCouplingPoseKey(
     row,
     legs,
   );
   const mine: IAutoMovieResolvedBones =
-    keyBones === undefined
-      ? resolveHumanTrunk(borne, keyed)
-      : keyBones(keyed);
+    keyBones === undefined ? resolveHumanTrunk(borne, keyed) : keyBones(keyed);
   const arm: number = bearer.measure.upperArm + bearer.measure.forearm;
   const restT: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     humanCarriedCouplingPoseRegion(bearer, theirs, row.theirs),
@@ -106,8 +104,10 @@ export function readHumanCarriedCouplingRigid(
       { x: arm, y: 0, z: 0 },
       { x: 0, y: 0, z: arm },
     ]) {
-      const turned: IAutoMovieVector3 =
-        AutoMovieEngineQuaternion.rotateVector(heading, axis);
+      const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        heading,
+        axis,
+      );
       from.push(turned);
       to.push(turned);
     }

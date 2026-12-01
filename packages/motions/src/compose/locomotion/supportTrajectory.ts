@@ -244,7 +244,9 @@ export function supportTrajectoryLevels(
     ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] => {
       if (!contact.part.endsWith("Foot") || !level(contact)) return [];
       const point: IAutoMovieVector3 | null = place(contact);
-      return point === null ? [] : [supportTrajectoryHeel(body, contact.part, point)];
+      return point === null
+        ? []
+        : [supportTrajectoryHeel(body, contact.part, point)];
     },
   );
 }
@@ -315,7 +317,11 @@ export function supportTrajectoryCarried(
   // A place on the floor plane is the sole's, the foot bearing flat on it;
   // the trajectory is the toes' joint's, which then stands its flat height
   // above the floor.
-  const joint: number = prepareHumanFootPoint(body, leg.side, "mtp")({
+  const joint: number = prepareHumanFootPoint(
+    body,
+    leg.side,
+    "mtp",
+  )({
     ankle: { x: 0, y: body.measure.ankleHeight, z: 0 },
     rotation: HumanFootRotation(0, 0),
   }).y;
@@ -363,34 +369,39 @@ export function supportTrajectoryBearings(
       (h: IHeldHeading): boolean => supportContactSame(h.contact, contact),
     );
     if (known !== undefined) return known.heading;
-    const heading: number = supportTrajectoryFootHeading(body, key.posture, side(contact));
+    const heading: number = supportTrajectoryFootHeading(
+      body,
+      key.posture,
+      side(contact),
+    );
     held.push({ contact, heading });
     return heading;
   }
-  const placed: IPlacedBearing[][] = keys.map((key: ISupportTrajectoryKey): IPlacedBearing[] =>
-    key.contacts.flatMap(
-      (contact: IAutoMovieMotionHumanSupport.IContact): IPlacedBearing[] => {
-        if (!contact.part.endsWith("Foot") || !level(contact)) return [];
-        const point: IAutoMovieVector3 | null = key.place(contact);
-        if (point === null) return [];
-        return [
-          {
-            contact,
-            // The foot keeps the heading its key solved it to (turned out
-            // from the body's), so writing it flat does not swing its
-            // ankle about the toes' joint.
-            write: prepareSupportFootTrajectory(
-              body,
-              side(contact),
-              headingOf(key, contact),
-              point,
-              point,
-              true,
-            ),
-          },
-        ];
-      },
-    ),
+  const placed: IPlacedBearing[][] = keys.map(
+    (key: ISupportTrajectoryKey): IPlacedBearing[] =>
+      key.contacts.flatMap(
+        (contact: IAutoMovieMotionHumanSupport.IContact): IPlacedBearing[] => {
+          if (!contact.part.endsWith("Foot") || !level(contact)) return [];
+          const point: IAutoMovieVector3 | null = key.place(contact);
+          if (point === null) return [];
+          return [
+            {
+              contact,
+              // The foot keeps the heading its key solved it to (turned out
+              // from the body's), so writing it flat does not swing its
+              // ankle about the toes' joint.
+              write: prepareSupportFootTrajectory(
+                body,
+                side(contact),
+                headingOf(key, contact),
+                point,
+                point,
+                true,
+              ),
+            },
+          ];
+        },
+      ),
   );
   return {
     keys: placed.map((bearing: IPlacedBearing[]): SupportTrajectoryWrite[] =>
@@ -425,11 +436,9 @@ export function supportTrajectoryFootHeading(
 ): number {
   const bone: AutoMovieHumanoidBone = `${foot}Foot`;
   return humanFootHeading(
-    poseBones(
-      body,
-      resolveHumanPosture(body, posture).pose,
-      [bone],
-    )[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
+    poseBones(body, resolveHumanPosture(body, posture).pose, [bone])[
+      AutoMovieEngineBoneIndex[bone]
+    ]!.worldRotation,
   );
 }
 

@@ -31,10 +31,14 @@ export function humanCarriedStraddleClear(
   ]);
   const distance: ReturnType<typeof humanCollidersReading>["segment"] =
     humanCollidersReading(bearer, shapes).segment;
-  return HUMAN_CARRIED_STRADDLE_KNEES.every((knee: AutoMovieHumanoidBone): boolean => {
-    const point: IAutoMovieVector3 = reading.fit.place(
-      reading.mine[AutoMovieEngineBoneIndex[knee]]!.worldPosition,
-    );
-    return distance(point, point).distance >= -AutoMovieEngineFilmTolerance.SELF;
-  });
+  return HUMAN_CARRIED_STRADDLE_KNEES.every(
+    (knee: AutoMovieHumanoidBone): boolean => {
+      const point: IAutoMovieVector3 = reading.fit.place(
+        reading.mine[AutoMovieEngineBoneIndex[knee]]!.worldPosition,
+      );
+      return (
+        distance(point, point).distance >= -AutoMovieEngineFilmTolerance.SELF
+      );
+    },
+  );
 }

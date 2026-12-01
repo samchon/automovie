@@ -19,15 +19,10 @@ import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 export function lieDownBearing(
   prepared: ILieDownBearingPrepared,
 ): () => Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> {
-  const {
-    readFeet,
-    posedAt,
-    projectAtPlan,
-    body,
-  }: ILieDownBearingPrepared = prepared;
+  const { readFeet, posedAt, projectAtPlan, body }: ILieDownBearingPrepared =
+    prepared;
   return (): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> => {
-    const end: IAutoMovieResolvedBones =
-      readFeet(posedAt(0, 1), projectAtPlan);
+    const end: IAutoMovieResolvedBones = readFeet(posedAt(0, 1), projectAtPlan);
     function lowest(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanFoot.Socket {

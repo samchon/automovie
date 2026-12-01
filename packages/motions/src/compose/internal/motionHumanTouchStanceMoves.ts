@@ -36,12 +36,7 @@ import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 export function motionHumanTouchStanceMoves(
   scope: IHumanTouchStanceMovesScope,
 ): IHumanTouchStanceMoves {
-  const {
-    props,
-    body,
-    feet,
-    shoulder,
-  }: IHumanTouchStanceMovesScope = scope;
+  const { props, body, feet, shoulder }: IHumanTouchStanceMovesScope = scope;
   // A posture with the working girdle lifted and the heels raised.
   function moved(
     posture: IAutoMovieMotionHumanPosture,
@@ -106,12 +101,7 @@ export function motionHumanTouchStanceMoves(
     const wrist: IAutoMovieVector3 = props.wrist(posture, 0);
     return angleTo(
       posture,
-      checkHumanReach(
-        body,
-        posture,
-        `${props.side}Arm`,
-        wrist,
-      ).root,
+      checkHumanReach(body, posture, `${props.side}Arm`, wrist).root,
       wrist,
     );
   }
@@ -133,11 +123,7 @@ export function motionHumanTouchStanceMoves(
       (sum: number, bone: TwistedBone): number =>
         sum +
         Math.abs(
-          humanRangeDegrees(
-            bone,
-            angle > 0 ? "external" : "internal",
-            "full",
-          ),
+          humanRangeDegrees(bone, angle > 0 ? "external" : "internal", "full"),
         ),
       0,
     );

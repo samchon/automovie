@@ -111,7 +111,8 @@ function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
         (r: IAutoMovieMotionMeetingRole): boolean => r.name === "helper",
       )!;
       const entry: IAutoMovieMotionHumanPosture = posture(helped);
-      const hip: IAutoMovieVector3 = helped.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      const hip: IAutoMovieVector3 =
+        helped.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
       const seat: IAutoMovieVector3 = { x: hip.x, y: 0, z: hip.z };
       const sitting: IAutoMovieMotionHumanPosture = supportKeyPreferred(
         helped.body,

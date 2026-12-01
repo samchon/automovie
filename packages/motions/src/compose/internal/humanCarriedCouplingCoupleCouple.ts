@@ -83,7 +83,10 @@ export function humanCarriedCouplingCoupleCouple(
   // reach the holds; a second helper keeps both bearers upright. The
   // described grip is taken where it reaches, a nearer one only where it
   // does not, so a later grip costs a fit only when an earlier one missed.
-  const grips: readonly readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null][] = keyed.grips;
+  const grips: readonly (readonly [
+    AutoMovieHumanoidRegion | null,
+    AutoMovieHumanoidRegion | null,
+  ][]) = keyed.grips;
   // A hand seat rests the body on the bearers' locked hands, touching
   // neither trunk, so nothing is fitted and both bearers stand upright.
   const seats: readonly IHumanCarriedCouplingSeatSeat[] = keyed.seats ?? [];
@@ -112,9 +115,20 @@ export function humanCarriedCouplingCoupleCouple(
         read: readHumanCarriedCouplingSeat(bearer, borne, row, seats, elbow),
         held: [null, null],
       }
-    : humanTargetFeasible<readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null], IGripFit>({
+    : humanTargetFeasible<
+        readonly [
+          AutoMovieHumanoidRegion | null,
+          AutoMovieHumanoidRegion | null,
+        ],
+        IGripFit
+      >({
         candidates: grips,
-        test: (grip: readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null]): IGripFit => ({
+        test: (
+          grip: readonly [
+            AutoMovieHumanoidRegion | null,
+            AutoMovieHumanoidRegion | null,
+          ],
+        ): IGripFit => ({
           read: readHumanCarriedCouplingFit(
             bearer,
             borne,
@@ -150,9 +164,12 @@ export function humanCarriedCouplingCoupleCouple(
     bearer,
     seated ? SEAT_ANCHOR : row.theirs,
   );
-  const anchored: IAutoMovieResolvedBone = theirs[AutoMovieEngineBoneIndex[anchor]]!;
-  const keyPosture: IAutoMovieMotionHumanPosture =
-    humanCarriedCouplingPoseKey(row, fit.legs);
+  const anchored: IAutoMovieResolvedBone =
+    theirs[AutoMovieEngineBoneIndex[anchor]]!;
+  const keyPosture: IAutoMovieMotionHumanPosture = humanCarriedCouplingPoseKey(
+    row,
+    fit.legs,
+  );
   const keyHeading: IAutoMovieQuaternion = humanPostureHeading(keyPosture);
   const root: IAutoMovieVector3 = fit.place({ x: 0, y: 0, z: 0 });
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
@@ -177,11 +194,7 @@ export function humanCarriedCouplingCoupleCouple(
           seated
             ? {
                 ...seat,
-                point: humanCarriedCouplingSeatReach(
-                  bearer,
-                  seat.hand,
-                  elbow,
-                ),
+                point: humanCarriedCouplingSeatReach(bearer, seat.hand, elbow),
               }
             : seat,
       ),
@@ -210,7 +223,8 @@ export function humanCarriedCouplingCoupleCouple(
       second.body,
       SEAT_ANCHOR,
     );
-    const at: IAutoMovieResolvedBone = secondBones![AutoMovieEngineBoneIndex[bone]]!;
+    const at: IAutoMovieResolvedBone =
+      secondBones![AutoMovieEngineBoneIndex[bone]]!;
     bearers[roles.SECOND] = {
       position: local(
         AutoMovieEngineVector3.add(
@@ -224,10 +238,7 @@ export function humanCarriedCouplingCoupleCouple(
       rotation: AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(
           inverse,
-          AutoMovieEngineQuaternion.multiply(
-            placed.rotation,
-            at.worldRotation,
-          ),
+          AutoMovieEngineQuaternion.multiply(placed.rotation, at.worldRotation),
         ),
       ),
       anchor: bone,
@@ -278,58 +289,66 @@ export function humanCarriedCouplingCoupleCouple(
     // arm there (`humanCarriedGripGapsGap`), or the described one.
     // Bound after narrowing: the hoisted `reaches` below reads it.
     const helper: IHumanCarriedCouplingCoupleSecond = second;
-    function reaches(grip: readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null]): boolean {
-      return SIDES.every(
-        (hand: AutoMovieHumanSide, index: number): boolean => {
-          const region: HeldRegion =
-            helper.keyed.row.holds[index] === null
-              ? null
-              : (grip[index] ?? null);
-          if (region === null) return true;
-          const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
-            borne.surfaces.regions[region];
-          const place: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
-            AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-              surface,
-              mine[AutoMovieEngineBoneIndex[surface.bone]]!,
-            );
-          const fingers: IAutoMovieVector3 | undefined =
-            helper.keyed.row.holds[index]?.fingers;
-          return (
-            humanCarriedGripGapsGap(
-              helper.body,
-              still,
-              hand,
-              {
-                point: AutoMovieEngineVector3.subtract(
-                  fit.place(place.point),
-                  shift,
-                ),
-                normal: AutoMovieEngineQuaternion.rotateVector(
-                  fit.turn,
-                  place.normal,
-                ),
-                ...(fingers === undefined
-                  ? {}
-                  : {
-                      forward: AutoMovieEngineQuaternion.rotateVector(
-                        fit.turn,
-                        AutoMovieEngineQuaternion.rotateVector(
-                          mine[AutoMovieEngineBoneIndex[surface.bone]]!.worldRotation,
-                          fingers,
-                        ),
-                      ),
-                    }),
-              },
-              helper.keyed.row.holds[index]?.shape,
-            ) <= 0
+    function reaches(
+      grip: readonly [
+        AutoMovieHumanoidRegion | null,
+        AutoMovieHumanoidRegion | null,
+      ],
+    ): boolean {
+      return SIDES.every((hand: AutoMovieHumanSide, index: number): boolean => {
+        const region: HeldRegion =
+          helper.keyed.row.holds[index] === null ? null : (grip[index] ?? null);
+        if (region === null) return true;
+        const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
+          borne.surfaces.regions[region];
+        const place: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
+          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+            surface,
+            mine[AutoMovieEngineBoneIndex[surface.bone]]!,
           );
-        },
-      );
+        const fingers: IAutoMovieVector3 | undefined =
+          helper.keyed.row.holds[index]?.fingers;
+        return (
+          humanCarriedGripGapsGap(
+            helper.body,
+            still,
+            hand,
+            {
+              point: AutoMovieEngineVector3.subtract(
+                fit.place(place.point),
+                shift,
+              ),
+              normal: AutoMovieEngineQuaternion.rotateVector(
+                fit.turn,
+                place.normal,
+              ),
+              ...(fingers === undefined
+                ? {}
+                : {
+                    forward: AutoMovieEngineQuaternion.rotateVector(
+                      fit.turn,
+                      AutoMovieEngineQuaternion.rotateVector(
+                        mine[AutoMovieEngineBoneIndex[surface.bone]]!
+                          .worldRotation,
+                        fingers,
+                      ),
+                    ),
+                  }),
+            },
+            helper.keyed.row.holds[index]?.shape,
+          ) <= 0
+        );
+      });
     }
-    const options: readonly readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null][] = second.keyed.grips;
+    const options: readonly (readonly [
+      AutoMovieHumanoidRegion | null,
+      AutoMovieHumanoidRegion | null,
+    ][]) = second.keyed.grips;
     // A keyed role always lists at least one grip.
-    const first: readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null] = options[0]!;
+    const first: readonly [
+      AutoMovieHumanoidRegion | null,
+      AutoMovieHumanoidRegion | null,
+    ] = options[0]!;
     besides.push({
       role: roles.SECOND,
       row: second.keyed.row,
@@ -431,10 +450,7 @@ export function humanCarriedCouplingCoupleCouple(
   ];
   const loads: number[] = humanCarriedCouplingLoadShares(points, centre);
   const contacts: IAutoMovieMotionCoupling.IContact[] = bearing.map(
-    (
-      b: IBearingContact,
-      index: number,
-    ): IAutoMovieMotionCoupling.IContact => ({
+    (b: IBearingContact, index: number): IAutoMovieMotionCoupling.IContact => ({
       part: part(borne, b.region),
       region: b.region,
       on: { role: b.role, region: b.on },
@@ -508,10 +524,7 @@ function part(
       leftLowerLeg: "leftLowerLeg",
       rightLowerLeg: "rightLowerLeg",
     } as Partial<
-      Record<
-        AutoMovieHumanoidBone,
-        IAutoMovieMotionHumanContactWindow["part"]
-      >
+      Record<AutoMovieHumanoidBone, IAutoMovieMotionHumanContactWindow["part"]>
     >
   )[bone];
   return limb ?? (bone === "hips" ? "seat" : "back");
@@ -532,7 +545,10 @@ type HeldRegion = AutoMovieHumanoidRegion | null;
  */
 interface IGripFit {
   read: IHumanCarriedCouplingFitRead;
-  held: readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null];
+  held: readonly [
+    AutoMovieHumanoidRegion | null,
+    AutoMovieHumanoidRegion | null,
+  ];
 }
 
 /*
@@ -541,7 +557,10 @@ interface IGripFit {
 interface IBearingSide {
   role: string;
   row: IAutoMovieMotionHumanCarried.IRow;
-  held: readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null];
+  held: readonly [
+    AutoMovieHumanoidRegion | null,
+    AutoMovieHumanoidRegion | null,
+  ];
   seats: readonly ISeated[];
 }
 

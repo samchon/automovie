@@ -175,7 +175,13 @@ export function humanForceExchangeThrown(
     AutoMovieEngineQuaternion.inverse(heading);
   const local: IAutoMovieResolvedBones = poseBones(
     body,
-    resolveHumanPosture(body, { ...frozen, root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0 }).pose,
+    resolveHumanPosture(body, {
+      ...frozen,
+      root: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+    }).pose,
   );
   const momentum: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineQuaternion.rotateVector(turned, apply(tensor, axis)),
@@ -190,11 +196,17 @@ export function humanForceExchangeThrown(
   );
   // A history the engine cannot cache over the window is read once at its
   // start, the body being rigid.
-  const fixed: AutoMovieEngineMotionAirborneRotation.ICachedHistory | undefined =
-    AutoMovieEngineMotionAirborneRotation.fixed(model, body.skeleton, local, {
+  const fixed:
+    | AutoMovieEngineMotionAirborneRotation.ICachedHistory
+    | undefined = AutoMovieEngineMotionAirborneRotation.fixed(
+    model,
+    body.skeleton,
+    local,
+    {
       from: 0,
       to: end,
-    });
+    },
+  );
   let rigid: IAutoMovieIntegrateAirborneRotation.IInstant | undefined;
   if (fixed === undefined) {
     const history: AutoMovieEngineMotionAirborneRotation.ICachedHistory =
@@ -237,7 +249,10 @@ export function humanForceExchangeThrown(
     const q: IAutoMovieQuaternion = turnIn(tau);
     let low: number = Number.POSITIVE_INFINITY;
     for (const offset of offsets)
-      low = Math.min(low, c.y + AutoMovieEngineQuaternion.rotateVectorY(q, offset));
+      low = Math.min(
+        low,
+        c.y + AutoMovieEngineQuaternion.rotateVectorY(q, offset),
+      );
     return low;
   }
   let land: number = fall;

@@ -74,7 +74,10 @@ export function motionHumanToolCycles(
       : "right");
   // Four cycles when the author names none, the contract's default
   // (`IAutoMovieMotionHumanUseTool.IParams.cycles`).
-  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole("count", context.params.count ?? 4);
+  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
+    "count",
+    context.params.count ?? 4,
+  );
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     context.params.manner,
@@ -146,15 +149,11 @@ export function motionHumanToolCycles(
     (kind === "hammer" || kind === "saw") &&
     Math.abs(AutoMovieEngineVector3.dot(face.direction, line)) < 0.95;
   const align: (
-  world: Pick<
-    IAutoMovieMotionHumanHand.IFrame,
-    HumanHandAxis
-  >,
-) => IAutoMovieQuaternion =
-    prepareHumanHandAlignment({
-      normal: line,
-      forward: keyed ? face.direction : PALM,
-    });
+    world: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
+  ) => IAutoMovieQuaternion = prepareHumanHandAlignment({
+    normal: line,
+    forward: keyed ? face.direction : PALM,
+  });
   function posed(axis: IAutoMovieVector3): IToolWork {
     const rotation: IAutoMovieQuaternion = align({
       normal: axis,
@@ -197,18 +196,13 @@ export function motionHumanToolCycles(
   });
 
   // The clock: reach, the cycles, return.
-  const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-    humanArmTargetOrigin(
-      body,
-      poseBones(
-        body,
-        context.entry.pose,
-        [`${side}Hand`],
-      ),
-      { origin: context.entry.posture.root, yaw },
-      side,
-      "grip",
-    );
+  const origin: IAutoMovieMotionHumanArmTarget.IOrigin = humanArmTargetOrigin(
+    body,
+    poseBones(body, context.entry.pose, [`${side}Hand`]),
+    { origin: context.entry.posture.root, yaw },
+    side,
+    "grip",
+  );
   // The reach brings the tool's face onto the work: aimed at the face's
   // own width where the tool declares one, else the timing law's rule for
   // a target of no measured width (`motionHumanTiming`).
@@ -389,9 +383,7 @@ export function motionHumanToolCycles(
     ): IAutoMovieMotionHumanPosture => {
       // The task acts at the held face. Re-aim that existing rigid contact
       // when the wrist cannot attain the asked tool attitude.
-      return finish(
-        composed.posture(seconds, undefined, projection),
-      );
+      return finish(composed.posture(seconds, undefined, projection));
     },
     tool: { offset: face.point, on, kind },
     offers: {
@@ -450,4 +442,7 @@ export function motionHumanToolCycles(
  */
 const PALM: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
 
-interface IPlanFace { point: IAutoMovieVector3; direction: IAutoMovieVector3 }
+interface IPlanFace {
+  point: IAutoMovieVector3;
+  direction: IAutoMovieVector3;
+}

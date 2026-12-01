@@ -48,10 +48,10 @@ export function lieDownContacts(
           ? "ribsRight"
           : "upperBack";
   const torso: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    humanMaterialContactPrepareFloor(
-      body,
-      ["hips", "spine", "chest"],
-    )(posture, 0);
+    humanMaterialContactPrepareFloor(body, ["hips", "spine", "chest"])(
+      posture,
+      0,
+    );
   const head: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
     humanMaterialContactPrepareFloor(body, ["head"])(posture, 0);
   function near(

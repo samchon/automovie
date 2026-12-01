@@ -37,7 +37,8 @@ export function humanTouchEffectorPad(
   humanTouchEffectorAdmit(effector);
   if (effector.tool !== undefined) return 0;
   const own: AutoMovieHumanoidBone = HumanHand.bone(side, effector.surface);
-  const rest: IAutoMovieVector3 | undefined = body.rest[AutoMovieEngineBoneIndex[own]];
+  const rest: IAutoMovieVector3 | undefined =
+    body.rest[AutoMovieEngineBoneIndex[own]];
 
   // A rig without the bone, or a profile with no collider on it, has no
   // skin there to stand off.
@@ -46,8 +47,7 @@ export function humanTouchEffectorPad(
     !body.profile.segments.some(
       (
         segment: IAutoMovieMotionHumanBody["profile"]["segments"][number],
-      ): boolean =>
-        segment.bone === own && (segment.shapes?.length ?? 0) !== 0,
+      ): boolean => segment.bone === own && (segment.shapes?.length ?? 0) !== 0,
     )
   )
     return 0;

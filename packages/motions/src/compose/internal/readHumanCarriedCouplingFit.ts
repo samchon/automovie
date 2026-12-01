@@ -93,10 +93,10 @@ export function readHumanCarriedCouplingFit(
   function at(
     x: readonly number[],
     sameStance?: HumanCarriedCouplingFitBones,
-    keyBones?: ((
-  posture: IAutoMovieMotionHumanPosture,
-  joints?: IAutoMovieMotionHumanPosture["joints"],
-) => IAutoMovieResolvedBones),
+    keyBones?: (
+      posture: IAutoMovieMotionHumanPosture,
+      joints?: IAutoMovieMotionHumanPosture["joints"],
+    ) => IAutoMovieResolvedBones,
   ): IHumanCarriedCouplingFitRead {
     const theirs: HumanCarriedCouplingFitBones =
       sameStance ??
@@ -138,17 +138,24 @@ export function readHumanCarriedCouplingFit(
     borne.surfaces.regions[row.mine].bone,
   ];
   for (const region of [...held, ...grips])
-    if (region !== null && !observed.includes(borne.surfaces.regions[region].bone)) observed.push(borne.surfaces.regions[region].bone);
-  if (planted !== undefined && !observed.includes(borne.surfaces.regions[planted.region].bone)) observed.push(borne.surfaces.regions[planted.region].bone);
+    if (
+      region !== null &&
+      !observed.includes(borne.surfaces.regions[region].bone)
+    )
+      observed.push(borne.surfaces.regions[region].bone);
+  if (
+    planted !== undefined &&
+    !observed.includes(borne.surfaces.regions[planted.region].bone)
+  )
+    observed.push(borne.surfaces.regions[planted.region].bone);
   if (row.straddles === true) {
     if (!observed.includes("leftLowerLeg")) observed.push("leftLowerLeg");
     if (!observed.includes("rightLowerLeg")) observed.push("rightLowerLeg");
   }
-  const keyBones: ((
-  posture: IAutoMovieMotionHumanPosture,
-  joints?: IAutoMovieMotionHumanPosture["joints"],
-) => IAutoMovieResolvedBones) =
-    prepareHumanTrunkResolve(borne, observed);
+  const keyBones: (
+    posture: IAutoMovieMotionHumanPosture,
+    joints?: IAutoMovieMotionHumanPosture["joints"],
+  ) => IAutoMovieResolvedBones = prepareHumanTrunkResolve(borne, observed);
   // Only an inadmissible key needs to vary the legs or the bearer's stance.
   const spans: number[] = [
     ...legRanges.map((r: IAutoMovieAngleRange): number => r.max - r.min),
@@ -231,8 +238,7 @@ export function readHumanCarriedCouplingFit(
           const b: number[] =
             down[k] === x[k] ? e.gaps : gaps(at(down, sameStance, keyBones));
           return a.map(
-            (v: number, i: number): number =>
-              (v - b[i]!) / (up[k]! - down[k]!),
+            (v: number, i: number): number => (v - b[i]!) / (up[k]! - down[k]!),
           );
         });
         const q: Float64Array = Float64Array.from(
@@ -287,7 +293,8 @@ export function readHumanCarriedCouplingFit(
           ...model,
           rows: [...model.rows, ...trust],
         };
-        const prepared: IHumanQuadraticModelModel = humanQuadraticProgramPrepare(trusted);
+        const prepared: IHumanQuadraticModelModel =
+          humanQuadraticProgramPrepare(trusted);
         const warm: IWarm = {};
         return {
           solve: (

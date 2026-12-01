@@ -43,7 +43,12 @@ export function jumpState(
     );
   const project: IAutoMovieMotionHumanPosture.Projection =
     projection ?? body.projection;
-  const resolved: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
+  const resolved: IAutoMoviePose = resolveHumanPosture(
+    body,
+    posture,
+    undefined,
+    undefined,
+  ).pose;
   const clamped: IAutoMoviePose = body.projection(resolved);
   const pose: IAutoMoviePose = HumanSegmentPlant.fit(
     body,
@@ -60,11 +65,10 @@ export function jumpState(
       joint.abduction ?? 0,
       joint.twist ?? 0,
     ];
-  const bones: IAutoMovieResolvedBones = legs(
-    { ...pose, root: null },
-  );
+  const bones: IAutoMovieResolvedBones = legs({ ...pose, root: null });
   function leg(side: AutoMovieHumanSide): IJumpStateLeg {
-    const foot: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    const foot: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
     return {
       point: foot.worldPosition,
       rotation: foot.worldRotation,

@@ -132,10 +132,8 @@ export function humanArmLinkShapes(
 ): (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[] {
   // The placement's own solids (`HumanArmShapes.placedColliders`), in the
   // same collider and shape order, built once for every reader.
-  const placedColliders: HumanArmShapes.IPlacedColliders = HumanArmShapes.placedColliders(
-    frame,
-    placed,
-  );
+  const placedColliders: HumanArmShapes.IPlacedColliders =
+    HumanArmShapes.placedColliders(frame, placed);
   const out: (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[] = [];
   let index: number = 0;
   for (const collider of frame.colliders) {
@@ -188,8 +186,7 @@ export function castHumanArmLink(
         radius = Math.max(radius, at.radius);
         for (const p of at.points)
           points.push(
-            HumanArmTrajectoryHalfStep.carry(c, a, k, step.at, shape, p)
-              .point,
+            HumanArmTrajectoryHalfStep.carry(c, a, k, step.at, shape, p).point,
           );
       }
       return { points, radius };

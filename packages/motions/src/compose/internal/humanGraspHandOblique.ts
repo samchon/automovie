@@ -40,9 +40,13 @@ export function humanGraspHandOblique(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): number {
-  const rest: IAutoMovieResolvedBones =
-    poseBones(body, { skeleton: body.skeleton.id, root: null, joints: [] });
-  const hand: IAutoMovieResolvedBone = rest[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  const rest: IAutoMovieResolvedBones = poseBones(body, {
+    skeleton: body.skeleton.id,
+    root: null,
+    joints: [],
+  });
+  const hand: IAutoMovieResolvedBone =
+    rest[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.worldRotation,
   );
@@ -97,8 +101,10 @@ export function humanGraspHandOblique(
     Math.PI;
   // How nearly a grasp tilted by `tilt` lays the reference's wrapped axis
   // along the line, read in the hand's own frame.
-  const laid: (target: IHumanGraspFrame, tilt?: number) => IAutoMovieMotionHumanHand.IWrist =
-    prepareHumanGraspHand(body, side);
+  const laid: (
+    target: IHumanGraspFrame,
+    tilt?: number,
+  ) => IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(body, side);
   function along(tilt: number): number {
     const wrist: IAutoMovieMotionHumanHand.IWrist = laid(REFERENCE, tilt);
     const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

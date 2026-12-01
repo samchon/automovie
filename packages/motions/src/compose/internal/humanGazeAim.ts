@@ -63,11 +63,7 @@ export function humanGazeAim(
 
   // Trunk: twist added to whatever the action holds, in the chest's and the
   // lumbar spine's shares.
-  addGazeTwist(
-    joints,
-    "chest",
-    shares.thoracic * parts.trunk * weights.trunk,
-  );
+  addGazeTwist(joints, "chest", shares.thoracic * parts.trunk * weights.trunk);
   addGazeTwist(joints, "spine", shares.lumbar * parts.trunk * weights.trunk);
 
   // Head and neck: the engine's range-aware split of one aim. The split
@@ -76,37 +72,42 @@ export function humanGazeAim(
   // does (a carried head is pitched at rest and its standing posture
   // levels it). So the aim is given less what the head faces at zero, and
   // the head ends on its share of the target whatever the body's rest.
-  const zeroed: IAutoMovieResolvedBones =
-    readHumanGazeBones(
-      body,
-      posture,
-      "head",
-      {
-        ...joints,
-        neck: [0, 0, 0],
-        head: [0, 0, 0],
-      },
-    );
+  const zeroed: IAutoMovieResolvedBones = readHumanGazeBones(
+    body,
+    posture,
+    "head",
+    {
+      ...joints,
+      neck: [0, 0, 0],
+      head: [0, 0, 0],
+    },
+  );
 
   // Read the cervical share in the frame the head has at zero angles.
   const headFrame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(zeroed[AutoMovieEngineBoneIndex.hips]!.worldRotation),
+      AutoMovieEngineQuaternion.inverse(
+        zeroed[AutoMovieEngineBoneIndex.hips]!.worldRotation,
+      ),
       zeroed[AutoMovieEngineBoneIndex.head]!.worldRotation,
     ),
   );
   const headPitch: number = (parts.head.pitch * Math.PI) / 180;
   const headYaw: number = (parts.head.yaw * Math.PI) / 180;
   const cosine: number = Math.cos(headPitch);
-  const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(headFrame, {
-    x: cosine * Math.sin(headYaw),
-    y: -Math.sin(headPitch),
-    z: cosine * Math.cos(headYaw),
-  });
-  const chain: IAutoMovieJointPose[] = AutoMovieEngineKinematics.prepareGazeChainJoints(body.skeleton)(
-    (Math.atan2(-facing.y, Math.hypot(facing.x, facing.z)) * 180) / Math.PI,
-    (Math.atan2(facing.x, facing.z) * 180) / Math.PI,
+  const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    headFrame,
+    {
+      x: cosine * Math.sin(headYaw),
+      y: -Math.sin(headPitch),
+      z: cosine * Math.cos(headYaw),
+    },
   );
+  const chain: IAutoMovieJointPose[] =
+    AutoMovieEngineKinematics.prepareGazeChainJoints(body.skeleton)(
+      (Math.atan2(-facing.y, Math.hypot(facing.x, facing.z)) * 180) / Math.PI,
+      (Math.atan2(facing.x, facing.z) * 180) / Math.PI,
+    );
   let neck: IAutoMovieJointPose | undefined;
   let head: IAutoMovieJointPose | undefined;
   for (const joint of chain) {
@@ -133,8 +134,12 @@ export function humanGazeAim(
   // Eyes: each solved exactly in its head's frame, clamped to its range in
   // the range table (`AutoMovieEngineDefaultHumanoidRom`: its twist is the yaw, its
   // flexion the pitch).
-  const bones: IAutoMovieResolvedBones =
-    readHumanGazeBones(body, posture, "eyes", joints);
+  const bones: IAutoMovieResolvedBones = readHumanGazeBones(
+    body,
+    posture,
+    "eyes",
+    joints,
+  );
   const headRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     bones[AutoMovieEngineBoneIndex.head]!.worldRotation,
   );
@@ -142,10 +147,14 @@ export function humanGazeAim(
     const d: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(
         headRotation,
-        AutoMovieEngineVector3.subtract(point, bones[AutoMovieEngineBoneIndex[eye]]!.worldPosition),
+        AutoMovieEngineVector3.subtract(
+          point,
+          bones[AutoMovieEngineBoneIndex[eye]]!.worldPosition,
+        ),
       ),
     );
-    const range: IAutoMovieJointConstraint = AutoMovieEngineDefaultHumanoidRom[eye]!;
+    const range: IAutoMovieJointConstraint =
+      AutoMovieEngineDefaultHumanoidRom[eye]!;
     // A target behind the eye is sought on the side the gaze turns to,
     // so one crossing straight behind does not swing the eye between its
     // limits.

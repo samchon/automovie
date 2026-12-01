@@ -55,17 +55,17 @@ export function humanChainWrite(
     const record: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex[bone]]!;
     const angles: IAutoMovieResolvedJointAngles =
       AutoMovieEngineKinematics.decomposeJointRotation(
-      AutoMovieEngineQuaternion.normalize(rotations[i]!),
-      humanChainAxesOf(body, bone),
-      humanChainFrameOf(bone),
-      {
-        bone,
-        constraint: AutoMovieEngineKinematics.getConstraint(
+        AutoMovieEngineQuaternion.normalize(rotations[i]!),
+        humanChainAxesOf(body, bone),
+        humanChainFrameOf(bone),
+        {
           bone,
-          record.constraint,
-        ),
-      },
-    );
+          constraint: AutoMovieEngineKinematics.getConstraint(
+            bone,
+            record.constraint,
+          ),
+        },
+      );
     joints[bone] = [angles.flexion, angles.abduction, angles.twist];
   });
   return { ...posture, joints, limbs };

@@ -93,10 +93,8 @@ export function walkPosture(
 
     // The inclination grows and fades with the gait, leaving and joining
     // upright standing while its pelvis share turns about the fixed hips.
-    const inclined: IAutoMovieMotionHumanTrunk.IInclineResult = humanTrunkPoseIncline(
-      upright.joints,
-      gait.lean * amount,
-    );
+    const inclined: IAutoMovieMotionHumanTrunk.IInclineResult =
+      humanTrunkPoseIncline(upright.joints, gait.lean * amount);
     const swinging: boolean =
       channels === undefined ||
       channels.includes("leftArm") ||
@@ -165,8 +163,7 @@ export function walkPosture(
     prepareWalkSwingSeams(body, swings, (side, seconds) =>
       read(seconds, [side], [`${side}Leg`]),
     );
-  return (seconds, legs, channels) =>
-    read(seconds, legs, channels, adjust);
+  return (seconds, legs, channels) => read(seconds, legs, channels, adjust);
 }
 
 /*

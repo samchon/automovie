@@ -37,7 +37,10 @@ export function motionHumanLongTool(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLongTool.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params } = context;
-  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole("count", params.count ?? 3);
+  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
+    "count",
+    params.count ?? 3,
+  );
   const trail: AutoMovieHumanSide =
     params.hand ??
     (entry.holds.left === params.prop && entry.holds.right !== params.prop
@@ -65,25 +68,21 @@ export function motionHumanLongTool(
     1 / length,
   );
   const align: (
-  world: Pick<
-    IAutoMovieMotionHumanHand.IFrame,
-    HumanHandAxis
-  >,
-) => IAutoMovieQuaternion =
-    prepareHumanHandAlignment({ normal: line, forward: face.direction });
+    world: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
+  ) => IAutoMovieQuaternion = prepareHumanHandAlignment({
+    normal: line,
+    forward: face.direction,
+  });
 
   // The body where it stands.
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    entry.pose,
-    [
-      "hips",
-      "chest",
-      "leftUpperArm",
-      "rightUpperArm",
-    ],
-  );
-  const hips: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+  const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose, [
+    "hips",
+    "chest",
+    "leftUpperArm",
+    "rightUpperArm",
+  ]);
+  const hips: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   function shoulder(side: AutoMovieHumanSide): IAutoMovieVector3 {
     return bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   }
@@ -190,12 +189,8 @@ export function motionHumanLongTool(
     "grip",
   );
   const alignLead: (
-  world: Pick<
-    IAutoMovieMotionHumanHand.IFrame,
-    HumanHandAxis
-  >,
-) => IAutoMovieQuaternion =
-    prepareHumanHandAlignment(leadGrip);
+    world: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
+  ) => IAutoMovieQuaternion = prepareHumanHandAlignment(leadGrip);
 
   function posture(seconds: number): IAutoMovieMotionHumanPosture {
     const pose: LongToolStroke.IPose = stroke.pose(phaseAt(seconds));
@@ -209,8 +204,20 @@ export function motionHumanLongTool(
       pitch: entry.posture.pitch + bow,
       limbs: { ...entry.posture.limbs },
     };
-    shaped.limbs.leftLeg = humanLegGoal(body, shaped, "left", entry.feet.left, true);
-    shaped.limbs.rightLeg = humanLegGoal(body, shaped, "right", entry.feet.right, true);
+    shaped.limbs.leftLeg = humanLegGoal(
+      body,
+      shaped,
+      "left",
+      entry.feet.left,
+      true,
+    );
+    shaped.limbs.rightLeg = humanLegGoal(
+      body,
+      shaped,
+      "right",
+      entry.feet.right,
+      true,
+    );
     // The trailing hand holds the tool laid on the stroke's line.
     const rotation: IAutoMovieQuaternion = align({
       normal: pose.line,
@@ -268,11 +275,8 @@ export function motionHumanLongTool(
 function closed(
   contact: IAutoMovieVector3,
   align: (
-  world: Pick<
-    IAutoMovieMotionHumanHand.IFrame,
-    HumanHandAxis
-  >,
-) => IAutoMovieQuaternion,
+    world: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
+  ) => IAutoMovieQuaternion,
   point: IAutoMovieVector3,
   line: IAutoMovieVector3,
   chest: IAutoMovieVector3,

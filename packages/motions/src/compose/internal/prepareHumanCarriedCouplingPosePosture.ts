@@ -32,8 +32,15 @@ export function prepareHumanCarriedCouplingPosePosture(
   body: IAutoMovieMotionHumanBody,
   coupling: IAutoMovieMotionCoupling,
   row: IAutoMovieMotionHumanCarried.IRow,
-): (bearers: Readonly<Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>>) => IAutoMovieMotionHumanPosture {
-  const keyPose: IAutoMovieMotionHumanPosture = humanCarriedCouplingPoseKey(row, coupling.key.legs);
+): (
+  bearers: Readonly<
+    Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>
+  >,
+) => IAutoMovieMotionHumanPosture {
+  const keyPose: IAutoMovieMotionHumanPosture = humanCarriedCouplingPoseKey(
+    row,
+    coupling.key.legs,
+  );
   const grips: ICling[] = [];
   const fingers: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const contact of coupling.contacts) {
@@ -58,23 +65,26 @@ export function prepareHumanCarriedCouplingPosePosture(
     coupling.key.rotation,
     AutoMovieEngineQuaternion.inverse(humanPostureHeading(keyed)),
   );
-  return (bearers: Readonly<Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>>): IAutoMovieMotionHumanPosture =>
+  return (
+    bearers: Readonly<
+      Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>
+    >,
+  ): IAutoMovieMotionHumanPosture =>
     placedPosture(coupling, bearers, keyed, keyTurn, grips);
 }
 
 function placedPosture(
   coupling: IAutoMovieMotionCoupling,
-  bearers: Readonly<Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>>,
+  bearers: Readonly<
+    Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>
+  >,
   keyed: IAutoMovieMotionHumanPosture,
   keyTurn: IAutoMovieQuaternion,
   grips: readonly ICling[],
 ): IAutoMovieMotionHumanPosture {
-  function of(
-    role: string,
-  ): IAutoMovieMotionHumanCarriedCouplingPose.IBearer {
-    const found:
-      | IAutoMovieMotionHumanCarriedCouplingPose.IBearer
-      | undefined = bearers[role];
+  function of(role: string): IAutoMovieMotionHumanCarriedCouplingPose.IBearer {
+    const found: IAutoMovieMotionHumanCarriedCouplingPose.IBearer | undefined =
+      bearers[role];
     if (found === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
@@ -85,9 +95,8 @@ function placedPosture(
       });
     return found;
   }
-  const anchored: IAutoMovieResolvedBone | undefined = of(
-    coupling.bearer,
-  ).bones[AutoMovieEngineBoneIndex[coupling.anchor]];
+  const anchored: IAutoMovieResolvedBone | undefined = of(coupling.bearer)
+    .bones[AutoMovieEngineBoneIndex[coupling.anchor]];
   if (anchored === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",
@@ -116,15 +125,15 @@ function placedPosture(
   };
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
   if (grips.length !== 0) {
-    const back: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(turn);
+    const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(turn);
     for (const { contact, side, palm } of grips) {
       const bearer: IAutoMovieMotionHumanCarriedCouplingPose.IBearer = of(
         contact.on.role,
       );
       const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
         bearer.body.surfaces.regions[contact.on.region];
-      const bone: IAutoMovieResolvedBone = bearer.bones[AutoMovieEngineBoneIndex[surface.bone]]!;
+      const bone: IAutoMovieResolvedBone =
+        bearer.bones[AutoMovieEngineBoneIndex[surface.bone]]!;
       const at: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
           surface,

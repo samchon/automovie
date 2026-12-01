@@ -32,13 +32,20 @@ export function standRoot(
 ): IAutoMovieVector3 {
   const placed: IAutoMovieVector3 = level(body, feet, yaw);
   const quiet: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: { ...body.rest[AutoMovieEngineBoneIndex.leftFoot]!, y: body.measure.ankleHeight },
-    right: { ...body.rest[AutoMovieEngineBoneIndex.rightFoot]!, y: body.measure.ankleHeight },
+    left: {
+      ...body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+      y: body.measure.ankleHeight,
+    },
+    right: {
+      ...body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+      y: body.measure.ankleHeight,
+    },
   };
   const rested: IAutoMovieVector3 = level(body, quiet, 0);
   let y: number = placed.y;
   for (const side of ["left", "right"] as const) {
-    const hip: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!;
+    const hip: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!;
     const span: number = AutoMovieEngineVector3.distance(
       AutoMovieEngineVector3.add(rested, hip),
       quiet[side],
@@ -82,7 +89,10 @@ function level(
   );
   return {
     x: (feet.left.x + feet.right.x) / 2 - mid.x + lean.x,
-    y: (feet.left.y + feet.right.y) / 2 - body.measure.ankleHeight - StandData.DROP,
+    y:
+      (feet.left.y + feet.right.y) / 2 -
+      body.measure.ankleHeight -
+      StandData.DROP,
     z: (feet.left.z + feet.right.z) / 2 - mid.z + lean.z,
   };
 }

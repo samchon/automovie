@@ -36,26 +36,30 @@ export function humanGripPhalanges(
   neighbour?: AutoMovieHumanoidBone,
   overlap?: IAutoMovieCurlChainUntilContact.IRestOverlap,
 ): IAutoMovieCurlChainUntilContact.ICollider[] {
-  const resolved: IAutoMovieResolvedBones =
-    poseBones(
-      body,
-      {
-        skeleton: body.skeleton.id,
-        root: null,
-        joints: (Object.keys(joints) as AutoMovieHumanoidBone[]).map(
-          (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
-            const [flexion, abduction, twist] = joints[bone]!;
-            return { bone, flexion, abduction, twist };
-          },
-        ),
-      },
-      names.filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-),
-    );
+  const resolved: IAutoMovieResolvedBones = poseBones(
+    body,
+    {
+      skeleton: body.skeleton.id,
+      root: null,
+      joints: (Object.keys(joints) as AutoMovieHumanoidBone[]).map(
+        (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
+          const [flexion, abduction, twist] = joints[bone]!;
+          return { bone, flexion, abduction, twist };
+        },
+      ),
+    },
+    names.filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    ),
+  );
   const out: IAutoMovieCurlChainUntilContact.ICollider[] = [];
   for (const name of names) {
-    const placed: IAutoMovieResolvedBone | undefined = resolved[AutoMovieEngineBoneIndex[name]];
+    const placed: IAutoMovieResolvedBone | undefined =
+      resolved[AutoMovieEngineBoneIndex[name]];
     const segment: IAutoMoviePhysicalSegment | undefined =
       body.profile.segments.find(
         (s: IAutoMoviePhysicalSegment): boolean => s.bone === name,

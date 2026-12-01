@@ -40,9 +40,12 @@ export function humanCarriedNeckClear(
   borne: IAutoMovieMotionHumanBody,
   read: IHumanCarriedCouplingFitRead,
 ): IHumanCarriedCouplingFitRead {
-  const pelvis: IAutoMovieResolvedBone | undefined = read.mine[AutoMovieEngineBoneIndex.hips];
-  const neck: IAutoMovieResolvedBone | undefined = read.theirs[AutoMovieEngineBoneIndex.neck];
-  const chest: IAutoMovieResolvedBone | undefined = read.theirs[AutoMovieEngineBoneIndex.chest];
+  const pelvis: IAutoMovieResolvedBone | undefined =
+    read.mine[AutoMovieEngineBoneIndex.hips];
+  const neck: IAutoMovieResolvedBone | undefined =
+    read.theirs[AutoMovieEngineBoneIndex.neck];
+  const chest: IAutoMovieResolvedBone | undefined =
+    read.theirs[AutoMovieEngineBoneIndex.chest];
   if (pelvis === undefined || neck === undefined || chest === undefined)
     return read;
 

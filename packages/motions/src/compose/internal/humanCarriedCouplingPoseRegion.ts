@@ -28,7 +28,8 @@ export function humanCarriedCouplingPoseRegion(
 ): IAutoMovieVector3 {
   const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
     body.surfaces.regions[name];
-  const bone: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex[frame.bone]];
+  const bone: IAutoMovieResolvedBone | undefined =
+    bones[AutoMovieEngineBoneIndex[frame.bone]];
   if (bone === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

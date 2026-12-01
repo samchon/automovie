@@ -35,7 +35,8 @@ export function humanTrunkPosePelvisLimit(
   const forwardZ: number = Math.cos(turn);
   let thighs: number = 0;
   for (const side of ["left", "right"] as const) {
-    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!;
+    const rest: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!;
     const hipX: number = root.x + rest.x * forwardZ + rest.z * forwardX;
     const hipY: number = root.y + rest.y;
     const hipZ: number = root.z - rest.x * forwardX + rest.z * forwardZ;

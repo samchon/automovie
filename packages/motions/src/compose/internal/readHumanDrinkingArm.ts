@@ -62,13 +62,12 @@ export function readHumanDrinkingArm(
   select?: HumanDrinkingArmSelectReference,
 ): IHumanDrinkingArmObservation {
   const limb: "leftArm" | "rightArm" = `${side}Arm`;
-  const requested: readonly AutoMovieHumanoidBone[] =
-    [
-      `${side}UpperArm`,
-      `${side}LowerArm`,
-      `${side}Hand`,
-      `${side}UpperLeg`,
-    ];
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    `${side}UpperArm`,
+    `${side}LowerArm`,
+    `${side}Hand`,
+    `${side}UpperLeg`,
+  ];
   // The posture's limbs are fitted legs first and this arm last when the
   // other arm has no goal and no other limb's goal rides this arm; the
   // rest of the body is then the same for every goal tried on one
@@ -110,15 +109,17 @@ export function readHumanDrinkingArm(
   const pose: IAutoMoviePose =
     only !== undefined
       ? only(attached)
-      : resolveHumanPosture(body, {
+      : resolveHumanPosture(
+          body,
+          {
             ...posture,
             limbs: { ...posture.limbs, [limb]: attached },
-          }, undefined, undefined, requested).pose;
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    pose,
-    requested,
-  );
+          },
+          undefined,
+          undefined,
+          requested,
+        ).pose;
+  const bones: IAutoMovieResolvedBones = poseBones(body, pose, requested);
   const shoulder: IAutoMovieMotionHumanDrinkingArm.IMeasuredResult = measured(
     bones,
     side,
@@ -136,7 +137,10 @@ export function readHumanDrinkingArm(
   const arm: IHumanDrinkingArmObservation = {
     tilt:
       axis === undefined
-        ? angle(bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation, goal)
+        ? angle(
+            bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+            goal,
+          )
         : degrees(
             AutoMovieEngineVector3.dot(
               AutoMovieEngineVector3.normalize(

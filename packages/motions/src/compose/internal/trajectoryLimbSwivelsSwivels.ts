@@ -22,7 +22,10 @@ import { trajectoryHumanElbowPathSeed } from "./trajectoryHumanElbowPathSeed";
 import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
-import { trajectoryLimbSwivelKnotsBetween, trajectoryLimbSwivelKnotsRates } from "./trajectoryLimbSwivelKnots";
+import {
+  trajectoryLimbSwivelKnotsBetween,
+  trajectoryLimbSwivelKnotsRates,
+} from "./trajectoryLimbSwivelKnots";
 import type { ITrajectoryLimbSwivelsPrepare } from "./ITrajectoryLimbSwivelsPrepare";
 import type { TrajectoryLimbSwivelsReader } from "./TrajectoryLimbSwivelsReader";
 import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "./TRAJECTORY_SWIVEL_STRIDES_ACCEPT";
@@ -65,8 +68,15 @@ import { trajectorySwivelStridesAfter } from "./trajectorySwivelStridesAfter";
  * instants.
  * Returns: Each limb's swivel and branch at a second.
  */
-export function trajectoryLimbSwivelsSwivels(props: ITrajectoryLimbSwivelsPrepare): TrajectoryLimbSwivelsReader {
-  const { body, posture: goals, limbs, span }: ITrajectoryLimbSwivelsPrepare = props;
+export function trajectoryLimbSwivelsSwivels(
+  props: ITrajectoryLimbSwivelsPrepare,
+): TrajectoryLimbSwivelsReader {
+  const {
+    body,
+    posture: goals,
+    limbs,
+    span,
+  }: ITrajectoryLimbSwivelsPrepare = props;
   // A seed continued across `steps` grid frames refines within one step a
   // frame (`IAutoMovieSwivelNear.steps`): the swivel's speed limit, which a
   // fit spanning one frame keeps by default.
@@ -92,7 +102,9 @@ export function trajectoryLimbSwivelsSwivels(props: ITrajectoryLimbSwivelsPrepar
     seconds: number,
     from?: ITrajectoryLimbSwivelKnotsSwivelKnot,
     prescribed: boolean = false,
-    planned?: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>,
+    planned?: Readonly<
+      Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>
+    >,
     read?: IAutoMovieMotionHumanPosture,
     steps: number = 1,
   ): ITrajectoryLimbSwivelKnotsSwivelKnot {
@@ -110,8 +122,7 @@ export function trajectoryLimbSwivelsSwivels(props: ITrajectoryLimbSwivelsPrepar
     // reader takes. The other limbs' continuation seeds carry on from the
     // knot before.
     const traced: AutoMovieHumanLimb[] = limbs.filter(
-      (limb: AutoMovieHumanLimb): boolean =>
-        posture.limbs[limb] !== undefined,
+      (limb: AutoMovieHumanLimb): boolean => posture.limbs[limb] !== undefined,
     );
     if (
       planned === undefined &&
@@ -136,12 +147,11 @@ export function trajectoryLimbSwivelsSwivels(props: ITrajectoryLimbSwivelsPrepar
         fits: from?.fits ?? {},
         held: traced,
       };
-    const continued: Partial<
-      Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>
-    > = {
-      ...(from === undefined ? {} : near(from.seeds, prescribed, steps)),
-      ...(planned === undefined ? {} : near(planned, true)),
-    };
+    const continued: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> =
+      {
+        ...(from === undefined ? {} : near(from.seeds, prescribed, steps)),
+        ...(planned === undefined ? {} : near(planned, true)),
+      };
     // Every other limb the knot before fitted (a seated leg on its rest, a
     // foot on a rail) continues that fit too, refined from its seed rather
     // than swept afresh at every knot; the trajectory does not give it to the
@@ -224,8 +234,7 @@ export function trajectoryLimbSwivelsSwivels(props: ITrajectoryLimbSwivelsPrepar
         solved.seeds[limb] ??
         (posture.limbs[limb] === undefined
           ? undefined
-          : (from?.seeds[limb] ??
-            readHumanLimbSeed(body, solved.pose, limb)));
+          : (from?.seeds[limb] ?? readHumanLimbSeed(body, solved.pose, limb)));
       if (seed !== undefined && seed !== null) seeds[limb] = seed;
     }
     const fits: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
@@ -416,8 +425,9 @@ export function trajectoryLimbSwivelsSwivels(props: ITrajectoryLimbSwivelsPrepar
       }
     while (m >= 2) {
       const j: number = last.index + m;
-      const expected: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> =
-        predicted(prior, last, j);
+      const expected: Partial<
+        Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>
+      > = predicted(prior, last, j);
       let trial: ITrajectoryLimbSwivelKnotsSwivelKnot | undefined;
       try {
         const { posture, text }: IRead = readAt(j);
@@ -427,9 +437,7 @@ export function trajectoryLimbSwivelsSwivels(props: ITrajectoryLimbSwivelsPrepar
         trial = undefined;
       }
       const miss: number =
-        trial === undefined
-          ? Infinity
-          : missed(expected, trial, last.knot, m);
+        trial === undefined ? Infinity : missed(expected, trial, last.knot, m);
       if (trial !== undefined && miss <= TRAJECTORY_SWIVEL_STRIDES_ACCEPT) {
         const knots: Map<number, ITrajectoryLimbSwivelKnotsSwivelKnot> =
           new Map();
@@ -460,8 +468,9 @@ export function trajectoryLimbSwivelsSwivels(props: ITrajectoryLimbSwivelsPrepar
     return undefined;
   }
   const instantSet: readonly number[] = (props.instants ?? []).filter(
-(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
-);
+    (value: number, at: number, list: readonly number[]): boolean =>
+      list.indexOf(value) === at,
+  );
   // Every knot is fitted here, in order, and the minimum-jerk path through
   // them (`trajectoryLimbSwivelKnotsRates`, Flash and Hogan 1985) is prepared
   // over all of them: the trajectory returned only evaluates them.
@@ -574,10 +583,8 @@ export function trajectoryLimbSwivelsSwivels(props: ITrajectoryLimbSwivelsPrepar
         );
       },
     });
-  const rates: TrajectoryLimbSwivelKnotsRates[] = trajectoryLimbSwivelKnotsRates(
-    knots,
-    limbs,
-  );
+  const rates: TrajectoryLimbSwivelKnotsRates[] =
+    trajectoryLimbSwivelKnotsRates(knots, limbs);
   return (
     seconds: number,
   ): Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> => {
@@ -633,7 +640,9 @@ function turn(degrees: number): number {
  * where the optimum may lie further off.
  */
 function missed(
-  predicted: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>,
+  predicted: Readonly<
+    Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>
+  >,
   knot: ITrajectoryLimbSwivelKnotsSwivelKnot,
   last: ITrajectoryLimbSwivelKnotsSwivelKnot,
   steps: number = 1,

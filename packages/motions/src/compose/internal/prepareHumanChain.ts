@@ -28,8 +28,12 @@ export function prepareHumanChain(
 ): IHumanChainPrepared {
   const links: IAutoMovieMotionChain.ILink[] = bones.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionChain.ILink => {
-      const record: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex[bone]]!;
-      const axes: IAutoMovieJointAxes | undefined = humanChainAxesOf(body, bone);
+      const record: IAutoMovieBone =
+        body.bones[AutoMovieEngineBoneIndex[bone]]!;
+      const axes: IAutoMovieJointAxes | undefined = humanChainAxesOf(
+        body,
+        bone,
+      );
       return {
         link: bone,
         rest: {
@@ -52,12 +56,13 @@ export function prepareHumanChain(
         descends(body, bone, HUMAN_CHAIN_LIMB_BONES[limb][0]),
       ),
     ),
-    requested: [
-      ...bones,
-      ...(parent === null ? [] : [parent]),
-    ].filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-),
+    requested: [...bones, ...(parent === null ? [] : [parent])].filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    ),
   };
 }
 

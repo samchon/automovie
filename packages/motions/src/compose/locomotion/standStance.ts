@@ -23,7 +23,8 @@ export function standStance(
 ): IAutoMovieMotionHumanPosture {
   const frame: IAutoMovieMotionHumanFrame = { origin: at, yaw };
   function foot(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    const rest: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
     return humanFramePoint(frame, {
       x: rest.x,
       y: body.measure.ankleHeight,

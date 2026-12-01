@@ -34,13 +34,19 @@ export function humanForceExchangeEntry(
   const reader: IAutoMovieMotionHumanPerformerReader = context.performer(
     props.partner,
   );
-  const theirs: IAutoMovieResolvedBones =
-    reader.bones(props.seconds);
-  const region: IAutoMovieVector3 = humanForceExchangeSite(reader.body, theirs, {
-    type: "region",
-    region: props.on,
-  });
-  const centre: IAutoMovieVector3 = humanForceExchangeStance(reader.body, theirs).centre;
+  const theirs: IAutoMovieResolvedBones = reader.bones(props.seconds);
+  const region: IAutoMovieVector3 = humanForceExchangeSite(
+    reader.body,
+    theirs,
+    {
+      type: "region",
+      region: props.on,
+    },
+  );
+  const centre: IAutoMovieVector3 = humanForceExchangeStance(
+    reader.body,
+    theirs,
+  ).centre;
   const fulcrum: IAutoMovieVector3 = humanForceExchangeSite(
     context.body,
     poseBones(

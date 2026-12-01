@@ -34,9 +34,14 @@ export function humanForceExchangeStance(
       model,
       bones as IAutoMovieResolvedBones,
     );
-  const base: IAutoMovieVector3[] = readHumanFoot(body, bones as IAutoMovieResolvedBones).base();
-  const left: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex.leftFoot];
-  const right: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex.rightFoot];
+  const base: IAutoMovieVector3[] = readHumanFoot(
+    body,
+    bones as IAutoMovieResolvedBones,
+  ).base();
+  const left: IAutoMovieResolvedBone | undefined =
+    bones[AutoMovieEngineBoneIndex.leftFoot];
+  const right: IAutoMovieResolvedBone | undefined =
+    bones[AutoMovieEngineBoneIndex.rightFoot];
   const pivot: IAutoMovieVector3 =
     left === undefined || right === undefined
       ? { x: centre.x, y: 0, z: centre.z }

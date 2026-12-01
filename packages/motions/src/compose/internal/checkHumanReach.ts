@@ -41,9 +41,14 @@ export function checkHumanReach(
       body.measure.thigh + body.measure.shank,
       point,
     );
-  const bones: IAutoMovieResolvedBones =
-    resolveHumanTrunk(body, posture, undefined, SHOULDERS[side]);
-  const shoulder: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]];
+  const bones: IAutoMovieResolvedBones = resolveHumanTrunk(
+    body,
+    posture,
+    undefined,
+    SHOULDERS[side],
+  );
+  const shoulder: IAutoMovieResolvedBone | undefined =
+    bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]];
   if (shoulder === undefined)
     throw new Error(`The rig lacks ${side}UpperArm, so it has no shoulder`);
   return measureHumanReach(

@@ -33,13 +33,12 @@ export function humanDrinkingSwivelRanged(
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
 ): IHumanDrinkingSwivelRanged {
-  const requested: readonly AutoMovieHumanoidBone[] =
-    [
-      `${side}UpperArm`,
-      `${side}LowerArm`,
-      `${side}Hand`,
-      `${side}UpperLeg`,
-    ];
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    `${side}UpperArm`,
+    `${side}LowerArm`,
+    `${side}Hand`,
+    `${side}UpperLeg`,
+  ];
   const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(
@@ -139,6 +138,5 @@ function hints(
   return (
     point: IAutoMovieVector3,
     hint: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    humanSwivelBoundBounded(arm, point, hint, bounds);
+  ): IAutoMovieVector3 => humanSwivelBoundBounded(arm, point, hint, bounds);
 }

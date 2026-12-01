@@ -100,10 +100,7 @@ export function planHumanWalk(
       period,
       stride,
       seconds: (count + SWING) * period,
-      entered: [
-        entered(context, lead),
-        entered(context, OTHER[lead]),
-      ],
+      entered: [entered(context, lead), entered(context, OTHER[lead])],
       steps,
     },
   };

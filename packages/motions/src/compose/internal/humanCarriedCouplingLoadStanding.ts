@@ -82,7 +82,8 @@ export function humanCarriedCouplingLoadStanding(
       bearer,
       frame === undefined ? coupling.key.stance : { incline: 0, depth: 0 },
     );
-  const anchor: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[frame?.anchor ?? coupling.anchor]]!;
+  const anchor: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[frame?.anchor ?? coupling.anchor]]!;
   return {
     mass: model.mass,
     own: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(

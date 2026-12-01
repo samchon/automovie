@@ -61,11 +61,13 @@ export function bendLowerLower(
 ): IAutoMovieMotionHumanPosture {
   if (share <= 0 && pitch === 0 && back === 0) return posture;
   const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
-  const drop: number = (fixed?.drop ?? bendLowerHipDrop(body, strategy)) * share;
+  const drop: number =
+    (fixed?.drop ?? bendLowerHipDrop(body, strategy)) * share;
   // The same two links that set the hip height also set its sagittal
   // position over the planted ankle. Without the horizontal component
   // a squat asks its shank to tip farther forward than its ankle allows.
-  const backAtDepth: number = fixed?.retreat ?? bendLowerRetreat(body, strategy);
+  const backAtDepth: number =
+    fixed?.retreat ?? bendLowerRetreat(body, strategy);
   const frame: IAutoMovieMotionHumanFrame = {
     origin: posture.root,
     yaw: posture.yaw,
@@ -77,10 +79,7 @@ export function bendLowerLower(
   });
   const level: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     goal,
-    humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-      hips,
-    ),
+    humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, hips),
   );
   // A squat deeper than the ankles' 20 degree dorsiflexion range lets the
   // heels rise, each foot turning about its toes' joint, the contact its
@@ -133,14 +132,10 @@ export function bendLowerLower(
     // The lumbar and thoracic sections share the frontal inclination as
     // in a unilateral carry. Preserve each section's flexion and twist.
     for (const bone of ["spine", "chest"] as const) {
-      const angles: NonNullable<IAutoMovieMotionHumanPosture["joints"]["spine"]> = joints[bone] ?? [
-        0, 0, 0,
-      ];
-      joints[bone] = [
-        angles[0],
-        angles[1] + (lateral * share) / 2,
-        angles[2],
-      ];
+      const angles: NonNullable<
+        IAutoMovieMotionHumanPosture["joints"]["spine"]
+      > = joints[bone] ?? [0, 0, 0];
+      joints[bone] = [angles[0], angles[1] + (lateral * share) / 2, angles[2]];
     }
   }
 
@@ -153,10 +148,7 @@ export function bendLowerLower(
     limbs,
     root: AutoMovieEngineVector3.subtract(
       goal,
-      AutoMovieEngineQuaternion.rotateVector(
-        humanPostureHeading(tipped),
-        hips,
-      ),
+      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(tipped), hips),
     ),
   };
   if (strategy === "stoop" && share > 0) {

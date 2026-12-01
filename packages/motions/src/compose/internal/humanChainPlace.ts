@@ -35,19 +35,9 @@ export function humanChainPlace(
     (limb: AutoMovieHumanLimb): boolean => posture.limbs[limb] !== undefined,
   );
   const pose: IAutoMoviePose = fitted
-    ? resolveHumanPosture(
-        body,
-        posture,
-        undefined,
-        {},
-        chain.requested,
-      ).pose
+    ? resolveHumanPosture(body, posture, undefined, {}, chain.requested).pose
     : authoredHumanTrunkPose(body, posture, posture.joints);
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    pose,
-    chain.requested,
-  );
+  const bones: IAutoMovieResolvedBones = poseBones(body, pose, chain.requested);
   const records: (IAutoMovieJointPose | undefined)[] = new Map(
     pose.joints.map(
       (
@@ -56,7 +46,9 @@ export function humanChainPlace(
     ),
   );
   const root: IAutoMovieResolvedBone | undefined =
-    chain.parent === null ? undefined : bones[AutoMovieEngineBoneIndex[chain.parent]];
+    chain.parent === null
+      ? undefined
+      : bones[AutoMovieEngineBoneIndex[chain.parent]];
   return {
     base: chain.bones.map(
       (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion =>
@@ -75,7 +67,8 @@ export function humanChainPlace(
         : { position: root.worldPosition, rotation: root.worldRotation },
     frames: chain.bones.map(
       (bone: AutoMovieHumanoidBone): IAutoMovieRigidTransform => {
-        const read: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[bone]]!;
+        const read: IAutoMovieResolvedBone =
+          bones[AutoMovieEngineBoneIndex[bone]]!;
         return { position: read.worldPosition, rotation: read.worldRotation };
       },
     ),

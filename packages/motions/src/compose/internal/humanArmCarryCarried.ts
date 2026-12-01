@@ -17,7 +17,10 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmChainContinued } from "./AutoMovieMotionHumanArmChain";
 import { humanArmFollowFollower } from "./AutoMovieMotionHumanArmFollow";
-import { humanArmPlannedPlanned, humanArmPlannedTogether } from "./AutoMovieMotionHumanArmPlanned";
+import {
+  humanArmPlannedPlanned,
+  humanArmPlannedTogether,
+} from "./AutoMovieMotionHumanArmPlanned";
 import { humanArmPlayedWritten } from "./humanArmPlayedWritten";
 import { motionHumanArmCarryHung } from "./motionHumanArmCarryHung";
 import { motionHumanArmCarrySpan } from "./motionHumanArmCarrySpan";
@@ -64,9 +67,7 @@ export function humanArmCarryCarried(
   // The arm's whole action, solved once over its span, with the other
   // arms of its group.
   const group: IAutoMovieMotionHumanArmPlanned.ITogether =
-    props.beside ??
-    props.together ??
-    humanArmPlannedTogether();
+    props.beside ?? props.together ?? humanArmPlannedTogether();
   group.carries.push(props);
 
   // A group planned beside solves each member alone, in turn, on the shared
@@ -183,8 +184,7 @@ export function humanArmCarryCarried(
       try {
         group.solved = solve(before);
       } catch (error: unknown) {
-        if (error instanceof AutoMovieMotionHumanRefusal)
-          group.refused = error;
+        if (error instanceof AutoMovieMotionHumanRefusal) group.refused = error;
         throw error;
       } finally {
         group.solving = false;
@@ -204,9 +204,9 @@ export function humanArmCarryCarried(
     | undefined;
   let chain:
     | ((
-  seconds: number,
-  now?: IAutoMovieMotionHumanPosture,
-) => IAutoMovieMotionHumanPosture)
+        seconds: number,
+        now?: IAutoMovieMotionHumanPosture,
+      ) => IAutoMovieMotionHumanPosture)
     | undefined;
   let handed: HumanArmSwingEntered | undefined;
   // The joint-space carry off the plan, solved at knots once the performance
@@ -233,11 +233,7 @@ export function humanArmCarryCarried(
     projector?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IHumanArmJointTrajectoryInput {
     const weight: number = props.weight(t);
-    const aimed: IAutoMovieMotionHumanPosture = goaled(
-      at,
-      t,
-      projector,
-    );
+    const aimed: IAutoMovieMotionHumanPosture = goaled(at, t, projector);
     return {
       posture: chain !== undefined && weight > 0 ? chain(t, aimed) : aimed,
       sides: [props.side],
@@ -251,9 +247,7 @@ export function humanArmCarryCarried(
     // (`AutoMovieMotionHumanArmPlayed`), over the hand's own primitive.
     ...(span === undefined ? {} : { plays: [fingers] }),
     // An arm that follows a person reads that person live (`follower`).
-    ...(span !== undefined && props.tracked === true
-      ? { follows: true }
-      : {}),
+    ...(span !== undefined && props.tracked === true ? { follows: true } : {}),
     reads: (seconds: number): readonly AutoMovieMotionHumanChannel[] =>
       span !== undefined &&
       props.tracked !== true &&
@@ -392,12 +386,12 @@ export function humanArmCarryCarried(
       // hold's nearer edge, carried on the trunk now; the goal's fit else.
       // A planned forearm keeps the twist its contact trajectory admitted.
       // Wrist attitude can then track only within the wrist's own range.
-      const requested: readonly AutoMovieHumanoidBone[] =
-        [`${props.side}Hand`];
+      const requested: readonly AutoMovieHumanoidBone[] = [`${props.side}Hand`];
       function hand(at: IAutoMovieMotionHumanPosture): IAutoMovieQuaternion {
         return poseBones(
           props.body,
-          resolveHumanPosture(props.body, at, undefined, undefined, requested).pose,
+          resolveHumanPosture(props.body, at, undefined, undefined, requested)
+            .pose,
           requested,
         )[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!.worldRotation;
       }

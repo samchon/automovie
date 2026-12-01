@@ -115,16 +115,12 @@ function heightsOf(
   posed: (turn: number) => IAutoMovieMotionHumanPosture,
   samples: number,
 ): number[] {
-  const projection: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
+  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const heights: number[] = [];
   for (let k: number = 0; k <= samples; k++) {
     const posture: IAutoMovieMotionHumanPosture = posed((360 * k) / samples);
     const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      pose,
-    );
+    const bones: IAutoMovieResolvedBones = poseBones(body, pose);
     let lowest: number = Infinity;
     for (const bone of bones.values())
       lowest = Math.min(lowest, bone.worldPosition.y);
@@ -190,7 +186,10 @@ export function planHumanRoll<Instant extends string>(
   // A posture of the joints blended toward the tuck, turned, at the origin:
   // the entry's joints the tuck leaves alone stay as they are.
   const joints: (share: number) => IAutoMovieMotionHumanPosture["joints"] =
-    prepareHumanShapeBlend(entry.joints, { ...entry.joints, ...HUMAN_ROLL_TUCK });
+    prepareHumanShapeBlend(entry.joints, {
+      ...entry.joints,
+      ...HUMAN_ROLL_TUCK,
+    });
   function posed(
     share: number,
     turn: number,
@@ -206,17 +205,14 @@ export function planHumanRoll<Instant extends string>(
   }
   function ankleMid(
     posture: IAutoMovieMotionHumanPosture,
-    observe: (
-      pose: IAutoMoviePose,
-    ) => IAutoMovieResolvedBones = rawAnkles,
+    observe: (pose: IAutoMoviePose) => IAutoMovieResolvedBones = rawAnkles,
   ): IAutoMovieVector3 {
-    const pose: IAutoMoviePose = resolveHumanPosture(
-      body,
-      posture,
-    ).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
     const bones: IAutoMovieResolvedBones = observe(pose);
-    const l: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
-    const r: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+    const l: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+    const r: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
     return { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2, z: (l.z + r.z) / 2 };
   }
 
@@ -280,7 +276,9 @@ export function planHumanRoll<Instant extends string>(
   }
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     ...(["leftFoot", "rightFoot"] as const).flatMap(
-      (part: "leftFoot" | "rightFoot"): IAutoMovieMotionHumanContactWindow[] => [
+      (
+        part: "leftFoot" | "rightFoot",
+      ): IAutoMovieMotionHumanContactWindow[] => [
         {
           part,
           kind: "plant",
@@ -329,9 +327,7 @@ export function planHumanRoll<Instant extends string>(
   /*
    * Measure the raw reader's canonical ankle demand.
    */
-  function rawAnkles(
-    pose: IAutoMoviePose,
-  ): IAutoMovieResolvedBones {
+  function rawAnkles(pose: IAutoMoviePose): IAutoMovieResolvedBones {
     return poseBones(body, pose, HUMAN_BONES_FEET);
   }
 }

@@ -95,10 +95,7 @@ export function humanForceExchangeAnswer(
 
   // The centre, the planted base and the pivot at the ankles, on the entry.
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    context.entry.pose,
-  );
+  const bones: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
   const stance: IHumanForceExchangeStance = humanForceExchangeStance(
     body,
     bones,
@@ -137,15 +134,11 @@ export function humanForceExchangeAnswer(
   let across: number | undefined;
   function acrossShare(): number {
     if (across !== undefined) return across;
-    const projection: IAutoMovieMotionHumanPosture.Projection =
-      body.projection;
+    const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
     function shown(root: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         stance.model,
-        poseBones(
-          body,
-          resolveHumanPosture(body, { ...entry, root }).pose,
-        ),
+        poseBones(body, resolveHumanPosture(body, { ...entry, root }).pose),
       );
     }
     const h: number = Math.sqrt(
@@ -233,10 +226,10 @@ export function humanForceExchangeAnswer(
         reason: `a pull of ${force.toFixed(0)} N at ${grip.toFixed(2)} m moves the centre of pressure ${shift.toFixed(3)} m, past the base ${behind.toFixed(3)} m behind`,
         fix: "pull with less force, or let the body be drawn",
       });
-    const lean: ((
-    posture: IAutoMovieMotionHumanPosture,
-    offset: number,
-  ) => IAutoMovieMotionHumanPosture) = shifted(back);
+    const lean: (
+      posture: IAutoMovieMotionHumanPosture,
+      offset: number,
+    ) => IAutoMovieMotionHumanPosture = shifted(back);
     return {
       outcome,
       onset: opened,
@@ -265,8 +258,7 @@ export function humanForceExchangeAnswer(
     direction,
     stance.base,
   );
-  const broken: number =
-    Math.log1p((ahead * mass * w * w) / force) / w;
+  const broken: number = Math.log1p((ahead * mass * w * w) / force) / w;
   if (!(broken <= span))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -284,10 +276,10 @@ export function humanForceExchangeAnswer(
       reason: `a pull of ${force.toFixed(0)} N for ${span.toFixed(3)} s breaks the base only after ${broken.toFixed(3)} s`,
       fix: "pull harder or for longer, or let the body resist",
     });
-  const draw: ((
+  const draw: (
     posture: IAutoMovieMotionHumanPosture,
     offset: number,
-  ) => IAutoMovieMotionHumanPosture) = shifted(direction);
+  ) => IAutoMovieMotionHumanPosture = shifted(direction);
   const offset = (seconds: number): number =>
     humanForceExchangeDrawn({
       mass,

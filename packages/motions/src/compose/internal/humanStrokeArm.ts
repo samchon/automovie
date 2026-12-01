@@ -57,18 +57,16 @@ export function humanStrokeArm(
       !props.stroke.vary)
       ? humanStrokeShared(props)
       : humanStrokeClock(context, props);
-  const read: HumanReachTrajectoryRead = strokeRead(
-    context,
-    props,
-    timing,
-  );
+  const read: HumanReachTrajectoryRead = strokeRead(context, props, timing);
   const events: { name: string; seconds: number }[] =
     props.events === undefined
       ? []
-      : humanStrokeDecisive(props.stroke, timing).map((seconds: number, n: number) => ({
-          name: `${props.events}${n + 1}`,
-          seconds,
-        }));
+      : humanStrokeDecisive(props.stroke, timing).map(
+          (seconds: number, n: number) => ({
+            name: `${props.events}${n + 1}`,
+            seconds,
+          }),
+        );
   return {
     hold: { from: props.at, to: props.until, read },
     clock: timing,
@@ -86,7 +84,9 @@ function strokeRead(
   clock: IHumanStrokeClock,
 ): HumanReachTrajectoryRead {
   const stroke: IAutoMovieMotionHumanRepeat.IStroke = props.stroke;
-  function share(seconds: number): number { return humanStrokeAt(clock, seconds).swing; }
+  function share(seconds: number): number {
+    return humanStrokeAt(clock, seconds).swing;
+  }
   switch (stroke.type) {
     case "between": {
       const from: HumanReachTrajectoryRead = props.reader(stroke.from);
@@ -99,7 +99,10 @@ function strokeRead(
         );
     }
     case "slide": {
-      const effector: IAutoMovieMotionHumanEffector = humanStrokeNeeded(props, stroke);
+      const effector: IAutoMovieMotionHumanEffector = humanStrokeNeeded(
+        props,
+        stroke,
+      );
       const along: IAutoMovieVector3 =
         stroke.along === "line"
           ? line(context, effector, stroke.goal, props.at)
@@ -231,10 +234,7 @@ function strokeRead(
                 before: () => posture,
               }).position,
             );
-          const cycle: IHumanStrokeAt = humanStrokeAt(
-            clock,
-            seconds,
-          );
+          const cycle: IHumanStrokeAt = humanStrokeAt(clock, seconds);
           const u: number = cycle.share;
           // Fixed periods join a sine's velocities at the centre. Varied
           // periods settle there so the adjacent cycles join without a jump.
@@ -253,12 +253,16 @@ function strokeRead(
       }
       return (posture, seconds) => {
         const goal: IAutoMovieHumanLimbGoal = base(posture, seconds);
-        function aimed(target: IAutoMovieMotionFrameTarget): IAutoMovieHumanLimbGoal { return aim(
+        function aimed(
+          target: IAutoMovieMotionFrameTarget,
+        ): IAutoMovieHumanLimbGoal {
+          return aim(
             goal,
             point,
             axis,
             AutoMovieMotionHumanFrame.at(context, { target, seconds }).position,
-          ); }
+          );
+        }
         return humanReachTrajectoryBlend(
           aimed(stroke.between[0]),
           aimed(stroke.between[1]),
@@ -458,7 +462,8 @@ function entry(
     context.body,
     context.entry.pose,
   );
-  const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  const hand: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const goal: IAutoMovieHumanLimbGoal = {
     point: hand.worldPosition,
     rotation: hand.worldRotation,
@@ -477,7 +482,10 @@ function local(
   seconds: number,
 ): ILocal {
   const hand: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "link", link: `${humanStrokeSideOf(context, effector)}Hand` },
+    target: {
+      type: "link",
+      link: `${humanStrokeSideOf(context, effector)}Hand`,
+    },
     seconds,
   });
   const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
@@ -530,13 +538,15 @@ function turned(
     axis,
     degrees,
   );
-  function about(p: IAutoMovieVector3): IAutoMovieVector3 { return AutoMovieEngineVector3.add(
+  function about(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       pivot,
       AutoMovieEngineQuaternion.rotateVector(
         turn,
         AutoMovieEngineVector3.subtract(p, pivot),
       ),
-    ); }
+    );
+  }
   return {
     ...goal,
     point: about(goal.point),
@@ -604,10 +614,9 @@ function elbow(
 ): IAutoMovieVector3 {
   // Only the forearm's joint is resolved exactly (`humanFrameScope.posed`).
   const bone: AutoMovieHumanoidBone = `${side}LowerArm`;
-  return humanFrameScope
-    .posed(
-      context.body,
-      { ...posture, limbs: { ...posture.limbs, [`${side}Arm`]: goal } },
-      [bone],
-    )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+  return humanFrameScope.posed(
+    context.body,
+    { ...posture, limbs: { ...posture.limbs, [`${side}Arm`]: goal } },
+    [bone],
+  )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
 }

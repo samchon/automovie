@@ -133,7 +133,8 @@ export function floorEntryStart(
   over: "hips" | "feet",
   stood: () => IAutoMovieMotionHumanPosture,
 ): IFloorEntryStart {
-  if (floorEntryStanding(context, action)) return { standing: stood(), entered: null };
+  if (floorEntryStanding(context, action))
+    return { standing: stood(), entered: null };
   const entered: IAutoMovieMotionHumanPosture = floorEntryDisplayed(context);
   return { standing: referenceFrom(context, over, entered), entered };
 }
@@ -161,18 +162,14 @@ export function floorEntryDown(
   base: IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanPrimitive["write"] {
   if (entered === null) return posture;
-  const project: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
+  const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const arrived: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
     body,
     posture(base, at, undefined, project),
     project,
   );
-  const transition: (weight: number) => IAutoMovieMotionHumanPosture = floorEntryBetween(
-    body,
-    entered,
-    arrived,
-  );
+  const transition: (weight: number) => IAutoMovieMotionHumanPosture =
+    floorEntryBetween(body, entered, arrived);
   return (
     over: IAutoMovieMotionHumanPosture,
     seconds: number,
@@ -180,9 +177,7 @@ export function floorEntryDown(
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture => {
     const w: number = weight(seconds);
-    return w >= 1
-      ? posture(over, seconds, before, projection)
-      : transition(w);
+    return w >= 1 ? posture(over, seconds, before, projection) : transition(w);
   };
 }
 
@@ -239,7 +234,10 @@ export function floorEntryBetween(
     function lerp(a: number, b: number): number {
       return a + (b - a) * weight;
     }
-    const heading: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> = {
+    const heading: Pick<
+      IAutoMovieMotionHumanPosture,
+      "yaw" | "pitch" | "roll"
+    > = {
       yaw: from.yaw + turn * weight,
       pitch: lerp(from.pitch, to.pitch),
       roll: lerp(from.roll, to.roll),
@@ -262,12 +260,10 @@ export function floorEntryBetween(
   // postures that rest on the floor can dip a limb under it, so the body is
   // raised by whatever sinks deeper than the two ends themselves do.
   const floor: (
-  posture: IAutoMovieMotionHumanPosture,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
-) => IPrepareHumanFloorRestRest =
-    prepareHumanFloorRest(body);
-  const project: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
+    posture: IAutoMovieMotionHumanPosture,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ) => IPrepareHumanFloorRestRest = prepareHumanFloorRest(body);
+  const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   function sunk(posture: IAutoMovieMotionHumanPosture): number {
     return Math.max(
       0,
@@ -286,10 +282,7 @@ export function floorEntryBetween(
     sample: (w: number): number[] => [
       w <= 0 || w >= 1
         ? 0
-        : Math.max(
-            0,
-            sunk(carried(w)) - (sunkFrom + (sunkTo - sunkFrom) * w),
-          ),
+        : Math.max(0, sunk(carried(w)) - (sunkFrom + (sunkTo - sunkFrom) * w)),
     ],
     tolerance: {
       kind: "absolute",
@@ -365,7 +358,10 @@ function displayedFrame(
  */
 function hips(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw" | "pitch" | "roll">,
+  posture: Pick<
+    IAutoMovieMotionHumanPosture,
+    "root" | "yaw" | "pitch" | "roll"
+  >,
 ): IAutoMovieVector3 {
   return AutoMovieEngineVector3.add(
     posture.root,

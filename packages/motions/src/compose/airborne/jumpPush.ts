@@ -70,13 +70,12 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
           z: spin.z / spinRate,
         };
   const reachingTurn: IAutoMovieQuaternion = HumanFootRotation(heading, 0);
-  const reachingRotation: (t: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
-    entry.feet[reaching].rotation,
-    reachingTurn,
-  );
-  const spinTurn:
-    | ((angleDeg: number) => IAutoMovieQuaternion)
-    | undefined =
+  const reachingRotation: (t: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareSlerp(
+      entry.feet[reaching].rotation,
+      reachingTurn,
+    );
+  const spinTurn: ((angleDeg: number) => IAutoMovieQuaternion) | undefined =
     spinAxis === undefined
       ? undefined
       : AutoMovieEngineQuaternion.prepareAxisAngle(spinAxis);
@@ -132,7 +131,9 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
   ];
   const listed: readonly [number, number, number] =
     entry.posture.joints.hips ?? level;
-  const listing: readonly [number, number, number] = entry.velocity.joints[AutoMovieEngineBoneIndex.hips] ?? [0, 0, 0];
+  const listing: readonly [number, number, number] = entry.velocity.joints[
+    AutoMovieEngineBoneIndex.hips
+  ] ?? [0, 0, 0];
   const pelvisDelta: readonly [number, number, number] = [
     level[0] - listed[0],
     level[1] - listed[1],
@@ -163,10 +164,8 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
   // The push's end, where its heel-rise rule is read once: a posture read
   // holds the push at its end (`jumpPushPosture`), so its root there is
   // the path's at `P`.
-  const ended: Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> = jumpPushEnd(
-    props,
-    rootAt(P),
-  );
+  const ended: Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> =
+    jumpPushEnd(props, rootAt(P));
   const { swinging, armAt, elbowAt }: IJumpPushArmsArms = jumpPushArms({
     entry,
   });

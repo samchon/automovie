@@ -36,9 +36,7 @@ export function humanResolveSwivel(
 ): string {
   const places: [string, IAutoMovieMotionHumanTargetGrid.Place][] = [
     ...(
-      Object.keys(
-        HUMAN_TARGET_DEFAULTS,
-      ) as IAutoMovieMotionHumanTarget.Name[]
+      Object.keys(HUMAN_TARGET_DEFAULTS) as IAutoMovieMotionHumanTarget.Name[]
     ).map((name): [string, IAutoMovieMotionHumanTargetGrid.Place] => [
       name,
       name,
@@ -55,7 +53,8 @@ export function humanResolveSwivel(
     place: IAutoMovieMotionHumanTargetGrid.Place,
   ): string {
     const posture = { root: { x: 0, y: 0, z: 0 }, yaw: 0 };
-    const shoulder: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!;
+    const shoulder: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!;
     const props: IAutoMovieMotionHumanBend.ISolve = {
       body,
       posture,
@@ -85,10 +84,7 @@ export function humanResolveSwivel(
       AutoMovieEngineVector3.subtract(props.point, shoulder),
     );
     function across(p: IAutoMovieVector3): IAutoMovieVector3 {
-      const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        p,
-        shoulder,
-      );
+      const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, shoulder);
       return AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(
           v,

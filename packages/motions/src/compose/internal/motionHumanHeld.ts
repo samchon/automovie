@@ -73,7 +73,8 @@ export function motionHumanHeld(
     context.entry.pose,
     HumanHand.frameBones(context.body, side, "grip"),
   );
-  const rotation: IAutoMovieQuaternion | undefined = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]?.worldRotation;
+  const rotation: IAutoMovieQuaternion | undefined =
+    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]?.worldRotation;
   if (rotation === undefined) throw handless();
   const inverse: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(rotation);

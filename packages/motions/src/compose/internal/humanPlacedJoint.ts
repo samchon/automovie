@@ -21,10 +21,7 @@ export function humanPlacedJoint(
   posture: IAutoMovieMotionHumanPosture,
   bone: AutoMovieHumanoidBone,
 ): IAutoMovieVector3 {
-  return resolveHumanTrunk(
-    body,
-    posture,
-    undefined,
-    [bone],
-  )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+  return resolveHumanTrunk(body, posture, undefined, [bone])[
+    AutoMovieEngineBoneIndex[bone]
+  ]!.worldPosition;
 }

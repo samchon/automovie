@@ -49,15 +49,6 @@ export function humanCarriedCouplingPoseBones(
   requested?: readonly AutoMovieHumanoidBone[],
 ): IAutoMovieResolvedBones {
   if (HUMAN_CARRIED_COUPLING_POSE_TRUNK.includes(anchor))
-    return resolveHumanTrunk(
-      body,
-      posture,
-      undefined,
-      requested,
-    );
-  return poseBones(
-    body,
-    resolveHumanPosture(body, posture).pose,
-    requested,
-  );
+    return resolveHumanTrunk(body, posture, undefined, requested);
+  return poseBones(body, resolveHumanPosture(body, posture).pose, requested);
 }

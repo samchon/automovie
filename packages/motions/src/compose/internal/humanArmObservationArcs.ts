@@ -41,8 +41,12 @@ export function humanArmObservationArcs(
   const read: IHumanPoseBones = preparePoseBones(
     body,
     probes.filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-),
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    ),
   );
   const upper: (share: number) => readonly [number, number, number] =
     blendHumanJointBetween(body, `${side}UpperArm`, from.upper, to.upper);

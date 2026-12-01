@@ -27,9 +27,7 @@ export function humanTrunkPoseFooting(
     resolveHumanPosture(body, posture).pose,
     HUMAN_BONES_FEET,
   );
-  function at(
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
+  function at(side: AutoMovieHumanSide): IAutoMovieMotionHumanFoot.IPlacement {
     return {
       ankle: bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
       rotation: bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldRotation,

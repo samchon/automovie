@@ -24,7 +24,10 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  */
 export const WALK_FACING_BACKWARD: number = 1.58 / 1.99;
 
-interface IShareWay { to: IAutoMovieVector3; via?: readonly IAutoMovieVector3[] }
+interface IShareWay {
+  to: IAutoMovieVector3;
+  via?: readonly IAutoMovieVector3[];
+}
 
 /*
  * The share of its walking speed and step a walk keeps going a way it does

@@ -23,9 +23,7 @@ export namespace HumanArmMirror {
    * Parameter base: The base.
    * Returns: Its mirror image.
    */
-  export function mirrored(
-    base: IHumanArmBase,
-  ): IHumanArmBase {
+  export function mirrored(base: IHumanArmBase): IHumanArmBase {
     return {
       pose: mirroredPose(base.pose),
       // The pose the speed bound's fingertip is read on, as its mirror image.
@@ -154,9 +152,7 @@ export namespace HumanArmMirror {
    * A pose's mirror image: the root reflected, each side's joint read on the
    * other side, and each middle joint's abduction and twist negated.
    */
-  function mirroredPose(
-    pose: IHumanArmBase["pose"],
-  ): IHumanArmBase["pose"] {
+  function mirroredPose(pose: IHumanArmBase["pose"]): IHumanArmBase["pose"] {
     return {
       ...pose,
       root:

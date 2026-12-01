@@ -47,15 +47,19 @@ export function HumanWeaponBones(
   ) => void,
   prepared?: IHumanPoseBones,
 ): IAutoMovieResolvedBones {
-  const frames: IHumanPoseBones =
-    prepared ?? preparePoseBones(body, requested);
-  const projector: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
+  const frames: IHumanPoseBones = prepared ?? preparePoseBones(body, requested);
+  const projector: IAutoMovieMotionHumanPosture.Projection = body.projection;
   function projection(): IAutoMovieMotionHumanPosture.Projection {
     return projector;
   }
   const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    resolveHumanPosture(body, trajectory(seconds, channels, projection), undefined, near ?? {}, requested);
+    resolveHumanPosture(
+      body,
+      trajectory(seconds, channels, projection),
+      undefined,
+      near ?? {},
+      requested,
+    );
   kept?.(solved.seeds);
   return frames(solved.pose);
 }

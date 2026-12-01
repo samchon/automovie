@@ -23,11 +23,15 @@ export function humanArmObservationArcSamples(
   side: AutoMovieHumanSide,
   probes: readonly AutoMovieHumanoidBone[],
 ): number {
-  const shoulder: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!;
+  const shoulder: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!;
   const reach: number = Math.max(
     ...probes.map((bone: AutoMovieHumanoidBone): number =>
       AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(body.rest[AutoMovieEngineBoneIndex[bone]]!, shoulder),
+        AutoMovieEngineVector3.subtract(
+          body.rest[AutoMovieEngineBoneIndex[bone]]!,
+          shoulder,
+        ),
       ),
     ),
   );

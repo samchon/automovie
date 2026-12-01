@@ -50,12 +50,10 @@ export function humanArmPlayedGrasp(
   side: AutoMovieHumanSide,
   arm: () => IAutoMovieMotionHumanArmAngles.IAngles,
 ): IAutoMovieMotionHumanPosture["joints"] {
-  const goals: NonNullable<IAutoMovieMotionHumanPosture["digits"]> | undefined = own(posture.digits, side);
+  const goals: NonNullable<IAutoMovieMotionHumanPosture["digits"]> | undefined =
+    own(posture.digits, side);
   if (goals === undefined) return of(pose, side);
-  return of(
-    fitHumanDigits(body, armed(pose, side, arm()), goals),
-    side,
-  );
+  return of(fitHumanDigits(body, armed(pose, side, arm()), goals), side);
 }
 
 /*
@@ -81,8 +79,12 @@ function own(
  * A hand's digit joints as a pose has them, by bone; a digit the pose sets no
  * joint for is absent.
  */
-function of(pose: IAutoMoviePose, side: AutoMovieHumanSide): IAutoMovieMotionHumanPosture["joints"] {
-  const wanted: readonly AutoMovieHumanoidBone[] = HUMAN_ARM_PLAYED_FINGERS.flatMap((name: string): AutoMovieHumanoidBone[] =>
+function of(
+  pose: IAutoMoviePose,
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanPosture["joints"] {
+  const wanted: readonly AutoMovieHumanoidBone[] =
+    HUMAN_ARM_PLAYED_FINGERS.flatMap((name: string): AutoMovieHumanoidBone[] =>
       readHumanDigitBones(side, name),
     );
   const out: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -105,18 +107,17 @@ function armed(
   side: AutoMovieHumanSide,
   arm: IAutoMovieMotionHumanArmAngles.IAngles,
 ): IAutoMoviePose {
-  const set: readonly (readonly [number, number, number] | undefined)[] = new Map<
-    AutoMovieHumanoidBone,
-    readonly [number, number, number]
-  >([
-    [`${side}UpperArm`, arm.upper],
-    [`${side}LowerArm`, arm.lower],
-    [`${side}Hand`, arm.hand],
-  ]);
+  const set: readonly (readonly [number, number, number] | undefined)[] =
+    new Map<AutoMovieHumanoidBone, readonly [number, number, number]>([
+      [`${side}UpperArm`, arm.upper],
+      [`${side}LowerArm`, arm.lower],
+      [`${side}Hand`, arm.hand],
+    ]);
   const seen: AutoMovieHumanoidBone[] = [];
   const joints: IAutoMovieJointPose[] = pose.joints.map(
     (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
-      const angles: readonly [number, number, number] | undefined = set[AutoMovieEngineBoneIndex[joint.bone]];
+      const angles: readonly [number, number, number] | undefined =
+        set[AutoMovieEngineBoneIndex[joint.bone]];
       if (angles === undefined) return joint;
       if (!seen.includes(joint.bone)) seen.push(joint.bone);
       return {

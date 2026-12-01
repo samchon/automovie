@@ -106,11 +106,18 @@ export namespace HumanArmOptimiser {
         : undefined;
     const read: HumanArmTrajectoryModel.IContext = grid ?? context;
     const weights: HumanArmTrajectoryKnots.IWeight[][] | undefined =
-      grid === undefined ? undefined : HumanArmTrajectoryKnots.weights(context.times, grid.times);
+      grid === undefined
+        ? undefined
+        : HumanArmTrajectoryKnots.weights(context.times, grid.times);
     function spread(it: IIterate): number[][][] {
       return grid === undefined
         ? it.x
-        : HumanArmTrajectoryKnots.read(context.times, grid.times, it.x, it.rates);
+        : HumanArmTrajectoryKnots.read(
+            context.times,
+            grid.times,
+            it.x,
+            it.rates,
+          );
     }
 
     // The clearance is read at the knots' own instants and over the
@@ -126,8 +133,7 @@ export namespace HumanArmOptimiser {
           })();
 
     // The objective's exact quadratic terms, the same at every iterate.
-    const smooth: IHumanArmTrajectorySmooth =
-      HumanArmTrajectorySmooth(read);
+    const smooth: IHumanArmTrajectorySmooth = HumanArmTrajectorySmooth(read);
 
     // The subproblems of one solve share one interior-point session; a model
     // at another coefficient has data of another magnitude and is
@@ -159,16 +165,23 @@ export namespace HumanArmOptimiser {
         x: it.x,
         ...(it.rates === undefined
           ? {}
-          : { rates: HumanArmTrajectoryRateProjection(context, it.x, limited(context, it.rates)) }),
+          : {
+              rates: HumanArmTrajectoryRateProjection(
+                context,
+                it.x,
+                limited(context, it.rates),
+              ),
+            }),
       }),
       evaluate: (x: IIterate): IReading => {
-        const evaluation: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(
-          read,
-          spread(x),
-          undefined,
-          contact,
-          fixed,
-        );
+        const evaluation: HumanArmTrajectoryModel.IEvaluation =
+          HumanArmTrajectoryEvaluate(
+            read,
+            spread(x),
+            undefined,
+            contact,
+            fixed,
+          );
         return { ...evaluation, greatest: evaluation.worst.value };
       },
       convexify: (
@@ -191,7 +204,9 @@ export namespace HumanArmOptimiser {
             fixSite,
           );
         return shell(
-          grid === undefined ? built : HumanArmTrajectoryKnots.reduce(context, weights!, built),
+          grid === undefined
+            ? built
+            : HumanArmTrajectoryKnots.reduce(context, weights!, built),
           x,
           evaluation,
           coefficient,
@@ -247,7 +262,12 @@ export namespace HumanArmOptimiser {
           });
           if (
             siteRows.some(
-              (row) => !HumanArmSiteStepFeasible(row, trust, HUMAN_ARM_TRAJECTORY_TOLERANCE),
+              (row) =>
+                !HumanArmSiteStepFeasible(
+                  row,
+                  trust,
+                  HUMAN_ARM_TRAJECTORY_TOLERANCE,
+                ),
             )
           )
             return { trial: x, merit: Infinity, failed: true };
@@ -285,7 +305,10 @@ export namespace HumanArmOptimiser {
         x: first,
         ...(grid === undefined
           ? {}
-          : { rates: rates ?? HumanArmTrajectoryKnots.rates(context.times, first) }),
+          : {
+              rates:
+                rates ?? HumanArmTrajectoryKnots.rates(context.times, first),
+            }),
       },
       {
         ...HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
@@ -307,7 +330,10 @@ export namespace HumanArmOptimiser {
    * others kept, as the waypoints are projected into their ranges (`closest`),
    * so every trust box holds the step of no change.
    */
-  function limited(c: HumanArmTrajectoryModel.IContext, rates: HumanArmTrajectoryKnots.IRates): HumanArmTrajectoryKnots.IRates {
+  function limited(
+    c: HumanArmTrajectoryModel.IContext,
+    rates: HumanArmTrajectoryKnots.IRates,
+  ): HumanArmTrajectoryKnots.IRates {
     return {
       velocities: rates.velocities.map((arm: number[][]): number[][] =>
         arm.map((v: number[], k: number): number[] =>
@@ -339,7 +365,9 @@ export namespace HumanArmOptimiser {
         const held: number[] | undefined = pinned?.[k]?.[a];
         if (held !== undefined && c.sites[a]![k] !== undefined)
           return [...held];
-        return HumanArmTrajectoryModel.inner(c, k) ? HumanArmTrajectoryModel.ranged(c, a, v) : [...v];
+        return HumanArmTrajectoryModel.inner(c, k)
+          ? HumanArmTrajectoryModel.ranged(c, a, v)
+          : [...v];
       }),
     );
   }
@@ -451,7 +479,10 @@ export namespace HumanArmOptimiser {
     const x: number[][][] = HumanArmTrajectoryStep(c, it.x, positions, pinned);
     return {
       x,
-      rates: HumanArmTrajectoryRateProjection(c, x, { velocities, accelerations }),
+      rates: HumanArmTrajectoryRateProjection(c, x, {
+        velocities,
+        accelerations,
+      }),
     };
   }
 

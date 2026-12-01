@@ -200,10 +200,7 @@ export namespace HumanArmTrajectorySweep {
             solids:
               i === 0
                 ? screened
-                : humanArmLinkShapes(
-                    c.frames[a]![at]!,
-                    placed[at]!,
-                  ),
+                : humanArmLinkShapes(c.frames[a]![at]!, placed[at]!),
           }),
         )
       : [];
@@ -244,14 +241,7 @@ export namespace HumanArmTrajectorySweep {
         const bound: AutoMovieEngineMotionBound.IPrepared | undefined =
           solid === undefined || frames.length <= 2
             ? undefined
-            : prepareHumanArmSweepBound(
-                c,
-                a,
-                k,
-                link.part,
-                steps,
-                shape,
-              );
+            : prepareHumanArmSweepBound(c, a, k, link.part, steps, shape);
         let anchor: number = -1;
         let margin: number = 0;
         for (let i: number = 0; i + 1 < frames.length; ++i) {

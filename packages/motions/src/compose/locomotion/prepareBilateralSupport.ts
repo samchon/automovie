@@ -41,10 +41,10 @@ export function prepareBilateralSupport(
   ];
   if (contacts.length !== required.length) return undefined;
   const partners: readonly IAutoMovieMotionHumanSupport.Part[] = contacts.map(
-      (
-        contact: IAutoMovieMotionHumanSupport.IContact,
-      ): IAutoMovieMotionHumanSupport.Part => contact.part,
-    );
+    (
+      contact: IAutoMovieMotionHumanSupport.IContact,
+    ): IAutoMovieMotionHumanSupport.Part => contact.part,
+  );
   if (
     !required.every((part: IAutoMovieMotionHumanSupport.Part): boolean =>
       partners.includes(part),
@@ -104,12 +104,18 @@ export function prepareBilateralSupport(
     )
       return undefined;
   }
-  const names: readonly AutoMovieHumanoidBone[] = targets.map(
+  const names: readonly AutoMovieHumanoidBone[] = targets
+    .map(
       (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): AutoMovieHumanoidBone =>
         t.bone,
-    ).filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
+    )
+    .filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
   const prior: IAutoMoviePose = resolveHumanPosture(body, from).pose;
   const frames: Frames = poseBones(body, prior, names);
   const errors: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
@@ -176,7 +182,8 @@ function error(
   bones: Frames,
   target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
 ): IAutoMovieVector3 {
-  const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[target.bone]]!;
+  const bone: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[target.bone]]!;
   const point: IAutoMovieVector3 =
     target.point === undefined
       ? bone.worldPosition

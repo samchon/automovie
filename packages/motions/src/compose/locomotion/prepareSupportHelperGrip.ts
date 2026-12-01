@@ -4,7 +4,21 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, AutoMovieMotionHumanChannel, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { SupportHelperFollow } from "./SupportHelperFollow";
 
 /*
@@ -53,12 +67,15 @@ export function prepareSupportHelperGrip(
       (channels !== undefined && !channels.includes(limb))
     )
       return posture;
-    const bone: IAutoMovieResolvedBone = partner
-      .bones(context.start + seconds, requested)[AutoMovieEngineBoneIndex[other.bone]]!;
-    const point: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-      other,
-      bone,
-    );
+    const bone: IAutoMovieResolvedBone = partner.bones(
+      context.start + seconds,
+      requested,
+    )[AutoMovieEngineBoneIndex[other.bone]]!;
+    const point: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+        other,
+        bone,
+      );
     const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       point,
       AutoMovieEngineQuaternion.rotateVector(goal.rotation, own.point),
@@ -69,4 +86,3 @@ export function prepareSupportHelperGrip(
     };
   };
 }
-

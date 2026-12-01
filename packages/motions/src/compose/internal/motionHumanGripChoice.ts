@@ -22,7 +22,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanGraspAround, humanGraspHand, humanGraspTarget } from "./HumanGrasp";
+import {
+  humanGraspAround,
+  humanGraspHand,
+  humanGraspTarget,
+} from "./HumanGrasp";
 import { HumanGraspSearch } from "./HumanGraspSearch";
 import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -77,8 +81,9 @@ export function motionHumanGripChoice(
     .prop.affordances?.find(
       (a: IAutoMovieAffordance): boolean => a.id === props.site,
     );
-  const family: IHumanGripCandidatesFamily =
-    humanGripCandidatesOf(context.body, {
+  const family: IHumanGripCandidatesFamily = humanGripCandidatesOf(
+    context.body,
+    {
       target,
       side: props.side,
       grip,
@@ -88,7 +93,8 @@ export function motionHumanGripChoice(
       ...(affordance?.length === undefined
         ? {}
         : { length: affordance.length }),
-    });
+    },
+  );
   const turns: readonly number[] =
     props.use === undefined ? family.turns : HumanGraspUse.AROUND;
   const tilts: readonly number[] =
@@ -199,10 +205,11 @@ export function motionHumanGripChoice(
           // as an attached body rides its link (MoveIt `AttachedBody`): the
           // same grasp must hold the hand there too.
           for (const ride of rides) {
-            const carried: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-              ride,
-              { position: wrist.point, rotation: wrist.rotation },
-            );
+            const carried: IAutoMovieRigidTransform =
+              AutoMovieEngineRigidTransform.compose(ride, {
+                position: wrist.point,
+                rotation: wrist.rotation,
+              });
             yield {
               posture,
               wrist: { point: carried.position, rotation: carried.rotation },
@@ -276,16 +283,22 @@ export function motionHumanGripChoice(
       props.side === "left" ? "leftArm" : "rightArm";
     let sum: number = 0;
     for (const ride of rides) {
-      const placed: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(ride, {
-        position: reach.wrist.point,
-        rotation: reach.wrist.rotation,
-      });
-      const strain: ((upper: IAutoMovieQuaternion, lower: IAutoMovieQuaternion, lowerWorld: IAutoMovieQuaternion) => number) | null =
-        AutoMovieMotionHumanBend.strainOf({
-          body: context.body,
-          side: props.side,
-          rotation: placed.rotation,
+      const placed: IAutoMovieRigidTransform =
+        AutoMovieEngineRigidTransform.compose(ride, {
+          position: reach.wrist.point,
+          rotation: reach.wrist.rotation,
         });
+      const strain:
+        | ((
+            upper: IAutoMovieQuaternion,
+            lower: IAutoMovieQuaternion,
+            lowerWorld: IAutoMovieQuaternion,
+          ) => number)
+        | null = AutoMovieMotionHumanBend.strainOf({
+        body: context.body,
+        side: props.side,
+        rotation: placed.rotation,
+      });
       if (strain === null) return 0;
       const readArm: IHumanPoseBones = preparePoseBones(
         context.body,
@@ -311,7 +324,8 @@ export function motionHumanGripChoice(
           ARM[props.side],
         ).pose,
       );
-      const lower: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${props.side}LowerArm`]]!;
+      const lower: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[`${props.side}LowerArm`]]!;
       sum += strain(
         bones[AutoMovieEngineBoneIndex[`${props.side}UpperArm`]]!.localRotation,
         lower.localRotation,

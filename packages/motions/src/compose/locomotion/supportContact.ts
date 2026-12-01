@@ -48,7 +48,8 @@ export interface ISupportContactForm {
 /*
  * A contact with the index of the stance it was last set down in.
  */
-export interface ISupportContactPlaced extends IAutoMovieMotionHumanSupport.IContact {
+export interface ISupportContactPlaced
+  extends IAutoMovieMotionHumanSupport.IContact {
   /*
    * The stance it was set down in.
    */
@@ -98,9 +99,9 @@ type IdPlaced = number | string;
  */
 export function supportContactSwing(
   form: (
-  contact: IAutoMovieMotionHumanSupport.IContact,
-  aimed: IAutoMovieVector3 | null,
-) => ISupportContactForm,
+    contact: IAutoMovieMotionHumanSupport.IContact,
+    aimed: IAutoMovieVector3 | null,
+  ) => ISupportContactForm,
   to: IAutoMovieMotionHumanSupport.IContact,
   from: IAutoMovieVector3 | null,
   onto: IAutoMovieVector3 | null,
@@ -127,7 +128,9 @@ export function supportContactSwing(
  * Parameter part: The support part.
  * Returns: The contact window's part name.
  */
-export function supportContactWindow(part: IAutoMovieMotionHumanSupport.Part): string {
+export function supportContactWindow(
+  part: IAutoMovieMotionHumanSupport.Part,
+): string {
   return part.endsWith("Knee")
     ? part.replace("Knee", "LowerLeg")
     : part === "front"
@@ -142,7 +145,9 @@ export function supportContactWindow(part: IAutoMovieMotionHumanSupport.Part): s
  * Parameter part: The support part.
  * Returns: The limb's name.
  */
-export function supportContactLimb(part: IAutoMovieMotionHumanSupport.Part): string {
+export function supportContactLimb(
+  part: IAutoMovieMotionHumanSupport.Part,
+): string {
   return part.endsWith("Foot") || part.endsWith("Knee")
     ? `${part.startsWith("left") ? "left" : "right"}Leg`
     : part.endsWith("Hand")
@@ -207,7 +212,8 @@ export function supportContactPlacements(
                   );
             return {
               ...c,
-              placed: was === undefined ? i : (was as ISupportContactPlaced).placed,
+              placed:
+                was === undefined ? i : (was as ISupportContactPlaced).placed,
             };
           },
         ),
@@ -303,25 +309,27 @@ export function prepareSupportContactPoints(
 ) => IAutoMovieVector3[] {
   if (contacts.length === 0) return (): IAutoMovieVector3[] => [];
   const form: (
-  contact: IAutoMovieMotionHumanSupport.IContact,
-  aimed: IAutoMovieVector3 | null,
-) => ISupportContactForm =
-    prepareSupportContactForm(body, false);
+    contact: IAutoMovieMotionHumanSupport.IContact,
+    aimed: IAutoMovieVector3 | null,
+  ) => ISupportContactForm = prepareSupportContactForm(body, false);
   const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = contacts.map(
     (item: ISupportContactPoint): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
       form(item.contact, item.at).target,
   );
-  const requested: readonly AutoMovieHumanoidBone[] = targets.map(
+  const requested: readonly AutoMovieHumanoidBone[] = targets
+    .map(
       (
         target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
       ): AutoMovieHumanoidBone => target.bone,
-    ).filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
-  const frames: IHumanPoseBones = preparePoseBones(
-    body,
-    requested,
-  );
+    )
+    .filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
+  const frames: IHumanPoseBones = preparePoseBones(body, requested);
   return (
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
@@ -333,7 +341,8 @@ export function prepareSupportContactPoints(
       (
         target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
       ): IAutoMovieVector3 => {
-        const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[target.bone]]!;
+        const bone: IAutoMovieResolvedBone =
+          bones[AutoMovieEngineBoneIndex[target.bone]]!;
         return AutoMovieEngineVector3.add(
           bone.worldPosition,
           AutoMovieEngineQuaternion.rotateVector(
@@ -371,17 +380,15 @@ function pinnedMany(
     },
   );
   const requested: readonly AutoMovieHumanoidBone[] = names.filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
+    (
+      value: AutoMovieHumanoidBone,
+      at: number,
+      list: readonly AutoMovieHumanoidBone[],
+    ): boolean => list.indexOf(value) === at,
+  );
   const bones: IAutoMovieResolvedBones = poseBones(
     body,
-    resolveHumanPosture(
-      body,
-      posture,
-      undefined,
-      undefined,
-      requested,
-    ).pose,
+    resolveHumanPosture(body, posture, undefined, undefined, requested).pose,
     requested,
   );
   return names.map(

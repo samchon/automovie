@@ -40,20 +40,21 @@ import { humanFootPitch } from "../../posture/internal/humanFootPitch";
  * Clinical coordinates varied by this free-flight law. All others are copied
  * from the achieved takeoff pose.
  */
-export const JUMP_AIRBORNE_TRACKS: readonly AutoMovieHumanoidBone[] = Object.freeze([
-  "leftUpperArm",
-  "rightUpperArm",
-  "leftLowerArm",
-  "rightLowerArm",
-  "leftUpperLeg",
-  "rightUpperLeg",
-  "leftLowerLeg",
-  "rightLowerLeg",
-  "leftFoot",
-  "rightFoot",
-  "leftToes",
-  "rightToes",
-] as const);
+export const JUMP_AIRBORNE_TRACKS: readonly AutoMovieHumanoidBone[] =
+  Object.freeze([
+    "leftUpperArm",
+    "rightUpperArm",
+    "leftLowerArm",
+    "rightLowerArm",
+    "leftUpperLeg",
+    "rightUpperLeg",
+    "leftLowerLeg",
+    "rightLowerLeg",
+    "leftFoot",
+    "rightFoot",
+    "leftToes",
+    "rightToes",
+  ] as const);
 
 /*
  * What the airborne shape is drawn from.
@@ -158,8 +159,14 @@ export function jumpAirborneKnee(
     AutoMovieHumanSide,
     (origin: IAutoMovieVector3) => IAutoMovieVector3
   > = {
-    left: humanFramePreparePoint(heading, body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!),
-    right: humanFramePreparePoint(heading, body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!),
+    left: humanFramePreparePoint(
+      heading,
+      body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!,
+    ),
+    right: humanFramePreparePoint(
+      heading,
+      body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!,
+    ),
   };
   const poles: (readonly [
     number,
@@ -194,7 +201,9 @@ export function jumpAirborneKnee(
  * Parameter shape: Fixed achieved endpoints, body dimensions and flight heading.
  * Returns: A posture reader of a world-metre root and flight share in [0,1].
  */
-export function prepareJumpAirborne(shape: IJumpAirborneShape): IJumpAirbornePrepared {
+export function prepareJumpAirborne(
+  shape: IJumpAirborneShape,
+): IJumpAirbornePrepared {
   const { body, heading }: IJumpAirborneShape = shape;
   const fixed: IPrepareFixed = structuredClone({
     start: {
@@ -210,9 +219,9 @@ export function prepareJumpAirborne(shape: IJumpAirborneShape): IJumpAirbornePre
     const from: readonly [number, number, number] = fixed.start.joints[
       bone
     ] ?? [0, 0, 0];
-    const into: readonly [number, number, number] = fixed.end.joints[
-      bone
-    ] ?? [0, 0, 0];
+    const into: readonly [number, number, number] = fixed.end.joints[bone] ?? [
+      0, 0, 0,
+    ];
     tracks.push({
       bone,
       from,
@@ -229,11 +238,10 @@ export function prepareJumpAirborne(shape: IJumpAirborneShape): IJumpAirbornePre
     fixed.start.joints.hips,
   );
   const ankleRange: (
-  hip: IAutoMovieVector3,
-  ankle: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-) => IAutoMovieQuaternion =
-    prepareWalkLegAnkleRange(body, heading);
+    hip: IAutoMovieVector3,
+    ankle: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+  ) => IAutoMovieQuaternion = prepareWalkLegAnkleRange(body, heading);
   const frame: IAutoMovieMotionHumanFrame = {
     origin: fixed.start.root,
     yaw: heading,
@@ -338,8 +346,7 @@ export function prepareJumpAirborne(shape: IJumpAirborneShape): IJumpAirbornePre
       ? { x: 0, y: 0, z: 0 }
       : AutoMovieEngineVector3.scale(
           rightward,
-          (passBump / 2) *
-            Math.min(1, (s * (1 - s)) / (passAt * (1 - passAt))),
+          (passBump / 2) * Math.min(1, (s * (1 - s)) / (passAt * (1 - passAt))),
         );
   }
   function posture(

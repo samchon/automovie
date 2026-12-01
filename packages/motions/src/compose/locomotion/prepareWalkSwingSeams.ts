@@ -54,18 +54,11 @@ export function prepareWalkSwingSeams(
       const toe: AutoMovieHumanoidBone = `${side}Toes`;
       const demand: readonly AutoMovieHumanoidBone[] = [foot];
       const { pose }: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(
-          body,
-          source,
-          undefined,
-          {},
-          demand,
-        );
-      const bones: IAutoMovieResolvedBones = poseBones(
-        body,
-        pose,
-        [foot, knee],
-      );
+        resolveHumanPosture(body, source, undefined, {}, demand);
+      const bones: IAutoMovieResolvedBones = poseBones(body, pose, [
+        foot,
+        knee,
+      ]);
       return {
         ankle: bones[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
         knee: bones[AutoMovieEngineBoneIndex[knee]]!.worldPosition,
@@ -111,7 +104,8 @@ export function prepareWalkSwingSeams(
       u < WALK_REACH_FADE ? seams?.departure : seams?.landing;
     if (adjustment === undefined) return;
     const weight: number =
-      1 - AutoMovieEngineMotionSampling.minimumJerkShare(edge / WALK_REACH_FADE);
+      1 -
+      AutoMovieEngineMotionSampling.minimumJerkShare(edge / WALK_REACH_FADE);
     goal.point = AutoMovieEngineVector3.add(
       goal.point,
       AutoMovieEngineVector3.scale(adjustment.ankle, weight),

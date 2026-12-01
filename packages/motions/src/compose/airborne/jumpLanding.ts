@@ -48,7 +48,9 @@ export function jumpLanding(
   ): IAutoMovieMotionHumanFoot.IPlacement {
     return {
       ankle: frame.point({
-        x: (s === "left" ? 1 : -1) * Math.abs(body.rest[AutoMovieEngineBoneIndex[`${s}Foot`]]!.x),
+        x:
+          (s === "left" ? 1 : -1) *
+          Math.abs(body.rest[AutoMovieEngineBoneIndex[`${s}Foot`]]!.x),
         y: m.ankleHeight + rise,
         z: 0,
       }),

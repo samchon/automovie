@@ -5,9 +5,4 @@ import type { IAutoMovieMotionFrameTargetPlace } from "@automovie/interface";
  * performer's own body, read on its posture so far.
  */
 export const HUMAN_REACH_BODY_PLACES: readonly IAutoMovieMotionFrameTargetPlace["name"][] =
-  [
-    "clasp",
-    "behindHead",
-    "chinOnFists",
-    "aboveKnee",
-  ];
+  ["clasp", "behindHead", "chinOnFists", "aboveKnee"];

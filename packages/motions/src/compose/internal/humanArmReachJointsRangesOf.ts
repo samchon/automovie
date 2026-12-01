@@ -17,9 +17,18 @@ import type { IHumanArmReachJointsRanges } from "./IHumanArmReachJointsRanges";
  * Parameter body: The body.
  * Returns: The shoulder's, the forearm's and the hand's.
  */
-export function humanArmReachJointsRangesOf(body: IAutoMovieMotionHumanBody): IHumanArmReachJointsRanges {
+export function humanArmReachJointsRangesOf(
+  body: IAutoMovieMotionHumanBody,
+): IHumanArmReachJointsRanges {
   function of(bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint | null {
-    return AutoMovieEngineKinematics.getConstraint(bone, body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint ?? null);
+    return AutoMovieEngineKinematics.getConstraint(
+      bone,
+      body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint ?? null,
+    );
   }
-  return { upper: of(HUMAN_ARM_REACH_JOINTS_UPPER), lower: of(HUMAN_ARM_REACH_JOINTS_LOWER), hand: of(HUMAN_ARM_REACH_JOINTS_HAND) };
+  return {
+    upper: of(HUMAN_ARM_REACH_JOINTS_UPPER),
+    lower: of(HUMAN_ARM_REACH_JOINTS_LOWER),
+    hand: of(HUMAN_ARM_REACH_JOINTS_HAND),
+  };
 }

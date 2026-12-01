@@ -32,22 +32,22 @@ export function humanBalanceReadingPlacement(
   mass?: () => AutoMovieEngineKinematics.IPreparedMassModel,
   sides?: readonly AutoMovieHumanSide[],
 ): IHumanBalanceReadingPlaced {
-  const pose: IAutoMoviePose =
-    resolveHumanPosture(body, posture).pose;
+  const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
   const bones: IAutoMovieResolvedBones =
-    frames === undefined
-      ? poseBones(body, pose)
-      : frames(pose);
-  const feet: ReturnType<typeof readHumanFoot> = readHumanFoot(
-    body,
-    bones,
-  );
+    frames === undefined ? poseBones(body, pose) : frames(pose);
+  const feet: ReturnType<typeof readHumanFoot> = readHumanFoot(body, bones);
   return {
     feet,
     centre:
       mass === undefined
-        ? AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(body.massModel, bones)
-        : AutoMovieEngineKinematics.prepareAutoMovieMassModelPlace(mass(), bones),
+        ? AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+            body.massModel,
+            bones,
+          )
+        : AutoMovieEngineKinematics.prepareAutoMovieMassModelPlace(
+            mass(),
+            bones,
+          ),
     base: feet.base(sides),
   };
 }

@@ -46,7 +46,8 @@ export function humanCarriedPitch(
 ): IHumanCarriedCouplingFitRead {
   // Only a straddling ride is off its feet; a body walking beside its helper
   // stands on its own feet, which bear what its contacts on the helper do not.
-  const chest: IAutoMovieResolvedBone | undefined = read.theirs[AutoMovieEngineBoneIndex.chest];
+  const chest: IAutoMovieResolvedBone | undefined =
+    read.theirs[AutoMovieEngineBoneIndex.chest];
   if (row.straddles !== true || chest === undefined) return read;
 
   // The bearer's forward and left across the floor.

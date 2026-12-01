@@ -31,9 +31,13 @@ export function prepareStandingLegs(
    * Fixed heading rotation and body-local contact of one side.
    */
   function foot(side: AutoMovieHumanSide): IFootResult {
-    const heading: number = yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT);
+    const heading: number =
+      yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT);
     const rest: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
-      humanFramePreparePoint(yaw, body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!);
+      humanFramePreparePoint(
+        yaw,
+        body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!,
+      );
     const ahead: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
       humanFramePreparePoint(heading, { x: 0, y: 0, z: 1 });
     return {

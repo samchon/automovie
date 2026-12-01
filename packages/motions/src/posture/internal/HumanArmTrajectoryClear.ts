@@ -159,14 +159,15 @@ export namespace HumanArmTrajectoryClear {
     {
       const a: number = arm;
       for (let k: number = from; k < to; ++k) {
-        const pairs: HumanArmTrajectoryModel.IEvaluation["pairs"][number][number] | undefined =
-          at.pairs[a]?.[k];
+        const pairs:
+          | HumanArmTrajectoryModel.IEvaluation["pairs"][number][number]
+          | undefined = at.pairs[a]?.[k];
         if (k > from && pairs !== undefined)
-          for (const pair of [
-            ...pairs.deepest,
-            ...pairs.embedded,
-          ])
-            if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > excess) {
+          for (const pair of [...pairs.deepest, ...pairs.embedded])
+            if (
+              !pair.rested &&
+              pair.short - HUMAN_ARM_TRAJECTORY_SKIN > excess
+            ) {
               excess = pair.short - HUMAN_ARM_TRAJECTORY_SKIN;
               deepest = pair.short;
               waypoint = k;
@@ -186,14 +187,21 @@ export namespace HumanArmTrajectoryClear {
         }
       }
     }
-    if (waypoint < 0 || !HumanArmTrajectoryModel.inner(c, waypoint)) return undefined;
+    if (waypoint < 0 || !HumanArmTrajectoryModel.inner(c, waypoint))
+      return undefined;
 
     // Each pair near its bound there, a row: the change of its distance by
     // a change of the arm's coordinates, millimetres per unit, and what the
     // distance must gain to reach its bound less the tolerance. Only this
     // waypoint's Jacobian is read, so only it is made (`HumanArmTrajectoryJacobians.waypoint`), held
     // where `HumanArmTrajectoryJacobians.carried` reads it.
-    const jac: IHumanArmTrajectoryJacobiansJacobian = humanArmWaypointJacobian(c, x, at, arm, waypoint);
+    const jac: IHumanArmTrajectoryJacobiansJacobian = humanArmWaypointJacobian(
+      c,
+      x,
+      at,
+      arm,
+      waypoint,
+    );
     const all: IHumanArmTrajectoryJacobiansJacobian[][] = [];
     all[arm] = [];
     all[arm]![waypoint] = jac;
@@ -201,8 +209,9 @@ export namespace HumanArmTrajectoryClear {
       c.frames[arm]![waypoint]!;
     const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
       at.placed[arm]![waypoint]!;
-    const pairs: NonNullable<HumanArmTrajectoryModel.IEvaluation["pairs"][number][number]> =
-      at.pairs[arm]![waypoint]!;
+    const pairs: NonNullable<
+      HumanArmTrajectoryModel.IEvaluation["pairs"][number][number]
+    > = at.pairs[arm]![waypoint]!;
     const rows: IHumanArmClearRow[] = [];
 
     // A sweep's row at its inner end: the shape's normal at that end of the
@@ -214,7 +223,11 @@ export namespace HumanArmTrajectoryClear {
       const start: IAutoMovieMotionHumanArmGeometry.IFrame =
         c.frames[arm]![read]!;
       const end: IAutoMovieVector3 = later ? sweep.to : sweep.start;
-      const normal: IAutoMovieVector3 = HumanArmShapes.normal(start, sweep.shape, end);
+      const normal: IAutoMovieVector3 = HumanArmShapes.normal(
+        start,
+        sweep.shape,
+        end,
+      );
       const g: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(later ? sweep.turn : sweep.first),
         normal,
@@ -257,7 +270,14 @@ export namespace HumanArmTrajectoryClear {
         ),
       );
       rows.push({
-        coef: humanArmCarriedJacobian(at, all, arm, waypoint, pair.owner, p).map(
+        coef: humanArmCarriedJacobian(
+          at,
+          all,
+          arm,
+          waypoint,
+          pair.owner,
+          p,
+        ).map(
           (v: IAutoMovieVector3): number => -AutoMovieEngineVector3.dot(v, g),
         ),
         gain: pair.short + HUMAN_ARM_TRAJECTORY_TOLERANCE,

@@ -71,7 +71,10 @@ export function motionHumanCrawl(
   const bear: boolean = context.params.kind === "bear";
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole("count", context.params.count ?? 3);
+  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
+    "count",
+    context.params.count ?? 3,
+  );
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     context.params.manner,
@@ -130,7 +133,10 @@ export function motionHumanCrawl(
   const pitch: number = solved.pitch;
   const bones: ReturnType<typeof crawlPitch>["bones"] = solved.bones;
   function local(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return humanFrameLocal(measured, bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition);
+    return humanFrameLocal(
+      measured,
+      bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
+    );
   }
 
   // Nominal limb places relative to the hips' travel, floor frame: each
@@ -180,10 +186,11 @@ export function motionHumanCrawl(
   // Only the contact point changes as each tucked foot follows its knee.
   const placing: (
     side: AutoMovieHumanSide,
-  ) => (at: IAutoMovieVector3) => IAutoMovieMotionHumanFoot.IPlacement = crawlFootPlacing({
-    body,
-    tucks,
-  });
+  ) => (at: IAutoMovieVector3) => IAutoMovieMotionHumanFoot.IPlacement =
+    crawlFootPlacing({
+      body,
+      tucks,
+    });
   const placements: Record<AutoMovieHumanSide, ReturnType<typeof placing>> = {
     left: placing("left"),
     right: placing("right"),

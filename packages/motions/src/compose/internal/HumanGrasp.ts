@@ -204,7 +204,10 @@ export const HUMAN_GRASP_TURNS: readonly number[] = Array.from(
  */
 export function humanGraspStanding(
   body: IAutoMovieMotionHumanBody,
-  bones: readonly (Pick<IAutoMovieResolvedBone, StandingBonesEntry> | undefined)[],
+  bones: readonly (
+    | Pick<IAutoMovieResolvedBone, StandingBonesEntry>
+    | undefined
+  )[],
 ): IAutoMovieMotionHumanPosture {
   return humanGraspReachStanding(body, bones);
 }
@@ -223,11 +226,17 @@ export function humanGraspAround(
 /*
  * The same rigid handle turn when only its hand-placement frame is needed.
  */
-export function humanGraspAround(target: IHumanGraspFrame, turn: number): IHumanGraspFrame;
+export function humanGraspAround(
+  target: IHumanGraspFrame,
+  turn: number,
+): IHumanGraspFrame;
 /*
  * Delegate both target views to the same wrapped-axis rotation owner.
  */
-export function humanGraspAround(target: IHumanGraspFrame, turn: number): IHumanGraspFrame {
+export function humanGraspAround(
+  target: IHumanGraspFrame,
+  turn: number,
+): IHumanGraspFrame {
   return humanGraspReachAround(target, turn);
 }
 
@@ -247,11 +256,8 @@ export function humanGraspSpan(
   let lo: number = Infinity;
   let hi: number = -Infinity;
   for (const c of colliders) {
-    const [low, high]: readonly [number, number] = AutoMovieEnginePhysics.physicalShapeSpan(
-      c.frame,
-      c.shape,
-      axis,
-    );
+    const [low, high]: readonly [number, number] =
+      AutoMovieEnginePhysics.physicalShapeSpan(c.frame, c.shape, axis);
     lo = Math.min(lo, low);
     hi = Math.max(hi, high);
   }

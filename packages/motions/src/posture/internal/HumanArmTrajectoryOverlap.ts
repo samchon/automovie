@@ -150,10 +150,8 @@ export namespace HumanArmTrajectoryOverlap {
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
     for (let a: number = 0; a < 2; ++a) {
-      const other: HumanArmShapes.IPlacedColliders = HumanArmShapes.placedColliders(
-        c.frames[1 - a]![k]!,
-        placed[1 - a]!,
-      );
+      const other: HumanArmShapes.IPlacedColliders =
+        HumanArmShapes.placedColliders(c.frames[1 - a]![k]!, placed[1 - a]!);
       const theirs: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
         other.shapes;
       const owners: readonly HumanArmTrajectoryShapeOwnersOwner[] =
@@ -205,7 +203,9 @@ export namespace HumanArmTrajectoryOverlap {
         hand: gaps("hand"),
       };
       function near(owner: HumanArmTrajectoryShapeOwnersOwner): boolean[] {
-        return spaced[owner].map((gap: number): boolean => gap < HUMAN_ARM_TRAJECTORY_REACH);
+        return spaced[owner].map(
+          (gap: number): boolean => gap < HUMAN_ARM_TRAJECTORY_REACH,
+        );
       }
       const screened: Record<HumanArmTrajectoryShapeOwnersOwner, boolean[]> = {
         upper: near("upper"),
@@ -224,7 +224,10 @@ export namespace HumanArmTrajectoryOverlap {
         theirs.map(() => ({}));
       for (const link of HumanArmTrajectoryLinks(c, a, k, own)) {
         const mine: boolean[] = screened[link.owner];
-        const segment: HumanArmTrajectoryModel.Segment = HumanArmShapes.segment(frame, link.probes[0]!);
+        const segment: HumanArmTrajectoryModel.Segment = HumanArmShapes.segment(
+          frame,
+          link.probes[0]!,
+        );
         theirs.forEach(
           (shape: IAutoMovieMotionHumanArmGeometry.IShape, i: number): void => {
             if (!mine[i]) {
@@ -314,11 +317,7 @@ export namespace HumanArmTrajectoryOverlap {
                 (allowance - Math.max(apart, HumanArmShapeBox(shape, p) - r));
               if (known !== undefined && bound <= known.short) continue;
               if (bound < -cut && !rested) {
-                noteHumanArmExcess(
-                  excess,
-                  HUMAN_ARM_EXCESS_CROSSING,
-                  bound,
-                );
+                noteHumanArmExcess(excess, HUMAN_ARM_EXCESS_CROSSING, bound);
                 if (known === undefined)
                   keep({
                     a,
@@ -402,7 +401,10 @@ export namespace HumanArmTrajectoryOverlap {
       places[key] = at;
       out[at] = pair;
     }
-    const own: HumanArmShapes.IPlacedColliders = HumanArmShapes.placedColliders(frame, placed);
+    const own: HumanArmShapes.IPlacedColliders = HumanArmShapes.placedColliders(
+      frame,
+      placed,
+    );
     const mine: readonly IAutoMovieMotionHumanArmGeometry.IShape[] = own.shapes;
     const owners: readonly HumanArmTrajectoryShapeOwnersOwner[] =
       HumanArmTrajectoryShapeOwners(frame.colliders);
@@ -639,12 +641,7 @@ export namespace HumanArmTrajectoryOverlap {
                 shape.shape,
               );
             const short: number = 1000 * (allowance - contact.distance);
-            noteHumanArmExcessExact(
-              excess,
-              held[j]!,
-              short,
-              contact.distance,
-            );
+            noteHumanArmExcessExact(excess, held[j]!, short, contact.distance);
             if (known === undefined || short > known.short)
               keep(key, {
                 corner,
@@ -680,11 +677,7 @@ export namespace HumanArmTrajectoryOverlap {
           centres.lower,
           frame.bounds.lower.radius,
         ) &&
-        !reachesHumanArmCluster(
-          cluster,
-          centres.hand,
-          frame.bounds.hand.radius,
-        )
+        !reachesHumanArmCluster(cluster, centres.hand, frame.bounds.hand.radius)
       ) {
         // Every corner of the cluster stands at least its sphere's gap from
         // each segment's sphere, less the segment's shapes' overhang.
@@ -709,11 +702,7 @@ export namespace HumanArmTrajectoryOverlap {
       if (certifies && part < model.parts.length) {
         const candidates: number[] = mine.flatMap((shape, j) =>
           frame.related[part]?.[shape.part] !== true &&
-          reachesHumanArmCluster(
-            cluster,
-            shape.centre,
-            shape.radius,
-          )
+          reachesHumanArmCluster(cluster, shape.centre, shape.radius)
             ? [j]
             : [],
         );
@@ -813,4 +802,3 @@ const OWNERS: readonly HumanArmTrajectoryShapeOwnersOwner[] = [
   "lower",
   "hand",
 ];
-

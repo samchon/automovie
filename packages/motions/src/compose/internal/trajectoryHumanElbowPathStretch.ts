@@ -20,7 +20,11 @@ export function trajectoryHumanElbowPathStretch(
   let from: number = at - 1;
   while (from > 0 && !instants.includes(times[from]!) && held(from - 1)) --from;
   let to: number = at;
-  while (to < times.length - 1 && !instants.includes(times[to]!) && held(to + 1))
+  while (
+    to < times.length - 1 &&
+    !instants.includes(times[to]!) &&
+    held(to + 1)
+  )
     ++to;
   return { from, to };
 }

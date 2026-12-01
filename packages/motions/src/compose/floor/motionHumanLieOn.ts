@@ -143,7 +143,8 @@ export function motionHumanLieOn<Instant extends string>(
       body.rest[AutoMovieEngineBoneIndex.hips]!,
     );
   }
-  const reach: number = body.measure.stature - body.rest[AutoMovieEngineBoneIndex.hips]!.y;
+  const reach: number =
+    body.measure.stature - body.rest[AutoMovieEngineBoneIndex.hips]!.y;
   const lyingHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     bed.position,
     AutoMovieEngineVector3.scale(head, surface.depth! / 2 - MARGIN - reach),
@@ -269,18 +270,12 @@ export function motionHumanLieOn<Instant extends string>(
     posture: IAutoMovieMotionHumanPosture,
     face: IHumanMaterialContactFace,
   ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    humanMaterialContactPreparePosture(
-      body,
-      ["hips", "spine", "chest"],
-    );
+    humanMaterialContactPreparePosture(body, ["hips", "spine", "chest"]);
   const headContact: (
     posture: IAutoMovieMotionHumanPosture,
     face: IHumanMaterialContactFace,
   ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    humanMaterialContactPreparePosture(
-      body,
-      ["head"],
-    );
+    humanMaterialContactPreparePosture(body, ["head"]);
   const vertical: number = AutoMovieEngineQuaternion.rotateVectorY(
     bed.rotation,
     HUMAN_MATERIAL_CONTACT_NORMAL,

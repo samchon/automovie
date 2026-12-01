@@ -219,19 +219,13 @@ export namespace HumanArmTrajectoryPairs {
               short,
               rested: false,
             });
-            noteHumanArmExcess(
-              excess,
-              bucket,
-              -1000 * Math.max(least, apart),
-            );
+            noteHumanArmExcess(excess, bucket, -1000 * Math.max(least, apart));
             if (stop?.(short)) return out;
             continue;
           }
         }
-        const query: ReturnType<typeof HumanArmShapes.prepareGap> = HumanArmShapes.prepareGap(
-          frame,
-          shape,
-        );
+        const query: ReturnType<typeof HumanArmShapes.prepareGap> =
+          HumanArmShapes.prepareGap(frame, shape);
         // The pair's deepest probe so far, the last of `out` once there is one.
         let known: IPair | undefined;
         for (const probe of link.probes) {
@@ -373,7 +367,9 @@ export namespace HumanArmTrajectoryPairs {
         on: { arm: on.arm, owner: on.owner, origin },
       };
     const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
-      where < 0 ? undefined : HumanArmShapes.colliders(c.frames[on.arm]![k]!, theirs)[where];
+      where < 0
+        ? undefined
+        : HumanArmShapes.colliders(c.frames[on.arm]![k]!, theirs)[where];
     const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       turn,
       on.normal,
@@ -508,4 +504,3 @@ type ILocatedOn = {
    */
   origin: IAutoMovieVector3;
 };
-

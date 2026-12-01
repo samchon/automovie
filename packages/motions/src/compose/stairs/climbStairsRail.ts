@@ -132,12 +132,11 @@ export function climbStairsRail(
     const wrist: IAutoMovieMotionHumanHand.IWrist = place(bodyPose).place(
       toPoint(bodyPose.root),
     );
-    const goal: IAutoMovieHumanLimbGoal =
-      humanArmTargetFromWrist(
-        wrist,
-        AutoMovieMotionHumanBend.arm(body, bodyPose, side, "hang"),
-        offset,
-      );
+    const goal: IAutoMovieHumanLimbGoal = humanArmTargetFromWrist(
+      wrist,
+      AutoMovieMotionHumanBend.arm(body, bodyPose, side, "hang"),
+      offset,
+    );
     const weight: number = Math.min(
       1,
       seconds / transit,
@@ -163,8 +162,7 @@ export function climbStairsRail(
     );
   };
 
-  const project: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
+  const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   let miss: number = 0;
   for (const t of [
     ...AutoMovieMotionHumanSignature.times(transit, release),
