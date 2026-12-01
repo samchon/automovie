@@ -7,7 +7,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { placementReader } from "./placementReader";
+import { prepareHumanLegReader } from "./prepareHumanLegReader";
 
 /*
  * Prepare an unchanged foot placement for current root-dependent leg goals.
@@ -30,7 +30,12 @@ export function prepareHumanLegGoal(
 ) => IAutoMovieHumanLimbGoal {
   const point: IAutoMovieVector3 = placement.ankle;
   const rotation: IAutoMovieQuaternion = placement.rotation;
-  const read: ReturnType<typeof placementReader> = placementReader(
+  const read: (
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+    point: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+    planted: boolean,
+  ) => IAutoMovieHumanLimbGoal = prepareHumanLegReader(
     body,
     side,
     rotation,

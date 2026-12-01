@@ -5,8 +5,9 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { placementReader } from "./placementReader";
+import { prepareHumanLegReader } from "./prepareHumanLegReader";
 
 /*
  * Prepare fixed foot-rotation geometry for varying ankle and bearing goals.
@@ -28,7 +29,12 @@ export function prepareHumanLegPlacement(
   placement: IAutoMovieMotionHumanFoot.IPlacement,
   planted: boolean,
 ) => IAutoMovieHumanLimbGoal {
-  const read: ReturnType<typeof placementReader> = placementReader(
+  const read: (
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+    point: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+    planted: boolean,
+  ) => IAutoMovieHumanLimbGoal = prepareHumanLegReader(
     body,
     side,
     rotation,

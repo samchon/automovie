@@ -41,7 +41,7 @@ import { humanFootSockets } from "../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootRoll } from "../posture/internal/humanFootRoll";
 import { humanFootPivot } from "../posture/internal/humanFootPivot";
-import { humanFootHeadingPitch } from "../posture/internal/HumanFoot";
+import { humanFootHeadingPitch } from "../posture/internal/humanFootHeadingPitch";
 
 /**
  * Places a foot: planted on a surface bearing on a point, rocked about its
@@ -748,7 +748,7 @@ function turned<Instant extends string>(
               type: at.type,
               time: at.time,
               goal: {
-                ...AutoMovieMotionHumanLeg.goal(
+                ...humanLegGoal(
                   context.body,
                   context.entry.posture,
                   props.side,

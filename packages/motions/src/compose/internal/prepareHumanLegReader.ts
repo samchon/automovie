@@ -16,7 +16,7 @@ import { humanLegGoalAt } from "./humanLegGoalAt";
  * Genuine fixed-rotation producer shared by both actual prepared-placement
  * APIs.
  */
-export function placementReader(
+export function prepareHumanLegReader(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   fixed: IAutoMovieQuaternion,
