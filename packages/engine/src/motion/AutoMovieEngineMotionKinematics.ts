@@ -911,21 +911,12 @@ export namespace AutoMovieEngineMotionKinematics {
           preparedAbove?: IAutoMovieQuaternion,
         ) => number)
       | undefined;
-    // One candidate's rotation error is read by its exact score and again by
-    // the acceptance of the chosen one: the same pure reading of the same
-    // candidate record, so it is measured once for this solve.
-    const errors: Map<IAutoMovieQuaternion, number> = new Map();
     function measure(
       upper: IAutoMovieQuaternion,
       lower: IAutoMovieQuaternion,
       above?: IAutoMovieQuaternion,
     ): number {
-      let error: number | undefined = errors.get(upper);
-      if (error === undefined) {
-        error = turn!(upper, lower, above);
-        errors.set(upper, error);
-      }
-      return error;
+      return turn!(upper, lower, above);
     }
     const root: IAutoMovieVector3 = prepared.upper.worldPosition;
     const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -1360,51 +1351,34 @@ export namespace AutoMovieEngineMotionKinematics {
     }
 
     // A branch's arcs of swivels the end joint's box refuses, kept `INSIDE`
-    // the box (`distalEndSwivelArcs`): read once a branch by the closed-form
-    // candidate, the continued fit's start and the shown test alike. Null
-    // where the mid segment has no direction.
-    const arced: Map<object, IFitHingedChainCandidateArcedEntry> = new Map();
+    // the box (`distalEndSwivelArcs`), read by the closed-form candidate, the
+    // continued fit's start and the shown test alike. Null where the mid
+    // segment has no direction.
     function arcsOf(
       posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     ): IAutoMovieSwivelArcs.IArc[] | "all" | null {
       if (along === null) return null;
-      let known: IFitHingedChainCandidateKnown | undefined = arced.get(posed);
-      if (known === undefined) {
-        known = {
-          arcs: AutoMovieEngineKinematics.distalEndSwivelArcs({
-            ...pointing(posed),
-            margin: -INSIDE_SWIVEL,
-          }),
-        };
-        arced.set(posed, known);
-      }
-      return known.arcs;
+      return AutoMovieEngineKinematics.distalEndSwivelArcs({
+        ...pointing(posed),
+        margin: -INSIDE_SWIVEL,
+      });
     }
 
-    // A branch's twist-range reading (`distalTwistRange`), read once a branch
-    // by the closed-form candidate and by the sweep's bound alike.
-    const twists: Map<object, IFitHingedChainCandidateTwistsEntry> = new Map();
+    // A branch's twist-range reading (`distalTwistRange`), read by the
+    // closed-form candidate and by the sweep's bound alike.
     function twisting(
       posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     ): AutoMovieEngineDistalTwistSwivelRange.IRange | null {
-      let known: IFitHingedChainCandidateKnownShape | undefined =
-        twists.get(posed);
-      if (known === undefined) {
-        const end: IHingedEnd = (ended ??= hingedEnd(props, rig));
-        known = {
-          range: distalTwistRange({
-            prepared,
-            axis: lowerBasis.twist,
-            frame: props.restFrames?.[props.chain.lower]?.twist,
-            flexion: end.basis.flexion,
-            fixed: rig.distalTwist(),
-            posed,
-            rotation: rotation!,
-          }),
-        };
-        twists.set(posed, known);
-      }
-      return known.range;
+      const end: IHingedEnd = (ended ??= hingedEnd(props, rig));
+      return distalTwistRange({
+        prepared,
+        axis: lowerBasis.twist,
+        frame: props.restFrames?.[props.chain.lower]?.twist,
+        flexion: end.basis.flexion,
+        fixed: rig.distalTwist(),
+        posed,
+        rotation: rotation!,
+      });
     }
 
     // The twist range's own lower bound of the rotation's miss on a branch;
@@ -1431,34 +1405,24 @@ export namespace AutoMovieEngineMotionKinematics {
       );
     }
 
-    // A branch's certified lower bound of the rotation's miss, read once a
-    // branch by the sweep's bound and by the pole start's certificate alike.
+    // A branch's certified lower bound of the rotation's miss, read by the
+    // sweep's bound and by the pole start's certificate alike.
     // The miss is bounded twice, by what the end joint's box cannot take of
     // where the mid segment points (`distalEndSwivelMiss`) and by what the mid
     // segment's twist range cannot take of the twist left to it
     // (`AutoMovieEngineDistalTwistSwivelRange`'s miss): a rotation no swivel meets fails one
     // or the other at every swivel, and the greater of two lower bounds is one.
-    const misses: Map<object, IFitHingedChainCandidateMissesEntry> = new Map();
     function missOf(
       posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     ): ((low: number, high: number) => number) | null {
-      let known: IFitHingedChainCandidateKnownKnown | undefined =
-        misses.get(posed);
-      if (known === undefined) {
-        const boxed: ((low: number, high: number) => number) | null =
-          AutoMovieEngineKinematics.distalEndSwivelMiss(pointing(posed));
-        const twisted: ((low: number, high: number) => number) | null =
-          boxed === null ? null : twistMiss(posed);
-        known = {
-          miss:
-            boxed === null || twisted === null
-              ? boxed
-              : (low: number, high: number): number =>
-                  Math.max(boxed(low, high), twisted(low, high)),
-        };
-        misses.set(posed, known);
-      }
-      return known.miss;
+      const boxed: ((low: number, high: number) => number) | null =
+        AutoMovieEngineKinematics.distalEndSwivelMiss(pointing(posed));
+      const twisted: ((low: number, high: number) => number) | null =
+        boxed === null ? null : twistMiss(posed);
+      return boxed === null || twisted === null
+        ? boxed
+        : (low: number, high: number): number =>
+            Math.max(boxed(low, high), twisted(low, high));
     }
 
     // Whether the two end joints show the requested rotation at a swivel of a
@@ -1469,35 +1433,24 @@ export namespace AutoMovieEngineMotionKinematics {
     // `solveDistalTwist` reads among its candidates, and the end joint's
     // demand at it lies inside its box, which its projection returns as it is:
     // the measured error is rounding, in the first bucket of any tolerance.
-    // Null where either analysis does not apply; read once a branch.
-    const shows: Map<object, IFitHingedChainCandidateShowsEntry> = new Map();
-    function shown(
+    // False where either analysis does not apply; prepared once a branch.
+    function showing(
       posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
-      swivel: number,
-    ): boolean {
-      let known: IFitHingedChainCandidateKnownKnownShape | undefined =
-        shows.get(posed);
-      if (known === undefined) {
-        const arcs: IAutoMovieSwivelArcs.IArc[] | "all" | null = arcsOf(posed);
-        const twist: AutoMovieEngineDistalTwistSwivelRange.IRange | null =
-          arcs === null || arcs === "all" ? null : twisting(posed);
-        known = {
-          test:
-            arcs === null || arcs === "all" || twist === null
-              ? null
-              : (at: number): boolean => {
-                  const turned: number = at - 360 * Math.floor(at / 360);
-                  return (
-                    !arcs.some(
-                      (arc: { from: number; to: number }): boolean =>
-                        arc.from <= turned && turned <= arc.to,
-                    ) && twist.admits(at)
-                  );
-                },
-        };
-        shows.set(posed, known);
-      }
-      return known.test !== null && known.test(swivel);
+    ): (swivel: number) => boolean {
+      const arcs: IAutoMovieSwivelArcs.IArc[] | "all" | null = arcsOf(posed);
+      const twist: AutoMovieEngineDistalTwistSwivelRange.IRange | null =
+        arcs === null || arcs === "all" ? null : twisting(posed);
+      return arcs === null || arcs === "all" || twist === null
+        ? (): boolean => false
+        : (at: number): boolean => {
+            const turned: number = at - 360 * Math.floor(at / 360);
+            return (
+              !arcs.some(
+                (arc: { from: number; to: number }): boolean =>
+                  arc.from <= turned && turned <= arc.to,
+              ) && twist.admits(at)
+            );
+          };
     }
 
     // Under task priority with a requested rotation, the first key is the
@@ -1965,11 +1918,12 @@ export namespace AutoMovieEngineMotionKinematics {
                 }),
             }
           : {}),
+        ...(trusting ? { certify: showing } : {}),
         score: (
           upper: IAutoMovieQuaternion,
           lower: IAutoMovieQuaternion,
           swivel: number,
-          posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+          certified: ((swivel: number) => boolean) | undefined,
         ): IFitHingedChainCandidateScoreResult => {
           const {
             mid,
@@ -1988,7 +1942,7 @@ export namespace AutoMovieEngineMotionKinematics {
                 ? {}
                 : {
                     exact: (): number =>
-                      trusting && shown(posed, swivel)
+                      certified?.(swivel) === true
                         ? 0
                         : measure(upper, lower, above),
                   }),
@@ -2628,26 +2582,6 @@ interface IFitHingedChainCandidateRange {
   max: number;
 }
 
-interface IFitHingedChainCandidateArcedEntry {
-  arcs: IAutoMovieSwivelArcs.IArc[] | "all" | null;
-}
-
-interface IFitHingedChainCandidateKnown {
-  arcs: IAutoMovieSwivelArcs.IArc[] | "all" | null;
-}
-
-interface IFitHingedChainCandidateTwistsEntry {
-  range: AutoMovieEngineDistalTwistSwivelRange.IRange | null;
-}
-
-interface IFitHingedChainCandidateMissesEntry {
-  miss: ((low: number, high: number) => number) | null;
-}
-
-interface IFitHingedChainCandidateShowsEntry {
-  test: ((swivel: number) => boolean) | null;
-}
-
 interface IFitHingedChainCandidateScoreResult {
   overshoot: number;
   deviation: number;
@@ -2655,14 +2589,3 @@ interface IFitHingedChainCandidateScoreResult {
   tiebreak?: () => number;
 }
 
-interface IFitHingedChainCandidateKnownShape {
-  range: AutoMovieEngineDistalTwistSwivelRange.IRange | null;
-}
-
-interface IFitHingedChainCandidateKnownKnown {
-  miss: ((low: number, high: number) => number) | null;
-}
-
-interface IFitHingedChainCandidateKnownKnownShape {
-  test: ((swivel: number) => boolean) | null;
-}
