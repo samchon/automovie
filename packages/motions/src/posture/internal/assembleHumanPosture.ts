@@ -3,7 +3,6 @@ import {
   AutoMovieEngineTransform,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieClampPose,
   IAutoMovieJointPose,
