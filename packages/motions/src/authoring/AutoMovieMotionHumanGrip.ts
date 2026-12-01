@@ -32,6 +32,7 @@ import type {
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
@@ -53,6 +54,8 @@ import { HumanCustody } from "../compose/internal/HumanCustody";
 import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
 import { motionHumanOperate } from "../compose/internal/motionHumanOperate";
 import { motionHumanReachTrajectory } from "../compose/internal/motionHumanReachTrajectory";
+import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { HumanGrip } from "../handling/internal/HumanGrip";
 import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
@@ -1272,13 +1275,12 @@ export namespace AutoMovieMotionHumanGrip {
    * down onto cloth over a body arrives gathered; `at`, the instant the fingers
    * are closed in the cloth; `until`, the instant they let go.
    *
-   * Result: one primitive claiming the hand's finger channel (`leftHand` or
-   * `rightHand`) from `from` to `until`, a fist rising over the window's first
-   * tenth and falling over its last (`AutoMovieMotionHumanHand.shape`); a
-   * `grip` contact window on the prop over the same span, by which the soft
-   * prop binds the particle nearest the hand's grip socket when the grip
-   * closes. No event, slot claim or default: a soft prop has no site to claim.
-   * Skill and seed change nothing.
+   * Result: the hand's fist as `AutoMovieMotionHumanHand.shape` prepares it
+   * from `from` to `until`, rising over the window's first tenth and falling
+   * over its last; a `grip` contact window on the prop over the same span, by
+   * which the soft prop binds the particle nearest the hand's grip socket when
+   * the grip closes. No event, slot claim or default: a soft prop has no site
+   * to claim. Skill and seed change nothing.
    *
    * Source: the fist as `AutoMovieMotionHumanHand.shape` writes it; the
    * binding as MoveIt attaches an object to a link only on an explicit attach
@@ -1290,20 +1292,18 @@ export namespace AutoMovieMotionHumanGrip {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `until` when it does
    *   not come after `at`, and on `at` when `from` comes after it: name the
    *   instants in order.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function soft<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.ISoft<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const duration: number = props.phases.duration;
     const at: number = props.phases.at(props.at);
     const until: number = props.phases.at(props.until);
     if (props.from !== undefined)
       ordered("at", props.phases.at(props.from), at, false);
     ordered("until", at, until, true);
-    return merged([
+    return joinHumanParts([
       AutoMovieMotionHumanHand.shape(context, {
         phases: props.phases,
         side: props.side,
@@ -1311,7 +1311,7 @@ export namespace AutoMovieMotionHumanGrip {
         from: props.from ?? props.at,
         to: props.until,
       }),
-      AutoMovieMotionHumanAuthoring.part({
+      prepareHumanPart({
         contacts: [
           {
             part: `${props.side}Hand`,
