@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMoviePose,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
@@ -172,7 +171,6 @@ export function trajectoryLimbSwivelsSwivels(props: ITrajectoryLimbSwivelsPrepar
     // feasible swivel nearest the reference). A limb whose goal the knot
     // before held but whose fit reported no seed there keeps its own fit.
     if (from !== undefined) {
-      let shown: IAutoMoviePose | undefined;
       for (const limb of limbs) {
         if (
           continued[limb] !== undefined ||
@@ -180,10 +178,9 @@ export function trajectoryLimbSwivelsSwivels(props: ITrajectoryLimbSwivelsPrepar
           from.held?.has(limb) !== false
         )
           continue;
-        shown ??= resolveHumanPosture(body, { ...posture, limbs: {} }).pose;
         const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
           body,
-          shown,
+          resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
           limb,
         );
         // The swivel and the branch only: the forearm's turn the goal's own

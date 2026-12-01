@@ -17,8 +17,7 @@ import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseRes
 /*
  * Read actual gaze frames through the body's demand of the mode's names: the
  * posture's set joints and root by forward kinematics, its limb goals ignored
- * (the trunk, the head and the eyes depend on no limb goal). The demand is
- * prepared once per body and mode.
+ * (the trunk, the head and the eyes depend on no limb goal).
  * Parameter body: The unchanged canonical body owning its genuine FK producer.
  * Parameter posture: The current raw authored posture, retaining whole-body root
  * rotation.
@@ -37,14 +36,8 @@ export function readHumanGazeBones(
   joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
   resolution?: IAutoMoviePoseResolution.ISource,
 ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-  let readers: Partial<Record<Mode, AutoMovieEngineSkeletonPose.ITupleReader>> | undefined =
-    PREPARED.get(body);
-  if (readers === undefined) {
-    readers = {};
-    PREPARED.set(body, readers);
-  }
-  const read: AutoMovieEngineSkeletonPose.ITupleReader = (readers[mode] ??=
-    body.poseResolution.prepareTuples(NAMES[mode]));
+  const read: AutoMovieEngineSkeletonPose.ITupleReader =
+    body.poseResolution.prepareTuples(NAMES[mode]);
   const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
     turnHumanPosture({ ...posture, limbs: {} });
   return read(joints)(
@@ -69,11 +62,3 @@ const NAMES: Readonly<Record<Mode, ReadonlySet<AutoMovieHumanoidBone>>> = {
   head: new Set<AutoMovieHumanoidBone>(["hips", "head"]),
   eyes: new Set<AutoMovieHumanoidBone>(["head", "leftEye", "rightEye"]),
 };
-
-/*
- * Each body's prepared tuple readers, by mode.
- */
-const PREPARED: WeakMap<
-  IAutoMovieMotionHumanBody,
-  Partial<Record<Mode, AutoMovieEngineSkeletonPose.ITupleReader>>
-> = new WeakMap();

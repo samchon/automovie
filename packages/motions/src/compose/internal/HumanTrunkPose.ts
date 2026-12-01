@@ -30,8 +30,6 @@ import { HUMAN_BALANCE_REACH, humanBalanceMargin, humanBalanceOffset, humanBalan
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -55,6 +53,10 @@ import type { IHumanTrunkPoseHanging } from "./IHumanTrunkPoseHanging";
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
 import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * The trunk's one solver: every pose operation that leans, turns, sinks, bows
@@ -431,7 +433,7 @@ export function humanTrunkPoseTip(
     origin: posture.root,
     yaw: posture.yaw,
   };
-  const target: IAutoMovieVector3 = HumanFrame.point(frame, {
+  const target: IAutoMovieVector3 = humanFramePoint(frame, {
     x: hips.x,
     y: hips.y,
     z: hips.z - back,
@@ -526,7 +528,7 @@ export function humanTrunkPoseSettle(
   legs?: Pick<IAutoMovieMotionHumanPosture["limbs"], "leftLeg" | "rightLeg">,
   resolution?: IAutoMoviePoseResolution.ISource,
 ): IAutoMovieMotionHumanPosture {
-  const travel: IAutoMovieVector3 = HumanFrame.point(
+  const travel: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
     { ...(shift ?? { x: 0, y: 0, z: 0 }), y: 0 },
   );
@@ -957,14 +959,14 @@ export function humanTrunkPoseSunk(
         hips,
       ),
     ),
-    HumanFrame.point(
+    humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
       { x: 0, y: -depth, z: -back },
     ),
   );
   const levelled: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     goal,
-    HumanFrame.point(
+    humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
       hips,
     ),
@@ -1224,7 +1226,7 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
   function lift(ankle: number): number {
     return Math.max(0, shankTilt * ankle - dorsiflexion);
   }
-  const heading: IAutoMovieQuaternion = HumanFrame.turn(yaw);
+  const heading: IAutoMovieQuaternion = humanFrameTurn(yaw);
   const sockets: Record<AutoMovieHumanSide, IAutoMovieVector3> | undefined =
     heel === 0
       ? undefined
@@ -1234,11 +1236,7 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
         };
 
   // A leg held by joint angles alone has no goal to read its foot from: its
-  // foot is planted where the posture at the window's opening puts it, read
-  // once, and only when a leg needs it.
-  let opening:
-    | Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
-    | undefined;
+  // foot is planted where the posture at the window's opening puts it.
   // The feet at the ankle's share: each pivots about its toes' joint by the
   // heel's lift there.
   function placements(
@@ -1252,12 +1250,12 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
         posture.limbs[`${side}Leg`];
       const flat: IAutoMovieMotionHumanFoot.IPlacement =
         goal === undefined
-          ? (opening ??= humanTrunkPoseFooting(body, standing))[side]
+          ? humanTrunkPoseFooting(body, standing)[side]
           : { ankle: goal.point, rotation: goal.rotation ?? heading };
       const socket: IAutoMovieVector3 | undefined = sockets?.[side];
       return socket === undefined
         ? flat
-        : HumanFoot.pivot(
+        : humanFootPivot(
             body,
             side,
             { type: "offset", offset: socket },
@@ -1265,7 +1263,7 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
               flat.ankle,
               AutoMovieEngineQuaternion.rotateVector(flat.rotation, socket),
             ),
-            HumanFoot.heading(flat.rotation),
+            humanFootHeading(flat.rotation),
             -lift(ankle),
           );
     }
@@ -1296,7 +1294,7 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
   // leg this places at the start; that difference is carried in by the
   // knee's share, so the root starts where the standing posture puts it and
   // ends where the leg's geometry does.
-  const forward: IAutoMovieVector3 = HumanFrame.point(
+  const forward: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw },
     { x: 0, y: 0, z: 1 },
   );
@@ -1854,7 +1852,7 @@ function level(
         hips,
       ),
     ),
-    HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, hips),
+    humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, hips),
   );
 }
 

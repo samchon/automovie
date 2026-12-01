@@ -14,11 +14,11 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
+import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * The trunk and head of a posture placed in the world without solving its
@@ -265,7 +265,7 @@ function reading(
   body: IAutoMovieMotionHumanBody,
   bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
 ): IHumanTrunkReading {
-  let colliders: ReturnType<typeof HumanColliders.reading> | undefined;
+  let colliders: ReturnType<typeof humanCollidersReading> | undefined;
   return {
     bones,
     region: (region: AutoMovieHumanoidRegion): IHumanTrunkSurface => {
@@ -282,7 +282,7 @@ function reading(
           new Map();
         for (const [bone, resolved] of bones)
           if (MIDLINE.has(bone)) midline.set(bone, resolved);
-        colliders = HumanColliders.reading(body, midline);
+        colliders = humanCollidersReading(body, midline);
       }
       return cast(body, colliders, from, toward);
     },
@@ -294,7 +294,7 @@ function reading(
  */
 function cast(
   body: IAutoMovieMotionHumanBody,
-  colliders: ReturnType<typeof HumanColliders.reading>,
+  colliders: ReturnType<typeof humanCollidersReading>,
   from: IAutoMovieVector3,
   toward: IAutoMovieVector3,
 ): IHumanTrunkSurface {

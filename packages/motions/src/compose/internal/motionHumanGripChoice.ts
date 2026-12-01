@@ -236,9 +236,6 @@ export function motionHumanGripChoice(
     HumanArmTrajectoryTerms.TOLERANCE + AutoMovieEngineRomTolerance;
   const declared: IAutoMovieMotionHumanGrasp.IReach | undefined =
     present === undefined ? rank([0], [0]) : undefined;
-  // A carry's arm readers, prepared at its first strain read.
-  let resolution: IAutoMoviePoseResolution.Getter | undefined;
-  let readArm: IHumanPoseBones | undefined;
   const held: boolean =
     declared !== undefined &&
     declared.miss <= tolerance &&
@@ -291,8 +288,12 @@ export function motionHumanGripChoice(
         });
       if (strain === null) return 0;
       // Only the arm is resolved, as the grasp search resolves it.
-      resolution ??= prepareHumanPoseResolution();
-      readArm ??= preparePoseBones(context.body, ARM[props.side]);
+      const resolution: IAutoMoviePoseResolution.Getter =
+        prepareHumanPoseResolution();
+      const readArm: IHumanPoseBones = preparePoseBones(
+        context.body,
+        ARM[props.side],
+      );
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readArm(
         resolveHumanPosture(
           context.body,

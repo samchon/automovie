@@ -26,7 +26,6 @@ import { defendGeometry } from "./defendGeometry";
 import { strikingReadBack } from "./strikingReadBack";
 import { humanContactSeconds } from "../../compose/internal/motionHumanContact";
 import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
-import { motionPreparedOnDemand } from "../../compose/internal/motionPrepared";
 
 /*
  * A defence against one placed strike: a glove, forearm or shin brought to
@@ -258,10 +257,6 @@ export namespace defend {
       },
       prepare: (): void => void shape.prepare(),
     };
-    motionPreparedOnDemand(
-      out,
-      (seconds: number): boolean => !waits(local(seconds - context.start)),
-    );
     return out;
   }
 

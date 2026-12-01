@@ -21,13 +21,13 @@ import type {
 
 import { prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { operateInsert } from "./operateInsert";
 import { operateState } from "./operateState";
-import { humanBendPreparationDefaultBend } from "../../compose/internal/motionHumanBendPreparation";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
 import { checkHumanReach } from "../../compose/internal/AutoMovieMotionHumanReach";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
 /*
  * Prepare an operation's original hand geometry for its actual arm targets and
@@ -131,7 +131,7 @@ export function operateHand(
                 : 0,
           };
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const ahead: IAutoMovieVector3 = HumanFrame.point(
+    const ahead: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
       { x: 0, y: 0, z: 1 },
     );
@@ -311,7 +311,7 @@ export namespace operateHand {
   /*
    * A stroke's default elbow hint, prepared at its knots and sampled between
    * them. Each knot runs the default elbow ranking once
-   * (`humanBendPreparationDefaultBend`, the least-strain legal elbow
+   * (`AutoMovieMotionHumanBend.solve`, the least-strain legal elbow
    * `AutoMovieMotionHumanBend.solve` sweeps for) on the entry posture, the
    * wrist and hand turn the stroke asks at that progress. Its place is kept in
    * the arm's own frame: along the line from the shoulder to the wrist, toward
@@ -380,7 +380,7 @@ export namespace operateHand {
         wrist: IAutoMovieVector3;
         rotation: IAutoMovieQuaternion;
       } = at(progress);
-      const elbow: IAutoMovieVector3 = humanBendPreparationDefaultBend({
+      const elbow: IAutoMovieVector3 = AutoMovieMotionHumanBend.solve({
         body,
         posture: entry,
         side,
