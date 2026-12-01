@@ -49,8 +49,7 @@ export function formationTrajectoryFrame(
         a.heading + AutoMovieEngineMath.wrapDegrees(b.heading - a.heading) * u,
     };
   // The heading of the last moving span at or before this one, else of the
-  // first after it. A member that stopped reads it at every later frame, so
-  // the nearest moving span each way is found once per trajectory.
+  // first after it.
   const k: number = Math.min(i, s.length - 2);
   const spans: ISpanHeadings = headings(s);
   return {
@@ -93,18 +92,9 @@ interface ISpanHeadings {
   after: readonly (number | null)[];
 }
 
-// A trajectory's samples are a readonly value, so its spans' headings are kept
-// with the samples they are read from.
-const spanHeadings: WeakMap<
-  readonly IAutoMovieMotionHumanFormation.ISample[],
-  ISpanHeadings
-> = new WeakMap();
-
 function headings(
   s: readonly IAutoMovieMotionHumanFormation.ISample[],
 ): ISpanHeadings {
-  const known: ISpanHeadings | undefined = spanHeadings.get(s);
-  if (known !== undefined) return known;
   const own: (number | null)[] = Array.from(
     { length: Math.max(0, s.length - 1) },
     (_: unknown, k: number): number | null => {
@@ -121,7 +111,5 @@ function headings(
   const after: (number | null)[] = new Array(own.length).fill(null);
   for (let k: number = own.length - 1; k >= 0; --k)
     after[k] = own[k] ?? after[k + 1] ?? null;
-  const made: ISpanHeadings = { before, after };
-  spanHeadings.set(s, made);
-  return made;
+  return { before, after };
 }

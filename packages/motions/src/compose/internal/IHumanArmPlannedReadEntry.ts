@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 export interface IHumanArmPlannedReadEntry {
+  /* The instant's second. */
+  seconds: number;
   posture: IAutoMovieMotionHumanPosture;
   pose: IAutoMoviePose;
 

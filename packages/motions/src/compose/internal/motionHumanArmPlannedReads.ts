@@ -1,3 +1,5 @@
+import { placeHumanArmFamily } from "./placeHumanArmFamily";
+import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
@@ -67,7 +69,17 @@ export function motionHumanArmPlannedReads(
   // out, the base each arm is read against, and each arm's goal there as
   // the plan perceives it, each read once however often the plan and its
   // refinement ask (each arm's goals by aimHumanArms, with the posture).
-  const read: Map<number, IHumanArmPlannedReadEntry> = scope.known ?? new Map();
+  const read: IHumanArmPlannedReadEntry[] = scope.known ?? [];
+  const instants: IHumanArmPlannedInstant[] = [];
+  function instant(t: number): IHumanArmPlannedInstant {
+    const known: IHumanArmPlannedInstant | undefined = instants.find(
+      ({ seconds }: IHumanArmPlannedInstant): boolean => seconds === t,
+    );
+    if (known !== undefined) return known;
+    const made: IHumanArmPlannedInstant = { seconds: t, fits: [] };
+    instants.push(made);
+    return made;
+  }
   // The instant resolved last and its limbs' seeds: an instant within a
   // frame of it continues those fits instead of sweeping every swivel
   // again, the frame-to-frame coherence an animation system's IK keeps
@@ -77,7 +89,9 @@ export function motionHumanArmPlannedReads(
   // 2000, section 3.2.4). An instant farther from it is solved cold.
   let latest: ILatest | undefined;
   function at(t: number): IHumanArmPlannedAtResult {
-    let found: IHumanArmPlannedAtFound | undefined = read.get(t);
+    let found: IHumanArmPlannedReadEntry | undefined = read.find(
+      ({ seconds }: IHumanArmPlannedReadEntry): boolean => seconds === t,
+    );
     if (found === undefined) {
       const posture: IAutoMovieMotionHumanPosture = before(
         t,
@@ -91,18 +105,18 @@ export function motionHumanArmPlannedReads(
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
         resolveHumanPosture(body, without(posture), { near });
       found = {
+        seconds: t,
         posture,
         pose: solved.pose,
         goals: aimHumanArms(carries, posture, t, projection),
       };
       latest = { seconds: t, seeds: solved.seeds };
-      read.set(t, found);
+      read.push(found);
     }
     return found;
   }
   // A goal family read at the values the planner chose for its key.
-  const choice: ReadonlyMap<string, readonly number[]> | undefined =
-    scope.choice;
+  const choice: IHumanArmPlannedReadsScope["choice"] = scope.choice;
   // Arm `a`'s goal at second `t`: the goal solved with the instant's
   // posture, its family read at the chosen values.
   function aimed(a: number, t: number): IAutoMovieHumanLimbGoal {
@@ -110,13 +124,10 @@ export function motionHumanArmPlannedReads(
     if (choice === undefined) return goal;
     const family: IAutoMovieHumanLimbGoal.IFamily | undefined = goal.family;
     if (family === undefined) return goal;
-    const values: readonly number[] | undefined = choice.get(family.key);
+    const values: readonly number[] | undefined =
+      choice.values[placeHumanArmFamily(choice.families, family)];
     return values === undefined ? goal : family.at(values);
   }
-  const fits: Map<number, IAutoMovieMotionHumanArmAngles.IAngles>[] =
-    carries.map(
-      (): Map<number, IAutoMovieMotionHumanArmAngles.IAngles> => new Map(),
-    );
 
   /*
    * Travel and the initial guess share only completed fits of the same cached
@@ -127,7 +138,7 @@ export function motionHumanArmPlannedReads(
     t: number,
   ): IAutoMovieMotionHumanArmAngles.IAngles {
     let found: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
-      fits[a]!.get(t);
+      instant(t).fits[a];
     if (found === undefined) {
       const p: IAutoMovieMotionHumanPosture = at(t).posture;
       const c: IAutoMovieMotionHumanArmPlanned.IPlanned = carries[a]!;
@@ -172,12 +183,12 @@ export function motionHumanArmPlannedReads(
                 undefined,
               ).pose
             : resolveHumanPosture(body, {
-                  ...p,
-                  limbs: { ...p.limbs, [`${c.side}Arm`]: aimed(a, t) },
-                }).pose,
+                ...p,
+                limbs: { ...p.limbs, [`${c.side}Arm`]: aimed(a, t) },
+              }).pose,
         c.side,
       );
-      fits[a]!.set(t, found);
+      instant(t).fits[a] = found;
     }
     return found;
   }
@@ -199,13 +210,7 @@ export function motionHumanArmPlannedReads(
             : resolveHumanPosture(body, { ...p, limbs }).pose;
         longest = Math.max(
           longest,
-          humanArmObservationLongest(
-            body,
-            base,
-            c.side,
-            rest,
-            fit,
-          ),
+          humanArmObservationLongest(body, base, c.side, rest, fit),
         );
       },
     );
@@ -214,17 +219,13 @@ export function motionHumanArmPlannedReads(
 
   // Each instant's base, one record however often the refinement reads it,
   // so the frames built on it are built once (`HumanArmFrame.of`).
-  const bases: Map<number, HumanArmTrajectory.IProblem["bases"][number]> =
-    new Map();
   // Each instant's finger state of each planned hand, set as its base is
   // built: the hand is read by it there and shown with it
   // (`AutoMovieMotionHumanArmPlayed`), shaped from the entry pose's own
   // fingers over the reach.
-  const fingers: Map<number, IAutoMovieMotionHumanPosture["joints"][]> =
-    new Map();
   function base(t: number): HumanArmTrajectory.IProblem["bases"][number] {
     let found: HumanArmTrajectory.IProblem["bases"][number] | undefined =
-      bases.get(t);
+      instant(t).base;
     if (found === undefined) {
       const goals: IAutoMovieHumanLimbGoal[] = carries.map(
         (
@@ -264,7 +265,7 @@ export function motionHumanArmPlannedReads(
               )(c.weight(t))
             : shaped[a]!,
       );
-      fingers.set(t, states);
+      instant(t).fingers = states;
       // On the hold the hand lies on what its goal lays it on: those
       // segments are its contact there, and obstacles on the way. What no
       // human body carries (a prop, an animal) is kept clear of too.
@@ -318,7 +319,7 @@ export function motionHumanArmPlannedReads(
               }),
         };
       }
-      bases.set(t, found);
+      instant(t).base = found;
     }
     return found;
   }
@@ -354,17 +355,10 @@ export function motionHumanArmPlannedReads(
     aimed,
     fitted,
     travel,
-    bases,
-    fingers,
+    instants,
     base,
     holding,
   };
-}
-
-interface IHumanArmPlannedAtFound {
-  posture: IAutoMovieMotionHumanPosture;
-  pose: IAutoMoviePose;
-  goals: readonly IAutoMovieHumanLimbGoal[];
 }
 
 /*

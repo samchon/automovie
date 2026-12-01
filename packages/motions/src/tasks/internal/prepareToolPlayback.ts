@@ -195,10 +195,7 @@ function trajectory(
     end: plan.duration,
     knots: clock.instants.map((event) => event.seconds),
   });
-  const waypoints = new Map<number, IWaypoint>();
   function at(seconds: number): IWaypoint {
-    const existing = waypoints.get(seconds);
-    if (existing !== undefined) return existing;
     const goal = plan.posture(seconds, [limb], prepared.clamp).limbs[limb];
     if (goal === undefined || goal.on !== undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -234,9 +231,7 @@ function trajectory(
               },
             ],
           };
-    const point: IWaypoint = { pose, goal, site };
-    waypoints.set(seconds, point);
-    return point;
+    return { pose, goal, site };
   }
   const rest = humanArmAnglesAngles(at(0).pose, side);
   const back = humanArmAnglesAngles(at(plan.duration).pose, side);

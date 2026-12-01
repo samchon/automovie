@@ -21,6 +21,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { WALK_TICK } from "./WALK_TICK";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
+import { walkLocomoteSwingPlace } from "./walkLocomoteSwings";
 import { WALK_REACH_FADE } from "./walkReach";
 
 /*
@@ -42,10 +43,8 @@ export function prepareWalkSwingSeams(
   goal: IAutoMovieHumanLimbGoal,
   joints: IAutoMovieMotionHumanPosture["joints"],
 ) => void {
-  const correction: Record<AutoMovieHumanSide, Map<number, ISeams>> = {
-    left: new Map(),
-    right: new Map(),
-  };
+  // Each swing's seams, in the swings' order.
+  const correction: ISeams[] = [];
   for (const { side, off, on } of swings) {
     function planted(t: number): IFoot {
       const source: IAutoMovieMotionHumanPosture = posture(side, t);
@@ -78,7 +77,7 @@ export function prepareWalkSwingSeams(
     }
     const departTick: number = Math.min(WALK_TICK, off / 2);
     const landTick: number = Math.min(WALK_TICK, (on - off) / 2);
-    correction[side].set(off, {
+    correction.push({
       departure:
         off === 0
           ? undefined
@@ -99,7 +98,8 @@ export function prepareWalkSwingSeams(
     const u: number = swing.u;
     const edge: number = u < WALK_REACH_FADE ? u : 1 - u;
     if (edge >= WALK_REACH_FADE) return;
-    const seams: ISeams | undefined = correction[side].get(swing.off);
+    const seams: ISeams | undefined =
+      correction[walkLocomoteSwingPlace(swings, side, swing.off)];
     const adjustment: IAdjustment | undefined =
       u < WALK_REACH_FADE ? seams?.departure : seams?.landing;
     if (adjustment === undefined) return;

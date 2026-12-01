@@ -61,14 +61,9 @@ export interface IHumanArmPlannedSolveScope {
   read: IHumanArmPlannedReads["read"];
 
   /*
-   * Each instant's base (`motionHumanArmPlannedReads`).
+   * Each instant's base and finger states (`motionHumanArmPlannedReads`).
    */
-  bases: IHumanArmPlannedReads["bases"];
-
-  /*
-   * Each instant's finger states (`motionHumanArmPlannedReads`).
-   */
-  fingers: IHumanArmPlannedReads["fingers"];
+  instants: IHumanArmPlannedReads["instants"];
 
   /*
    * The optimiser's waypoints (`motionHumanArmPlannedProblem`).

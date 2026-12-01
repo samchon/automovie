@@ -1,3 +1,4 @@
+import { placeHumanArmFamily } from "./placeHumanArmFamily";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -74,8 +75,7 @@ export interface IHumanArmPlannedStill {
  * them.
  */
 export const HUMAN_ARM_PLANNED_LEAST: number = Math.ceil(
-  HUMAN_ARM_PLANNED_PEAK /
-    HUMAN_ARM_PLANNED_SPACING,
+  HUMAN_ARM_PLANNED_PEAK / HUMAN_ARM_PLANNED_SPACING,
 );
 
 /*
@@ -120,9 +120,14 @@ export function humanArmPlannedTogether(
  */
 export interface IHumanArmPlannedDecision {
   /*
-   * The values, by the families' keys.
+   * The families decided.
    */
-  values: ReadonlyMap<string, readonly number[]>;
+  families: readonly IAutoMovieHumanLimbGoal.IFamily[];
+
+  /*
+   * Each family's values, in the families' order.
+   */
+  values: readonly (readonly number[])[];
 
   /*
    * Whether this is a trial of the choice: each such plan admits its laid
@@ -143,7 +148,10 @@ export interface IHumanArmPlannedDecision {
  * Parameter run: The plans.
  * Returns: What `run` returns.
  */
-export function humanArmPlannedDecided<T>(decision: IHumanArmPlannedDecision, run: () => T): T {
+export function humanArmPlannedDecided<T>(
+  decision: IHumanArmPlannedDecision,
+  run: () => T,
+): T {
   const enclosing: IHumanArmPlannedDecision | undefined = current;
   current = decision;
   try {
@@ -241,23 +249,24 @@ export function humanArmPlannedPlanned(
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
   carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[],
   before: IAutoMovieMotionHumanActionPlan["posture"],
-  plan?: Pick<IAutoMovieMotionHumanArmPlanned.ITogether, "warm" | "last" | "stretches" | "tempo" | "ordinal">,
+  plan?: Pick<
+    IAutoMovieMotionHumanArmPlanned.ITogether,
+    "warm" | "last" | "stretches" | "tempo" | "ordinal"
+  >,
   inheritedPace?: (seconds: number) => number,
   still?: boolean,
 ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
-  const projection: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
-  const written: IHumanArmPlannedReads =
-    motionHumanArmPlannedReads({
-      body,
-      span,
-      carries,
-      before,
-      projection,
-    });
+  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
+  const written: IHumanArmPlannedReads = motionHumanArmPlannedReads({
+    body,
+    span,
+    carries,
+    before,
+    projection,
+  });
   // The readings and the problem at a choice of the goals' families'
   // values, the law's own goals where none is given.
-  function readAt(choice?: ReadonlyMap<string, readonly number[]>): IChosen {
+  function readAt(choice?: readonly (readonly number[])[]): IChosen {
     const reads: IHumanArmPlannedReads =
       choice === undefined
         ? written
@@ -267,7 +276,7 @@ export function humanArmPlannedPlanned(
             carries,
             before,
             projection,
-            choice,
+            choice: { families, values: choice },
             known: written.read,
           });
     return {
@@ -311,10 +320,12 @@ export function humanArmPlannedPlanned(
   // as the trajectory would there.
   function stands(chosen: IChosen): void {
     const instants: number[] = [span.start, span.ready, span.end];
-    const read: HumanArmTrajectory.IProblem =
-      chosen.readers.problem(instants);
+    const read: HumanArmTrajectory.IProblem = chosen.readers.problem(instants);
     const context: ReturnType<
-      (problem: IHumanArmTrajectoryContextProblem, previous?: HumanArmTrajectoryModel.IContext) => HumanArmTrajectoryModel.IContext
+      (
+        problem: IHumanArmTrajectoryContextProblem,
+        previous?: HumanArmTrajectoryModel.IContext,
+      ) => HumanArmTrajectoryModel.IContext
     > = prepareHumanArmTrajectoryContext(
       body,
       carries.map(
@@ -326,10 +337,7 @@ export function humanArmPlannedPlanned(
       read,
       context,
       carries.map(
-        (
-          c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-          a: number,
-        ): number[][] =>
+        (c: IAutoMovieMotionHumanArmPlanned.IPlanned, a: number): number[][] =>
           instants.map((t: number): number[] =>
             encodeHumanArm(
               context.setups[a]!,
@@ -343,13 +351,15 @@ export function humanArmPlannedPlanned(
   // not the law, chooses within them by its own admission, the still check
   // or the laid trajectory (`motionHumanArmPlannedChoice`), and tells each
   // family its choice.
-  const families: Map<string, IAutoMovieHumanLimbGoal.IFamily> = new Map();
+  const families: IAutoMovieHumanLimbGoal.IFamily[] = [];
   carries.forEach(
     (_: IAutoMovieMotionHumanArmPlanned.IPlanned, a: number): void => {
-      const family: IAutoMovieHumanLimbGoal.IFamily | undefined =
-        written.aimed(a, span.ready).family;
-      if (family !== undefined && !families.has(family.key))
-        families.set(family.key, family);
+      const family: IAutoMovieHumanLimbGoal.IFamily | undefined = written.aimed(
+        a,
+        span.ready,
+      ).family;
+      if (family !== undefined && placeHumanArmFamily(families, family) < 0)
+        families.push(family);
     },
   );
   let chosen: IChosen;
@@ -359,13 +369,14 @@ export function humanArmPlannedPlanned(
   const decision: IHumanArmPlannedDecision | undefined = current;
   const fixed: IHumanArmPlannedDecision | undefined =
     decision !== undefined &&
-    families.size > 0 &&
-    [...families.keys()].every((key: string): boolean =>
-      decision.values.has(key),
+    families.length > 0 &&
+    families.every(
+      (family: IAutoMovieHumanLimbGoal.IFamily): boolean =>
+        placeHumanArmFamily(decision.families, family) >= 0,
     )
       ? decision
       : undefined;
-  if (families.size === 0) {
+  if (families.length === 0) {
     chosen = readAt();
     if (still === true) {
       stands(chosen);
@@ -377,10 +388,8 @@ export function humanArmPlannedPlanned(
     // and the choice it takes, read again, is often that latest one; a
     // kept reading of every choice would hold every trajectory it laid.
     let latest: { key: string; trial: ITrial } | undefined;
-    const trial = (
-      choice: ReadonlyMap<string, readonly number[]>,
-    ): ITrial => {
-      const key: string = JSON.stringify([...choice]);
+    const trial = (choice: readonly (readonly number[])[]): ITrial => {
+      const key: string = JSON.stringify(choice);
       if (latest?.key === key) return latest.trial;
       let found: ITrial;
       const reading: IChosen = readAt(choice);
@@ -405,8 +414,7 @@ export function humanArmPlannedPlanned(
     // choice's to find elsewhere, not a replan's to stretch.
     function admitted(tried: ITrial): boolean {
       if (still === true) return tried.refused === undefined;
-      const laid: ReturnType<typeof humanArmTrajectoryTrajectory> =
-        tried.laid;
+      const laid: ReturnType<typeof humanArmTrajectoryTrajectory> = tried.laid;
       if (laid === undefined) return false;
       if (laid.admitted) return true;
       if (
@@ -431,9 +439,9 @@ export function humanArmPlannedPlanned(
     // solve them; so the solve is tried there first, and the search runs
     // only where it refuses.
     if (fixed === undefined && still !== true) {
-      const first: Map<string, number[]> =
-        humanArmPlannedChoicePreferred(families);
-      for (const [key, family] of families) family.choose(first.get(key)!);
+      const first: number[][] = humanArmPlannedChoicePreferred(families);
+      for (const [place, family] of families.entries())
+        family.choose(first[place]!);
       const tried: ITrial = trial(first);
       if (tried.refused === undefined && !admitted(tried)) {
         // A refused attempt leaves the record of the refusing group as it
@@ -453,20 +461,18 @@ export function humanArmPlannedPlanned(
         }
       }
     }
-    const values: Map<string, number[]> =
+    const values: number[][] =
       fixed !== undefined
-        ? new Map(
-            [...families.keys()].map((key: string): [string, number[]] => [
-              key,
-              [...fixed.values.get(key)!],
-            ]),
-          )
+        ? families.map((family: IAutoMovieHumanLimbGoal.IFamily): number[] => [
+            ...fixed.values[placeHumanArmFamily(fixed.families, family)]!,
+          ])
         : motionHumanArmPlannedChoice(
             families,
-            (choice: ReadonlyMap<string, readonly number[]>): boolean =>
+            (choice: readonly (readonly number[])[]): boolean =>
               admitted(trial(choice)),
           ).values;
-    for (const [key, family] of families) family.choose(values.get(key)!);
+    for (const [place, family] of families.entries())
+      family.choose(values[place]!);
     const taken: ITrial = trial(values);
     if (taken.refused !== undefined) throw taken.refused;
     // A trial of a choice decided above admits this trajectory by the same
@@ -474,7 +480,9 @@ export function humanArmPlannedPlanned(
     if (fixed?.trial === true && !admitted(taken))
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
-        axis: [...families.keys()].join(","),
+        axis: families
+          .map(({ key }: IAutoMovieHumanLimbGoal.IFamily): string => key)
+          .join(","),
         value: "decided",
         feasible: { kind: "alternatives", values: [] },
         reason:
@@ -494,20 +502,10 @@ export function humanArmPlannedPlanned(
     chosen: IChosen,
     laid: ReturnType<typeof humanArmTrajectoryTrajectory>,
   ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
-    const {
-      without,
-      read,
-      aimed,
-      fitted,
-      bases,
-      fingers,
-    }: IHumanArmPlannedReads = chosen.reads;
-    const {
-      times,
-      waypoints,
-      problem,
-      guess,
-    }: IHumanArmPlannedProblemReaders = chosen.readers;
+    const { without, read, aimed, fitted, instants }: IHumanArmPlannedReads =
+      chosen.reads;
+    const { times, waypoints, problem, guess }: IHumanArmPlannedProblemReaders =
+      chosen.readers;
     return motionHumanArmPlannedSolve({
       body,
       span,
@@ -518,8 +516,7 @@ export function humanArmPlannedPlanned(
       aimed,
       without,
       read,
-      bases,
-      fingers,
+      instants,
       times,
       waypoints,
       problem,

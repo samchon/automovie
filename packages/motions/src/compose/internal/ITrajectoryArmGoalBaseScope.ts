@@ -29,12 +29,22 @@ export interface ITrajectoryArmGoalBaseScope {
   /*
    * Each arm's ending angles, solved when the traced plan is prepared.
    */
-  kept: Map<TrajectoryArmGoalLimb, IAutoMovieMotionHumanPosture["joints"]>;
+  kept: Partial<
+    Record<
+      TrajectoryArmGoalLimb,
+      IAutoMovieMotionHumanPosture["joints"] | undefined
+    >
+  >;
 
   /*
    * Each arm's return target, solved when the trajectory is built.
    */
-  returned: Map<TrajectoryArmGoalLimb, IAutoMovieMotionHumanPosture["joints"]>;
+  returned: Partial<
+    Record<
+      TrajectoryArmGoalLimb,
+      IAutoMovieMotionHumanPosture["joints"] | undefined
+    >
+  >;
 
   /*
    * The plan's posture at a second.

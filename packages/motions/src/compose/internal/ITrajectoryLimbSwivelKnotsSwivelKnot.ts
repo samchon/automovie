@@ -1,4 +1,7 @@
-import type { AutoMovieHumanLimb, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
 
 /*
  * The limbs' swivels and branches at one knot.
@@ -13,6 +16,11 @@ export interface ITrajectoryLimbSwivelKnotsSwivelKnot {
    * Each fitted limb's seed.
    */
   seeds: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>;
+
+  /*
+   * The text of the posture the knot was fitted on, while its trajectory is laid.
+   */
+  text?: string;
 
   /*
    * The traced limbs the plan writes a goal for at this second; unknown for

@@ -134,16 +134,7 @@ export function trajectoryLimbSwivelsSwivels(
     )
       return {
         seconds,
-        seeds: Object.fromEntries(
-          traced.map(
-            (
-              limb: AutoMovieHumanLimb,
-            ): [AutoMovieHumanLimb, IAutoMovieSwivelSeed] => [
-              limb,
-              posture.limbs[limb]!.seed!,
-            ],
-          ),
-        ),
+        seeds: given(traced, posture),
         fits: from?.fits ?? {},
         held: traced,
       };
@@ -278,20 +269,10 @@ export function trajectoryLimbSwivelsSwivels(
   // knot's fit: the base, goals and contacts are fixed, so the hold reuses
   // the prepared pose (`primitives/evaluation.md`, prepared reuse), as
   // `AutoMovieMotionHumanArmChain` keeps an unchanged instant; a refit would
-  // only step the held swivel a resolution away and back. The posture texts
-  // live with this trajectory's construction alone.
-  const texts: WeakMap<ITrajectoryLimbSwivelKnotsSwivelKnot, string> =
-    new WeakMap();
-  // The postures a stride read ahead, by knot, until a knot is laid there.
-  const read: Map<number, IRead> = new Map();
+  // only step the held swivel a resolution away and back.
   function readAt(k: number): IRead {
-    let out: IRead | undefined = read.get(k);
-    if (out === undefined) {
-      const posture: IAutoMovieMotionHumanPosture = goals(times[k]!);
-      out = { posture, text: JSON.stringify(posture) };
-      read.set(k, out);
-    }
-    return out;
+    const posture: IAutoMovieMotionHumanPosture = goals(times[k]!);
+    return { posture, text: JSON.stringify(posture) };
   }
   function laidAt(
     k: number,
@@ -301,12 +282,11 @@ export function trajectoryLimbSwivelsSwivels(
     ) => ITrajectoryLimbSwivelKnotsSwivelKnot,
   ): ITrajectoryLimbSwivelKnotsSwivelKnot {
     const { posture, text }: IRead = readAt(k);
-    read.delete(k);
     const knot: ITrajectoryLimbSwivelKnotsSwivelKnot =
-      before !== undefined && texts.get(before) === text
+      before !== undefined && before.text === text
         ? { ...before, seconds: times[k]! }
         : fresh(posture);
-    texts.set(knot, text);
+    knot.text = text;
     return knot;
   }
   // A knot stands fitted on every grid frame only where the swivels need
@@ -355,7 +335,7 @@ export function trajectoryLimbSwivelsSwivels(
   let ahead:
     | {
         expect: ITrajectoryLimbSwivelKnotsSwivelKnot;
-        knots: Map<number, ITrajectoryLimbSwivelKnotsSwivelKnot>;
+        knots: ITrajectoryLimbSwivelKnotsSwivelKnot[];
         last: number;
       }
     | undefined;
@@ -412,7 +392,7 @@ export function trajectoryLimbSwivelsSwivels(
     if (last === undefined || last.index !== k - 1 || last.knot !== before)
       return undefined;
     // A held posture is the dense trajectory's copy, no fit to save.
-    if (readAt(k).text === texts.get(last.knot)) return undefined;
+    if (readAt(k).text === last.knot.text) return undefined;
     const prior: IFitted | undefined = fitted.at(-2);
     let limit: number = k;
     while (limit < times.length - 1 && !instantSet.includes(times[limit]!))
@@ -432,32 +412,27 @@ export function trajectoryLimbSwivelsSwivels(
       try {
         const { posture, text }: IRead = readAt(j);
         trial = fit(times[j]!, last.knot, false, undefined, posture, m);
-        texts.set(trial, text);
+        trial.text = text;
       } catch {
         trial = undefined;
       }
       const miss: number =
         trial === undefined ? Infinity : missed(expected, trial, last.knot, m);
       if (trial !== undefined && miss <= TRAJECTORY_SWIVEL_STRIDES_ACCEPT) {
-        const knots: Map<number, ITrajectoryLimbSwivelKnotsSwivelKnot> =
-          new Map();
+        const knots: ITrajectoryLimbSwivelKnotsSwivelKnot[] = [];
         const span: number = times[j]! - times[last.index]!;
         for (let i: number = k; i < j; ++i)
-          knots.set(
-            i,
-            along(
-              last.knot,
-              trial,
-              (times[i]! - times[last.index]!) / span,
-              times[i]!,
-            ),
+          knots[i] = along(
+            last.knot,
+            trial,
+            (times[i]! - times[last.index]!) / span,
+            times[i]!,
           );
-        knots.set(j, trial);
-        for (let i: number = k; i <= j; ++i) read.delete(i);
+        knots[j] = trial;
         fitted = [last, { index: j, knot: trial }];
         stride = trajectorySwivelStridesAfter(m, miss, refused);
         refused = false;
-        const first: ITrajectoryLimbSwivelKnotsSwivelKnot = knots.get(k)!;
+        const first: ITrajectoryLimbSwivelKnotsSwivelKnot = knots[k]!;
         ahead = { expect: first, knots, last: j };
         return first;
       }
@@ -505,7 +480,7 @@ export function trajectoryLimbSwivelsSwivels(
         // A knot of the stride laid after the knot before.
         if (ahead !== undefined && ahead.expect === before) {
           const knot: ITrajectoryLimbSwivelKnotsSwivelKnot | undefined =
-            ahead.knots.get(k);
+            ahead.knots[k];
           if (knot !== undefined) {
             if (k === ahead.last) ahead = undefined;
             else ahead.expect = knot;
@@ -546,10 +521,9 @@ export function trajectoryLimbSwivelsSwivels(
         limb: TrajectoryHumanElbowPathLimb,
       ): IAutoMovieMotionHumanArmAngles.IAngles =>
         humanArmAnglesAngles(
-          resolveHumanPosture(
-            body,
-            goals(times[k]!), { near: near(knot.seeds, true) },
-          ).pose,
+          resolveHumanPosture(body, goals(times[k]!), {
+            near: near(knot.seeds, true),
+          }).pose,
           trajectoryHumanElbowPathSide(limb),
         ),
       seed: (
@@ -708,4 +682,16 @@ function along(
           };
   }
   return { ...from, seconds, seeds };
+}
+
+/*
+ * The seeds a posture's goals give their limbs.
+ */
+function given(
+  limbs: readonly AutoMovieHumanLimb[],
+  posture: IAutoMovieMotionHumanPosture,
+): Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> {
+  const seeds: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
+  for (const limb of limbs) seeds[limb] = posture.limbs[limb]!.seed!;
+  return seeds;
 }

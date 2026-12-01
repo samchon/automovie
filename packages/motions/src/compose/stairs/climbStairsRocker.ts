@@ -34,16 +34,35 @@ export function climbStairsRocker(
     side: AutoMovieHumanSide,
     placement: IAutoMovieMotionHumanFoot.IPlacement,
   ): AutoMovieClimbStairsRockerSource {
-    const { heading, pitch }: IHumanFootHeadingPitch =
-      humanFootHeadingPitch(placement.rotation);
-    const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")(placement);
-    const rise: (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number =
-      prepareWalkLegHeelRise(body, side, ball, heading, WALK_LEG_ROCKER);
+    const { heading, pitch }: IHumanFootHeadingPitch = humanFootHeadingPitch(
+      placement.rotation,
+    );
+    const ball: IAutoMovieVector3 = prepareHumanFootPoint(
+      body,
+      side,
+      "mtp",
+    )(placement);
+    const rise: (
+      hip: IAutoMovieVector3,
+      pitch: number,
+      dorsalAt?: number,
+    ) => number = prepareWalkLegHeelRise(
+      body,
+      side,
+      ball,
+      heading,
+      WALK_LEG_ROCKER,
+    );
     const turned: (
-  pitch: number,
-  contact?: IAutoMovieVector3,
-) => IAutoMovieMotionHumanFoot.IPlacement =
-      prepareHumanFootPivot(body, side, "mtp", ball, heading);
+      pitch: number,
+      contact?: IAutoMovieVector3,
+    ) => IAutoMovieMotionHumanFoot.IPlacement = prepareHumanFootPivot(
+      body,
+      side,
+      "mtp",
+      ball,
+      heading,
+    );
     return (
       hip: IAutoMovieVector3,
       dorsal: number,
@@ -54,20 +73,32 @@ export function climbStairsRocker(
     };
   }
 
+  // Each print's rocker, in the prints' order.
+  function rockers(
+    side: AutoMovieHumanSide,
+  ): AutoMovieClimbStairsRockerSource[] {
+    return prints[side].map(
+      ({ print }: IItemEntryItem): AutoMovieClimbStairsRockerSource =>
+        prepare(side, print.placement),
+    );
+  }
   const sources: Record<
     AutoMovieHumanSide,
-    Map<IAutoMovieMotionHumanFoot.IPlacement, AutoMovieClimbStairsRockerSource>
-  > = { left: new Map(), right: new Map() };
-  for (const side of ["left", "right"] as const)
-    for (const { print } of prints[side])
-      sources[side].set(print.placement, prepare(side, print.placement));
+    readonly AutoMovieClimbStairsRockerSource[]
+  > = { left: rockers("left"), right: rockers("right") };
   return (
     side: AutoMovieHumanSide,
     placement: IAutoMovieMotionHumanFoot.IPlacement,
     hip: IAutoMovieVector3,
     dorsal: number,
   ): IAutoMovieClimbStairsRocker =>
-    (sources[side].get(placement) ?? prepare(side, placement))(hip, dorsal);
+    (
+      sources[side][
+        prints[side].findIndex(
+          ({ print }: IItemEntryItem): boolean => print.placement === placement,
+        )
+      ] ?? prepare(side, placement)
+    )(hip, dorsal);
 }
 
 /*
@@ -92,6 +123,10 @@ type AutoMovieClimbStairsRockerSource = (
   dorsal: number,
 ) => IAutoMovieClimbStairsRocker;
 
-interface IItemEntryItem { print: IPrintItemEntry }
+interface IItemEntryItem {
+  print: IPrintItemEntry;
+}
 
-interface IPrintItemEntry { placement: IAutoMovieMotionHumanFoot.IPlacement }
+interface IPrintItemEntry {
+  placement: IAutoMovieMotionHumanFoot.IPlacement;
+}

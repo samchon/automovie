@@ -104,11 +104,9 @@ export function walkSupportHeight(
   // lands in at its heel strike, which a swing's departure velocity,
   // clearance and middle path cannot affect: one scalar per footfall,
   // settled once as the walk is planned.
-  const landings: Record<AutoMovieHumanSide, Map<number, number>> = {
-    left: new Map(),
-    right: new Map(),
-  };
-  for (const stance of plan.stances) {
+  // Each stance's lowering, in the stances' order.
+  const landings: (number | undefined)[] = [];
+  for (const [place, stance] of plan.stances.entries()) {
     if (stance.from <= 0) continue;
     const feet: Readonly<
       Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>
@@ -123,16 +121,20 @@ export function walkSupportHeight(
       pelvis(stance.from),
       feet,
     );
-    landings[stance.side].set(
-      stance.from,
-      claim(frame.hips[stance.side], feet[stance.side].placement.ankle),
+    landings[place] = claim(
+      frame.hips[stance.side],
+      feet[stance.side].placement.ankle,
     );
   }
   const landing: ISupport["landing"] = (
     side: AutoMovieHumanSide,
     seconds: number,
   ): number => {
-    const lowering: number | undefined = landings[side].get(seconds);
+    let lowering: number | undefined;
+    plan.stances.forEach((stance, place: number): void => {
+      if (stance.side === side && stance.from === seconds)
+        lowering = landings[place];
+    });
     if (lowering === undefined)
       throw new Error(
         `walkSupportHeight: no ${side} footfall lands at ${seconds} s.`,

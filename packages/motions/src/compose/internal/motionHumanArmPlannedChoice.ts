@@ -28,38 +28,41 @@ import { searchHumanArmPlannedAxis } from "./searchHumanArmPlannedAxis";
  * between two points of the level that first admits goes unread
  * (`IAutoMovieHumanLimbGoal.IFamily`). The cost is the lays read, at most the
  * band over its resolution and usually a few; `lays` counts them.
- * Parameter families: The families, by key, in the order they are chosen.
+ * Parameter families: The families, in the order they are chosen.
  * Parameter admits: Whether the plan admits its trajectory with the families read
  * at the values given.
- * Returns: The values, by key, and the lays read.
+ * Returns: Each family's values and the lays read.
  */
 export function motionHumanArmPlannedChoice(
-  families: ReadonlyMap<string, IAutoMovieHumanLimbGoal.IFamily>,
-  admits: (choice: ReadonlyMap<string, readonly number[]>) => boolean,
+  families: readonly IAutoMovieHumanLimbGoal.IFamily[],
+  admits: (choice: readonly (readonly number[])[]) => boolean,
 ): IHumanArmPlannedChoice {
   let lays: number = 0;
-  function read(choice: ReadonlyMap<string, readonly number[]>): boolean {
+  function read(choice: readonly (readonly number[])[]): boolean {
     ++lays;
     return admits(choice);
   }
-  const choice: Map<string, number[]> = new Map();
-  for (const [key, family] of families)
-    choice.set(key, family.axes.map(preferHumanArmPlannedAxis));
+  const choice: number[][] = families.map(
+    (family: IAutoMovieHumanLimbGoal.IFamily): number[] =>
+      family.axes.map(preferHumanArmPlannedAxis),
+  );
   if (read(choice)) return { values: choice, lays };
-  for (const [key, family] of families)
+  for (const [place, family] of families.entries())
     for (let i: number = 0; i < family.axes.length; ++i) {
       const axis: IAutoMovieHumanLimbGoal.IAxis = family.axes[i]!;
-      const values: number[] = choice.get(key)!;
-      function at(value: number): Map<string, number[]> {
-        const trial: Map<string, number[]> = new Map(choice);
-        trial.set(
-          key,
-          values.map((v: number, j: number): number => (j === i ? value : v)),
+      const values: number[] = choice[place]!;
+      function at(value: number): number[][] {
+        return choice.map((kept: number[], one: number): number[] =>
+          one === place
+            ? values.map((v: number, j: number): number =>
+                j === i ? value : v,
+              )
+            : kept,
         );
-        return trial;
       }
-      const found: number | undefined = searchHumanArmPlannedAxis(axis, (value: number): boolean =>
-        read(at(value)),
+      const found: number | undefined = searchHumanArmPlannedAxis(
+        axis,
+        (value: number): boolean => read(at(value)),
       );
       if (found !== undefined) return { values: at(found), lays };
     }

@@ -9,14 +9,9 @@ import { preferHumanArmPlannedAxis } from "./preferHumanArmPlannedAxis";
  * Returns: The values, by key.
  */
 export function humanArmPlannedChoicePreferred(
-  families: ReadonlyMap<string, IAutoMovieHumanLimbGoal.IFamily>,
-): Map<string, number[]> {
-  return new Map(
-    [...families].map(
-      ([key, family]: [string, IAutoMovieHumanLimbGoal.IFamily]): [
-        string,
-        number[],
-      ] => [key, family.axes.map(preferHumanArmPlannedAxis)],
-    ),
+  families: readonly IAutoMovieHumanLimbGoal.IFamily[],
+): number[][] {
+  return families.map((family: IAutoMovieHumanLimbGoal.IFamily): number[] =>
+    family.axes.map(preferHumanArmPlannedAxis),
   );
 }

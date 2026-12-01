@@ -71,11 +71,11 @@ export namespace IAutoMovieMotionHumanArmPlanned {
 
     /**
      * The solutions an earlier plan of this same action reached (`last` of that
-     * plan's group), by the arms solved together (`IWarm`'s key): given by
+     * plan's group), one by the arms solved together (`IWarm.group`): given by
      * whoever plans the action again, each is the first start of the matching
      * solve. Absent, every solve starts from its trajectory.
      */
-    warm?: ReadonlyMap<string, IWarm>;
+    warm?: readonly IWarm[];
 
     /**
      * The solutions this plan's optimiser reached, by the arms solved together,
@@ -83,7 +83,7 @@ export namespace IAutoMovieMotionHumanArmPlanned {
      * group's `warm`. A problem whose laid trajectory was admitted is not optimised
      * and writes none.
      */
-    last?: Map<string, IWarm>;
+    last?: readonly IWarm[];
 
     /**
      * The group's place among the groups its action's plan makes, from 0, in
@@ -137,11 +137,15 @@ export namespace IAutoMovieMotionHumanArmPlanned {
   /**
    * An optimised arm trajectory as plan data, handed from one plan of an action
    * to the next plan of the same action (an alignment trial and its placement,
-   * a replan over a longer span). Its key in a group's `warm` and `last` is the
-   * sides of the arms solved together, in the group's order, joined by `+`
-   * (`right`, `left+right`).
+   * a replan over a longer span).
    */
   export interface IWarm {
+    /**
+     * The sides of the arms solved together, in the group's order, joined by `+`
+     * (`right`, `left+right`), after the group's ordinal where it has one.
+     */
+    group: string;
+
     /** The span the solution was reached on. */
     span: IAutoMovieMotionHumanArmPlanned.ISpan;
 

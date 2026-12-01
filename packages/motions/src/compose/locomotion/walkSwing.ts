@@ -13,6 +13,7 @@ import { WALK_TICK } from "./WALK_TICK";
 import { prepareWalkFootSwing } from "./walkFoot";
 import type { IWalkFootEnd } from "./walkFoot";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
+import { walkLocomoteSwingPlace } from "./walkLocomoteSwings";
 import { WALK_STEPS_WIDTH } from "./walkSteps";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
@@ -39,7 +40,10 @@ import { WALK_LIFT } from "./WALK_LIFT";
  */
 export function walkSwing(
   body: IAutoMovieMotionHumanBody,
-  gait: Pick<IAutoMovieMotionHumanWalkGait, "lift" | "stiff" | "swing" | "toeClearance" | "width">,
+  gait: Pick<
+    IAutoMovieMotionHumanWalkGait,
+    "lift" | "stiff" | "swing" | "toeClearance" | "width"
+  >,
   at: (side: AutoMovieHumanSide, seconds: number) => IWalkFootEnd,
   swings: readonly IWalkLocomoteSwingsSwing[],
   closing: (side: AutoMovieHumanSide, on: number) => boolean = (): boolean =>
@@ -47,22 +51,17 @@ export function walkSwing(
   stepped: (side: AutoMovieHumanSide, on: number) => boolean = (): boolean =>
     false,
 ): (side: AutoMovieHumanSide, swing: Swing) => ReadSwing {
-  const readers: Record<AutoMovieHumanSide, Map<number, IArrival>> = {
-    left: new Map(),
-    right: new Map(),
-  };
-  for (const swing of swings)
-    readers[swing.side].set(swing.off, {
-      on: swing.on,
-      read: prepare(body, gait, at, closing, stepped, swing.side, swing),
-    });
+  const readers: ReadSwing[] = swings.map(
+    (swing: IWalkLocomoteSwingsSwing): ReadSwing =>
+      prepare(body, gait, at, closing, stepped, swing.side, swing),
+  );
   return (side: AutoMovieHumanSide, swing: Swing): ReadSwing => {
-    const prepared: IArrival | undefined = readers[side].get(swing.off);
-    if (prepared === undefined || prepared.on !== swing.on)
+    const at: number = walkLocomoteSwingPlace(swings, side, swing.off);
+    if (at < 0 || swings[at]!.on !== swing.on)
       throw new Error(
         `walkSwing: the ${side} swing from ${swing.off} s to ${swing.on} s is not one of the plan's scheduled swings.`,
       );
-    return prepared.read;
+    return readers[at]!;
   };
 }
 
@@ -79,21 +78,6 @@ type Swing = Pick<
  */
 type ReadSwing = (share: number) => IAutoMovieMotionHumanWalkFoot.IFoot;
 /*
- * Reader prepared for the recorded arrival of this toe-off.
- */
-interface IArrival {
-  /*
-   * Heel-strike time in action seconds.
-   */
-  on: number;
-
-  /*
-   * The owner's prepared swing.
-   */
-  read: ReadSwing;
-}
-
-/*
  * Prepare one swing from its endpoints.
  * Parameter body: The plan's fixed body.
  * Parameter gait: The gait's lift, straight leg and landing rule.
@@ -108,7 +92,10 @@ interface IArrival {
  */
 function prepare(
   body: IAutoMovieMotionHumanBody,
-  gait: Pick<IAutoMovieMotionHumanWalkGait, "lift" | "stiff" | "swing" | "toeClearance" | "width">,
+  gait: Pick<
+    IAutoMovieMotionHumanWalkGait,
+    "lift" | "stiff" | "swing" | "toeClearance" | "width"
+  >,
   at: (side: AutoMovieHumanSide, seconds: number) => IWalkFootEnd,
   closing: (side: AutoMovieHumanSide, on: number) => boolean,
   stepped: (side: AutoMovieHumanSide, on: number) => boolean,

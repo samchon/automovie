@@ -63,7 +63,7 @@ export namespace WorkoutHangingData {
    * the midline (10 degrees left the thumbs 26 to 50 mm apart, crossing on the
    * bar), so the grip lies on the negative side, where the spacing falls as the
    * angle rises: found by bisection between -30 and 0 degrees until the
-   * bracket is no wider than `RESOLUTION`, once per body and flexion.
+   * bracket is no wider than `RESOLUTION`.
    * Parameter body: The body.
    * Parameter shoulder: The shoulders' flexion, degrees; the hang's when
    * absent.
@@ -73,10 +73,6 @@ export namespace WorkoutHangingData {
     body: IAutoMovieMotionHumanBody,
     shoulder: number = SHOULDER,
   ): number {
-    let solved: Map<number, number> | undefined = GRIPS.get(body);
-    if (solved === undefined) GRIPS.set(body, (solved = new Map()));
-    const known: number | undefined = solved.get(shoulder);
-    if (known !== undefined) return known;
     // Whether the grips stand wider than the free grip at an abduction.
     function wide(raise: number): boolean {
       const bones: IAutoMovieResolvedBones = poseBones(
@@ -106,9 +102,7 @@ export namespace WorkoutHangingData {
       if (wide(mid)) lo = mid;
       else hi = mid;
     }
-    const raise: number = (lo + hi) / 2;
-    solved.set(shoulder, raise);
-    return raise;
+    return (lo + hi) / 2;
   }
 
   /*
@@ -132,12 +126,3 @@ export namespace WorkoutHangingData {
     };
   }
 }
-
-/*
- * Each body's hanging grip abduction by shoulder flexion, degrees, solved on
- * first use.
- */
-const GRIPS: WeakMap<
-  IAutoMovieMotionHumanBody,
-  Map<number, number>
-> = new WeakMap();

@@ -150,8 +150,6 @@ export namespace humanAidWalkGrip {
   ) => IAutoMovieResolvedBone {
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
     const place: IHumanPoseBones = preparePoseBones(body, [hand]);
-    const stances: WeakMap<IAutoMovieMotionHumanPosture, IAutoMoviePose> =
-      new WeakMap();
     return (
       posture: IAutoMovieMotionHumanPosture,
       arm: IAutoMovieHumanLimbGoal,
@@ -166,14 +164,7 @@ export namespace humanAidWalkGrip {
         limbs.leftLeg?.on === undefined &&
         limbs.rightLeg?.on === undefined
       ) {
-        let stance: IAutoMoviePose | undefined = stances.get(posture);
-        if (stance === undefined) {
-          stance = resolveHumanPosture(
-            body,
-            posture,
-          ).pose;
-          stances.set(posture, stance);
-        }
+        const stance: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
         pose = refitHumanPosture(
           body,
           stance,
@@ -181,10 +172,10 @@ export namespace humanAidWalkGrip {
           {},
         ).pose;
       } else
-        pose = resolveHumanPosture(
-          body,
-          { ...posture, limbs: { ...limbs, [`${side}Arm`]: arm } },
-        ).pose;
+        pose = resolveHumanPosture(body, {
+          ...posture,
+          limbs: { ...limbs, [`${side}Arm`]: arm },
+        }).pose;
       return place(pose)[AutoMovieEngineBoneIndex[hand]]!;
     };
   }

@@ -62,7 +62,9 @@ export function trajectoryArmGoalBase(
     if (unread.length === 0) return undefined;
     return HUMAN_CHANNEL_ORDER.filter(
       (channel: AutoMovieMotionHumanChannel): boolean =>
-        !unread.some((limb: TrajectoryArmGoalLimb): boolean => limb === channel),
+        !unread.some(
+          (limb: TrajectoryArmGoalLimb): boolean => limb === channel,
+        ),
     );
   }
   const base: IAutoMovieMotionHumanActionPlan = {
@@ -114,9 +116,9 @@ export function trajectoryArmGoalBase(
         // with, which the plan's preparation keeps (`kept`); a read before that
         // reads them off the composition.
         const angles: IAutoMovieMotionHumanPosture["joints"] = laid()
-          ? (kept.get(limb) ??
+          ? (kept[limb] ??
             trajectoryArmGoalBaseEnded(composed(), span.end, arm.side))
-          : returned.get(limb)!;
+          : returned[limb]!;
         joints = { ...joints, ...angles };
       }
       return { ...posture, limbs, joints };

@@ -933,14 +933,17 @@ export namespace catchObject {
               },
             }),
       };
-      const moves: Map<string, IAutoMovieMotionHumanPrimitive> = new Map();
+      const moves: IMove[] = [];
       function moveAt(
         values: readonly number[],
       ): IAutoMovieMotionHumanPrimitive {
-        const key: string = values.join(",");
-        let found: IAutoMovieMotionHumanPrimitive | undefined = moves.get(key);
-        if (found === undefined) moves.set(key, (found = handAt(side, values)));
-        return found;
+        const known: IMove | undefined = moves.find(
+          (one: IMove): boolean => one.values.join(",") === values.join(","),
+        );
+        if (known !== undefined) return known.move;
+        const move: IAutoMovieMotionHumanPrimitive = handAt(side, values);
+        moves.push({ values, move });
+        return move;
       }
       let taken: readonly number[] = axes.map(
         (axis: IAutoMovieHumanLimbGoalAxisRange): number => axis.from,
@@ -1124,4 +1127,12 @@ interface IGrip {
   prepared: ReturnType<typeof prepareHumanHandTarget>;
   corrected: ReturnType<typeof prepareHumanArmTargetTarget> | undefined;
   meeting0: IAutoMovieQuaternion;
+}
+
+/*
+ * A hand's movement at the values its goal's family is read at.
+ */
+interface IMove {
+  values: readonly number[];
+  move: IAutoMovieMotionHumanPrimitive;
 }

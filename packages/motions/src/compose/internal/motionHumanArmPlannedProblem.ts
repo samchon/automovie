@@ -159,21 +159,11 @@ export function motionHumanArmPlannedProblem(
   // trajectory reads no guess.
   let guesses: IAutoMovieMotionHumanArmAngles.IAngles[] | undefined;
 
-  // Each arm's site at an instant, read once however often the refinement
-  // reads the problem again: a refinement adds instants, and the site at
-  // an instant already read does not change. The same record each time
-  // also lets the solve keep what it built on it (`HumanArmTrajectoryContext.of`).
-  const sited: Map<number, HumanArmTrajectoryModel.ISite | undefined>[] =
-    carries.map(
-      (): Map<number, HumanArmTrajectoryModel.ISite | undefined> => new Map(),
-    );
-
   // Where the trajectory ends as an arm's hold begins and its law gives the seed
   // of its own fit of the hold's first goal (`IPlanned.hold`), the arm there
   // is that fit, placed on the seed (swivel, branch and forearm twist the
   // law's): the arm the law shows from that instant, which the trajectory must
   // meet as a boundary condition, not solve afresh on the site alone.
-  const ends: Map<number, IAutoMovieMotionHumanArmAngles.IAngles> = new Map();
   function end(
     c: IAutoMovieMotionHumanArmPlanned.IPlanned,
     a: number,
@@ -186,27 +176,22 @@ export function motionHumanArmPlannedProblem(
       (c.span ?? span).ready < t - 1e-9
     )
       return undefined;
-    let found: IAutoMovieMotionHumanArmAngles.IAngles | undefined = ends.get(a);
-    if (found === undefined) {
-      found = humanArmAnglesAngles(
-        fitHumanLimb(
-          body,
-          at(t).pose,
-          `${c.side}Arm`,
-          aimed(a, t),
-          ["left", "right"],
-          undefined,
-          {
-            ...c.hold,
-            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-            prescribed: true,
-          },
-        ).pose,
-        c.side,
-      );
-      ends.set(a, found);
-    }
-    return found;
+    return humanArmAnglesAngles(
+      fitHumanLimb(
+        body,
+        at(t).pose,
+        `${c.side}Arm`,
+        aimed(a, t),
+        ["left", "right"],
+        undefined,
+        {
+          ...c.hold,
+          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+          prescribed: true,
+        },
+      ).pose,
+      c.side,
+    );
   }
   function problem(waypoints: readonly number[]): HumanArmTrajectory.IProblem {
     return {
@@ -236,13 +221,12 @@ export function motionHumanArmPlannedProblem(
           ): HumanArmTrajectoryModel.ISite | undefined {
             if (!holding(c, t)) return undefined;
             const pose: IAutoMoviePose = at(t).pose;
-            const own: HumanArmTrajectoryModel.ISite =
-              humanArmObservationSite(
-                body,
-                pose,
-                c,
-                aimed(a, t),
-              );
+            const own: HumanArmTrajectoryModel.ISite = humanArmObservationSite(
+              body,
+              pose,
+              c,
+              aimed(a, t),
+            );
             if (rider < 0) return own;
             const lead: IAutoMovieMotionHumanArmPlanned.IPlanned =
               carries[rider]!;
@@ -252,12 +236,7 @@ export function motionHumanArmPlannedProblem(
             // through the plan, not the hand as posed when it is read.
             if (c.grasp !== undefined && c.on!.endsWith("Hand")) {
               const held: HumanArmTrajectoryModel.ISite =
-                humanArmObservationSite(
-                  body,
-                  pose,
-                  lead,
-                  aimed(rider, t),
-                );
+                humanArmObservationSite(body, pose, lead, aimed(rider, t));
               if (held.rotation !== undefined)
                 return {
                   ...own,
@@ -282,10 +261,6 @@ export function motionHumanArmPlannedProblem(
               },
             };
           }
-          function read(t: number): HumanArmTrajectoryModel.ISite | undefined {
-            if (!sited[a]!.has(t)) sited[a]!.set(t, located(t));
-            return sited[a]!.get(t);
-          }
           const last: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
             waypoints.length < 2
               ? undefined
@@ -297,7 +272,7 @@ export function motionHumanArmPlannedProblem(
             ...(last === undefined ? {} : { end: last }),
             ...(c.rests === undefined ? {} : { rests: c.rests }),
             ...(c.grasp === undefined ? {} : { grasp: c.grasp }),
-            sites: waypoints.map(read),
+            sites: waypoints.map(located),
             ...(guesses === undefined ? {} : { guess: guesses[a]! }),
           };
         },

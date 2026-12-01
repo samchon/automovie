@@ -27,6 +27,7 @@ import { WALK_DESCENT_START } from "./walkDescent";
 import { WALK_REACH_CLAIM } from "./walkReach";
 import { WALK_LEG_ROCKER } from "./walkLeg";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
+import { walkLocomoteSwingPlace } from "./walkLocomoteSwings";
 
 /*
  * A stepping gait's pelvis settled against its stances: every swing's flight
@@ -98,12 +99,7 @@ export interface IWalkLocomoteGroundGround {
    * Parameter hips: The pelvis's joint angles there.
    * Returns: The settled pelvis and feet.
    */
-  settle(
-    t: number,
-    feet: Feet,
-    amount?: number,
-    hips?: Hips,
-  ): IWalkReachGround;
+  settle(t: number, feet: Feet, amount?: number, hips?: Hips): IWalkReachGround;
 
   /*
    * A foot's settled stance at one of the swings' prepared ends.
@@ -145,8 +141,9 @@ type Hips = readonly [number, number, number];
 /*
  * Settle the pelvis at a second from the prepared swing claims.
  * Parameter context: What the settling reads of the walk's plan.
- * Parameter flights: Each running swing's claims at its two ends.
- * Parameter descents: Each swing's scheduled descent.
+ * Parameter swings: Every swing of the plan.
+ * Parameter flights: Each running swing's claims at its two ends, in their order.
+ * Parameter descents: Each swing's scheduled descent, in their order.
  * Parameter t: Action seconds.
  * Parameter feet: The scheduled feet there.
  * Parameter amount: How much the body is walking there.
@@ -155,8 +152,9 @@ type Hips = readonly [number, number, number];
  */
 function ground(
   context: IWalkLocomoteGroundContext,
-  flights: ReadonlyMap<string, [number, number]>,
-  descents: ReadonlyMap<string, IWalkDescentPlan>,
+  swings: readonly IWalkLocomoteSwingsSwing[],
+  flights: readonly [number, number][],
+  descents: readonly IWalkDescentPlan[],
   t: number,
   feet: Feet,
   amount: number,
@@ -178,7 +176,7 @@ function ground(
     if (swing === undefined) continue;
     if (context.gait.swing > 1) {
       claims[side] = runStanceAirborne(
-        prepared(flights, side, swing),
+        prepared(swings, flights, side, swing),
         swing.u,
       );
       continue;
@@ -194,7 +192,7 @@ function ground(
       continue;
     }
     claims[side] = walkDescentClaim(
-      prepared(descents, side, swing),
+      prepared(swings, descents, side, swing),
       swing.u,
       reaching(context, side, swing, swing.u, current),
       -WALK_REACH_CLAIM,
@@ -220,18 +218,21 @@ function ground(
 }
 
 /*
- * A swing's prepared constant, kept by its foot and toe-off.
- * Parameter table: The prepared constants.
+ * A swing's prepared constant.
+ * Parameter swings: Every swing of the plan.
+ * Parameter table: The prepared constants, in their order.
  * Parameter side: The swinging foot.
  * Parameter swing: The swing.
  * Returns: Its constant.
  */
 function prepared<T>(
-  table: ReadonlyMap<string, T>,
+  swings: readonly IWalkLocomoteSwingsSwing[],
+  table: readonly T[],
   side: AutoMovieHumanSide,
   swing: Pick<IWalkLocomoteSwingsSwing, "off">,
 ): T {
-  const value: T | undefined = table.get(`${side}:${swing.off}`);
+  const value: T | undefined =
+    table[walkLocomoteSwingPlace(swings, side, swing.off)];
   if (value === undefined)
     throw new Error(
       `walkLocomoteGround: the ${side} swing from ${swing.off} s is not prepared.`,
@@ -311,30 +312,33 @@ export function prepareWalkLocomoteGround(
   context: IWalkLocomoteGroundContext,
   swings: readonly IWalkLocomoteSwingsSwing[],
 ): IWalkLocomoteGroundGround {
-  const flights: Map<string, [number, number]> = new Map();
-  const descents: Map<string, IWalkDescentPlan> = new Map();
-  const ends: Map<string, IWalkFootEnd> = new Map();
+  const flights: [number, number][] = [];
+  const descents: IWalkDescentPlan[] = [];
+  const ends: IStanceEnd[] = [];
   const settle: IWalkLocomoteGroundGround["settle"] = (
     t: number,
     feet: Feet,
     amount: number = context.steps.amount(t),
     hips: Hips = context.pelvis(t, context.steps.phase(t), amount),
   ): IWalkReachGround =>
-    ground(context, flights, descents, t, feet, amount, hips);
+    ground(context, swings, flights, descents, t, feet, amount, hips);
   function settleEnd(side: AutoMovieHumanSide, t: number): void {
-    ends.set(
-      `${side}:${t}`,
-      settle(t, {
+    ends.push({
+      side,
+      seconds: t,
+      foot: settle(t, {
         left: context.steps.foot("left", t),
         right: context.steps.foot("right", t),
       }).feet[side],
-    );
+    });
   }
   const end: IWalkLocomoteGroundGround["end"] = (
     side: AutoMovieHumanSide,
     t: number,
   ): IWalkFootEnd => {
-    const settled: IWalkFootEnd | undefined = ends.get(`${side}:${t}`);
+    let settled: IWalkFootEnd | undefined;
+    for (const one of ends)
+      if (one.side === side && one.seconds === t) settled = one.foot;
     if (settled === undefined)
       throw new Error(
         `walkLocomoteGround: no ${side} stance end is prepared at ${t} s.`,
@@ -351,7 +355,7 @@ export function prepareWalkLocomoteGround(
     // toe-off ankle stands below the heel the stance's rule raises, and
     // claimed from it the pelvis dropped at every toe-off.
     if (context.gait.swing > 1) {
-      flights.set(`${swing.side}:${swing.off}`, [
+      flights.push([
         reaching(
           context,
           swing.side,
@@ -363,8 +367,7 @@ export function prepareWalkLocomoteGround(
         reaching(context, swing.side, swing, 1),
       ]);
     } else if (context.support === undefined) {
-      descents.set(
-        `${swing.side}:${swing.off}`,
+      descents.push(
         planWalkDescent((u: number): number =>
           reaching(context, swing.side, swing, u),
         ),
@@ -383,15 +386,11 @@ export function prepareWalkLocomoteGround(
   // here at knots AutoKnots places between the toe-offs and heel strikes
   // (`walkLocomoteLowering.prepare`) and read between them from their
   // trajectory, so a read places the stances under it with no root search.
-  // Each knot's exact settling, read by both trajectories: kept for this
-  // preparation alone.
-  const solved: Map<number, IWalkReachGround> = new Map();
   function exact(t: number): IWalkReachGround {
-    const known: IWalkReachGround | undefined = solved.get(t);
-    if (known !== undefined) return known;
     const amount: number = context.steps.amount(t);
-    const out: IWalkReachGround = ground(
+    return ground(
       context,
+      swings,
       flights,
       descents,
       t,
@@ -402,16 +401,13 @@ export function prepareWalkLocomoteGround(
       amount,
       context.pelvis(t, context.steps.phase(t), amount),
     );
-    solved.set(t, out);
-    return out;
   }
-  const lowering: (seconds: number) => number[] =
-    prepareWalkLocomoteLowering(
-      context.steps.duration,
-      swings,
-      context.rockers,
-      (t: number): number => context.root(t).y - exact(t).root.y,
-    );
+  const lowering: (seconds: number) => number[] = prepareWalkLocomoteLowering(
+    context.steps.duration,
+    swings,
+    context.rockers,
+    (t: number): number => context.root(t).y - exact(t).root.y,
+  );
   // Each foot's stance pitch, the heel-rise search a read would make,
   // solved the same way between that foot's own contact events.
   const pitches: (seconds: number) => Record<AutoMovieHumanSide, number> =
@@ -440,4 +436,13 @@ export function prepareWalkLocomoteGround(
       ),
     end,
   };
+}
+
+/*
+ * A foot's settled stance at a second.
+ */
+interface IStanceEnd {
+  side: AutoMovieHumanSide;
+  seconds: number;
+  foot: IWalkFootEnd;
 }

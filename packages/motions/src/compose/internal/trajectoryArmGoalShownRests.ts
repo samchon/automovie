@@ -50,10 +50,13 @@ export function trajectoryArmGoalShownRests(
   shown: (seconds: number) => IAutoMovieMotionHumanPosture,
   arms: readonly ITrajectoryArmGoalArm[],
   start: number,
-): Map<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles> {
+): Partial<
+  Record<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles>
+> {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const out: Map<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles> =
-    new Map();
+  const out: Partial<
+    Record<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles>
+  > = {};
   function limb(arm: ITrajectoryArmGoalArm): TrajectoryArmGoalLimb {
     return `${arm.side}Arm`;
   }
@@ -73,10 +76,13 @@ export function trajectoryArmGoalShownRests(
   if (written.length < arms.length) {
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...at.limbs };
     for (const arm of arms) delete limbs[limb(arm)];
-    const pose: IAutoMoviePose = resolveHumanPosture(body, { ...at, limbs }).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, {
+      ...at,
+      limbs,
+    }).pose;
     for (const arm of arms)
       if (!written.includes(arm))
-        out.set(limb(arm), humanArmAnglesAngles(pose, arm.side));
+        out[limb(arm)] = humanArmAnglesAngles(pose, arm.side);
   }
   if (written.length === 0) return out;
 
@@ -105,15 +111,16 @@ export function trajectoryArmGoalShownRests(
     );
     if (seed !== null) entry[limb(arm)] = seed;
   }
-  const seeds: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> =
-    trajectoryLimbSwivelsSwivels({
-      body,
-      posture: shown,
-      limbs: written.map(limb),
-      span: { start: 0, end: last },
-      instants,
-      entry,
-    })(last);
+  const seeds: Readonly<
+    Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>
+  > = trajectoryLimbSwivelsSwivels({
+    body,
+    posture: shown,
+    limbs: written.map(limb),
+    span: { start: 0, end: last },
+    instants,
+    entry,
+  })(last);
   const near: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> = {};
   for (const held of written.map(limb)) {
     const seed: IAutoMovieSwivelSeed | undefined = seeds[held];
@@ -124,11 +131,8 @@ export function trajectoryArmGoalShownRests(
         prescribed: true,
       };
   }
-  const pose: IAutoMoviePose = resolveHumanPosture(
-    body,
-    at, { near },
-  ).pose;
+  const pose: IAutoMoviePose = resolveHumanPosture(body, at, { near }).pose;
   for (const arm of written)
-    out.set(limb(arm), humanArmAnglesAngles(pose, arm.side));
+    out[limb(arm)] = humanArmAnglesAngles(pose, arm.side);
   return out;
 }

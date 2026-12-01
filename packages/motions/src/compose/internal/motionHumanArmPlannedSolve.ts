@@ -1,3 +1,5 @@
+import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
+import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmAngles,
@@ -41,8 +43,7 @@ export function motionHumanArmPlannedSolve(
     aimed,
     without,
     read,
-    bases,
-    fingers,
+    instants,
     times,
     waypoints,
     problem,
@@ -61,8 +62,15 @@ export function motionHumanArmPlannedSolve(
       carries
         .map((c: IAutoMovieMotionHumanArmPlanned.IPlanned): string => c.side)
         .join("+");
+    function keep(state: IAutoMovieMotionHumanArmTrajectory.IState): void {
+      if (plan !== undefined)
+        plan.last = [
+          ...(plan.last ?? []).filter(({ group }): boolean => group !== key),
+          { group: key, span, state },
+        ];
+    }
     const earlier: IAutoMovieMotionHumanArmPlanned.IWarm | undefined =
-      plan?.warm?.get(key);
+      plan?.warm?.find(({ group }): boolean => group === key);
     const separate:
       | IAutoMovieMotionHumanArmTrajectory.Trajectory[]
       | undefined =
@@ -109,49 +117,52 @@ export function motionHumanArmPlannedSolve(
           told,
         );
       } catch (error: unknown) {
-        if (plan !== undefined && told.state !== undefined)
-          (plan.last ??= new Map()).set(key, { span, state: told.state });
+        if (told.state !== undefined) keep(told.state);
         // The plan's replan reads which group refused (`within`).
-        const refused: IHumanArmPlannedRefusal | undefined =
-          refusal();
+        const refused: IHumanArmPlannedRefusal | undefined = refusal();
         if (refused !== undefined) {
           refused.group = key;
           refused.error = error;
         }
         throw error;
       }
-      if (plan !== undefined)
-        (plan.last ??= new Map()).set(key, { span, state: result.state });
+      keep(result.state);
       solved = result.trajectories;
     }
   }
   // Each hand plays the finger state its bases carried, between the
   // instants the plan read (`prepareHumanArmPlayed`).
-  const instants: number[] = [...fingers.keys()].sort(
-    (x: number, y: number): number => x - y,
-  );
-  return carries.map(
-      (
-        _c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-        a: number,
-      ): IAutoMovieMotionHumanArmTrajectory.Played => {
-        const played: (
-          seconds: number,
-        ) => IAutoMovieMotionHumanPosture["joints"] =
-          prepareHumanArmPlayed(
-            instants,
-            instants.map(
-              (t: number): IAutoMovieMotionHumanPosture["joints"] =>
-                fingers.get(t)![a]!,
-            ),
-          );
-        const arm: IAutoMovieMotionHumanArmTrajectory.Trajectory = solved[a]!;
-        return (seconds: number): IAutoMovieMotionHumanArmTrajectory.IPlayed => ({
-            ...arm(seconds),
-            digits: played(seconds),
-          });
-      },
+  const played: IHumanArmPlannedInstant[] = instants
+    .filter(
+      ({ fingers }: IHumanArmPlannedInstant): boolean => fingers !== undefined,
+    )
+    .sort(
+      (x: IHumanArmPlannedInstant, y: IHumanArmPlannedInstant): number =>
+        x.seconds - y.seconds,
     );
+  return carries.map(
+    (
+      _c: IAutoMovieMotionHumanArmPlanned.IPlanned,
+      a: number,
+    ): IAutoMovieMotionHumanArmTrajectory.Played => {
+      const digits: (
+        seconds: number,
+      ) => IAutoMovieMotionHumanPosture["joints"] = prepareHumanArmPlayed(
+        played.map(({ seconds }: IHumanArmPlannedInstant): number => seconds),
+        played.map(
+          ({
+            fingers,
+          }: IHumanArmPlannedInstant): IAutoMovieMotionHumanPosture["joints"] =>
+            fingers![a]!,
+        ),
+      );
+      const arm: IAutoMovieMotionHumanArmTrajectory.Trajectory = solved[a]!;
+      return (seconds: number): IAutoMovieMotionHumanArmTrajectory.IPlayed => ({
+        ...arm(seconds),
+        digits: digits(seconds),
+      });
+    },
+  );
 
   /*
    * Try separate paths while keeping the coupled clock and borrowing
@@ -161,10 +172,21 @@ export function motionHumanArmPlannedSolve(
     trajectory: HumanArmTrajectoryLaid.IAdmitted,
   ): IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined {
     const outside: symbol = Symbol();
+    function based(seconds: number): boolean {
+      return instants.some(
+        (one: IHumanArmPlannedInstant): boolean =>
+          one.seconds === seconds && one.base !== undefined,
+      );
+    }
     function prior(seconds: number): IAutoMovieMotionHumanPosture {
       // A completed base at this time proves both original goals were read.
-      if (!bases.has(seconds)) throw outside;
-      return without(read.get(seconds)!.posture);
+      if (!based(seconds)) throw outside;
+      return without(
+        read.find(
+          (entry: IHumanArmPlannedReadEntry): boolean =>
+            entry.seconds === seconds,
+        )!.posture,
+      );
     }
     try {
       const tracks: IAutoMovieMotionHumanArmTrajectory.Trajectory[] =
@@ -183,7 +205,7 @@ export function motionHumanArmPlannedSolve(
                     _: IAutoMovieMotionHumanPosture,
                     seconds: number,
                   ): IAutoMovieHumanLimbGoal => {
-                    if (!bases.has(seconds)) throw outside;
+                    if (!based(seconds)) throw outside;
                     return aimed(arm, seconds);
                   },
                 },

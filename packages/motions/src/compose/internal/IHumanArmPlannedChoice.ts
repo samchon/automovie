@@ -3,9 +3,9 @@
  */
 export interface IHumanArmPlannedChoice {
   /*
-   * The values, by the families' keys.
+   * Each family's values, in the families' order.
    */
-  values: Map<string, number[]>;
+  values: number[][];
 
   /*
    * How many traces the choice read.

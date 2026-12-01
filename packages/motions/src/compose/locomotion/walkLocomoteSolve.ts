@@ -17,6 +17,7 @@ import { walkLocomoteGroundScheduled } from "./walkLocomoteGround";
 import type { IWalkLocomoteGroundContext } from "./walkLocomoteGround";
 import type { IWalkLocomoteGroundGround } from "./walkLocomoteGround";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
+import { walkLocomoteSwingPlace } from "./walkLocomoteSwings";
 import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./walkLocomoteLowering";
 import { WALK_REACH_FADE } from "./walkReach";
 import type { IWalkPostureSettled } from "./walkPosture";
@@ -81,17 +82,19 @@ type Ranged = (
 
 /*
  * A running swing's prepared departure excess.
- * Parameter leavings: The excesses by foot and toe-off.
+ * Parameter leavings: The excesses, in the swings' order.
+ * Parameter place: The swing's place.
  * Parameter side: The swinging foot.
  * Parameter off: Its toe-off, action seconds.
  * Returns: The excess, world metres.
  */
 function leaving(
-  leavings: ReadonlyMap<string, IAutoMovieVector3>,
+  leavings: readonly IAutoMovieVector3[],
+  place: number,
   side: AutoMovieHumanSide,
   off: number,
 ): IAutoMovieVector3 {
-  const excess: IAutoMovieVector3 | undefined = leavings.get(`${side}:${off}`);
+  const excess: IAutoMovieVector3 | undefined = leavings[place];
   if (excess === undefined)
     throw new Error(
       `walkLocomoteSolve: the ${side} swing from ${off} s is not prepared.`,
@@ -132,16 +135,15 @@ export function prepareWalkLocomoteSolve(
         `${s.side}:${s.from}`,
     );
   // A running swing holds its reach from the stance it leaves: a constant
-  // of the step, kept by its foot and toe-off.
-  const leavings: Map<string, IAutoMovieVector3> = new Map();
+  // of the step, in the swings' order.
+  const leavings: IAutoMovieVector3[] = [];
   if (gait.swing > 1)
     for (const swing of swings) {
       const departure: IAutoMovieMotionHumanWalkFoot.IFoot = context.reached(
         swing.side,
         swing,
       )(0);
-      leavings.set(
-        `${swing.side}:${swing.off}`,
+      leavings.push(
         AutoMovieEngineVector3.subtract(
           ranged[swing.side](
             context.ground.settle(swing.off, {
@@ -160,7 +162,7 @@ export function prepareWalkLocomoteSolve(
   // rule (`walkStepsFootprints`), and its bound is its thigh's flexion over
   // the foot it leaves, settled at the toe-off; a foot that stays within the
   // limb solver's place tolerance steps in place.
-  const flexions: Map<string, number> = new Map();
+  const flexions: (number | undefined)[] = [];
   if (gait.swing <= 1) {
     const flexed: Record<
       AutoMovieHumanSide,
@@ -169,7 +171,7 @@ export function prepareWalkLocomoteSolve(
       left: prepareWalkReachSwingPrepareFlexion(body, "left"),
       right: prepareWalkReachSwingPrepareFlexion(body, "right"),
     };
-    for (const swing of swings) {
+    for (const [place, swing] of swings.entries()) {
       const read: (share: number) => IAutoMovieMotionHumanWalkFoot.IFoot =
         context.reached(swing.side, swing);
       const from: IAutoMovieVector3 = read(0).placement.ankle;
@@ -191,20 +193,17 @@ export function prepareWalkLocomoteSolve(
         continue;
       // The pelvis at the toe-off as every second's solve settles it.
       const amount: number = steps.amount(swing.off);
-      flexions.set(
-        `${swing.side}:${swing.off}`,
-        flexed[swing.side](
-          context.ground.settle(
-            swing.off,
-            {
-              left: steps.foot("left", swing.off),
-              right: steps.foot("right", swing.off),
-            },
-            amount,
-            context.pelvis(swing.off, steps.phase(swing.off), amount),
-          ),
-          from,
+      flexions[place] = flexed[swing.side](
+        context.ground.settle(
+          swing.off,
+          {
+            left: steps.foot("left", swing.off),
+            right: steps.foot("right", swing.off),
+          },
+          amount,
+          context.pelvis(swing.off, steps.phase(swing.off), amount),
         ),
+        from,
       );
     }
   }
@@ -215,10 +214,8 @@ export function prepareWalkLocomoteSolve(
   // ranges' fades (`walkReach.FADE`), where the ranges' rule changes, and
   // read between them from a knot trajectory (`prepareHumanSampledTrajectory`); a
   // read then raises the foot only by what still sinks (closed form).
-  const lifts: Map<string, (u: number) => number[]> = new Map();
-  for (const swing of swings)
-    lifts.set(
-      `${swing.side}:${swing.off}`,
+  const lifts: ((u: number) => number[])[] = swings.map(
+    (swing: IWalkLocomoteSwingsSwing, place: number) =>
       prepareHumanSampledTrajectory({
         from: 0,
         to: 1,
@@ -235,7 +232,7 @@ export function prepareWalkLocomoteSolve(
               undefined,
               undefined,
               undefined,
-              flexions.get(`${swing.side}:${swing.off}`),
+              flexions[place],
             ).lift,
           ];
         },
@@ -245,7 +242,7 @@ export function prepareWalkLocomoteSolve(
         },
         step: HUMAN_ARM_TRAJECTORY_STEP / (swing.on - swing.off),
       }),
-    );
+  );
   return (
     t: number,
     legs: readonly AutoMovieHumanSide[],
@@ -275,6 +272,7 @@ export function prepareWalkLocomoteSolve(
         feet[side].swing;
       if (!legs.includes(side)) return walkLocomoteGroundScheduled(feet[side]);
       if (swing === undefined) return settled.feet[side];
+      const place: number = walkLocomoteSwingPlace(swings, side, swing.off);
       return ranged[side](
         settled,
         context.reached(side, swing)(swing.u),
@@ -287,9 +285,9 @@ export function prepareWalkLocomoteSolve(
         steps.inPlace === true || turning.includes(`${side}:${swing.on}`)
           ? swing.u
           : Math.min(swing.u, 0.5),
-        gait.swing > 1 ? leaving(leavings, side, swing.off) : undefined,
-        Math.max(0, lifts.get(`${side}:${swing.off}`)?.(swing.u)[0] ?? 0),
-        flexions.get(`${side}:${swing.off}`),
+        gait.swing > 1 ? leaving(leavings, place, side, swing.off) : undefined,
+        Math.max(0, lifts[place]?.(swing.u)[0] ?? 0),
+        flexions[place],
       );
     }
     return {

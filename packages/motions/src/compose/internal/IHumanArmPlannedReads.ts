@@ -1,3 +1,4 @@
+import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmAngles,
@@ -20,9 +21,10 @@ export interface IHumanArmPlannedReads {
   without: (p: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture;
 
   /*
-   * Each instant's posture so far and its pose, by second.
+   * Each instant read, its posture so far and its pose, in the order of the
+   * reads.
    */
-  read: Map<number, IHumanArmPlannedReadEntry>;
+  read: IHumanArmPlannedReadEntry[];
 
   /*
    * An instant's posture so far and its pose with the planned arms left out.
@@ -56,14 +58,9 @@ export interface IHumanArmPlannedReads {
   travel: (t: number, sign: -1 | 1) => number;
 
   /*
-   * Each instant's base, by second.
+   * Each instant's own fits, base and finger states, in the order of the reads.
    */
-  bases: Map<number, HumanArmTrajectory.IProblem["bases"][number]>;
-
-  /*
-   * Each instant's finger state of each planned hand, by second.
-   */
-  fingers: Map<number, IAutoMovieMotionHumanPosture["joints"][]>;
+  instants: readonly IHumanArmPlannedInstant[];
 
   /*
    * An instant's base, each arm read against it.
@@ -78,8 +75,5 @@ export interface IHumanArmPlannedReads {
    * Parameter t: The second.
    * Returns: Whether it holds.
    */
-  holding: (
-    c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-    t: number,
-  ) => boolean;
+  holding: (c: IAutoMovieMotionHumanArmPlanned.IPlanned, t: number) => boolean;
 }

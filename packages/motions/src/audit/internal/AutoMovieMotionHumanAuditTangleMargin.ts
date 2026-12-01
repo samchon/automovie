@@ -482,42 +482,20 @@ function signedDistance(
 /*
  * A pair's exact reference depth, metres: the deeper of its two segments'
  * exact depths in the rest T-pose and the quiet stance, or `Infinity` beyond
- * the skin's give there. Read on a pair's first exact reading and kept per
- * model, a pure function of the model's reference placements.
+ * the skin's give there, a pure function of the model's reference placements.
  */
 function exactReference(
   m: IAutoMovieMotionHumanAuditTangleModel.IModel,
   i: number,
   j: number,
 ): number {
-  const n: number = m.parts.length;
-  let table: Float64Array | undefined = REFERENCES.get(m);
-  if (table === undefined) {
-    table = new Float64Array(n * n).fill(-1);
-    REFERENCES.set(m, table);
-  }
-  const index: number = i < j ? i * n + j : j * n + i;
-  const known: number = table[index]!;
-  if (known >= 0) return known;
   const depth: number = Math.max(
     0,
     -signedDistance(m.rest[i]!, m.rest[j]!),
     -signedDistance(m.stance[i]!, m.stance[j]!),
   );
-  const reference: number =
-    depth > AutoMovieEngineFilmTolerance.SELF ? Infinity : depth;
-  table[index] = reference;
-  return reference;
+  return depth > AutoMovieEngineFilmTolerance.SELF ? Infinity : depth;
 }
-
-/*
- * Each model's exact pair references, filled as pairs are first read; `-1`
- * marks a pair not yet read.
- */
-const REFERENCES: WeakMap<
-  IAutoMovieMotionHumanAuditTangleModel.IModel,
-  Float64Array
-> = new WeakMap();
 
 /*
  * The record of `IAcrossResult`'s site.

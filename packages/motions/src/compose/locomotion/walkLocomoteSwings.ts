@@ -36,6 +36,21 @@ export function walkLocomoteSwings(
 }
 
 /*
+ * A swing's place among a walk's swings, by its foot and toe-off; -1 where the
+ * walk has no such swing.
+ */
+export function walkLocomoteSwingPlace(
+  swings: readonly Pick<IWalkLocomoteSwingsSwing, "side" | "off">[],
+  side: AutoMovieHumanSide,
+  off: number,
+): number {
+  return swings.findIndex(
+    (swing: Pick<IWalkLocomoteSwingsSwing, "side" | "off">): boolean =>
+      swing.side === side && swing.off === off,
+  );
+}
+
+/*
  * The swings of a walk's step schedule, enumerated once as the walk is planned
  * so every swing's constants are prepared before any second is read.
  */
