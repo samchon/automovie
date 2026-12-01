@@ -5,12 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
+import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "../AutoMovieEnginePhysicalPlanarPolygon";
 import { AutoMovieEnginePhysicalSupportSpanContacts as Contacts } from "../AutoMovieEnginePhysicalSupportSpanContacts";
-import type { IAutoMovieEnginePhysicalBalanceTrace } from "../IAutoMovieEnginePhysicalBalanceTrace";
 import { physicalAuthoredCapture } from "./physicalAuthoredCapture";
-import type { physicalBalanceStance } from "./physicalBalanceStance";
 
 /*
  * The plan phase's result and pendulum rate.
@@ -41,38 +39,9 @@ export namespace physicalBalancePlan {
    * assessment the settle phase reads. The input is never written.
    */
   export function run(
-    input: Parameters<typeof physicalBalancePlanImplementation>[0],
-  ): ReturnType<typeof physicalBalancePlanImplementation> {
+    input: AutoMovieEnginePhysicalBalance.IPlanInput,
+  ): AutoMovieEnginePhysicalBalance.IPlanResult {
     return physicalBalancePlanImplementation(input);
-  }
-
-  /*
-   * What the plan reads of the body's readings.
-   */
-  export type ISense = physicalAuthoredCapture.ISense &
-    Pick<
-      AutoMovieEnginePhysicalBalanceTypes.ISense,
-      "center" | "velocity" | "gravity" | "floor" | "seconds"
-    >;
-
-  /*
-   * The plan's result.
-   */
-  export interface IResult {
-    /*
-     * The state after the plan.
-     */
-    state: IAutoMoviePhysicalRecoveryState;
-
-    /*
-     * The endpoint goals the plan holds, world metres, by bone; none here.
-     */
-    goals: Record<string, IAutoMovieVector3>;
-
-    /*
-     * The stance's assessment, which the settle phase's policies read.
-     */
-    assessment: IAutoMoviePhysicalBalance.IResult;
   }
 
   /*
@@ -83,7 +52,7 @@ export namespace physicalBalancePlan {
    * Returns: The rate, per second.
    */
   export function omega(
-    sense: ISense,
+    sense: AutoMovieEnginePhysicalBalance.IPlanSense,
     state: Readonly<IAutoMoviePhysicalRecoveryState>,
   ): number {
     return Math.sqrt(
@@ -97,8 +66,8 @@ export namespace physicalBalancePlan {
 }
 
 function physicalBalancePlanImplementation(
-  input: IPhysicalBalancePlanImplementationInput,
-): physicalBalancePlan.IResult {
+  input: AutoMovieEnginePhysicalBalance.IPlanInput,
+): AutoMovieEnginePhysicalBalance.IPlanResult {
   const { sense, stance } = input;
   const state: IAutoMoviePhysicalRecoveryState = { ...input.state };
   const omega: number = (state.omega ??= physicalBalancePlan.omega(
@@ -162,11 +131,4 @@ function physicalBalancePlanImplementation(
     goals: Object.create(null) as Record<string, IAutoMovieVector3>,
     assessment,
   };
-}
-
-interface IPhysicalBalancePlanImplementationInput {
-  state: Readonly<IAutoMoviePhysicalRecoveryState>;
-  sense: physicalBalancePlan.ISense;
-  stance: Pick<physicalBalanceStance.IStance, "planted" | "plane" | "tilt">;
-  trace?: IAutoMovieEnginePhysicalBalanceTrace[];
 }

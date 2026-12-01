@@ -1,11 +1,11 @@
 import type {
   IAutoMoviePhysicalBalance,
-  IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSupportPatch,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
@@ -39,8 +39,8 @@ export namespace physicalBalanceStance {
    * Returns: The stance; nothing is written.
    */
   export function run(
-    input: Parameters<typeof physicalBalanceStanceImplementation>[0],
-  ): ReturnType<typeof physicalBalanceStanceImplementation> {
+    input: AutoMovieEnginePhysicalBalance.IStanceInput,
+  ): AutoMovieEnginePhysicalBalance.IStance {
     return physicalBalanceStanceImplementation(input);
   }
 
@@ -49,106 +49,11 @@ export namespace physicalBalanceStance {
    * range (Stephens 2011, Table 4.1).
    */
   export const TIP: number = 0.5;
-
-  /*
-   * A step's timing: its unloading ramp, the swing's peak acceleration, its
-   * clearance and the landed foot's ramp-in.
-   */
-  export interface ITiming {
-    /*
-     * The unloading ramp, seconds.
-     */
-    ramp: number;
-    /*
-     * The swing's peak acceleration, metres per second squared.
-     */
-    acceleration: number;
-    /*
-     * The clearance asked for, metres; zero lets the transfer set it.
-     */
-    height: number;
-    /*
-     * The landed foot's ramp-in, seconds.
-     */
-    landing: number;
-  }
-
-  /*
-   * The stance, world metres and seconds.
-   */
-  export interface IStance {
-    /*
-     * The limbs the recovery's swing has lifted, a diagonal pair's both.
-     */
-    lifted: string[];
-    /*
-     * The planted limbs' support patches, a limb asked to step among them until
-     * it lifts.
-     */
-    planted: IAutoMoviePhysicalSupportPatch[];
-    /*
-     * The pendulum's floor: the lowest planted support point, or the floor with
-     * none.
-     */
-    plane: number;
-    /*
-     * The pendulum's rate, radians per second.
-     */
-    omega: number;
-    /*
-     * The stance feet's horizontal heading, as each was latched when its stance
-     * began, world, not normalized; the root's when no foot stands.
-     */
-    heading: IAutoMovieVector3;
-    /*
-     * The capture point's shift for the body's rotation.
-     */
-    spin: IAutoMovieVector3;
-    /*
-     * A landed foot's bearing share while it ramps in, if one does.
-     */
-    landing?: number;
-    /*
-     * The trunk's tilt from its planned attitude, radians.
-     */
-    tilt: number;
-    /*
-     * Whether the trunk would pass the hip strategy's range within a pendulum
-     * time.
-     */
-    tipping: boolean;
-    /*
-     * The step's timing, absent when the leg cannot accelerate its swing.
-     */
-    timing?: ITiming;
-    /*
-     * The last commanded centre of pressure, if any (`trackPhysicalRoot`).
-     */
-    command?: IStanceCommand;
-    /*
-     * The assessment of a support for a step: the supports, the limbs that may
-     * not step, whether a step is asked for regardless, the swing's timing and
-     * a diagonal pair to keep, if any.
-     */
-    ask(
-      supports: IAutoMoviePhysicalSupportPatch[],
-      unavailable: readonly string[],
-      forced: boolean,
-      swing: IAutoMoviePhysicalBalance.IAssessInput["swing"],
-      pair?: readonly [string, string],
-    ): IAutoMoviePhysicalBalance.IResult;
-  }
-
-  /** The `command` of `IStance`. */
-  export interface IStanceCommand {
-    x: number;
-    z: number;
-  }
 }
 
 function physicalBalanceStanceImplementation(
-  input: IPhysicalBalanceStanceImplementationInput,
-): physicalBalanceStance.IStance {
+  input: AutoMovieEnginePhysicalBalance.IStanceInput,
+): AutoMovieEnginePhysicalBalance.IStance {
   const { state, sense } = input;
   const lifted: string[] = physicalRecoveryLifted(state);
   const planted: IAutoMoviePhysicalSupportPatch[] = sense.limbs
@@ -304,7 +209,7 @@ function physicalBalanceStanceImplementation(
   // fade, before the new foot bears (Herzog et al. 2016, Section 5.3). The
   // clearance is lowered to fit the transfer's time
   // (`AutoMovieEnginePhysicalStanceSwing.clearance`), so the transfer sets it.
-  const timing: physicalBalanceStance.ITiming | undefined =
+  const timing: AutoMovieEnginePhysicalBalance.ITiming | undefined =
     peak > 0
       ? {
           ramp: AutoMovieEnginePhysicalStanceBalance.FADE,
@@ -313,7 +218,7 @@ function physicalBalanceStanceImplementation(
           landing: AutoMovieEnginePhysicalStanceBalance.FADE,
         }
       : undefined;
-  const command: IPhysicalBalanceStanceImplementationCommand | undefined =
+  const command: AutoMovieEnginePhysicalBalance.IStanceCommand | undefined =
     state.pressure?.command;
   return {
     lifted,
@@ -361,14 +266,4 @@ function physicalBalanceStanceImplementation(
         ...(pair ? { pair } : {}),
       }),
   };
-}
-
-interface IPhysicalBalanceStanceImplementationInput {
-  state: Readonly<IAutoMoviePhysicalRecoveryState>;
-  sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
-}
-
-interface IPhysicalBalanceStanceImplementationCommand {
-  x: number;
-  z: number;
 }

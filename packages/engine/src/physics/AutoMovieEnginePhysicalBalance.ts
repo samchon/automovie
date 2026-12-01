@@ -5,11 +5,21 @@ import {
   type IAutoMoviePhysicalBalanceReference,
   type IAutoMoviePlanPhysicalBalanceTargets,
   type IAutoMoviePlanPhysicalSupportTargets,
+  type IAutoMovieAdvancePhysicalBalance,
+  type IAutoMovieCollectPhysicalSupports,
+  type IAutoMovieContactReceipt,
+  type IAutoMoviePhysicalProfile,
+  type IAutoMoviePhysicalRecoveryPolicy,
+  type IAutoMoviePhysicalRecoveryState,
+  type IAutoMoviePhysicalSupportPatch,
+  type IAutoMovieRigidTransform,
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
+import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
 import { advancePhysicalBalance as advanceImplementation } from "./internal/advancePhysicalBalance";
 import { assessPhysicalBalance } from "./internal/assessPhysicalBalance";
 import { physicalBalanceAssessment as Assessment } from "./internal/physicalBalanceAssessment";
@@ -81,9 +91,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    * @returns The state after the plan, a new one; no held goals; and the
    *   assessment the settle phase reads. The input is never written.
    */
-  export function plan(
-    input: Parameters<typeof planImplementation.run>[0],
-  ): ReturnType<typeof planImplementation.run> {
+  export function plan(input: IPlanInput): IPlanResult {
     return planImplementation.run(input);
   }
 
@@ -96,9 +104,9 @@ export namespace AutoMovieEnginePhysicalBalance {
    * @returns The rate, per second.
    */
   export function planOmega(
-    sense: Parameters<typeof planImplementation.omega>[0],
-    state: Parameters<typeof planImplementation.omega>[1],
-  ): ReturnType<typeof planImplementation.omega> {
+    sense: IPlanSense,
+    state: Readonly<IAutoMoviePhysicalRecoveryState>,
+  ): number {
     return planImplementation.omega(sense, state);
   }
 
@@ -123,9 +131,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    *   those given first; and the root's strength and bracing shift. The input
    *   is never written.
    */
-  export function settle(
-    input: Parameters<typeof settleImplementation.run>[0],
-  ): ReturnType<typeof settleImplementation.run> {
+  export function settle(input: ISettleInput): ISettleResult {
     return settleImplementation.run(input);
   }
 
@@ -149,9 +155,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    *   readings.
    * @returns The stance; nothing is written.
    */
-  export function stance(
-    input: Parameters<typeof stanceImplementation.run>[0],
-  ): ReturnType<typeof stanceImplementation.run> {
+  export function stance(input: IStanceInput): IStance {
     return stanceImplementation.run(input);
   }
 
@@ -184,9 +188,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    *   fits (`trackPhysicalBalanceTargets`), the first swing's and a second's as
    *   `pair`. The input is never written.
    */
-  export function swingPhase(
-    input: Parameters<typeof swingPhaseImplementation.run>[0],
-  ): ReturnType<typeof swingPhaseImplementation.run> {
+  export function swingPhase(input: ISwingInput): ISwingResult {
     return swingPhaseImplementation.run(input);
   }
 
@@ -214,8 +216,8 @@ export namespace AutoMovieEnginePhysicalBalance {
    * here on the substep after a stated push.
    */
   export function advance(
-    input: Parameters<typeof advanceImplementation>[0],
-  ): ReturnType<typeof advanceImplementation> {
+    input: IAdvanceInput,
+  ): IAutoMovieAdvancePhysicalBalance.IResult {
     return advanceImplementation(input);
   }
 
@@ -233,8 +235,8 @@ export namespace AutoMovieEnginePhysicalBalance {
    *   nothing is handed back; the input is never written.
    */
   export function handoff(
-    input: Parameters<typeof handoffImplementation>[0],
-  ): ReturnType<typeof handoffImplementation> {
+    input: IHandoffInput,
+  ): IAutoMoviePhysicalRecoveryState {
     return handoffImplementation(input);
   }
 
@@ -265,9 +267,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    *   the input itself when every limb is asked to step; the input is never
    *   written.
    */
-  export function ramp(
-    input: Parameters<typeof rampImplementation>[0],
-  ): ReturnType<typeof rampImplementation> {
+  export function ramp(input: IRampInput): IAutoMoviePhysicalRecoveryState {
     return rampImplementation(input);
   }
 
@@ -302,7 +302,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    * shrunk by the inset (Koolen et al., Corollary 3).
    */
   export function held(
-    scope: Pick<Assessment.IAssessment, "inset">,
+    scope: Pick<IAssessment, "inset">,
     outline: IAutoMovieVector3[],
   ): IAutoMovieVector3[] {
     return Assessment.held(scope, outline);
@@ -312,10 +312,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    * A swing over distance d lands after the unloading ramp and the quickest
    * minimum-jerk transfer the leg's acceleration bound allows.
    */
-  export function swing(
-    scope: Assessment.IAssessment,
-    distance: number,
-  ): number {
+  export function swing(scope: IAssessment, distance: number): number {
     return Assessment.swing(scope, distance);
   }
 
@@ -325,10 +322,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    * where it will be once the new foot bears (Khadiv et al. 2017, Section
    * III-B; Herzog et al. 2016, Section 5.3).
    */
-  export function until(
-    scope: Assessment.IAssessment,
-    distance: number,
-  ): number {
+  export function until(scope: IAssessment, distance: number): number {
     return Assessment.until(scope, distance);
   }
   /**
@@ -624,5 +618,369 @@ export namespace AutoMovieEnginePhysicalBalance {
 
     /** The best step over every limb. */
     best: NonNullable<IAutoMoviePhysicalBalance.IResult["step"]>;
+  }
+
+  /** The inputs of one controller substep, {@link advance}. */
+  export interface IAdvanceInput {
+    /** The active solver, read before this step's integration. */
+    world: AutoMovieEngineXpbdWorld;
+
+    /** The scene body's identity. */
+    body: string;
+
+    /** The body's actual provider profile. */
+    profile: IAutoMoviePhysicalProfile;
+
+    /** The body's current world segments by name. */
+    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
+
+    /** Shape identities by collider, the explicit floor included. */
+    colliders: ReadonlyMap<number, IAutoMovieContactReceipt["a"]>;
+
+    /** The completed step's surface impulses, compliant support included. */
+    contacts: readonly IAutoMovieContactReceipt[];
+
+    /** The numerical support and motor policy. */
+    policy: IAutoMoviePhysicalRecoveryPolicy;
+
+    /** The previous controller state; the caller keeps it in checkpoints. */
+    state: IAutoMoviePhysicalRecoveryState;
+
+    /** The current authored world placements by segment. */
+    targets: Readonly<Record<string, IAutoMovieRigidTransform>>;
+
+    /**
+     * Endpoint world velocities by bone, metres per second, from the same
+     * sampled authored poses; absent, zero.
+     */
+    velocities?: Readonly<Record<string, IAutoMovieVector3>>;
+
+    /**
+     * Endpoints authored motion reserves this substep: no new recovery swing
+     * starts on them, though their support contacts still count.
+     */
+    unavailable?: readonly string[];
+
+    /** The current film second. */
+    seconds: number;
+
+    /** The fixed step, seconds. */
+    dt: number;
+
+    /** The downward gravity's magnitude, metres per second squared. */
+    gravity: number;
+
+    /** The floor's height, metres. */
+    floor: number;
+
+    /**
+     * Bounded joint motor demands by joint, which the Cartesian endpoint
+     * demands accumulate into; absent, none are written.
+     */
+    actuation?: Map<string, IAutoMovieVector3>;
+
+    /**
+     * The supports already collected, with their measured load authority;
+     * absent, they are collected from the contacts.
+     */
+    supports?: readonly IAutoMovieCollectPhysicalSupports.ISupport[];
+
+    /**
+     * The authored pose's centre of mass, velocity and acceleration, world; a
+     * body's disturbance response stands in for it.
+     */
+    command?: AutoMovieEnginePhysicalBalanceTypes.ISenseInput["command"];
+
+    /** Where the phases record their events and readings; absent, nowhere. */
+    trace?: IAutoMovieEnginePhysicalBalanceTrace[];
+
+    /**
+     * On the substep after a stated disturbance's first push, its later
+     * pushes, whose response the body prepares now.
+     */
+    disturbance?: IDisturbance;
+  }
+
+  /** A stated disturbance's pushes after its first. */
+  export interface IDisturbance {
+    /** The later pushes, in time order. */
+    pushes: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanPush[];
+  }
+
+  /** The inputs of the authored handoff phase, {@link handoff}. */
+  export interface IHandoffInput {
+    /** The recovery's state. */
+    state: Readonly<IAutoMoviePhysicalRecoveryState>;
+
+    /** The endpoints authored motion owns this substep; absent, none. */
+    unavailable?: readonly string[];
+
+    /** The present local seconds. */
+    seconds: number;
+
+    /** Where the handoff is recorded; absent, nowhere. */
+    trace?: IAutoMovieEnginePhysicalBalanceTrace[];
+  }
+
+  /** The inputs of the landing-ramp phase, {@link ramp}. */
+  export interface IRampInput {
+    /** The recovery's state. */
+    state: Readonly<IAutoMoviePhysicalRecoveryState>;
+
+    /** The body's readings. */
+    sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
+  }
+
+  /** The inputs of the stance phase, {@link stance}. */
+  export interface IStanceInput {
+    /** The recovery's state after the lift phase. */
+    state: Readonly<IAutoMoviePhysicalRecoveryState>;
+
+    /** The body's readings. */
+    sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
+  }
+
+  /**
+   * A step's timing: its unloading ramp, the swing's peak acceleration, its
+   * clearance and the landed foot's ramp-in.
+   */
+  export interface ITiming {
+    /** The unloading ramp, seconds. */
+    ramp: number;
+
+    /** The swing's peak acceleration, metres per second squared. */
+    acceleration: number;
+
+    /** The clearance asked for, metres; zero lets the transfer set it. */
+    height: number;
+
+    /** The landed foot's ramp-in, seconds. */
+    landing: number;
+  }
+
+  /** The stance the controller decides and swings from, world metres. */
+  export interface IStance {
+    /** The limbs the recovery's swing has lifted, a diagonal pair's both. */
+    lifted: string[];
+
+    /**
+     * The planted limbs' support patches, a limb asked to step among them
+     * until it lifts.
+     */
+    planted: IAutoMoviePhysicalSupportPatch[];
+
+    /**
+     * The pendulum's floor: the lowest planted support point, or the floor
+     * with none.
+     */
+    plane: number;
+
+    /** The pendulum's rate, radians per second. */
+    omega: number;
+
+    /**
+     * The stance feet's horizontal heading as each was latched when its
+     * stance began, world, not normalized; the root's when no foot stands.
+     */
+    heading: IAutoMovieVector3;
+
+    /** The capture point's shift for the body's rotation. */
+    spin: IAutoMovieVector3;
+
+    /** A landed foot's bearing share while it ramps in, if one does. */
+    landing?: number;
+
+    /** The trunk's tilt from its planned attitude, radians. */
+    tilt: number;
+
+    /**
+     * Whether the trunk would pass the hip strategy's range within a pendulum
+     * time.
+     */
+    tipping: boolean;
+
+    /** The step's timing; absent when the leg cannot accelerate its swing. */
+    timing?: ITiming;
+
+    /** The last commanded centre of pressure, if any. */
+    command?: IStanceCommand;
+
+    /**
+     * Assess a support for a step.
+     *
+     * @param supports The supports.
+     * @param unavailable The limbs that may not step.
+     * @param forced Whether a step is asked for regardless.
+     * @param swing The swing's timing.
+     * @param pair A diagonal pair to keep, if any.
+     * @returns The assessment.
+     */
+    ask(
+      supports: IAutoMoviePhysicalSupportPatch[],
+      unavailable: readonly string[],
+      forced: boolean,
+      swing: IAutoMoviePhysicalBalance.IAssessInput["swing"],
+      pair?: readonly [string, string],
+    ): IAutoMoviePhysicalBalance.IResult;
+  }
+
+  /** A commanded centre of pressure, world x and z metres. */
+  export interface IStanceCommand {
+    /** The world x component. */
+    x: number;
+
+    /** The world z component. */
+    z: number;
+  }
+
+  /** What the plan phase reads of the body's readings. */
+  export interface IPlanSense extends Pick<
+    AutoMovieEnginePhysicalBalanceTypes.ISense,
+    | "command"
+    | "targets"
+    | "center"
+    | "velocity"
+    | "gravity"
+    | "floor"
+    | "seconds"
+  > {
+    /** The profile's segments and mass. */
+    profile: Pick<
+      AutoMovieEnginePhysicalBalanceTypes.ISense["profile"],
+      "segments" | "mass"
+    >;
+  }
+
+  /** The inputs of the plan phase, {@link plan}. */
+  export interface IPlanInput {
+    /** The recovery's state after the ramp phase. */
+    state: Readonly<IAutoMoviePhysicalRecoveryState>;
+
+    /** The body's readings. */
+    sense: IPlanSense;
+
+    /** The stance read from that state. */
+    stance: Pick<IStance, "planted" | "plane" | "tilt">;
+
+    /** Where the plan is recorded; absent, nowhere. */
+    trace?: IAutoMovieEnginePhysicalBalanceTrace[];
+  }
+
+  /** The plan phase's result. */
+  export interface IPlanResult {
+    /** The state after the plan. */
+    state: IAutoMoviePhysicalRecoveryState;
+
+    /** The endpoint goals the plan holds, world metres, by bone; none. */
+    goals: Record<string, IAutoMovieVector3>;
+
+    /** The stance's assessment, which the settle phase's policies read. */
+    assessment: IAutoMoviePhysicalBalance.IResult;
+  }
+
+  /** The inputs of the swing phase, {@link swingPhase}. */
+  export interface ISwingInput {
+    /** The recovery's state after the plan phase. */
+    state: Readonly<IAutoMoviePhysicalRecoveryState>;
+
+    /** The body's readings. */
+    sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
+
+    /** Where the swing is recorded; absent, nowhere. */
+    trace?: IAutoMovieEnginePhysicalBalanceTrace[];
+  }
+
+  /** A drive's feed-forward: a force at a lifted limb's endpoint. */
+  export interface IDrive {
+    /** The limb's endpoint bone. */
+    bone: string;
+
+    /** Where the force acts, world metres. */
+    point: IAutoMovieVector3;
+
+    /** The force, world newtons. */
+    force: IAutoMovieVector3;
+  }
+
+  /** The swing phase's result. */
+  export interface ISwingResult {
+    /** The state after the swing phase. */
+    state: IAutoMoviePhysicalRecoveryState;
+
+    /** Each lifted limb's endpoint goal, world metres, by bone. */
+    goals: Record<string, IAutoMovieVector3>;
+
+    /** The drives to apply, in the swings' order. */
+    drives: IDrive[];
+
+    /** The swing's path as its drive takes it; absent while no limb swings. */
+    path?: IAutoMovieAdvancePhysicalBalance.IResultSwing;
+  }
+
+  /** The inputs of the settle phase, {@link settle}. */
+  export interface ISettleInput {
+    /** The recovery's state after the swing phase. */
+    state: Readonly<IAutoMoviePhysicalRecoveryState>;
+
+    /** The body's readings. */
+    sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
+
+    /** The goals the plan and swing phases set, world metres, by bone. */
+    goals: Readonly<Record<string, IAutoMovieVector3>>;
+
+    /** The stance's assessment. */
+    assessment: IAutoMoviePhysicalBalance.IResult;
+  }
+
+  /** The settle phase's result. */
+  export interface ISettleResult {
+    /** The state after the settle phase. */
+    state: IAutoMoviePhysicalRecoveryState;
+
+    /** Every endpoint goal, world metres, by bone. */
+    goals: Record<string, IAutoMovieVector3>;
+
+    /** The root's tracking strength in [0, 1]. */
+    rootStrength: number;
+
+    /** The bracing policy's horizontal root-target shift, world metres. */
+    rootShift?: IAutoMovieVector3;
+  }
+
+  /**
+   * One capture-point assessment's shared state: the readings asked about,
+   * the capture point, the support's centroid and the capture point's
+   * direction from it, and the swing's timing.
+   */
+  export interface IAssessment {
+    /** The readings and limits assessed. */
+    input: IAutoMoviePhysicalBalance.IAssessInput;
+
+    /** The pendulum's rate, per second. */
+    omega: number;
+
+    /** The capture point, on the floor. */
+    capturePoint: IAutoMovieVector3;
+
+    /** The margin the stance holds its centre of pressure inside, metres. */
+    inset: number;
+
+    /** The assessment before any step is chosen. */
+    result: IAutoMoviePhysicalBalance.IResult;
+
+    /** The supports' centroid. */
+    centroid: IAutoMovieVector3;
+
+    /** The capture point's horizontal offset from the centroid. */
+    direction: IAutoMovieVector3;
+
+    /** The offset's squared length. */
+    denominator: number;
+
+    /** The swing's timing, when its bounds are valid. */
+    timing: IAutoMoviePhysicalBalance.IAssessInput["swing"];
+
+    /** What a swing under way has spent, seconds. */
+    spent: number;
   }
 }

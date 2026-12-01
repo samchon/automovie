@@ -1,14 +1,13 @@
 import type {
-  IAutoMovieAdvancePhysicalBalance,
   IAutoMoviePhysicalRecoveryState,
   IAutoMovieSamplePhysicalRecoveryGoal,
   IAutoMovieStepPlanner,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceSwing } from "../AutoMovieEnginePhysicalStanceSwing";
-import type { IAutoMovieEnginePhysicalBalanceTrace } from "../IAutoMovieEnginePhysicalBalanceTrace";
 import { physicalRecoverySwing } from "./physicalRecoverySwing";
 import { samplePhysicalRecoveryGoal } from "./samplePhysicalRecoveryGoal";
 
@@ -43,59 +42,19 @@ export namespace physicalBalanceSwing {
    * `pair`. The input is never written.
    */
   export function run(
-    input: Parameters<typeof physicalBalanceSwingImplementation>[0],
-  ): ReturnType<typeof physicalBalanceSwingImplementation> {
+    input: AutoMovieEnginePhysicalBalance.ISwingInput,
+  ): AutoMovieEnginePhysicalBalance.ISwingResult {
     return physicalBalanceSwingImplementation(input);
-  }
-
-  /*
-   * A drive's feed-forward: a force at a lifted limb's endpoint, world newtons.
-   */
-  export interface IDrive {
-    /*
-     * The limb's endpoint bone.
-     */
-    bone: string;
-    /*
-     * Where the force acts, world metres.
-     */
-    point: IAutoMovieVector3;
-    /*
-     * The force, world newtons.
-     */
-    force: IAutoMovieVector3;
-  }
-
-  /*
-   * The swing's result.
-   */
-  export interface IResult {
-    /*
-     * The state after the swing phase.
-     */
-    state: IAutoMoviePhysicalRecoveryState;
-    /*
-     * Each lifted limb's endpoint goal, world metres, by bone.
-     */
-    goals: Record<string, IAutoMovieVector3>;
-    /*
-     * The drives to apply, in the swing's order.
-     */
-    drives: IDrive[];
-    /*
-     * The swing's path as its drive takes it; absent while no limb swings.
-     */
-    path?: NonNullable<IAutoMovieAdvancePhysicalBalance.IResult["swing"]>;
   }
 }
 
 function physicalBalanceSwingImplementation(
-  input: IPhysicalBalanceSwingImplementationInput,
-): physicalBalanceSwing.IResult {
+  input: AutoMovieEnginePhysicalBalance.ISwingInput,
+): AutoMovieEnginePhysicalBalance.ISwingResult {
   const { sense } = input;
   const state: IAutoMoviePhysicalRecoveryState = input.state;
   const goals: Record<string, IAutoMovieVector3> = Object.create(null);
-  const drives: physicalBalanceSwing.IDrive[] = [];
+  const drives: AutoMovieEnginePhysicalBalance.IDrive[] = [];
   const lifted: IAutoMovieStepPlanner.IStep[] = physicalRecoverySwing(
     state,
   ).filter(
@@ -171,12 +130,6 @@ function physicalBalanceSwingImplementation(
     drives,
     path: { ...paths[0]!, ...(paths[1] ? { pair: paths[1] } : {}) },
   };
-}
-
-interface IPhysicalBalanceSwingImplementationInput {
-  state: Readonly<IAutoMoviePhysicalRecoveryState>;
-  sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
-  trace?: IAutoMovieEnginePhysicalBalanceTrace[];
 }
 
 interface IPhysicalBalanceSwingImplementationPath {

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieEnginePhysicalBalanceTrace } from "../IAutoMovieEnginePhysicalBalanceTrace";
+import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { physicalRecoverySwing } from "./physicalRecoverySwing";
 import { resolvePhysicalRecoveryStep } from "./resolvePhysicalRecoveryStep";
 
@@ -20,7 +20,7 @@ import { resolvePhysicalRecoveryStep } from "./resolvePhysicalRecoveryStep";
  * nothing is handed back; the input is never written.
  */
 export function physicalBalanceHandoff(
-  input: IPhysicalBalanceHandoffInput,
+  input: AutoMovieEnginePhysicalBalance.IHandoffInput,
 ): IAutoMoviePhysicalRecoveryState {
   let state: IAutoMoviePhysicalRecoveryState = input.state;
   const owned: IAutoMovieStepPlanner.IStep[] = physicalRecoverySwing(state);
@@ -77,11 +77,4 @@ export function physicalBalanceHandoff(
       };
     }
   return state;
-}
-
-interface IPhysicalBalanceHandoffInput {
-  state: Readonly<IAutoMoviePhysicalRecoveryState>;
-  unavailable?: readonly string[];
-  seconds: number;
-  trace?: IAutoMovieEnginePhysicalBalanceTrace[];
 }

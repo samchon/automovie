@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../../math/internal/convexHull2D";
 import { physicalBalanceAssessment as Assessment } from "./physicalBalanceAssessment";
@@ -68,7 +69,7 @@ export namespace physicalBalanceCandidate {
    * Plan one limb's step; none for a limb that may not step.
    */
   export function candidate(
-    scope: Assessment.IAssessment,
+    scope: AutoMovieEnginePhysicalBalance.IAssessment,
     support: IAutoMoviePhysicalSupportPatch,
   ): ICandidate[] {
     const {
@@ -79,7 +80,7 @@ export namespace physicalBalanceCandidate {
       centroid,
       direction,
       denominator,
-    }: Assessment.IAssessment = scope;
+    }: AutoMovieEnginePhysicalBalance.IAssessment = scope;
     function held(outline: IAutoMovieVector3[]): IAutoMovieVector3[] {
       return Assessment.held(scope, outline);
     }

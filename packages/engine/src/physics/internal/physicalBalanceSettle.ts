@@ -1,13 +1,12 @@
 import type {
-  IAutoMoviePhysicalBalance,
   IAutoMoviePhysicalBalanceBracing,
   IAutoMoviePhysicalBalanceExhaustion,
   IAutoMoviePhysicalRecoveryState,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { physicalBalanceBracing } from "./physicalBalanceBracing";
 import { physicalBalanceExhaustion } from "./physicalBalanceExhaustion";
 import { physicalRecoveryLimbSwing } from "./physicalRecoveryLimbSwing";
@@ -36,37 +35,15 @@ export namespace physicalBalanceSettle {
    * never written.
    */
   export function run(
-    input: Parameters<typeof physicalBalanceSettleImplementation>[0],
-  ): ReturnType<typeof physicalBalanceSettleImplementation> {
+    input: AutoMovieEnginePhysicalBalance.ISettleInput,
+  ): AutoMovieEnginePhysicalBalance.ISettleResult {
     return physicalBalanceSettleImplementation(input);
-  }
-
-  /*
-   * The settle phase's result.
-   */
-  export interface IResult {
-    /*
-     * The state after the settle phase.
-     */
-    state: IAutoMoviePhysicalRecoveryState;
-    /*
-     * Every endpoint goal, world metres, by bone.
-     */
-    goals: Record<string, IAutoMovieVector3>;
-    /*
-     * The root's tracking strength in [0, 1].
-     */
-    rootStrength: number;
-    /*
-     * The bracing policy's horizontal root-target shift, world metres, if any.
-     */
-    rootShift?: IAutoMovieVector3;
   }
 }
 
 function physicalBalanceSettleImplementation(
-  input: IPhysicalBalanceSettleImplementationInput,
-): physicalBalanceSettle.IResult {
+  input: AutoMovieEnginePhysicalBalance.ISettleInput,
+): AutoMovieEnginePhysicalBalance.ISettleResult {
   const { sense } = input;
   const goals: Record<string, IAutoMovieVector3> = Object.assign(
     Object.create(null) as Record<string, IAutoMovieVector3>,
@@ -109,11 +86,4 @@ function physicalBalanceSettleImplementation(
     rootStrength: effort.rootStrength,
     ...(effort.shift ? { rootShift: effort.shift } : {}),
   };
-}
-
-interface IPhysicalBalanceSettleImplementationInput {
-  state: Readonly<IAutoMoviePhysicalRecoveryState>;
-  sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
-  goals: Readonly<Record<string, IAutoMovieVector3>>;
-  assessment: IAutoMoviePhysicalBalance.IResult;
 }

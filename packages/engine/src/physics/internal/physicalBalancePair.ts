@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../../math/internal/convexHull2D";
 import { physicalBalanceAssessment as Assessment } from "./physicalBalanceAssessment";
@@ -53,11 +54,15 @@ export namespace physicalBalancePair {
    * Plan a pair's displacement.
    */
   export function pair(
-    scope: Assessment.IAssessment,
+    scope: AutoMovieEnginePhysicalBalance.IAssessment,
     lead: IAutoMoviePhysicalSupportPatch,
     partner: IAutoMoviePhysicalSupportPatch,
   ): IPair {
-    const { input, capturePoint, omega }: Assessment.IAssessment = scope;
+    const {
+      input,
+      capturePoint,
+      omega,
+    }: AutoMovieEnginePhysicalBalance.IAssessment = scope;
     function held(outline: IAutoMovieVector3[]): IAutoMovieVector3[] {
       return Assessment.held(scope, outline);
     }
@@ -159,12 +164,16 @@ export namespace physicalBalancePair {
    * The recovery a planned pair asks for.
    */
   export function paired(
-    scope: Assessment.IAssessment,
+    scope: AutoMovieEnginePhysicalBalance.IAssessment,
     lead: IAutoMoviePhysicalSupportPatch,
     partner: IAutoMoviePhysicalSupportPatch,
     planned: IPair,
   ): IAutoMoviePhysicalBalance.IResult {
-    const { input, result, timing }: Assessment.IAssessment = scope;
+    const {
+      input,
+      result,
+      timing,
+    }: AutoMovieEnginePhysicalBalance.IAssessment = scope;
     return {
       ...result,
       state: "recovery",

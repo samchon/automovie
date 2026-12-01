@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../../math/internal/convexHull2D";
 import { physicalBalanceAssessment as Assessment } from "./physicalBalanceAssessment";
@@ -80,7 +81,7 @@ export function assessPhysicalBalance(
       ? input.swing
       : undefined;
   // A swing under way lands its elapsed time sooner than a fresh one.
-  const scope: Assessment.IAssessment = {
+  const scope: AutoMovieEnginePhysicalBalance.IAssessment = {
     input,
     omega,
     capturePoint,

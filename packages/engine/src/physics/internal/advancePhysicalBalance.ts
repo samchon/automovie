@@ -1,20 +1,14 @@
 import type {
   IAutoMovieAdvancePhysicalBalance,
   IAutoMovieCollectPhysicalSupports,
-  IAutoMovieContactReceipt,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalRecoveryPolicy,
   IAutoMoviePhysicalRecoveryState,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalSupportCollector } from "../AutoMovieEnginePhysicalSupportCollector";
 import { AutoMovieEnginePhysicalSupportSole } from "../AutoMovieEnginePhysicalSupportSole";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "../IAutoMovieEnginePhysicalBalanceTrace";
 import { physicalAuthoredCapture } from "./physicalAuthoredCapture";
 import { physicalBalanceHandoff } from "./physicalBalanceHandoff";
@@ -47,7 +41,7 @@ import { physicalBalanceSwing } from "./physicalBalanceSwing";
  * here on the substep after a stated push.
  */
 export function advancePhysicalBalance(
-  input: IAdvancePhysicalBalanceInput,
+  input: AutoMovieEnginePhysicalBalance.IAdvanceInput,
 ): IAutoMovieAdvancePhysicalBalance.IResult {
   const supports: readonly IAutoMovieCollectPhysicalSupports.ISupport[] =
     input.supports ??
@@ -91,21 +85,24 @@ export function advancePhysicalBalance(
     state: handed,
     sense,
   });
-  const stance: physicalBalanceStance.IStance = physicalBalanceStance.run({
-    state: seated,
-    sense,
-  });
-  const plan: physicalBalancePlan.IResult = physicalBalancePlan.run({
-    state: seated,
-    sense,
-    stance,
-    ...trace,
-  });
-  const swing: physicalBalanceSwing.IResult = physicalBalanceSwing.run({
-    state: plan.state,
-    sense,
-    ...trace,
-  });
+  const stance: AutoMovieEnginePhysicalBalance.IStance =
+    physicalBalanceStance.run({
+      state: seated,
+      sense,
+    });
+  const plan: AutoMovieEnginePhysicalBalance.IPlanResult =
+    physicalBalancePlan.run({
+      state: seated,
+      sense,
+      stance,
+      ...trace,
+    });
+  const swing: AutoMovieEnginePhysicalBalance.ISwingResult =
+    physicalBalanceSwing.run({
+      state: plan.state,
+      sense,
+      ...trace,
+    });
 
   // Keep recovery forces on the declared actuator path, including internal
   // actuation.
@@ -124,12 +121,13 @@ export function advancePhysicalBalance(
       });
     else
       input.segments.get(drive.bone)!.addForceAtPoint(drive.force, drive.point);
-  const settled: physicalBalanceSettle.IResult = physicalBalanceSettle.run({
-    state: swing.state,
-    sense,
-    goals: { ...plan.goals, ...swing.goals },
-    assessment: plan.assessment,
-  });
+  const settled: AutoMovieEnginePhysicalBalance.ISettleResult =
+    physicalBalanceSettle.run({
+      state: swing.state,
+      sense,
+      goals: { ...plan.goals, ...swing.goals },
+      assessment: plan.assessment,
+    });
   adopt(input.state, settled.state);
   return {
     rootStrength: settled.rootStrength,
@@ -151,7 +149,7 @@ export function advancePhysicalBalance(
 function disturbance(
   state: IAutoMoviePhysicalRecoveryState,
   sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
-  stated: IDisturbanceStated,
+  stated: AutoMovieEnginePhysicalBalance.IDisturbance,
 ): NonNullable<IAutoMoviePhysicalRecoveryState["span"]> {
   const omega: number = state.omega ?? physicalBalancePlan.omega(sense, state);
   const authored: physicalAuthoredCapture.IDesired = physicalAuthoredCapture(
@@ -213,81 +211,6 @@ function adopt(
   Object.assign(target, next);
 }
 
-interface IAdvancePhysicalBalanceInputDisturbance {
-  pushes: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanPush[];
-}
-
 interface IAdvancePhysicalBalanceTrace {
   trace?: IAutoMovieEnginePhysicalBalanceTrace[];
-}
-
-interface IDisturbanceStated {
-  pushes: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanPush[];
-}
-
-interface IAdvancePhysicalBalanceInput {
-  /*
-   * Active solver, read before this step's integration.
-   */ world: AutoMovieEngineXpbdWorld;
-  /*
-   * Scene body identity.
-   */ body: string;
-  /*
-   * Its actual provider profile.
-   */ profile: IAutoMoviePhysicalProfile;
-  /*
-   * Current world segment wrappers.
-   */ segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
-  /*
-   * Shape identities, including the explicit floor.
-   */ colliders: ReadonlyMap<number, IAutoMovieContactReceipt["a"]>;
-  /*
-   * Completed-step surface impulses, including compliant support.
-   */ contacts: readonly IAutoMovieContactReceipt[];
-  /*
-   * Numerical support/motor policy.
-   */ policy: IAutoMoviePhysicalRecoveryPolicy;
-  /*
-   * Previous controller state; the caller retains it in checkpoints.
-   */ state: IAutoMoviePhysicalRecoveryState;
-  /*
-   * Current authored world placements.
-   */ targets: Readonly<Record<string, IAutoMovieRigidTransform>>;
-  /*
-   * Endpoint world velocities derived from the same sampled authored poses.
-   */ velocities?: Readonly<Record<string, IAutoMovieVector3>>;
-  /*
-   * Authored reservations prohibit a new recovery swing on these endpoints;
-   * actual support contacts still count.
-   */ unavailable?: readonly string[];
-  /*
-   * Current film second.
-   */ seconds: number;
-  /*
-   * Fixed seconds per step.
-   */ dt: number;
-  /*
-   * Positive downward gravity magnitude.
-   */ gravity: number;
-  /*
-   * Floor height, metres.
-   */ floor: number;
-  /*
-   * Internal Cartesian endpoint demands accumulate into these bounded joint
-   * motor demands.
-   */ actuation?: Map<string, IAutoMovieVector3>;
-  /*
-   * Reuse actual constraints and their independently measured load authority.
-   */ supports?: readonly IAutoMovieCollectPhysicalSupports.ISupport[];
-  /*
-   * The authored pose's centre of mass, its velocity and acceleration, world; a
-   * body's disturbance response stands in for it.
-   */ command?: AutoMovieEnginePhysicalBalanceTypes.ISenseInput["command"];
-  /*
-   * Where the phases record their events and readings, if anywhere.
-   */ trace?: IAutoMovieEnginePhysicalBalanceTrace[];
-  /*
-   * On the substep after a stated disturbance's first push, its later pushes,
-   * whose response the body prepares now.
-   */ disturbance?: IAdvancePhysicalBalanceInputDisturbance;
 }

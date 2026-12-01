@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
 
-import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
+import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEnginePhysicalStanceSeat } from "../AutoMovieEnginePhysicalStanceSeat";
 import { physicalRecoveryLimbSwing } from "./physicalRecoveryLimbSwing";
 
@@ -30,7 +30,7 @@ import { physicalRecoveryLimbSwing } from "./physicalRecoveryLimbSwing";
  * written.
  */
 export function physicalBalanceRamp(
-  input: IPhysicalBalanceRampInput,
+  input: AutoMovieEnginePhysicalBalance.IRampInput,
 ): IAutoMoviePhysicalRecoveryState {
   const { state, sense } = input;
   const first: boolean = state.seating === undefined;
@@ -68,9 +68,4 @@ export function physicalBalanceRamp(
     seating = { ...seating, [limb.bone]: seat };
   }
   return seating === state.seating ? state : { ...state, seating };
-}
-
-interface IPhysicalBalanceRampInput {
-  state: Readonly<IAutoMoviePhysicalRecoveryState>;
-  sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
 }
