@@ -34,7 +34,10 @@ import type { IAutoMovieMotionHumanAuditExemption as IExemption } from "./IAutoM
  * that crosses another like an X, with no corner inside, is still read by its
  * axis. A probe's depth in another segment is how far it lies below that
  * segment's surface, exactly for a convex hull (the least distance to its face
- * planes) and by the engine's shape distance otherwise.
+ * planes) and by the engine's shape distance otherwise. The probes screen a
+ * pair; wherever they read one whose shapes meet, the two segments' exact
+ * convex depth is read too (`AutoMovieMotionHumanAuditTangleMargin.exact`), so
+ * a face that passes between another's corners is not read short.
  *
  * Two readings are removed because they are the body's build and not the
  * motion's doing:

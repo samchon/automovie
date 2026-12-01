@@ -1,4 +1,5 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -12,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanLinkCertificate } from "../../posture/internal/HumanLinkCertificate";
+import { AutoMovieMotionHumanAuditSkin } from "./AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanAuditTangleModel as M } from "./AutoMovieMotionHumanAuditTangleModel";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
 
@@ -63,9 +65,11 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
    * `read`: a pair whose index (`i * parts + j`, `i < j`) is not `due` is not
    * read, and every pair read is `heard`: with `apart`, the gap between its
    * bounding spheres, which is its margin, when they do not meet; otherwise
-   * with its base (the lesser of its two directions' `own` bases) and the depth
-   * it read, less any allowance, whether or not it passed into the other. The
-   * pair's record is the greatest such depth above the nanometre.
+   * with its base (the least of its two directions' `own` bases and its
+   * `exact` base) and the depth it read, the greatest of its probes' excess
+   * both ways and its exact excess, less any allowance, whether or not it
+   * passed into the other. The pair's record is the greatest such depth above
+   * the nanometre.
    * Parameter m: The body's model.
    * Parameter placed: The body's placed segments.
    * Parameter skip: Unordered pair keys not to read.
@@ -135,12 +139,21 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
         }
         const forward: IWithinForward = own(m, placed, i, j, targets);
         const backward: IWithinBackward = own(m, placed, j, i, targets);
+        // The probes screen the pair; its two segments' exact convex depth is
+        // read wherever they do, so a face passing between corners is not
+        // undercounted (`exact`).
+        const whole: IOwnResult = exact(m, placed, i, j);
         const depth: number =
-          Math.max(forward.excess, backward.excess) -
+          Math.max(forward.excess, backward.excess, whole.excess) -
           (pressed.size === 0
             ? 0
             : (pressed.get(key(placed[i]!.bone, placed[j]!.bone)) ?? 0));
-        read?.heard(index, Math.min(forward.base, backward.base), false, depth);
+        read?.heard(
+          index,
+          Math.min(forward.base, backward.base, whole.base),
+          false,
+          depth,
+        );
         if (depth > NANOMETRE)
           out.push({
             a: placed[forward.excess >= backward.excess ? i : j]!.bone,
@@ -320,6 +333,43 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
   }
 
   /*
+   * How deep segments `i` and `j` of one body pass into each other by their
+   * exact convex depth beyond its reference, and how far that can grow before
+   * it exceeds a depth already recorded.
+   *
+   * Probes at the shapes' corners and along the bones read a convex shape's
+   * face passing between another's corners short (a chest face through a
+   * forearm read 1.0 mm by its corners and 8.3 mm exactly). The exact depth is
+   * the engine's least signed distance over the two segments' shapes
+   * (`AutoMovieEnginePhysics.shapePairContact`: exact apart, the deepest wire
+   * of either inside the other when they overlap). Its reference is the deeper
+   * of the two reference postures' exact depths, read once per pair and body
+   * (`reference`); a pair deeper than `AutoMovieMotionHumanAuditSkin.BUILT`
+   * there is one volume by its build, as its corners are, and is left to its
+   * bone-axis probes. The depth grows no faster than the two segments travel,
+   * so its excess stays at or below `K` while they travel less than the signed
+   * distance plus the reference plus `K`.
+   * Parameter m: The body's model.
+   * Parameter placed: The body's placed segments.
+   * Parameter i: One segment.
+   * Parameter j: The other.
+   * Returns: `excess`, metres, the exact depth less its reference, negative
+   * when shallower; `base`, metres, its travel margin; `-Infinity` and
+   * `Infinity` for a pair left to its probes.
+   */
+  export function exact(
+    m: IAutoMovieMotionHumanAuditTangleModel.IModel,
+    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+    i: number,
+    j: number,
+  ): IOwnResult {
+    const reference: number = exactReference(m, i, j);
+    if (reference === Infinity) return { excess: -Infinity, base: Infinity };
+    const distance: number = signedDistance(placed[i]!, placed[j]!);
+    return { excess: -distance - reference, base: distance + reference };
+  }
+
+  /*
    * How deep segment `i` of one body's probes lie in a segment of another body,
    * which shares no reference with it, and how far that can grow before it
    * exceeds a depth already recorded.
@@ -384,6 +434,66 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     return out;
   }
 }
+
+/*
+ * The least signed distance between two placed segments' shapes, metres:
+ * positive apart, the negated depth of the deepest wire inside the other when
+ * they overlap (`AutoMovieEnginePhysics.shapePairContact`).
+ */
+function signedDistance(
+  a: IAutoMovieMotionHumanColliders.IPlaced,
+  b: IAutoMovieMotionHumanColliders.IPlaced,
+): number {
+  let least: number = Infinity;
+  for (const sa of a.shapes)
+    for (const sb of b.shapes)
+      least = Math.min(
+        least,
+        AutoMovieEnginePhysics.shapePairContact(a.pose, sa, b.pose, sb)
+          .distance,
+      );
+  return least;
+}
+
+/*
+ * A pair's exact reference depth, metres: the deeper of its two segments'
+ * exact depths in the rest T-pose and the quiet stance, or `Infinity` beyond
+ * the skin's give there. Read on a pair's first exact reading and kept per
+ * model, a pure function of the model's reference placements.
+ */
+function exactReference(
+  m: IAutoMovieMotionHumanAuditTangleModel.IModel,
+  i: number,
+  j: number,
+): number {
+  const n: number = m.parts.length;
+  let table: Float64Array | undefined = REFERENCES.get(m);
+  if (table === undefined) {
+    table = new Float64Array(n * n).fill(-1);
+    REFERENCES.set(m, table);
+  }
+  const index: number = i < j ? i * n + j : j * n + i;
+  const known: number = table[index]!;
+  if (known >= 0) return known;
+  const depth: number = Math.max(
+    0,
+    -signedDistance(m.rest[i]!, m.rest[j]!),
+    -signedDistance(m.stance[i]!, m.stance[j]!),
+  );
+  const reference: number =
+    depth > AutoMovieMotionHumanAuditSkin.BUILT ? Infinity : depth;
+  table[index] = reference;
+  return reference;
+}
+
+/*
+ * Each model's exact pair references, filled as pairs are first read; `-1`
+ * marks a pair not yet read.
+ */
+const REFERENCES: WeakMap<
+  IAutoMovieMotionHumanAuditTangleModel.IModel,
+  Float64Array
+> = new WeakMap();
 
 /*
  * The record of `IAcrossResult`'s site.
