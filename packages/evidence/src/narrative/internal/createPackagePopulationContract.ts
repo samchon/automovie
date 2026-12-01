@@ -10,6 +10,7 @@ import type { IPackagePopulationContractProps } from "./IPackagePopulationContra
 import { BODY_ROOT } from "./utilities/BODY_ROOT";
 import { createEvidenceFiles } from "./utilities/createEvidenceFiles";
 import { createUnitFiles } from "./utilities/createUnitFiles";
+import type { IWorkContractAddress } from "./IWorkContractAddress";
 import { workContractAddress } from "./workContractAddress";
 
 /*
@@ -23,7 +24,7 @@ import { workContractAddress } from "./workContractAddress";
 export function createPackagePopulationContract(
   props: IPackagePopulationContractProps,
 ): IEvidenceClaim[] {
-  const address: workContractAddress.IAddress = workContractAddress(
+  const address: IWorkContractAddress = workContractAddress(
     props.document,
   );
   if (address.family !== "obligations")

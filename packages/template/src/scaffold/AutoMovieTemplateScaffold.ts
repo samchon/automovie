@@ -238,7 +238,7 @@ function readLayer(
   function read(file: string): string {
     const text: string = fs.readFileSync(file, "utf8");
     return layer === "instructions" && file.endsWith(".md")
-      ? removeMarkdownReferences.strip(text)
+      ? removeMarkdownReferences(text)
       : text;
   }
 

@@ -25,8 +25,6 @@ import type {
 } from "@automovie/interface";
 
 import { composeLocalTransform } from "../internal/composeLocalTransform";
-import { AUTOMOVIE_GLTF_MOTION_INTERPRETATION_PROFILE } from "./internal/AUTOMOVIE_GLTF_MOTION_INTERPRETATION_PROFILE";
-import { AUTO_MOVIE_EXTERNAL_MODEL_INGEST_PROFILES } from "./internal/AUTO_MOVIE_EXTERNAL_MODEL_INGEST_PROFILES";
 import { COMPONENT_BYTES } from "./internal/COMPONENT_BYTES";
 import type { IAccessorSource } from "./internal/IAccessorSource";
 import type { IHumanoidSlot } from "./internal/IHumanoidSlot";
@@ -59,11 +57,27 @@ import { vrmHumanoidBones } from "./internal/vrmHumanoidBones";
 export namespace AutoMovieIngestExternalModel {
   /** Frozen list of the four supported external-model profile literals. */
   export const profiles: readonly AutoMovieExternalModelIngestProfile[] =
-    AUTO_MOVIE_EXTERNAL_MODEL_INGEST_PROFILES;
+    // The complete Record over the closed union supplies exactly four own keys
+    // in declaration order, so the list cannot drift from the union.
+    Object.freeze(
+      Object.keys({
+        "gltf-static-v1": true,
+        "gltf-humanoid-v1": true,
+        "gltf-motion-v1": true,
+        "vrm-humanoid-v1": true,
+      } satisfies Record<
+        AutoMovieExternalModelIngestProfile,
+        true
+      >) as AutoMovieExternalModelIngestProfile[],
+    );
 
-  /** Spatial interpretation for glTF motion: metres, right-handed and Y-up. */
+  /**
+   * Spatial interpretation for glTF motion: metres, right-handed and Y-up,
+   * without implicit conversion. Inspection and adoption share it, and no
+   * geometry-validity claim follows from the label.
+   */
   export const motionInterpretationProfile: AutoMovieGltfMotionInterpretationProfile =
-    AUTOMOVIE_GLTF_MOTION_INTERPRETATION_PROFILE;
+    "gltf-2.0-meter-right-handed-y-up";
 
   /**
    * Checks whether a value exactly matches a supported profile literal.
@@ -85,7 +99,7 @@ export namespace AutoMovieIngestExternalModel {
      */
     return (
       typeof value === "string" &&
-      AUTO_MOVIE_EXTERNAL_MODEL_INGEST_PROFILES.includes(
+      profiles.includes(
         value as AutoMovieExternalModelIngestProfile,
       )
     );
@@ -434,7 +448,7 @@ export namespace AutoMovieIngestExternalModel {
       props.inspection.motion;
     if (motion === undefined)
       throw new Error("External source has no inspected motion takes.");
-    if (motion.interpretation !== AUTOMOVIE_GLTF_MOTION_INTERPRETATION_PROFILE)
+    if (motion.interpretation !== motionInterpretationProfile)
       throw new Error(
         `External motion interpretation "${String(motion.interpretation)}" is unsupported.`,
       );

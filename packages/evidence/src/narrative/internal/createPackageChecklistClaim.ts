@@ -8,6 +8,7 @@ import { PRODUCTION_CONTRACTS } from "../../internal/PRODUCTION_CONTRACTS";
 import type { IPackageChecklistClaimProps } from "./IPackageChecklistClaimProps";
 import { BODY_ROOT } from "./utilities/BODY_ROOT";
 import { createEvidenceFiles } from "./utilities/createEvidenceFiles";
+import type { IWorkContractAddress } from "./IWorkContractAddress";
 import { workContractAddress } from "./workContractAddress";
 
 /*
@@ -27,12 +28,12 @@ export function createPackageChecklistClaim(
   const documents: string[] = Array.isArray(props.document)
     ? props.document
     : [props.document];
-  const addresses: workContractAddress.IAddress[] = documents.map(
-    (document: string): workContractAddress.IAddress =>
+  const addresses: IWorkContractAddress[] = documents.map(
+    (document: string): IWorkContractAddress =>
       workContractAddress(document),
   );
   const canonicalDocuments: string[] = addresses.map(
-    (address: workContractAddress.IAddress): string => address.path,
+    (address: IWorkContractAddress): string => address.path,
   );
   if (canonicalDocuments.length === 0)
     throw new Error("A package contract requires at least one work document.");
@@ -40,8 +41,8 @@ export function createPackageChecklistClaim(
     throw new Error(
       "A package contract cannot select the same work document twice.",
     );
-  const foreign: workContractAddress.IAddress | undefined = addresses.find(
-    (address: workContractAddress.IAddress): boolean =>
+  const foreign: IWorkContractAddress | undefined = addresses.find(
+    (address: IWorkContractAddress): boolean =>
       address.family === undefined,
   );
   if (foreign !== undefined)

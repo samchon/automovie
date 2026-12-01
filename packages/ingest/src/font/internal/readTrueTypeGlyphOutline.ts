@@ -89,7 +89,7 @@ const UNSCALED_COMPONENT_OFFSET: number = 0x1000;
  * Read one glyph with the component stack above it.
  */
 function read(
-  props: Parameters<typeof readTrueTypeGlyphOutline>[0],
+  props: IReadTrueTypeGlyphOutlineProps,
   glyph: number,
   stack: readonly number[],
 ): IAutoMovieFontSegment[][] {
@@ -309,7 +309,7 @@ function midpoint(
  * Resolve a composite glyph's components into transformed contours.
  */
 function composite(
-  props: Parameters<typeof readTrueTypeGlyphOutline>[0],
+  props: IReadTrueTypeGlyphOutlineProps,
   span: ISpan,
   offset: number,
   stack: readonly number[],

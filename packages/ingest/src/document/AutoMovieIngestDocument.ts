@@ -1,11 +1,14 @@
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieInterpolation,
   AutoMovieNodeKind,
+  IAutoMovieBone,
   IAutoMovieClip,
   IAutoMovieIngestResult,
   IAutoMovieNode,
   IAutoMovieSkeleton,
   IAutoMovieTrack,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 import type {
   Accessor,
@@ -23,7 +26,8 @@ import type {
 } from "@gltf-transform/core";
 
 import { accessorValues } from "./internal/accessorValues";
-import { humanoidSkeleton as buildHumanoidSkeleton } from "./internal/humanoidSkeleton";
+import { composeLocalTransform } from "../internal/composeLocalTransform";
+import { humanoidBoneOfName } from "../internal/humanoidBoneOfName";
 
 /*
  * Components per keyframe for each fixed-width path; `weights` varies.
@@ -79,9 +83,6 @@ export namespace AutoMovieIngestDocument {
     const nodes: IAutoMovieNode[] = gltfNodes.map(
       (node: Node): IAutoMovieNode => {
         const parent: Node | undefined = parentByNode.get(node);
-        const t: vec3 = node.getTranslation();
-        const r: vec4 = node.getRotation();
-        const s: vec3 = node.getScale();
         const mesh: Mesh | null = node.getMesh();
         const camera: Camera | null = node.getCamera();
         const skin: Skin | null = node.getSkin();
@@ -90,11 +91,7 @@ export namespace AutoMovieIngestDocument {
           name: node.getName() === "" ? null : node.getName(),
           parent: parent !== undefined ? idByNode.get(parent)! : null,
           kind: kindOf(node, jointSet),
-          transform: {
-            translation: { x: t[0], y: t[1], z: t[2] },
-            rotation: { x: r[0], y: r[1], z: r[2], w: r[3] },
-            scale: { x: s[0], y: s[1], z: s[2] },
-          },
+          transform: nodeTransform(node),
           mesh: mesh !== null ? meshIds.get(mesh)! : null,
           camera: camera !== null ? cameraIds.get(camera)! : null,
           light: null,
@@ -146,8 +143,87 @@ export namespace AutoMovieIngestDocument {
     doc: Document,
     skeletonId: string = "skeleton",
   ): IAutoMovieSkeleton | null {
-    return buildHumanoidSkeleton(doc, skeletonId);
+    // Every skin is read in document order and the first joint to claim a slot
+    // keeps it, because exporters bind clothes, hair and accessories as
+    // separate skins in no guaranteed order and the body rig must be found
+    // wherever it sits. The hierarchy is rebuilt over mapped joints only, and
+    // every skipped helper's local TRS composes into the bone's rest, because
+    // IAutoMovieBone.rest is relative to `parent` and a dropped helper offset or
+    // roll would misplace every bone beneath it. A root bone keeps its own local
+    // TRS, since armature and scene transforms belong to the imported object.
+    const skins: Skin[] = doc.getRoot().listSkins();
+    if (skins.length === 0) return null;
+
+    const slotByNode: Map<Node, AutoMovieHumanoidBone> = new Map<
+      Node,
+      AutoMovieHumanoidBone
+    >();
+    const used: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
+    for (const skin of skins)
+      for (const joint of skin.listJoints()) {
+        const slot: AutoMovieHumanoidBone | undefined = humanoidBoneOfName(
+          joint.getName(),
+        );
+        if (slot !== undefined && used.has(slot) === false) {
+          slotByNode.set(joint, slot);
+          used.add(slot);
+        }
+      }
+    if (used.has("hips") === false) return null;
+
+    const parentNode: Map<Node, Node> = new Map<Node, Node>();
+    for (const node of doc.getRoot().listNodes())
+      for (const child of node.listChildren()) parentNode.set(child, node);
+
+    const bones: IAutoMovieBone[] = [];
+    for (const [node, slot] of slotByNode) {
+      const helpers: Node[] = [];
+
+      // glTF's node hierarchy is a set of disjoint strict trees (glTF 2.0,
+      // section 3.5, "Nodes and Hierarchy"), so the walk meets each ancestor
+      // once and ends after at most every node; a document whose children
+      // loop, which glTF-transform's `addChild` does not prevent, is refused
+      // instead of circled.
+      const walked: Set<Node> = new Set<Node>([node]);
+      let ancestor: Node | undefined = parentNode.get(node);
+      let parent: AutoMovieHumanoidBone | null = null;
+      while (ancestor !== undefined) {
+        if (walked.has(ancestor))
+          throw new Error(
+            `glTF node "${node.getName()}" has an ancestor cycle through "${ancestor.getName()}"`,
+          );
+        walked.add(ancestor);
+        const mapped: AutoMovieHumanoidBone | undefined =
+          slotByNode.get(ancestor);
+        if (mapped !== undefined) {
+          parent = mapped;
+          break;
+        }
+        helpers.push(ancestor);
+        ancestor = parentNode.get(ancestor);
+      }
+      let rest: IAutoMovieTransform = nodeTransform(node);
+      if (parent !== null)
+        for (const helper of helpers)
+          rest = composeLocalTransform(nodeTransform(helper), rest);
+      bones.push({ bone: slot, parent, rest, constraint: null });
+    }
+    return { id: skeletonId, bones };
   }
+}
+
+/*
+ * A node's local translation, rotation and scale as one TRS record.
+ */
+function nodeTransform(node: Node): IAutoMovieTransform {
+  const t: vec3 = node.getTranslation();
+  const r: vec4 = node.getRotation();
+  const s: vec3 = node.getScale();
+  return {
+    translation: { x: t[0], y: t[1], z: t[2] },
+    rotation: { x: r[0], y: r[1], z: r[2], w: r[3] },
+    scale: { x: s[0], y: s[1], z: s[2] },
+  };
 }
 
 type AutoMovieNodeTrackPath = "translation" | "rotation" | "scale" | "weights";
