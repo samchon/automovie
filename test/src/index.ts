@@ -4,6 +4,7 @@ import path from "node:path";
 import process from "node:process";
 
 import type { IScenarioExecutionAssessment } from "./IScenarioExecutionAssessment";
+import { profileScenario } from "./profileScenario";
 import { assessScenarioExecution } from "./scenarioExecution";
 import { prepareScenarioFilter } from "./scenarioSelection";
 
@@ -11,9 +12,12 @@ import { prepareScenarioFilter } from "./scenarioSelection";
  * Run the selected scenarios and exit with their combined verdict.
  *
  * Report a module before loading it and a scenario before invoking it. Report
- * each elapsed time and keep running after an assertion fails.
+ * each elapsed time and keep running after an assertion fails. With
+ * `AUTOMOVIE_TEST_PROFILE=1`, profile each scenario and print where its time
+ * went (`profileScenario`).
  */
 async function main(): Promise<void> {
+  const profiling: boolean = process.env.AUTOMOVIE_TEST_PROFILE === "1";
   console.log("---------------------------------------------------");
   console.log("AutoMovie Test Program");
   console.log("Start", new Date().toLocaleString("en-US"));
@@ -41,7 +45,9 @@ async function main(): Promise<void> {
     },
     wrapper: async (name, closure, args): Promise<unknown> => {
       console.log(`  START ${name}`);
-      return closure(...args);
+      return profiling
+        ? profileScenario(name, (): unknown => closure(...args))
+        : closure(...args);
     },
     onComplete: (exec: DynamicExecutor.IExecution): void => {
       const result: IScenarioExecutionAssessment =

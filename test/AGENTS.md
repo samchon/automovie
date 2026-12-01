@@ -1,6 +1,6 @@
 # Test program
 
-`@automovie/test` is the repository's test program: `src/index.ts` discovers every exported `test_*` function under `src/features/` and runs the selection, and CI runs it whole through `pnpm test`. How a case is written and how runs are chosen belong to [validation](../.agents/skills/development/validation.md#tests).
+`@automovie/test` is the repository's test program: `src/index.ts` discovers every exported `test_*` function under `src/features/` and runs the selection, and CI runs it whole through `pnpm test`. How a case is written and how runs are chosen belong to [testing](../.agents/skills/development/testing.md#tests).
 
 ## Cases
 
@@ -12,4 +12,4 @@ Cases answer the testing checklist, and the motion helpers `evidence.config.ts` 
 
 ## Runs
 
-`pnpm test` compiles the selection from source. `pnpm test:esbuild` bundles it in its own `test/bin/<process id>`, so its runs may overlap, and checks no types and runs no lint. Read the type-check watch and keep every case valid under `pnpm test`, which CI runs. Use `pnpm test` for a case that relies on its source file's `__dirname` or a computed `require` path. `pnpm test:coverage` reports unit coverage.
+`pnpm test` compiles the selection from source. `pnpm test:esbuild` bundles it in its own `test/bin/<process id>`, so its runs may overlap, and checks no types and runs no lint. Read the type-check watch and keep every case valid under `pnpm test`, which CI runs. Use `pnpm test` for a case that relies on its source file's `__dirname` or a computed `require` path. `pnpm test:coverage` reports unit coverage. With `AUTOMOVIE_TEST_PROFILE=1`, each case also prints its CPU and garbage-collection time, its time per package and fixture, and its hottest functions.
