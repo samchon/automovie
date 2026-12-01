@@ -156,12 +156,24 @@ export namespace AutoMovieMotionHumanCut {
   }
 
   /**
-   * A cut from one cycle to another where both reach the same marker event.
+   * Declare a cut from one cycle to another at an event both publish.
    *
-   * Modeled on Godot `7c97c29`, `AnimationNodeSync` in `scene/animation/animation_blend_tree.h`.
+   * Use it for walk to run, a gait change or a repeated dance step, then collect it
+   * with `table`. For any other cut use `row`.
    *
-   * @param props The target, the marker and the window.
+   * The cut waits in the source for the next `marker` inside the window, and enters
+   * the target at its own first `marker`. What `keep` names, the stance foot unless
+   * told otherwise, stays planted across it. The named blends are the `cut.*`
+   * defaults. Skill and seed change nothing.
+   *
+   * Modeled on Godot `7c97c29`, `AnimationNodeSync` in
+   * `scene/animation/animation_blend_tree.h`.
+   *
+   * @param props The target, marker, window, blend and what it keeps.
    * @returns The row, for `table`.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `window.start` or
+   *   `window.end` outside 0 to 1 or reversed: give shares in order; `parameter` on
+   *   `blend` below 0: give 0 or more seconds.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function phase(

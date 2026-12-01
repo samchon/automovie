@@ -850,13 +850,26 @@ export namespace AutoMovieMotionHumanVariation {
   }
 
   /**
-   * Read a body type's gait and proportions from measured data at the performer's skill and seed.
+   * Read a body type's gait, stoop, width, speed and proportions.
    *
-   * Modeled on Anny `8f35dc2`, `src/anny/models/phenotype.py`: age and body-type parameters.
+   * Give the result's gait to `AutoMovieMotionHumanBase.travel`, or the profile
+   * itself to `AutoMovieMotionHumanStep.locomote`. For one measured quantity use
+   * `quantity`.
    *
-   * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * The values come from measured gait data and scale with the performer's size by
+   * dynamic similarity. Skill moves them within the measured range, and the seed
+   * draws the performer's own values.
+   *
+   * Modeled on Anny `8f35dc2`, `src/anny/models/phenotype.py`: age and body-type
+   * parameters. Source: Sutherland et al. 1980 (children); Judge et al. 1996
+   * (elderly); Nolan et al. 2003 (prosthetic); Foti et al. 2000 (pregnant); DeVita
+   * and Hortobágyi 2003 (obese).
+   *
+   * @param context The occurrence's context, whose body, skill and draws apply.
+   * @param props The body type and its details.
+   * @returns The gait, posture and proportions.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `age`, `week` or `bmi`
+   *   outside the measured range, with it: give one inside.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function profile(

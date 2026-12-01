@@ -314,13 +314,27 @@ export namespace AutoMovieMotionHumanPhases {
   }
 
   /**
-   * Read a music clock: its beats, bars, accents and spans, action seconds.
+   * Read a music clock: its beats, bars, accents and the spans between beats.
    *
-   * Modeled on Tone.js `b48d299`, `Tone/core/clock/Transport.ts`: tempo, time signature and position.
+   * Give `spans` to `sequence` as phase lengths, or a beat to an instant that ends
+   * at that second, so the motion falls on the music. Use it for dancing,
+   * conducting, marching and playing.
+   *
+   * A tempo puts beats 60 / bpm seconds apart from its offset. A cue track reads
+   * another entity's events: `exact` keeps each as it falls, and `regularized` fits
+   * one steady period to them. Seconds are from the action's start. Skill and seed
+   * change nothing.
+   *
+   * Modeled on Tone.js `b48d299`, `Tone/core/clock/Transport.ts`: tempo, time
+   * signature and position.
    *
    * @param context The occurrence's context.
-   * @param props The source, the meter and the count.
+   * @param props The source, meter, accents and count.
    * @returns The beats.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `source.bpm` not positive:
+   *   give a positive one; `participant` on `source.entity` that publishes no such
+   *   event: name one that does; `parameter` on `count` beyond the track: read
+   *   fewer.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function beats(
