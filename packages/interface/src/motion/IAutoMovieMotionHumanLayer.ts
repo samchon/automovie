@@ -60,10 +60,7 @@ export interface IAutoMovieMotionHumanLayer {
   ): IAutoMovieMotionHumanPreparedPart;
 }
 
-/**
- * Contracts used by HumanAffect.layer, HumanBreath.layer, HumanGaze.layer,
- * HumanAirborneShape.layer.
- */
+/** What a layer reads and how it is scheduled. */
 export namespace IAutoMovieMotionHumanLayer {
   /** What a layer can read. */
   export interface IContext {
@@ -149,7 +146,8 @@ export namespace IAutoMovieMotionHumanLayer {
    *
    * The layer is given as it is, or as a function of the window's seconds for
    * one that times itself inside it: a sigh when a partner's exit ends is `{
-   * from: { of: "exit", event: "end" }, layer: (w) => HumanAffect.layer([{
+   * from: { of: "exit", event: "end" }, layer: (w) =>
+   * AutoMovieMotionHumanSecondary.affect([{
    * kind: "sigh", at: w.from }]) }`.
    */
   export type IScheduled =

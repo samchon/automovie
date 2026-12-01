@@ -102,8 +102,8 @@ export namespace AutoMovieMotionHumanSecondary {
    * Seed draws the resting rate, the phase and which cycles are sighs, one in
    * 300 s on average (Ramirez 2014). Skill changes nothing.
    *
-   * Cost: one exact integral over the bouts in preparation, and a binary search
-   * and one closed form per sample.
+   * Cost: two keys a breath in preparation, each found on the exact integral of
+   * the rate, and one prepared curve per joint in a sample.
    *
    * @param options The resting rate and the bouts; a resting adult when absent.
    * @returns The layer, named `breath`.
@@ -123,9 +123,9 @@ export namespace AutoMovieMotionHumanSecondary {
    * sneezing, shivering, sobbing, weeping and gasping, each a short pattern of
    * trunk, shoulder, head and jaw angles that starts and ends at zero.
    *
-   * Use it as a performer's layer. It claims the head and the trunk, and a hand
-   * that holds a prop or another hand keeps its hold. Use {@link breath} for
-   * quiet breathing.
+   * Use it as a performer's layer. It claims the head and the trunk; limb goals
+   * are solved after the trunk, so a hand on a contact stays there. Use
+   * {@link breath} for quiet breathing.
    *
    * Each display has its `kind`, the film second `at` which it starts, its
    * `duration` (its own length when absent: a laugh 1.5 s, a sigh 3.5, a yawn 6,

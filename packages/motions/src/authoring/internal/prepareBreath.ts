@@ -1,15 +1,21 @@
 import {
   AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionKeyCurve,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBreath,
   IAutoMovieMotionHumanLayer,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRandom,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -61,8 +67,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  *   degree.
  *
  * The phase runs on film seconds from a seeded offset, so breathing continues
- * smoothly across action boundaries. The displayed pose evaluates this layer at
- * its own film second, independent of the preceding action.
+ * smoothly across action boundaries. The lung is keyed at rest at the end of
+ * every exhalation and the top of every inhalation.
  */
 export function prepareBreath(
   options: IAutoMovieMotionHumanBreath.IOptions,
@@ -80,40 +86,104 @@ export function prepareBreath(
   return {
     name: "breath",
     channels: ["trunk"],
-    clock: "film",
-    apply: (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+    prepare: (
       context: IAutoMovieMotionHumanLayer.IContext,
-    ): IAutoMovieMotionHumanPosture =>
-      breathe(
-        posture,
-        volume(
-          seconds,
-          options.rate ?? restingRate(context.random("breath.rate")),
+      window: IAutoMovieMotionHumanLayer.IWindow,
+    ): IAutoMovieMotionHumanPreparedPart => {
+      const rate: number =
+        options.rate ?? restingRate(context.random("breath.rate"));
+      const keys: readonly IBreathKey[] = breaths(
+        window,
+        prepareCycles(
+          rate,
           context.random("breath.phase").float(0),
-          context.random("breath.sigh"),
-          exertion(seconds),
+          exertion,
         ),
-      ),
+        context.random("breath.sigh"),
+        (seconds: number): number => exertion(seconds).drive,
+        rate,
+      );
+      return prepareHumanPart({
+        tracks: TIDAL.map(
+          ([bone, angles]: ITidal): IAutoMovieMotionHumanPreparedJoint =>
+            prepareHumanJointTrack({
+              ...window,
+              bone,
+              blend: "add",
+              angles: keys.map(
+                (key: IBreathKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+                  type: "stop",
+                  time: key.time,
+                  value: AutoMovieEngineVector3.scale(angles, key.volume),
+                }),
+              ),
+            }),
+        ),
+      });
+    },
   };
 }
 
-/* A posture with a lung volume's trunk angles added. */
-function breathe(
-  posture: IAutoMovieMotionHumanPosture,
-  volume: number,
-): IAutoMovieMotionHumanPosture {
-  const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
-  for (const [bone, angles] of TIDAL) {
-    const base: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
-    joints[bone] = [
-      base[0] + volume * angles[0],
-      base[1] + volume * angles[1],
-      base[2] + volume * angles[2],
-    ];
+/*
+ * The lung's turns over a window, at rest at each: the end of every exhalation
+ * and the top of every inhalation, tidal breaths above the end of exhalation.
+ */
+function breaths(
+  window: IAutoMovieMotionHumanLayer.IWindow,
+  cycles: ICycles,
+  sigh: IAutoMovieRandom,
+  drive: (seconds: number) => number,
+  rate: number,
+): readonly IBreathKey[] {
+  const first: number = Math.floor(cycles.at(window.from));
+  const last: number = Math.floor(cycles.at(window.to));
+  const keys: IBreathKey[] = [];
+  for (let cycle: number = first; cycle <= last; ++cycle) {
+    const top: number = cycles.time(cycle + INSPIRATION);
+    const driven: number = drive(top);
+    const period: number = 60 / (rate + (EXERTION_RATE - rate) * driven);
+    const sighs: boolean =
+      sigh.float(Math.max(0, cycle)) < period / SIGH_INTERVAL;
+    keys.push(
+      { time: cycles.time(cycle), volume: 0 },
+      {
+        time: top,
+        volume:
+          (1 + (EXERTION_AMPLITUDE - 1) * driven) * (sighs ? SIGH : 1),
+      },
+    );
   }
-  return { ...posture, joints };
+  keys.push({ time: cycles.time(last + 1), volume: 0 });
+  return keys;
+}
+
+/*
+ * The breaths taken by a second, and the second a number of breaths is taken
+ * by. The count's rate stays between the resting and the hardest rate, which
+ * brackets its inverse.
+ */
+function prepareCycles(
+  rate: number,
+  phase: number,
+  exertion: (seconds: number) => IExertionRead,
+): ICycles {
+  const slowest: number = Math.min(rate, EXERTION_RATE) / 60;
+  function at(seconds: number): number {
+    return (
+      phase +
+      (rate * seconds + (EXERTION_RATE - rate) * exertion(seconds).driven) / 60
+    );
+  }
+  function time(cycles: number): number {
+    const bound: number = (cycles - phase) / slowest;
+    return AutoMovieEngineMath.bracketedRoot(
+      (seconds: number): number => at(seconds) - cycles,
+      Math.min(0, bound),
+      Math.max(0, bound),
+      TIME_TOLERANCE,
+    );
+  }
+  return { at, time };
 }
 
 /*
@@ -135,32 +205,6 @@ interface IExertionRead {
   /* Hardest current drive and its signed integral from film second zero. */
   drive: number;
   driven: number;
-}
-
-/* The lung volume at a second, tidal breaths above the end of exhalation. */
-function volume(
-  seconds: number,
-  rate: number,
-  phase: number,
-  sigh: IAutoMovieRandom,
-  { drive, driven }: IExertionRead,
-): number {
-  const excess: number = EXERTION_RATE - rate;
-  const cycles: number = phase + (rate * seconds + excess * driven) / 60;
-  const cycle: number = Math.floor(cycles);
-  const share: number = cycles - cycle;
-  const inflated: number =
-    share < INSPIRATION
-      ? AutoMovieEngineMotionSampling.minimumJerkShare(share / INSPIRATION)
-      : 1 -
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          (share - INSPIRATION) / (1 - INSPIRATION),
-        );
-  const period: number = 60 / (rate + excess * drive);
-  const sighs: boolean = sigh.float(Math.max(0, cycle)) < period / SIGH_INTERVAL;
-  return (
-    inflated * (1 + (EXERTION_AMPLITUDE - 1) * drive) * (sighs ? SIGH : 1)
-  );
 }
 
 function admitExertion(
@@ -369,14 +413,29 @@ const ONSET: number = 60;
  */
 const RECOVERY: number = 60;
 
-/* Clinical degrees at one tidal breath (provisional). */
-const TIDAL: readonly (readonly [
-  AutoMovieHumanoidBone,
-  readonly [number, number, number],
-])[] = [
-  ["chest", [-1.5, 0, 0]],
-  ["upperChest", [-1, 0, 0]],
-  ["spine", [-0.5, 0, 0]],
-  ["leftShoulder", [0, 1, 0]],
-  ["rightShoulder", [0, 1, 0]],
+/* A turn of the lung: its second and its volume in tidal breaths. */
+interface IBreathKey {
+  time: number;
+  volume: number;
+}
+
+/* The breaths taken by a second, and the second they are taken by. */
+interface ICycles {
+  at(seconds: number): number;
+  time(cycles: number): number;
+}
+
+/* A bone and its clinical angles at one tidal breath, degrees. */
+type ITidal = readonly [AutoMovieHumanoidBone, IAutoMovieVector3];
+
+/* The angles of one tidal breath (provisional). */
+const TIDAL: readonly ITidal[] = [
+  ["chest", { x: -1.5, y: 0, z: 0 }],
+  ["upperChest", { x: -1, y: 0, z: 0 }],
+  ["spine", { x: -0.5, y: 0, z: 0 }],
+  ["leftShoulder", { x: 0, y: 1, z: 0 }],
+  ["rightShoulder", { x: 0, y: 1, z: 0 }],
 ];
+
+/* The bracket a breath's second is found to, seconds. */
+const TIME_TOLERANCE: number = 1e-9;
