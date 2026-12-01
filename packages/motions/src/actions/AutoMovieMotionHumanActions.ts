@@ -36,7 +36,6 @@ import { putDown } from "../handling/internal/putDown";
 import { receive } from "../handling/internal/receive";
 import { flinch } from "../reaction/internal/flinch";
 import { give } from "../reaction/internal/give";
-import { knockdown } from "../reaction/internal/knockdown";
 import { perturb } from "../reaction/internal/perturb";
 import { stagger } from "../reaction/internal/stagger";
 import { athletics } from "../sport/internal/athletics";
@@ -89,7 +88,6 @@ export const AutoMovieMotionHumanActions: Readonly<
   flinch,
   give,
   stagger,
-  knockdown,
   perturb,
   closeStrike,
   footStrike,
