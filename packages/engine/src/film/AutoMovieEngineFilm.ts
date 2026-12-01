@@ -498,7 +498,8 @@ export namespace AutoMovieEngineFilm {
    * - Every actor intent belongs to a staged scene node, and its timing anchors
    *   lie inside `[0, duration]` in the order listed, because the list order is
    *   the causal order ("the loose before the hit");
-   * - A node-kind hero camera target names a staged actor, set piece or camera, and the hero intent names a supported framing and move;
+   * - A node-kind hero camera target names a staged actor, set piece or camera,
+   *   and the hero intent names a supported framing and move;
    * - Each optional `coverage` camera names a staged camera exactly once,
    *   checks staged membership for a node-kind target, and states a supported
    *   framing and move.
