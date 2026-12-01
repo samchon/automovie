@@ -13,7 +13,7 @@ Put each solver, search, fit and optimization in one of these owners. [Package b
 
 When a template needs a capability the primitives lack, land it first at its owner under [public SDK](../../development/convention.md#public-sdk), interface first. Give it tests and its stated cost per preparation and per sample.
 
-Document it under [public JSDoc](../../development/convention.md#public-jsdoc). Check from the installed entry points that the SDK runs motions, composes them and authors new ones through the public API alone.
+Document it under [comments](../../development/convention.md#comments). Check from the installed entry points that the SDK runs motions, composes them and authors new ones through the public API alone.
 
 ## Sources
 
