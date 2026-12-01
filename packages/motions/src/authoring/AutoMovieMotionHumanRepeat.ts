@@ -19,15 +19,17 @@ import type {
   IAutoMovieMotionHumanRepeatJoint,
   IAutoMovieMotionHumanRepeatTrace,
   IAutoMovieMotionHumanVariation,
-  IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
+import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPathError } from "../compose/prepared/prepareHumanPathError";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -35,6 +37,7 @@ import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { readHumanBeneath } from "./internal/readHumanBeneath";
 import { humanReachTrajectoryArm } from "../compose/internal/humanReachTrajectoryArm";
 import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
 import type { IHumanStrokeStroked } from "../compose/internal/IHumanStrokeStroked";
@@ -73,9 +76,10 @@ export namespace AutoMovieMotionHumanRepeat {
    * point named `<events><n>` (n from 1) when a prefix is given: the landing at
    * the cycle's end for a pivot, the turn for every other stroke.
    *
-   * An arm stroke is one limb track on the arm over the window, its goal fitted
-   * once per key, at each cycle's ends and its turn, on the posture the act was
-   * entered in, and joined between them by the curve through the keys. A
+   * An arm stroke is one limb track on the arm over the window, at rest at
+   * each cycle's ends and its turn and keyed between them along the stroke's
+   * path as closely as the film's refinement needs, each key's goal fitted
+   * once on the body beneath at its second. A
    * between, slide, pivot or trace stroke writes the stroke's own limb goal, so
    * the hand is expected at the stroke's start (`start`) as the window opens; a
    * trace runs its closed path once per cycle, on `AutoMovieMotionHumanTrace`'s
@@ -300,9 +304,31 @@ function arm<Instant extends string>(
         variations: reactions,
       }),
   });
+  // The stroke rests at each cycle's ends and turn; between two rests its
+  // path (a trace's loop, a pivot's arc, a slide's line) is keyed as
+  // closely as the film's refinement needs, the keys placed on the path read
+  // over the entry posture and each key then fitted on the body beneath at
+  // its second, whose goal a twist or an aim turns.
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const rest: IAutoMovieHumanLimbGoal = held(context, entry, side);
-  const pose: IAutoMoviePose = AutoMovieMotionHumanPose.resolve(context, entry);
+  function path(seconds: number): IAutoMovieRigidTransform {
+    const goal: IAutoMovieHumanLimbGoal = stroked.hold.read(entry, seconds);
+    return {
+      position: goal.point,
+      rotation: goal.rotation ?? rest.rotation!,
+    };
+  }
+  const stops: readonly number[] = rests(stroked.clock);
+  const times: readonly number[] = stops.flatMap(
+    (start: number, i: number): number[] =>
+      i + 1 === stops.length
+        ? [start]
+        : placeHumanKeys({
+            times: [start, stops[i + 1]!],
+            error: (keys: readonly number[]): ((seconds: number) => number) =>
+              prepareHumanPathError(path, keys),
+          }).slice(0, -1),
+  );
   return prepareHumanPart({
     tracks: [
       prepareHumanLimbTrack({
@@ -312,20 +338,26 @@ function arm<Instant extends string>(
         limb,
         command: "AutoMovieMotionHumanRepeat.of",
         ...(context.work === undefined ? {} : { work: context.work }),
-        keys: rests(stroked.clock).map(
-          (seconds: number): IHumanLimbKey => {
-            const goal: IAutoMovieHumanLimbGoal = stroked.hold.read(
-              entry,
-              seconds,
-            );
-            return {
-              type: "stop",
-              time: seconds,
-              goal: { ...goal, rotation: goal.rotation ?? rest.rotation! },
-              pose,
-            };
-          },
-        ),
+        keys: times.map((seconds: number): IHumanLimbKey => {
+          const beneath: IAutoMovieMotionHumanPosture = readHumanBeneath(
+            context,
+            seconds,
+          );
+          const goal: IAutoMovieHumanLimbGoal = stroked.hold.read(
+            beneath,
+            seconds,
+          );
+          return {
+            type: stops.includes(seconds) ? "stop" : "pass",
+            time: seconds,
+            goal: {
+              ...goal,
+              rotation:
+                goal.rotation ?? held(context, beneath, side).rotation!,
+            },
+            pose: AutoMovieMotionHumanPose.resolve(context, beneath),
+          };
+        }),
       }),
     ],
     events: stroked.events.map(
