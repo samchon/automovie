@@ -17,9 +17,9 @@ import type {
 } from "@automovie/interface";
 
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * How a displayed body meets the floor: whether any collider sinks below it,
@@ -178,7 +178,7 @@ export namespace AutoMovieMotionHumanAuditGround {
         ),
       };
     }
-    const sole: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
+    const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
       body,
       bones,
       side,

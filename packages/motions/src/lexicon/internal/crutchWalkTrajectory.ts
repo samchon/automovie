@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * The crutch walk's clock and each crutch's trajectory over its stations, shared by
@@ -225,7 +225,7 @@ export namespace crutchWalkTrajectory {
     toe: IAutoMovieVector3,
     ground: number,
   ): IAutoMovieVector3 {
-    return { ...toe, y: ground <= HumanFoot.BEARING ? 0 : toe.y };
+    return { ...toe, y: ground <= HUMAN_FOOT_BEARING ? 0 : toe.y };
   }
 
   /*

@@ -17,11 +17,11 @@ import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectorySweepBound } from "./HumanArmTrajectorySweepBound";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import { HumanLinkCertificate } from "./HumanLinkCertificate";
 import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
 import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
 import { humanArmLinkShapes } from "./HumanArmTrajectoryLinks";
 import { castHumanArmLink } from "./HumanArmTrajectoryLinks";
+import { humanLinkCertificateCertify } from "./humanLinkCertificateCertify";
 
 /*
  * The arm's collider probes swept between two read waypoints of its trajectory
@@ -233,7 +233,7 @@ export namespace HumanArmTrajectorySweep {
         ): number {
           return solid === undefined
             ? -Infinity
-            : HumanLinkCertificate.certify(
+            : humanLinkCertificateCertify(
                 castHumanArmLink(c, a, k, link.part, over, shape),
                 link.offset,
                 solid,

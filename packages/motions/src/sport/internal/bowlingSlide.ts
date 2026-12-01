@@ -15,14 +15,17 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { BowlingSlideData } from "./BowlingSlideData";
 import { bowlingSlideSchedule } from "./bowlingSlideSchedule";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanTrunkPoseFooting } from "../../compose/internal/HumanTrunkPose";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * Carry the body on the sliding foot opposite the delivery hand.
@@ -77,7 +80,7 @@ function plan(
 
   const feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
     humanTrunkPoseFooting(body, entry);
-  const direction: IAutoMovieVector3 = HumanFrame.point(
+  const direction: IAutoMovieVector3 = humanFramePoint(
     { yaw: entry.yaw, origin: { x: 0, y: 0, z: 0 } },
     { x: 0, y: 0, z: 1 },
   );
@@ -121,12 +124,12 @@ function plan(
       ),
       y: entry.root.y - 0.11 * leg,
     },
-    HumanFrame.turn(entry.yaw),
+    humanFrameTurn(entry.yaw),
   )[trail];
   const rest: IAutoMovieVector3 = hipJoints(
     body,
     entry.root,
-    HumanFrame.turn(entry.yaw),
+    humanFrameTurn(entry.yaw),
   )[trail];
   // How far the line from an ankle up to the root leans forward along the
   // delivery, degrees.
@@ -146,7 +149,7 @@ function plan(
   // The lowest point of the trailing sole.
   function lowest(foot: IAutoMovieMotionHumanFoot.IPlacement): number {
     return Math.min(
-      ...HumanFoot.SOCKETS.map(
+      ...HUMAN_FOOT_SOCKETS.map(
         (point: IAutoMovieMotionHumanFoot.Socket): number =>
           prepareHumanFootPoint(body, trail, point)(foot).y,
       ),
@@ -198,7 +201,7 @@ function plan(
       const hip: IAutoMovieVector3 = hipJoints(
         body,
         root,
-        HumanFrame.turn(entry.yaw),
+        humanFrameTurn(entry.yaw),
       )[trail];
       const height: number = feet[trail].ankle.y + 0.07 * leg * swing;
       // Once the slide stops the leg's place behind is the one it reached
@@ -242,8 +245,8 @@ function plan(
         return {
           ankle: trailingAnkle,
           rotation: HumanFootRotation(
-            HumanFoot.heading(feet[trail].rotation),
-            HumanFoot.pitch(feet[trail].rotation) -
+            humanFootHeading(feet[trail].rotation),
+            humanFootPitch(feet[trail].rotation) -
               (lean(reached, trailingAnkle) +
                 tilt(reached, trailingAnkle) -
                 lean(rest, feet[trail].ankle) -

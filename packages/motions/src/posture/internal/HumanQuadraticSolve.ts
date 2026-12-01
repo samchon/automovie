@@ -1,13 +1,17 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { HumanQuadraticBand } from "./HumanQuadraticBand";
-import { HumanQuadraticPreparation } from "./HumanQuadraticPreparation";
 import { HumanQuadraticWorkspace } from "./HumanQuadraticWorkspace";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 import type { IHumanQuadraticWorkspaceMemory } from "./HumanQuadraticWorkspace";
 import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
 import { HumanQuadraticResiduals } from "./HumanQuadraticResiduals";
 import { HumanQuadraticPolish } from "./HumanQuadraticPolish";
+import type { IHumanQuadraticBandResiduals } from "./IHumanQuadraticBandResiduals";
+import { humanQuadraticBandFactor } from "./humanQuadraticBandFactor";
+import { humanQuadraticBandSubstitute } from "./humanQuadraticBandSubstitute";
+import { humanQuadraticBandInfeasible } from "./humanQuadraticBandInfeasible";
+import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
+import { humanQuadraticPreparationFactor } from "./humanQuadraticPreparationFactor";
 
 /*
  * Run the existing OSQP iteration on admitted, equilibrated numeric data.
@@ -25,7 +29,7 @@ import { HumanQuadraticPolish } from "./HumanQuadraticPolish";
  */
 export function HumanQuadraticSolve(
   rows: readonly Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, "key">[],
-  s: HumanQuadraticBand.IScaled,
+  s: IHumanQuadraticBandScaled,
   tolerance: number,
   warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
   duals?: ReadonlyMap<string, number>,
@@ -43,7 +47,7 @@ export function HumanQuadraticSolve(
     weight,
     d,
     e,
-  }: HumanQuadraticBand.IScaled = s;
+  }: IHumanQuadraticBandScaled = s;
   const c: number = s.c;
 
   // Each row's step size: an equality row's a thousand times the step, a
@@ -82,7 +86,7 @@ export function HumanQuadraticSolve(
     if (memory !== undefined) memory.resetSteps = false;
   }
   let factor: IHumanQuadraticWorkspaceFactor =
-    memory?.initialFactor ?? HumanQuadraticPreparation.factor(s, rho, SIGMA);
+    memory?.initialFactor ?? humanQuadraticPreparationFactor(s, rho, SIGMA);
   if (memory !== undefined) memory.initialFactor = factor;
 
   // The iterates in the scaled problem: x̄ = D⁻¹x, z̄ = E z, ȳ = c E⁻¹ y.
@@ -147,7 +151,7 @@ export function HumanQuadraticSolve(
 
     // Column gathers preserve each rhs component's original row/duplicate
     // sequence, including its initial SIGMA*x-q.
-    const order: HumanQuadraticBand.IScaled["transpose"] = s.transpose;
+    const order: IHumanQuadraticBandScaled["transpose"] = s.transpose;
     for (let i: number = 0; i < n; ++i) {
       let value: number = SIGMA * x[i]! - s.q[i]!;
       const end: number = order.start[i + 1]!;
@@ -155,7 +159,7 @@ export function HumanQuadraticSolve(
         value += vals[order.entries[a]!]! * rowRhs[order.rows[a]!]!;
       rhs[i] = value;
     }
-    HumanQuadraticBand.substitute(factor, rhs, xt, x, ALPHA);
+    humanQuadraticBandSubstitute(factor, rhs, xt, x, ALPHA);
 
     // Only a termination/certificate check reads the previous multipliers;
     // every row update reads only its own unchanged y entry and shared xt.
@@ -201,7 +205,7 @@ export function HumanQuadraticSolve(
     if (!check) continue;
 
     // Termination on the unscaled residuals (section 3.4).
-    const at: HumanQuadraticBand.IResiduals = HumanQuadraticResiduals(s, x, z, y, work);
+    const at: IHumanQuadraticBandResiduals = HumanQuadraticResiduals(s, x, z, y, work);
     residual.primal = at.primal;
     residual.dual = at.dual;
     if (
@@ -213,7 +217,7 @@ export function HumanQuadraticSolve(
     }
 
     // A certificate of primal infeasibility of the hard rows (section 3.4).
-    if (HumanQuadraticBand.infeasible(s, y, before, INFEASIBLE, work)) {
+    if (humanQuadraticBandInfeasible(s, y, before, INFEASIBLE, work)) {
       status = "infeasible";
       break;
     }
@@ -241,7 +245,7 @@ export function HumanQuadraticSolve(
         thresholds = adapted.thresholds;
       }
       steps(z, y);
-      factor = HumanQuadraticBand.factor(s, rho, SIGMA, work);
+      factor = humanQuadraticBandFactor(s, rho, SIGMA, work);
     }
   }
 
@@ -256,7 +260,7 @@ export function HumanQuadraticSolve(
       work,
     );
     if (polished !== undefined) {
-      const at: HumanQuadraticBand.IResiduals = HumanQuadraticResiduals(
+      const at: IHumanQuadraticBandResiduals = HumanQuadraticResiduals(
         s,
         polished.x,
         polished.z,

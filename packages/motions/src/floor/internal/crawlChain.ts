@@ -19,8 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { CrawlChainData } from "./CrawlChainData";
@@ -28,6 +26,8 @@ import { crawlFrame } from "./crawlFrame";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * Build the chain for a body.
@@ -54,8 +54,8 @@ export function crawlChain(
     undefined,
     CrawlChainData.MEASURED,
   );
-  const floor: ReturnType<typeof HumanFrame.prepare> =
-    HumanFrame.prepare(frame);
+  const floor: ReturnType<typeof humanFramePrepare> =
+    humanFramePrepare(frame);
   function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
     return floor.local(upright.get(bone)!.worldPosition);
   }
@@ -77,7 +77,7 @@ export function crawlChain(
     return floor.local(
       prepareHumanFootPoint(body, side, "mtp")({
         ankle: from.point,
-        rotation: from.rotation ?? HumanFrame.turn(yaw),
+        rotation: from.rotation ?? humanFrameTurn(yaw),
       }),
     );
   }
@@ -102,7 +102,7 @@ export function crawlChain(
   // lifted as far as the shank leans forward.
   const pivot: ReturnType<typeof prepareHumanFootPivot> =
     prepareHumanFootPivot(body, "left", "mtp", { x: 0, y: 0, z: 0 }, yaw);
-  const unturned: ReturnType<typeof HumanFrame.prepare> = HumanFrame.prepare({
+  const unturned: ReturnType<typeof humanFramePrepare> = humanFramePrepare({
     origin: { x: 0, y: 0, z: 0 },
     yaw,
   });

@@ -13,8 +13,12 @@ import type {
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { crossingClearance } from "../../terrain/internal/crossingClearance";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { humanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
+import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
 
 /*
  * Admit the resolved toes, feet and shanks crossing the sill. Evaluate the
@@ -42,17 +46,17 @@ export function verifyCarExitSill(
       fix: "raise or reposition the swing through the sill opening",
     });
   }
-  const prepared: HumanMaterialContact.ISite | undefined =
+  const prepared: IHumanMaterialContactSite | undefined =
     sill === undefined
       ? undefined
-      : HumanMaterialContact.prepare(
+      : humanMaterialContactPrepare(
           context.prop(sill.subject),
           sill.point,
           context.start,
         );
   if (sill !== undefined && prepared === undefined)
     return refuse(name + " declares no sill surface");
-  const initial: HumanMaterialContact.IFace | undefined = prepared?.at(
+  const initial: IHumanMaterialContactFace | undefined = prepared?.at(
     context.start,
   );
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
@@ -63,7 +67,7 @@ export function verifyCarExitSill(
     const positions: IAutoMovieVector3[] = initial.outline.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 =>
         AutoMovieEngineVector3.subtract(
-          HumanMaterialContact.world(initial, point),
+          humanMaterialContactWorld(initial, point),
           through.at,
         ),
     );
@@ -86,12 +90,12 @@ export function verifyCarExitSill(
         name + " is outside the selected aperture's level threshold",
       );
   }
-  const read: ReturnType<typeof HumanMaterialContact.preparePosture> =
-    HumanMaterialContact.preparePosture(
+  const read: ReturnType<typeof humanMaterialContactPreparePosture> =
+    humanMaterialContactPreparePosture(
       context.body,
       crossingClearance.LOWER_LEGS,
     );
-  const fallback: HumanMaterialContact.IFace = {
+  const fallback: IHumanMaterialContactFace = {
     frame: {
       position: through.at,
       rotation: AutoMovieEngineMath.quaternionFromBasis(
@@ -114,7 +118,7 @@ export function verifyCarExitSill(
     ...marks,
     duration,
   ])) {
-    const face: HumanMaterialContact.IFace =
+    const face: IHumanMaterialContactFace =
       prepared?.at(context.start + seconds) ?? fallback;
     const clearance: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
       read(posture(seconds), face);

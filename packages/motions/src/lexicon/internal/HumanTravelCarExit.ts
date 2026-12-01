@@ -23,13 +23,14 @@ import { rise } from "../../everyday/internal/rise";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMount } from "./HumanMount";
 import { admitCarExitSill } from "./admitCarExitSill";
 import { carExitAnkleAt } from "./carExitAnkleAt";
 import { verifyCarExitSill } from "./verifyCarExitSill";
 import { standingLegs } from "../../compose/locomotion/standingLegs";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * Static rear-seat egress via the adjacent, already-open door. Shippen (2012,
@@ -90,7 +91,7 @@ export namespace HumanTravelCarExit {
             fix: "use the authored bounds for the bench and turn controls",
           });
         const start: IAutoMovieVector3 = seated.socket(body, entry.posture);
-        const local: IAutoMovieVector3 = HumanFrame.local(
+        const local: IAutoMovieVector3 = humanFrameLocal(
           { origin: bench.at, yaw: bench.yaw },
           start,
         );
@@ -160,8 +161,8 @@ export namespace HumanTravelCarExit {
           origin: bench.at,
           yaw: bench.yaw,
         };
-        const opening: IAutoMovieVector3 = HumanFrame.local(frame, through.at);
-        const edge: IAutoMovieVector3 = HumanFrame.point(frame, {
+        const opening: IAutoMovieVector3 = humanFrameLocal(frame, through.at);
+        const edge: IAutoMovieVector3 = humanFramePoint(frame, {
           x: Math.sign(opening.x) * (width / 2 - inset),
           y: 0,
           z: Math.max(-bench.depth + gap, Math.min(-gap, opening.z)),
@@ -192,7 +193,7 @@ export namespace HumanTravelCarExit {
           y: ankleY,
         };
         function level(side: AutoMovieHumanSide): IAutoMovieVector3 {
-          return HumanFrame.point(
+          return humanFramePoint(
             { origin: stance, yaw },
             {
               x: body.rest.get(`${side}Foot`)!.x,

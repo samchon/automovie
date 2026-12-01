@@ -21,8 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ExerciseKey } from "./ExerciseKey";
@@ -30,6 +28,10 @@ import { balletPositions } from "./balletPositions";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * A pirouette from fourth. The dancer takes fourth in plié by the first beat,
@@ -191,7 +193,7 @@ export namespace balletPirouette {
       standing.y,
       ...(["left", "right"] as const).map(
         (side: AutoMovieHumanSide): number => {
-          const offset: IAutoMovieVector3 = HumanFrame.point(
+          const offset: IAutoMovieVector3 = humanFramePoint(
             { origin: { x: 0, y: 0, z: 0 }, yaw: yaw(end) },
             AutoMovieEngineVector3.subtract(
               body.rest.get(
@@ -251,7 +253,7 @@ export namespace balletPirouette {
         };
         const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           frame.origin,
-          HumanFrame.point(
+          humanFramePoint(
             { origin: { x: 0, y: 0, z: 0 }, yaw: heading },
             rest,
           ),
@@ -280,7 +282,7 @@ export namespace balletPirouette {
                   body,
                   pointed,
                   supporting,
-                  HumanFoot.heading(risenFoot.rotation),
+                  humanFootHeading(risenFoot.rotation),
                 ),
               },
             },
@@ -288,7 +290,7 @@ export namespace balletPirouette {
           undefined,
           new Set<AutoMovieHumanoidBone>([shin]),
         ).get(shin)!.worldPosition;
-        const target: IAutoMovieVector3 = HumanFrame.point(
+        const target: IAutoMovieVector3 = humanFramePoint(
           { origin: knee, yaw: heading },
           { x: 0, y: 0, z: TOUCH * body.measure.stature },
         );
@@ -305,7 +307,7 @@ export namespace balletPirouette {
         ).get(leg)!.worldPosition;
         const pole: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
           hip,
-          HumanFrame.forward(
+          humanFrameForward(
             heading + (working === "right" ? -TURNOUT : TURNOUT),
           ),
           body.measure.thigh,
@@ -346,7 +348,7 @@ export namespace balletPirouette {
           bend: pole,
         }); // Held in the hips' frame on the risen stance.
         return {
-          ankle: HumanFrame.local(frame, best.ankle),
+          ankle: humanFrameLocal(frame, best.ankle),
           rotation: AutoMovieEngineQuaternion.multiply(
             AutoMovieEngineQuaternion.fromAxisAngle(
               { x: 0, y: 1, z: 0 },
@@ -358,7 +360,7 @@ export namespace balletPirouette {
       })();
     function retire(t: number): IAutoMovieMotionHumanFoot.IPlacement {
       return {
-        ankle: HumanFrame.point({ origin: hips(t), yaw: yaw(t) }, shaped.ankle),
+        ankle: humanFramePoint({ origin: hips(t), yaw: yaw(t) }, shaped.ankle),
         rotation: AutoMovieEngineQuaternion.multiply(
           AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw(t)),
           shaped.rotation,

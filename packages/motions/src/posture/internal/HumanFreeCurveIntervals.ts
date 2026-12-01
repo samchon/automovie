@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type { AutoMovieHumanLimb, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieSwivelSeed } from "@automovie/interface";
 
-import { HumanPostureRaw } from "./HumanPostureRaw";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
 import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
 import { prepareHumanSeededKnots } from "./prepareHumanAdaptiveKnots";
@@ -13,6 +12,7 @@ import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 import type { IHumanFreeCurveFitCorrection } from "./HumanFreeCurveFit";
 import type { IHumanFreeCurveIntervalsScope } from "./IHumanFreeCurveIntervalsScope";
 import type { IHumanFreeCurveIntervalsKnot } from "./IHumanFreeCurveIntervalsKnot";
+import { humanPostureRawEligible } from "./humanPostureRawEligible";
 
 /*
  * The knots of a free-leg curve (`prepareHumanFreeCurve`) from its origin
@@ -134,7 +134,7 @@ function excludesFootTurn(
   raw: IAutoMovieMotionHumanPosture,
   prior: IHumanFreeCurveFitAnchor,
 ): boolean {
-  if (raw.rotation !== undefined || !HumanPostureRaw.eligible(raw))
+  if (raw.rotation !== undefined || !humanPostureRawEligible(raw))
     return false;
   const goals: readonly IAutoMovieHumanLimbGoal[] = Object.values(raw.limbs);
   if (goals.length * 3 !== prior.rotations.length) return false;

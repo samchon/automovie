@@ -5,10 +5,9 @@ import type {
   IAutoMovieMotionHumanStepOver,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { crossingSurface } from "../../terrain/internal/crossingSurface";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * Where a step over's feet land: on the floor the step leaves at the stride's
@@ -27,7 +26,7 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
  */
 export function stepOverLanding(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStepOver.IParams>,
-  framed: HumanFrame.IPrepared,
+  framed: IHumanFramePrepared,
   rest: Record<AutoMovieHumanSide, number>,
   nearest: number,
   stride: number,

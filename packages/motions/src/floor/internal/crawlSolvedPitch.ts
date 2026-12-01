@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { crawlPitch } from "./crawlPitch";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The trunk's pitch that puts the posed shoulders an arm at `ARM` of its length
@@ -23,7 +23,7 @@ export function crawlSolvedPitch(
     prepared;
   return crawlPitch(
     body,
-    HumanFrame.point(measured, { x: 0, y: hipY, z: 0 }),
+    humanFramePoint(measured, { x: 0, y: hipY, z: 0 }),
     shoulderY,
     posed(1, 0),
   );

@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Face a hand against a target normal, keeping its fingers as near upright as
@@ -31,7 +31,7 @@ export function armPhraseFacing(
   const fingers: IAutoMovieVector3 =
     AutoMovieEngineVector3.length(across) > VERTICAL
       ? across
-      : HumanFrame.point(
+      : humanFramePoint(
           { origin: { x: 0, y: 0, z: 0 }, yaw },
           { x: 0, y: 0, z: 1 },
         );

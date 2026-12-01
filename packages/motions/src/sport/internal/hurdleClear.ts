@@ -24,11 +24,11 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { HumanObstacle } from "../../everyday/internal/HumanObstacle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { crossingClearance } from "../../terrain/internal/crossingClearance";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { AthleticsSwing } from "./AthleticsSwing";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * A hurdle clearance out of a run. The run is cut at the take-off foot's
@@ -259,7 +259,7 @@ export namespace hurdleClear {
     // The lead foot lands flat: the run that takes the stride on starts
     // from its entry feet flattened about their ankles (`walkSteps`), so a
     // flat landing is the one that stays where it came down.
-    const landing: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
+    const landing: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
       body,
       lead,
       { type: "socket", socket: "sole" },
@@ -420,7 +420,7 @@ export namespace hurdleClear {
           rotation: context.entry.feet[lead].rotation,
         },
         // The lead leg reaches over heel first, the toes drawn up.
-        over: HumanFoot.pivot(
+        over: humanFootPivot(
           body,
           lead,
           { type: "socket", socket: "heel" },
@@ -435,7 +435,7 @@ export namespace hurdleClear {
         from: AthleticsRunUp.stance(context, take, off),
         // The trail leg comes round out to its side, the sole flat over
         // the bar and the toes turned out.
-        over: HumanFoot.pivot(
+        over: humanFootPivot(
           body,
           take,
           { type: "socket", socket: "sole" },

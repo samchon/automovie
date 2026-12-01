@@ -29,12 +29,13 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanWornItem } from "../../dressing/internal/HumanWornItem";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanCaneSweepData } from "./HumanCaneSweepData";
 import { humanCaneSweepTouches } from "./humanCaneSweepTouches";
 import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
 import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Sweep a long cane while walking, performed over the walk. The cane hand is
@@ -200,9 +201,9 @@ function planHumanCaneSweep(
       origin: posture.root,
       yaw: posture.yaw,
     };
-    const forward: IAutoMovieVector3 = HumanFrame.forward(posture.yaw);
+    const forward: IAutoMovieVector3 = humanFrameForward(posture.yaw);
     const hand: IAutoMovieVector3 = {
-      ...HumanFrame.point(frame, {
+      ...humanFramePoint(frame, {
         x: 0,
         y: 0,
         z: HumanCaneSweepData.AHEAD * m.forearm,

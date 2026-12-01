@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Where a curtsy crosses its rear foot and carries its pelvis, in the entry's
@@ -42,7 +42,7 @@ export function curtsyCross(
   return {
     length,
     crossed: {
-      ankle: HumanFrame.point(frame, {
+      ankle: humanFramePoint(frame, {
         x: feet.front.x + sign * 0.1 * length,
         y: feet.rear.y,
         z: feet.rear.z + heel - rearToe - 0.15 * length,

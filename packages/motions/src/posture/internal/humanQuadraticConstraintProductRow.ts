@@ -1,4 +1,4 @@
-import type { HumanQuadraticBand } from "./HumanQuadraticBand";
+import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 
 /*
  * One constraint row's `(A x)[row]`, scattering `multiplier` times the same
@@ -13,7 +13,7 @@ import type { HumanQuadraticBand } from "./HumanQuadraticBand";
  * Returns: The row's product with x.
  */
 export function humanQuadraticConstraintProductRow(
-  s: Pick<HumanQuadraticBand.IScaled, "singleton" | "start" | "cols" | "vals">,
+  s: Pick<IHumanQuadraticBandScaled, "singleton" | "start" | "cols" | "vals">,
   row: number,
   x: Float64Array,
   multiplier: number,

@@ -22,8 +22,6 @@ import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase"
 import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingFootPoint } from "../../striking/internal/StrikingFootPoint";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
@@ -36,6 +34,9 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareMotionClock, prepareMotionClockEnvelope } from "../../compose/internal/motionClock";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * A lead step into two linked planted weight shifts and a return to entry. The
@@ -84,11 +85,11 @@ export function MartialArtStancePhrase(
     origin: feet[rear].ankle,
     yaw: start.yaw,
   };
-  const oldLead: IAutoMovieVector3 = HumanFrame.local(axis, feet[lead].ankle);
+  const oldLead: IAutoMovieVector3 = humanFrameLocal(axis, feet[lead].ankle);
   // The ginga steps back to its triangle's third corner; the shiko widens.
   const reach: number = form.stride * m.stature * manner.extent;
   const finish: IAutoMovieMotionHumanFoot.IPlacement = {
-    ankle: HumanFrame.point(axis, {
+    ankle: humanFramePoint(axis, {
       ...oldLead,
       x: form.lateral
         ? oldLead.x + (lead === "left" ? reach : -reach)
@@ -102,7 +103,7 @@ export function MartialArtStancePhrase(
     }),
     rotation: HumanFootRotation(
       start.yaw,
-      HumanFoot.pitch(feet[lead].rotation),
+      humanFootPitch(feet[lead].rotation),
     ),
   };
   const clock: IAutoMovieMotionClock = martialArtStanceClock(
@@ -289,7 +290,7 @@ export function MartialArtStancePhrase(
           };
           const arm: number = m.upperArm + m.forearm;
           const outward: number = side === "left" ? 1 : -1;
-          const facing: IAutoMovieVector3 = HumanFrame.point(
+          const facing: IAutoMovieVector3 = humanFramePoint(
             { ...frame, origin: { x: 0, y: 0, z: 0 } },
             { x: 0, y: 0, z: 1 },
           );
@@ -298,7 +299,7 @@ export function MartialArtStancePhrase(
           // weight raises and lowers it (`martialArtGuardSite`).
           if (guard !== undefined)
             return {
-              point: HumanFrame.point(
+              point: humanFramePoint(
                 frame,
                 martialArtGuardSite(
                   side === lead ? guard.lead : guard.rear,
@@ -334,7 +335,7 @@ export function MartialArtStancePhrase(
             swing,
           );
           return {
-            point: HumanFrame.point(frame, { ...site, x: site.x + rollBack }),
+            point: humanFramePoint(frame, { ...site, x: site.x + rollBack }),
             facing,
             ...(karate ? {} : { forward: { x: 0, y: 1, z: 0 } }),
           };

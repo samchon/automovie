@@ -18,8 +18,10 @@ import type {
 
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * Read a pole's grips.
@@ -54,7 +56,7 @@ export function lineWalkPole(
       frame: IAutoMovieMotionHumanFrame,
     ): IAutoMovieMotionHumanPosture["limbs"] => {
       function goal(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
-        const point: IAutoMovieVector3 = HumanFrame.point(
+        const point: IAutoMovieVector3 = humanFramePoint(
           frame,
           grips[side].point,
         );
@@ -64,12 +66,12 @@ export function lineWalkPole(
           point,
           // An overhand grip: the fingers ahead over the pole, the palm down.
           rotation: HumanHand.rotation(side, {
-            fingers: HumanFrame.forward(frame.yaw),
+            fingers: humanFrameForward(frame.yaw),
             palm: { x: 0, y: -1, z: 0 },
           }),
           bend: AutoMovieEngineVector3.add(
             point,
-            HumanFrame.point(
+            humanFramePoint(
               { origin: { x: 0, y: 0, z: 0 }, yaw: frame.yaw },
               { x: side === "left" ? 0.3 : -0.3, y: -0.2, z: -0.2 },
             ),
@@ -136,7 +138,7 @@ function local(
       found.frame.translation,
     ),
   );
-  return { point: HumanFrame.local(start, world) };
+  return { point: humanFrameLocal(start, world) };
 }
 
 /*

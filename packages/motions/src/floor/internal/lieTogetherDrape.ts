@@ -17,8 +17,6 @@ import type {
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { touchHoldRests } from "../../touch/internal/touchHoldRests";
@@ -27,6 +25,8 @@ import type { ITrajectoryArmGoalContext } from "../../compose/internal/ITrajecto
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 
 /*
  * The spooning body's free arm draped over its partner. The arm a spooning body
@@ -36,7 +36,7 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
  * palm flat on the partner's upper arm on the side away from the floor, found
  * on the partner's own colliders by a ray in along the region's normal, the
  * fingers toward the partner's front, over the flank. The goal carries the
- * partner's every segment the audit reads (`HumanAuditModel.segments`), the
+ * partner's every segment the audit reads (`humanAuditModelSegments`), the
  * upper arm's segment and its reachable neighbours as the ones the palm lies on
  * (`touchHoldRests`), the rest as ones the arm keeps clear of, and the arm is
  * planned as one admitted trajectory from its entry angles onto the rest
@@ -148,7 +148,7 @@ export namespace lieTogetherDrape {
         : "upperArmRight";
     const on: IAutoMovieMotionHumanStrikingBody.IRegionResult = region(top);
     const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
-      HumanColliders.cast(
+      humanCollidersCast(
         partner,
         bones,
         AutoMovieEngineVector3.addScaled(
@@ -172,7 +172,7 @@ export namespace lieTogetherDrape {
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
       prepareHumanCollidersPlaced(
         partner,
-        HumanAuditModel.segments(partner),
+        humanAuditModelSegments(partner),
       )(bones);
     const lies: (segment: IAutoMovieMotionHumanColliders.IPlaced) => boolean =
       touchHoldRests(partner, top, body.measure.hand)(bones);

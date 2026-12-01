@@ -17,7 +17,7 @@ import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHum
 import { HUMAN_BALANCE_TOLERANCE, humanBalanceSupport } from "../../compose/internal/HumanBalance";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * An operated mechanism's balance correction, written with the reach's lean: a
@@ -52,7 +52,7 @@ export function operateCorrection(
     const weight: number = HumanPhysics.weightAt(window, seconds);
     if (weight === 0) return posture;
     if (trunk !== undefined) return trunk(posture, weight);
-    const direction: IAutoMovieVector3 = HumanFrame.forward(posture.yaw);
+    const direction: IAutoMovieVector3 = humanFrameForward(posture.yaw);
     const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
       humanBalanceSupport(body, posture),
       direction,

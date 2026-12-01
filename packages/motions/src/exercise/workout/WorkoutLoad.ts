@@ -23,7 +23,6 @@ import { humanArmTargetFromWrist } from "../../compose/internal/AutoMovieMotionH
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -35,6 +34,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The load of a workout.
@@ -255,7 +255,7 @@ export function WorkoutLoad(
       // keeps its distance from the shoulder: moved level instead, a
       // straight arm fell short of the handle and the other hand slid
       // 20.6 mm along the bar on the small woman.
-      const ahead: IAutoMovieVector3 = HumanFrame.point(
+      const ahead: IAutoMovieVector3 = humanFramePoint(
         { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
         { x: 0, y: 0, z: 1 },
       );
@@ -457,7 +457,7 @@ export namespace WorkoutLoad {
     side: AutoMovieHumanSide,
     forearm: IAutoMovieVector3,
   ): ILevel {
-    const across: IAutoMovieVector3 = HumanFrame.point(
+    const across: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: side === "right" ? 1 : -1, y: 0, z: 0 },
     );

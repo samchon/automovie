@@ -40,7 +40,6 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -55,6 +54,12 @@ import { prepareSelectiveSetDownGrip } from "./prepareSelectiveSetDownGrip";
 import { putDown } from "./putDown";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { humanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
+import { humanMaterialContactLocal } from "../../posture/internal/humanMaterialContactLocal";
+import { humanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
 
 /*
  * Plan one hand's selective set-down: pinch the retained item, lift it and
@@ -95,11 +100,11 @@ export function planSelectiveSetDown(
   const chosen: ILoose = item(context, stage.selected);
   const keeper: ILoose = item(context, stage.retained);
   const table: IAutoMovieMotionHumanPropReader = context.prop(stage.table.prop);
-  const face: HumanMaterialContact.IFace | undefined =
+  const face: IHumanMaterialContactFace | undefined =
     table.prop.fixed === true &&
     table.prop.motion === undefined &&
     !articulated(table.prop)
-      ? HumanMaterialContact.prepare(table, stage.table.face, start)?.at(start)
+      ? humanMaterialContactPrepare(table, stage.table.face, start)?.at(start)
       : undefined;
   const tableShapes: readonly IAutoMoviePhysicalShape[] =
     table.snapshot?.(start).posed.shapes ?? table.prop.shapes ?? [];
@@ -113,7 +118,7 @@ export function planSelectiveSetDown(
   // The checked face, bound before any reader: the hoisted functions below
   // see no narrowing, and the pinch screen lands items before the landing's
   // own section is reached.
-  const tabletop: HumanMaterialContact.IFace = face;
+  const tabletop: IHumanMaterialContactFace = face;
   if (
     !supported(chosen.shape, chosen.frame, face) ||
     !supported(keeper.shape, keeper.frame, face)
@@ -166,7 +171,7 @@ export function planSelectiveSetDown(
     GAP;
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     face.frame.rotation,
-    HumanMaterialContact.NORMAL,
+    HUMAN_MATERIAL_CONTACT_NORMAL,
   );
   function raised(frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
     return {
@@ -765,7 +770,7 @@ export function planSelectiveSetDown(
       const placed: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(
         {
           position: AutoMovieEngineVector3.addScaled(
-            HumanMaterialContact.world(tabletop, mark),
+            humanMaterialContactWorld(tabletop, mark),
             normal,
             laid.extent,
           ),
@@ -1383,7 +1388,7 @@ export function planSelectiveSetDown(
         AutoMovieEngineRigidTransform.bone(sample(start + settled).get(wristName)!),
         firstOffset,
       );
-      const landedCentre: IAutoMovieVector3 = HumanMaterialContact.local(
+      const landedCentre: IAutoMovieVector3 = humanMaterialContactLocal(
         face,
         AutoMovieEngineRigidTransform.compose(landed, chosen.shape.transform).position,
       );
@@ -1661,11 +1666,11 @@ function separation(
 function planeGap(
   frame: IAutoMovieRigidTransform,
   shape: prepareSelectiveSetDownGrip.IBox,
-  face: HumanMaterialContact.IFace,
+  face: IHumanMaterialContactFace,
 ): number {
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     face.frame.rotation,
-    HumanMaterialContact.NORMAL,
+    HUMAN_MATERIAL_CONTACT_NORMAL,
   );
   return (
     AutoMovieEnginePhysics.physicalShapeSpan(frame, shape, normal)[0] -
@@ -1676,7 +1681,7 @@ function planeGap(
 function supported(
   shape: prepareSelectiveSetDownGrip.IBox,
   frame: IAutoMovieRigidTransform,
-  face: HumanMaterialContact.IFace,
+  face: IHumanMaterialContactFace,
 ): boolean {
   const box: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     frame,
@@ -1695,8 +1700,8 @@ function supported(
   if (planeGap(frame, shape, face) < -GAP) return false;
   return (
     points.filter((point: IAutoMovieVector3): boolean => {
-      const hit: ReturnType<typeof HumanMaterialContact.point> =
-        HumanMaterialContact.point(face, point);
+      const hit: ReturnType<typeof humanMaterialContactPoint> =
+        humanMaterialContactPoint(face, point);
       return hit !== undefined && Math.abs(hit.clearance) <= GAP;
     }).length >= 4
   );

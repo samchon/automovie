@@ -23,8 +23,6 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { DanceFootwork } from "./DanceFootwork";
 import { ExerciseKey } from "./ExerciseKey";
@@ -34,6 +32,9 @@ import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * Street grooves on the dance law's beat clock.
@@ -299,7 +300,7 @@ export namespace streetDance {
 
     // The moonwalk: each beat, the flat foot slides back past the one on
     // its ball; then they change.
-    const back: IAutoMovieVector3 = HumanFrame.point(
+    const back: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
       { x: 0, y: 0, z: -1 },
     );
@@ -323,12 +324,12 @@ export namespace streetDance {
       side: AutoMovieHumanSide,
       place: IAutoMovieMotionHumanFoot.IPlacement,
     ): IAutoMovieMotionHumanFoot.IPlacement {
-      return HumanFoot.pivot(
+      return humanFootPivot(
         body,
         side,
         { type: "socket", socket: "ball" },
         prepareHumanFootPoint(body, side, "ball")(place),
-        HumanFoot.heading(place.rotation),
+        humanFootHeading(place.rotation),
         -HEEL,
         HEEL,
       );

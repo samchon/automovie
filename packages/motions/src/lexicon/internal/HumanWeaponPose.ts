@@ -19,7 +19,6 @@ import type {
 
 import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -34,6 +33,7 @@ import { HumanWeaponHeld } from "./HumanWeaponHeld";
 import { HumanWeaponPoseReach } from "./HumanWeaponPoseReach";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
 import type { IHumanWeaponPosePosed } from "./IHumanWeaponPosePosed";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A presentation's stance and pose with the weapon as a setup holds it.
@@ -94,7 +94,7 @@ export function HumanWeaponPose(
         ? -HumanWeaponPresent.BLADED
         : HumanWeaponPresent.BLADED;
   function ahead(yaw: number): IAutoMovieVector3 {
-    return HumanFrame.point(
+    return humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: 0, y: 0, z: 1 },
     );
@@ -111,7 +111,7 @@ export function HumanWeaponPose(
       aimed,
       entry.yaw,
     );
-    const left: IAutoMovieVector3 = HumanFrame.point(
+    const left: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
       { x: 1, y: 0, z: 0 },
     );

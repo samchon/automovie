@@ -2,8 +2,9 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanFoot } from "./HumanFoot";
 import { HumanFootOutline } from "./HumanFootOutline";
+import { humanFootSockets } from "./humanFootSockets";
+import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
 
 /*
  * Share actual foot socket/outline placement within one synchronous reading.
@@ -28,7 +29,7 @@ export function readHumanFoot(
     let points: IAutoMovieMotionHumanFoot.ISocket[] | undefined =
       placed.get(side);
     if (points === undefined) {
-      points = HumanFoot.sockets(body, bones, side);
+      points = humanFootSockets(body, bones, side);
       placed.set(side, points);
     }
     return points;
@@ -60,7 +61,7 @@ export function readHumanFoot(
         for (const point of points) low = Math.min(low, point.y);
         return points.filter(
           (point: IAutoMovieVector3): boolean =>
-            point.y <= low + HumanFoot.BEARING,
+            point.y <= low + HUMAN_FOOT_BEARING,
         );
       }),
   };

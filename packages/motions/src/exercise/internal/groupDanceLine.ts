@@ -12,11 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { ExerciseKey } from "./ExerciseKey";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * A line dance's eight counts: a grapevine right (side, behind, side, close)
@@ -104,7 +104,7 @@ export namespace groupDanceLine {
       z: number,
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return {
-        ankle: HumanFrame.point(f, { x, y: 0, z }),
+        ankle: humanFramePoint(f, { x, y: 0, z }),
         rotation: HumanFootRotation(f.yaw, 0),
       };
     }
@@ -153,7 +153,7 @@ export namespace groupDanceLine {
           );
           return s <= 0
             ? home
-            : HumanFoot.pivot(
+            : humanFootPivot(
                 body,
                 "left",
                 { type: "socket", socket: "ball" },

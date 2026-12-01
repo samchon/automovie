@@ -31,7 +31,6 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
@@ -45,6 +44,7 @@ import { handshake } from "./handshake";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Handing a held prop to a receiver: the giver's half of a handover.
@@ -181,7 +181,7 @@ export namespace handOver {
       ...(context.params.outcome === undefined
         ? {}
         : { outcome: context.params.outcome }),
-      meet: HumanFrame.point(met.frame, met.contacts.meet!),
+      meet: humanFramePoint(met.frame, met.contacts.meet!),
     });
 
     // Seated, the trunk leans forward over the seat as far as the offer

@@ -17,13 +17,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { dressCaseWearable } from "./internal/dressCaseWearable";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 
 /*
  * Capture cases of the dressing family, from quiet standing, the item first
@@ -149,7 +149,7 @@ export function dressCases(
         for (const side of ["left", "right"] as const) {
           inside = Math.min(
             inside,
-            HumanColliders.distance(who.body, head, surface(all, side))
+            humanCollidersDistance(who.body, head, surface(all, side))
               .distance,
           );
           const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(

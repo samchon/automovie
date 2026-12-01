@@ -29,8 +29,6 @@ import { humanLegPhraseSwing } from "../../compose/internal/AutoMovieMotionHuman
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { HumanBall } from "./HumanBall";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
@@ -38,6 +36,11 @@ import { planStand } from "../../compose/locomotion/stand";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 import { motionClockPhrase, motionClockThrough } from "../../compose/internal/motionClock";
 import { motionMannerTime } from "../../compose/internal/motionManner";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * Kicking the ball prop lying beside the support foot with the instep, from
@@ -124,7 +127,7 @@ export namespace kickBall {
     radius: number,
     direction: IAutoMovieVector3,
   ): IAutoMovieMotionHumanFoot.IPlacement {
-    return HumanFoot.pivot(
+    return humanFootPivot(
       body,
       side,
       { type: "socket", socket: "mtp" },
@@ -187,7 +190,7 @@ export namespace kickBall {
     );
     const centre: IAutoMovieVector3 = ball.centre;
     const radius: number = ball.radius;
-    const heading: IAutoMovieVector3 = HumanFrame.point(
+    const heading: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: standing.yaw },
       { x: 0, y: 0, z: 1 },
     );
@@ -213,7 +216,7 @@ export namespace kickBall {
     const hip: IAutoMovieVector3 = hipJoints(
       body,
       standing.root,
-      HumanFrame.turn(standing.yaw),
+      humanFrameTurn(standing.yaw),
     )[side];
     const leg: number = m.thigh + m.shank;
     if (
@@ -248,8 +251,8 @@ export namespace kickBall {
       // with it, so the ankle keeps the strike's pointed plantarflexion
       // instead of dorsiflexing an unloaded foot on the backswing.
       rotation: HumanFootRotation(
-        HumanFoot.heading(hit.rotation),
-        HumanFoot.pitch(hit.rotation) -
+        humanFootHeading(hit.rotation),
+        humanFootPitch(hit.rotation) -
           (Math.atan2(CHAMBER.back, 1 - CHAMBER.up) * 180) / Math.PI,
       ),
     };
@@ -321,7 +324,7 @@ export namespace kickBall {
           side,
           stance: {
             ankle: stance.point,
-            rotation: stance.rotation ?? HumanFrame.turn(standing.yaw),
+            rotation: stance.rotation ?? humanFrameTurn(standing.yaw),
           },
           chamber: (): IAutoMovieMotionHumanFoot.IPlacement => chamber,
           target: (

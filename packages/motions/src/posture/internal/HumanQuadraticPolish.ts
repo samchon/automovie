@@ -1,4 +1,3 @@
-import type { HumanQuadraticBand } from "./HumanQuadraticBand";
 import { HumanQuadraticCholesky } from "./HumanQuadraticCholesky";
 import { HumanQuadraticRow } from "./HumanQuadraticRow";
 import { HumanQuadraticSubstitute } from "./HumanQuadraticSubstitute";
@@ -8,6 +7,7 @@ import { humanQuadraticSystem } from "./humanQuadraticSystem";
 import { humanQuadraticConstraintProductRow } from "./humanQuadraticConstraintProductRow";
 import { humanQuadraticCurvature } from "./humanQuadraticCurvature";
 import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 
 /*
  * The solution polished on its active set (section 4): the rows held on a bound
@@ -26,7 +26,7 @@ import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
  * residual admission before x, y or A changes.
  */
 export function HumanQuadraticPolish(
-  s: HumanQuadraticBand.IScaled,
+  s: IHumanQuadraticBandScaled,
   z: Float64Array,
   y: Float64Array,
   delta: number,

@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
-import { HumanSequentialConvex as SCO } from "../../posture/internal/HumanSequentialConvex";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 
 export namespace CrutchHeldLegData {
   /*
@@ -10,7 +10,7 @@ export namespace CrutchHeldLegData {
    * trajectory's degrees.
    */
   export const LEG: Readonly<IAutoMovieMotionHumanSequentialConvex.IParameters> = {
-    ...SCO.DEFAULTS,
+    ...HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
     maxIter: 40,
     minApproxImproveFrac: 0.001,
     improveRatioThreshold: 0.2,

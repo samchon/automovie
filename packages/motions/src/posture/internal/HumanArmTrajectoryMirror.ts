@@ -3,7 +3,7 @@ import type { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmMirror } from "./HumanArmMirror";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanContactFreedom } from "./HumanContactFreedom";
+import { humanContactFreedomMirrored } from "./humanContactFreedomMirrored";
 
 /*
  * An arms' trajectory problem (`HumanArmTrajectory.IProblem`) read in the
@@ -129,7 +129,7 @@ function mirroredSite(site: HumanArmTrajectoryModel.ISite): HumanArmTrajectoryMo
     ...(site.freedom === undefined
       ? {}
       : {
-          freedom: HumanContactFreedom.mirrored(
+          freedom: humanContactFreedomMirrored(
             site.freedom,
             HumanArmMirror.flip,
           ),

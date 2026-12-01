@@ -24,7 +24,6 @@ import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanS
 import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -33,6 +32,9 @@ import { planProneOpening } from "./planProneOpening";
 import { walkWalking } from "../../compose/locomotion/walk";
 import { planWalk } from "../../compose/locomotion/walk";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * Stage a lowered, side-on or prone crossing of a fixed opening whose sill is
@@ -73,7 +75,7 @@ export function planReducedOpening(
     origin: opening.at,
     yaw: (Math.atan2(out.x, out.z) * 180) / Math.PI,
   };
-  const local: HumanFrame.IPrepared = HumanFrame.prepare(frame);
+  const local: IHumanFramePrepared = humanFramePrepare(frame);
   const footprint: IAutoMovieVector3[] = obstacle.footprint.map(local.local);
   const near: number = Math.min(
     ...footprint.map((point: IAutoMovieVector3): number => point.z),
@@ -221,14 +223,14 @@ function measureOpening(
   body: IAutoMovieMotionHumanBody,
   plan: IAutoMovieMotionHumanActionPlan,
   yaw: number,
-  local: HumanFrame.IPrepared,
+  local: IHumanFramePrepared,
   near: number,
   far: number,
 ): IOpeningEnvelope {
   // Check the posed shape only when it intersects the solid's depth.
   // Project the already-posed shapes into aperture axes to measure the
   // lintel and jambs across the full thickness rather than the centre line.
-  const inverse: IAutoMovieRigidTransform["rotation"] = HumanFrame.turn(-yaw);
+  const inverse: IAutoMovieRigidTransform["rotation"] = humanFrameTurn(-yaw);
   const project: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   const envelope: IOpeningEnvelope = { left: 0, right: 0, height: 0 };
@@ -275,7 +277,7 @@ function planReducedWalk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelDoor.IParams>,
   through: string,
   frame: IAutoMovieMotionHumanFrame,
-  local: HumanFrame.IPrepared,
+  local: IHumanFramePrepared,
   near: number,
   far: number,
   height: number,

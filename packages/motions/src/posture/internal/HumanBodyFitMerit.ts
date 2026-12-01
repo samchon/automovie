@@ -2,12 +2,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanBodyFitTypesBalance, IAutoMovieMotionHumanFitGoals, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMoviePoseResolution } from "@automovie/interface";
 
 import { HumanFitBalance } from "./HumanFitBalance";
-import { HumanFitGoals } from "./HumanFitGoals";
-import { HumanFitVariables } from "./HumanFitVariables";
 import { HumanFloorReading } from "./HumanFloorReading";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
-import { HumanFoot } from "./HumanFoot";
-import { HumanFitTargets } from "./HumanFitTargets";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
 import { humanFitPairGap } from "./humanFitPairGap";
@@ -21,6 +17,13 @@ import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
+import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
+import { humanFitTargetsMisses } from "./HumanFitTargets";
+import { humanFitVariablesWritten } from "./HumanFitVariables";
+import { humanFitVariablesWeight } from "./HumanFitVariables";
+import { humanFitGoalsRead } from "./humanFitGoalsRead";
+import { humanFitGoalsBounds } from "./humanFitGoalsBounds";
+import { humanFitGoalsDirections } from "./HumanFitGoals";
 
 /*
  * The merit of a fit.
@@ -61,7 +64,7 @@ export function HumanBodyFitMerit(
       if (!named.has(part.source)) return;
       const mine: Set<number> = new Set(r.members[k] ?? []);
       r.heights.forEach((h: number, c: number): void => {
-        if (mine.has(r.of[c]!) && h <= r.parts[k]! + HumanFoot.BEARING) {
+        if (mine.has(r.of[c]!) && h <= r.parts[k]! + HUMAN_FOOT_BEARING) {
           out.push(r.spots[c]!);
           owners.push(r.owners[r.of[c]!]!);
         }
@@ -70,7 +73,7 @@ export function HumanBodyFitMerit(
     return { points: out, owners };
   }
   function read(x: Float64Array): IHumanBodyFitRowsReading {
-    const written: IAutoMovieMotionHumanPosture = HumanFitVariables.written(
+    const written: IAutoMovieMotionHumanPosture = humanFitVariablesWritten(
       variables,
       posture,
       x,
@@ -84,7 +87,7 @@ export function HumanBodyFitMerit(
     );
     const measured: IHumanBodyFitRowsReading = {
       ...r,
-      ...HumanFitGoals.read(body, r.bones, props.angles, props.centre),
+      ...humanFitGoalsRead(body, r.bones, props.angles, props.centre),
       written,
     };
     if (props.balance === undefined) return measured;
@@ -122,7 +125,7 @@ export function HumanBodyFitMerit(
     );
     const goals: number[][] = targets.map(
       (t: IAutoMovieMotionHumanBodyFitTypes.ITarget, k: number): number[] =>
-        HumanFitTargets.misses(t, r, k),
+        humanFitTargetsMisses(t, r, k),
     );
     return {
       floor,
@@ -131,14 +134,14 @@ export function HumanBodyFitMerit(
       angles: props.angles.map(
         (target: IAutoMovieMotionHumanFitGoals.IAngle, k: number): number => {
           const [lo, hi]: readonly [number, number] =
-            HumanFitGoals.bounds(target);
+            humanFitGoalsBounds(target);
           return r.angles[k]! - Math.min(hi, Math.max(lo, r.angles[k]!));
         },
       ),
       centre:
         props.centre === undefined
           ? []
-          : HumanFitGoals.directions(props.centre).map(
+          : humanFitGoalsDirections(props.centre).map(
               (axis: IAutoMovieVector3): number =>
                 AutoMovieEngineVector3.dot(
                   (centreDelta ??= AutoMovieEngineVector3.subtract(
@@ -194,7 +197,7 @@ export function HumanBodyFitMerit(
       for (let i: number = 0; i < n; i++)
         pull +=
           0.5 *
-          HumanFitVariables.weight(variables[i]!) *
+          humanFitVariablesWeight(variables[i]!) *
           (x[i]! - key[i]!) ** 2;
       // Each row's violation is one of sco's `cnt_viols`: the loop reads
       // their sum and their greatest.
@@ -225,7 +228,7 @@ export function HumanBodyFitMerit(
       m.angles.forEach((d: number, k: number): void => {
         // A measured interval is held to its own ends, with no numerical
         // band beyond them (`HumanBodyFitRows.rows`); one value keeps it.
-        const [lo, hi]: readonly [number, number] = HumanFitGoals.bounds(
+        const [lo, hi]: readonly [number, number] = humanFitGoalsBounds(
           props.angles[k]!,
         );
         add(

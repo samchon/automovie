@@ -27,7 +27,6 @@ import { humanLegGoal } from "../compose/internal/AutoMovieMotionHumanLeg";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../posture/internal/HumanFoot";
 import { poseBones } from "../posture/internal/poseBones";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -38,6 +37,11 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { humanFootOffset } from "../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../posture/internal/prepareHumanFootPoint";
+import { humanFootSockets } from "../posture/internal/humanFootSockets";
+import { HUMAN_FOOT_BEARING } from "../posture/internal/HUMAN_FOOT_BEARING";
+import { humanFootRoll } from "../posture/internal/humanFootRoll";
+import { humanFootPivot } from "../posture/internal/humanFootPivot";
+import { humanFootHeadingPitch } from "../posture/internal/HumanFoot";
 
 /**
  * Places a foot: planted on a surface bearing on a point, rocked about its
@@ -191,7 +195,7 @@ export namespace AutoMovieMotionHumanFoot {
    * Use it where a law tells a bearing sole from a lifted one, such as which
    * sockets of a foot stand on a platform.
    */
-  export const BEARING: number = HumanFoot.BEARING;
+  export const BEARING: number = HUMAN_FOOT_BEARING;
 
   /**
    * Read where a foot's three sole sockets are on a posture: the heel, the
@@ -220,7 +224,7 @@ export namespace AutoMovieMotionHumanFoot {
         : resolveHumanPosture(context.body, props.posture).pose;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       poseBones(context.body, pose);
-    return HumanFoot.sockets(context.body, bones, props.side);
+    return humanFootSockets(context.body, bones, props.side);
   }
 
   /**
@@ -272,7 +276,7 @@ export namespace AutoMovieMotionHumanFoot {
     body: IAutoMovieMotionHumanBody,
     props: IAutoMovieMotionHumanFoot.IPlacementProps,
   ): IAutoMovieMotionHumanFoot.IPlacement {
-    return HumanFoot.pivot(
+    return humanFootPivot(
       body,
       props.side,
       props.pivot,
@@ -323,11 +327,11 @@ export namespace AutoMovieMotionHumanFoot {
    */
   export function attitude(rotation: IAutoMovieQuaternion): IAutoMovieMotionHumanFoot.IAttitude {
     const angles: { heading: number; pitch: number } =
-      HumanFoot.headingPitch(rotation);
+      humanFootHeadingPitch(rotation);
     return {
       heading: angles.heading,
       pitch: angles.pitch,
-      roll: HumanFoot.roll(rotation),
+      roll: humanFootRoll(rotation),
     };
   }
 
@@ -811,7 +815,7 @@ function turned<Instant extends string>(
     props.side,
     props.point,
   );
-  const attitude: { heading: number; pitch: number } = HumanFoot.headingPitch(
+  const attitude: { heading: number; pitch: number } = humanFootHeadingPitch(
     foot.rotation,
   );
   const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(

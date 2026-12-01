@@ -21,7 +21,6 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { StandData } from "../../compose/locomotion/StandData";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { braceArms } from "./braceArms";
@@ -33,6 +32,7 @@ import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Bracing for an expected impact, push or a falling body: the stance widens and
@@ -196,14 +196,14 @@ export namespace brace {
     // The force's line: toward the source, on the floor.
     const source: IAutoMovieVector3 =
       p.target === undefined
-        ? HumanFrame.point({ origin: middle, yaw }, { x: 0, y: 0, z: 1 })
+        ? humanFramePoint({ origin: middle, yaw }, { x: 0, y: 0, z: 1 })
         : context.aim(p.target, context.start).point;
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: source.x - middle.x,
       y: 0,
       z: source.z - middle.z,
     });
-    const left: IAutoMovieVector3 = HumanFrame.point(
+    const left: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: 1, y: 0, z: 0 },
     );
@@ -253,7 +253,7 @@ export namespace brace {
     }
 
     // The pelvis settles over the new base, lowered; the trunk leans into the force.
-    const centre: IAutoMovieVector3 = HumanFrame.point(
+    const centre: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       {
         x: (body.rest.get("leftFoot")!.x + body.rest.get("rightFoot")!.x) / 2,

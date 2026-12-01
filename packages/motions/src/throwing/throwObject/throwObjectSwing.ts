@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The swing of a ball arm.
@@ -85,7 +85,7 @@ export function throwObjectSwing(
       // mirrored to the front, and the heading is added by how deep the
       // line enters, so the side turns continuously to straight ahead as
       // the line nears the axis.
-      const ahead: IAutoMovieVector3 = HumanFrame.point(
+      const ahead: IAutoMovieVector3 = humanFramePoint(
         { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
         { x: 0, y: 0, z: 1 },
       );
@@ -119,7 +119,7 @@ export function throwObjectSwing(
       goal: IAutoMovieHumanLimbGoal,
     ): IAutoMovieHumanLimbGoal => {
       if (style !== "bowling") return goal;
-      const right: IAutoMovieVector3 = HumanFrame.point(
+      const right: IAutoMovieVector3 = humanFramePoint(
         { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
         { x: -1, y: 0, z: 0 },
       );

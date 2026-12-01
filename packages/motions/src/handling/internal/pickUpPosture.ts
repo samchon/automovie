@@ -17,9 +17,9 @@ import { bend } from "../../everyday/internal/bend";
 import { bendLowerLateralTilt, prepareBendLower } from "../../compose/internal/bendLower";
 import { bendLowerFold } from "../../everyday/internal/bendLowerFold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { pickUpPostureLeaned } from "./pickUpPostureLeaned";
 import { pickUpPostureShoulder } from "./pickUpPostureShoulder";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * The body a pick up reaches from, and the reach it reads.
@@ -140,7 +140,7 @@ export namespace pickUpPosture {
     // unilateral contact (`bendLowerLateralTilt`); a grip ahead keeps the
     // sagittal trajectory.
     const lateral: number =
-      HumanFrame.local({ origin: entry.root, yaw: entry.yaw }, grip).z <=
+      humanFrameLocal({ origin: entry.root, yaw: entry.yaw }, grip).z <=
       context.body.rest.get(`${side}UpperArm`)!.z
         ? bendLowerLateralTilt(context.body, entry, grip, side)
         : 0;

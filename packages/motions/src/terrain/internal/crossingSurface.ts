@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * The extent of a crossing's named top surface in the crossing's own frame: `x`
@@ -61,7 +61,7 @@ export namespace crossingSurface {
    */
   export function read(
     context: IAutoMovieMotionHumanActionContext,
-    frame: HumanFrame.IPrepared,
+    frame: IHumanFramePrepared,
     ref: IAutoMovieMotionHumanCrossing.ISurface,
   ): IExtent {
     const reader: IAutoMovieMotionHumanPropReader = context.prop(ref.prop);

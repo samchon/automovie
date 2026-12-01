@@ -25,11 +25,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { mountCastObstruction } from "./mountCastObstruction";
 import type { prepareMountSeat } from "./prepareMountSeat";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * Prepare supported placements of a posed foot within a named stirrup. Carry
@@ -43,7 +43,7 @@ import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlac
  * clears when it is outside the plate: the interval search casts each cell
  * below the plane against the plate as one more obstruction. Both paths
  * require the actual plate and an actual foot or toe collider to share a
- * positive face patch within the existing `HumanFoot.BEARING` band.
+ * positive face patch within the existing `HUMAN_FOOT_BEARING` band.
  * Parameter input: The posed foot and the matched physical parts in tread axes.
  * Returns: The admitted ankle, anatomical ball, paired patch witness and
  * certified iron clearance range for each supported choice.
@@ -435,12 +435,12 @@ function onPlate(
     plate.pose,
     plate.shape,
     DOWN,
-    HumanFoot.BEARING,
+    HUMAN_FOOT_BEARING,
   )) {
     const { pointA, pointB } = witness;
     if (
       Math.abs(pointB.y) > precision ||
-      AutoMovieEngineVector3.distance(pointA, pointB) > HumanFoot.BEARING
+      AutoMovieEngineVector3.distance(pointA, pointB) > HUMAN_FOOT_BEARING
     )
       continue;
 

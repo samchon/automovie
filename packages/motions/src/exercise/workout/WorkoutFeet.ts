@@ -8,8 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanLegGoal, prepareHumanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * The feet of a workout that stands: a foot the kind never moves is held by the
@@ -73,7 +74,7 @@ export namespace WorkoutFeet {
               side,
               kind: "pivot",
               at: prepareHumanFootPoint(context.body, side, "mtp")(stance),
-              heading: HumanFoot.heading(stance.rotation),
+              heading: humanFootHeading(stance.rotation),
             };
       },
     );
@@ -91,7 +92,7 @@ export namespace WorkoutFeet {
                 context.body,
                 placed,
                 side,
-                HumanFoot.pivot(
+                humanFootPivot(
                   context.body,
                   side,
                   { type: "socket", socket: "mtp" },

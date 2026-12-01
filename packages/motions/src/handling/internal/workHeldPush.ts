@@ -26,13 +26,14 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { humanGraspHand } from "../../compose/internal/HumanGrasp";
 import { HumanGraspRoll } from "./HumanGraspRoll";
 import { heldDigits } from "./heldDigits";
 import { pickUpPosture } from "./pickUpPosture";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * The free hand working a contact of a prop the other hand holds still: the
@@ -390,16 +391,16 @@ function presentation(
     origin: { x: posture.root.x, y: 0, z: posture.root.z },
     yaw: posture.yaw,
   };
-  const ahead: number = HumanFrame.local(floor, shoulder).z;
-  const point: IAutoMovieVector3 = HumanFrame.point(floor, {
+  const ahead: number = humanFrameLocal(floor, shoulder).z;
+  const point: IAutoMovieVector3 = humanFramePoint(floor, {
     x: 0,
     y: shoulder.y - context.body.measure.upperArm,
     z: ahead + context.body.measure.forearm,
   });
   // World +X is the performer's left at heading 0.
   const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    HumanFrame.point(floor, { x: other === "left" ? 1 : -1, y: 0, z: 0 }),
-    HumanFrame.point(floor, { x: 0, y: 0, z: 0 }),
+    humanFramePoint(floor, { x: other === "left" ? 1 : -1, y: 0, z: 0 }),
+    humanFramePoint(floor, { x: 0, y: 0, z: 0 }),
   );
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     still.place(end),

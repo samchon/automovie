@@ -32,7 +32,6 @@ import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanA
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanGraspHand } from "../../compose/internal/HumanGrasp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { operateInsert } from "./operateInsert";
@@ -42,6 +41,7 @@ import { operateLongInsertStaff } from "./operateLongInsertStaff";
 import { operateLongInsertStep } from "./operateLongInsertStep";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
 import { HUMAN_TIMING_PAUSES, humanTimingAimed } from "../../compose/internal/motionHumanTiming";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * A staff driven down a bore deeper than one grip reaches, `operate`'s
@@ -110,7 +110,7 @@ export function operateLongInsert(
   const toward: IAutoMovieVector3 =
     AutoMovieEngineVector3.length(level) > 1e-6
       ? AutoMovieEngineVector3.normalize(level)
-      : HumanFrame.forward(yaw);
+      : humanFrameForward(yaw);
   const breadth: number = operateLongInsert.BREADTH * body.measure.hand;
   const run: operateLongInsertStaff.IRun = operateLongInsertStaff(
     context,

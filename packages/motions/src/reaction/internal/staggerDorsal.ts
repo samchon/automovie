@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { staggerNearest } from "./staggerNearest";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { walkLegDorsal } from "../../compose/locomotion/walkLeg";

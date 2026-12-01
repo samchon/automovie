@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../posture/internal/HumanColliders";
-import { HumanFoot } from "../posture/internal/HumanFoot";
+import { humanFootSockets } from "../posture/internal/humanFootSockets";
+import { humanCollidersDistance } from "../posture/internal/humanCollidersDistance";
 
 /**
  * The kinematic readings of an act's signature: what human-movement studies
@@ -264,7 +264,7 @@ export namespace AutoMovieMotionHumanSignature {
     seconds: number,
     side: AutoMovieHumanSide,
   ): IAutoMovieVector3 {
-    return HumanFoot.sockets(reader.body, bones(reader, seconds), side)
+    return humanFootSockets(reader.body, bones(reader, seconds), side)
       .map((s): IAutoMovieVector3 => s.point)
       .reduce(
         (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 =>
@@ -298,7 +298,7 @@ export namespace AutoMovieMotionHumanSignature {
     origin?: number,
   ): boolean {
     function at(t: number): IAutoMovieVector3[] {
-      return HumanFoot.sockets(reader.body, bones(reader, t), side).map(
+      return humanFootSockets(reader.body, bones(reader, t), side).map(
         (s): IAutoMovieVector3 => s.point,
       );
     }
@@ -499,13 +499,13 @@ export namespace AutoMovieMotionHumanSignature {
     for (const [, bone] of mine)
       least = Math.min(
         least,
-        HumanColliders.distance(partner.body, theirs, bone.worldPosition)
+        humanCollidersDistance(partner.body, theirs, bone.worldPosition)
           .distance,
       );
     for (const [, bone] of theirs)
       least = Math.min(
         least,
-        HumanColliders.distance(reader.body, mine, bone.worldPosition).distance,
+        humanCollidersDistance(reader.body, mine, bone.worldPosition).distance,
       );
     return least;
   }

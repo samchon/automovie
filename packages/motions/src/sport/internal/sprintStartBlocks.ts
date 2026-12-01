@@ -16,9 +16,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { SprintStartBlocksData } from "./SprintStartBlocksData";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * Fit the set's two foot placements to a starting block's plates.
@@ -47,7 +48,7 @@ export function sprintStartBlocks(
       fix: "place a starting block with its front and rear pedals facing up the runner's lane",
     });
   }
-  const ahead: IAutoMovieVector3 = HumanFrame.forward(
+  const ahead: IAutoMovieVector3 = humanFrameForward(
     context.entry.posture.yaw,
   );
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
@@ -143,7 +144,7 @@ export function sprintStartBlocks(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanFoot.IPlacement {
     const on: IPlate = side === front ? plates.front : plates.rear;
-    return HumanFoot.pivot(
+    return humanFootPivot(
       context.body,
       side,
       { type: "socket", socket: "ball" },
@@ -199,11 +200,11 @@ export namespace sprintStartBlocks {
     behind: number,
     face: number,
   ): IAutoMovieMotionHumanFoot.IPlacement {
-    return HumanFoot.pivot(
+    return humanFootPivot(
       body,
       side,
       { type: "socket", socket: "ball" },
-      HumanFrame.point(frame, {
+      humanFramePoint(frame, {
         x: body.rest.get(`${side}UpperLeg`)!.x,
         y: 0,
         z: body.measure.footLength - behind,

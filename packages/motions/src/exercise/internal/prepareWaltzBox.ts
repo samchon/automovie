@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Prepare the optional waltz box's common clock, turning placements and
@@ -76,7 +76,7 @@ export function prepareWaltzBox(
         ? placement
         : {
             ankle: AutoMovieEngineVector3.add(
-              HumanFrame.point(
+              humanFramePoint(
                 { origin: start, yaw: angle },
                 AutoMovieEngineVector3.subtract(placement.ankle, start),
               ),

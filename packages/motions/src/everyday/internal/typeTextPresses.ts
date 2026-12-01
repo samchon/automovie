@@ -5,7 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * Prepare each typing hand's ordered key presses and evaluate the first
@@ -35,7 +36,7 @@ export function typeTextPresses(
 ): (side: AutoMovieHumanSide, seconds: number) => IAutoMovieVector3 {
   const presses: Record<AutoMovieHumanSide, IPress[]> = { left: [], right: [] };
   const previous: Record<AutoMovieHumanSide, IAutoMovieVector3> = { ...home };
-  const transform: HumanFrame.IPrepared = HumanFrame.prepare(frame);
+  const transform: IHumanFramePrepared = humanFramePrepare(frame);
   for (const side of ["left", "right"] as const) {
     const own: number[] = keys
       .map((_: unknown, i: number): number => i)

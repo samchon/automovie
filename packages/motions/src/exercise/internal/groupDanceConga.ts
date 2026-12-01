@@ -20,10 +20,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { ExerciseKey } from "./ExerciseKey";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * A conga line: each member steps forward on three counts, `STEP` foot lengths
@@ -72,11 +72,11 @@ export namespace groupDanceConga {
     const p: IAutoMovieMotionHumanGroupDance.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const forward: IAutoMovieVector3 = HumanFrame.point(
+    const forward: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
       { x: 0, y: 0, z: 1 },
     );
-    const left: IAutoMovieVector3 = HumanFrame.point(
+    const left: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
       { x: 1, y: 0, z: 0 },
     );
@@ -154,7 +154,7 @@ export namespace groupDanceConga {
           { x: 0, y: kick, z: 0 },
         ),
         rotation: HumanFootRotation(
-          HumanFoot.heading(ground[other].rotation),
+          humanFootHeading(ground[other].rotation),
           -20,
         ),
       };

@@ -20,18 +20,18 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * How far a guard facing a person steps back so that the two fighters' guards,
  * both held, stand clear of each other: no joint of either body inside the
- * other's colliders (the partner verdict's reading, `HumanColliders.distance`),
+ * other's colliders (the partner verdict's reading, `humanCollidersDistance`),
  * whatever the two bodies' sizes.
  *
  * Each fighter reads the other as it perceived them when its guard began, where
@@ -146,8 +146,8 @@ export namespace StrikingGuardYield {
       body,
       resolveHumanPosture(body, own).pose,
     );
-    const ownDistance = HumanColliders.reading(body, ours).segment;
-    const otherDistance = HumanColliders.reading(other.body, theirs).segment;
+    const ownDistance = humanCollidersReading(body, ours).segment;
+    const otherDistance = humanCollidersReading(other.body, theirs).segment;
 
     // Translate each query point instead of placing either body's colliders
     // again. The two poses remain fixed throughout the separation search.

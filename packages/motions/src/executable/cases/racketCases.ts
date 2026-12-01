@@ -10,14 +10,14 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { humanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
 
 /*
  * Capture cases of the racket and golf positions from quiet standing.
@@ -130,7 +130,7 @@ export function racketCases(
           const bones = performance.bones("a", peak);
           let low: number = Infinity;
           for (const side of ["left", "right"] as const)
-            for (const s of HumanFoot.sockets(body, bones, side))
+            for (const s of humanFootSockets(body, bones, side))
               low = Math.min(low, s.point.y);
           verdicts.push({
             name: "both soles off the floor at the hop's peak",
@@ -141,7 +141,7 @@ export function racketCases(
           for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 96)
             deepest = Math.min(
               deepest,
-              HumanColliders.lowest(body, performance.bones("a", t)),
+              humanCollidersLowest(body, performance.bones("a", t)),
             );
           verdicts.push(
             everydayVerdicts.within(

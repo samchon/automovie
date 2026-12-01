@@ -16,11 +16,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { ExerciseKey } from "./ExerciseKey";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * Ballet's five positions of the feet and what the legs do in them. Each foot
@@ -110,11 +111,11 @@ export namespace balletPositions {
     function placed(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanFoot.IPlacement {
-      return HumanFoot.pivot(
+      return humanFootPivot(
         body,
         side,
         { type: "socket", socket: "heel" },
-        HumanFrame.point(
+        humanFramePoint(
           { origin: floor, yaw },
           AutoMovieEngineVector3.subtract(heels[side], centre),
         ),
@@ -142,12 +143,12 @@ export namespace balletPositions {
     turn: number = 0,
   ): IAutoMovieMotionHumanFoot.IPlacement {
     if (share === 0 && turn === 0) return flat;
-    return HumanFoot.pivot(
+    return humanFootPivot(
       body,
       side,
       { type: "socket", socket: "ball" },
       prepareHumanFootPoint(body, side, "ball")(flat),
-      HumanFoot.heading(flat.rotation) + turn,
+      humanFootHeading(flat.rotation) + turn,
       -RELEVE * share,
       RELEVE * share,
     );

@@ -25,7 +25,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { personContactSupport } from "../../law/internal/personContactSupport";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * The support the action is entered on: the first bearing contact on a prop or
@@ -163,7 +163,7 @@ export namespace HumanSupportFrame {
     );
     return Math.min(
       ...planted.flatMap((side: AutoMovieHumanSide): number[] =>
-        HumanFoot.sockets(body, bones, side).map(
+        humanFootSockets(body, bones, side).map(
           (socket: IAutoMovieMotionHumanFoot.ISocket): number => socket.point.y,
         ),
       ),

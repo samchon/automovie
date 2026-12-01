@@ -20,8 +20,6 @@ import type {
 import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { prepareHumanTrunkPoint } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
-import { HumanSequentialConvex } from "../../posture/internal/HumanSequentialConvex";
 import { HumanSequentialConvexFunctions } from "../../posture/internal/HumanSequentialConvexFunctions";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -29,6 +27,10 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { EmbraceFromBehindSolveData } from "./EmbraceFromBehindSolveData";
 import { kiss } from "./kiss";
 import { kissPose } from "./kissPose";
+import type { IHumanAuditModelFrame } from "../../posture/internal/IHumanAuditModelFrame";
+import { humanAuditModelFrame } from "../../posture/internal/humanAuditModelFrame";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { humanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
 
 /*
  * The embrace from behind's one solve and what it reads (`embraceFromBehind`):
@@ -327,7 +329,7 @@ export namespace embraceFromBehindSolve {
     const result: IAutoMovieMotionHumanSequentialConvex.IResult<
       HumanSequentialConvexFunctions.Vector,
       IAutoMovieMotionHumanSequentialConvex.IEvaluation
-    > = HumanSequentialConvex.minimise(
+    > = humanSequentialConvexMinimise(
       HumanSequentialConvexFunctions.problem({
         costs: [
           {
@@ -369,7 +371,7 @@ export namespace embraceFromBehindSolve {
         high: bounds.map((b: IRange): number => b.high),
       }),
       bounds.map((): number => 0),
-      HumanSequentialConvex.DEFAULTS,
+      HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
     );
     const best: ISolved = solved(result.x);
     const posture: IAutoMovieMotionHumanPosture = posed(best);
@@ -405,7 +407,7 @@ export namespace embraceFromBehindSolve {
     if (
       into >
       AutoMovieEngineFilmTolerance.SELF +
-        HumanSequentialConvex.DEFAULTS.cntTolerance
+        HUMAN_SEQUENTIAL_CONVEX_DEFAULTS.cntTolerance
     )
       throw refusal(
         partner,
@@ -417,7 +419,7 @@ export namespace embraceFromBehindSolve {
 
   /*
    * A contact's violation: the least signed distance from the audit's probes of
-   * a body's parts (`HumanAuditModel.frame`) to the surface they bear on, with
+   * a body's parts (`humanAuditModelFrame`) to the surface they bear on, with
    * the surface's nearest bone.
    */
   export function contact(
@@ -428,7 +430,7 @@ export namespace embraceFromBehindSolve {
       point: IAutoMovieVector3,
     ) => IAutoMovieMotionHumanColliders.IDistance,
   ): IAutoMovieMotionHumanColliders.IDistance {
-    const frame: HumanAuditModel.IFrame = HumanAuditModel.frame(
+    const frame: IHumanAuditModelFrame = humanAuditModelFrame(
       body,
       poseBones(body, resolveHumanPosture(body, posture).pose),
     );

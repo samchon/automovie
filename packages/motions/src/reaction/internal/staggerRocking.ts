@@ -13,13 +13,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import type { StaggerFeet } from "./StaggerFeet";
 import { staggerKnots } from "./staggerKnots";
 import type { staggerRecover } from "./staggerRecover";
 import { walkReachWeight } from "../../compose/locomotion/walkReach";
 import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * Write the recovery's feet, knee poles and trunk on the pose that follows the
@@ -73,7 +73,7 @@ export function staggerRocking(
         root,
         settled.yaw,
         side,
-        HumanFoot.heading(reached[side].rotation),
+        humanFootHeading(reached[side].rotation),
       );
 
       // Keep the exact foot rocker and its matching toe articulation.

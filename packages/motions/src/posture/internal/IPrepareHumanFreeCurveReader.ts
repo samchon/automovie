@@ -1,5 +1,5 @@
 import type { IAutoMoviePoseResolution } from "@automovie/interface";
-import type { HumanPosturePreparation } from "./HumanPosturePreparation";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 
 /*
  * Fit the authored goals at a normalized phase, with an optional same-read FK
@@ -9,5 +9,5 @@ export interface IPrepareHumanFreeCurveReader {
   (
     share: number,
     resolution?: IAutoMoviePoseResolution.ISource,
-  ): HumanPosturePreparation.IPrepared;
+  ): IHumanPosturePreparationPrepared;
 }

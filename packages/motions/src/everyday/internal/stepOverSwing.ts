@@ -13,7 +13,6 @@ import type {
   IAutoMoviePoseResolution,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -22,6 +21,10 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareWalkLegAnkleRange } from "../../compose/locomotion/walkLeg";
 import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * A step over's swinging leg at a second (`stepOver.plan`): the pelvis lowered
@@ -100,8 +103,8 @@ export function stepOverSwing(
     if (!observed) return posture;
     const goal: IAutoMovieHumanLimbGoal = posture.limbs[limb]!;
     const own: IAutoMovieQuaternion = footings[side].placement.rotation;
-    const direction: ReturnType<typeof HumanFoot.headingPitch> =
-      HumanFoot.headingPitch(own);
+    const direction: ReturnType<typeof humanFootHeadingPitch> =
+      humanFootHeadingPitch(own);
     let rotation: IAutoMovieQuaternion = own;
     if (side === trail) {
       // The folded trailing knee travels in the sagittal plane. Restore
@@ -113,7 +116,7 @@ export function stepOverSwing(
       );
     }
     const range: ReturnType<typeof prepareWalkLegAnkleRange> =
-      prepareWalkLegAnkleRange(body, HumanFoot.heading(rotation));
+      prepareWalkLegAnkleRange(body, humanFootHeading(rotation));
     const ranged: IAutoMovieQuaternion = range(hip, goal.point, rotation);
     // The trail foot steps down onto its ball, as one steps down into a
     // tub: where its unloaded ankle cannot hold the foot level under the
@@ -121,8 +124,8 @@ export function stepOverSwing(
     // placement over the landing half, its toes extended to lie on the
     // floor, so the ball and not the ankle meets the landing.
     let start: IAutoMovieVector3 = goal.point;
-    if (side === trail && t > middle && HumanFoot.pitch(ranged) < 0) {
-      const pitch: number = HumanFoot.pitch(ranged);
+    if (side === trail && t > middle && humanFootPitch(ranged) < 0) {
+      const pitch: number = humanFootPitch(ranged);
       const onto: number = smooth(t, middle, to);
       start = AutoMovieEngineVector3.lerp(
         goal.point,
@@ -141,7 +144,7 @@ export function stepOverSwing(
     // landing ramps. All three retain the full margin above the obstacle.
     if (side === lead)
       posture.joints[`${lead}Toes`] = [
-        Math.max(0, direction.pitch - HumanFoot.pitch(ranged)),
+        Math.max(0, direction.pitch - humanFootPitch(ranged)),
         0,
         0,
       ];
@@ -157,7 +160,7 @@ export function stepOverSwing(
       );
       let deficit: number = -Infinity;
       let ahead: number = side === trail ? 0 : Infinity;
-      for (const socket of HumanFoot.sockets(body, bones, side)) {
+      for (const socket of humanFootSockets(body, bones, side)) {
         const under: number =
           needed(side, socket.socket, socket.point) - socket.point.y;
         deficit = Math.max(deficit, under);

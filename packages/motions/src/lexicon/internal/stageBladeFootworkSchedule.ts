@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../../compose/internal/motionClock";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A blade set's footwork schedule between two floor marks: the style's profile
@@ -58,7 +58,7 @@ export function stageBladeFootworkSchedule(
     origin: { x: 0, y: 0, z: 0 },
     yaw,
   };
-  const forward: IAutoMovieVector3 = HumanFrame.point(
+  const forward: IAutoMovieVector3 = humanFramePoint(
     heading,
     DIRECTIONS.forward,
   );
@@ -77,7 +77,7 @@ export function stageBladeFootworkSchedule(
         ? opposite(lead)
         : params.direction;
   const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    HumanFrame.point(heading, DIRECTIONS[params.direction]),
+    humanFramePoint(heading, DIRECTIONS[params.direction]),
     distance,
   );
   const [firstWindow, followingWindow] = profile.windows;

@@ -1,6 +1,6 @@
-import type { HumanQuadraticBand } from "./HumanQuadraticBand";
 import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
+import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 
 /*
  * Reset an owned upper band from current P, add its proximal diagonal and
@@ -16,7 +16,7 @@ import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceF
  * factorization.
  */
 export function humanQuadraticSystem(
-  s: HumanQuadraticBand.IScaled,
+  s: IHumanQuadraticBandScaled,
   diagonal: number,
   work?: IHumanQuadraticWorkspaceWork,
 ): IHumanQuadraticWorkspaceFactor {

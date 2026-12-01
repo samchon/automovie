@@ -8,11 +8,13 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { crawlFrame } from "./crawlFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
+import { humanPosturePreparationPrepare } from "../../posture/internal/humanPosturePreparationPrepare";
+import { humanPosturePreparationRigid } from "../../posture/internal/humanPosturePreparationRigid";
 
 /*
  * Solve the crawl's trunk pitch with the hip joints at a fixed world point and
@@ -38,7 +40,7 @@ export function crawlPitch(
     body,
     MEASURED,
   );
-  let source: HumanPosturePreparation.IPrepared | undefined;
+  let source: IHumanPosturePreparationPrepared | undefined;
   function at(degrees: number): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     const tilted: IAutoMovieMotionHumanPosture = {
       ...template,
@@ -50,7 +52,7 @@ export function crawlPitch(
     };
     let pose: IAutoMoviePose;
     if (source === undefined) {
-      source = HumanPosturePreparation.prepare(
+      source = humanPosturePreparationPrepare(
         body,
         posture,
         "ordinary",
@@ -59,7 +61,7 @@ export function crawlPitch(
       );
       pose = source.pose;
     } else {
-      pose = HumanPosturePreparation.rigid(
+      pose = humanPosturePreparationRigid(
         source,
         posture.root,
         posture.yaw,

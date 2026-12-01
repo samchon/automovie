@@ -33,8 +33,6 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AquaticProp } from "../../sport/internal/AquaticProp";
@@ -47,6 +45,7 @@ import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanTrunkReachLower } from "../../compose/internal/HumanTrunkReach";
 import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
+import { humanCollidersCast } from "../../posture/internal/humanCollidersCast";
 
 /*
  * Wheel a bicycle by hand beside it, as a triathlete does through the
@@ -170,7 +169,7 @@ function planHumanBikeGuide(
   );
   const pelvisPoint: IAutoMovieVector3 = posed.get("hips")!.worldPosition;
   const inner: IAutoMovieMotionHumanColliders.IHit | undefined =
-    HumanColliders.cast(
+    humanCollidersCast(
       body,
       new Map(
         HumanBikeGuideData.FLANK.map(

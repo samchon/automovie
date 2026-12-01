@@ -14,9 +14,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { AquaticPosture } from "./AquaticPosture";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * An artistic base's support: its palm offered under a flyer's foot, and the
@@ -62,7 +63,7 @@ export namespace AquaticTeamBase {
       origin: entry.posture.root,
       yaw: entry.posture.yaw,
     };
-    const fingers: IAutoMovieVector3 = HumanFrame.forward(frame.yaw);
+    const fingers: IAutoMovieVector3 = humanFrameForward(frame.yaw);
     // The palm is offered ahead of the base's own shoulder at the figure's
     // apex, at the apex depth, a little outside it, and as far ahead as an
     // arm extended to `EXTENSION` of its length reaches there.
@@ -86,7 +87,7 @@ export namespace AquaticTeamBase {
       );
       return AutoMovieEngineVector3.add(
         shoulder,
-        HumanFrame.point(
+        humanFramePoint(
           { origin: { x: 0, y: 0, z: 0 }, yaw: frame.yaw },
           { x: (side === "left" ? 1 : -1) * out, y: 0, z: ahead },
         ),
@@ -158,7 +159,7 @@ export namespace AquaticTeamBase {
             elbow,
             AutoMovieEngineVector3.add(
               palm,
-              HumanFrame.point(
+              humanFramePoint(
                 { origin: { x: 0, y: 0, z: 0 }, yaw: frame.yaw },
                 {
                   x:

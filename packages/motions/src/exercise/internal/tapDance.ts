@@ -19,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { DanceFootwork } from "./DanceFootwork";
 import { ExerciseKey } from "./ExerciseKey";
 import { dance } from "./dance";
@@ -30,6 +29,8 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { WALK_LEG_ANKLE } from "../../compose/locomotion/walkLeg";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * Tap dance on the dance law's beat clock. Each step is a table of strikes in
@@ -358,10 +359,10 @@ export namespace tapDance {
     moved: IAutoMovieMotionHumanFoot.IPlacement,
     mode: IAutoMovieMotionHumanTapDance.Part,
   ): IAutoMovieMotionHumanFoot.IPlacement {
-    const heading: number = HumanFoot.heading(moved.rotation);
+    const heading: number = humanFootHeading(moved.rotation);
     if (mode === "flat") return moved;
     const socket: SetSocket = mode;
-    return HumanFoot.pivot(
+    return humanFootPivot(
       body,
       side,
       { type: "socket", socket: socket },

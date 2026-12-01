@@ -26,7 +26,6 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { HumanForceTrunk } from "../../grappling/internal/HumanForceTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -37,6 +36,10 @@ import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHu
 import { humanArmJointTrajectoryCarrier } from "../../compose/internal/motionHumanArmJointTrajectory";
 import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
 
 /*
  * Arm wrestling, one role of it: the elbow planted on a table's top, the hand
@@ -174,10 +177,10 @@ export namespace armWrestle {
       p.table,
       AutoMovieEngineVector3.scale(own, GAP / 2 + reach),
     );
-    const pad: HumanMaterialContact.ISite | undefined =
+    const pad: IHumanMaterialContactSite | undefined =
       p.pad === undefined
         ? undefined
-        : HumanMaterialContact.prepare(
+        : humanMaterialContactPrepare(
             context.prop(p.pad.prop),
             p.pad.point,
             context.start,
@@ -187,7 +190,7 @@ export namespace armWrestle {
       pad !== undefined &&
       AutoMovieEngineQuaternion.rotateVectorY(
         pad.at(context.start).frame.rotation,
-        HumanMaterialContact.NORMAL,
+        HUMAN_MATERIAL_CONTACT_NORMAL,
       ) <
         1 - 1e-12
     )
@@ -498,10 +501,10 @@ export namespace armWrestle {
       },
     };
     if (pad !== undefined) {
-      const measure: ReturnType<typeof HumanMaterialContact.preparePosture> =
-        HumanMaterialContact.preparePosture(body, elbowBones);
+      const measure: ReturnType<typeof humanMaterialContactPreparePosture> =
+        humanMaterialContactPreparePosture(body, elbowBones);
       // Bound after narrowing: the hoisted `bearing` below reads it.
-      const site: HumanMaterialContact.ISite = pad;
+      const site: IHumanMaterialContactSite = pad;
       function bearing(
         time: number,
       ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {

@@ -18,13 +18,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { WorkoutWallSitData } from "./internal/WorkoutWallSitData";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { humanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
+import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
 
 /*
  * Fit the held wall sit to its named fixed face and verify the floor friction
@@ -40,10 +45,10 @@ export function workoutWallSit(
   const on: IAutoMovieMotionHumanWorkout.IParams["on"] = context.params.on;
   if (context.params.kind !== "wallSit" || on === undefined) return plan;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(on.prop);
-  const site: HumanMaterialContact.ISite | undefined =
-    HumanMaterialContact.prepare(reader, on.affordance, context.start);
+  const site: IHumanMaterialContactSite | undefined =
+    humanMaterialContactPrepare(reader, on.affordance, context.start);
   const source: IAutoMovieMotionHumanPosture = plan.posture(ready);
-  const face: HumanMaterialContact.IFace | undefined = site?.at(context.start);
+  const face: IHumanMaterialContactFace | undefined = site?.at(context.start);
   if (
     site === undefined ||
     face === undefined ||
@@ -54,18 +59,18 @@ export function workoutWallSit(
     throw refusal(on.affordance, "a wall sit needs a fixed wall face");
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     face.frame.rotation,
-    HumanMaterialContact.NORMAL,
+    HUMAN_MATERIAL_CONTACT_NORMAL,
   );
   if (
     Math.abs(normal.y) > 1e-6 ||
-    AutoMovieEngineVector3.dot(normal, HumanFrame.forward(source.yaw)) < 0.99
+    AutoMovieEngineVector3.dot(normal, humanFrameForward(source.yaw)) < 0.99
   )
     throw refusal(
       on.affordance,
       "the wall must be upright and face the sitter's back",
     );
-  const measure: ReturnType<typeof HumanMaterialContact.preparePosture> =
-    HumanMaterialContact.preparePosture(context.body, WorkoutWallSitData.TORSO);
+  const measure: ReturnType<typeof humanMaterialContactPreparePosture> =
+    humanMaterialContactPreparePosture(context.body, WorkoutWallSitData.TORSO);
   const approach: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
     measure(source, face);
   if (approach === undefined)
@@ -100,7 +105,7 @@ export function workoutWallSit(
     const b: IAutoMovieResolvedBone = shown.get(bone)!;
     if (
       AutoMovieEngineVector3.distance(a.worldPosition, b.worldPosition) >
-      HumanFoot.BEARING
+      HUMAN_FOOT_BEARING
     )
       throw refusal(
         on.affordance,
@@ -126,7 +131,7 @@ export function workoutWallSit(
     normal,
   );
   const lever: number = foot === undefined ? Infinity : Math.max(0, foot[0]);
-  const touch: IAutoMovieVector3 = HumanMaterialContact.world(
+  const touch: IAutoMovieVector3 = humanMaterialContactWorld(
     face,
     bearing.point,
   );
@@ -210,7 +215,7 @@ function pressureRange(
   normal: IAutoMovieVector3,
 ): readonly [number, number] | undefined {
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    HumanMaterialContact.NORMAL,
+    HUMAN_MATERIAL_CONTACT_NORMAL,
     normal,
   );
   const ring: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D([

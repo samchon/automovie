@@ -9,8 +9,8 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * Admit a standing entry before a fixed ladder (`climbLadder`): facing it
@@ -62,16 +62,16 @@ export function admitLadderClimb(
   AutoMovieMotionHumanRefusal.Bound.within(
     "toes",
     -Math.max(
-      HumanFrame.local(ladder.frame, toes.left).z,
-      HumanFrame.local(ladder.frame, toes.right).z,
+      humanFrameLocal(ladder.frame, toes.left).z,
+      humanFrameLocal(ladder.frame, toes.right).z,
     ),
     0,
     near.value,
     "m",
   );
   const feet: Record<AutoMovieHumanSide, number> = {
-    left: HumanFrame.local(ladder.frame, entered("leftFoot")).x,
-    right: HumanFrame.local(ladder.frame, entered("rightFoot")).x,
+    left: humanFrameLocal(ladder.frame, entered("leftFoot")).x,
+    right: humanFrameLocal(ladder.frame, entered("rightFoot")).x,
   };
   AutoMovieMotionHumanRefusal.Bound.within(
     "beside",

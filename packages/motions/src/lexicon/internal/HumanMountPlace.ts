@@ -11,12 +11,12 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { StandData } from "../../compose/locomotion/StandData";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
 import { HumanMountPush } from "./HumanMountPush";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * A foot's end on a high seat.
@@ -50,13 +50,13 @@ export function HumanMountPlace(
     const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       tread,
       AutoMovieEngineQuaternion.rotateVector(
-        HumanFrame.turn(heading),
+        humanFrameTurn(heading),
         humanFootOffset(body, side, "ball"),
       ),
     );
     const span: readonly [number, number] = HumanMount.span(body);
     const d: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(ankle, hip));
-    const bend: IAutoMovieVector3 = HumanFrame.point(
+    const bend: IAutoMovieVector3 = humanFramePoint(
       { origin: hip, yaw },
       { x: sign * (astride ? 0.5 : 0.05), y: 0, z: 1 },
     );
@@ -90,7 +90,7 @@ export function HumanMountPlace(
   }
   const thigh: readonly [number, number, number] =
     HumanMount.HANG[astride ? "astride" : "ahead"];
-  const knee: IAutoMovieVector3 = HumanFrame.point(
+  const knee: IAutoMovieVector3 = humanFramePoint(
     { origin: hip, yaw },
     {
       x: sign * thigh[0] * m.thigh,

@@ -15,12 +15,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanContactFreedom } from "./HumanContactFreedom";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { admitHumanLimbGoal } from "./admitHumanLimbGoal";
 import { solveHumanLimbFit } from "./solveHumanLimbFit";
 import { admitHumanLimbReach } from "./admitHumanLimbGoal";
+import type { IHumanContactFreedomAxis } from "./IHumanContactFreedomAxis";
+import { humanContactFreedomAxis } from "./HumanContactFreedom";
 
 /*
  * The fit of one limb by the engine's two-bone solver; with a contact, the
@@ -106,7 +107,7 @@ export function fitHumanLimb(
 
 /*
  * A fit of a goal whose hand may turn freely about an axis
- * (`IAutoMovieHumanLimbGoal.freedom`, `HumanContactFreedom.axis`): where no
+ * (`IAutoMovieHumanLimbGoal.freedom`, `humanContactFreedomAxis`): where no
  * swivel takes the asked turn (`IAutoMovieSwivelSeed.unreached`), the asked
  * rotation is turned about that axis, within its bounds, to the nearest
  * twist some swivel takes, read coarse to fine: every `ROLL_STEP` degrees
@@ -114,7 +115,7 @@ export function fitHumanLimb(
  * untaken neighbour to the angle a joint is resolved to
  * (`AutoMovieEngineRomTolerance`). A goal with no free axis, one whose
  * asked turn is taken, and one no twist reaches are fitted as asked. The
- * arm planner reads the same freedom (`HumanContactFreedom.held`), so the
+ * arm planner reads the same freedom (`humanContactFreedomHeld`), so the
  * fit seeds it with an arm it need not pull off a clamp.
  * Parameter attached: The goal.
  * Parameter run: The fit of a goal.
@@ -124,8 +125,8 @@ function rolled(
   attached: IAutoMovieHumanLimbGoal,
   run: (goal: IAutoMovieHumanLimbGoal) => IAutoMovieSeededChainFit,
 ): IAutoMovieSeededChainFit {
-  const free: HumanContactFreedom.IAxis | undefined =
-    HumanContactFreedom.axis(attached.freedom);
+  const free: IHumanContactFreedomAxis | undefined =
+    humanContactFreedomAxis(attached.freedom);
   const asked: IAutoMovieQuaternion | undefined = attached.rotation;
   // A preferred turn (a slab's bias, a foot heel down) is tried first and
   // kept when some swivel takes it; otherwise the search runs as asked.

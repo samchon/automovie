@@ -53,7 +53,6 @@ import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTra
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../posture/internal/HumanFrame";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
 import { poseBones } from "../posture/internal/poseBones";
@@ -100,6 +99,7 @@ import {
   humanTraceSurfaces,
   humanTraceTimed,
 } from "../compose/internal/motionHumanTrace";
+import { humanFrameLocal } from "../posture/internal/HumanFrame";
 
 /**
  * Moves a limb through goals, strokes and paths as one planned trajectory,
@@ -510,18 +510,7 @@ export namespace AutoMovieMotionHumanReach {
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
     const finger: AutoMovieHumanoidBone = `${side}IndexProximal`;
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(
-        context.body,
-        pose,
-        undefined,
-        new Set<AutoMovieHumanoidBone>([
-          `${side}UpperArm`,
-          `${side}LowerArm`,
-          hand,
-          finger,
-          `${side}IndexIntermediate`,
-        ]),
-      );
+      poseBones(context.body, pose);
     const shoulder: IAutoMovieVector3 = bones.get(`${side}UpperArm`)!.worldPosition;
     const target: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
       target: props.target,
@@ -531,7 +520,7 @@ export namespace AutoMovieMotionHumanReach {
       origin: posture.root,
       yaw: posture.yaw,
     };
-    if (HumanFrame.local(floor, target).z < HumanFrame.local(floor, shoulder).z)
+    if (humanFrameLocal(floor, target).z < humanFrameLocal(floor, shoulder).z)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "target",
@@ -792,7 +781,7 @@ export namespace AutoMovieMotionHumanReach {
       context,
       props.side,
       (trajectory.traces ?? []).filter(
-        (trace: ITraced): boolean => !leaned.has(trace.index),
+        (trace: ITraced): boolean => !leaned.includes(trace.index),
       ),
     );
     // The performer's own segment a goal lays the hand on, which it rides.
@@ -961,7 +950,7 @@ export namespace AutoMovieMotionHumanReach {
       target: props.goal.target,
       seconds,
     }).position;
-    return HumanFrame.local({ origin: posture.root, yaw: posture.yaw }, point)
+    return humanFrameLocal({ origin: posture.root, yaw: posture.yaw }, point)
       .x >= 0
       ? "left"
       : "right";
@@ -1965,12 +1954,12 @@ function recourse(
 ): {
   leans: IAutoMovieMotionHumanAuthoring.ILean[];
   parts: IAutoMovieMotionHumanPreparedPart[];
-  leaned: ReadonlySet<number>;
+  leaned: readonly number[];
 } {
   const leans: IAutoMovieMotionHumanAuthoring.ILean[] = [];
   // The trace stages whose farthest point is offered to the act's lean, which
   // judges them itself.
-  const leaned: Set<number> = new Set();
+  const leaned: number[] = [];
   const limb: IAutoMovieMotionHumanReach.Limb = `${props.side}Arm`;
   const upright: number =
     props.upright === undefined
@@ -2065,7 +2054,7 @@ function recourse(
         // Every point of the path, at either size a pass can be drawn at,
         // is kept within reach by the one lean: a lean that brings the
         // farthest point in may carry another out.
-        leaned.add(i);
+        leaned.push(i);
         for (const goal of pointsOf(trace))
           leans.push({
             goal,
@@ -2481,7 +2470,7 @@ function goalAtEntry(
     ? `${side}LowerArm`
     : `${side}LowerLeg`;
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(context.body, context.entry.pose, undefined, new Set([end, middle]));
+    poseBones(context.body, context.entry.pose);
   return {
     point: bones.get(end)!.worldPosition,
     rotation: bones.get(end)!.worldRotation,
@@ -2778,12 +2767,13 @@ function judge(
   props: IAutoMovieMotionHumanReach.IArm<string>,
   leans: readonly IAutoMovieMotionHumanAuthoring.ILean[],
 ): void {
-  const leaned: ReadonlySet<IAutoMovieMotionHumanEffectorGoal> = new Set(
-    leans.map((lean: IAutoMovieMotionHumanAuthoring.ILean) => lean.goal),
+  const leaned: readonly IAutoMovieMotionHumanEffectorGoal[] = leans.map(
+    (lean: IAutoMovieMotionHumanAuthoring.ILean): IAutoMovieMotionHumanEffectorGoal =>
+      lean.goal,
   );
   props.stages.forEach(
     (stage: IAutoMovieMotionHumanReach.IStage<string>, i: number): void => {
-      if (stage.type !== "goal" || leaned.has(stage.goal)) return;
+      if (stage.type !== "goal" || leaned.includes(stage.goal)) return;
       const at: number = props.phases.at(stage.at);
       const reach: IAutoMovieMotionHumanReach.IMeasured = measured(
         context,
@@ -2877,12 +2867,17 @@ function farthest(
  * as a goal on the path's frame: the goals the act's lean keeps within reach.
  */
 function pointsOf(trace: ITraced): IAutoMovieMotionHumanEffectorGoal[] {
-  const seen: Set<string> = new Set();
   const out: IAutoMovieMotionHumanEffectorGoal[] = [];
-  for (const point of trace.points) {
-    const key: string = `${point.x},${point.y},${point.z}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+  trace.points.forEach((point: IAutoMovieVector3, index: number): void => {
+    if (
+      trace.points
+        .slice(0, index)
+        .some(
+          (earlier: IAutoMovieVector3): boolean =>
+            earlier.x === point.x && earlier.y === point.y && earlier.z === point.z,
+        )
+    )
+      return;
     out.push({
       effector: trace.effector,
       target: {
@@ -2894,7 +2889,7 @@ function pointsOf(trace: ITraced): IAutoMovieMotionHumanEffectorGoal[] {
         },
       },
     });
-  }
+  });
   return out;
 }
 
@@ -3210,8 +3205,6 @@ function handAtEntry(
   const bone: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    undefined,
-    new Set([name]),
   ).get(name)!;
   return { position: bone.worldPosition, rotation: bone.worldRotation };
 }

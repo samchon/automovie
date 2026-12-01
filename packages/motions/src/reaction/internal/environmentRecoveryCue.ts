@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * The staged hazards that cut a walk: a trip on an obstruction and a slip on a
@@ -86,7 +86,7 @@ export namespace environmentRecoveryCue {
     return {
       source,
       severity: TRIP_SHARE * forward,
-      direction: HumanFrame.forward(yaw),
+      direction: humanFrameForward(yaw),
     };
   }
 
@@ -128,7 +128,7 @@ export namespace environmentRecoveryCue {
       direction:
         AutoMovieEngineVector3.length(motion) > SLIDE
           ? AutoMovieEngineVector3.normalize(motion)
-          : HumanFrame.forward(yaw),
+          : humanFrameForward(yaw),
     };
   }
 

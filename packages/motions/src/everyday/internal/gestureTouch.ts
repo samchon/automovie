@@ -10,12 +10,12 @@ import type {
 
 import { humanTouchEffectorPad } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanTrunkRegion, prepareHumanTrunkRegion, prepareHumanTrunkResolve, resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import type { IHumanTrunkSurface } from "../../compose/internal/HumanTrunk";
 import { gestureSignal } from "./gestureSignal";
 import type { gestureStroke } from "./gestureStroke";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The hand goals of a gesture that need the posed trunk: pointing along the
@@ -168,7 +168,7 @@ export namespace gestureTouch {
     const distance: number = Math.min(s, AutoMovieEngineVector3.distance(input.target, eye));
     const palm: IAutoMovieVector3 =
       Math.abs(line.y) > STEEP
-        ? HumanFrame.point(
+        ? humanFramePoint(
             { origin: { x: 0, y: 0, z: 0 }, yaw: input.base.yaw },
             { x: 0, y: 0, z: -Math.sign(line.y) },
           )

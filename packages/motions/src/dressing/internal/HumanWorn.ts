@@ -16,8 +16,8 @@ import type {
 
 import { humanTrunkRegion, prepareHumanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Where a wearable sits once worn: its `wear` socket on the body region it goes
@@ -181,7 +181,7 @@ function alignment(
       normal: AutoMovieEngineVector3.scale(at.normal, -1),
       forward: along
         ? { x: 0, y: 1, z: 0 }
-        : HumanFrame.point(
+        : humanFramePoint(
             { origin: { x: 0, y: 0, z: 0 }, yaw },
             { x: 0, y: 0, z: 1 },
           ),

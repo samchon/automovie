@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { solveHumanTrajectory } from "../../compose/internal/AutoMovieMotionHumanTrajectory";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanBalanceCentre } from "../../compose/internal/HumanBalance";
 import type { kneelKeys } from "./kneelKeys";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * Resolve the fixed heading's initial centre and the middle of the planted
@@ -47,7 +47,7 @@ export function prepareKneelBalance(props: IInputs): Solver {
       .map((side: AutoMovieHumanSide): number => {
         const foot: kneelKeys.IFoot = feet[side];
         return AutoMovieEngineVector3.dot(
-          prepareHumanFootPoint(body, side, "sole", foot.toes)(HumanFoot.pivot(
+          prepareHumanFootPoint(body, side, "sole", foot.toes)(humanFootPivot(
               body,
               side,
               { type: "socket", socket: "mtp" },

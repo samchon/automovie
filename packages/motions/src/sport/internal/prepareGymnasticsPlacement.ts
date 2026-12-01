@@ -1,8 +1,11 @@
 import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieHumanDigitGoal, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
+import { humanPosturePreparationPrepare } from "../../posture/internal/humanPosturePreparationPrepare";
+import { humanPosturePreparationBones } from "../../posture/internal/humanPosturePreparationBones";
+import { humanPosturePreparationRigid } from "../../posture/internal/humanPosturePreparationRigid";
 
 /*
  * Prepare placement of one fixed gymnastic articulation by its centre of mass.
@@ -40,8 +43,8 @@ export function prepareGymnasticsPlacement(
       "Fixed gymnastic placement requires joint-only articulation",
     );
 
-  const prepared: HumanPosturePreparation.IPrepared =
-    HumanPosturePreparation.prepare(body, {
+  const prepared: IHumanPosturePreparationPrepared =
+    humanPosturePreparationPrepare(body, {
       root: { x: 0, y: 0, z: 0 },
       yaw: 0,
       pitch: 0,
@@ -54,7 +57,7 @@ export function prepareGymnasticsPlacement(
   // The neutral canonical centre of mass, metres in the body's root frame.
   const local: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
     model,
-    HumanPosturePreparation.bones(prepared, requested),
+    humanPosturePreparationBones(prepared, requested),
   );
   return (
     heading: Heading,
@@ -63,7 +66,7 @@ export function prepareGymnasticsPlacement(
     const rotation: ReturnType<typeof humanPostureHeading> =
       humanPostureHeading(heading);
     const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, local);
-    return HumanPosturePreparation.rigid(
+    return humanPosturePreparationRigid(
       prepared,
       {
         x: centre.x - offset.x,

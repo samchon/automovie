@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "./HumanFrame";
 import { HumanHandDirectionData } from "./HumanHandDirectionData";
+import { humanFramePoint } from "./HumanFrame";
 
 /*
  * The world unit vector of a named direction for a hand of a performer heading
@@ -57,7 +57,7 @@ export function HumanHandDirection(
   }
   const unit: IAutoMovieVector3 =
     direction.type === "axis" ? local : AutoMovieEngineVector3.normalize(local);
-  return HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw }, unit);
+  return humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw }, unit);
 }
 
 /*
@@ -82,7 +82,7 @@ export function prepareHumanHandDirection(
     yaw: number,
     direction: AutoMovieMotionHumanHandAxis,
   ): IAutoMovieVector3 =>
-    HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw }, local[direction]);
+    humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw }, local[direction]);
 }
 
 /*

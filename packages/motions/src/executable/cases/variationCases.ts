@@ -15,7 +15,6 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { HUMAN_TARGET_DEFAULTS, humanTargetFallback } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { varyHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -26,6 +25,7 @@ import { MotionPlaceVerdicts } from "./MotionPlaceVerdicts";
 import { VariationSeries } from "./VariationSeries";
 import { VariationStrikes } from "./VariationStrikes";
 import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 
 /*
  * Capture cases of the seeded variation of symbolic slots on the polygon men,
@@ -354,7 +354,7 @@ function gestures(
         placed: MotionPlaceVerdicts.at(
           kind,
           body,
-          { root: root.translation, yaw: HumanFrame.heading(root.rotation) },
+          { root: root.translation, yaw: humanFrameHeading(root.rotation) },
           "right",
           palm,
           PLACES[kind],

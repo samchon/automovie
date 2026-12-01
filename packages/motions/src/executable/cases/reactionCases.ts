@@ -9,7 +9,6 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { StrikingQuality } from "../../striking/internal/StrikingQuality";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -17,6 +16,7 @@ import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { humanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
 
 /*
  * Capture cases of the reaction laws on the polygon man, each performed alone
@@ -180,9 +180,9 @@ export function reactionCases(
       for (let t: number = 0; t <= end + 1e-9; t += 1 / 120)
         deepest = Math.min(
           deepest,
-          HumanColliders.lowest(body, performance.bones("a", t)),
+          humanCollidersLowest(body, performance.bones("a", t)),
         );
-      const lying: number = HumanColliders.lowest(
+      const lying: number = humanCollidersLowest(
         body,
         performance.bones("a", end),
       );

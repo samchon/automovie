@@ -13,7 +13,6 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanSurfaceBoardContact } from "../../../../../packages/motions/src/carrier/internal/HumanSurfaceBoardContact";
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

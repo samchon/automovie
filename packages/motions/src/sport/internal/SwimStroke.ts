@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The swimming strokes written as keyed postures on the water plane : the
@@ -109,7 +109,7 @@ export namespace SwimStroke {
       0,
     );
     const duration: number = props.cycles * period;
-    const along: IAutoMovieVector3 = HumanFrame.point(
+    const along: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: props.entry.yaw },
       { x: 0, y: 0, z: stroke.supine ? -1 : 1 },
     );

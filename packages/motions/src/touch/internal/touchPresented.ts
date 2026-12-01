@@ -18,9 +18,10 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { humanTouchEffectorGoal } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * The other arm brought up for a hand to touch a region on it: its forearm held
@@ -55,7 +56,7 @@ export function touchPresented(
   };
   const hips: IAutoMovieVector3 = body.rest.get("hips")!;
   const shoulder: IAutoMovieVector3 = body.rest.get(`${other}UpperArm`)!;
-  const at: IAutoMovieVector3 = HumanFrame.point(frame, {
+  const at: IAutoMovieVector3 = humanFramePoint(frame, {
     x: 0,
     y: (hips.y + shoulder.y) / 2,
     z: hips.z + body.measure.forearm,
@@ -63,7 +64,7 @@ export function touchPresented(
   // The fingers point toward the touching hand's side: world +X is the
   // body's left at yaw 0.
   const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    HumanFrame.turn(entry.yaw),
+    humanFrameTurn(entry.yaw),
     { x: side === "left" ? 1 : -1, y: 0, z: 0 },
   );
   const goal: IAutoMovieHumanLimbGoal = humanTouchEffectorGoal(

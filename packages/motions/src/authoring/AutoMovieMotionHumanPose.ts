@@ -37,7 +37,6 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanBodyFit } from "../posture/internal/HumanBodyFit";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { carryHumanPosture } from "../posture/internal/carryHumanPosture";
 import { hipJoints } from "../posture/internal/hipJoints";
@@ -57,6 +56,7 @@ import { HUMAN_CHANNEL_ORDER } from "../compose/internal/motionHumanChannel";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
 import { GET_UP_POSES_POSES } from "../compose/floor/getUpPoses";
 import { LIE_DOWN_POSES_POSES } from "../compose/floor/lieDownPoses";
+import { humanBodyFitFit } from "../posture/internal/HumanBodyFit";
 
 /**
  * Poses the whole body: key postures on the act's clock, angles added over
@@ -1032,7 +1032,7 @@ export namespace AutoMovieMotionHumanPose {
       angles: readonly number[],
       behind: number | undefined,
     ): IAutoMovieMotionHumanBodyFitTypes.IResult {
-      return HumanBodyFit.fit({
+      return humanBodyFitFit({
         body,
         posture,
         targets,

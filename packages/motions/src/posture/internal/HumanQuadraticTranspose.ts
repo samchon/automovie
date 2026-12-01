@@ -1,4 +1,4 @@
-import type { HumanQuadraticBand } from "./HumanQuadraticBand";
+import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 
 /*
  * Prepare column gathers in the original CSR contribution order. Each column
@@ -15,7 +15,7 @@ export function HumanQuadraticTranspose(
   n: number,
   start: Int32Array,
   cols: Int32Array,
-): HumanQuadraticBand.IScaled["transpose"] {
+): IHumanQuadraticBandScaled["transpose"] {
   const offsets: Int32Array = new Int32Array(n + 1);
   for (let a: number = 0; a < cols.length; ++a) ++offsets[cols[a]! + 1]!;
   for (let i: number = 0; i < n; ++i) offsets[i + 1]! += offsets[i]!;

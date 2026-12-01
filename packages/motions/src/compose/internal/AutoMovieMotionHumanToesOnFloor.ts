@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * The toes of a foot risen on its ball, bent back so they lie on the support.
@@ -44,7 +44,7 @@ export function humanToesOnFloorBend(
   at: IAutoMovieMotionHumanFoot.IPlacement,
   floor: number,
 ): number {
-  const lift: number = -HumanFoot.pitch(at.rotation);
+  const lift: number = -humanFootPitch(at.rotation);
   const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")(at);
   const near: number = Math.max(0, Math.min(1, 1 - (ball.y - floor) / HUMAN_TOES_ON_FLOOR_TOUCH));
   const faded: number = Math.max(0, lift) * near * near * (3 - 2 * near);

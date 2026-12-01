@@ -12,13 +12,13 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmTargetFromWrist, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { HumanFrame } from "./HumanFrame";
 import { HumanHand } from "./HumanHand";
 import { assembleHumanHandTarget } from "./assembleHumanHandTarget";
 import { placeHumanHandSurface } from "./placeHumanHandSurface";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
 import { prepareHumanHandSurface } from "./placeHumanHandSurface";
 import { alignHumanHandSurface } from "./alignHumanHandSurface";
+import { humanFramePoint } from "./HumanFrame";
 
 /*
  * Build the original surface-on-place hand target with one orientation and one
@@ -456,7 +456,7 @@ function oriented(
   let forward: IAutoMovieVector3;
   if (explicit !== undefined) forward = explicit;
   else {
-    const heading: IAutoMovieVector3 = HumanFrame.point(
+    const heading: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
       { x: 0, y: 0, z: 1 },
     );

@@ -30,7 +30,6 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { motionHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { athleticsClock } from "./athleticsClock";
 import { athleticsSetPrimitives } from "./athleticsSetPrimitives";
@@ -40,6 +39,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 import { prepareMotionClock } from "../../compose/internal/motionClock";
 import { humanFootRelaxLoad } from "../../compose/internal/motionHumanFootRelax";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * The sprint start's crouch into the set position and its hold until the gun :
@@ -224,7 +224,7 @@ export namespace athletics {
     );
     const hipsAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
       AutoMovieEngineVector3.prepareLerp(standingHips, target.hips);
-    const ahead: IAutoMovieVector3 = HumanFrame.forward(entry.yaw);
+    const ahead: IAutoMovieVector3 = humanFrameForward(entry.yaw);
     const push: IAutoMovieVector3 = {
       ...AutoMovieEngineVector3.scale(ahead, 0.12 * body.measure.stature),
       y: 0.04 * body.measure.stature,

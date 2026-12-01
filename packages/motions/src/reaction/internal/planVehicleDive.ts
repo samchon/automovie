@@ -23,11 +23,11 @@ import type {
 
 import { dive } from "../../floor/internal/dive";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { vehicleFront } from "./vehicleFront";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Plan a near-miss dive clear of a moving car: the pedestrian stands while the
@@ -79,7 +79,7 @@ export function planVehicleDive(
       z: 0,
     },
   );
-  const left: IAutoMovieVector3 = HumanFrame.point(
+  const left: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw: context.entry.posture.yaw },
     { x: 1, y: 0, z: 0 },
   );

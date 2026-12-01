@@ -19,11 +19,11 @@ import type {
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWater } from "../../perform/internal/HumanWater";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { SwimStroke } from "./SwimStroke";
 import { swimImmersedCoast } from "./swimImmersedCoast";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * Register this immersed action with `AutoMovieMotionHumanChain.extend` and
@@ -119,7 +119,7 @@ function planSwimImmersed(
     });
 
   const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    HumanFrame.forward(shape.yaw),
+    humanFrameForward(shape.yaw),
     stroke === undefined ? -1 : 1,
   );
   // The same relative depths can be evaluated on the original bones by

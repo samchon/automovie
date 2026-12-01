@@ -13,7 +13,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { humanMaterialContactPerimeter } from "../../posture/internal/humanMaterialContactPerimeter";
+import { humanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
 
 /*
  * Resolve a fixed finite ski deck and its actual tangent at the entry. The
@@ -37,7 +40,7 @@ export function prepareGlideSlope(
   const faces: IAutoMovieAffordance[] = (read.prop.affordances ?? []).filter(
     (site: IAutoMovieAffordance): boolean =>
       site.kind === "surface" &&
-      HumanMaterialContact.perimeter(site) !== undefined,
+      humanMaterialContactPerimeter(site) !== undefined,
   );
   const named: IAutoMovieAffordance | undefined =
     faces.find((site: IAutoMovieAffordance): boolean => site.id === "top") ??
@@ -49,8 +52,8 @@ export function prepareGlideSlope(
     read.prop.hasArticulations === true
   )
     return refuse(`${subject} needs one fixed bearing surface`);
-  const face: HumanMaterialContact.IFace | undefined =
-    HumanMaterialContact.prepare(read, named.id, context.start)?.at(
+  const face: IHumanMaterialContactFace | undefined =
+    humanMaterialContactPrepare(read, named.id, context.start)?.at(
       context.start,
     );
   if (face === undefined)
@@ -111,7 +114,7 @@ export function prepareGlideSlope(
           `${subject}/${named.id} needs a convex supporting outline`,
         );
       return {
-        point: HumanMaterialContact.world(face, a),
+        point: humanMaterialContactWorld(face, a),
         normal: AutoMovieEngineQuaternion.rotateVector(
           face.frame.rotation,
           positive ? local : AutoMovieEngineVector3.scale(local, -1),

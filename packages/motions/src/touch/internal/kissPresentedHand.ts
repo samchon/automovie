@@ -18,7 +18,6 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HUMAN_GAZE_HEAD } from "../../compose/internal/HumanGaze";
 import { prepareHumanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import type { prepareHumanTrunkPoint } from "../../compose/internal/HumanTrunk";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { kissCanLower } from "./kissCanLower";
 import { kissHandClearance } from "./kissHandClearance";
 import { kissPose } from "./kissPose";

@@ -22,7 +22,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readPreparedVector } from "../../perform/internal/readPreparedCurve";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import {
@@ -31,6 +30,9 @@ import {
 } from "./prepareHumanLegTrack";
 import { prepareHumanPart } from "./prepareHumanPart";
 import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * Fighting-stance steps as tracks (`AutoMovieMotionHumanStep.shuffle`).
@@ -203,13 +205,13 @@ export function prepareHumanShuffle<Instant extends string>(
           : right;
       places[side].push(
         side === props.pivot
-          ? HumanFoot.pivot(
+          ? humanFootPivot(
               context.body,
               side,
               { type: "socket", socket: "ball" },
               centre,
-              HumanFoot.heading(from.rotation) + turn,
-              HumanFoot.pitch(from.rotation),
+              humanFootHeading(from.rotation) + turn,
+              humanFootPitch(from.rotation),
             )
           : turned(from, centre, turn, travel),
       );
@@ -239,13 +241,13 @@ export function prepareHumanShuffle<Instant extends string>(
     const start: IAutoMovieMotionHumanFoot.IPlacement = places[side][k]!;
     const end: IAutoMovieMotionHumanFoot.IPlacement = places[side][k + 1]!;
     if (side === props.pivot)
-      return HumanFoot.pivot(
+      return humanFootPivot(
         context.body,
         side,
         { type: "socket", socket: "ball" },
         prepareHumanFootPoint(context.body, side, "ball")(start),
-        HumanFoot.heading(start.rotation) + turn * share,
-        HumanFoot.pitch(start.rotation),
+        humanFootHeading(start.rotation) + turn * share,
+        humanFootPitch(start.rotation),
       );
     const rise: number =
       side === second && follow?.type === "drag" ? 0 : clearance;

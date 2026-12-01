@@ -37,8 +37,6 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { HumanForceResponse } from "../../grappling/internal/HumanForceResponse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
@@ -51,6 +49,7 @@ import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 import { humanTrunkPoseSway } from "../../compose/internal/HumanTrunkPose";
 import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * One perturbation law whose response follows from the forces on its performer:
@@ -371,7 +370,7 @@ export namespace perturb {
     // behind pitches it forward, one from the side topples it to the other
     // side, and one from ahead knocks it down backward as before.
     if (chosen === "fall") {
-      const local: IAutoMovieVector3 = HumanFrame.local(
+      const local: IAutoMovieVector3 = humanFrameLocal(
         { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
         push,
       );
@@ -424,7 +423,7 @@ export namespace perturb {
     const clock: IAutoMovieMotionClock = motionClock(duration, [
       { name: "peak", seconds: 1 / w0 },
     ]);
-    const local: IAutoMovieVector3 = HumanFrame.local(
+    const local: IAutoMovieVector3 = humanFrameLocal(
       { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
       push,
     );

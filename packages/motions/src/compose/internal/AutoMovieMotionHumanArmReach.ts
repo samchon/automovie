@@ -17,12 +17,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSequentialConvex } from "../../posture/internal/HumanSequentialConvex";
 import { HumanSequentialConvexFunctions } from "../../posture/internal/HumanSequentialConvexFunctions";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmReachJointsAliased, humanArmReachJointsBeyond, humanArmReachJointsClampsOf, humanArmReachJointsDisplaced, humanArmReachJointsRangesOf, humanArmReachJointsTerms } from "./AutoMovieMotionHumanArmReachJoints";
 import type { IHumanArmReachJointsClamps, IHumanArmReachJointsDisplaced, IHumanArmReachJointsFreeAngles, IHumanArmReachJointsPast, IHumanArmReachJointsRanges } from "./AutoMovieMotionHumanArmReachJoints";
 import { readHumanLimbFreeAngles } from "../../posture/internal/readHumanLimbFreeAngles";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { humanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
 
 /*
  * A hand attitude a law asks up to a freedom it declares, read as the
@@ -272,7 +273,7 @@ function resolve(request: IHumanArmReachRequest): IResolved {
           d.degrees * RADIAN,
       );
     }
-    const solved: Solved = HumanSequentialConvex.minimise(
+    const solved: Solved = humanSequentialConvexMinimise(
       HumanSequentialConvexFunctions.problem({
         costs: [{ f: objective, full: true }],
         constraints: limited ? [{ g: within, equality: false }] : [],
@@ -280,7 +281,7 @@ function resolve(request: IHumanArmReachRequest): IResolved {
         high: [Infinity, Infinity],
       }),
       start,
-      HumanSequentialConvex.DEFAULTS,
+      HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
     );
     const solution: HumanSequentialConvexFunctions.Vector = degrees(solved.x);
     const turn: number = solution[1]!;

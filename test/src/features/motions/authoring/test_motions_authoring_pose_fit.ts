@@ -18,7 +18,6 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { HumanBodyFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { captureRefusal } from "../../internal/captureRefusal";

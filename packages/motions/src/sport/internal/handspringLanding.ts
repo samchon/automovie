@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 import { StandData } from "../../compose/locomotion/StandData";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";

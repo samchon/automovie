@@ -14,11 +14,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import {
   humanWeaponGirthArmRadii,
   humanWeaponGirthLegRadii,
 } from "../../compose/internal/HumanWeaponGirth";
+import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 
 /*
  * A striking limb as the capture audits it, measured on the displayed bones and
@@ -28,7 +28,7 @@ import {
  *
  * The capsules are the upper arm, the forearm and the fist, or the thigh, the
  * shank and the foot, each tapered between its joints' girths. Every gap is the
- * exact tapered-capsule distance of `HumanColliders.distanceToSegment`, so a
+ * exact tapered-capsule distance of `humanCollidersDistanceToSegment`, so a
  * depth is the limb's own wherever along it the other body is met.
  */
 export namespace StrikingLimb {
@@ -373,7 +373,7 @@ export namespace StrikingLimb {
     let best: IGap = { distance: Infinity, bone: undefined, part: "nothing" };
     for (const c of capsules(body, bones, limb)) {
       const near: IAutoMovieMotionHumanColliders.IDistance =
-        HumanColliders.distanceToSegment(other, others, c.a, c.b, [
+        humanCollidersDistanceToSegment(other, others, c.a, c.b, [
           c.radius,
           c.tail,
         ]);

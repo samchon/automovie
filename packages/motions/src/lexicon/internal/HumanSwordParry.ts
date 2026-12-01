@@ -21,7 +21,6 @@ import type {
 import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -33,6 +32,7 @@ import { HumanSwordTiming } from "./HumanSwordTiming";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
 import { humanContactSeconds } from "../../compose/internal/motionHumanContact";
 import { motionMannerTime } from "../../compose/internal/motionManner";
+import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../posture/internal/HUMAN_FREEDOM_CHOICE_EXACT";
 
 /*
  * The parry of blade work: the strong of the blade brought across an incoming
@@ -192,7 +192,7 @@ export namespace HumanSwordParry {
           );
           if (
             chosen === undefined ||
-            missed < least - HumanFreedomChoice.EXACT
+            missed < least - HUMAN_FREEDOM_CHOICE_EXACT
           ) {
             least = missed;
             m = meeting;

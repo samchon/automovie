@@ -30,7 +30,6 @@ import type {
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { GymnasticsMat } from "../internal/GymnasticsMat";
@@ -41,6 +40,13 @@ import type { poleVaultSwing } from "./poleVaultSwing";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import type { IWalkPoleFrameHand } from "../../compose/locomotion/walkPoleFrame";
 import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { humanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
+import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import { humanMaterialContactArrival } from "../../posture/internal/humanMaterialContactArrival";
 
 /*
  * A vault from its release on (`poleVault.plan`): the grip's state where the
@@ -141,10 +147,10 @@ export function poleVaultFinish(
   const release: number = off + swing.duration;
   const reader: IAutoMovieMotionHumanPropReader | undefined =
     p.on === undefined ? undefined : context.prop(p.on);
-  const pad: HumanMaterialContact.ISite | undefined =
+  const pad: IHumanMaterialContactSite | undefined =
     reader === undefined
       ? undefined
-      : HumanMaterialContact.prepare(
+      : humanMaterialContactPrepare(
           reader,
           "surface",
           context.start + release,
@@ -156,23 +162,23 @@ export function poleVaultFinish(
       : WorkoutSupport.at(context, { prop: p.on, affordance: "surface" }).y);
   const fallen: number = GymnasticsFlight.fall(cr.y, velocity.y, surface) ?? 0;
   const exterior:
-    | ReturnType<typeof HumanMaterialContact.preparePosture>
+    | ReturnType<typeof humanMaterialContactPreparePosture>
     | undefined =
-    pad === undefined ? undefined : HumanMaterialContact.preparePosture(body);
+    pad === undefined ? undefined : humanMaterialContactPreparePosture(body);
   // A mat proven at rest through the hold is read once during the descent.
-  const descent: HumanMaterialContact.ISite | undefined =
+  const descent: IHumanMaterialContactSite | undefined =
     pad === undefined
       ? undefined
-      : HumanMaterialContact.still(
+      : humanMaterialContactStill(
           reader!,
           pad,
           context.start + release,
           context.start + release + fallen + GymnasticsMat.HOLD,
         );
-  const material: ReturnType<typeof HumanMaterialContact.arrival> =
+  const material: ReturnType<typeof humanMaterialContactArrival> =
     descent === undefined || exterior === undefined
       ? undefined
-      : HumanMaterialContact.arrival(
+      : humanMaterialContactArrival(
           fallen + GymnasticsMat.HOLD,
           (
             time: number,
@@ -229,7 +235,7 @@ export function poleVaultFinish(
             posture: IAutoMovieMotionHumanPosture,
             time: number,
           ): number => {
-            const face: HumanMaterialContact.IFace = pad.at(
+            const face: IHumanMaterialContactFace = pad.at(
               context.start + release + down + time,
             );
             const bearing:
@@ -237,7 +243,7 @@ export function poleVaultFinish(
               | undefined = exterior(posture, face);
             const up: number = AutoMovieEngineQuaternion.rotateVectorY(
               face.frame.rotation,
-              HumanMaterialContact.NORMAL,
+              HUMAN_MATERIAL_CONTACT_NORMAL,
             );
             if (bearing === undefined || up <= 0)
               throw new AutoMovieMotionHumanRefusal({

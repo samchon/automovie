@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * Leg primitives: a foot kept on the floor, and a foot lifted and set down
@@ -24,7 +24,7 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
  * the leg is an effector goal solved by inverse kinematics. A planted foot
  * declares its toes' joint as the goal's contact, so where the ankle cannot
  * hold the foot flat the heel rises about the ball and the foot does not slide
- * (`HumanFoot.heelOff`). The knee bends over the foot: its hint is ahead of the
+ * (`humanFootHeelOff`). The knee bends over the foot: its hint is ahead of the
  * knee's rest place along the foot's own heading (Perry and Burnfield, Gait
  * Analysis, 2nd ed.).
  */
@@ -103,7 +103,7 @@ export function humanLegGoal(
     point,
     rotation,
     planted,
-    HumanFoot.heading(placement.rotation),
+    humanFootHeading(placement.rotation),
   );
 }
 
@@ -284,7 +284,7 @@ function goalAt(
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   planted: boolean,
-  heading: number = HumanFoot.heading(rotation),
+  heading: number = humanFootHeading(rotation),
 ): IAutoMovieHumanLimbGoal {
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.knee(
     body,
@@ -320,7 +320,7 @@ function placementReader(
   const z: number = fixed.z;
   const w: number = fixed.w;
   const knee: ReturnType<typeof AutoMovieMotionHumanBend.prepareKnee> =
-    AutoMovieMotionHumanBend.prepareKnee(body, side, HumanFoot.heading(fixed));
+    AutoMovieMotionHumanBend.prepareKnee(body, side, humanFootHeading(fixed));
   const contact: IAutoMovieVector3 | undefined = mayPlant
     ? humanFootOffset(body, side, "mtp")
     : undefined;

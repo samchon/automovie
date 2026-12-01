@@ -31,7 +31,6 @@ import { humanPlacedGrid, humanPlacedJoint, humanPlacedShoulders } from "../../c
 import { humanTouchEffectorLocal } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { ballCourt } from "./ballCourt";
 import { courtStroke } from "./courtStroke";
 import { throwInRelease } from "./throwInRelease";
@@ -41,6 +40,7 @@ import {
   humanTrunkPosePivot,
   humanTrunkPoseSway,
 } from "../../compose/internal/HumanTrunkPose";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Team ball skills. The original stationary dribble, volleyball dig and set,
@@ -255,7 +255,7 @@ export namespace ballSport {
       posture: IAutoMovieMotionHumanPosture,
       v: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      return HumanFrame.point(
+      return humanFramePoint(
         { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
         v,
       );

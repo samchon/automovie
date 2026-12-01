@@ -16,7 +16,6 @@ import {
   AutoMovieMotionHumanObject,
 } from "@automovie/motions";
 
-import { HumanFoot } from "../../../../packages/motions/src/posture/internal/HumanFoot";
 import { motionHumanLawSweep } from "./motionHumanLawSweep";
 import { handshake } from "../../../../packages/motions/src/handling/internal/handshake";
 import { catchObject } from "../../../../packages/motions/src/throwing/internal/catchObject";

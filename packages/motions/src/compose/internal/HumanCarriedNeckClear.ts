@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { IHumanCarriedCouplingFitRead } from "./HumanCarriedCouplingFit";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 
 /*
  * A carried body's pelvis set back off the bearer's neck. A seat on the yoke
@@ -112,7 +112,7 @@ export function humanCarriedNeckClear(
   // with a backward shift at the slope of the contact normal on that
   // direction, not one for one: one more distance at the overlap's own
   // depth gives the slope, and the shift is the overlap over it.
-  const yaw: number = (HumanFrame.heading(chest.worldRotation) * Math.PI) / 180;
+  const yaw: number = (humanFrameHeading(chest.worldRotation) * Math.PI) / 180;
   const backward: IAutoMovieVector3 = {
     x: -Math.sin(yaw),
     y: 0,

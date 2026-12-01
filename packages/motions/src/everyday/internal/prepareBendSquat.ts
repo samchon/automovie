@@ -18,8 +18,6 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -33,6 +31,9 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Recover a supported, unilateral squat when the nominal sagittal trajectory folds
@@ -69,7 +70,7 @@ export function prepareBendSquat(
   if (depths.every((depth) => depth(original) === 0)) return undefined;
   const upright = native(standing);
   const ground = SIDES.map((s) =>
-    Math.min(...HumanFoot.sockets(body, upright, s).map((f) => f.point.y)),
+    Math.min(...humanFootSockets(body, upright, s).map((f) => f.point.y)),
   );
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   // The other palm presses down on its thigh above the knee.
@@ -100,7 +101,7 @@ export function prepareBendSquat(
     lateralLimit,
     twistLimit,
   ];
-  const local = HumanFrame.local(
+  const local = humanFrameLocal(
     { origin: standing.root, yaw: standing.yaw },
     wrist(nominal),
   );
@@ -124,7 +125,7 @@ export function prepareBendSquat(
   );
   const targets = SIDES.map((s) => {
     const g = nominal.limbs[`${s}Leg`]!;
-    return HumanFoot.sockets(body, upright, s).map(({ socket }) =>
+    return humanFootSockets(body, upright, s).map(({ socket }) =>
       prepareHumanFootPoint(body, s, socket, nominal.joints[`${s}Toes`]?.[0] ?? 0)({ ankle: g.point, rotation: g.rotation! }),
     );
   });
@@ -142,8 +143,8 @@ export function prepareBendSquat(
   const startKnee = meanStanding("leftLowerLeg", "rightLowerLeg");
   const startHip = meanStanding("leftUpperLeg", "rightUpperLeg");
   const legFrame = { origin: startAnkle, yaw: standing.yaw };
-  const lower = HumanFrame.local(legFrame, startKnee);
-  const upper = HumanFrame.local({ ...legFrame, origin: startKnee }, startHip);
+  const lower = humanFrameLocal(legFrame, startKnee);
+  const upper = humanFrameLocal({ ...legFrame, origin: startKnee }, startHip);
   const startShank: number = Math.atan2(lower.z, lower.y);
   const startThigh: number = Math.atan2(-upper.z, upper.y);
   /*
@@ -153,7 +154,7 @@ export function prepareBendSquat(
   function lowerBody(q: readonly number[]): IAutoMovieMotionHumanPosture {
     const shank: number = (q[1]! + BEND_LOWER_HEEL[strategy]) * RAD,
       thigh: number = q[0]! * RAD - shank;
-    const centre = HumanFrame.point(
+    const centre = humanFramePoint(
       { origin: ankle, yaw: standing.yaw },
       {
         x: 0,
@@ -239,7 +240,7 @@ export function prepareBendSquat(
       const foot = bones.get(`${s}Foot`)!,
         g = p.limbs[`${s}Leg`]!,
         c = g.contact ?? { x: 0, y: 0, z: 0 };
-      const sockets = HumanFoot.sockets(body, bones, s);
+      const sockets = humanFootSockets(body, bones, s);
       for (let j = 0; j < sockets.length; ++j) {
         const error = AutoMovieEngineVector3.subtract(
           sockets[j]!.point,
@@ -351,7 +352,7 @@ export function prepareBendSquat(
       standing.limbs.rightLeg!.point,
       0.5,
     );
-    const local = HumanFrame.local(
+    const local = humanFrameLocal(
       { origin: startAnkle, yaw: standing.yaw },
       start,
     );
@@ -361,7 +362,7 @@ export function prepareBendSquat(
     const thigh =
       startThigh +
       ((q[0]! - q[1]! - BEND_LOWER_HEEL[strategy]) * RAD - startThigh) * share;
-    const aim = HumanFrame.point(
+    const aim = humanFramePoint(
       { origin: currentAnkle, yaw: p.yaw },
       {
         x: local.x * (1 - share),
@@ -457,7 +458,7 @@ function kneePlanes(
   for (const side of SIDES) {
     const goal = limbs[`${side}Leg`]!;
     const frame = { origin: goal.point, yaw: original.yaw };
-    const hip = HumanFrame.local(frame, hips[side]),
+    const hip = humanFrameLocal(frame, hips[side]),
       length = Math.hypot(hip.y, hip.z);
     if (length === 0) continue;
     const leg = body.measure.shank,
@@ -466,7 +467,7 @@ function kneePlanes(
       (leg * leg - thigh * thigh + hip.x * hip.x + length * length) /
       (2 * length);
     const across = Math.sqrt(Math.max(0, leg * leg - along * along));
-    const knee = HumanFrame.point(frame, {
+    const knee = humanFramePoint(frame, {
       x: 0,
       y: (along * hip.y - across * hip.z) / length,
       z: (along * hip.z + across * hip.y) / length,

@@ -25,7 +25,6 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -39,6 +38,8 @@ import { HumanSwordGuard } from "./HumanSwordGuard";
 import { HumanUnseatPose } from "./HumanUnseatPose";
 import { humanSabreCharge } from "./humanSabreCharge";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A sabre's slope and engage from the saddle (`IAutoMovieMotionHumanSabre`):
@@ -154,7 +155,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     parts: IAutoMovieMotionHumanSword.IParts,
     yaw: number,
   ): IAutoMovieVector3 {
-    return HumanFrame.point(
+    return humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: -parts.out, y: parts.up, z: parts.forward },
     );
@@ -252,12 +253,12 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
   const stations: Readonly<Record<StationsEntryItem, IStation>> = {
     // The upper arm hanging and the forearm level forward, the grip in front of the elbow, the blade upright and the edge forward: the carry, which the hand's grip holds at its own angle to the forearm.
     slope: {
-      grip: HumanFrame.point(
+      grip: humanFramePoint(
         { origin: shoulder, yaw: local.yaw },
         { x: 0, y: -m.upperArm, z: m.forearm + 0.5 * m.hand },
       ),
       axis: { x: 0, y: 1, z: 0 },
-      edge: HumanFrame.forward(local.yaw),
+      edge: humanFrameForward(local.yaw),
     },
     engage: {
       grip: engageGrip,

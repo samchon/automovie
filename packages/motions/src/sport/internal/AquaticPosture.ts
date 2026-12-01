@@ -16,12 +16,12 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Pool and boat sequences use the same clinical keys and prepared joint blends
@@ -276,7 +276,7 @@ export namespace AquaticPosture {
     distance: number,
     height: number,
   ): IAutoMovieVector3 {
-    return HumanFrame.point(
+    return humanFramePoint(
       { origin: { ...entry.root, y: height }, yaw: entry.yaw },
       { x: 0, y: 0, z: distance },
     );

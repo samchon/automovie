@@ -19,7 +19,6 @@ import type {
 
 import { motionHumanElbowPole } from "../../compose/internal/motionHumanElbowPole";
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -29,6 +28,7 @@ import { layGymnasticsWheelFoot } from "./layGymnasticsWheelFoot";
 import { solveGymnasticsLaidArm } from "./solveGymnasticsLaidArm";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * The writer of a wheel's bearing limbs.
@@ -223,7 +223,7 @@ export function GymnasticsWheelPlants(
       // A laid foot stays the leg's goal, held by the planted leg's own fit
       // (its contact re-aim and heel rocker). A heel raised about the ball
       // pitches the toes down with the foot; they extend at their joint by
-      // as much, so they stay on the floor (`HumanFoot.heelOff`).
+      // as much, so they stay on the floor (`humanFootHeelOff`).
       if (!l.hand)
         return {
           end: carriedEnd,
@@ -231,7 +231,7 @@ export function GymnasticsWheelPlants(
           toes:
             risen.goal.rotation === undefined
               ? 0
-              : Math.max(0, -HumanFoot.pitch(risen.goal.rotation)),
+              : Math.max(0, -humanFootPitch(risen.goal.rotation)),
           joints: new Map(),
         };
       return {

@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HUMAN_GRIP_CLOSING, humanGripBones, humanGripChain } from "../../compose/internal/HumanGrip";
+import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * The geometry of the clasp's clearance test (`HumanClasp.choose`): each
@@ -105,9 +105,9 @@ export namespace HumanClaspClearance {
     body: IAutoMovieMotionHumanBody,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     side: AutoMovieHumanSide,
-  ): ReturnType<typeof HumanColliders.reading> {
+  ): ReturnType<typeof humanCollidersReading> {
     const bone: AutoMovieHumanoidBone = `${side}LowerArm`;
-    return HumanColliders.reading(body, new Map([[bone, bones.get(bone)!]]));
+    return humanCollidersReading(body, new Map([[bone, bones.get(bone)!]]));
   }
 
   /*
@@ -118,7 +118,7 @@ export namespace HumanClaspClearance {
    */
   export function between(
     phalanges: readonly IPhalanx[],
-    geometry: ReturnType<typeof HumanColliders.reading>,
+    geometry: ReturnType<typeof humanCollidersReading>,
   ): number {
     let least: number = Infinity;
     for (const phalanx of phalanges)

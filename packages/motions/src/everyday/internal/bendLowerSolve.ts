@@ -10,11 +10,11 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanBalanceSupport } from "../../compose/internal/HumanBalance";
 import { BEND_LOWER_STOOP_BACK, bendLowerLower } from "../../compose/internal/bendLower";
 import type { BendLowerWristAt } from "../../compose/internal/bendLower";
 import { bendLowerPitch } from "./bendLowerPitch";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * Find the least inclination whose moving shoulder reaches the wrist. A
@@ -87,7 +87,7 @@ export function bendLowerSolve(
   );
   const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
     support,
-    HumanFrame.forward(key.yaw),
+    humanFrameForward(key.yaw),
   );
   if (sine !== 0 && shift !== null && shift !== 0) {
     lean -= (weight * shift) / sine;

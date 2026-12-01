@@ -1,4 +1,4 @@
-import type { HumanQuadraticBand } from "./HumanQuadraticBand";
+import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 
 /*
  * Overwrite a disposable buffer with P̄x in the original band traversal.
@@ -9,7 +9,7 @@ import type { HumanQuadraticBand } from "./HumanQuadraticBand";
  * scatter.
  */
 export function humanQuadraticCurvature(
-  s: HumanQuadraticBand.IScaled,
+  s: IHumanQuadraticBandScaled,
   x: Float64Array,
   out: Float64Array,
 ): void {
@@ -18,7 +18,7 @@ export function humanQuadraticCurvature(
     return;
   }
   out.fill(0);
-  const pattern: HumanQuadraticBand.IScaled["pPattern"] = s.pPattern;
+  const pattern: IHumanQuadraticBandScaled["pPattern"] = s.pPattern;
   if (pattern !== undefined) {
     for (let i: number = 0; i < s.n; ++i) {
       const row: Float64Array = s.p[i]!;

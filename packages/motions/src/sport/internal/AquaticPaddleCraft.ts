@@ -16,7 +16,6 @@ import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { AquaticPosture } from "./AquaticPosture";

@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { ballStrikeCaseBall } from "./internal/ballStrikeCaseBall";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Capture cases of the ball-strike family: `ball-kick`, a standing instep kick
@@ -54,7 +54,7 @@ export function ballStrikeCases(
       .get("rightToes")!.worldPosition;
     let under: number = Infinity;
     for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24)
-      for (const s of HumanFoot.sockets(
+      for (const s of humanFootSockets(
         who.body,
         performance.bones("a", t),
         "right",

@@ -26,10 +26,6 @@ import type {
 } from "@automovie/interface";
 
 import { sitPlace } from "../../everyday/internal/sitPlace";
-import { HumanBodyFit } from "../../posture/internal/HumanBodyFit";
-import { HumanFitExterior } from "../../posture/internal/HumanFitExterior";
-import { HumanFitVariables } from "../../posture/internal/HumanFitVariables";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountPush } from "./HumanMountPush";
@@ -41,6 +37,11 @@ import { humanFitBalanceCentre } from "../../posture/internal/humanFitBalanceCen
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HumanFitVariables";
+import { humanFitVariablesResolution } from "../../posture/internal/HumanFitVariables";
+import { humanFitExteriorPrepare } from "../../posture/internal/HumanFitExterior";
+import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 
 /*
  * Solve the terminal mounted key in the actual seat and tread frames. The
@@ -189,7 +190,7 @@ export function prepareCoupledMount(
     posture: start,
     self: false,
     targets,
-    variables: HumanFitVariables.BODY.filter(
+    variables: HUMAN_FIT_VARIABLES_BODY.filter(
       (variable) =>
         variable.kind === "place" ||
         (variable.kind === "heading" && variable.axis === "pitch") ||
@@ -215,7 +216,7 @@ export function prepareCoupledMount(
   };
   // Move the geometric reach seed into a neighborhood of the fixed material
   // anchors before enforcing both exact positions in every linear step.
-  const neighborhood = HumanBodyFit.fit({
+  const neighborhood = humanBodyFitFit({
     ...problem,
     targets: targets.map((target) => {
       const relaxed = { ...target };
@@ -225,7 +226,7 @@ export function prepareCoupledMount(
   });
   const first = admittedFit(neighborhood, seatSocket.bone, targets.length)
     ? neighborhood
-    : HumanBodyFit.fit({ ...problem, posture: neighborhood.posture });
+    : humanBodyFitFit({ ...problem, posture: neighborhood.posture });
   if (!admittedFit(first, seatSocket.bone, targets.length)) {
     const closest = first.exterior;
     const gaps = (first.exteriorContacts ?? []).map(
@@ -337,7 +338,7 @@ export namespace prepareCoupledMount {
   /*
    * Positional tolerance for PolygonMan's mounted surface fit, metres.
    */
-  export const PRECISION: number = HumanFitVariables.resolution({
+  export const PRECISION: number = humanFitVariablesResolution({
     kind: "place",
     axis: "y",
   });
@@ -374,7 +375,7 @@ function admittedFit(
           Math.abs(separation) <=
           (bone === seatBone
             ? prepareCoupledMount.PRECISION
-            : HumanFoot.BEARING),
+            : HUMAN_FOOT_BEARING),
       ))
   );
 }
@@ -601,7 +602,7 @@ function legOverlap(
     .filter((part) => part.bone.startsWith("right"))
     .map((part) => ({ ...part, subject: "rider", part: part.bone }));
   const left = parts.filter((part) => part.bone.startsWith("left"));
-  const overlap = HumanFitExterior.prepare(right, HUMAN_BODY_FIT_TOLERANCE);
+  const overlap = humanFitExteriorPrepare(right, HUMAN_BODY_FIT_TOLERANCE);
   return overlap(left).some(
     (pair) => pair.contact.distance < -HUMAN_BODY_FIT_TOLERANCE,
   );
@@ -716,7 +717,7 @@ function admitted(
     AutoMovieEngineQuaternion.rotateVector(frame.rotation, top),
   );
   if (
-    AutoMovieEngineVector3.distance(witness.pointA, bearing) > HumanFoot.BEARING
+    AutoMovieEngineVector3.distance(witness.pointA, bearing) > HUMAN_FOOT_BEARING
   )
     return undefined;
   const seed = readHumanLimbSeed(

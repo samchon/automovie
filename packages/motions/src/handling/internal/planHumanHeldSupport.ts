@@ -39,7 +39,6 @@ import { humanArmPlannedPlanned, humanArmPlannedTogether } from "../../compose/i
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
@@ -53,6 +52,8 @@ import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * Plan the support grip while the primary arm holds a tool at its use.
@@ -392,7 +393,7 @@ export function planHumanHeldSupport(
       humanGripFingers(context.entry.pose, other),
       selected.digits,
     );
-  const hint: IAutoMovieVector3 = HumanFrame.local(
+  const hint: IAutoMovieVector3 = humanFrameLocal(
     { origin: at.root, yaw: at.yaw },
     bend,
   );
@@ -466,7 +467,7 @@ export function planHumanHeldSupport(
         ),
         contact: palm.point,
         limits,
-        bend: HumanFrame.point(
+        bend: humanFramePoint(
           { origin: posture.root, yaw: posture.yaw },
           hint,
         ),

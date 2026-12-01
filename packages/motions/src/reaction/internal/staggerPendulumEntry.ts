@@ -7,13 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import { humanBalanceCentre } from "../../compose/internal/HumanBalance";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import type { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
 import { staggerKnots } from "./staggerKnots";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The entry geometry a stagger's pendulum starts from (`StaggerPendulum`),
@@ -50,7 +49,7 @@ export namespace staggerPendulumEntry {
     body: IAutoMovieMotionHumanActionContext["body"],
     entry: IAutoMovieMotionHumanActionContext["entry"],
   ): Pick<StaggerPendulum, PrepareResult> {
-    const forward: IAutoMovieVector3 = HumanFrame.point(
+    const forward: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
       { x: 0, y: 0, z: 1 },
     );

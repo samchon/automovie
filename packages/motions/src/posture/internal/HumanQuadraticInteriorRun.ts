@@ -1,7 +1,6 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
 import { HumanQuadraticCholesky } from "./HumanQuadraticCholesky";
-import { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSession";
 import { HumanQuadraticRow } from "./HumanQuadraticRow";
 import { HumanQuadraticSubstitute } from "./HumanQuadraticSubstitute";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
@@ -9,6 +8,9 @@ import { humanQuadraticSystem } from "./humanQuadraticSystem";
 import { humanQuadraticCurvature } from "./humanQuadraticCurvature";
 import type { IHumanQuadraticInteriorRunScope } from "./IHumanQuadraticInteriorRunScope";
 import type { IHumanQuadraticInteriorRunResult } from "./IHumanQuadraticInteriorRunResult";
+import type { IHumanQuadraticInteriorSessionPoint } from "./IHumanQuadraticInteriorSessionPoint";
+import { humanQuadraticInteriorSessionSave } from "./humanQuadraticInteriorSessionSave";
+import { humanQuadraticInteriorSessionUnscaled } from "./humanQuadraticInteriorSessionUnscaled";
 
 /*
  * One interior-point solve from the iterate the scope's arrays hold, cold or
@@ -265,8 +267,8 @@ export function HumanQuadraticInteriorRun(
     }
     if (within(ACCURACY)) {
       kept = {
-        state: HumanQuadraticInteriorSession.unscaled(s, x, value, lambda),
-        point: HumanQuadraticInteriorSession.save(s, x, t, lambda, e, nu),
+        state: humanQuadraticInteriorSessionUnscaled(s, x, value, lambda),
+        point: humanQuadraticInteriorSessionSave(s, x, t, lambda, e, nu),
       };
       if (moved <= ACCURACY || ++held >= 2) return ended();
     } else held = 0;
@@ -274,7 +276,7 @@ export function HumanQuadraticInteriorRun(
     // The last iterate within the accepted accuracy is kept, should the
     // solve end short of the accuracy it aims at.
     if (kept === undefined && within(ACCEPTED))
-      fair = HumanQuadraticInteriorSession.unscaled(s, x, value, lambda);
+      fair = humanQuadraticInteriorSessionUnscaled(s, x, value, lambda);
     if (it === ITERATIONS) break;
 
     // The reduced matrix, factored once for the predictor and the corrector.
@@ -406,5 +408,5 @@ interface IRunEndedResult {
 
 interface IHumanQuadraticInteriorRunKept {
   state: IAutoMovieMotionHumanQuadraticProgram.IState;
-  point: HumanQuadraticInteriorSession.IPoint;
+  point: IHumanQuadraticInteriorSessionPoint;
 }

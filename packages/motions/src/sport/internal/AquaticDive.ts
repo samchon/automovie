@@ -12,8 +12,8 @@ import type {
 import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { AquaticPosture } from "./AquaticPosture";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * Pool departure and springboard dive. Springboard flight phases follow PMID
@@ -232,7 +232,7 @@ export namespace AquaticDive {
     const impact: number = Math.sqrt(2 * gravity * apex);
     const airtime: number = (rise + impact) / gravity;
     const speed: number = tuck ? 1.25 : 2.7;
-    const forward: IAutoMovieVector3 = HumanFrame.forward(original.yaw);
+    const forward: IAutoMovieVector3 = humanFrameForward(original.yaw);
     function point(seconds: number): IAutoMovieVector3 {
       const along: IAutoMovieVector3 = AquaticPosture.along(
         original,

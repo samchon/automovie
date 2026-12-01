@@ -13,14 +13,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanObstacle } from "../../perform/internal/HumanObstacle";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanWeaponPosed } from "../../compose/internal/HumanWeapon";
 import { humanWeaponGirth, humanWeaponGirthArmRadii } from "../../compose/internal/HumanWeaponGirth";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * The room a striker has to close on another person: how far its body may
@@ -146,8 +145,8 @@ export namespace StrikingRoom {
    * Returns: Metres in `[0, limit]`; zero when an arm already touches.
    */
   export function along(props: IProps): number {
-    const geometry: ReturnType<typeof HumanColliders.reading> =
-      HumanColliders.reading(props.other, props.others);
+    const geometry: ReturnType<typeof humanCollidersReading> =
+      humanCollidersReading(props.other, props.others);
     const radii: ReturnType<typeof humanWeaponGirthArmRadii> = humanWeaponGirthArmRadii(
       props.body,
     );

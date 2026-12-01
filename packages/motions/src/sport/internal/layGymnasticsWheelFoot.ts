@@ -11,12 +11,13 @@ import type {
 
 import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * The laid foot of a wheel's bearing window (`GymnasticsWheelPlants`): the foot
@@ -24,7 +25,7 @@ import { prepareHumanColliderMinima } from "../../posture/internal/HumanCollider
  * (a round-off's quarter turn, read off the posture's heading), and where its
  * shank leans past the ankle's range its heel rises about the ball and it rolls
  * onto the edge its window declares (`motionHumanFootRelax`,
- * `HumanFoot.edge`). A rolled forefoot whose colliders would reach below the
+ * `humanFootEdge`). A rolled forefoot whose colliders would reach below the
  * floor is raised by as much, so the foot rests on the floor rather than in it.
  * The plants read it once per key.
  * Parameter body: The body.
@@ -41,7 +42,7 @@ export function layGymnasticsWheelFoot(
   yaw: number,
   edge?: IAutoMovieVector3,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal {
-  const heading: number = HumanFoot.heading(down.worldRotation);
+  const heading: number = humanFootHeading(down.worldRotation);
   const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")({
     ankle: down.worldPosition,
     rotation: HumanFootRotation(heading, 0),
@@ -55,7 +56,7 @@ export function layGymnasticsWheelFoot(
       body,
       posture,
       side,
-      HumanFoot.pivot(
+      humanFootPivot(
         body,
         side,
         { type: "socket", socket: "ball" },

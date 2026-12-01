@@ -22,13 +22,15 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { AquaticEdge } from "./AquaticEdge";
 import { AquaticPosture } from "./AquaticPosture";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 
 /*
  * An assisted removal from the water as the American Red Cross Lifeguarding
@@ -147,7 +149,7 @@ export namespace AquaticLiftOut {
         );
       },
     };
-    const deck: HumanMaterialContact.ISite | undefined = AquaticEdge.deck(
+    const deck: IHumanMaterialContactSite | undefined = AquaticEdge.deck(
       context,
       edge,
     );
@@ -171,12 +173,12 @@ export namespace AquaticLiftOut {
   ): IAutoMovieMotionHumanActionPlan {
     const { body, entry, start } = context;
     const edge: AquaticEdge.IEdge = deckOf(context, water);
-    const deck: HumanMaterialContact.ISite | undefined = AquaticEdge.deck(
+    const deck: IHumanMaterialContactSite | undefined = AquaticEdge.deck(
       context,
       edge,
     );
     if (deck !== undefined) {
-      const at: HumanMaterialContact.IFace = deck.at(start);
+      const at: IHumanMaterialContactFace = deck.at(start);
       for (const side of HumanHand.SIDES)
         AquaticEdge.admit(
           edge,
@@ -189,8 +191,8 @@ export namespace AquaticLiftOut {
     const victim: IAutoMovieMotionHumanPerformerReader =
       context.performer(partner);
     const size: number = body.measure.stature;
-    const forward: IAutoMovieVector3 = HumanFrame.forward(entry.posture.yaw);
-    const left: IAutoMovieVector3 = HumanFrame.point(
+    const forward: IAutoMovieVector3 = humanFrameForward(entry.posture.yaw);
+    const left: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
       { x: 1, y: 0, z: 0 },
     );

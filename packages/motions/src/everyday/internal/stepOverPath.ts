@@ -12,7 +12,6 @@ import { standFeet } from "../../compose/locomotion/standFeet";
 import { motionManner } from "../../compose/internal/motionManner";
 import { StandData } from "../../compose/locomotion/StandData";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { HumanObstacle } from "./HumanObstacle";
 import { stepOver } from "./stepOver";

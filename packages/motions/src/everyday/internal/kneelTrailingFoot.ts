@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { kneelKeys } from "./kneelKeys";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * A planted foot left behind its hip as the other knee comes down ahead of it,
@@ -64,7 +64,7 @@ export function kneelTrailingFoot(
   // the knee, leaning forward over the foot's up axis.
   function flexion(rise: number): number {
     const placed: kneelKeys.IFoot = raised(rise);
-    const pose: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
+    const pose: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
       body,
       side,
       { type: "socket", socket: "mtp" },

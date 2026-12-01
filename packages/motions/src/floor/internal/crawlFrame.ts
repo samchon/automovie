@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -19,6 +18,7 @@ import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 import { prepareBlendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * The pieces the crawls on the hands share: where a wrist stands over its flat
@@ -80,7 +80,7 @@ export namespace crawlFrame {
     forward: IAutoMovieVector3,
   ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
     function wrist(side: AutoMovieHumanSide): IAutoMovieVector3 {
-      return HumanFrame.local(
+      return humanFrameLocal(
         { origin: { x: 0, y: 0, z: 0 }, yaw: standing.yaw },
         HumanHand.reach(
           body,

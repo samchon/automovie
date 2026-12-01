@@ -30,7 +30,6 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
@@ -43,6 +42,7 @@ import { placeOverHeadPath } from "./placeOverHeadPath";
 import { placeOverHeadStance } from "./placeOverHeadStance";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
 import { humanTimingSeconds, humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Set a neck loop over a partner's head. The loop's path is
@@ -194,7 +194,7 @@ function planPlaceOverHead(
   const presented: IAutoMovieRigidTransform = (() => {
     const rotation: IAutoMovieRigidTransform["rotation"] =
       placement.apex.rotation;
-    const at: IAutoMovieVector3 = HumanFrame.point(
+    const at: IAutoMovieVector3 = humanFramePoint(
       { origin: lead.root, yaw: lead.yaw },
       {
         x: 0,

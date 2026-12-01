@@ -16,11 +16,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { ExerciseKey } from "./ExerciseKey";
 import { balletPositions } from "./balletPositions";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A grand jeté: a leap from the supporting foot onto the leading one, the legs
@@ -107,11 +106,11 @@ export namespace balletJete {
     const other: AutoMovieHumanSide = leading === "left" ? "right" : "left";
     const split: number = p.split ?? 150;
     const yaw: number = entry.yaw;
-    const forward: IAutoMovieVector3 = HumanFrame.point(
+    const forward: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: 0, y: 0, z: 1 },
     );
-    const left: IAutoMovieVector3 = HumanFrame.point(
+    const left: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: 1, y: 0, z: 0 },
     );

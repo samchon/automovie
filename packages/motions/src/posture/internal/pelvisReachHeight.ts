@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "./HumanFrame";
 import { hipJoints } from "./hipJoints";
 import { PELVIS_REACH_STRAIGHT } from "./PELVIS_REACH_STRAIGHT";
+import { humanFrameTurn } from "./HumanFrame";
 
 /*
  * The highest the hips may ride over a set of ankles: at most the asked height,
@@ -35,7 +35,7 @@ export function pelvisReachHeight(
   yaw: number,
   ankles: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
 ): number {
-  const heading: IAutoMovieQuaternion = HumanFrame.turn(yaw);
+  const heading: IAutoMovieQuaternion = humanFrameTurn(yaw);
   const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     hips,
     AutoMovieEngineQuaternion.rotateVector(heading, body.rest.get("hips")!),

@@ -26,7 +26,6 @@ import { humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/A
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -39,6 +38,7 @@ import {
   prepareMotionClockEnvelope,
 } from "../../compose/internal/motionClock";
 import { motionMannerTime } from "../../compose/internal/motionManner";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 
 /*
  * Plan the court athlete from entry stance through support, load, strike and
@@ -97,7 +97,7 @@ export function courtStroke(
     { holds: [], fixed: halfFlight > 0 ? ["takeoff", "stroke"] : [] },
   );
   const duration: number = clock.duration;
-  const frame: ReturnType<typeof HumanFrame.prepare> = HumanFrame.prepare({
+  const frame: ReturnType<typeof humanFramePrepare> = humanFramePrepare({
     origin: entry.root,
     yaw: entry.yaw,
   });
@@ -375,7 +375,7 @@ export function courtStroke(
       posture,
       `${other}UpperArm`,
     );
-    const own: ReturnType<typeof HumanFrame.prepare> = HumanFrame.prepare({
+    const own: ReturnType<typeof humanFramePrepare> = humanFramePrepare({
       origin: shoulder,
       yaw: posture.yaw,
     });

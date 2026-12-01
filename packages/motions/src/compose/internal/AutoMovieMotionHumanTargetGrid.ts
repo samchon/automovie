@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HUMAN_TARGET_DEFAULTS } from "./AutoMovieMotionHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * The places of the air around a performer by name: the heights, lateral
@@ -205,7 +205,7 @@ export function humanTargetGridNearest(
   point: IAutoMovieVector3,
 ): Required<Pick<IAutoMovieMotionHumanTargetGridGrid, "height" | "lateral" | "distance">> {
   const m = body.measure;
-  const local: IAutoMovieVector3 = HumanFrame.local(
+  const local: IAutoMovieVector3 = humanFrameLocal(
     {
       origin: { x: posture.root.x, y: 0, z: posture.root.z },
       yaw: posture.yaw,

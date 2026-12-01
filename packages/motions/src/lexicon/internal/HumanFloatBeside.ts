@@ -30,7 +30,6 @@ import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWater } from "../../perform/internal/HumanWater";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -42,6 +41,8 @@ import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { humanFloatBesideAdmit } from "./humanFloatBesideAdmit";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Slide off a swimming horse to its upstream side and float beside it, one hand
@@ -257,11 +258,11 @@ function planHumanFloatBeside(
     swing: number,
   ): IAutoMovieMotionHumanPosture {
     const yaw: number = heading(frame.rotation);
-    const at: IAutoMovieVector3 = HumanFrame.point(
+    const at: IAutoMovieVector3 = humanFramePoint(
       { origin: grip, yaw },
       beside,
     );
-    const offset: IAutoMovieVector3 = HumanFrame.point(
+    const offset: IAutoMovieVector3 = humanFramePoint(
       { origin: HumanFloatBesideForm.ORIGIN, yaw },
       shoulder,
     );
@@ -360,7 +361,7 @@ function planHumanFloatBeside(
       const turn: NonNullable<HumanRideHands.IMaterialGrip["across"]> =
         grip.across ??
         (across !== undefined &&
-        AutoMovieEngineVector3.dot(across, HumanFrame.forward(torso.yaw)) < 0
+        AutoMovieEngineVector3.dot(across, humanFrameForward(torso.yaw)) < 0
           ? -1
           : 1);
       const seated: HumanRideHands.IMaterialGrip =

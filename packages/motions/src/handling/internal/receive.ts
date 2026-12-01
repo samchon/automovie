@@ -30,7 +30,6 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
 import { humanGripFingers } from "../../compose/internal/HumanGrip";
@@ -41,6 +40,7 @@ import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
 import { handshake } from "./handshake";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Taking a prop a giver holds out: the receiver's half of a handover.
@@ -140,7 +140,7 @@ export namespace receive {
       { role: HumanHandoverMeeting.GIVER, subject: context.params.partner },
     );
     const shared: IAutoMovieMotionHumanHandover.IPlan = HumanHandover.plan({
-      meet: HumanFrame.point(met.frame, met.contacts.meet!),
+      meet: humanFramePoint(met.frame, met.contacts.meet!),
       giver: {
         body: giver.body,
         side: giverSide,

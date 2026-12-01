@@ -33,8 +33,6 @@ import { humanTouchEffectorPad } from "../../compose/internal/AutoMovieMotionHum
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { stretchCrossBody } from "./stretchCrossBody";
 import { stretchHoldClock } from "./stretchHoldClock";
 import { stretchOverheadPlace } from "./stretchOverheadPlace";
@@ -44,6 +42,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { motionClockPhrase, prepareMotionClockEnvelope } from "../../compose/internal/motionClock";
 import { motionMannerTime } from "../../compose/internal/motionManner";
 import { humanLegPhraseBetween } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A standing static stretch or yoga pose held and released: the neck side bend,
@@ -213,12 +212,12 @@ export namespace stretch {
       origin: { x: 0, y: 0, z: 0 },
       yaw: entry.yaw,
     };
-    const forward: IAutoMovieVector3 = HumanFrame.point(frame, {
+    const forward: IAutoMovieVector3 = humanFramePoint(frame, {
       x: 0,
       y: 0,
       z: 1,
     });
-    const leftward: IAutoMovieVector3 = HumanFrame.point(frame, {
+    const leftward: IAutoMovieVector3 = humanFramePoint(frame, {
       x: 1,
       y: 0,
       z: 0,
@@ -248,7 +247,7 @@ export namespace stretch {
       posture: IAutoMovieMotionHumanPosture,
       local: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      return HumanFrame.point(
+      return humanFramePoint(
         { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
         local,
       );
@@ -340,7 +339,7 @@ export namespace stretch {
         },
       ];
     }
-    const hip: IAutoMovieVector3 = HumanFrame.point(
+    const hip: IAutoMovieVector3 = humanFramePoint(
       {
         origin: AutoMovieEngineVector3.add(entry.root, over(other)),
         yaw: entry.yaw,

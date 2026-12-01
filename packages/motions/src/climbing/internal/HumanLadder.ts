@@ -13,7 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * The ladder a prop declares, where it stands at a film second.
@@ -219,7 +220,7 @@ export namespace HumanLadder {
     x: number,
     surface?: "center" | "crown",
   ) => IAutoMovieVector3 {
-    const frame: HumanFrame.IPrepared = HumanFrame.prepare(ladder.frame);
+    const frame: IHumanFramePrepared = humanFramePrepare(ladder.frame);
     const spacing: number = ladder.spacing;
     const ahead: number = ladder.ahead;
     const rungs: readonly IAutoMovieMotionHumanLadder.IRung[] | undefined =

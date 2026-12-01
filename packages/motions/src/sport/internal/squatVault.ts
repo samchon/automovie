@@ -24,7 +24,6 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { planSupport } from "../../compose/locomotion/support";
 import { standPosture } from "../../compose/locomotion/stand";

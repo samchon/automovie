@@ -1,7 +1,7 @@
-import type { HumanQuadraticBand } from "./HumanQuadraticBand";
 import type { IHumanQuadraticWorkspaceAdaptive } from "./IHumanQuadraticWorkspaceAdaptive";
 import type { IHumanQuadraticWorkspacePolish } from "./IHumanQuadraticWorkspacePolish";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
+import type { IHumanQuadraticBandResiduals } from "./IHumanQuadraticBandResiduals";
 
 /*
  * Bind the solver's existing rhs, xt and before without allocating another
@@ -136,7 +136,7 @@ export interface IHumanQuadraticWorkspaceWork {
   /*
    * Borrowed values, reset and overwritten by every residual check.
    */
-  residuals: HumanQuadraticBand.IResiduals;
+  residuals: IHumanQuadraticBandResiduals;
 
   /*
    * One mutable system/factor band, distinct from the retained polishing

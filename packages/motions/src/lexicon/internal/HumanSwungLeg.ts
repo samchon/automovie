@@ -24,11 +24,12 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HUMAN_ARM_PLANNED_STEP } from "../../compose/internal/AutoMovieMotionHumanArmPlannedData";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { writtenHumanSeeds } from "../../posture/internal/writtenHumanSeeds";
 import { HumanMountPush } from "./HumanMountPush";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * A leg swung over a seat in joint space: the leg's fitted joints where it
@@ -205,7 +206,7 @@ export namespace HumanSwungLeg {
    * continuing the frame before, as a display continues a free leg; a frame
    * whose hip or knee lies within `EDGE` of a bound is pinned there. A swing
    * with a pinned frame is keyed from its first frame whose sole sockets all
-   * stand higher than `HumanFoot.BEARING` above the lowest the foot left from
+   * stand higher than `HUMAN_FOOT_BEARING` above the lowest the foot left from
    * (the audit's own reading of a foot on the floor), or from the frame before
    * the first pinned one if that comes earlier, to the landing, and its keys
    * are the fits at its ends and at its middle: the start is the pose shown as
@@ -260,7 +261,7 @@ export namespace HumanSwungLeg {
       seeds = solved.seeds;
       lows.push(
         Math.min(
-          ...HumanFoot.sockets(body, poseBones(body, solved.pose), side).map(
+          ...humanFootSockets(body, poseBones(body, solved.pose), side).map(
             (socket: IAutoMovieMotionHumanFoot.ISocket): number =>
               socket.point.y,
           ),
@@ -294,14 +295,14 @@ export namespace HumanSwungLeg {
     );
     // A trajectory that leaves the range anywhere is keyed from the frame its
     // foot has lifted off the floor it left, every sole socket higher than
-    // the audit reads on it (`HumanFoot.BEARING`), to the landing: a joint
+    // the audit reads on it (`HUMAN_FOOT_BEARING`), to the landing: a joint
     // curve from the leave itself would slide the sole still on the floor,
     // and a window opened later, where the trajectory first reaches the range,
     // would take its first key from a trajectory already bent the wrong way.
     const pinnedAt: number = pinned.indexOf(true);
     if (pinnedAt < 0) return null;
     const lifted: number = lows.findIndex(
-      (low: number): boolean => low - lows[0]! > HumanFoot.BEARING,
+      (low: number): boolean => low - lows[0]! > HUMAN_FOOT_BEARING,
     );
     const open: number = Math.min(
       lifted < 0 ? pinnedAt : lifted,

@@ -19,13 +19,14 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingStrain } from "./StrikingStrain";
+import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../posture/internal/HUMAN_FREEDOM_CHOICE_EXACT";
+import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";
 
 /*
  * Whether the arm can hold a held tool in a pose, and the turn of the tool
@@ -251,7 +252,7 @@ export namespace StrikingRoll {
    *
    * A law states a pose by values (a roll about the tool's line, a lean of the
    * line inside a cone, an offset of the placed point inside a region) and the
-   * frame those values give; the shared chooser (`HumanFreedomChoice.chosen`)
+   * frame those values give; the shared chooser (`humanFreedomChoiceChosen`)
    * tries them in the law's order and refines the least missed, each judged at
    * the decisive instant by `miss`. `reachable` then judges the result, so a
    * pose no freedom lets the arm hold is still refused.
@@ -278,7 +279,7 @@ export namespace StrikingRoll {
     const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     return frame(
-      HumanFreedomChoice.chosen({
+      humanFreedomChoiceChosen({
         tried,
         freedoms,
         judge: (values: readonly number[]): number[] => {
@@ -322,7 +323,7 @@ export namespace StrikingRoll {
     let chosen: IAutoMovieMotionHumanStrikingHeld.IHandFrame | undefined;
     let least: number = Infinity;
     for (const candidate of candidates) {
-      if (least <= HumanFreedomChoice.EXACT) break;
+      if (least <= HUMAN_FREEDOM_CHOICE_EXACT) break;
       const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = candidate();
       const missed: number = miss(
         context,
@@ -332,7 +333,7 @@ export namespace StrikingRoll {
         posture,
         resolution,
       );
-      if (missed < least - HumanFreedomChoice.EXACT) {
+      if (missed < least - HUMAN_FREEDOM_CHOICE_EXACT) {
         least = missed;
         chosen = frame;
       }

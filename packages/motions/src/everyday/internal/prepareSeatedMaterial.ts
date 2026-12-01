@@ -11,12 +11,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { PrepareSeatedMaterialData } from "./PrepareSeatedMaterialData";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { humanMaterialContactPrepareBody } from "../../posture/internal/humanMaterialContactPrepareBody";
+import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
 
 /*
  * Bind an ordinary seat's actual receiving face and proximal body geometry.
@@ -27,13 +32,13 @@ export function prepareSeatedMaterial(
 ): prepareSeatedMaterial.ISeat | undefined {
   if (seat.carrier === undefined || seat.point === undefined) return undefined;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(seat.carrier);
-  const site: HumanMaterialContact.ISite | undefined =
-    HumanMaterialContact.prepare(reader, seat.point, context.start);
+  const site: IHumanMaterialContactSite | undefined =
+    humanMaterialContactPrepare(reader, seat.point, context.start);
   if (site === undefined) return undefined;
-  const back: HumanMaterialContact.ISite | undefined =
+  const back: IHumanMaterialContactSite | undefined =
     seat.back === undefined
       ? undefined
-      : HumanMaterialContact.prepare(
+      : humanMaterialContactPrepare(
           reader,
           seat.backrest ?? "back",
           context.start,
@@ -42,25 +47,25 @@ export function prepareSeatedMaterial(
     context.body,
     PrepareSeatedMaterialData.SEATED,
   );
-  const pelvis: ReturnType<typeof HumanMaterialContact.prepareBody> =
-    HumanMaterialContact.prepareBody(context.body, new Set(["hips"]));
-  const left: ReturnType<typeof HumanMaterialContact.prepareBody> =
-    HumanMaterialContact.prepareBody(context.body, new Set(["leftUpperLeg"]));
-  const right: ReturnType<typeof HumanMaterialContact.prepareBody> =
-    HumanMaterialContact.prepareBody(context.body, new Set(["rightUpperLeg"]));
+  const pelvis: ReturnType<typeof humanMaterialContactPrepareBody> =
+    humanMaterialContactPrepareBody(context.body, new Set(["hips"]));
+  const left: ReturnType<typeof humanMaterialContactPrepareBody> =
+    humanMaterialContactPrepareBody(context.body, new Set(["leftUpperLeg"]));
+  const right: ReturnType<typeof humanMaterialContactPrepareBody> =
+    humanMaterialContactPrepareBody(context.body, new Set(["rightUpperLeg"]));
   const backFit:
-    | ReturnType<typeof HumanMaterialContact.preparePosture>
+    | ReturnType<typeof humanMaterialContactPreparePosture>
     | undefined =
     back === undefined
       ? undefined
-      : HumanMaterialContact.preparePosture(
+      : humanMaterialContactPreparePosture(
           context.body,
           new Set(["spine", "chest"]),
         );
-  const first: HumanMaterialContact.IFace = site.at(context.start);
+  const first: IHumanMaterialContactFace = site.at(context.start);
   const vertical: number = AutoMovieEngineQuaternion.rotateVectorY(
     first.frame.rotation,
-    HumanMaterialContact.NORMAL,
+    HUMAN_MATERIAL_CONTACT_NORMAL,
   );
   if (vertical <= 0) throw prepareSeatedMaterial.refusal("seat", seat.point);
   return {
@@ -73,7 +78,7 @@ export function prepareSeatedMaterial(
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = placed(
         resolveHumanPosture(context.body, posture).pose,
       );
-      const face: HumanMaterialContact.IFace =
+      const face: IHumanMaterialContactFace =
         seconds === context.start ? first : site.at(seconds);
       const a: IAutoMovieMotionHumanContactWindow.IMaterial | undefined = left(
         bones,
@@ -92,7 +97,7 @@ export function prepareSeatedMaterial(
         candidates.reduce((a, b) => (b.clearance < a.clearance ? b : a));
       const patch: IAutoMovieVector3[] = candidates.flatMap(
         (candidate): readonly IAutoMovieVector3[] =>
-          candidate.clearance - best.clearance > HumanFoot.BEARING
+          candidate.clearance - best.clearance > HUMAN_FOOT_BEARING
             ? []
             : (candidate.patch ?? [candidate.point]),
       );

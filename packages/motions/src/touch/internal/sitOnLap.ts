@@ -24,7 +24,6 @@ import type {
 import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { personContactSupport } from "../../law/internal/personContactSupport";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -33,6 +32,8 @@ import { admitLapSupport } from "./admitLapSupport";
 import { requireOtherPerformer } from "./requireOtherPerformer";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanMaterialContactPair } from "../../posture/internal/IHumanMaterialContactPair";
+import { humanMaterialContactPreparePair } from "../../posture/internal/humanMaterialContactPreparePair";
 
 /*
  * Sit on a seated partner's lap. The lap is the seated partner's thighs where
@@ -121,8 +122,8 @@ function planSitOnLap(
   const fit = SitOnLapData.THIGHS.map(
     (
       region: AutoMovieHumanoidRegion,
-    ): ReturnType<typeof HumanMaterialContact.preparePair> =>
-      HumanMaterialContact.preparePair(
+    ): ReturnType<typeof humanMaterialContactPreparePair> =>
+      humanMaterialContactPreparePair(
         context.body,
         own,
         partner.body,
@@ -195,7 +196,7 @@ function planSitOnLap(
       function check(
         seconds: number,
         correction: number,
-      ): HumanMaterialContact.IPair[] {
+      ): IHumanMaterialContactPair[] {
         const receiver: ILap = at(seconds);
         const displayed: IAutoMovieMotionHumanPosture = placed(
           plan.posture(seconds),
@@ -206,13 +207,13 @@ function planSitOnLap(
         const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
           pelvis(resolveHumanPosture(context.body, displayed).pose);
         return fit.flatMap(
-          (pair, index: number): HumanMaterialContact.IPair[] => {
+          (pair, index: number): IHumanMaterialContactPair[] => {
             const receiving: IAutoMovieVector3 = StrikingBody.region(
               partner.body,
               receiver.bones,
               SitOnLapData.THIGHS[index]!,
             ).normal;
-            const found: HumanMaterialContact.IPair | undefined = pair(
+            const found: IHumanMaterialContactPair | undefined = pair(
               bones,
               receiver.bones,
               { x: 0, y: -1, z: 0 },
@@ -226,7 +227,7 @@ function planSitOnLap(
       function gap(correction: number): number {
         return Math.min(
           ...check(full, correction).map(
-            (pair: HumanMaterialContact.IPair): number => pair.first.clearance,
+            (pair: IHumanMaterialContactPair): number => pair.first.clearance,
           ),
         );
       }
@@ -242,14 +243,14 @@ function planSitOnLap(
           past: (value: number): boolean => value > 0,
           tolerance: 0.0001,
         }).high;
-      const held: HumanMaterialContact.IPair[] = check(full, lift);
-      const last: HumanMaterialContact.IPair[] = check(plan.duration, lift);
+      const held: IHumanMaterialContactPair[] = check(full, lift);
+      const last: IHumanMaterialContactPair[] = check(plan.duration, lift);
       if (
         [held, last].some(
-          (pair: HumanMaterialContact.IPair[]): boolean =>
+          (pair: IHumanMaterialContactPair[]): boolean =>
             pair.length !== 2 ||
             pair.some(
-              (site: HumanMaterialContact.IPair): boolean =>
+              (site: IHumanMaterialContactPair): boolean =>
                 Math.abs(site.first.clearance) > SitOnLapData.BEARING,
             ),
         )

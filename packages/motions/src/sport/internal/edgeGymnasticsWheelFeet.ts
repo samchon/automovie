@@ -9,17 +9,19 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { humanFootEdge } from "../../posture/internal/humanFootEdge";
 
 /*
  * A wheel's bearing windows (`GymnasticsWheel`) with each foot's edge declared
  * where the foot rolls past the ankle's range: the wheel's carried foot turns
  * with its leg, so at an end of its window it stands rolled; where that roll
  * passes the ankle's (`AutoMovieEngineDefaultHumanoidRom`'s foot abduction), the laid foot
- * bears on the edge the roll lowers (`HumanFoot.edge`) and turns about it
+ * bears on the edge the roll lowers (`humanFootEdge`) and turns about it
  * (`motionHumanFootRelax`), so the window declares that edge as the
  * point held and the plant audits read the point the foot bears on. Read once
  * per plan.
@@ -62,8 +64,8 @@ export function edgeGymnasticsWheelFeet(
         c.from,
       );
       const b: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = shown(c.to);
-      const rollA: number = HumanFoot.roll(a.get(bone)!.worldRotation);
-      const rollB: number = HumanFoot.roll(b.get(bone)!.worldRotation);
+      const rollA: number = humanFootRoll(a.get(bone)!.worldRotation);
+      const rollB: number = humanFootRoll(b.get(bone)!.worldRotation);
       const rolled: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         Math.abs(rollA) > Math.abs(rollB) ? a : b;
       const most: number = Math.abs(rollA) > Math.abs(rollB) ? rollA : rollB;
@@ -72,7 +74,7 @@ export function edgeGymnasticsWheelFeet(
       // drop of its lowest collider below the ball's sole point, over the
       // roll's sine, is the edge's distance from the midline; at least half
       // the foot's breadth across the metatarsal heads.
-      const ball: number = HumanFoot.sockets(body, rolled, side).find(
+      const ball: number = humanFootSockets(body, rolled, side).find(
         (s: IAutoMovieMotionHumanFoot.ISocket): boolean => s.socket === "ball",
       )!.point.y;
       const low: number = prepareHumanColliderMinima(body, [
@@ -82,7 +84,7 @@ export function edgeGymnasticsWheelFeet(
         body.measure.footBreadth / 2,
         (ball - low) / Math.sin((Math.abs(most) * Math.PI) / 180),
       );
-      return { ...c, socket: HumanFoot.edge(body, side, -most, half) };
+      return { ...c, socket: humanFootEdge(body, side, -most, half) };
     },
   );
 }

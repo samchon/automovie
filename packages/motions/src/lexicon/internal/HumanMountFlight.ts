@@ -11,12 +11,12 @@ import type {
 } from "@automovie/interface";
 import { StandData } from "../../compose/locomotion/StandData";
 import { walk } from "../../compose/locomotion/walk";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanMount } from "./HumanMount";
 import { HumanMountOnFrame } from "./HumanMountOnFrame";
 import { HumanMountPlace } from "./HumanMountPlace";
 import { HumanMountPush } from "./HumanMountPush";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * The flight's reader.
@@ -53,7 +53,7 @@ export function HumanMountFlight(
       (t - leaves) / (arrives - leaves),
     );
     const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      HumanFrame.turn(props.frameAt(t).yaw),
+      humanFrameTurn(props.frameAt(t).yaw),
       { x: 0, y: 0, z: 1 },
     );
     const hip: IAutoMovieVector3 = hipsAt(t)[side];

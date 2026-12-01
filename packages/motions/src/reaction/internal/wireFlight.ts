@@ -30,8 +30,6 @@ import { placeHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot"
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { ReactionFeet } from "./ReactionFeet";
 import { wireFlightRoute } from "./wireFlightRoute";
 import { wireFlightTouches } from "./wireFlightTouches";
@@ -41,6 +39,8 @@ import { humanTrunkPoseTilt } from "../../compose/internal/HumanTrunkPose";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRoot } from "../../compose/locomotion/standRoot";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * A wire flight along an authored route (`IAutoMovieMotionHumanWireFlight`).
@@ -364,7 +364,7 @@ export namespace wireFlight {
             );
             return placeHumanRoot(posture, {
               point: {
-                ...HumanFrame.local(
+                ...humanFrameLocal(
                   { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
                   offset,
                 ),
@@ -669,7 +669,7 @@ export namespace wireFlight {
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return {
-        ankle: HumanFrame.point(
+        ankle: humanFramePoint(
           { origin: { x: root.x, y: 0, z: root.z }, yaw },
           body.rest.get(`${side}Foot`)!,
         ),

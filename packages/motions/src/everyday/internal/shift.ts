@@ -22,8 +22,6 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareSeatedMaterial } from "./prepareSeatedMaterial";
@@ -31,6 +29,8 @@ import { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { seated } from "./seated";
 import { seatedHands } from "./seatedHands";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * Shifting along a bench while seated: the seat socket slides sideways along
@@ -128,7 +128,7 @@ export namespace shift {
         reason: `a seated shift edges along on both planted feet, and this seat holds a foot off the floor`,
         fix: "get off the seat and sit down again where the shift would end",
       });
-    const goal: IAutoMovieVector3 = HumanFrame.point(
+    const goal: IAutoMovieVector3 = humanFramePoint(
       { origin: start, yaw: entry.yaw },
       { x: by, y: 0, z: 0 },
     );
@@ -191,7 +191,7 @@ export namespace shift {
       named?.bearing(placed(slide), context.start + slide);
     if (
       named !== undefined &&
-      (end === undefined || Math.abs(end.clearance) > HumanFoot.BEARING)
+      (end === undefined || Math.abs(end.clearance) > HUMAN_FOOT_BEARING)
     )
       throw prepareSeatedMaterial.refusal(
         "seat",

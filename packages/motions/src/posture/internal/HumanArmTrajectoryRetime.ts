@@ -11,8 +11,9 @@ import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryPace } from "./HumanArmTrajectoryPace";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import { HumanMinimumJerkSpline } from "./HumanMinimumJerkSpline";
 import { HumanPathParameterization } from "./HumanPathParameterization";
+import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
 
 /*
  * A laid trajectory's time-optimal timing along its own path, and the trajectory
@@ -81,7 +82,7 @@ export namespace HumanArmTrajectoryRetime {
         });
       });
       for (const trajectory of local) {
-        const rate: HumanMinimumJerkSpline.IDerivatives = HumanMinimumJerkSpline.derivatives(s, trajectory);
+        const rate: IHumanMinimumJerkSplineDerivatives = humanMinimumJerkSplineDerivatives(s, trajectory);
         s.forEach((_: number, k: number): void => {
           probes[k]!.push(Math.hypot(...rate.velocities[k]!));
         });

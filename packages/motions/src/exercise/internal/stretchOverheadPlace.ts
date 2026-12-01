@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanPlacedCarried, humanPlacedCarryFrom, humanPlacedGrid } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Prepare the two overhead places carried along the chest in a side stretch.
@@ -43,7 +43,7 @@ export function stretchOverheadPlace(
     function acrossFrom(point: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
         point,
-        HumanFrame.point(
+        humanFramePoint(
           { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
           { x: side === "left" ? -1 : 1, y: 0, z: 0 },
         ),

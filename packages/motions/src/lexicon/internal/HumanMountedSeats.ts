@@ -17,13 +17,15 @@ import type {
 import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * The key postures of the mounted seat kinds
@@ -263,7 +265,7 @@ export namespace HumanMountedSeats {
 
     // The ball of the left foot on its stirrup, the knee forward and out under the leaping head: each support's reach is admitted before the hanging shank is solved.
     const footId: string = supports.leftFoot!;
-    const placed: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
+    const placed: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
       body,
       "left",
       { type: "socket", socket: "ball" },
@@ -332,7 +334,7 @@ export namespace HumanMountedSeats {
     const leftLeg: IAutoMovieHumanLimbGoal = {
       point: placed.ankle,
       rotation: placed.rotation,
-      bend: HumanFrame.point(
+      bend: humanFramePoint(
         { origin: hips.left, yaw: facing },
         { x: 0.35 * m.thigh, y: -0.3 * m.thigh, z: m.thigh },
       ),
@@ -348,7 +350,7 @@ export namespace HumanMountedSeats {
         leftLeg,
         rightLeg: {
           point: ankle,
-          rotation: HumanFrame.turn(facing),
+          rotation: humanFrameTurn(facing),
           bend,
           planted: false,
         },
@@ -430,7 +432,7 @@ export namespace HumanMountedSeats {
         });
       const flat: IAutoMovieMotionHumanFoot.IPlacement = {
         ankle: { x: 0, y: m.ankleHeight, z: 0 },
-        rotation: HumanFrame.turn(facing),
+        rotation: humanFrameTurn(facing),
       };
       const toe: number = prepareHumanFootPoint(body, side, "mtp")(flat).y;
       const foot: kneelKeys.IFoot = kneelKeys.tucked(
@@ -440,7 +442,7 @@ export namespace HumanMountedSeats {
         facing,
         pad.y + toe,
       );
-      const placed: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
+      const placed: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
         body,
         side,
         { type: "socket", socket: "mtp" },
@@ -453,7 +455,7 @@ export namespace HumanMountedSeats {
         rotation: placed.rotation,
         bend: AutoMovieEngineVector3.add(
           knee,
-          AutoMovieEngineVector3.scale(HumanFrame.forward(facing), m.thigh),
+          AutoMovieEngineVector3.scale(humanFrameForward(facing), m.thigh),
         ),
 
         // The toes may reach past the pad, where the guideline lets the foot leave the back, so they bear nothing.

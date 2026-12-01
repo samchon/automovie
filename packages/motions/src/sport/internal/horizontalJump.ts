@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { planJump } from "../../compose/airborne/jump";

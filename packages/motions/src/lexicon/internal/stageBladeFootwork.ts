@@ -11,11 +11,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IMotionIntervalPrepared } from "../../compose/internal/AutoMovieMotionInterval";
-import { HumanPostureRaw } from "../../posture/internal/HumanPostureRaw";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { stageBladeFootworkSchedule } from "./stageBladeFootworkSchedule";
 import { prepareMotionClock } from "../../compose/internal/motionClock";
+import { humanPostureRawTranslated } from "../../posture/internal/humanPostureRawTranslated";
 
 /*
  * Shift a performer's stance between two floor marks on a blade set. A fenced
@@ -94,7 +94,7 @@ function plan(
         root,
         limbs: StrikingStance.legs(body, placed),
       });
-      const upper: IAutoMovieMotionHumanPosture = HumanPostureRaw.translated(
+      const upper: IAutoMovieMotionHumanPosture = humanPostureRawTranslated(
         entry,
         lower.root,
       );

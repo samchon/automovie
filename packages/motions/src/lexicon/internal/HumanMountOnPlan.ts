@@ -30,7 +30,6 @@ import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
 import { sitCarried } from "../../everyday/internal/sitCarried";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -50,6 +49,8 @@ import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHe
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
 import { humanTrunkPosePelvisPitch } from "../../compose/internal/HumanTrunkPose";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * Plan getting onto a seat.
@@ -259,7 +260,7 @@ export function HumanMountOnPlan(
 
   // The leading foot, and when each foot leaves the floor and arrives.
   const lead: AutoMovieHumanSide =
-    astride && HumanFrame.local({ origin: goal, yaw: seat.yaw }, start).x < 0
+    astride && humanFrameLocal({ origin: goal, yaw: seat.yaw }, start).x < 0
       ? "right"
       : "left";
   const push: AutoMovieHumanSide = lead === "left" ? "right" : "left";
@@ -478,7 +479,7 @@ export function HumanMountOnPlan(
     left: bears("left"),
     right: bears("right"),
   };
-  const over: IAutoMovieVector3 = HumanFrame.point(
+  const over: IAutoMovieVector3 = humanFramePoint(
     { origin: goal, yaw: seat.yaw },
     {
       x: 0,

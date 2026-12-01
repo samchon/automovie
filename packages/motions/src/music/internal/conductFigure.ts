@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A conducting figure laid in the performer's frontal plane: its centre a
@@ -31,7 +31,7 @@ export function conductFigure(
 ): IConductFigure {
   const inward: number = side === "right" ? 1 : -1;
   function place(x: number, y: number): IAutoMovieVector3 {
-    return HumanFrame.point(
+    return humanFramePoint(
       {
         origin: { x: posture.root.x, y: 0, z: posture.root.z },
         yaw: posture.yaw,

@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*

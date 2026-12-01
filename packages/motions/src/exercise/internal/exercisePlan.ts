@@ -24,7 +24,6 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { exercise } from "./exercise";
@@ -37,6 +36,7 @@ import {
   prepareMotionClockEnvelope,
 } from "../../compose/internal/motionClock";
 import { motionMannerTime } from "../../compose/internal/motionManner";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Plan an exercise.
@@ -117,12 +117,12 @@ export function exercisePlan(
     origin: { x: 0, y: 0, z: 0 },
     yaw: entry.yaw,
   };
-  const forward: IAutoMovieVector3 = HumanFrame.point(frame, {
+  const forward: IAutoMovieVector3 = humanFramePoint(frame, {
     x: 0,
     y: 0,
     z: 1,
   });
-  const left: IAutoMovieVector3 = HumanFrame.point(frame, {
+  const left: IAutoMovieVector3 = humanFramePoint(frame, {
     x: 1,
     y: 0,
     z: 0,
@@ -283,7 +283,7 @@ export function exercisePlan(
       function raised(
         side: AutoMovieHumanSide,
       ): IAutoMovieMotionHumanFoot.IPlacement {
-        const hip: IAutoMovieVector3 = HumanFrame.point(
+        const hip: IAutoMovieVector3 = humanFramePoint(
           { origin: entry.root, yaw: entry.yaw },
           body.rest.get(`${side}UpperLeg`)!,
         );
@@ -415,7 +415,7 @@ export function exercisePlan(
                 lateral: "outside",
                 distance: "close",
               }),
-              facing: HumanFrame.point(
+              facing: humanFramePoint(
                 { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
                 { x: side === "left" ? -1 : 1, y: 0, z: 0 },
               ),

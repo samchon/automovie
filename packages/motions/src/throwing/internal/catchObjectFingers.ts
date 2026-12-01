@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Rank the palm rolls for one catching hand by the displayed arm's strain.
@@ -42,7 +42,7 @@ export function catchObjectFingers(
   const first: IAutoMovieVector3 =
     AutoMovieEngineVector3.length(across) > 1e-6
       ? AutoMovieEngineVector3.normalize(across)
-      : HumanFrame.point(
+      : humanFramePoint(
           { origin: { x: 0, y: 0, z: 0 }, yaw },
           { x: 0, y: 0, z: 1 },
         );

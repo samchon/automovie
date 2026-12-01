@@ -18,7 +18,6 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanGraspAround, humanGraspReachable, humanGraspStanding } from "../../compose/internal/HumanGrasp";
@@ -27,6 +26,7 @@ import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
 import { HumanPrehension } from "./HumanPrehension";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The shared plan of one object passing from a giver's hand to a receiver's:
@@ -342,7 +342,7 @@ function carriedAt(
   pitch: number,
 ): IAutoMovieVector3 {
   const raised: number = (pitch * Math.PI) / 180;
-  return HumanFrame.point(
+  return humanFramePoint(
     { origin: { x: shoulder.x, y: shoulder.y - upper, z: shoulder.z }, yaw },
     { x: 0, y: forearm * Math.sin(raised), z: forearm * Math.cos(raised) },
   );

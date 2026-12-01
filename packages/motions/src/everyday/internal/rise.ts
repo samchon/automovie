@@ -29,7 +29,6 @@ import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHum
 import { standFeet } from "../../compose/locomotion/standFeet";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanMountOff } from "../../lexicon/internal/HumanMountOff";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HumanBalance";
@@ -45,6 +44,7 @@ import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLeg
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRoot } from "../../compose/locomotion/standRoot";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Standing up from a seat, in the four phases of sit-to-stand (Schenkman,
@@ -220,7 +220,7 @@ export namespace rise {
     // hip joints stand at most one thigh length behind the ankles, staying
     // 0.6 thigh lengths inside the front edge when the entered sit names its
     // seat.
-    const forwardDir: IAutoMovieVector3 = HumanFrame.point(
+    const forwardDir: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: 0, y: 0, z: 1 },
     );
@@ -265,7 +265,7 @@ export namespace rise {
     // Then the feet are drawn back, one at a time, until each ankle stands
     // behind its knee with the shank at an angle forward of vertical, and
     // across, until their middle stands under the pelvis again.
-    const leftDir: IAutoMovieVector3 = HumanFrame.point(
+    const leftDir: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: 1, y: 0, z: 0 },
     );

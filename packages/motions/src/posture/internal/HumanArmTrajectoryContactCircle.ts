@@ -28,9 +28,10 @@ import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
-import { HumanContactFreedom } from "./HumanContactFreedom";
 import { placeHumanArmGeometry } from "./placeHumanArmGeometry";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
+import { humanContactFreedomHeld } from "./HumanContactFreedom";
+import { humanContactFreedomPoint } from "./HumanContactFreedom";
 
 /*
  * Step a hand contact along a world-space site. Keeping the distal angles fixed
@@ -159,19 +160,19 @@ export function HumanArmTrajectoryContactCircle(
   }
   add(link, site.point);
   // The hand as it stood, and as the site asks it, turned to the twist it
-  // stood at by the site's free turns (`HumanContactFreedom.held`).
+  // stood at by the site's free turns (`humanContactFreedomHeld`).
   for (const hand of site.rotation === undefined
     ? [before.hand]
     : [
         before.hand,
-        HumanContactFreedom.held(site.rotation, site.freedom, before.hand),
+        humanContactFreedomHeld(site.rotation, site.freedom, before.hand),
       ])
     add(
       setup.rest.hand.translation,
       AutoMovieEngineVector3.subtract(
         // The site's point as that hand moves it round a ball; a slide along
         // a bar starts at the site itself.
-        HumanContactFreedom.point(
+        humanContactFreedomPoint(
           site.point,
           site.rotation,
           site.freedom,
@@ -291,7 +292,7 @@ export function HumanArmTrajectoryContactCircle(
     if (
       AutoMovieEngineVector3.distance(
         palm,
-        HumanContactFreedom.point(
+        humanContactFreedomPoint(
           site.point,
           site.rotation,
           site.freedom,
@@ -312,7 +313,7 @@ export function HumanArmTrajectoryContactCircle(
       site.rotation !== undefined &&
       HumanArmTrajectoryPairs.angle(
         chain.hand,
-        HumanContactFreedom.held(site.rotation, site.freedom, chain.hand),
+        humanContactFreedomHeld(site.rotation, site.freedom, chain.hand),
       ) > AutoMovieEngineRomTolerance
     )
       return undefined;
@@ -430,7 +431,7 @@ export function HumanArmTrajectoryContactCircle(
  * a site on another arm, one that asks no attitude or one that declares no
  * freedom asks nothing of it; otherwise the hand's world rotation is the
  * site's, turned with the hand by the site's free turns
- * (`HumanContactFreedom.held`), to `HumanArmTrajectoryTerms.TURN`.
+ * (`humanContactFreedomHeld`), to `HumanArmTrajectoryTerms.TURN`.
  * Parameter c: The trajectory's context.
  * Parameter a: The arm.
  * Parameter k: The frame.
@@ -459,7 +460,7 @@ export function pinnedHumanArmContact(
   return (
     HumanArmTrajectoryPairs.angle(
       hand,
-      HumanContactFreedom.held(site.rotation, site.freedom, hand),
+      humanContactFreedomHeld(site.rotation, site.freedom, hand),
     ) <= AutoMovieEngineRomTolerance
   );
 }

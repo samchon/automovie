@@ -11,10 +11,10 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanFoot } from "../../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import { FootSlip } from "../FootSlip";
 import { readHumanFoot } from "../../../posture/internal/readHumanFoot";
+import { humanFootSockets } from "../../../posture/internal/humanFootSockets";
 
 /*
  * The numeric checks the everyday capture cases report beside their sheets,
@@ -47,7 +47,7 @@ export namespace everydayVerdicts {
           anchors,
           plant.part,
           FootSlip.contact(
-            HumanFoot.sockets(body, performance.bones(subject, t), plant.side),
+            humanFootSockets(body, performance.bones(subject, t), plant.side),
           ),
         );
         if (value > worst.value)
@@ -82,7 +82,7 @@ export namespace everydayVerdicts {
       for (let t: number = plant.from; t <= plant.to + 1e-9; t += 1 / 24) {
         const value: number = Math.abs(
           FootSlip.contact(
-            HumanFoot.sockets(body, performance.bones(subject, t), plant.side),
+            humanFootSockets(body, performance.bones(subject, t), plant.side),
           ).point.y,
         );
         if (value > worst.value)

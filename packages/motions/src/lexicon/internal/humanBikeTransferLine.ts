@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * The race line a bicycle transfer meets (World Triathlon Competition Rules
@@ -22,7 +22,7 @@ export function humanBikeTransferLine(
   mount: boolean,
 ): (sole: readonly IAutoMovieVector3[]) => boolean {
   const onward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    HumanFrame.turn(line.heading),
+    humanFrameTurn(line.heading),
     { x: 0, y: 0, z: 1 },
   );
   const origin: IAutoMovieVector3 = { x: line.x, y: 0, z: line.z };

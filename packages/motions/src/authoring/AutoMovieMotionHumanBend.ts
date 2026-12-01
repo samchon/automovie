@@ -16,20 +16,23 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedJointAngles,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBendSearchHanging, humanBendSearchStrainOf, searchHumanBendSearch } from "../compose/internal/AutoMovieMotionHumanBendSearch";
+import {
+  humanBendSearchHanging,
+  humanBendSearchStrainOf,
+  humanBendSearchStrained,
+  searchHumanBendSearch,
+} from "../compose/internal/AutoMovieMotionHumanBendSearch";
 import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "../compose/internal/AutoMovieMotionHumanBendSearch";
 import { motionHumanBendChain } from "../compose/internal/motionHumanBendChain";
-import { motionHumanBendPreparation } from "../compose/internal/motionHumanBendPreparation";
+import { prepareHumanBendSide } from "../compose/internal/motionHumanBendSide";
 import { standPosture } from "../compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../posture/internal/HumanFrame";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { alignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
@@ -37,8 +40,8 @@ import { placeHumanHandSurface } from "../posture/internal/placeHumanHandSurface
 import { poseBones } from "../posture/internal/poseBones";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import type { IHumanBendChain } from "../compose/internal/IHumanBendChain";
-import { humanBendPreparationBoth } from "../compose/internal/motionHumanBendPreparation";
 import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
+import { humanFramePoint } from "../posture/internal/HumanFrame";
 
 /**
  * Bend hints: the world point an elbow or a knee bends toward, from a named
@@ -380,9 +383,9 @@ export namespace AutoMovieMotionHumanBend {
     heading: number = posture.yaw,
     splay: number = 0,
   ): IAutoMovieVector3 {
-    return HumanFrame.point(
+    return humanFramePoint(
       {
-        origin: HumanFrame.point(
+        origin: humanFramePoint(
           { origin: posture.root, yaw: posture.yaw },
           body.rest.get(`${side}LowerLeg`)!,
         ),
@@ -390,41 +393,6 @@ export namespace AutoMovieMotionHumanBend {
       },
       { x: 0, y: 0, z: 1 },
     );
-  }
-
-  /**
-   * One arm's elbow search prepared for a fixed body, trunk posture and side:
-   * the trunk's colliders and the arm chain are built once, and each
-   * `solve` and `strain` read on it gives what the one-shot `solve` and
-   * `strain` give. Prepare once per body and posture where many hand goals
-   * are asked on one trunk.
-   *
-   * No refusal; skill and seed change nothing here.
-   *
-   * @param fixed The body, the trunk posture and the arm.
-   * @returns The prepared search.
-   */
-  export function prepare(
-    fixed: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture" | "side">,
-  ): IAutoMovieMotionHumanBend.IPreparedArm {
-    return motionHumanBendPreparation(fixed);
-  }
-
-  /**
-   * Both arms' elbow searches prepared on one trunk, sharing its geometry.
-   *
-   * No refusal; skill and seed change nothing here.
-   *
-   * @param fixed The body and the trunk posture.
-   * @param resolution The trunk sampling resolution; the search's own when
-   *   absent.
-   * @returns The prepared searches, by side.
-   */
-  export function prepareBoth(
-    fixed: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture">,
-    resolution?: IAutoMoviePoseResolution.ISource,
-  ): IAutoMovieMotionHumanBend.IPreparedArms {
-    return humanBendPreparationBoth(fixed, resolution);
   }
 
   /**
@@ -453,7 +421,25 @@ export namespace AutoMovieMotionHumanBend {
   export function solve(
     props: IAutoMovieMotionHumanBend.ISolve,
   ): IAutoMovieVector3 {
-    return prepare(props).solve(props);
+    const found: IHumanBendSearchCandidate | string = searchHumanBendSearch(
+      props,
+      (): ((candidate: IHumanBendSearchCandidate) => IHumanBendSearchScore) =>
+        humanBendSearchStrained,
+    );
+    if (typeof found !== "string" && found.overshoot === 0) return found.elbow;
+    if (props.fallback !== undefined)
+      return arm(props.body, props.posture, props.side, props.fallback);
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "elbow",
+      value: props.side,
+      reason: `no elbow place reaches the ${props.side} hand: ${
+        typeof found === "string"
+          ? found
+          : "every place leaves a joint out of range or the forearm inside the body"
+      }`,
+      fix: "move the target to where the arm can bend to it: nearer the shoulder's side and off the body",
+    });
   }
 
   /**
@@ -540,7 +526,16 @@ export namespace AutoMovieMotionHumanBend {
     props: IAutoMovieMotionHumanBend.ISolve,
     bend: IAutoMovieVector3,
   ): number {
-    return prepare(props).strain(props, bend);
+    const found: IHumanBendSearchCandidate | string = searchHumanBendSearch(
+      props,
+      (
+        chain: IHumanBendChain,
+      ): ((candidate: IHumanBendSearchCandidate) => IHumanBendSearchScore) =>
+        prepareHumanBendSide(chain.shoulder, props.point, bend),
+    );
+    return typeof found === "string" || found.overshoot !== 0
+      ? Infinity
+      : found.strain;
   }
 
   /**

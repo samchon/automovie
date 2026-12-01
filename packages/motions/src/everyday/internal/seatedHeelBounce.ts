@@ -23,12 +23,17 @@ import type {
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { seated } from "./seated";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * Repeated seated heel raises, with the moving foot rocking about its ball. Qi
@@ -139,9 +144,9 @@ export namespace seatedHeelBounce {
     function flat(foot: AutoMovieHumanSide): boolean {
       return (
         entry.feet[foot].planted &&
-        HumanFoot.sockets(body, bones, foot).every(
+        humanFootSockets(body, bones, foot).every(
           (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-            Math.abs(socket.point.y - floor) <= HumanFoot.BEARING,
+            Math.abs(socket.point.y - floor) <= HUMAN_FOOT_BEARING,
         )
       );
     }
@@ -160,9 +165,9 @@ export namespace seatedHeelBounce {
     const foot: IAutoMovieMotionHumanFoot.IPlacement = entry.feet[side];
     const bend: IAutoMovieVector3 = bones.get(`${side}LowerLeg`)!.worldPosition;
     const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")(foot);
-    const heading: number = HumanFoot.heading(foot.rotation);
-    const pitch: number = HumanFoot.pitch(foot.rotation);
-    const roll: number = HumanFoot.roll(foot.rotation);
+    const heading: number = humanFootHeading(foot.rotation);
+    const pitch: number = humanFootPitch(foot.rotation);
+    const roll: number = humanFootRoll(foot.rotation);
     const toeEntry: number =
       entry.pose.joints.find((j): boolean => j.bone === toes)?.flexion ?? 0;
     const toeOffset: IAutoMovieVector3 = humanFootOffset(
@@ -210,7 +215,7 @@ export namespace seatedHeelBounce {
      */
     function at(angle: number): IAutoMovieMotionHumanPosture {
       if (angle === 0) return neutral;
-      const placed: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
+      const placed: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
         body,
         side,
         { type: "socket", socket: "ball" },
@@ -275,18 +280,18 @@ export namespace seatedHeelBounce {
       const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         poseBones(body, resolveHumanPosture(body, posture).pose);
       const actual: IAutoMovieResolvedBone = shown.get(part)!;
-      const sockets: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
+      const sockets: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
         body,
         shown,
         side,
       );
       return (
-        Math.abs(HumanFoot.pitch(actual.worldRotation) - (pitch - angle)) <=
+        Math.abs(humanFootPitch(actual.worldRotation) - (pitch - angle)) <=
           0.1 &&
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(sockets[1]!.point, ball),
-        ) <= HumanFoot.BEARING &&
-        Math.abs(sockets[2]!.point.y - toeWorld.y) <= HumanFoot.BEARING
+        ) <= HUMAN_FOOT_BEARING &&
+        Math.abs(sockets[2]!.point.y - toeWorld.y) <= HUMAN_FOOT_BEARING
       );
     }
     if (amplitude <= 0 || amplitude > limit)

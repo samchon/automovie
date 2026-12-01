@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanClimbStairsFlight } from "@automovie/interface";
 
-import { HumanFrame } from "../../../posture/internal/HumanFrame";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
+import { humanFramePoint } from "../../../posture/internal/HumanFrame";
 
 /*
  * The drawn boxes of a stair flight: each tread a 0.9 m wide block from the
@@ -21,7 +21,7 @@ export function stairsCaseBoxes(
   function box(z0: number, z1: number, top: number): void {
     const lo: number = Math.min(top, bottom);
     out.push({
-      centre: HumanFrame.point(flight.frame, {
+      centre: humanFramePoint(flight.frame, {
         x: 0,
         y: (top + lo) / 2,
         z: (z0 + z1) / 2,

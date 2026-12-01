@@ -10,13 +10,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { gestureJoints } from "./gestureJoints";
 import { gestureStrokeTables } from "./gestureStrokeTables";
 import { gestureStrokeUpright } from "./gestureStrokeUpright";
 import { gestureTouch } from "./gestureTouch";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * The stroke of each gesture: where each hand surface goes, turned which way
@@ -178,7 +178,7 @@ export namespace gestureStroke {
     const heading: IAutoMovieQuaternion = humanPostureHeading(input.base);
     const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       heading,
-      AutoMovieEngineQuaternion.inverse(HumanFrame.turn(input.base.yaw)),
+      AutoMovieEngineQuaternion.inverse(humanFrameTurn(input.base.yaw)),
     );
     const bent: gestureStroke.IBend | undefined = input.bend;
     if (

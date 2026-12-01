@@ -31,7 +31,6 @@ import { sitPlace } from "../../everyday/internal/sitPlace";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { precisionStrokePeak } from "../../lexicon/internal/precisionStrokePeak";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AquaticCrew } from "./AquaticCrew";

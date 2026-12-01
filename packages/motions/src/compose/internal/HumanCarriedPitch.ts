@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { IHumanCarriedCouplingFitRead } from "./HumanCarriedCouplingFit";
 import { humanCarriedCouplingPoseRegion } from "./HumanCarriedCouplingPose";
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 
 /*
  * A borne body pitched forward over its supports. The key's rigid registration
@@ -49,7 +49,7 @@ export function humanCarriedPitch(
   if (row.straddles !== true || chest === undefined) return read;
 
   // The bearer's forward and left across the floor.
-  const yaw: number = (HumanFrame.heading(chest.worldRotation) * Math.PI) / 180;
+  const yaw: number = (humanFrameHeading(chest.worldRotation) * Math.PI) / 180;
   const forward: IAutoMovieVector3 = {
     x: Math.sin(yaw),
     y: 0,

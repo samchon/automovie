@@ -1,11 +1,12 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
 import type { HumanQuadraticAdmission } from "./HumanQuadraticAdmission";
-import type { HumanQuadraticBand } from "./HumanQuadraticBand";
 import { HumanQuadraticFactorOrder } from "./HumanQuadraticFactorOrder";
-import type { HumanQuadraticPreparation } from "./HumanQuadraticPreparation";
 import { HumanQuadraticTranspose } from "./HumanQuadraticTranspose";
 import { isSameHumanQuadraticEquilibration } from "./isSameHumanQuadraticEquilibration";
+import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
+import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
+import type { IHumanQuadraticPreparationPrepared } from "./HumanQuadraticPreparation";
 
 /*
  * Compress exact zeros and run the ten-pass modified Ruiz algorithm, or, given
@@ -26,9 +27,9 @@ export function HumanQuadraticEquilibration(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
   admitted: ReturnType<typeof HumanQuadraticAdmission>,
   dr: Float64Array,
-  previous?: HumanQuadraticPreparation.IPrepared,
-  fixed?: HumanQuadraticPreparation.IScaling,
-): HumanQuadraticPreparation.IPrepared {
+  previous?: IHumanQuadraticPreparationPrepared,
+  fixed?: IHumanQuadraticPreparationScaling,
+): IHumanQuadraticPreparationPrepared {
   const { n, band, rows }: IAutoMovieMotionHumanQuadraticProgram.IProblem =
     problem;
   const m: number = rows.length;
@@ -69,10 +70,10 @@ export function HumanQuadraticEquilibration(
     );
     if (!admitted.topology) start[m] = at;
   }
-  const factorOrder: HumanQuadraticBand.IScaled["factorOrder"] = admitted.topology
+  const factorOrder: IHumanQuadraticBandScaled["factorOrder"] = admitted.topology
     ? previous!.core.factorOrder
     : HumanQuadraticFactorOrder(start, cols, ordered);
-  const transpose: HumanQuadraticBand.IScaled["transpose"] = admitted.topology
+  const transpose: IHumanQuadraticBandScaled["transpose"] = admitted.topology
     ? previous!.core.transpose
     : HumanQuadraticTranspose(n, start, cols);
   const originalP: Float64Array[] = admitted.curvature
@@ -88,7 +89,7 @@ export function HumanQuadraticEquilibration(
       row.slice(0, Math.min(band + 1, n - i)),
   );
   let diagonal: boolean = admitted.curvature ? previous!.core.diagonal : true;
-  let pPattern: HumanQuadraticBand.IScaled["pPattern"] = admitted.curvature
+  let pPattern: IHumanQuadraticBandScaled["pPattern"] = admitted.curvature
     ? previous!.core.pPattern
     : undefined;
 
@@ -128,11 +129,11 @@ export function HumanQuadraticEquilibration(
 
   // These buffers never enter a numeric core. The first fill/set of every
   // pass overwrites them completely, including after a failed preparation.
-  const scaling: HumanQuadraticPreparation.IPrepared["scaling"] =
+  const scaling: IHumanQuadraticPreparationPrepared["scaling"] =
     previous?.core.n === n
       ? previous.scaling
       : { dx: new Float64Array(n), curvature: new Float64Array(n) };
-  const { dx, curvature }: HumanQuadraticPreparation.IPrepared["scaling"] =
+  const { dx, curvature }: IHumanQuadraticPreparationPrepared["scaling"] =
     scaling;
 
   // Scales an earlier program of the same variables found: P, q and A in

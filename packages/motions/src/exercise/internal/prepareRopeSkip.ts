@@ -17,10 +17,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Drive a visible rope on the clock of a placed two-foot skip.
@@ -106,8 +106,8 @@ export function prepareRopeSkip(
 
   const { body, entry } = segment.context;
   const yaw: number = entry.posture.yaw;
-  const forward: IAutoMovieVector3 = HumanFrame.forward(yaw);
-  const left: IAutoMovieVector3 = HumanFrame.forward(yaw + 90);
+  const forward: IAutoMovieVector3 = humanFrameForward(yaw);
+  const left: IAutoMovieVector3 = humanFrameForward(yaw + 90);
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
   const outlines = sides.map((side) => ({
     side,
@@ -122,7 +122,7 @@ export function prepareRopeSkip(
   );
   const floor: number = Math.min(
     ...sides.flatMap((side) =>
-      HumanFoot.sockets(body, opened, side).map((socket) => socket.point.y),
+      humanFootSockets(body, opened, side).map((socket) => socket.point.y),
     ),
   );
   const outlineDrop: number = Math.max(

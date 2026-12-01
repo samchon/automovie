@@ -19,13 +19,13 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { GymnasticsWheel } from "./GymnasticsWheel";
 import { GymnasticsWheelPlants } from "./GymnasticsWheelPlants";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planStand } from "../../compose/locomotion/stand";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A cartwheel: the body turns once about its front-to-back axis, sideways,
@@ -271,8 +271,8 @@ export namespace cartwheel {
       duration,
       carried,
       {
-        first: HumanFrame.point(frame, { x: -sign, y: 0, z: 0 }),
-        second: HumanFrame.point(frame, { x: 0, y: 0, z: 1 }),
+        first: humanFramePoint(frame, { x: -sign, y: 0, z: 0 }),
+        second: humanFramePoint(frame, { x: 0, y: 0, z: 1 }),
       },
     );
     function turning(seconds: number): IAutoMovieMotionHumanPosture {

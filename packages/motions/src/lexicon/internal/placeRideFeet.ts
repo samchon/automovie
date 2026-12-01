@@ -28,7 +28,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -37,6 +36,7 @@ import { ankleRidePedalFoot } from "./ankleRidePedalFoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * Fit explicitly staged feet to the moving support and verify the displayed
@@ -318,7 +318,7 @@ export namespace placeRideFeet {
         enteringBall(context, side),
         began,
       );
-      if (gap > HumanFoot.BEARING)
+      if (gap > HUMAN_FOOT_BEARING)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "feet",
@@ -326,7 +326,7 @@ export namespace placeRideFeet {
           feasible: {
             kind: "range",
             minimum: 0,
-            maximum: HumanFoot.BEARING,
+            maximum: HUMAN_FOOT_BEARING,
             unit: "m",
           },
           reason: `the ${side} foot's ball rests ${(1000 * gap).toFixed(1)} mm off ${id} of ${on} when the ride begins, and the ride would keep it there`,
@@ -437,7 +437,7 @@ export namespace placeRideFeet {
           shown,
           foot.at(context.start + local).point,
         );
-        if (gap > HumanFoot.BEARING)
+        if (gap > HUMAN_FOOT_BEARING)
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",
             axis: "feet",
@@ -445,7 +445,7 @@ export namespace placeRideFeet {
             feasible: {
               kind: "range",
               minimum: 0,
-              maximum: HumanFoot.BEARING,
+              maximum: HUMAN_FOOT_BEARING,
               unit: "m",
             },
             reason:
@@ -508,7 +508,7 @@ export namespace placeRideFeet {
    * Where the farthest high leaves the ankle beyond the straight leg, the
    * posture the ride samples there decides: the posed ankle goal farther from
    * its hip joint than the thigh and shank by more than the bearing tolerance
-   * (`HumanFoot.BEARING`, as `admit` holds a placed sole) is refused with
+   * (`HUMAN_FOOT_BEARING`, as `admit` holds a placed sole) is refused with
    * `reach` on `feet`, naming the shortfall. The test is the two-bone chain's
    * (ozz-animation `IKTwoBoneJob`, `SoftenTarget`: a target beyond the chain's
    * length is unreached).
@@ -552,7 +552,7 @@ export namespace placeRideFeet {
       }
       if (worst === undefined) return;
       const modelled: ankleRidePedalFoot.ITurn = props.turns(worst.at)[p]!;
-      if (modelled.shortfall <= HumanFoot.BEARING) return;
+      if (modelled.shortfall <= HUMAN_FOOT_BEARING) return;
       const posed: IAutoMovieMotionHumanPosture = props.posture(worst.at);
       const hip: IAutoMovieVector3 = hipJoints(
         context.body,
@@ -564,7 +564,7 @@ export namespace placeRideFeet {
         posed.limbs[pedal.side === "left" ? "leftLeg" : "rightLeg"]!.point;
       const far: number = AutoMovieEngineVector3.distance(ankle, hip);
       const shortfall: number = far - modelled.length;
-      if (shortfall <= HumanFoot.BEARING) return;
+      if (shortfall <= HUMAN_FOOT_BEARING) return;
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "feet",
@@ -572,7 +572,7 @@ export namespace placeRideFeet {
         feasible: {
           kind: "range",
           minimum: 0,
-          maximum: modelled.length + HumanFoot.BEARING,
+          maximum: modelled.length + HUMAN_FOOT_BEARING,
           unit: "m",
         },
         reason: `the ${pedal.side} leg reaches ${modelled.length.toFixed(3)} m from the hip to the ankle, and on ${pedal.id} at ${worst.at.toFixed(2)} s the ankle lies ${far.toFixed(3)} m from it with the foot pointed down as far as it goes: ${(1000 * shortfall).toFixed(1)} mm short`,

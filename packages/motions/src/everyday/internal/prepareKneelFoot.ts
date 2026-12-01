@@ -4,10 +4,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { kneelKeys } from "./kneelKeys";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * Prepare one foot's trajectory between fixed kneeling keys. A stationary toe joint
@@ -47,7 +47,7 @@ export function prepareKneelFoot(
       return (share: number): IAutoMovieMotionHumanFoot.IPlacement =>
         pivot(from.pitch + (to.pitch - from.pitch) * share);
     }
-    const start: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
+    const start: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
       body,
       side,
       { type: "socket", socket: "mtp" },
@@ -55,7 +55,7 @@ export function prepareKneelFoot(
       from.heading,
       from.pitch,
     );
-    const end: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
+    const end: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
       body,
       side,
       { type: "socket", socket: "mtp" },

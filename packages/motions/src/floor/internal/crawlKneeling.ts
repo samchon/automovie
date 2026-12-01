@@ -9,11 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { kneelKeys } from "../../everyday/internal/kneelKeys";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { crawlFeet } from "./crawlFeet";
 import { crawlFrame } from "./crawlFrame";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The posture on hands and knees with each limb at a place and the hips' middle
@@ -65,7 +64,7 @@ export function crawlKneeling(
     };
     const hips: ReturnType<typeof crawlFrame.over> = crawlFrame.over(
       m.thigh,
-      HumanFrame.point(frame, { x: 0, y: 0, z: level - back }),
+      humanFramePoint(frame, { x: 0, y: 0, z: level - back }),
       forward,
       knees,
       { left: nominal.leftKnee.z, right: nominal.rightKnee.z },

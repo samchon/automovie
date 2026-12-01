@@ -17,7 +17,6 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { StandData } from "../../compose/locomotion/StandData";
 import { walk } from "../../compose/locomotion/walk";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { stepOverPath } from "./stepOverPath";
 import { stepOverSwing } from "./stepOverSwing";
@@ -34,6 +33,8 @@ import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 import { WALK_FOOT_STANCE_RISE } from "../../compose/locomotion/walkFootStance";
 import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * Stepping over a low obstacle placed in the scene, a kerb or a hurdle
@@ -264,7 +265,7 @@ export namespace stepOver {
       side: AutoMovieHumanSide,
     ): ReadonlySet<AutoMovieHumanoidBone> {
       return new Set(
-        HumanFoot.SOCKETS.map(
+        HUMAN_FOOT_SOCKETS.map(
           (socket): AutoMovieHumanoidBone =>
             body.surfaces.sockets[
               `${socket}${side === "left" ? "Left" : "Right"}`
@@ -394,7 +395,7 @@ export namespace stepOver {
           const f: ReturnType<typeof footAt> = footings[side];
           const knee: IAutoMovieVector3 = knees[side](root);
           // A foot on its ball extends its toes so they stay on the floor.
-          toes[side] = Math.max(0, -HumanFoot.pitch(f.placement.rotation));
+          toes[side] = Math.max(0, -humanFootPitch(f.placement.rotation));
           limbs[side === "left" ? "leftLeg" : "rightLeg"] = {
             point: f.placement.ankle,
             bend: knee,
@@ -443,7 +444,7 @@ export namespace stepOver {
     // Read before the trail's contact, the posture reads no landing pitch.
     const landed: number = Math.min(
       0,
-      HumanFoot.pitch(
+      humanFootPitch(
         result.posture(windows[trail][1] - CONTACT).limbs[trailLimb]!.rotation!,
       ),
     );

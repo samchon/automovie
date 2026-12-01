@@ -14,11 +14,11 @@ import type {
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanPlacedWrist } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { ExerciseKey } from "../internal/ExerciseKey";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Build the placed arms that lay the palms.
@@ -38,7 +38,7 @@ export function workoutLaidHands(
     prepareHumanPoseResolution();
   const project: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
-  const forward: IAutoMovieVector3 = HumanFrame.point(
+  const forward: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw: props.yaw },
     { x: 0, y: 0, z: 1 },
   );

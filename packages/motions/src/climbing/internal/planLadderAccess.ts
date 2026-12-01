@@ -24,7 +24,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanLadder } from "./HumanLadder";
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
 import { ladderAccessRails } from "./ladderAccessRails";
@@ -37,6 +36,7 @@ import { planSupport } from "../../compose/locomotion/support";
 import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Connect a fixed rung ladder's floor and upper surface in either direction.
@@ -249,7 +249,7 @@ export function planLadderAccess(
   };
   for (const side of planLadderAccessBounds.SIDES) {
     const sole: number = Math.min(
-      ...HumanFoot.sockets(body, entered, side).map((socket) => socket.point.y),
+      ...humanFootSockets(body, entered, side).map((socket) => socket.point.y),
     );
     const expected: number = ladder.frame.origin.y + (down ? height : 0);
     if (Math.abs(sole - expected) > 0.025)

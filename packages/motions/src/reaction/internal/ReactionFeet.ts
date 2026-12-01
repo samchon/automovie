@@ -19,11 +19,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * The feet of a body going down, held where they stood. A fall that pitches or
@@ -75,7 +75,7 @@ export namespace ReactionFeet {
         poseBones(body, entry.pose);
       function of(side: AutoMovieHumanSide): IRaise {
         return {
-          ball: HumanFoot.sockets(body, bones, side).find(
+          ball: humanFootSockets(body, bones, side).find(
             (s: IAutoMovieMotionHumanFoot.ISocket): boolean =>
               s.socket === "ball",
           )!.point,

@@ -1,4 +1,4 @@
-import type { HumanQuinticSegment } from "./HumanQuinticSegment";
+import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
 
 /*
  * A prepared curve's pure reader.
@@ -29,5 +29,5 @@ export interface IPrepareHumanKnotTrajectoryTrajectory {
    * Parameter seconds: The instant.
    * Returns: The state there.
    */
-  state(seconds: number): HumanQuinticSegment.IState;
+  state(seconds: number): IHumanQuinticSegmentState;
 }

@@ -15,13 +15,13 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * Prepare a flat palm's contact frame and any carried target surface.
@@ -54,7 +54,7 @@ export function prepareBendGoal(
   ): IAutoMovieHumanLimbGoal => {
     let point: IAutoMovieVector3 = target;
     let normal: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-    let forward: IAutoMovieVector3 = HumanFrame.forward(posture.yaw);
+    let forward: IAutoMovieVector3 = humanFrameForward(posture.yaw);
     if (region !== undefined && readRegion !== undefined) {
       let bones: Bones | undefined = placed;
       if (bones === undefined) {

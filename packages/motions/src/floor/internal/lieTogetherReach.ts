@@ -11,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { humanCollidersCast } from "../../posture/internal/humanCollidersCast";
 
 /*
  * How far a lying body slides toward a partner across the support before it
@@ -106,7 +106,7 @@ export namespace lieTogetherReach {
     point: IAutoMovieVector3,
   ): IAutoMovieMotionHumanColliders.IHit | undefined {
     const above: number = point.y + partner.measure.chestDepth;
-    return HumanColliders.cast(
+    return humanCollidersCast(
       partner,
       bones,
       { ...point, y: above },

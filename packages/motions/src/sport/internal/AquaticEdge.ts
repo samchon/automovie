@@ -7,8 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { AquaticPosture } from "./AquaticPosture";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { humanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
 
 /*
  * The performance's named pool edge at the action's start.
@@ -63,11 +66,11 @@ export namespace AquaticEdge {
   export function deck(
     context: AquaticPosture.Context,
     edge: IEdge,
-  ): HumanMaterialContact.ISite | undefined {
+  ): IHumanMaterialContactSite | undefined {
     const prop: IAutoMovieMotionHumanPropReader = context.prop(edge.id);
     return (
-      HumanMaterialContact.prepare(prop, "deckFace", context.start) ??
-      HumanMaterialContact.prepare(prop, "deck", context.start)
+      humanMaterialContactPrepare(prop, "deckFace", context.start) ??
+      humanMaterialContactPrepare(prop, "deck", context.start)
     );
   }
 
@@ -76,14 +79,14 @@ export namespace AquaticEdge {
    */
   export function admit(
     edge: IEdge,
-    face: HumanMaterialContact.IFace,
+    face: IHumanMaterialContactFace,
     points: readonly IAutoMovieVector3[],
     part: string,
   ): void {
     if (
       points.some(
         (point: IAutoMovieVector3): boolean =>
-          HumanMaterialContact.point(face, point) === undefined,
+          humanMaterialContactPoint(face, point) === undefined,
       )
     )
       throw new AutoMovieMotionHumanRefusal({

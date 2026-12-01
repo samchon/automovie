@@ -15,12 +15,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBodyFit } from "../../posture/internal/HumanBodyFit";
-import { HumanFitVariables } from "../../posture/internal/HumanFitVariables";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HumanFitVariables";
+import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 
 /*
  * Fit the set and refuse it when a row is not met.
@@ -43,13 +43,13 @@ export function sprintStartSetFit(
     });
     targets.push(...props.bridges[side]);
   }
-  const solved: IAutoMovieMotionHumanBodyFitTypes.IResult = HumanBodyFit.fit({
+  const solved: IAutoMovieMotionHumanBodyFitTypes.IResult = humanBodyFitFit({
     body: props.body,
     // The law carries sagittal trunk flexion and planted legs; unused
     // neck, head, roll and frontal hip axes cannot decide a key that its
     // movements would subsequently discard. Arms retain their freedoms.
-    variables: HumanFitVariables.BODY.filter(
-      (variable: (typeof HumanFitVariables.BODY)[number]): boolean => {
+    variables: HUMAN_FIT_VARIABLES_BODY.filter(
+      (variable: (typeof HUMAN_FIT_VARIABLES_BODY)[number]): boolean => {
         if (variable.kind === "place") return true;
         if (variable.kind === "heading") return variable.axis === "pitch";
         if (/^(neck|head)$/.test(variable.bone)) return false;

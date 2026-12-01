@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A hand's bridge at the line.
@@ -38,7 +38,7 @@ export function sprintStartSetHands(
   const spread: number = AutoMovieEngineVector3.distance(index, thumb);
   const out: number = side === "left" ? 1 : -1;
   function at(lateral: number): IAutoMovieVector3 {
-    return HumanFrame.point(frame, {
+    return humanFramePoint(frame, {
       x: out * (body.measure.shoulderHalfWidth + lateral),
       y: 0,
       z: body.measure.footLength,
@@ -109,7 +109,7 @@ export namespace sprintStartSetHands {
       feet.right.ankle,
       0.5,
     );
-    const offset: IAutoMovieVector3 = HumanFrame.point(
+    const offset: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: rest.x, y: 0, z: rest.z },
     );

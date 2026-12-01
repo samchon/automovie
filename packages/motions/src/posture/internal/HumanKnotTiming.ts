@@ -1,9 +1,14 @@
 import { HumanKnotTimingExcess } from "./HumanKnotTimingExcess";
-import { HumanMinimumJerkSpline } from "./HumanMinimumJerkSpline";
 import { HumanPathParameterization } from "./HumanPathParameterization";
-import { HumanQuinticSegment } from "./HumanQuinticSegment";
 import { HumanSeidelProgram } from "./HumanSeidelProgram";
 import type { IHumanKnotTimingExcessExcess } from "./IHumanKnotTimingExcessExcess";
+import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
+import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
+import { humanQuinticSegmentPosition } from "./HumanQuinticSegment";
+import { humanQuinticSegmentState } from "./HumanQuinticSegment";
+import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
 
 /*
  * The time-optimal timing of one rest-to-rest piece of a knot path under
@@ -106,7 +111,7 @@ export namespace HumanKnotTiming {
      * The geometric path over each knot interval, its duration the interval's
      * s.
      */
-    segments: HumanQuinticSegment.ISegment[];
+    segments: IHumanQuinticSegmentSegment[];
 
     /*
      * The TOPP-RA gridpoints in s, the stations among them.
@@ -170,12 +175,12 @@ export namespace HumanKnotTiming {
         throw new Error("Consecutive knots of a piece must differ");
       stations.push(stations[j]! + chord / segments[j]!.velocity);
     }
-    const derived: HumanMinimumJerkSpline.IDerivatives =
-      HumanMinimumJerkSpline.derivatives(stations, positions);
-    const path: HumanQuinticSegment.ISegment[] = [];
+    const derived: IHumanMinimumJerkSplineDerivatives =
+      humanMinimumJerkSplineDerivatives(stations, positions);
+    const path: IHumanQuinticSegmentSegment[] = [];
     for (let j: number = 0; j + 1 < positions.length; ++j)
       path.push(
-        HumanQuinticSegment.prepare(
+        humanQuinticSegmentPrepare(
           {
             position: positions[j]!,
             velocity: derived.velocities[j]!,
@@ -189,9 +194,9 @@ export namespace HumanKnotTiming {
           stations[j + 1]! - stations[j]!,
         ),
       );
-    function curve(s: number): HumanQuinticSegment.IState {
+    function curve(s: number): IHumanQuinticSegmentState {
       const j: number = below(stations, s, path.length - 1);
-      return HumanQuinticSegment.state(path[j]!, s - stations[j]!);
+      return humanQuinticSegmentState(path[j]!, s - stations[j]!);
     }
     const gridpoints: number[] = propose(stations, curve, problem.precision);
 
@@ -260,7 +265,7 @@ export namespace HumanKnotTiming {
   export function position(timed: ITimed, seconds: number): number[] {
     const s: number = along(timed, seconds)[0];
     const j: number = below(timed.stations, s, timed.segments.length - 1);
-    return HumanQuinticSegment.position(
+    return humanQuinticSegmentPosition(
       timed.segments[j]!,
       s - timed.stations[j]!,
     );
@@ -277,10 +282,10 @@ export namespace HumanKnotTiming {
   export function state(
     timed: ITimed,
     seconds: number,
-  ): HumanQuinticSegment.IState {
+  ): IHumanQuinticSegmentState {
     const [s, sd, sdd]: [number, number, number] = along(timed, seconds);
     const j: number = below(timed.stations, s, timed.segments.length - 1);
-    const at: HumanQuinticSegment.IState = HumanQuinticSegment.state(
+    const at: IHumanQuinticSegmentState = humanQuinticSegmentState(
       timed.segments[j]!,
       s - timed.stations[j]!,
     );
@@ -334,7 +339,7 @@ export namespace HumanKnotTiming {
 function solve(
   problem: HumanKnotTiming.IProblem,
   stations: readonly number[],
-  curve: (s: number) => HumanQuinticSegment.IState,
+  curve: (s: number) => IHumanQuinticSegmentState,
   gridpoints: readonly number[],
 ): HumanPathParameterization.ITimed {
   const { positions, segments }: HumanKnotTiming.IProblem = problem;
@@ -357,7 +362,7 @@ function solve(
       if (own !== undefined && own !== null) limit = tighter(limit, own);
       ++station;
     } else limit = segments[station - 1]!;
-    const at: HumanQuinticSegment.IState = curve(s);
+    const at: IHumanQuinticSegmentState = curve(s);
     first.push(at.velocity);
     second.push(at.acceleration);
     scaledFirst.push(
@@ -442,7 +447,7 @@ function along(
  */
 function propose(
   initial: readonly number[],
-  curve: (s: number) => HumanQuinticSegment.IState,
+  curve: (s: number) => IHumanQuinticSegmentState,
   threshold: number,
 ): number[] {
   const grid: number[] = [...initial];

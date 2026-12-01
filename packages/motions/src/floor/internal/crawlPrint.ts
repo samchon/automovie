@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { crawlFeet } from "./crawlFeet";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A limb's print on the floor frame: its nominal place moved along the heading
@@ -24,7 +24,7 @@ export function crawlPrint(
     limb: IAutoMovieMotionHumanCrawl.Limb,
     j: number,
   ): IAutoMovieVector3 =>
-    HumanFrame.point(
+    humanFramePoint(
       frame,
       AutoMovieEngineVector3.add(nominal[limb], {
         x: 0,

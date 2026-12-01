@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*

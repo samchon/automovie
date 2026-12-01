@@ -11,14 +11,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanMountPushPitch } from "./HumanMountPushPitch";
 import { HumanMountPushPitched } from "./HumanMountPushPitched";
 import { HumanMountPushSquare } from "./HumanMountPushSquare";
 import { HumanMountPushTurned } from "./HumanMountPushTurned";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * The legs of getting onto a high seat (`HumanMountOn`) in closed form: the
@@ -173,7 +172,7 @@ export namespace HumanMountPush {
     heading: number,
   ): IRoll {
     const flat: IAutoMovieQuaternion =
-      planted.rotation ?? HumanFrame.turn(heading);
+      planted.rotation ?? humanFrameTurn(heading);
     const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")({
       ankle: planted.point,
       rotation: flat,

@@ -6,13 +6,16 @@ import {
 } from "@automovie/engine";
 import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieSwivelNear, IAutoMovieVector3, IAutoMoviePoseResolution } from "@automovie/interface";
 
-import { HumanPosturePreparation } from "./HumanPosturePreparation";
-import { HumanPostureRaw } from "./HumanPostureRaw";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanFreeCurveFitScope } from "./IHumanFreeCurveFitScope";
 import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
 import type { IHumanFreeCurveFitObserved } from "./IHumanFreeCurveFitObserved";
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
+import { humanPosturePreparationPrepare } from "./humanPosturePreparationPrepare";
+import { humanPosturePreparationSource } from "./humanPosturePreparationSource";
+import type { IHumanPosturePreparationObservation } from "./IHumanPosturePreparationObservation";
+import { humanPostureRawEligible } from "./humanPostureRawEligible";
 
 /*
  * The fits and physical gates of a free-leg curve (`prepareHumanFreeCurve`):
@@ -45,8 +48,8 @@ export function HumanFreeCurveFit(
     share: number,
     resolution: IAutoMoviePoseResolution.ISource | undefined,
     raw: IAutoMovieMotionHumanPosture = at(share),
-  ): HumanPosturePreparation.IPrepared {
-    return HumanPosturePreparation.prepare(
+  ): IHumanPosturePreparationPrepared {
+    return humanPosturePreparationPrepare(
       body,
       raw,
       "continuous",
@@ -60,11 +63,11 @@ export function HumanFreeCurveFit(
    * substitute.
    */
   function observe(
-    prepared: HumanPosturePreparation.IPrepared,
+    prepared: IHumanPosturePreparationPrepared,
     raw: IAutoMovieMotionHumanPosture,
     resolution: IAutoMoviePoseResolution.ISource | undefined,
   ): IHumanFreeCurveFitAnchor | undefined {
-    if (raw.rotation !== undefined || !HumanPostureRaw.eligible(raw))
+    if (raw.rotation !== undefined || !humanPostureRawEligible(raw))
       return undefined;
     const limbs: [AutoMovieHumanLimb, IAutoMovieHumanLimbGoal][] =
       Object.entries(raw.limbs) as [
@@ -78,11 +81,11 @@ export function HumanFreeCurveFit(
     const observed: IHumanFreeCurveFitObserved =
       sets[left && right ? "both" : left ? "left" : "right"];
     const names: ReadonlySet<AutoMovieHumanoidBone> = observed.names;
-    const source: HumanPosturePreparation.IObservation | undefined =
-      HumanPosturePreparation.source(prepared, names, resolution);
+    const source: IHumanPosturePreparationObservation | undefined =
+      humanPosturePreparationSource(prepared, names, resolution);
     let bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
     if (source === undefined) {
-      const pose: HumanPosturePreparation.IPrepared["pose"] = prepared.pose;
+      const pose: IHumanPosturePreparationPrepared["pose"] = prepared.pose;
       for (const joint of pose.joints)
         if (!legal(joint.bone, joint.flexion, joint.abduction, joint.twist))
           return undefined;
@@ -209,8 +212,8 @@ export function HumanFreeCurveFit(
               : [[limb as AutoMovieHumanLimb, { ...seed, tolerance }]],
         ),
       );
-    const prepared: HumanPosturePreparation.IPrepared =
-      HumanPosturePreparation.prepare(
+    const prepared: IHumanPosturePreparationPrepared =
+      humanPosturePreparationPrepare(
         body,
         raw,
         "continuous",
@@ -302,6 +305,6 @@ function observedOf(
 
 interface IAcceptedCorrection {
   kind: "accepted";
-  prepared: HumanPosturePreparation.IPrepared;
+  prepared: IHumanPosturePreparationPrepared;
   anchor: IHumanFreeCurveFitAnchor;
 }

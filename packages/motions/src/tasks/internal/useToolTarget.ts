@@ -6,9 +6,11 @@ import type {
 
 import type { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { ToolCycleData } from "../../compose/tool/ToolCycleData";
-import { HumanMinimumJerkSpline } from "../../posture/internal/HumanMinimumJerkSpline";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { useToolCycle } from "./useToolCycle";
+import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineQuintic } from "../../posture/internal/humanMinimumJerkSplineQuintic";
+import { humanMinimumJerkSplineCyclic } from "../../posture/internal/HumanMinimumJerkSpline";
 
 /*
  * The hand's complete grip goal at a second: the work's cycle at its stroke
@@ -19,7 +21,7 @@ import { useToolCycle } from "./useToolCycle";
  * (`AutoMovieMotionHumanBend.solve` on the entry's trunk). Between knots it
  * runs on the minimum-jerk path through them, the via-point solution of Flash
  * and Hogan 1985 (J Neurosci 5(7):1688-1703) in its periodic form
- * (`HumanMinimumJerkSpline.cyclic`): quintic segments whose jerk and snap are
+ * (`humanMinimumJerkSplineCyclic`): quintic segments whose jerk and snap are
  * continuous at every knot, the last joined to the first across the cycle. A
  * read evaluates the path; it solves nothing.
  * Parameter prepared: What the plan prepared for it.
@@ -65,8 +67,8 @@ export function useToolTarget(
     p.y,
     p.z,
   ]);
-  const path: HumanMinimumJerkSpline.IDerivatives =
-    HumanMinimumJerkSpline.cyclic(times, x, 1);
+  const path: IHumanMinimumJerkSplineDerivatives =
+    humanMinimumJerkSplineCyclic(times, x, 1);
 
   // The edge holds the half phase, a knot.
   const held: IAutoMovieVector3 = solved[useToolTarget.KNOTS / 2]!;
@@ -152,7 +154,7 @@ export namespace useToolTarget {
 
   /*
    * The bend's trajectory at a phase: the minimum-jerk segment between the two
-   * knots around it (`HumanMinimumJerkSpline.quintic`), the wrap segment from
+   * knots around it (`humanMinimumJerkSplineQuintic`), the wrap segment from
    * the last knot to the first.
    * Parameter x: The knots' places, world metres.
    * Parameter path: The knots' velocities and accelerations on the periodic path.
@@ -162,13 +164,13 @@ export namespace useToolTarget {
    */
   export function trajectory(
     x: readonly (readonly number[])[],
-    path: HumanMinimumJerkSpline.IDerivatives,
+    path: IHumanMinimumJerkSplineDerivatives,
     h: number,
     phase: number,
   ): IAutoMovieVector3 {
     const k: number = Math.min(x.length - 1, Math.floor(phase / h));
     const next: number = (k + 1) % x.length;
-    const p: number[] = HumanMinimumJerkSpline.quintic(
+    const p: number[] = humanMinimumJerkSplineQuintic(
       x[k]!,
       x[next]!,
       path.velocities[k]!,

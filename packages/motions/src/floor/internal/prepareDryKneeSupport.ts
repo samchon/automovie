@@ -17,12 +17,20 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { humanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
+import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import { humanMaterialContactPrepareFloor } from "../../posture/internal/humanMaterialContactPrepareFloor";
+import type { IHumanMaterialContactInterval } from "../../posture/internal/IHumanMaterialContactInterval";
+import { humanMaterialContactIntervals } from "../../posture/internal/humanMaterialContactIntervals";
 
 /*
  * Measure the held knee/shin exterior at the nominal landing, stance and
@@ -51,8 +59,8 @@ export function prepareDryKneeSupport(
         window.support;
       if (support.kind === "ground") {
         const height: number = support.height ?? 0;
-        const sample: ReturnType<typeof HumanMaterialContact.prepareFloor> =
-          HumanMaterialContact.prepareFloor(context.body, names);
+        const sample: ReturnType<typeof humanMaterialContactPrepareFloor> =
+          humanMaterialContactPrepareFloor(context.body, names);
         return [
           {
             window,
@@ -71,21 +79,21 @@ export function prepareDryKneeSupport(
         ];
       }
       if (support.kind !== "prop" || support.point === undefined) return [];
-      const site: HumanMaterialContact.ISite | undefined =
-        HumanMaterialContact.prepare(
+      const site: IHumanMaterialContactSite | undefined =
+        humanMaterialContactPrepare(
           context.prop(support.subject),
           support.point,
           context.start,
         );
       if (site === undefined) return [];
-      const face: HumanMaterialContact.IFace = site.at(context.start);
+      const face: IHumanMaterialContactFace = site.at(context.start);
       const up: number = AutoMovieEngineQuaternion.rotateVectorY(
         face.frame.rotation,
-        HumanMaterialContact.NORMAL,
+        HUMAN_MATERIAL_CONTACT_NORMAL,
       );
       if (up <= 0) return [];
-      const sample: ReturnType<typeof HumanMaterialContact.preparePosture> =
-        HumanMaterialContact.preparePosture(context.body, names);
+      const sample: ReturnType<typeof humanMaterialContactPreparePosture> =
+        humanMaterialContactPreparePosture(context.body, names);
       return [
         {
           window,
@@ -98,7 +106,7 @@ export function prepareDryKneeSupport(
             posture: IAutoMovieMotionHumanPosture,
           ): Measure | undefined => sample(posture, face),
           world: (point: IAutoMovieVector3): IAutoMovieVector3 =>
-            HumanMaterialContact.world(face, point),
+            humanMaterialContactWorld(face, point),
         },
       ];
     },
@@ -138,7 +146,7 @@ export function prepareDryKneeSupport(
         );
         if (clearances.length === 0) break;
         const delta: number = Math.min(...clearances);
-        if (Math.abs(delta) < HumanFoot.BEARING / 4) break;
+        if (Math.abs(delta) < HUMAN_FOOT_BEARING / 4) break;
         offset -= delta;
         if (Math.abs(offset) > context.body.measure.shankRadius) return [0];
       }
@@ -157,7 +165,7 @@ export function prepareDryKneeSupport(
             );
       return [offset * fade * end];
     },
-    tolerance: { kind: "absolute", absolute: HumanFoot.BEARING / 4 },
+    tolerance: { kind: "absolute", absolute: HUMAN_FOOT_BEARING / 4 },
     step: 1 / 60,
   });
   function posed(seconds: number): IAutoMovieMotionHumanPosture {
@@ -171,20 +179,20 @@ export function prepareDryKneeSupport(
         (contact: IContact): boolean => contact.window === window,
       );
       if (contact === undefined) return [window];
-      return HumanMaterialContact.intervals(
+      return humanMaterialContactIntervals(
         contact.from,
         contact.to,
         (time: number): number => {
           const candidate: Measure | undefined = contact.sample(posed(time));
           return candidate === undefined
             ? 1
-            : Math.abs(candidate.clearance) - HumanFoot.BEARING;
+            : Math.abs(candidate.clearance) - HUMAN_FOOT_BEARING;
         },
       ).map(
         ({
           from,
           to,
-        }: HumanMaterialContact.IInterval): IAutoMovieMotionHumanContactWindow => {
+        }: IHumanMaterialContactInterval): IAutoMovieMotionHumanContactWindow => {
           const posture: IAutoMovieMotionHumanPosture = posed((from + to) / 2);
           const bearing: Measure = contact.sample(posture)!;
           const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
@@ -224,7 +232,7 @@ export function prepareDryKneeSupport(
       );
     },
   );
-  const carrier: HumanMaterialContact.ISite | undefined = contacts[0]?.site;
+  const carrier: IHumanMaterialContactSite | undefined = contacts[0]?.site;
   const origin: IAutoMovieRigidTransform | undefined = carrier?.at(
     context.start,
   ).frame;
@@ -305,7 +313,7 @@ interface IContact {
   /*
    * Optional moving finite support.
    */
-  site?: HumanMaterialContact.ISite;
+  site?: IHumanMaterialContactSite;
 }
 
 /*

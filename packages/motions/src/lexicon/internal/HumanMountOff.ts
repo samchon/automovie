@@ -39,8 +39,6 @@ import {
   carryHumanArmSwing,
   humanArmCarriage,
 } from "../../posture/internal/HumanArmSwing";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanHangingGoals } from "../../posture/internal/humanHangingGoals";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -58,6 +56,9 @@ import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
 import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * Getting off a high seat onto the floor: what `rise` plans where a foot is off
@@ -184,13 +185,13 @@ export namespace HumanMountOff {
     const nearAnkle: IAutoMovieVector3 =
       carriedFeet[near]?.end.point ?? entry.feet[near].ankle;
     const stood: IAutoMovieMotionHumanFrame = {
-      origin: HumanFrame.point(
+      origin: humanFramePoint(
         under,
         sideways
           ? {
               x:
                 (near === "left" ? 1 : -1) *
-                (Math.abs(HumanFrame.local(under, nearAnkle).x) +
+                (Math.abs(humanFrameLocal(under, nearAnkle).x) +
                   HumanMount.BESIDE * m.thigh),
               y: 0,
               z: 0,
@@ -201,7 +202,7 @@ export namespace HumanMountOff {
     };
     function floorPlace(side: AutoMovieHumanSide): IAutoMovieVector3 {
       const rest: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
-      return HumanFrame.point(stood, {
+      return humanFramePoint(stood, {
         x: rest.x,
         y: m.ankleHeight,
         z: rest.z,
@@ -400,7 +401,7 @@ export namespace HumanMountOff {
         : {
             ankle: held.end.point,
             bend: held.end.bend,
-            yaw: HumanFoot.heading(held.end.rotation),
+            yaw: humanFootHeading(held.end.rotation),
           };
     }
     const holds: Record<AutoMovieHumanSide, HumanMount.IFoot> = {
@@ -444,7 +445,7 @@ export namespace HumanMountOff {
         HumanMountOffSupports.departure(held, on - off);
       if (moving !== undefined) footMotion[side] = moving;
     }
-    const over: IAutoMovieVector3 = HumanFrame.point(
+    const over: IAutoMovieVector3 = humanFramePoint(
       { origin: start, yaw },
       {
         x: 0,

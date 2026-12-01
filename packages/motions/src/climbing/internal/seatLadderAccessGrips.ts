@@ -21,13 +21,13 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotio
 import { humanArmTargetFromWrist } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
 import { hangHands } from "../../compose/locomotion/hangHands";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * Seat each ladder grip of the access route on its staged point throughout its
@@ -147,7 +147,7 @@ export function seatLadderAccessGrips(
       const behind: boolean =
         AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(grip.point, shoulder),
-          HumanFrame.forward(middle.yaw),
+          humanFrameForward(middle.yaw),
         ) < 0;
       const prepare: number = Math.min(SEAT, (from - before) / 2);
       const leave: number = Math.min(SEAT, (after - to) / 2);

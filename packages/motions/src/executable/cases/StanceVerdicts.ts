@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditBalance } from "../../audit/internal/AutoMovieMotionHumanAuditBalance";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 
 /*

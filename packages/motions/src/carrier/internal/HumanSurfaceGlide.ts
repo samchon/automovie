@@ -19,7 +19,6 @@ import type {
 
 import { standingLegs } from "../../compose/locomotion/standingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { prepareGlideSlope } from "./prepareGlideSlope";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";

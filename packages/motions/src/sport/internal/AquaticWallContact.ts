@@ -16,7 +16,6 @@ import type {
 
 import { HumanSupportStepPlants } from "../../carrier/internal/HumanSupportStepPlants";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AquaticPosture } from "./AquaticPosture";
@@ -24,6 +23,7 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * The two contacts are fitted and checked independently in the wall frame.
@@ -229,7 +229,7 @@ export namespace AquaticWallContact {
           anchor[index]!,
         );
         if (
-          miss > HumanFoot.BEARING ||
+          miss > HUMAN_FOOT_BEARING ||
           effector.outline.some((point: IAutoMovieVector3): boolean => {
             const p: IAutoMovieVector3 = local(point);
             return (

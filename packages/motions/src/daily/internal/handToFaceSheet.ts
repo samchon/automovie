@@ -12,8 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HandToFaceSheetData } from "./HandToFaceSheetData";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * Where a held sheet is read: where the holding hand, its upper arm hanging
@@ -63,7 +64,7 @@ function placeSheet(
     const upper: IAutoMovieVector3 = bones.get(
       `${side}UpperArm`,
     )!.worldPosition;
-    const heading: IAutoMovieVector3 = HumanFrame.local(
+    const heading: IAutoMovieVector3 = humanFrameLocal(
       { origin: upper, yaw: posture.yaw },
       viewed,
     );
@@ -78,11 +79,11 @@ function placeSheet(
     origin: { x: 0, y: 0, z: 0 },
     yaw: posture.yaw,
   };
-  const shoulder: IAutoMovieVector3 = HumanFrame.local(
+  const shoulder: IAutoMovieVector3 = humanFrameLocal(
     frame,
     bones.get(`${side}UpperArm`)!.worldPosition,
   );
-  const e: IAutoMovieVector3 = HumanFrame.local(frame, eyes);
+  const e: IAutoMovieVector3 = humanFrameLocal(frame, eyes);
 
   // The hanging elbow, and the circle the hand sweeps about it in the
   // vertical plane along the heading through it.
@@ -124,7 +125,7 @@ function placeSheet(
     y = elbow.y + dy * scale;
     z = elbow.z + (d > 0 ? dz * scale : r);
   }
-  const point: IAutoMovieVector3 = HumanFrame.point(frame, {
+  const point: IAutoMovieVector3 = humanFramePoint(frame, {
     x: elbow.x,
     y,
     z,

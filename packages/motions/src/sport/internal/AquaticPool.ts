@@ -17,13 +17,13 @@ import type {
 import type { HumanSupportStepPlants } from "../../carrier/internal/HumanSupportStepPlants";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { AquaticDive } from "./AquaticDive";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticWallContact } from "./AquaticWallContact";
 import { swim } from "./swim";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 
 /*
  * Pool racing starts, stroke and wall reversal. World Aquatics distinguishes
@@ -41,7 +41,7 @@ export namespace AquaticPool {
     kind: RaceKind,
   ): IAutoMovieMotionHumanActionPlan {
     const { body, entry } = context;
-    const forward: IAutoMovieVector3 = HumanFrame.forward(entry.posture.yaw);
+    const forward: IAutoMovieVector3 = humanFrameForward(entry.posture.yaw);
     const support: string | undefined = context.params.support;
     const edge: IEdge | undefined =
       support === undefined ? undefined : laneEdge(context, support, forward);
@@ -287,7 +287,7 @@ export namespace AquaticPool {
                             material: {
                               bone: `${side}Hand` as const,
                               point: hands!.anchor[index]!,
-                              normal: HumanMaterialContact.NORMAL,
+                              normal: HUMAN_MATERIAL_CONTACT_NORMAL,
                               clearance: handClearance![index]!,
                             },
                           }
@@ -306,7 +306,7 @@ export namespace AquaticPool {
                       material: {
                         bone: `${side}Foot` as const,
                         point: feet.anchor[index]!,
-                        normal: HumanMaterialContact.NORMAL,
+                        normal: HUMAN_MATERIAL_CONTACT_NORMAL,
                         clearance: footClearance[index]!,
                       },
                     }
@@ -449,7 +449,7 @@ export namespace AquaticPool {
     );
     const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       opening.rotation,
-      HumanMaterialContact.NORMAL,
+      HUMAN_MATERIAL_CONTACT_NORMAL,
     );
     const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       opening.origin,
@@ -488,7 +488,7 @@ type RaceKind = "crawlStartTurn" | "breaststrokeStartTurn";
  */
 function wallRotation(forward: IAutoMovieVector3): IAutoMovieQuaternion {
   return alignHumanHandSurface(
-    { normal: HumanMaterialContact.NORMAL, forward: { x: 0, y: 0, z: -1 } },
+    { normal: HUMAN_MATERIAL_CONTACT_NORMAL, forward: { x: 0, y: 0, z: -1 } },
     {
       normal: AutoMovieEngineVector3.scale(forward, -1),
       forward: { x: 0, y: 1, z: 0 },

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import type { HumanQuadraticPreparation } from "./HumanQuadraticPreparation";
+import type { IHumanQuadraticPreparationPrepared } from "./HumanQuadraticPreparation";
 
 /*
  * Validate all original entries and compare copied dependencies in one scan.
@@ -16,7 +16,7 @@ import type { HumanQuadraticPreparation } from "./HumanQuadraticPreparation";
  */
 export function HumanQuadraticAdmission(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
-  prepared: HumanQuadraticPreparation.IPrepared | undefined,
+  prepared: IHumanQuadraticPreparationPrepared | undefined,
 ): IHumanQuadraticAdmissionResult {
   const {
     n,

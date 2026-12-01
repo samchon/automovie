@@ -17,7 +17,6 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -27,6 +26,7 @@ import { sprintStartSetFit } from "./sprintStartSetFit";
 import { sprintStartSetHands } from "./sprintStartSetHands";
 import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 import { humanTrunkPosePelvisLimit } from "../../compose/internal/HumanTrunkPose";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The set position's hips, pitch and feet for a body in front of a line.
@@ -70,7 +70,7 @@ export function sprintStartSet(
     context.entry.feet,
     entry.yaw,
   );
-  const forward: IAutoMovieVector3 = HumanFrame.point(
+  const forward: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
     { x: 0, y: 0, z: 1 },
   );
@@ -365,7 +365,7 @@ export function sprintStartSet(
     centre:
       placedFeet === undefined
         ? {
-            point: HumanFrame.point(frame, {
+            point: humanFramePoint(frame, {
               x: 0,
               y: 0,
               z: m.footLength - sprintStartSet.CENTRE[sex],

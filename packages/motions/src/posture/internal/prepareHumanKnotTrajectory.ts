@@ -2,10 +2,15 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import { HumanKnot } from "./HumanKnot";
 import { HumanKnotTiming } from "./HumanKnotTiming";
-import { HumanMinimumJerkSpline } from "./HumanMinimumJerkSpline";
-import { HumanQuinticSegment } from "./HumanQuinticSegment";
 import type { IPrepareHumanKnotTrajectoryTiming } from "./IPrepareHumanKnotTrajectoryTiming";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
+import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
+import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
+import { humanQuinticSegmentPosition } from "./HumanQuinticSegment";
+import { humanQuinticSegmentState } from "./HumanQuinticSegment";
+import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
 
 /*
  * Prepare a movement curve through knots and return its pure reader.
@@ -55,12 +60,12 @@ export function prepareHumanKnotTrajectory(
       const times: number[] = [clock];
       for (let k: number = piece.first + 1; k <= piece.last; ++k)
         times.push(timing.times[k]!);
-      const derived: HumanMinimumJerkSpline.IDerivatives =
-        HumanMinimumJerkSpline.derivatives(times, positions);
-      const segments: HumanQuinticSegment.ISegment[] = [];
+      const derived: IHumanMinimumJerkSplineDerivatives =
+        humanMinimumJerkSplineDerivatives(times, positions);
+      const segments: IHumanQuinticSegmentSegment[] = [];
       for (let j: number = 0; j + 1 < times.length; ++j)
         segments.push(
-          HumanQuinticSegment.prepare(
+          humanQuinticSegmentPrepare(
             {
               position: positions[j]!,
               velocity: derived.velocities[j]!,
@@ -101,7 +106,7 @@ export function prepareHumanKnotTrajectory(
   const start: number = timing.kind === "fixed" ? timing.times[0]! : 0;
   const first: readonly number[] = knots[0]!.position;
   const last: readonly number[] = knots[knots.length - 1]!.position;
-  function rest(position: readonly number[]): HumanQuinticSegment.IState {
+  function rest(position: readonly number[]): IHumanQuinticSegmentState {
     return {
       position: [...position],
       velocity: [...zero],
@@ -140,7 +145,7 @@ export function prepareHumanKnotTrajectory(
             seconds,
             "next",
           );
-          return HumanQuinticSegment.position(
+          return humanQuinticSegmentPosition(
             span.segments[j]!,
             seconds - span.times[j]!,
           );
@@ -149,7 +154,7 @@ export function prepareHumanKnotTrajectory(
           return HumanKnotTiming.position(span.timed, seconds - span.from);
       }
     },
-    state: (seconds: number): HumanQuinticSegment.IState => {
+    state: (seconds: number): IHumanQuinticSegmentState => {
       if (spans.length === 0 || seconds <= start) return rest(first);
       if (seconds >= clock) return rest(last);
       const span: ISpan = find(seconds);
@@ -163,7 +168,7 @@ export function prepareHumanKnotTrajectory(
             seconds,
             "next",
           );
-          return HumanQuinticSegment.state(
+          return humanQuinticSegmentState(
             span.segments[j]!,
             seconds - span.times[j]!,
           );
@@ -222,7 +227,7 @@ interface IFixedSpan {
   /*
    * The quintic between each two of its knots, in seconds.
    */
-  segments: readonly HumanQuinticSegment.ISegment[];
+  segments: readonly IHumanQuinticSegmentSegment[];
 }
 
 /*

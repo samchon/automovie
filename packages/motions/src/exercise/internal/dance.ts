@@ -25,7 +25,6 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { danceAsynchrony } from "./danceAsynchrony";
 import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
@@ -33,6 +32,7 @@ import { prepareDanceBeats } from "./prepareDanceBeats";
 import { prepareDanceSteps } from "./prepareDanceSteps";
 import { prepareWaltzBox } from "./prepareWaltzBox";
 import { humanTrunkPoseSway } from "../../compose/internal/HumanTrunkPose";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A solo dance step locked to a declared beat: the bounce, the side-to-side
@@ -161,11 +161,11 @@ export namespace dance {
             beatAt(beats),
             duration,
           );
-    const leftward: IAutoMovieVector3 = HumanFrame.point(
+    const leftward: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
       { x: 1, y: 0, z: 0 },
     );
-    const forward: IAutoMovieVector3 = HumanFrame.point(
+    const forward: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
       { x: 0, y: 0, z: 1 },
     );

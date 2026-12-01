@@ -16,8 +16,6 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { HUMAN_BALANCE_TOLERANCE, humanBalanceShift } from "../../compose/internal/HumanBalance";
 import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
 import { kneelKeys } from "../../everyday/internal/kneelKeys";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
@@ -27,6 +25,10 @@ import { crawlFeet } from "./crawlFeet";
 import { crawlFrame } from "./crawlFrame";
 import { prepareCrawlDownResolution } from "./prepareCrawlDownResolution";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * Build the way down.
@@ -85,7 +87,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
       side,
       {
         ankle: goal.point,
-        rotation: goal.rotation ?? HumanFrame.turn(S.yaw),
+        rotation: goal.rotation ?? humanFrameTurn(S.yaw),
       },
       tucked[side].heading,
       -tucked[side].pitch,
@@ -171,7 +173,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     );
     const ankle: IAutoMovieVector3 = pair(
       (side) =>
-        HumanFoot.pivot(
+        humanFootPivot(
           body,
           side,
           { type: "socket", socket: "mtp" },
@@ -270,7 +272,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
                 bones.get(`${side}LowerLeg`)!.worldPosition,
                 posture.limbs[`${side}Leg`]!.bend,
               ),
-            ) <= HumanFoot.BEARING,
+            ) <= HUMAN_FOOT_BEARING,
         );
       }
       if (lands(deepest)) return deepest;
@@ -311,7 +313,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
           const support: IAutoMovieVector3 = props.hover
             ? pair((side) => tucked[side].at)
             : knee;
-          const forward: IAutoMovieVector3 = HumanFrame.forward(S.yaw);
+          const forward: IAutoMovieVector3 = humanFrameForward(S.yaw);
           const centre: ReturnType<typeof prepareHumanBalanceCentre> =
             prepareHumanBalanceCentre(body);
           function error(back: number): number {

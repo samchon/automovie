@@ -18,9 +18,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 
 /*
  * What touches in a touch: a hand surface, or the tip of a tool the hand holds,
@@ -230,7 +230,7 @@ export function humanTouchEffectorPad(
     body.rest.get(`${side}Hand`)!,
     humanTouchEffectorLocal(body, side, effector).point,
   );
-  return Math.max(0, -HumanColliders.distance(body, bones, at).distance);
+  return Math.max(0, -humanCollidersDistance(body, bones, at).distance);
 }
 
 /*

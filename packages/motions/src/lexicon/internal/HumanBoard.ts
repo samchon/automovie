@@ -21,7 +21,6 @@ import type {
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanBoardAdmit } from "./HumanBoardAdmit";
 import { HumanBoardData } from "./HumanBoardData";
@@ -31,6 +30,7 @@ import { HumanBoardKey } from "./HumanBoardKey";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatPose } from "./HumanUnseatPose";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 
 /*
  * Board a moving carrier's seat (`IAutoMovieMotionHumanBoard`): in the seat
@@ -272,9 +272,9 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
         hand.partner,
       );
-      // Every segment of the partner the audit reads (`HumanAuditModel.segments`).
+      // Every segment of the partner the audit reads (`humanAuditModelSegments`).
       const segments: ReadonlySet<AutoMovieHumanoidBone> =
-        HumanAuditModel.segments(partner.body);
+        humanAuditModelSegments(partner.body);
       function rests(
         until: number,
       ): ReturnType<ReturnType<typeof prepareHumanCollidersPlaced>> {

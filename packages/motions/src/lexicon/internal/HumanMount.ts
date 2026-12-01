@@ -8,9 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { sitPlace } from "../../everyday/internal/sitPlace";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * The shapes of getting onto and off a high seat (`HumanMountOn`,
@@ -179,11 +180,11 @@ export namespace HumanMount {
       bend:
         limb !== undefined && limb.on === undefined
           ? limb.bend
-          : HumanFrame.point(
+          : humanFramePoint(
               { origin: ankle, yaw: entry.posture.yaw },
               { x: 0, y: 0, z: 1 },
             ),
-      yaw: HumanFoot.heading(entry.feet[side].rotation),
+      yaw: humanFootHeading(entry.feet[side].rotation),
     };
   }
 
@@ -204,7 +205,7 @@ export namespace HumanMount {
     return {
       point: foot.ankle,
       bend: foot.bend,
-      rotation: HumanFrame.turn(foot.yaw),
+      rotation: humanFrameTurn(foot.yaw),
       planted,
       ...(planted ? { contact: humanFootOffset(body, side, "ball") } : {}),
     };

@@ -14,10 +14,10 @@ import type {
 
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { chooseHumanTouchStance } from "./AutoMovieMotionHumanTouchStance";
 import { prepareHumanHandTarget } from "../../posture/internal/HumanHandTarget";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Where an action is directed: a target resolved to a place, and a place turned
@@ -91,7 +91,7 @@ export function humanTargetFallback(
     yaw: posture.yaw,
   };
   return {
-    point: HumanFrame.point(frame, {
+    point: humanFramePoint(frame, {
       x: (place.lateral ?? 0) * m.shoulderHalfWidth,
       y: place.height * m.stature,
       z: place.range * (m.upperArm + m.forearm),
@@ -99,7 +99,7 @@ export function humanTargetFallback(
     normal:
       place.facing === "up"
         ? { x: 0, y: 1, z: 0 }
-        : HumanFrame.point(
+        : humanFramePoint(
             { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
             { x: 0, y: 0, z: -1 },
           ),

@@ -20,8 +20,6 @@ import type {
 
 import { HumanFreeCurveFit } from "./HumanFreeCurveFit";
 import { HumanFreeCurveIntervals } from "./HumanFreeCurveIntervals";
-import { HumanPosturePreparation } from "./HumanPosturePreparation";
-import { HumanPostureRaw } from "./HumanPostureRaw";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
@@ -30,6 +28,8 @@ import type { IHumanFreeCurveFitCorrection } from "./HumanFreeCurveFit";
 import type { IHumanFreeCurveIntervalsKnot } from "./IHumanFreeCurveIntervalsKnot";
 import type { IPrepareHumanFreeCurveReader } from "./IPrepareHumanFreeCurveReader";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
+import { humanPostureRawEligible } from "./humanPostureRawEligible";
 
 /*
  * Prepare a free-leg curve: the legs' continuation knots solved once, in order,
@@ -113,7 +113,7 @@ export function prepareHumanFreeCurve(
   return (
     share: number,
     resolution?: IAutoMoviePoseResolution.ISource,
-  ): HumanPosturePreparation.IPrepared => {
+  ): IHumanPosturePreparationPrepared => {
     if (
       prepared === undefined ||
       share <= 0 ||
@@ -185,7 +185,7 @@ function prepareKnots(
   const initial: IAutoMovieMotionHumanPosture = at(0);
   if (
     initial.rotation !== undefined ||
-    !HumanPostureRaw.eligible(initial) ||
+    !humanPostureRawEligible(initial) ||
     Object.keys(initial.limbs).length === 0
   )
     return undefined;

@@ -1,7 +1,5 @@
 import type { IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanFitGoals } from "./HumanFitGoals";
-import { HumanFitTargets } from "./HumanFitTargets";
 import { humanFitBalanceVelocities } from "./humanFitBalanceVelocities";
 import type { IHumanFitBalanceReading } from "./HumanFitBalance";
 import { humanFitBalanceAt } from "./HumanFitBalance";
@@ -12,6 +10,9 @@ import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
+import { humanFitTargetsRows } from "./HumanFitTargets";
+import type { IHumanFitGoalsReading } from "./IHumanFitGoalsReading";
+import { humanFitGoalsRows } from "./humanFitGoalsRows";
 
 /*
  * A step's rows, but the floor's under the colliders.
@@ -63,7 +64,7 @@ export function HumanBodyFitRows(
       low(step, c),
       step.price,
     );
-  rows.push(...HumanFitTargets.rows(step, equal, HUMAN_BODY_FIT_MM));
+  rows.push(...humanFitTargetsRows(step, equal, HUMAN_BODY_FIT_MM));
 
   // Centre goals request these at their original post-angle phase; balance
   // then consumes the same completed columns for this unchanged model.
@@ -80,7 +81,7 @@ export function HumanBodyFitRows(
             );
           return massColumns;
         };
-  HumanFitGoals.rows(step, equal, HUMAN_BODY_FIT_MM, readColumns);
+  humanFitGoalsRows(step, equal, HUMAN_BODY_FIT_MM, readColumns);
 
   // The centre of mass inside each half-plane of the base of support, the
   // half-planes read where the step starts and moved with their corners'
@@ -124,7 +125,7 @@ export function HumanBodyFitRows(
  * A posture's reading for a fit, with its balance when the fit keeps one.
  */
 export type IHumanBodyFitRowsReading = IHumanFloorReadingReading &
-  HumanFitGoals.IReading &
+  IHumanFitGoalsReading &
   IReading2;
 
 /*

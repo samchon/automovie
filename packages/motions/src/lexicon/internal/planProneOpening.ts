@@ -17,11 +17,12 @@ import type {
   AutoMovieHumanoidBone,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { floorEntryDisplayed } from "../../compose/floor/floorEntry";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * Move a prone entry through a low aperture with alternating palm support. The
@@ -36,7 +37,7 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
  */
 export function planProneOpening(
   context: IAutoMovieMotionHumanActionContext<object>,
-  frame: HumanFrame.IPrepared,
+  frame: IHumanFramePrepared,
   near: number,
   far: number,
 ): IAutoMovieMotionHumanActionPlan {
@@ -78,7 +79,7 @@ export function planProneOpening(
       reason: "the prone actor is already beyond the near side of the opening",
       fix: "stage the prone entry on the approach side",
     });
-  const forward: IAutoMovieVector3 = HumanFrame.forward(
+  const forward: IAutoMovieVector3 = humanFrameForward(
     context.entry.posture.yaw,
   );
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(

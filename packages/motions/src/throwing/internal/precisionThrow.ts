@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanTrunkPoseFooting } from "../../compose/internal/HumanTrunkPose";
 import { humanTrunkPosePlanted } from "../../compose/internal/HumanTrunkPose";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Geometry added by the three precision delivery styles to the shared throw.
@@ -35,7 +35,7 @@ export namespace precisionThrow {
   ): IAutoMovieVector3 {
     const angle: number = 2 * Math.PI * progress;
     const radius: number = 0.8 * arm;
-    const offset: IAutoMovieVector3 = HumanFrame.point(
+    const offset: IAutoMovieVector3 = humanFramePoint(
       { ...frame, origin: chamber },
       {
         x: 0,

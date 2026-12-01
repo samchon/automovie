@@ -9,14 +9,16 @@ import type {
 } from "@automovie/interface";
 
 import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { kneelPlace } from "./kneelPlace";
 import { kneelTrailingFoot } from "./kneelTrailingFoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * The key states of a kneel, solved from the body: standing, the kneeling leg
@@ -155,7 +157,7 @@ export namespace kneelKeys {
     floor: number,
   ): IFoot {
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-    const forward: IAutoMovieVector3 = HumanFrame.forward(yaw);
+    const forward: IAutoMovieVector3 = humanFrameForward(yaw);
     const dorsiflexion: number = required(`${side}Foot`, "flexion");
     const extension: number = required(`${side}Toes`, "flexion");
     const toe: number = AutoMovieEngineVector3.length(
@@ -186,7 +188,7 @@ export namespace kneelKeys {
       };
     }
     function ankle(at: IFoot): IAutoMovieVector3 {
-      return HumanFoot.pivot(
+      return humanFootPivot(
         body,
         side,
         { type: "socket", socket: "mtp" },
@@ -348,7 +350,7 @@ export namespace kneelKeys {
     const f: AutoMovieHumanSide = k === "left" ? "right" : "left";
     const yaw: number = standing.yaw;
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const forward: IAutoMovieVector3 = HumanFrame.forward(yaw);
+    const forward: IAutoMovieVector3 = humanFrameForward(yaw);
 
     // Standing feet as toes' joints on the floor with their headings.
     function flat(
@@ -357,7 +359,7 @@ export namespace kneelKeys {
       const goal: IAutoMovieHumanLimbGoal = standing.limbs[`${side}Leg`]!;
       return {
         ankle: goal.point,
-        rotation: goal.rotation ?? HumanFrame.turn(yaw),
+        rotation: goal.rotation ?? humanFrameTurn(yaw),
       };
     }
     const standingFeet: Record<
@@ -370,7 +372,7 @@ export namespace kneelKeys {
     function stood(side: AutoMovieHumanSide): IFoot {
       return {
         at: prepareHumanFootPoint(body, side, "mtp")(standingFeet[side]),
-        heading: HumanFoot.heading(standingFeet[side].rotation),
+        heading: humanFootHeading(standingFeet[side].rotation),
         pitch: 0,
         toes: 0,
         planted: true,
@@ -381,7 +383,7 @@ export namespace kneelKeys {
       right: stood("right"),
     };
     function ankleOf(side: AutoMovieHumanSide, foot: IFoot): IAutoMovieVector3 {
-      return HumanFoot.pivot(
+      return humanFootPivot(
         body,
         side,
         { type: "socket", socket: "mtp" },
@@ -403,10 +405,10 @@ export namespace kneelKeys {
     const rest: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
       body,
       { x: 0, y: 0, z: 0 },
-      HumanFrame.turn(yaw),
+      humanFrameTurn(yaw),
     );
     const standingHips: Record<AutoMovieHumanSide, IAutoMovieVector3> =
-      hipJoints(body, standing.root, HumanFrame.turn(yaw));
+      hipJoints(body, standing.root, humanFrameTurn(yaw));
     const hipK: IAutoMovieVector3 = kneelPlace({
       body,
       hip: standingHips[k],

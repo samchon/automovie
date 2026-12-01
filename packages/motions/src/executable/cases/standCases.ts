@@ -14,9 +14,9 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * The capture case of quiet standing on the polygon man (`stand`): the named
@@ -112,7 +112,7 @@ export function standCases(
     lean.push(`${name} ${(ahead * 100).toFixed(1)} cm`);
     if (ahead < 0.02 || ahead > 0.06) leanOk = false;
     for (const side of ["left", "right"] as const)
-      for (const { socket, point } of HumanFoot.sockets(body, bones, side)) {
+      for (const { socket, point } of humanFootSockets(body, bones, side)) {
         if (socket === "ball" || Math.abs(point.y) <= 0.005) continue;
         floorOk = false;
         floor.push(

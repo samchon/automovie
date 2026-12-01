@@ -23,7 +23,6 @@ import type {
 } from "@automovie/interface";
 
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";

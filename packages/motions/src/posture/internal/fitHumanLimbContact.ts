@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "./HumanFoot";
+import { humanFootPitch } from "./HumanFoot";
 
 /*
  * Fit the ankle/wrist and preserve its actual authored offset contact through
@@ -226,7 +226,7 @@ function contacted(
   if (nearestRotation === undefined) return fitted;
   const toes: number = Math.max(
     0,
-    HumanFoot.pitch(asked) - HumanFoot.pitch(nearestRotation),
+    humanFootPitch(asked) - humanFootPitch(nearestRotation),
   );
   if (toes === 0) return fitted;
 

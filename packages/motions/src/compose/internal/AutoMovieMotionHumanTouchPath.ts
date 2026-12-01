@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The direction a hand lies on a surface region when the arm chooses it
@@ -99,7 +99,7 @@ function elbowOf(
   elbow: "natural" | "level",
 ): IAutoMovieVector3 {
   const outward: number = side === "left" ? 1 : -1;
-  return HumanFrame.point(
+  return humanFramePoint(
     { origin: posture.root, yaw: posture.yaw },
     elbow === "level"
       ? {

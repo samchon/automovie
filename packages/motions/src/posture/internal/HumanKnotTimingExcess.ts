@@ -1,5 +1,7 @@
-import { HumanQuinticSegment } from "./HumanQuinticSegment";
 import type { IHumanKnotTimingExcessExcess } from "./IHumanKnotTimingExcessExcess";
+import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
+import { humanQuinticSegmentState } from "./HumanQuinticSegment";
 
 /*
  * The method's own bound on how far a TOPP-RA grid interval's acceleration and
@@ -25,7 +27,7 @@ import type { IHumanKnotTimingExcessExcess } from "./IHumanKnotTimingExcessExces
  * coordinates.
  */
 export function HumanKnotTimingExcess(
-  segment: HumanQuinticSegment.ISegment,
+  segment: IHumanQuinticSegmentSegment,
   a: number,
   b: number,
   xa: number,
@@ -35,11 +37,11 @@ export function HumanKnotTimingExcess(
   const delta: number = b - a;
   const chord: number = (delta * delta) / 8;
   const T: number = segment.duration;
-  const start: HumanQuinticSegment.IState = HumanQuinticSegment.state(
+  const start: IHumanQuinticSegmentState = humanQuinticSegmentState(
     segment,
     a,
   );
-  const end: HumanQuinticSegment.IState = HumanQuinticSegment.state(segment, b);
+  const end: IHumanQuinticSegmentState = humanQuinticSegmentState(segment, b);
   const x: number = Math.max(xa, xb);
   let acceleration: number = 0;
   let speed: number = 0;

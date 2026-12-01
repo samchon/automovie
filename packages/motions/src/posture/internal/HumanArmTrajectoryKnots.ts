@@ -4,8 +4,12 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 import { HumanArmRefine } from "./HumanArmRefine";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
-import { HumanMinimumJerkSpline } from "./HumanMinimumJerkSpline";
-import { HumanQuinticSegment } from "./HumanQuinticSegment";
+import type { IHumanQuinticSegmentBoundary } from "./IHumanQuinticSegmentBoundary";
+import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
+import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
+import { humanQuinticSegmentPosition } from "./HumanQuinticSegment";
+import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
 
 /*
  * An arms' trajectory optimised on few knots and constrained on the whole frame
@@ -145,18 +149,18 @@ export namespace HumanArmTrajectoryKnots {
     accelerations: readonly (readonly number[])[],
   ): (seconds: number) => IPosition {
     const last: number = knots.length - 1;
-    function boundary(k: number): HumanQuinticSegment.IBoundary {
+    function boundary(k: number): IHumanQuinticSegmentBoundary {
       return {
         position: x[k]!,
         velocity: velocities[k]!,
         acceleration: accelerations[k]!,
       };
     }
-    const segments: HumanQuinticSegment.ISegment[] = knots
+    const segments: IHumanQuinticSegmentSegment[] = knots
       .slice(1)
       .map(
-        (end: number, k: number): HumanQuinticSegment.ISegment =>
-          HumanQuinticSegment.prepare(
+        (end: number, k: number): IHumanQuinticSegmentSegment =>
+          humanQuinticSegmentPrepare(
             boundary(k),
             boundary(k + 1),
             end - knots[k]!,
@@ -178,14 +182,14 @@ export namespace HumanArmTrajectoryKnots {
         coordinates:
           elapsed === 0
             ? [...x[knot]!]
-            : HumanQuinticSegment.position(segments[knot]!, elapsed),
+            : humanQuinticSegmentPosition(segments[knot]!, elapsed),
       };
     };
   }
 
   /*
    * The rates a trajectory of positions starts from: the minimum-jerk spline's
-   * through them (`HumanMinimumJerkSpline.derivatives`), at rest at its ends,
+   * through them (`humanMinimumJerkSplineDerivatives`), at rest at its ends,
    * the seed of the knots' own velocities and accelerations, which the
    * optimiser then moves.
    * Parameter knots: The knots' seconds.
@@ -196,19 +200,19 @@ export namespace HumanArmTrajectoryKnots {
     knots: readonly number[],
     x: readonly (readonly (readonly number[])[])[],
   ): IRates {
-    const solved: HumanMinimumJerkSpline.IDerivatives[] = x.map(
+    const solved: IHumanMinimumJerkSplineDerivatives[] = x.map(
       (
         arm: readonly (readonly number[])[],
-      ): HumanMinimumJerkSpline.IDerivatives =>
-        HumanMinimumJerkSpline.derivatives(knots, arm),
+      ): IHumanMinimumJerkSplineDerivatives =>
+        humanMinimumJerkSplineDerivatives(knots, arm),
     );
     return {
       velocities: solved.map(
-        (s: HumanMinimumJerkSpline.IDerivatives): number[][] =>
+        (s: IHumanMinimumJerkSplineDerivatives): number[][] =>
           s.velocities.map((v: readonly number[]): number[] => [...v]),
       ),
       accelerations: solved.map(
-        (s: HumanMinimumJerkSpline.IDerivatives): number[][] =>
+        (s: IHumanMinimumJerkSplineDerivatives): number[][] =>
           s.accelerations.map((v: readonly number[]): number[] => [...v]),
       ),
     };

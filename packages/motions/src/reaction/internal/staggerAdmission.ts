@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 import { walkReachGround } from "../../compose/locomotion/walkReachGround";
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { fitHumanLegSwivel } from "../../posture/internal/fitHumanLegSwivel";
 import { placeHumanLeg } from "../../posture/internal/placeHumanLeg";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -35,6 +34,7 @@ import type { IWalkReachGround } from "../../compose/locomotion/walkReach";
 import type { IWalkLegCapsulesCapsule } from "../../compose/locomotion/walkLegCapsules";
 import { WALK_REACH_EXTENSION } from "../../compose/locomotion/walkReach";
 import type { IWalkFootEnd } from "../../compose/locomotion/walkFoot";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * Whether a stagger's legs hold its recovery at the given instants
@@ -171,7 +171,7 @@ export function staggerAdmission(
           ground.root,
           ground.yaw,
           side,
-          HumanFoot.heading(ground.feet[side].rotation),
+          humanFootHeading(ground.feet[side].rotation),
         ),
         hip,
       );
@@ -327,7 +327,7 @@ export function staggerAdmission(
           ground.root,
           ground.yaw,
           side,
-          HumanFoot.heading(foot.rotation),
+          humanFootHeading(foot.rotation),
         );
         const swivel: IAutoMovieMotionHumanLegChain.ISwivel = fitHumanLegSwivel(
           body,

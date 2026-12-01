@@ -7,15 +7,15 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * The body readings a stagger's legs and trunk share (`StaggerFeet`,
@@ -107,9 +107,9 @@ export namespace staggerKnots {
     side: AutoMovieHumanSide,
     heading: number,
   ): IAutoMovieVector3 {
-    return HumanFrame.point(
+    return humanFramePoint(
       {
-        origin: HumanFrame.point(
+        origin: humanFramePoint(
           { origin: root, yaw },
           body.rest.get(`${side}LowerLeg`)!,
         ),
@@ -132,7 +132,7 @@ export namespace staggerKnots {
     return (
       Math.asin(
         Math.sqrt(
-          HumanFoot.BEARING /
+          HUMAN_FOOT_BEARING /
             (staggerBounds.LIFT * body.measure.hipHeight),
         ),
       ) / Math.PI

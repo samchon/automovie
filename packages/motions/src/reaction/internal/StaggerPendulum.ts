@@ -6,7 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { staggerNearest } from "./staggerNearest";
 import { staggerPendulumTrajectories } from "./staggerPendulumTrajectories";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";

@@ -22,8 +22,6 @@ import type {
 
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { carryCrutchHands } from "./carryCrutchHands";
 import { crutchHeldLeg } from "./crutchHeldLeg";
@@ -32,6 +30,8 @@ import { readCrutchToePositions } from "./readCrutchToePositions";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { supportContactPoints } from "../../compose/locomotion/supportContact";
 import { planSupport } from "../../compose/locomotion/support";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Plan a walk on two crutches: the crutch gait on the support law, the crutches
@@ -137,7 +137,7 @@ export function HumanCrutchWalkPlan(
   // How far ahead of the middle of each bearing foot's support, between its
   // heel and its ball, the foot's bear point (its toes' joint) lies along
   // the heading: read once on the entry's displayed sockets
-  // (`HumanFoot.sockets`).
+  // (`humanFootSockets`).
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     context.entry.pose,
@@ -145,13 +145,13 @@ export function HumanCrutchWalkPlan(
   const ahead: readonly number[] = feet.map(
     (side: AutoMovieHumanSide): number => {
       const [heel, ball]: IAutoMovieMotionHumanFoot.ISocket[] =
-        HumanFoot.sockets(body, bones, side);
+        humanFootSockets(body, bones, side);
       return AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(
           initial[side],
           AutoMovieEngineVector3.lerp(heel!.point, ball!.point, 0.5),
         ),
-        HumanFrame.forward(entry.yaw),
+        humanFrameForward(entry.yaw),
       );
     },
   );
@@ -170,7 +170,7 @@ export function HumanCrutchWalkPlan(
     // A three-point sound foot lands between the tips; a swing-to foot
     // with the middle of its support level with them and a swing-through
     // foot's `THROUGH` past them.
-    const forward: IAutoMovieVector3 = HumanFrame.forward(
+    const forward: IAutoMovieVector3 = humanFrameForward(
       entry.yaw + (params.stations[station]!.turn ?? 0),
     );
     const reach: number =

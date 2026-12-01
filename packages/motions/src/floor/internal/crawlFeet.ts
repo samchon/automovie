@@ -16,12 +16,14 @@ import type {
 
 import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { kneelKeys } from "../../everyday/internal/kneelKeys";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 import { prepareHumanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * The feet of a crawl on the knees: each tucked on its toes behind its knee
@@ -82,7 +84,7 @@ export namespace crawlFeet {
     heading: number,
     lift: number,
   ): (share: number) => IPrepareRollResult {
-    const from: number = HumanFoot.heading(standing.rotation);
+    const from: number = humanFootHeading(standing.rotation);
     const extension: number = Math.min(
       lift,
       humanRangeLimit(`${side}Toes`, "flexion") ?? lift,
@@ -142,15 +144,15 @@ export namespace crawlFeet {
     knees: Record<AutoMovieHumanSide, IAutoMovieVector3>,
     ahead: number,
   ): IPlantedResult {
-    const forward: IAutoMovieVector3 = HumanFrame.forward(measured.yaw);
+    const forward: IAutoMovieVector3 = humanFrameForward(measured.yaw);
     const sides = ["left", "right"] as const;
     const feet = sides.map((side: AutoMovieHumanSide) => {
       const goal: IAutoMovieHumanLimbGoal = standing.limbs[`${side}Leg`]!;
       const placement: IAutoMovieMotionHumanFoot.IPlacement = {
         ankle: goal.point,
-        rotation: goal.rotation ?? HumanFrame.turn(measured.yaw),
+        rotation: goal.rotation ?? humanFrameTurn(measured.yaw),
       };
-      const at: IAutoMovieVector3 = HumanFrame.point(measured, knees[side]);
+      const at: IAutoMovieVector3 = humanFramePoint(measured, knees[side]);
       const foot: kneelKeys.IFoot = kneelKeys.tucked(
         body,
         side,

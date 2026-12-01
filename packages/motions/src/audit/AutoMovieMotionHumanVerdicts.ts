@@ -27,8 +27,8 @@ import { AutoMovieMotionHumanAuditStatics } from "./internal/AutoMovieMotionHuma
 import { AutoMovieMotionHumanAuditTiming } from "./internal/AutoMovieMotionHumanAuditTiming";
 import { HumanVerdictsSpan } from "./internal/HumanVerdictsSpan";
 import { solvedHumanAuditSpans } from "./internal/solvedHumanAuditSpans";
-import { HumanFoot } from "../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_FOOT_BEARING } from "../posture/internal/HUMAN_FOOT_BEARING";
 
 /**
  * The verdict report of a performance: every physical bound that holds for any
@@ -151,10 +151,10 @@ export namespace AutoMovieMotionHumanVerdicts {
     const people: IAutoMovieMotionHumanVerdicts.IPerformance["performers"] =
       performance.performers;
     const findings: IAutoMovieMotionHumanVerdicts.IFinding[] = [];
-    const place = (
+    function place(
       subject: string,
       seconds: number,
-    ): Pick<IAutoMovieMotionHumanVerdicts.IFinding, OfPlaceResult> => {
+    ): Pick<IAutoMovieMotionHumanVerdicts.IFinding, OfPlaceResult> {
       const spans = performance.segments(subject);
       const span = [...spans]
         .reverse()
@@ -166,7 +166,7 @@ export namespace AutoMovieMotionHumanVerdicts {
           (s): boolean => s.id === span.id && s.index <= span.index,
         ).length,
       };
-    };
+    }
     function measured(
       subject: string,
       owner: string,
@@ -235,7 +235,7 @@ export namespace AutoMovieMotionHumanVerdicts {
           for (const [check, reading, limit] of [
             ["skate", contact.skate, AutoMovieMotionHumanAuditContact.SPEED],
             ["loose", contact.loose, AutoMovieMotionHumanAuditContact.SPEED],
-            ["afloat", contact.afloat, HumanFoot.BEARING],
+            ["afloat", contact.afloat, HUMAN_FOOT_BEARING],
             [
               "unloaded",
               AutoMovieMotionHumanAuditRange.unloaded(

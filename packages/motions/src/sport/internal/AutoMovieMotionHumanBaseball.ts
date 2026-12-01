@@ -32,7 +32,6 @@ import { humanPlacedArm, humanPlacedJoint } from "../../compose/internal/AutoMov
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { exercise } from "../../exercise/internal/exercise";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { baseballGroundBall } from "./baseballGroundBall";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -40,6 +39,7 @@ import { humanTrunkPoseCrouch } from "../../compose/internal/HumanTrunkPose";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
 import { motionMannerTime } from "../../compose/internal/motionManner";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Baseball and softball positions without the bat's swing or the pitch : the
@@ -175,7 +175,7 @@ export namespace AutoMovieMotionHumanBaseball {
       posture: IAutoMovieMotionHumanPosture,
       v: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      return HumanFrame.point(
+      return humanFramePoint(
         { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
         v,
       );

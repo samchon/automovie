@@ -7,7 +7,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { HumanArmGeometry } from "./HumanArmGeometry";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanContactFreedom } from "./HumanContactFreedom";
+import { humanContactFreedomHeld } from "./HumanContactFreedom";
 
 /*
  * A hold instant's inverse kinematics by continuation, for a solution whose
@@ -63,14 +63,14 @@ export function HumanArmSeedContinuation(
           ...site,
           point: AutoMovieEngineVector3.lerp(start.point, site.point, share),
           // The attitude slerps to the goal's as turned to the start's twist
-          // by the site's free turns (`HumanContactFreedom.held`): a free turn is no
+          // by the site's free turns (`humanContactFreedomHeld`): a free turn is no
           // part of the way to go.
           ...(site.rotation === undefined
             ? {}
             : {
                 rotation: AutoMovieEngineQuaternion.slerp(
                   start.rotation,
-                  HumanContactFreedom.held(
+                  humanContactFreedomHeld(
                     site.rotation,
                     site.freedom,
                     start.rotation,

@@ -27,12 +27,12 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { HumanLoad } from "../../perform/internal/HumanLoad";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { environmentRailCatch } from "./environmentRailCatch";
 import { environmentRecoveryCue } from "./environmentRecoveryCue";
 import { perturb } from "./perturb";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Cut a walk at a staged trip or slip and resolve the lost support. The cue is
@@ -208,7 +208,7 @@ function trip(
       asked.obstacle,
       "the swinging foot needs a fixed shaped obstruction",
     );
-  const sockets: ReturnType<typeof HumanFoot.sockets> = HumanFoot.sockets(
+  const sockets: ReturnType<typeof humanFootSockets> = humanFootSockets(
     context.body,
     poseBones(context.body, context.entry.pose),
     asked.foot,
@@ -222,7 +222,7 @@ function trip(
           .distance,
     ),
   );
-  const heading: IAutoMovieVector3 = HumanFrame.forward(
+  const heading: IAutoMovieVector3 = humanFrameForward(
     context.entry.posture.yaw,
   );
   return environmentRecoveryCue.trip(

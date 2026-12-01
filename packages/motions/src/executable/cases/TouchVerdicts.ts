@@ -18,10 +18,11 @@ import type {
 } from "@automovie/interface";
 
 import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
+import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 
 /*
  * Measures of a touch on displayed poses, shared by the touch families' capture
@@ -235,7 +236,7 @@ export namespace TouchVerdicts {
             !own(bone),
         ),
       );
-      let d: number = HumanColliders.distanceToSegment(
+      let d: number = humanCollidersDistanceToSegment(
         other.body,
         bones,
         a,
@@ -260,7 +261,7 @@ export namespace TouchVerdicts {
               );
               d = Math.min(
                 d,
-                HumanColliders.distance(other.body, bones, point).distance,
+                humanCollidersDistance(other.body, bones, point).distance,
               );
             }
       if (d < best.gap) best = { gap: d, at: t };

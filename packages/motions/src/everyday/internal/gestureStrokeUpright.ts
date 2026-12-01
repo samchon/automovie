@@ -11,12 +11,13 @@ import type {
 } from "@automovie/interface";
 
 import { placeHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { gestureSignal } from "./gestureSignal";
 import { gestureStroke } from "./gestureStroke";
 import { gestureTouch } from "./gestureTouch";
 import { HumanHandDirection } from "../../posture/internal/HumanHandDirection";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * A hand's goal for an upright body, in its heading frame
@@ -45,7 +46,7 @@ import { HumanHandDirection } from "../../posture/internal/HumanHandDirection";
     origin: input.base.root,
     yaw: input.base.yaw,
   };
-  const transform: HumanFrame.IPrepared = HumanFrame.prepare({
+  const transform: IHumanFramePrepared = humanFramePrepare({
     origin: { x: 0, y: 0, z: 0 },
     yaw: frame.yaw,
   });

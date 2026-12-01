@@ -20,9 +20,10 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanWorn } from "../../dressing/internal/HumanWorn";
-import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
+import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";
 
 /*
  * The key pose a grasp taken to wear a thing must also hold
@@ -149,8 +150,8 @@ export namespace HumanGraspWorn {
     // shared chooser, tried every `ROUND` degrees round, nearest facing
     // the body's way first; any other is worn facing it.
     const seeds: number[] =
-      props.round === true ? HumanFreedomChoice.turns(ROUND, props.side) : [0];
-    const turned: number = HumanFreedomChoice.chosen({
+      props.round === true ? humanFreedomChoiceTurns(ROUND, props.side) : [0];
+    const turned: number = humanFreedomChoiceChosen({
       tried: seeds.map((degrees: number): number[] => [degrees]),
       freedoms: [
         {

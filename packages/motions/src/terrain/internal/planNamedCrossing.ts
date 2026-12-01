@@ -15,12 +15,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { stepOver } from "../../everyday/internal/stepOver";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { crossingClearance } from "./crossingClearance";
 import { crossingSurface } from "./crossingSurface";
 import { planNamedVault } from "./planNamedVault";
 import { planJump } from "../../compose/airborne/jump";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Cross a named obstacle or a gap between two named decks with the existing
@@ -52,7 +54,7 @@ export function planNamedCrossing(
     return plan;
   }
 
-  const frame: HumanFrame.IPrepared = HumanFrame.prepare({
+  const frame: IHumanFramePrepared = humanFramePrepare({
     origin: { ...context.entry.posture.root, y: 0 },
     yaw: context.entry.posture.yaw,
   });
@@ -170,7 +172,7 @@ interface ILanding {
  */
 function gapLanding(
   context: IAutoMovieMotionHumanActionContext,
-  frame: HumanFrame.IPrepared,
+  frame: IHumanFramePrepared,
   request: IAutoMovieMotionHumanCrossingGap,
 ): ILanding {
   const foot: number = context.body.measure.footLength;
@@ -189,7 +191,7 @@ function gapLanding(
   );
   for (const side of ["left", "right"] as const) {
     const contact: IAutoMovieVector3 = frame.local(
-      HumanFoot.sockets(context.body, entry, side)[1]!.point,
+      humanFootSockets(context.body, entry, side)[1]!.point,
     );
     if (
       Math.abs(contact.y - from.height) > SOLE ||
@@ -238,7 +240,7 @@ function gapLanding(
  */
 function obstacleLanding(
   context: IAutoMovieMotionHumanActionContext,
-  frame: HumanFrame.IPrepared,
+  frame: IHumanFramePrepared,
   obstacle: string,
 ): ILanding {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(obstacle);
@@ -253,7 +255,7 @@ function obstacleLanding(
   const placed: IAutoMovieRigidTransform = {
     position: frame.local(world.position),
     rotation: AutoMovieEngineQuaternion.multiply(
-      HumanFrame.turn(-context.entry.posture.yaw),
+      humanFrameTurn(-context.entry.posture.yaw),
       world.rotation,
     ),
   };

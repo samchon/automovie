@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanFrame } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * The two upright side rails of a fixed ladder, which the hands take before the
@@ -70,7 +70,7 @@ export namespace ladderAccessRails {
    */
   export function read(
     ladder: Pick<IAutoMovieMotionHumanPropReader, "prop" | "frame">,
-    frame: Pick<HumanFrame.IPrepared, "local">,
+    frame: Pick<IHumanFramePrepared, "local">,
     seconds: number,
   ): IPair | undefined {
     const model: IAutoMovieRigidTransform = ladder.frame(seconds);

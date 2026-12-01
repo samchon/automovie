@@ -27,8 +27,6 @@ import { placeHumanRoot, travelHumanRoot } from "../../compose/internal/AutoMovi
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -36,6 +34,10 @@ import { CurtsyData } from "./CurtsyData";
 import { curtsyCross } from "./curtsyCross";
 import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * A small ceremonial curtsy. The Royal Household describes a small curtsy as a
@@ -108,16 +110,16 @@ function plan(
     origin: entry.posture.root,
     yaw: entry.posture.yaw,
   };
-  const frontLocal: IAutoMovieVector3 = HumanFrame.local(frame, front.ankle);
-  const rearLocal: IAutoMovieVector3 = HumanFrame.local(frame, rearEntry.ankle);
+  const frontLocal: IAutoMovieVector3 = humanFrameLocal(frame, front.ankle);
+  const rearLocal: IAutoMovieVector3 = humanFrameLocal(frame, rearEntry.ankle);
   const frontSole: IAutoMovieVector3[] = prepareHumanFootSole(body, lead)(front);
   const rearSole: IAutoMovieVector3[] = prepareHumanFootSole(body, rear)(rearEntry);
   const entryBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(body, entry.pose);
   const entryLead: IAutoMovieVector3[] = solePoints(body, entryBones, lead);
   const entryRear: IAutoMovieVector3[] = solePoints(body, entryBones, rear);
   const sockets: IAutoMovieMotionHumanFoot.ISocket[] = [
-    ...HumanFoot.sockets(body, entryBones, lead),
-    ...HumanFoot.sockets(body, entryBones, rear),
+    ...humanFootSockets(body, entryBones, lead),
+    ...humanFootSockets(body, entryBones, rear),
   ];
   const floor: number = Math.min(
     ...sockets.map(
@@ -153,10 +155,10 @@ function plan(
 
   // Put the rear toe behind the lead heel with room for the crossing arc.
   const frontZ: number[] = frontSole.map(
-    (point: IAutoMovieVector3): number => HumanFrame.local(frame, point).z,
+    (point: IAutoMovieVector3): number => humanFrameLocal(frame, point).z,
   );
   const rearZ: number[] = rearSole.map(
-    (point: IAutoMovieVector3): number => HumanFrame.local(frame, point).z,
+    (point: IAutoMovieVector3): number => humanFrameLocal(frame, point).z,
   );
   // The crossed rear foot, and the pelvis shifted to the lead foot before the
   // other foot lifts (`curtsyCross`).
@@ -242,7 +244,7 @@ function plan(
 
   // The return retraces the outward swing. A rearward bow keeps the path
   // farther behind the supporting foot during the lateral crossover.
-  const forward: IAutoMovieVector3 = HumanFrame.forward(frame.yaw);
+  const forward: IAutoMovieVector3 = humanFrameForward(frame.yaw);
   function stepping(seconds: number): number {
     return clock.envelope(
       ["stepOff", "crossed"],
@@ -393,7 +395,7 @@ function solePoints(
   side: AutoMovieHumanSide,
 ): IAutoMovieVector3[] {
   return [
-    ...HumanFoot.sockets(body, bones, side).map(
+    ...humanFootSockets(body, bones, side).map(
       (socket): IAutoMovieVector3 => socket.point,
     ),
     ...HumanFootOutline(body, side).map(
@@ -422,7 +424,7 @@ function fitsFoot(
       point.y >= floor - CurtsyData.FIT &&
       (swinging
         ? point.y > floor
-        : i >= HumanFoot.SOCKETS.length || point.y <= floor + CurtsyData.FIT) &&
+        : i >= HUMAN_FOOT_SOCKETS.length || point.y <= floor + CurtsyData.FIT) &&
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           point,

@@ -19,11 +19,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { standPosture } from "../../compose/locomotion/stand";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * Append a hang's release and drop to a plan that ends hanging: the body keeps
@@ -54,7 +55,7 @@ export function treeClimbDrop(
     function lowest(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanFoot.ISocket {
-      return HumanFoot.sockets(body, bones, side).reduce(
+      return humanFootSockets(body, bones, side).reduce(
         (
           a: IAutoMovieMotionHumanFoot.ISocket,
           b: IAutoMovieMotionHumanFoot.ISocket,
@@ -99,7 +100,7 @@ export function treeClimbDrop(
         socket,
         anchor: { ...point, y: ground },
         rotation,
-        flat: HumanFootRotation(HumanFoot.heading(rotation), 0),
+        flat: HumanFootRotation(humanFootHeading(rotation), 0),
         bend,
         remaining,
         after: remaining <= 1e-8 ? 0 : SECOND_FOOT,

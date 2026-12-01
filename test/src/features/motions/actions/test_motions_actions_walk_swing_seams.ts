@@ -10,7 +10,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareWalkSwingSeams } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkSwingSeams";
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";

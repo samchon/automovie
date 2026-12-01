@@ -15,7 +15,6 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { fitClearArmPose } from "../../compose/internal/fitClearArmPose";
 import type { FitClearArmPoseVerdict } from "../../compose/internal/fitClearArmPose";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
@@ -30,6 +29,7 @@ import { precisionStrokeTool } from "./precisionStrokeTool";
 import { standPosture } from "../../compose/locomotion/stand";
 import { humanTrunkPoseFooting } from "../../compose/internal/HumanTrunkPose";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * The precision stroke families: each row's fixed geometry, registered as the
@@ -381,7 +381,7 @@ export namespace PrecisionStrokeForms {
       );
     }
     if (form.sweep === 0) return path;
-    const forward: IAutoMovieVector3 = HumanFrame.forward(props.entry.yaw);
+    const forward: IAutoMovieVector3 = humanFrameForward(props.entry.yaw);
     return holdPrecisionSwing(path, (progress: number): number =>
       Math.min(
         AutoMovieEngineVector3.dot(

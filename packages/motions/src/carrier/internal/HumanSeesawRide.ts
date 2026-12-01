@@ -21,11 +21,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanRide } from "../../lexicon/internal/HumanRide";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import type { IHumanMaterialContactInterval } from "../../posture/internal/IHumanMaterialContactInterval";
+import { humanMaterialContactIntervals } from "../../posture/internal/humanMaterialContactIntervals";
 
 /*
  * Ride a seesaw seat: the seated ride with the hands on the handles
@@ -75,7 +76,7 @@ export function HumanSeesawRide(
     function lower(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanFoot.ISocket {
-      return HumanFoot.sockets(body, bones, side).reduce((a, b) =>
+      return humanFootSockets(body, bones, side).reduce((a, b) =>
         a.point.y <= b.point.y ? a : b,
       );
     }
@@ -90,11 +91,11 @@ export function HumanSeesawRide(
     return result;
   }
   function low(side: AutoMovieHumanSide): ILow[] {
-    return HumanMaterialContact.intervals(
+    return humanMaterialContactIntervals(
       0,
       ride.duration,
       (time: number): number => soles(time)[side].point.y - ground,
-    ).map(({ from, to }: HumanMaterialContact.IInterval): ILow => {
+    ).map(({ from, to }: IHumanMaterialContactInterval): ILow => {
       const shown: IAutoMovieMotionHumanFoot.ISocket = soles(from)[side];
       const socket: IAutoMovieMotionHumanFoot.ISocket = {
         ...shown,

@@ -30,10 +30,10 @@ import type {
 import { motionHumanMeetingKind } from "../compose/internal/motionHumanMeetingKind";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../posture/internal/HumanFrame";
-import { HumanHoldMesh } from "../posture/internal/HumanHoldMesh";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { humanFramePoint } from "../posture/internal/HumanFrame";
+import { humanHoldMeshAdapt } from "../posture/internal/HumanHoldMesh";
 
 /**
  * What the performers of one meeting read in common: the meeting's key pose
@@ -433,7 +433,7 @@ export namespace AutoMovieMotionHumanMeeting {
     for (const [name, local] of Object.entries(meeting.contacts)) {
       const normal: IAutoMovieVector3 | undefined = meeting.normals?.[name];
       frames[name] = {
-        position: HumanFrame.point(meeting.frame, local),
+        position: humanFramePoint(meeting.frame, local),
         rotation:
           normal === undefined
             ? heading
@@ -723,7 +723,7 @@ export namespace AutoMovieMotionHumanMeeting {
     const adapted: [
       IAutoMovieMotionHumanMeeting.IMeshRole,
       IAutoMovieMotionHumanMeeting.IMeshRole,
-    ] = HumanHoldMesh.adapt(keys, bodies, props.contacts);
+    ] = humanHoldMeshAdapt(keys, bodies, props.contacts);
     const frame: IAutoMovieMotionHumanFrame = props.meeting.frame;
     return {
       roles: {
@@ -874,19 +874,19 @@ function placed(
   };
   const joints: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
   for (const [bone, point] of local.joints)
-    joints.set(bone, HumanFrame.point(frame, point));
+    joints.set(bone, humanFramePoint(frame, point));
   const limbs: IAutoMovieMotionHumanPosture.LimbGoals = {};
   for (const [limb, goal] of Object.entries(local.limbs) as [
     AutoMovieHumanLimb,
     IAutoMovieHumanLimbGoal,
   ][])
     limbs[limb] = {
-      point: HumanFrame.point(frame, goal.point),
-      bend: HumanFrame.point(frame, goal.bend),
+      point: humanFramePoint(frame, goal.point),
+      bend: humanFramePoint(frame, goal.bend),
     };
   return {
     joints,
-    shift: HumanFrame.point(turned, local.shift),
+    shift: humanFramePoint(turned, local.shift),
     limbs,
   };
 }

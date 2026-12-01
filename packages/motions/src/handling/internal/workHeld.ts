@@ -37,7 +37,6 @@ import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionH
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { humanGraspReachable } from "../../compose/internal/HumanGrasp";
 import { WorkHeldData } from "./WorkHeldData";
@@ -49,6 +48,8 @@ import { writeWith } from "./writeWith";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
 import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
 import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * Work a prop the hand already holds without letting go: the fingers drive its
@@ -201,7 +202,7 @@ function place(
   at: IAutoMovieMotionHumanHeldWork.IPlace,
 ): IGoal {
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const point: IAutoMovieVector3 = HumanFrame.point(
+  const point: IAutoMovieVector3 = humanFramePoint(
     {
       origin: { x: posture.root.x, y: 0, z: posture.root.z },
       yaw: posture.yaw,
@@ -248,7 +249,7 @@ function place(
   }
   const declared: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
-      HumanFrame.turn(posture.yaw),
+      humanFrameTurn(posture.yaw),
       context.prop(subject).prop.frame.rotation,
     ),
   );

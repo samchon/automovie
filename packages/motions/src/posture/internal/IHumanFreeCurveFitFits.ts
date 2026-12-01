@@ -1,7 +1,7 @@
 import type { IAutoMoviePoseResolution, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import type { HumanPosturePreparation } from "./HumanPosturePreparation";
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 import type { IHumanFreeCurveFitCorrection } from "./HumanFreeCurveFit";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 
 /*
  * The fits.
@@ -18,7 +18,7 @@ export interface IHumanFreeCurveFitFits {
     share: number,
     resolution: IAutoMoviePoseResolution.ISource | undefined,
     raw?: IAutoMovieMotionHumanPosture,
-  ) => HumanPosturePreparation.IPrepared;
+  ) => IHumanPosturePreparationPrepared;
 
   /*
    * The native output observed independently.
@@ -28,7 +28,7 @@ export interface IHumanFreeCurveFitFits {
    * Returns: The anchor, or undefined when a gate fails.
    */
   observe: (
-    prepared: HumanPosturePreparation.IPrepared,
+    prepared: IHumanPosturePreparationPrepared,
     raw: IAutoMovieMotionHumanPosture,
     resolution: IAutoMoviePoseResolution.ISource | undefined,
   ) => IHumanFreeCurveFitAnchor | undefined;

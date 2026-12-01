@@ -15,8 +15,9 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanFormation } from "./HumanFormation";
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * Background members handed to the instanced population layer: their places as
@@ -310,7 +311,7 @@ export namespace HumanPopulation {
               ...pose.root,
               translation: { x: 0, y: pose.root.translation.y - floor, z: 0 },
               rotation: AutoMovieEngineQuaternion.multiply(
-                HumanFrame.turn(-HumanFrame.heading(pose.root.rotation)),
+                humanFrameTurn(-humanFrameHeading(pose.root.rotation)),
                 pose.root.rotation,
               ),
             },

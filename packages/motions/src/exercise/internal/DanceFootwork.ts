@@ -21,7 +21,6 @@ import { motionHumanFootSwing } from "../../compose/internal/motionHumanFootSwin
 import { humanLegArc, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { humanToesOnFloorRow } from "../../compose/internal/AutoMovieMotionHumanToesOnFloor";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { pelvisReachHeight } from "../../posture/internal/pelvisReachHeight";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";

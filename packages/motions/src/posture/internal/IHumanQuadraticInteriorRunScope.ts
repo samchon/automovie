@@ -1,7 +1,7 @@
-import type { HumanQuadraticBand } from "./HumanQuadraticBand";
-import type { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSession";
 import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
 import type { IHumanQuadraticInteriorRunFixed } from "./IHumanQuadraticInteriorRunFixed";
+import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
+import type { IHumanQuadraticInteriorSessionSession } from "./HumanQuadraticInteriorSession";
 
 /*
  * The program's arrays a solve reads and writes, from the interior solve.
@@ -10,11 +10,11 @@ export interface IHumanQuadraticInteriorRunScope {
   /*
    * The equilibrated program.
    */
-  s: HumanQuadraticBand.IScaled;
+  s: IHumanQuadraticBandScaled;
   /*
    * The caller's session, absent for a solve alone.
    */
-  session: HumanQuadraticInteriorSession.ISession | undefined;
+  session: IHumanQuadraticInteriorSessionSession | undefined;
   /*
    * The variables.
    */
@@ -26,19 +26,19 @@ export interface IHumanQuadraticInteriorRunScope {
   /*
    * Each row's first coefficient index.
    */
-  start: HumanQuadraticBand.IScaled["start"];
+  start: IHumanQuadraticBandScaled["start"];
   /*
    * Each coefficient's variable.
    */
-  cols: HumanQuadraticBand.IScaled["cols"];
+  cols: IHumanQuadraticBandScaled["cols"];
   /*
    * Each coefficient.
    */
-  vals: HumanQuadraticBand.IScaled["vals"];
+  vals: IHumanQuadraticBandScaled["vals"];
   /*
    * Each row's weight, negative for a hard row.
    */
-  weight: HumanQuadraticBand.IScaled["weight"];
+  weight: IHumanQuadraticBandScaled["weight"];
   /*
    * The ends, two per row.
    */

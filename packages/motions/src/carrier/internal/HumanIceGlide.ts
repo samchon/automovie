@@ -21,12 +21,13 @@ import type {
 
 import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanSurfaceGlide } from "./HumanSurfaceGlide";
 import { pivotSurfaceFoot } from "./pivotSurfaceFoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFootRelaxLoad } from "../../compose/internal/motionHumanFootRelax";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * One ice glide with fitted runner edges, an optional step, or a low curling
@@ -99,7 +100,7 @@ export namespace HumanIceGlide {
       step === undefined
         ? 0
         : ((step.window.end - step.window.start) *
-            Math.asin(Math.min(1, HumanFoot.BEARING / step.clearance))) /
+            Math.asin(Math.min(1, HUMAN_FOOT_BEARING / step.clearance))) /
           Math.PI;
     const released: number =
       ((step?.window.start ?? 0) + grazing) / base.duration;
@@ -203,8 +204,8 @@ export namespace HumanIceGlide {
             joints[`${side}Toes`] = [
               Math.max(
                 0,
-                HumanFoot.pitch(moved.rotation) -
-                  HumanFoot.pitch(limbs[id]!.rotation!),
+                humanFootPitch(moved.rotation) -
+                  humanFootPitch(limbs[id]!.rotation!),
               ),
               0,
               0,

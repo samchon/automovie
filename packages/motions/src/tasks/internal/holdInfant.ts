@@ -25,7 +25,6 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { holdInfantBasis } from "./holdInfantBasis";
@@ -33,6 +32,7 @@ import { holdInfantCrook } from "./holdInfantCrook";
 import { holdInfantEvents } from "./holdInfantEvents";
 import { holdInfantSway } from "./holdInfantSway";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Hold a taken-up infant (`IAutoMovieMotionHumanHoldInfant`). The infant is
@@ -88,7 +88,7 @@ export namespace holdInfant {
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const yaw: number = entry.posture.yaw;
     function axes(v: IAutoMovieVector3): IAutoMovieVector3 {
-      return HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw }, v);
+      return humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw }, v);
     }
     const forward: IAutoMovieVector3 = axes({ x: 0, y: 0, z: 1 });
     const toward: IAutoMovieVector3 = axes({

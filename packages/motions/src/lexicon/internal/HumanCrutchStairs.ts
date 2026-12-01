@@ -20,7 +20,6 @@ import type {
 import { crawl } from "../../floor/internal/crawl";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanCrutchStairsRefuse } from "./HumanCrutchStairsRefuse";
 import { carryCrutchHands } from "./carryCrutchHands";
 import { crutchHeldLeg } from "./crutchHeldLeg";
@@ -31,6 +30,7 @@ import { supportContactPoints } from "../../compose/locomotion/supportContact";
 import { supportContactOnFloors } from "../../compose/locomotion/supportContact";
 import { planSupport } from "../../compose/locomotion/support";
 import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * Climbing stairs on two crutches: "up with the good, down with the bad"
@@ -105,7 +105,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     ): IAutoMovieVector3 {
       return {
         ...point,
-        y: height <= HumanFoot.BEARING ? 0 : height + joint,
+        y: height <= HUMAN_FOOT_BEARING ? 0 : height + joint,
       };
     }
     for (const side of ["left", "right"] as const) {
@@ -248,7 +248,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     // travels within its bearing height; a joint-space swing between the keys
     // slid it while the root moved.
     function toesAt(point: IAutoMovieVector3): number {
-      return point.y > HumanFoot.BEARING ? point.y : point.y + joint;
+      return point.y > HUMAN_FOOT_BEARING ? point.y : point.y + joint;
     }
     const via: NonNullable<ISupportTrajectoryTrajectory["via"]> = (
       previous: IAutoMovieMotionHumanSupport.IContact,
@@ -268,7 +268,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       const from: IAutoMovieVector3 = previous.target.at;
       const to: IAutoMovieVector3 = next.target.at;
       // A foot named again where it stands does not step.
-      if (AutoMovieEngineVector3.distance(from, to) <= HumanFoot.BEARING)
+      if (AutoMovieEngineVector3.distance(from, to) <= HUMAN_FOOT_BEARING)
         return undefined;
       const height: number = Math.max(toesAt(from), toesAt(to)) + crawl.LIFT;
       return [
@@ -285,7 +285,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
           contact.target !== undefined &&
           contact.target !== "on" &&
           contact.target.kind === "point" &&
-          contact.target.at.y > HumanFoot.BEARING,
+          contact.target.at.y > HUMAN_FOOT_BEARING,
       },
     );
 

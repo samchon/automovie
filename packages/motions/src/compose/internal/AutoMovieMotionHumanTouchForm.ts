@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The kinds of a touch and how each moves in the region's surface frame: the
@@ -127,14 +127,14 @@ export function humanTouchFormTangent(
   };
   const candidates: IAutoMovieVector3[] =
     tangent === "up"
-      ? [{ x: 0, y: 1, z: 0 }, HumanFrame.point(frame, { x: 0, y: 0, z: 1 })]
+      ? [{ x: 0, y: 1, z: 0 }, humanFramePoint(frame, { x: 0, y: 0, z: 1 })]
       : [
-          HumanFrame.point(frame, {
+          humanFramePoint(frame, {
             x: side === "right" ? 1 : -1,
             y: 0,
             z: 0,
           }),
-          HumanFrame.point(frame, { x: 0, y: 0, z: 1 }),
+          humanFramePoint(frame, { x: 0, y: 0, z: 1 }),
         ];
   // The two candidates are perpendicular, so when the first lies within
   // 0.3 of the normal the second lies almost fully across it.

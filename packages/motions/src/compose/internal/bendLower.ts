@@ -15,8 +15,6 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -27,6 +25,10 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { humanTrunkPoseIncline } from "./HumanTrunkPose";
 import { humanTrunkPosePelvisLimit } from "./HumanTrunkPose";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * A standing body lowered toward a low target by a strategy, and the trunk
@@ -212,7 +214,7 @@ export function bendLowerLateralTilt(
 ): number {
   const hips: IAutoMovieVector3 = body.rest.get("hips")!;
   const shoulder: IAutoMovieVector3 = body.rest.get(`${side}UpperArm`)!;
-  const local: IAutoMovieVector3 = HumanFrame.local(
+  const local: IAutoMovieVector3 = humanFrameLocal(
     { origin: upright.root, yaw: upright.yaw },
     target,
   );
@@ -308,14 +310,14 @@ function current(
     origin: posture.root,
     yaw: posture.yaw,
   };
-  const goal: IAutoMovieVector3 = HumanFrame.point(frame, {
+  const goal: IAutoMovieVector3 = humanFramePoint(frame, {
     x: hips.x,
     y: hips.y - drop,
     z: hips.z - back - share * backAtDepth,
   });
   const level: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     goal,
-    HumanFrame.point(
+    humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
       hips,
     ),
@@ -334,12 +336,12 @@ function current(
         ankle: goal0.point,
         rotation: goal0.rotation,
       };
-      const lifted: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
+      const lifted: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
         body,
         side,
         { type: "socket", socket: "mtp" },
         prepareHumanFootPoint(body, side, "mtp")(flat),
-        HumanFoot.heading(goal0.rotation),
+        humanFootHeading(goal0.rotation),
         -heel,
       );
       limbs[leg] = {

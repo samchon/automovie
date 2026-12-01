@@ -9,14 +9,14 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { crawlChain } from "./crawlChain";
 import { crawlFrame } from "./crawlFrame";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 
 /*
  * The posture at a placement.
@@ -42,7 +42,7 @@ export function crawlInchwormPose(
   wrists: Record<AutoMovieHumanSide, number>,
   laid: ReturnType<typeof crawlFrame.prepareLaid> = crawlFrame.prepareLaid(
     body,
-    HumanFrame.forward(frame.yaw),
+    humanFrameForward(frame.yaw),
   ),
   source?: IAutoMoviePoseResolution.ISource,
   projector?: IAutoMovieMotionHumanPosture.Projection,
@@ -95,7 +95,7 @@ export namespace crawlInchwormPose {
     frame: IAutoMovieMotionHumanFrame,
     laid: ReturnType<typeof crawlFrame.prepareLaid> = crawlFrame.prepareLaid(
       body,
-      HumanFrame.forward(frame.yaw),
+      humanFrameForward(frame.yaw),
     ),
   ): (
     feet: Record<AutoMovieHumanSide, number>,
@@ -106,8 +106,8 @@ export namespace crawlInchwormPose {
     const DEG: number = 180 / Math.PI;
     const sides: readonly ["left", "right"] = ["left", "right"];
     const yaw: number = frame.yaw;
-    const floor: ReturnType<typeof HumanFrame.prepare> =
-      HumanFrame.prepare(frame);
+    const floor: ReturnType<typeof humanFramePrepare> =
+      humanFramePrepare(frame);
     const knee: number = KNEE * body.measure.shank;
     const pivots: Record<
       AutoMovieHumanSide,

@@ -30,7 +30,6 @@ import { HUMAN_TARGET_GRID_DISTANCES, HUMAN_TARGET_GRID_LATERALS, humanTargetGri
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPerformanceTempo } from "../../perform/internal/HumanPerformanceTempo";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { MartialArtStancePhrase } from "./MartialArtStancePhrase";
 import { prepareChokuZukiPath } from "./prepareChokuZukiPath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -38,6 +37,8 @@ import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/intern
 import { humanTrunkPoseSway } from "../../compose/internal/HumanTrunkPose";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
 import { motionMannerTime } from "../../compose/internal/motionManner";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * Martial-art forms other than kickboxing: the karate horse stance
@@ -132,12 +133,12 @@ export namespace martialArt {
       origin: { x: 0, y: 0, z: 0 },
       yaw: entry.yaw,
     };
-    const forward: IAutoMovieVector3 = HumanFrame.point(axes, {
+    const forward: IAutoMovieVector3 = humanFramePoint(axes, {
       x: 0,
       y: 0,
       z: 1,
     });
-    const leftward: IAutoMovieVector3 = HumanFrame.point(axes, {
+    const leftward: IAutoMovieVector3 = humanFramePoint(axes, {
       x: 1,
       y: 0,
       z: 0,
@@ -362,7 +363,7 @@ export namespace martialArt {
                 ...axes,
                 origin: shoulder,
               };
-              const aim: IAutoMovieVector3 = HumanFrame.point(
+              const aim: IAutoMovieVector3 = humanFramePoint(
                 {
                   origin: { x: posture.root.x, y: 0, z: posture.root.z },
                   yaw: posture.yaw,
@@ -380,15 +381,15 @@ export namespace martialArt {
               // The fist's shares of the way from chamber to aim, inward and
               // ahead, on the punch's prepared path (`prepareChokuZukiPath`).
               const from: IAutoMovieVector3 = chamberOffset;
-              const to: IAutoMovieVector3 = HumanFrame.local(local, aim);
+              const to: IAutoMovieVector3 = humanFrameLocal(local, aim);
               const share: readonly number[] = path.position(phase);
               return {
-                point: HumanFrame.point(local, {
+                point: humanFramePoint(local, {
                   x: from.x + (to.x - from.x) * share[0]!,
                   y: from.y + (to.y - from.y) * share[1]!,
                   z: from.z + (to.z - from.z) * share[1]!,
                 }),
-                facing: HumanFrame.point(axes, { x: 0, y: 0, z: 1 }),
+                facing: humanFramePoint(axes, { x: 0, y: 0, z: 1 }),
               };
             },
             bend: "tucked",
@@ -476,7 +477,7 @@ export namespace martialArt {
                   `${side}UpperArm`,
                   resolution,
                 ),
-                HumanFrame.point(
+                humanFramePoint(
                   { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
                   {
                     x: side === "left" ? -inside : inside,
@@ -485,7 +486,7 @@ export namespace martialArt {
                   },
                 ),
               ),
-              facing: HumanFrame.point(
+              facing: humanFramePoint(
                 { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
                 { x: 0, y: 0, z: 1 },
               ),

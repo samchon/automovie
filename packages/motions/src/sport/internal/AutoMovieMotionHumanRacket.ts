@@ -28,7 +28,6 @@ import { humanPlacedArm, humanPlacedGrid, humanPlacedShoulders } from "../../com
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { courtStroke } from "./courtStroke";
 import { racketClock } from "./racketClock";
@@ -37,6 +36,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanTrunkPoseCrouch } from "../../compose/internal/HumanTrunkPose";
 import { prepareMotionClockWave } from "../../compose/internal/motionClock";
 import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Racket stroke dispatch and the original solo racket or golf positions. The
@@ -138,7 +138,7 @@ export namespace AutoMovieMotionHumanRacket {
       posture: IAutoMovieMotionHumanPosture,
       v: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      return HumanFrame.point(
+      return humanFramePoint(
         { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
         v,
       );

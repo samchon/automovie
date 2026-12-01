@@ -14,14 +14,13 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { StrikingBody } from "./StrikingBody";
 import { StrikingGuard } from "./StrikingGuard";
 import { StrikingGuardBones } from "./StrikingGuardBones";
 import { StrikingLegGoals } from "./StrikingLegGoals";
 import { StrikingReach } from "./StrikingReach";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The fighting stance uses separate tracks, soft knees, a leading shoulder and
@@ -130,7 +129,7 @@ export namespace StrikingStance {
     for (const side of ["left", "right"] as const) {
       const lead: boolean = side === stance.lead;
       const x: number = (side === "left" ? 1 : -1) * body.measure.hipHalfWidth;
-      const ankle: IAutoMovieVector3 = HumanFrame.point(frame, {
+      const ankle: IAutoMovieVector3 = humanFramePoint(frame, {
         x,
         y: body.measure.ankleHeight,
         z: lead ? half : -half,
@@ -176,7 +175,7 @@ export namespace StrikingStance {
     );
     let lowest: number = 0;
     for (const side of ["left", "right"] as const) {
-      const hip: IAutoMovieVector3 = HumanFrame.point(
+      const hip: IAutoMovieVector3 = humanFramePoint(
         { origin: { ...root, y: 0 }, yaw },
         body.rest.get(`${side}UpperLeg`)!,
       );

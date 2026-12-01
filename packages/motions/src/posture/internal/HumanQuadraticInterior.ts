@@ -1,14 +1,15 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import type { HumanQuadraticBand } from "./HumanQuadraticBand";
 import { HumanQuadraticInteriorRun } from "./HumanQuadraticInteriorRun";
-import { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSession";
-import { HumanQuadraticPreparation } from "./HumanQuadraticPreparation";
 import { HumanQuadraticWorkspace } from "./HumanQuadraticWorkspace";
 import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
 import type { IHumanQuadraticInteriorRunScope } from "./IHumanQuadraticInteriorRunScope";
 import type { IHumanQuadraticInteriorRunFixed } from "./IHumanQuadraticInteriorRunFixed";
 import type { IHumanQuadraticInteriorRunResult } from "./IHumanQuadraticInteriorRunResult";
+import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
+import { humanQuadraticPreparationScaled } from "./HumanQuadraticPreparation";
+import { humanQuadraticInteriorSessionWarm } from "./humanQuadraticInteriorSessionWarm";
+import type { IHumanQuadraticInteriorSessionSession } from "./HumanQuadraticInteriorSession";
 
 /*
  * A banded convex quadratic program (`HumanQuadraticProgram.IProblem`) solved
@@ -16,7 +17,7 @@ import type { IHumanQuadraticInteriorRunResult } from "./IHumanQuadraticInterior
  * predictor and corrector, the scheme HPIPM implements (Frison and Diehl 2020,
  * "HPIPM: a high-performance quadratic programming framework for model
  * predictive control", sections 3.1, 3.3 and 4.2), on the data equilibrated as
- * the OSQP solve equilibrates them (`HumanQuadraticPreparation.scaled`).
+ * the OSQP solve equilibrates them (`humanQuadraticPreparationScaled`).
  *
  * The program. Each row `l <= a.x <= u` gives one inequality per finite end,
  * `c.x - e <= b` with `c = a, b = u` for the upper and `c = -a, b = -l` for the
@@ -104,14 +105,14 @@ import type { IHumanQuadraticInteriorRunResult } from "./IHumanQuadraticInterior
  * and excludes zero, the solve returns nothing and the caller solves by OSQP,
  * so a failure here costs time and never an answer.
  *
- * With a session (`HumanQuadraticInteriorSession.ISession`, one caller's solves
+ * With a session (`IHumanQuadraticInteriorSessionSession`, one caller's solves
  * of one optimisation's subproblems), the session's first solve's variable and
- * cost scales scale every later solve (`HumanQuadraticPreparation.scaled`'s
+ * cost scales scale every later solve (`humanQuadraticPreparationScaled`'s
  * `fixed`, one pass in place of ten), its last preparation is reused for a
  * program of the same data and scaling, the scratch is kept for programs of the
  * same sizes, and a program of the same rows as the last converged one starts
  * from its point shifted into the interior
- * (`HumanQuadraticInteriorSession.warm`); a warm solve that ends short of
+ * (`humanQuadraticInteriorSessionWarm`); a warm solve that ends short of
  * `ACCURACY` is solved again cold.
  * Parameter problem: The program; its storage is unchanged during this synchronous
  * solve.
@@ -125,14 +126,14 @@ import type { IHumanQuadraticInteriorRunResult } from "./IHumanQuadraticInterior
  */
 export function HumanQuadraticInterior(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
-  session?: HumanQuadraticInteriorSession.ISession,
+  session?: IHumanQuadraticInteriorSessionSession,
 ): IAutoMovieMotionHumanQuadraticProgram.IState | undefined {
   // A session's later solves are scaled by its first one's variable and
-  // cost scales (`HumanQuadraticPreparation.IScaling`).
-  const s: HumanQuadraticBand.IScaled = HumanQuadraticPreparation.scaled(problem, session?.scaling, session);
+  // cost scales (`IHumanQuadraticPreparationScaling`).
+  const s: IHumanQuadraticBandScaled = humanQuadraticPreparationScaled(problem, session?.scaling, session);
   if (session !== undefined && session.scaling === undefined)
     session.scaling = { d: Float64Array.from(s.d), c: s.c };
-  const { n, m, start, cols, vals, lo, hi, weight, singleton }: HumanQuadraticBand.IScaled = s;
+  const { n, m, start, cols, vals, lo, hi, weight, singleton }: IHumanQuadraticBandScaled = s;
 
   // The row of a hard equation of one variable that fixes it, by variable:
   // -1 for none, -2 for a variable two such rows fix, which keep their
@@ -294,12 +295,12 @@ export function HumanQuadraticInterior(
   }
 
   // A session's program of the same rows as its last converged one starts
-  // from that point (`HumanQuadraticInteriorSession.warm`); a warm solve that
+  // from that point (`humanQuadraticInteriorSessionWarm`); a warm solve that
   // ends short of `ACCURACY` is solved again cold, so every answer is a
   // converged solve's or the cold solve's.
   if (
     session?.point !== undefined &&
-    HumanQuadraticInteriorSession.warm(
+    humanQuadraticInteriorSessionWarm(
       s,
       session.point,
       live,
@@ -329,7 +330,7 @@ export function HumanQuadraticInterior(
  * with its row, coefficient and value `b / a`.
  */
 function fixedOf(
-  s: HumanQuadraticBand.IScaled,
+  s: IHumanQuadraticBandScaled,
   fixing: Int32Array,
 ): IHumanQuadraticInteriorRunFixed {
   let count: number = 0;

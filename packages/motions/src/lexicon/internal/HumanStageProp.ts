@@ -18,13 +18,13 @@ import type {
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { humanStagePropBeat } from "./humanStagePropBeat";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
 import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A held digital prop display law. `stroke` is the authored screen beat,
@@ -102,7 +102,7 @@ function plan(
   const sign: number = hand === "left" ? 1 : -1;
   const origin: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, 0);
   function world([x, y, z]: humanStagePropBeat.Vector): IAutoMovieVector3 {
-    return HumanFrame.point(
+    return humanFramePoint(
       { origin, yaw },
       AutoMovieEngineVector3.create(sign * x, y, z),
     );

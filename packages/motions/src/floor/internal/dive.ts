@@ -22,7 +22,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
@@ -37,6 +36,7 @@ import { diveLift } from "./diveLift";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { floorEntryBothFeet } from "../../compose/floor/floorEntry";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A fall onto the floor on purpose from a stance: a goalkeeper's dive to the
@@ -209,7 +209,7 @@ export namespace dive {
       origin: { x: 0, y: 0, z: 0 },
       yaw: entry.yaw,
     };
-    const away: IAutoMovieVector3 = HumanFrame.point(
+    const away: IAutoMovieVector3 = humanFramePoint(
       frame,
       kind === "dive" ? { x: toLeft, y: 0, z: 0 } : { x: 0, y: 0, z: 1 },
     );

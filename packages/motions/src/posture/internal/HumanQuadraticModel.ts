@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import type { HumanQuadraticBand } from "./HumanQuadraticBand";
-import { HumanQuadraticPreparation } from "./HumanQuadraticPreparation";
 import { HumanQuadraticSolve } from "./HumanQuadraticSolve";
 import { HumanQuadraticWorkspace } from "./HumanQuadraticWorkspace";
 import type { IHumanQuadraticWorkspaceMemory } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
+import { humanQuadraticPreparationScaled } from "./HumanQuadraticPreparation";
 
 /*
  * Admit and snapshot a fixed convexification without retaining its source.
@@ -19,7 +19,7 @@ export function HumanQuadraticModel(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
   tolerance: number,
 ): IHumanQuadraticModelModel {
-  const s: HumanQuadraticBand.IScaled = HumanQuadraticPreparation.scaled(problem);
+  const s: IHumanQuadraticBandScaled = humanQuadraticPreparationScaled(problem);
   const rows: Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, OfRowsItem>[] =
     problem.rows.map(
       (

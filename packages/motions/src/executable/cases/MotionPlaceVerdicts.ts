@@ -9,8 +9,8 @@ import type {
 
 import { humanTargetFallback } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { humanTargetGridNearest, placeHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * Checks that a captured point is at the place a law names.
@@ -51,8 +51,8 @@ export namespace MotionPlaceVerdicts {
       origin: { x: posture.root.x, y: 0, z: posture.root.z },
       yaw: posture.yaw,
     };
-    const local: IAutoMovieVector3 = HumanFrame.local(frame, point);
-    const named: IAutoMovieVector3 = HumanFrame.local(
+    const local: IAutoMovieVector3 = humanFrameLocal(frame, point);
+    const named: IAutoMovieVector3 = humanFrameLocal(
       frame,
       humanTargetFallback(
         body,

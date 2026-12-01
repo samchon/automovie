@@ -31,12 +31,12 @@ import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HumanTrunkPose";
 import { BEND_LOWER_REACH } from "../../compose/internal/bendLower";
 import { pickUpPostureShoulder } from "../../handling/internal/pickUpPostureShoulder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { wardrobeHands } from "./wardrobeHands";
 import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Keep the seat and other foot fixed while the working foot passes into or out
@@ -151,8 +151,8 @@ export function wardrobeFootPassage(
     resolveHumanPosture(body, start).pose,
   );
   const ankle: IAutoMovieResolvedBone = entered.get(part)!;
-  const [heel0, , toe0]: ReturnType<typeof HumanFoot.sockets> =
-    HumanFoot.sockets(body, entered, side);
+  const [heel0, , toe0]: ReturnType<typeof humanFootSockets> =
+    humanFootSockets(body, entered, side);
   const plantFoot: IFootPose = {
     point: ankle.worldPosition,
     rotation: ankle.worldRotation,
@@ -595,8 +595,8 @@ export namespace wardrobeFootPassage {
       body,
       resolveHumanPosture(body, posture).pose,
     );
-    const [rear, ball]: ReturnType<typeof HumanFoot.sockets> =
-      HumanFoot.sockets(body, bones, side);
+    const [rear, ball]: ReturnType<typeof humanFootSockets> =
+      humanFootSockets(body, bones, side);
     const ankle: IAutoMovieVector3 = bones.get(
       side === "left" ? "leftFoot" : "rightFoot",
     )!.worldPosition;

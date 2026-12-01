@@ -15,7 +15,6 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
@@ -27,6 +26,7 @@ import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { HumanSwordCutAt } from "./HumanSwordCutAt";
 import { HumanSwordTiming } from "./HumanSwordTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Blade work with the blade as the effector: the cut on the eight lines, and
@@ -184,7 +184,7 @@ export namespace HumanSword {
         parts: IAutoMovieMotionHumanSword.IParts,
         yaw: number = context.entry.posture.yaw,
       ): IAutoMovieVector3 =>
-        HumanFrame.point(
+        humanFramePoint(
           { origin: { x: 0, y: 0, z: 0 }, yaw },
           { x: sign * parts.out, y: parts.up, z: parts.forward },
         ),

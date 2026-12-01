@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * A parachute jump's hips path, closed form phase by phase: the freefall falls
@@ -159,7 +159,7 @@ export namespace skydivePath {
       yaw,
       spin,
     );
-    const openedDirection: IAutoMovieVector3 = HumanFrame.forward(ffHeading);
+    const openedDirection: IAutoMovieVector3 = humanFrameForward(ffHeading);
     const ffEnd: IAutoMovieVector3 = AutoMovieEngineVector3.add(hips, {
       ...freefall(deploy),
       y: -fall,
@@ -181,7 +181,7 @@ export namespace skydivePath {
       openEnd,
       flareStart.offset,
     );
-    const flareDirection: IAutoMovieVector3 = HumanFrame.forward(
+    const flareDirection: IAutoMovieVector3 = humanFrameForward(
       flareStart.heading,
     );
 
@@ -345,7 +345,7 @@ export namespace skydivePath {
     rate: number,
   ): (seconds: number) => IAutoMovieVector3 {
     if (Math.abs(rate) < 1e-9) {
-      const forward: IAutoMovieVector3 = HumanFrame.forward(heading);
+      const forward: IAutoMovieVector3 = humanFrameForward(heading);
       return (seconds: number): IAutoMovieVector3 =>
         AutoMovieEngineVector3.scale(forward, speed * seconds);
     }

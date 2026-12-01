@@ -14,10 +14,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { poseBones } from "../../posture/internal/poseBones";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
+import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * The palms of a two-handed catch that take a sphere flat on its surface: the
@@ -211,8 +212,8 @@ function palmOffset(
         },
       ],
     ]);
-  const sample: ReturnType<typeof HumanColliders.reading> =
-    HumanColliders.reading(body, bones);
+  const sample: ReturnType<typeof humanCollidersReading> =
+    humanCollidersReading(body, bones);
   let inside: number = -radius;
   let outside: number = radius;
   if (signed(inside) >= 0 || signed(outside) < 0) return undefined;
@@ -246,7 +247,7 @@ function gap(
   centre: IAutoMovieVector3,
   radius: number,
 ): number {
-  return HumanColliders.distance(body, bones, centre).distance - radius;
+  return humanCollidersDistance(body, bones, centre).distance - radius;
 }
 
 

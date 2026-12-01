@@ -32,7 +32,6 @@ import { humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/A
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanGripFingers } from "../../compose/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { throwObjectCurve } from "../../throwing/internal/throwObjectCurve";
@@ -43,6 +42,7 @@ import { stickBallPoint } from "./stickBallPoint";
 import { prepareMotionClock } from "../../compose/internal/motionClock";
 import { humanTimingAimed } from "../../compose/internal/motionHumanTiming";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * A hockey blade push or a lacrosse pocket exchange. The carrier owns the foot
@@ -215,7 +215,7 @@ export namespace stickBall {
     }
 
     const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      HumanFrame.turn(cue.yaw),
+      humanFrameTurn(cue.yaw),
       stickBallModel.FORWARD,
     );
     const target: IAutoMovieVector3 | undefined =
@@ -243,7 +243,7 @@ export namespace stickBall {
     const pitch: number = scoop ? -80 : ice ? -35 : 0;
     const roll: number = pocketPass ? 148 * side : ice ? 0 : 28 * side;
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      HumanFrame.turn(yaw),
+      humanFrameTurn(yaw),
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.fromAxisAngle(stickBallModel.SIDE, pitch),
         AutoMovieEngineQuaternion.fromAxisAngle(stickBallModel.FORWARD, roll),

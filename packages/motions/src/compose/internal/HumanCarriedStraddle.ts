@@ -1,9 +1,9 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import type { IHumanCarriedCouplingFitRead } from "./HumanCarriedCouplingFit";
 import { HUMAN_CARRIED_STRADDLE_KNEES } from "./HumanCarriedStraddleData";
+import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * The exact collision check for the straddling key pose.
@@ -21,8 +21,8 @@ export function humanCarriedStraddleClear(
     ["leftUpperLeg", reading.theirs.get("leftUpperLeg")!],
     ["rightUpperLeg", reading.theirs.get("rightUpperLeg")!],
   ]);
-  const distance: ReturnType<typeof HumanColliders.reading>["segment"] =
-    HumanColliders.reading(bearer, shapes).segment;
+  const distance: ReturnType<typeof humanCollidersReading>["segment"] =
+    humanCollidersReading(bearer, shapes).segment;
   return HUMAN_CARRIED_STRADDLE_KNEES.every((knee: AutoMovieHumanoidBone): boolean => {
     const point: IAutoMovieVector3 = reading.fit.place(
       reading.mine.get(knee)!.worldPosition,

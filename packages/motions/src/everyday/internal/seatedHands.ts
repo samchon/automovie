@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -23,6 +22,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { writtenHumanSeeds } from "../../posture/internal/writtenHumanSeeds";
 import { seatedFlatHand } from "./seatedFlatHand";
 import { seatedHandsThighs } from "./seatedHandsThighs";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Seated hand placements on the thighs and armrests. A placement invocation
@@ -187,7 +187,7 @@ export namespace seatedHands {
     yaw: number,
   ): IAutoMovieHumanLimbGoal {
     const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
-      fingers: HumanFrame.point(
+      fingers: humanFramePoint(
         { origin: { x: 0, y: 0, z: 0 }, yaw },
         { x: 0, y: 0, z: 1 },
       ),

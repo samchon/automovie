@@ -22,14 +22,18 @@ import type {
 
 import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSupportFrame } from "./HumanSupportFrame";
 import { checkSupportTransferDock } from "./checkSupportTransferDock";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * Plan one staged, level boarding transfer. LA Metro asks passengers to wait
@@ -64,7 +68,7 @@ export function supportTransfer(
   const { feet } = entry;
   const duration: number = params.seconds;
   const yaw: number = entry.posture.yaw;
-  const forward: IAutoMovieVector3 = HumanFrame.forward(yaw);
+  const forward: IAutoMovieVector3 = humanFrameForward(yaw);
   const lift: number = 0.065;
   const sides: readonly ["left", "right"] = ["left", "right"];
   const lead: AutoMovieHumanSide = params.lead;
@@ -129,7 +133,7 @@ export function supportTransfer(
   for (const side of sides) {
     const support: IAutoMovieMotionHumanContactWindow.ISupport =
       HumanSupportFrame.contact(context, `${side}Foot`);
-    const sockets: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
+    const sockets: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
       body,
       entryBones,
       side,
@@ -170,12 +174,12 @@ export function supportTransfer(
       feet[side].ankle,
       mean,
     );
-    const goal: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
+    const goal: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
       body,
       side,
       { type: "socket", socket: "sole" },
       AutoMovieEngineVector3.add(at, { ...d, y: 0 }),
-      HumanFoot.heading(feet[side].rotation),
+      humanFootHeading(feet[side].rotation),
       0,
     );
     const distance: number = AutoMovieEngineVector3.length(
@@ -189,7 +193,7 @@ export function supportTransfer(
         "Bring the landing station closer to the entry stance",
       );
     if (
-      HumanFoot.SOCKETS.some(
+      HUMAN_FOOT_SOCKETS.some(
         (socket): boolean =>
           !contains(to, prepareHumanFootPoint(body, side, socket)(goal)),
       )
@@ -272,7 +276,7 @@ export function supportTransfer(
       const planted: boolean = share <= off || share >= on;
       const goal: IAutoMovieHumanLimbGoal = {
         point: ankle,
-        bend: HumanFrame.point(
+        bend: humanFramePoint(
           { origin: root, yaw: base.yaw },
           {
             ...body.rest.get(`${side}LowerLeg`)!,

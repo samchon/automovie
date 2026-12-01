@@ -17,11 +17,11 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FootSlip } from "./FootSlip";
 import { locomotionCaseInstants } from "./internal/locomotionCaseInstants";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * One walk or run capture case of `locomotionCases`: one body walks or runs to
@@ -236,7 +236,7 @@ export function locomotionCase(
             }
           }
         }
-        const sole: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
+        const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
           body,
           bones,
           side,

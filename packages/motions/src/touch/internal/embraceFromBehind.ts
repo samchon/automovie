@@ -43,8 +43,6 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryPace } from "../../posture/internal/HumanArmTrajectoryPace";
-import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -59,6 +57,8 @@ import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { humanCollidersReading } from "../../posture/internal/HumanColliders";
+import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 
 /*
  * Embrace a partner from behind. The stance and the head are one problem,
@@ -145,8 +145,8 @@ function planEmbraceFromBehind(
         embraceFromBehindSolve.TORSO.has(bone),
     ),
   );
-  const backDistance: ReturnType<typeof HumanColliders.reading>["segment"] =
-    HumanColliders.reading(partner.body, torso).segment;
+  const backDistance: ReturnType<typeof humanCollidersReading>["segment"] =
+    humanCollidersReading(partner.body, torso).segment;
   function back(
     point: IAutoMovieVector3,
   ): IAutoMovieMotionHumanColliders.IDistance {
@@ -162,8 +162,8 @@ function planEmbraceFromBehind(
   // The shoulder the head rests on: the colliders of the region's bone.
   const carrying: AutoMovieHumanoidBone =
     partner.body.surfaces.regions[shoulder].bone;
-  const topDistance: ReturnType<typeof HumanColliders.reading>["segment"] =
-    HumanColliders.reading(
+  const topDistance: ReturnType<typeof humanCollidersReading>["segment"] =
+    humanCollidersReading(
       partner.body,
       new Map([[carrying, bones.get(carrying)!]]),
     ).segment;
@@ -425,8 +425,8 @@ function planEmbraceFromBehind(
   // the trajectory is planned on, so a partner who sways while held is kept
   // clear where the audit reads them, not where they stood at the start.
   // The arms keep clear of every segment of the partner the audit reads
-  // (`HumanAuditModel.segments`), the abdomen's they rest on excepted.
-  const around: ReadonlySet<AutoMovieHumanoidBone> = HumanAuditModel.segments(
+  // (`humanAuditModelSegments`), the abdomen's they rest on excepted.
+  const around: ReadonlySet<AutoMovieHumanoidBone> = humanAuditModelSegments(
     partner.body,
   );
   const placing: ReturnType<typeof prepareHumanCollidersPlaced> =

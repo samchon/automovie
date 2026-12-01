@@ -13,10 +13,10 @@ import type {
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { catchObject } from "./catchObject";
 import { readThrowObjectLaunch } from "./readThrowObjectLaunch";
 import { throwObject } from "./throwObject";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * Where and when the throw is met.
@@ -53,8 +53,8 @@ export function catchObjectApproach(
   // Bound after narrowing: the hoisted `centre` below reads it.
   const launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch = read;
   const ahead: number =
-    HumanFrame.local(frame, launch.point).z - catchObjectApproach.REACH * arm;
-  const closing: number = -HumanFrame.local(
+    humanFrameLocal(frame, launch.point).z - catchObjectApproach.REACH * arm;
+  const closing: number = -humanFrameLocal(
     { origin: { x: 0, y: 0, z: 0 }, yaw: frame.yaw },
     launch.velocity,
   ).z;

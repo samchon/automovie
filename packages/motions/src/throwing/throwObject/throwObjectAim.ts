@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -22,6 +21,8 @@ import { throwObjectForm } from "./throwObjectForm";
 import { throwObjectLever } from "./throwObjectLever";
 import { throwObjectRelease } from "./throwObjectRelease";
 import { planStand } from "../../compose/locomotion/stand";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * Resolve the throw's chamber, finish, grip release and launch.
@@ -50,7 +51,7 @@ export function throwObjectAim(
   const frame: IAutoMovieMotionHumanFrame = { origin: probe.root, yaw };
   const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]);
-  const shoulder: IAutoMovieVector3 = HumanFrame.local(
+  const shoulder: IAutoMovieVector3 = humanFrameLocal(
     frame,
     poseBones(
       body,
@@ -67,7 +68,7 @@ export function throwObjectAim(
     ).get(`${side}UpperArm`)!.worldPosition,
   );
   function place(share: IAutoMovieVector3): IAutoMovieVector3 {
-    return HumanFrame.point(frame, {
+    return humanFramePoint(frame, {
       x: shoulder.x + outward * share.x * arm,
       y: shoulder.y + share.y * arm,
       z: shoulder.z + share.z * arm,
@@ -84,7 +85,7 @@ export function throwObjectAim(
 
   // The palm faces the target across the floor; the release is read from
   // the trunk's release pose ({@link throwObjectRelease}).
-  const from: IAutoMovieVector3 = HumanFrame.point(frame, shoulder);
+  const from: IAutoMovieVector3 = humanFramePoint(frame, shoulder);
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
     x: target.x - from.x,
     y: 0,

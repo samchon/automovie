@@ -31,13 +31,13 @@ import { humanArmChainContinued } from "../../compose/internal/AutoMovieMotionHu
 import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { easeHumanArms } from "./easeHumanArms";
 import { typeTextPresses } from "./typeTextPresses";
 import { typeTextTiming } from "./typeTextTiming";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Typing a text on a keyboard from the posture the performer is in (seated at a
@@ -279,7 +279,7 @@ export namespace typeText {
       (["left", "right"] as const).some(
         (side: AutoMovieHumanSide): boolean =>
           AutoMovieEngineVector3.distance(
-            HumanFrame.point(
+            humanFramePoint(
               frame,
               typeText.key(side === "left" ? "f" : "j").at,
             ),
@@ -321,14 +321,14 @@ export namespace typeText {
     // Each forearm approaches its home key from its shoulder. Align the
     // fingers with that approach so the wrist stays behind the index tip.
     function handRotation(side: AutoMovieHumanSide): IAutoMovieQuaternion {
-      const homePoint: IAutoMovieVector3 = HumanFrame.point(frame, home[side]);
+      const homePoint: IAutoMovieVector3 = humanFramePoint(frame, home[side]);
       const approach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         homePoint,
         shoulders[side],
       );
       const planar: IAutoMovieVector3 =
         approach.x === 0 && approach.z === 0
-          ? HumanFrame.point(
+          ? humanFramePoint(
               { origin: { x: 0, y: 0, z: 0 }, yaw: keyboard.yaw },
               { x: 0, y: 0, z: 1 },
             )
@@ -519,13 +519,13 @@ function requireKeyboardClearance(
     const id: string = `${key.at.x},${key.at.z}`;
     if (strokes.has(id)) continue;
     strokes.set(id, {
-      from: HumanFrame.point(keyboard, { ...key.at, y: typeText.HOVER }),
-      to: HumanFrame.point(keyboard, { ...key.at, y: -typeText.TRAVEL }),
+      from: humanFramePoint(keyboard, { ...key.at, y: typeText.HOVER }),
+      to: humanFramePoint(keyboard, { ...key.at, y: -typeText.TRAVEL }),
     });
   }
   const resting: IAutoMovieVector3[] = Object.values(home).map(
     (position: IAutoMovieVector3): IAutoMovieVector3 =>
-      HumanFrame.point(keyboard, { ...position, y: typeText.HOVER }),
+      humanFramePoint(keyboard, { ...position, y: typeText.HOVER }),
   );
   const planned: IKeyboardStroke[] = [...strokes.values()];
   const roundoff: number = 1e-9;

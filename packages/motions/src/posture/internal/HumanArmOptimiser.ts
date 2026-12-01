@@ -14,13 +14,14 @@ import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
 import { HumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
-import type { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSession";
-import { HumanSequentialConvex } from "./HumanSequentialConvex";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
 import { HumanQuadraticInterior } from "./HumanQuadraticInterior";
 import { HumanQuadraticValue } from "./HumanQuadraticValue";
 import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
+import type { IHumanQuadraticInteriorSessionSession } from "./HumanQuadraticInteriorSession";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "./HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { humanSequentialConvexMinimise } from "./HumanSequentialConvex";
 
 /*
  * TrajOpt's solve of an arms' waypoints (Schulman et al. 2014, "Motion planning
@@ -131,7 +132,7 @@ export namespace HumanArmOptimiser {
     // The subproblems of one solve share one interior-point session; a model
     // at another coefficient has data of another magnitude and is
     // equilibrated again (`scaledAt`).
-    const session: HumanQuadraticInteriorSession.ISession = {};
+    const session: IHumanQuadraticInteriorSessionSession = {};
     const scaled: IScaled = { at: undefined };
 
     // Place a still solve's immovable endpoint coordinates once before the
@@ -278,7 +279,7 @@ export namespace HumanArmOptimiser {
     const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
       IIterate,
       IReading
-    > = HumanSequentialConvex.minimise(
+    > = humanSequentialConvexMinimise(
       problem,
       {
         x: first,
@@ -287,7 +288,7 @@ export namespace HumanArmOptimiser {
           : { rates: rates ?? HumanArmTrajectoryKnots.rates(context.times, first) }),
       },
       {
-        ...HumanSequentialConvex.DEFAULTS,
+        ...HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
         ...TRAJECTORY,
         ...(from === undefined ? {} : { meritErrorCoeff: from }),
       },

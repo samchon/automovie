@@ -15,12 +15,12 @@ import type {
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmPlannedStands } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanBoardHandover } from "./HumanBoardHandover";
 import { HumanUnseatPose } from "./HumanUnseatPose";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 
 /*
  * Whether a boarding holds a set of hands on a partner at a second: the holds
@@ -82,8 +82,8 @@ export function HumanBoardHandoverStill(
     const resting: ReturnType<ReturnType<typeof prepareHumanCollidersPlaced>> =
       prepareHumanCollidersPlaced(
         other.body,
-        HumanAuditModel.segments(other.body),
-      )(other.bones(context.start + t, HumanAuditModel.segments(other.body)));
+        humanAuditModelSegments(other.body),
+      )(other.bones(context.start + t, humanAuditModelSegments(other.body)));
     return humanArmPlannedStands(
       context.body,
       {

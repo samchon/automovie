@@ -15,10 +15,10 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import { FootSlip } from "./FootSlip";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Experiment E1 on the polygon man (`jump-e1-<body>` for the smallest, the
@@ -174,7 +174,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
           (x) =>
             x.part === `${side}Foot` && t >= x.from + 1e-9 && t <= x.to - 1e-9,
         );
-        const sole: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
+        const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
           body,
           map,
           side,

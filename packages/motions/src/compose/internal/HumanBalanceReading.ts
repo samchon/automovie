@@ -12,12 +12,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * A posture's static balance as `HumanBalance` reads it: the whole-body centre
@@ -108,7 +108,7 @@ export function readHumanBalanceReading(
         return (
           sockets[0]!.point.y <=
           Math.min(sockets[1]!.point.y, sockets[2]!.point.y) +
-            HumanFoot.BEARING
+            HUMAN_FOOT_BEARING
         );
       },
     ),

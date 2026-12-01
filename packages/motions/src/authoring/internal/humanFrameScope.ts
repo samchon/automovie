@@ -25,11 +25,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
+import { humanCollidersCast } from "../../posture/internal/humanCollidersCast";
 
 /*
  * The entities an action context sees, as the engine's frame reader takes them
@@ -135,7 +135,7 @@ export namespace humanFrameScope {
   /*
    * Where a ray first meets a performer's body colliders at an action second,
    * placed as `colliders` places them, testing only the colliders of the
-   * named links when `links` is given (`HumanColliders.cast`).
+   * named links when `links` is given (`humanCollidersCast`).
    * Parameter context: The occurrence's context.
    * Parameter props: The performer, the action second, the posture so far,
    * the delay, the ray and the links.
@@ -164,7 +164,7 @@ export namespace humanFrameScope {
               .filter((link: AutoMovieHumanoidBone): boolean => bones.has(link))
               .map((link: AutoMovieHumanoidBone) => [link, bones.get(link)!]),
           );
-    return HumanColliders.cast(
+    return humanCollidersCast(
       body,
       tested,
       props.from,
@@ -610,7 +610,7 @@ function segmented(
           : { x: -1, y: 0, z: 0 },
   );
   const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
-    HumanColliders.cast(
+    humanCollidersCast(
       body,
       only,
       AutoMovieEngineVector3.add(
@@ -670,7 +670,7 @@ function tip(
     AutoMovieEngineVector3.normalize(rest),
   );
   const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
-    HumanColliders.cast(
+    humanCollidersCast(
       body,
       only,
       AutoMovieEngineVector3.add(

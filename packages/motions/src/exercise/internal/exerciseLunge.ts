@@ -11,11 +11,11 @@ import type {
 
 import { humanLegGoal, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * The forward lunge of `exercise`: the hips come down until the lead thigh is
@@ -80,7 +80,7 @@ export namespace exerciseLunge {
     const { body, entry, stance, forward, lead, any, extent, duration } = props;
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
     const trail: AutoMovieHumanSide = lead === "right" ? "left" : "right";
-    const hip: IAutoMovieVector3 = HumanFrame.point(
+    const hip: IAutoMovieVector3 = humanFramePoint(
       { origin: entry.root, yaw: entry.yaw },
       body.rest.get(`${lead}UpperLeg`)!,
     );
@@ -94,7 +94,7 @@ export namespace exerciseLunge {
         trail,
         "mtp",
         prepareHumanFootPoint(body, trail, "mtp")(stance[trail]),
-        HumanFoot.heading(stance[trail].rotation),
+        humanFootHeading(stance[trail].rotation),
       );
     function tiptoe(share: number): IAutoMovieMotionHumanFoot.IPlacement {
       return pivot(-heel * share);

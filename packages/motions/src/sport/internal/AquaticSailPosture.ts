@@ -16,13 +16,13 @@ import type {
 
 import { unloadedFoot } from "../../carrier/internal/unloadedFoot";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { AquaticCrew } from "./AquaticCrew";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
 import { AquaticSailBounds } from "./AquaticSailBounds";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * The tack's posture by time: the crew crouched below the boom or standing back
@@ -230,8 +230,8 @@ export function AquaticSailPosture(
             [`${side}Toes`]: [
               Math.max(
                 0,
-                HumanFoot.pitch(goal.rotation) -
-                  HumanFoot.pitch(turned.rotation!),
+                humanFootPitch(goal.rotation) -
+                  humanFootPitch(turned.rotation!),
               ),
               0,
               0,

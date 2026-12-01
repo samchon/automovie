@@ -13,9 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanLinkCertificate } from "../../posture/internal/HumanLinkCertificate";
 import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
+import { humanLinkCertificateClearance } from "../../posture/internal/humanLinkCertificateClearance";
 
 /*
  * What lets the penetration audits (`AutoMovieMotionHumanAuditTangle` of one
@@ -125,9 +125,9 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
 
         // Two segments their link pair's certificate shows apart hold no
         // probe of either inside the other, and none enters while the two
-        // travel less than that clearance (`HumanLinkCertificate.clearance`), so
+        // travel less than that clearance (`humanLinkCertificateClearance`), so
         // it is the pair's margin as the spheres' gap is.
-        const clear: number = HumanLinkCertificate.clearance(
+        const clear: number = humanLinkCertificateClearance(
           placed[i]!,
           m.parts[i]!,
           placed[j]!,
@@ -276,7 +276,7 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       return 0;
     }
     const mine: IAutoMovieMotionHumanColliders.IPlaced = from.placed[i]!;
-    const clear: number = HumanLinkCertificate.clearance(
+    const clear: number = humanLinkCertificateClearance(
       mine,
       a,
       to.placed[j]!,

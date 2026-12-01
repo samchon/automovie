@@ -42,10 +42,7 @@ import { HUMAN_TARGET_DEFAULTS, humanTargetFallback, resolveHumanTarget } from "
 import { humanTrunkRegion } from "../compose/internal/HumanTrunk";
 import { handReach } from "../everyday/internal/handReach";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanColliders } from "../posture/internal/HumanColliders";
-import { HumanFrame } from "../posture/internal/HumanFrame";
 import { HumanHand } from "../posture/internal/HumanHand";
-import { HumanMaterialContact } from "../posture/internal/HumanMaterialContact";
 import { poseBones } from "../posture/internal/poseBones";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
@@ -53,6 +50,15 @@ import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { standPosture } from "../compose/locomotion/stand";
 import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
+import { humanFrameForward } from "../posture/internal/humanFrameForward";
+import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
+import { humanFramePrepare } from "../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../posture/internal/HumanFrame";
+import { humanCollidersCast } from "../posture/internal/humanCollidersCast";
+import type { IHumanMaterialContactFace } from "../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../posture/internal/IHumanMaterialContactSite";
+import { humanMaterialContactPrepare } from "../posture/internal/humanMaterialContactPrepare";
 
 /**
  * Reads the frames an action is directed at, by what carries them, at a second
@@ -123,12 +129,12 @@ export namespace AutoMovieMotionHumanFrame {
    * @returns The frame's readers.
    */
   export function floor(origin: IAutoMovieVector3, yaw: number): IAutoMovieMotionHumanFrame.IFloor {
-    const prepared: HumanFrame.IPrepared = HumanFrame.prepare({ origin, yaw });
+    const prepared: IHumanFramePrepared = humanFramePrepare({ origin, yaw });
     return {
       origin: { x: origin.x, y: origin.y, z: origin.z },
       yaw,
-      forward: HumanFrame.forward(yaw),
-      turn: HumanFrame.turn(yaw),
+      forward: humanFrameForward(yaw),
+      turn: humanFrameTurn(yaw),
       point: (
         local: IAutoMovieVector3,
         at?: IAutoMovieVector3,
@@ -155,7 +161,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @returns Degrees about world +Y, in (-180, 180].
    */
   export function heading(rotation: IAutoMovieQuaternion): number {
-    return HumanFrame.heading(rotation);
+    return humanFrameHeading(rotation);
   }
 
   /**
@@ -216,7 +222,7 @@ export namespace AutoMovieMotionHumanFrame {
             : bearing + 180;
       places.push({
         position: frame.point(local),
-        rotation: HumanFrame.turn(yaw),
+        rotation: humanFrameTurn(yaw),
       });
     };
     if (round) {
@@ -395,14 +401,14 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IFaceProps,
   ): IAutoMovieMotionHumanFrame.IFace | null {
-    const site: HumanMaterialContact.ISite | undefined =
-      HumanMaterialContact.prepare(
+    const site: IHumanMaterialContactSite | undefined =
+      humanMaterialContactPrepare(
         context.prop(props.prop),
         props.site,
         context.start + props.seconds,
       );
     if (site === undefined) return null;
-    const read: HumanMaterialContact.IFace = site.at(
+    const read: IHumanMaterialContactFace = site.at(
       context.start + props.seconds,
     );
     return {
@@ -1552,7 +1558,7 @@ function behindHeadTurn(
           angle,
         );
         const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
-          HumanColliders.cast(
+          humanCollidersCast(
             body,
             new Map([["head", head]]),
             ray.from,

@@ -21,9 +21,10 @@ import type {
 
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { motionHumanElbowPole } from "../../compose/internal/motionHumanElbowPole";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A workout's writer whose fists are hung on two grips, as still rings are hung
@@ -68,8 +69,8 @@ export function hangRings(
   const first: IAutoMovieVector3 = point(on.affordance);
   const second: IAutoMovieVector3 = point(on.other);
   // The grip on each hand's own side: the one farther toward the left.
-  const yaw: number = HumanFrame.heading(placed.rotation);
-  const left: IAutoMovieVector3 = HumanFrame.point(
+  const yaw: number = humanFrameHeading(placed.rotation);
+  const left: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw },
     { x: 1, y: 0, z: 0 },
   );

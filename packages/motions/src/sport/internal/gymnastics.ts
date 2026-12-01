@@ -29,11 +29,12 @@ import { humanPlacedGirdle, humanPlacedPitch, humanPlacedRoot, humanPlacedWrist 
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
 import { motionMannerTime } from "../../compose/internal/motionManner";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * A handstand kicked up from standing, held and stepped down.
@@ -156,7 +157,7 @@ export namespace gymnastics {
       origin: { x: entry.root.x, y: 0, z: entry.root.z },
       yaw: entry.yaw,
     };
-    const forward: IAutoMovieVector3 = HumanFrame.point(
+    const forward: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
       { x: 0, y: 0, z: 1 },
     );
@@ -183,20 +184,20 @@ export namespace gymnastics {
     );
     // The hips go as far ahead of the ankles as the planted legs reach at that height.
     const ankles: number =
-      (HumanFrame.local(frame, context.entry.feet.left.ankle).z +
-        HumanFrame.local(frame, context.entry.feet.right.ankle).z) /
+      (humanFrameLocal(frame, context.entry.feet.left.ankle).z +
+        humanFrameLocal(frame, context.entry.feet.right.ankle).z) /
       2;
     const drop: number = height + carried.y - m.ankleHeight;
     const leg: number = LEG * (m.thigh + m.shank);
     const ahead: number =
       ankles + Math.sqrt(Math.max(0, leg * leg - drop * drop)) - carried.z;
-    const shoulders: IAutoMovieVector3 = HumanFrame.point(frame, {
+    const shoulders: IAutoMovieVector3 = humanFramePoint(frame, {
       x: 0,
       y: height,
       z: ahead,
     });
     // The shoulders stand over the middle of the hand's base, between the wrist and the palm.
-    const hands: IAutoMovieVector3 = HumanFrame.point(frame, {
+    const hands: IAutoMovieVector3 = humanFramePoint(frame, {
       x: 0,
       y: 0,
       z: ahead - AutoMovieEngineVector3.dot(laid, forward) / 2,
@@ -267,7 +268,7 @@ export namespace gymnastics {
           place: (
             posture: IAutoMovieMotionHumanPosture,
           ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
-            point: HumanFrame.point(
+            point: humanFramePoint(
               { origin: hands, yaw: posture.yaw },
               {
                 x: (side === "left" ? 1 : -1) * m.shoulderHalfWidth,

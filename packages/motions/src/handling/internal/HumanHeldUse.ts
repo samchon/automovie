@@ -31,8 +31,6 @@ import { humanHandForm } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { motionHumanArmStated } from "../../compose/internal/motionHumanArmStated";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { humanGraspAround, humanGraspReachable } from "../../compose/internal/HumanGrasp";
@@ -41,6 +39,9 @@ import { prepareHumanGraspHand } from "../../compose/internal/HumanGraspHand";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanGraspUse } from "./HumanGraspUse";
 import { humanGripChain } from "../../compose/internal/HumanGrip";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * A held tool used as the grasp it was taken up by presents it: the act that
@@ -192,8 +193,8 @@ export namespace HumanHeldUse {
     const apart: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();
     for (const [bone, frame] of bones)
       if (!holding.test(bone)) apart.set(bone, frame);
-    const geometry: ReturnType<typeof HumanColliders.reading> =
-      HumanColliders.reading(body, apart);
+    const geometry: ReturnType<typeof humanCollidersReading> =
+      humanCollidersReading(body, apart);
     function clear(wrist: IAutoMovieMotionHumanHand.IWrist): number {
       let least: number = Infinity;
       for (const digit of digits) {
@@ -296,7 +297,7 @@ export namespace HumanHeldUse {
       (turn: number, tilt: number): IAutoMovieMotionHumanHand.IWrist =>
         place(humanGraspAround(used, turn), tilt),
     );
-    const hint: IAutoMovieVector3 = HumanFrame.local(
+    const hint: IAutoMovieVector3 = humanFrameLocal(
       { origin: entry.root, yaw: entry.yaw },
       poseBones(
         body,
@@ -335,7 +336,7 @@ export namespace HumanHeldUse {
           return {
             point: wrist.point,
             rotation: wrist.rotation,
-            bend: HumanFrame.point(
+            bend: humanFramePoint(
               { origin: posture.root, yaw: posture.yaw },
               hint,
             ),

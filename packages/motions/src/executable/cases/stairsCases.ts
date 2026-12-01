@@ -8,14 +8,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { stairsCaseBoxes } from "./internal/stairsCaseBoxes";
 import { climbStairsFlightFlight } from "../../compose/stairs/climbStairsFlight";
 import { climbStairsFlightSurface } from "../../compose/stairs/climbStairsFlight";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Capture cases of the stairs family: a four-tread flight of 170 mm risers and
@@ -98,9 +98,9 @@ export function stairsCases(
       for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24) {
         const bones = performance.bones("a", t);
         for (const side of ["left", "right"] as const) {
-          const sockets = HumanFoot.sockets(who.body, bones, side);
+          const sockets = humanFootSockets(who.body, bones, side);
           const gaps = sockets.map((s) => {
-            const local: IAutoMovieVector3 = HumanFrame.local(
+            const local: IAutoMovieVector3 = humanFrameLocal(
               flight.frame,
               s.point,
             );

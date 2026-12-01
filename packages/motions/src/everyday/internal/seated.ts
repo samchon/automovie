@@ -17,12 +17,12 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import type { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { seatedHands } from "./seatedHands";
 import { seatedHandsThighs } from "./seatedHandsThighs";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The geometry every seat law shares: where on a seat the body's seat socket
@@ -239,7 +239,7 @@ export namespace seated {
           { x: 0, y: lift, z: -back },
         ),
       );
-    return HumanFrame.point(
+    return humanFramePoint(
       { origin: seat.at, yaw: seat.yaw },
       { x: 0, y: lift, z: -back },
     );

@@ -18,13 +18,18 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { stuntFallPose } from "./stuntFallPose";
 import { standPosture } from "../../compose/locomotion/stand";
 import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { humanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
+import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import { humanMaterialContactArrival } from "../../posture/internal/humanMaterialContactArrival";
 
 /*
  * Fall from a ledge: the hips leave with the take-off's velocity and follow the
@@ -63,17 +68,17 @@ export function stuntFallHigh(
   const top: string = p.top ?? "surface";
   const reader: IAutoMovieMotionHumanPropReader | undefined =
     p.pad === undefined ? undefined : context.prop(p.pad);
-  const pad: HumanMaterialContact.ISite | undefined =
+  const pad: IHumanMaterialContactSite | undefined =
     reader === undefined
       ? undefined
-      : HumanMaterialContact.prepare(reader, top, context.start);
+      : humanMaterialContactPrepare(reader, top, context.start);
   if (p.pad !== undefined && pad === undefined)
     throw refusal("top", top, `${p.pad} has no dimensioned top ${top}`);
   if (
     pad !== undefined &&
     AutoMovieEngineQuaternion.rotateVectorY(
       pad.at(context.start).frame.rotation,
-      HumanMaterialContact.NORMAL,
+      HUMAN_MATERIAL_CONTACT_NORMAL,
     ) <
       1 - 1e-12
   )
@@ -138,14 +143,14 @@ export function stuntFallHigh(
     );
   }
   const exterior:
-    | ReturnType<typeof HumanMaterialContact.preparePosture>
+    | ReturnType<typeof humanMaterialContactPreparePosture>
     | undefined =
-    pad === undefined ? undefined : HumanMaterialContact.preparePosture(body);
+    pad === undefined ? undefined : humanMaterialContactPreparePosture(body);
   // A pad proven at rest through the settle is read once.
-  const landing: HumanMaterialContact.ISite | undefined =
+  const landing: IHumanMaterialContactSite | undefined =
     pad === undefined
       ? undefined
-      : HumanMaterialContact.still(
+      : humanMaterialContactStill(
           reader!,
           pad,
           context.start,
@@ -159,10 +164,10 @@ export function stuntFallHigh(
       ? undefined
       : exterior!(shape, landing.at(context.start + time));
   }
-  const arrival: ReturnType<typeof HumanMaterialContact.arrival> =
+  const arrival: ReturnType<typeof humanMaterialContactArrival> =
     pad === undefined
       ? undefined
-      : HumanMaterialContact.arrival(
+      : humanMaterialContactArrival(
           nominal + SETTLE,
           (
             time: number,

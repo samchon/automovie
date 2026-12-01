@@ -29,9 +29,10 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { juggleTiming } from "./juggleTiming";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Toss juggling standing still.
@@ -320,11 +321,11 @@ export namespace juggle {
       const channel = side === "left" ? "leftArm" : "rightArm";
       // The palm cups up under the ball, with the fingers ahead.
       const rotation = HumanHand.rotation(side, {
-        fingers: HumanFrame.forward(yaw),
+        fingers: humanFrameForward(yaw),
         palm: { x: 0, y: 1, z: 0 },
       });
       // Keep the elbow out and below the hand as the palm rotates.
-      const pole: IAutoMovieVector3 = HumanFrame.point(
+      const pole: IAutoMovieVector3 = humanFramePoint(
         { origin: { x: 0, y: 0, z: 0 }, yaw },
         { x: side === "left" ? 1 : -1, y: -1, z: -1 },
       );
@@ -469,7 +470,7 @@ export namespace juggle {
   ): IAutoMovieVector3 {
     const s: number = body.measure.stature;
     const x: number = (side === "left" ? 1 : -1) * HANDS.x * s * (1 + out);
-    return HumanFrame.point(
+    return humanFramePoint(
       { origin: root, yaw },
       { x, y: HANDS.y * s, z: HANDS.z * s },
     );

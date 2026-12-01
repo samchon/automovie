@@ -22,7 +22,6 @@ import type {
 
 import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { PianoPedalData } from "./PianoPedalData";
@@ -30,6 +29,9 @@ import { pianoPedalStroke } from "./pianoPedalStroke";
 import { readPianoPedal } from "./readPianoPedal";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * Stage the right forefoot on an upright piano's damper pedal, depress and
@@ -90,7 +92,7 @@ function plan(
   );
   const foot: IAutoMovieResolvedBone = bones.get("rightFoot")!;
   const bend: IAutoMovieVector3 = bones.get("rightLowerLeg")!.worldPosition;
-  const sockets: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
+  const sockets: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
     body,
     bones,
     "right",
@@ -99,7 +101,7 @@ function plan(
   if (
     sockets.some(
       (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-        Math.abs(socket.point.y - floor) > HumanFoot.BEARING,
+        Math.abs(socket.point.y - floor) > HUMAN_FOOT_BEARING,
     )
   )
     refuse(
@@ -143,7 +145,7 @@ function plan(
     pedal.point,
     AutoMovieEngineVector3.scale(
       forward,
-      pedal.depth / 2 - Math.min(HumanFoot.BEARING, pedal.depth / 4),
+      pedal.depth / 2 - Math.min(HUMAN_FOOT_BEARING, pedal.depth / 4),
     ),
   );
   const heel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -180,7 +182,7 @@ function plan(
       );
     const pitch: number =
       degrees + ((Math.asin(height / radius) - phase) * 180) / Math.PI;
-    return HumanFoot.pivot(
+    return humanFootPivot(
       body,
       "right",
       { type: "socket", socket: "heel" },
@@ -264,7 +266,7 @@ function plan(
           withFoot(entry.posture, placed(degrees), true),
         ).pose,
       );
-    const actual: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
+    const actual: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
       body,
       resolved,
       "right",
@@ -283,10 +285,10 @@ function plan(
     if (
       Math.abs(onPlate.x) > pedal.width / 2 ||
       Math.abs(onPlate.z) > pedal.depth / 2 ||
-      Math.abs(onPlate.y) > HumanFoot.BEARING ||
+      Math.abs(onPlate.y) > HUMAN_FOOT_BEARING ||
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(actual[0]!.point, heel),
-      ) > HumanFoot.BEARING
+      ) > HUMAN_FOOT_BEARING
     )
       refuse(
         "prop",
@@ -307,10 +309,10 @@ function plan(
     if (
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(actual, target.ankle),
-      ) > HumanFoot.BEARING ||
-      HumanFoot.sockets(body, resolved, "right").some(
+      ) > HUMAN_FOOT_BEARING ||
+      humanFootSockets(body, resolved, "right").some(
         (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-          socket.point.y < floor - HumanFoot.BEARING,
+          socket.point.y < floor - HUMAN_FOOT_BEARING,
       )
     )
       refuse(

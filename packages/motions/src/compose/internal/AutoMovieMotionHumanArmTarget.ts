@@ -15,9 +15,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * What an arm primitive is given: a hand surface's target, the origin the hand
@@ -47,12 +49,12 @@ export function humanArmTargetOrigin(
   surface: IAutoMovieMotionHumanHand.Surface,
 ): IAutoMovieMotionHumanArmTarget.IOrigin {
   return {
-    point: HumanFrame.local(
+    point: humanFrameLocal(
       frame,
       HumanHand.frame(body, bones, side, surface, "relaxed").point,
     ),
     rotation: AutoMovieEngineQuaternion.multiply(
-      HumanFrame.turn(-frame.yaw),
+      humanFrameTurn(-frame.yaw),
       bones.get(`${side}Hand`)!.worldRotation,
     ),
   };
@@ -68,7 +70,7 @@ export function humanArmTargetPoint(
   posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   from: IAutoMovieMotionHumanArmTarget.IOrigin,
 ): IAutoMovieVector3 {
-  return HumanFrame.point(
+  return humanFramePoint(
     { origin: posture.root, yaw: posture.yaw },
     from.point,
   );

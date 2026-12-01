@@ -30,7 +30,6 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -50,6 +49,7 @@ import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHu
 import { humanArmJointTrajectoryCarrier } from "../../compose/internal/motionHumanArmJointTrajectory";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";
 
 /*
  * Plan a push.
@@ -289,7 +289,7 @@ export function pushSledPlan(
         turns.push(...(k < 180 ? [k, -k] : [k]));
     else if (symmetry === "half") turns.push(180);
     const choice: IAutoMovieMotionHumanFreedomChoice.IChoice =
-      HumanFreedomChoice.chosen({
+      humanFreedomChoiceChosen({
         tried: turns.map((turn: number): number[] => [turn, 0]),
         freedoms: [
           {

@@ -15,8 +15,6 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanTrunkResolve, resolveHumanTrunk } from "./HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanQuadraticProgram as QP } from "../../posture/internal/HumanQuadraticProgram";
-import { HumanSequentialConvex as SCO } from "../../posture/internal/HumanSequentialConvex";
 import { humanCarriedCouplingPoseKey, humanCarriedCouplingPoseStood } from "./HumanCarriedCouplingPose";
 import { readHumanCarriedCouplingRigid } from "./HumanCarriedCouplingRigid";
 import type { IHumanCarriedCouplingRigidRead } from "./HumanCarriedCouplingRigid";
@@ -25,6 +23,9 @@ import type { IHumanCarriedGripGapsPlantedContact } from "./HumanCarriedGripGaps
 import { humanCarriedStraddleClear } from "./HumanCarriedStraddle";
 import type { IHumanQuadraticModelModel } from "../../posture/internal/HumanQuadraticModel";
 import { HumanQuadraticValue } from "../../posture/internal/HumanQuadraticValue";
+import { humanQuadraticProgramPrepare } from "../../posture/internal/humanQuadraticProgramPrepare";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { humanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
 
 /*
  * The key pose of a coupled carry placed on its bearer: the bearer's stance and
@@ -63,7 +64,7 @@ export interface IHumanCarriedCouplingFitRead {
  * `sco::BasicTrustRegionSQP::optimize`) at sco's defaults, the grips' gaps
  * its constraints, in metres as sco's are, met to its `cnt_tolerance_` (1e-4
  * m), the tolerance the admission below reads too, each convex model solved
- * by the operator splitting (`HumanQuadraticProgram.prepare`); a model the
+ * by the operator splitting (`humanQuadraticProgramPrepare`); a model the
  * splitting leaves unsolved ends the fit failed, as sco's ends where its
  * convex solver fails.
  * Parameter bearer: The bearer's body.
@@ -220,7 +221,7 @@ export function readHumanCarriedCouplingFit(
   const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
     Float64Array,
     IReading
-  > = SCO.minimise(
+  > = humanSequentialConvexMinimise(
     {
       // getClosestFeasiblePoint: each coordinate clamped into its range.
       closest: (x: Float64Array): Float64Array =>
@@ -306,7 +307,7 @@ export function readHumanCarriedCouplingFit(
           ...model,
           rows: [...model.rows, ...trust],
         };
-        const prepared: IHumanQuadraticModelModel = QP.prepare(trusted);
+        const prepared: IHumanQuadraticModelModel = humanQuadraticProgramPrepare(trusted);
         const warm: IWarm = {};
         return {
           solve: (
@@ -342,16 +343,16 @@ export function readHumanCarriedCouplingFit(
       },
     },
     origin,
-    SCO.DEFAULTS,
+    HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
   );
   const met: IReading = solved.evaluation;
   const clear: boolean =
-    met.greatest < SCO.DEFAULTS.cntTolerance ||
+    met.greatest < HUMAN_SEQUENTIAL_CONVEX_DEFAULTS.cntTolerance ||
     (planted === undefined &&
       row.straddles === true &&
       sides.every(
         (_, index: number): boolean =>
-          met.gaps[index]! < SCO.DEFAULTS.cntTolerance,
+          met.gaps[index]! < HUMAN_SEQUENTIAL_CONVEX_DEFAULTS.cntTolerance,
       ) &&
       humanCarriedStraddleClear(bearer, met.read));
   if (!clear)

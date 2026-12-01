@@ -16,10 +16,10 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { ropeHolds } from "./ropeHolds";
 import { ropeLine } from "./ropeLine";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * Climbs and descents of an upright rope on the hang base: a climb moves one
@@ -85,10 +85,10 @@ export namespace ropeSupport {
         `the rope is ${(top - line.high.y).toFixed(3)} m too short`,
       );
 
-    const forward: IAutoMovieVector3 = HumanFrame.forward(
+    const forward: IAutoMovieVector3 = humanFrameForward(
       context.entry.posture.yaw,
     );
-    const lateral: IAutoMovieVector3 = HumanFrame.forward(
+    const lateral: IAutoMovieVector3 = humanFrameForward(
       context.entry.posture.yaw + 90,
     );
     const holds: ropeHolds.IOn = ropeHolds.on(context, p.rope, p.line);

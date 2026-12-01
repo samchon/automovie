@@ -1,7 +1,8 @@
-import type { HumanQuadraticBand } from "./HumanQuadraticBand";
 import { humanQuadraticConstraintProductRow } from "./humanQuadraticConstraintProductRow";
 import { humanQuadraticCurvature } from "./humanQuadraticCurvature";
 import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticBandResiduals } from "./IHumanQuadraticBandResiduals";
+import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 
 /*
  * The original scaled and unscaled OSQP residuals and normalization values.
@@ -15,14 +16,14 @@ import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
  * Returns: Borrowed diagnostics, overwritten by the next check.
  */
 export function HumanQuadraticResiduals(
-  s: HumanQuadraticBand.IScaled,
+  s: IHumanQuadraticBandScaled,
   x: Float64Array,
   z: Float64Array,
   y: Float64Array,
   work: IHumanQuadraticWorkspaceWork,
   known?: Pick<IHumanQuadraticWorkspaceWork, HumanQuadraticResidualsKnown>,
-): HumanQuadraticBand.IResiduals {
-  const out: HumanQuadraticBand.IResiduals = work.residuals;
+): IHumanQuadraticBandResiduals {
+  const out: IHumanQuadraticBandResiduals = work.residuals;
   out.primal = 0;
   out.primalScale = 0;
   out.dual = 0;

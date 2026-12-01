@@ -11,13 +11,14 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { throwObjectForm } from "./throwObjectForm";
 import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HumanTrunkPose";
 import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * The throw's trunk and its release place, read by `throwObject`.
@@ -126,7 +127,7 @@ export namespace throwObjectRelease {
       undefined,
       requested,
     );
-    const shoulder: IAutoMovieVector3 = HumanFrame.local(
+    const shoulder: IAutoMovieVector3 = humanFrameLocal(
       frame,
       bones.get(upperArm)!.worldPosition,
     );
@@ -135,7 +136,7 @@ export namespace throwObjectRelease {
     const flexion: number | undefined = throwObjectForm.ELBOW[style];
     if (flexion === undefined) {
       const arm: number = m.upperArm + m.forearm;
-      const point: IAutoMovieVector3 = HumanFrame.point(frame, {
+      const point: IAutoMovieVector3 = humanFramePoint(frame, {
         x: shoulder.x + outward * share.x * arm,
         y: shoulder.y + share.y * arm,
         z: shoulder.z + share.z * arm,
@@ -155,7 +156,7 @@ export namespace throwObjectRelease {
         m.forearm ** 2 +
         2 * m.upperArm * m.forearm * Math.cos(bent),
     );
-    const wrist: IAutoMovieVector3 = HumanFrame.point(
+    const wrist: IAutoMovieVector3 = humanFramePoint(
       frame,
       AutoMovieEngineVector3.add(
         shoulder,

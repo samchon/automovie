@@ -30,7 +30,6 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -53,6 +52,8 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { planStand } from "../../compose/locomotion/stand";
 import { humanTimingAimed } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * Fit one complete lowering of a bend: both arm trajectories and the held surface,
@@ -269,7 +270,7 @@ export function planBendStrategy(
           humanBalanceSupport(body, lowered, resolution);
         const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
           support,
-          HumanFrame.forward(lowered.yaw),
+          humanFrameForward(lowered.yaw),
         );
         if (shift !== null && shift !== 0)
           lowered =
@@ -288,7 +289,7 @@ export function planBendStrategy(
                     ...lowered,
                     root: AutoMovieEngineVector3.addScaled(
                       lowered.root,
-                      HumanFrame.forward(lowered.yaw),
+                      humanFrameForward(lowered.yaw),
                       weight * shift,
                     ),
                   },
@@ -308,7 +309,7 @@ export function planBendStrategy(
   // own frames. The arm planner lays their routes on the lowered body.
   const arms: IAutoMovieMotionHumanArmPlanned.ITogether =
     humanArmPlannedTogether();
-  const lateral: number = HumanFrame.local(
+  const lateral: number = humanFrameLocal(
     { origin: upright.root, yaw: upright.yaw },
     target,
   ).x;

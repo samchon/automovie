@@ -13,9 +13,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanAuditGround } from "./AutoMovieMotionHumanAuditGround";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * Whether the feet's contact with the floor, inferred from the displayed motion
@@ -25,7 +26,7 @@ import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMoti
  * plant windows, so a foot that skates along the floor while no window is
  * declared on it goes unread. This reading infers contact the way gait analysis
  * does from kinematics alone: a sole socket (heel, ball or toe) is on the floor
- * while it is no higher than `HumanFoot.BEARING` above the floor under that foot
+ * while it is no higher than `HUMAN_FOOT_BEARING` above the floor under that foot
  * (`AutoMovieMotionHumanAuditMotion.feet`; where none is, in water or on a
  * saddle, no step is read for a skate), and a socket on the floor is at rest
  * while its horizontal speed is no more than SPEED. Each step between
@@ -67,7 +68,7 @@ export namespace AutoMovieMotionHumanAuditContact {
   /*
    * How close two readings are to tie, in the reading's own unit (metres per
    * second or metres): a nanometre per second or a nanometre, far below the
-   * `SPEED` and `HumanFoot.BEARING` a reading is judged by and far above the rounding of
+   * `SPEED` and `HUMAN_FOOT_BEARING` a reading is judged by and far above the rounding of
    * positions differenced over one grid step.
    */
   export const TIE: number = 1e-9;
@@ -160,7 +161,7 @@ export namespace AutoMovieMotionHumanAuditContact {
         const t: number = frames[i]!;
         const bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =
           motion.bones(subject, t);
-        const sole: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
+        const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
           body,
           bones,
           side,
@@ -195,8 +196,8 @@ export namespace AutoMovieMotionHumanAuditContact {
           )
             for (const socket of sole) {
               if (
-                socket.point.y - floor > HumanFoot.BEARING ||
-                height(socket) - was > HumanFoot.BEARING
+                socket.point.y - floor > HUMAN_FOOT_BEARING ||
+                height(socket) - was > HUMAN_FOOT_BEARING
               )
                 continue;
               const on: IAutoMovieMotionHumanContactWindow.ISupport = carrier(

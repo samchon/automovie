@@ -9,12 +9,12 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { climbLadder } from "../../climbing/internal/climbLadder";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { climbCaseLadder } from "./internal/climbCaseLadder";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Capture cases of the climbing family: `climb-ladder`, three rungs of a fixed
@@ -55,7 +55,7 @@ export function climbCases(
       segment.plan as IAutoMovieMotionHumanClimbLadder.IPlan
     ).ladder;
     function local(p: IAutoMovieVector3): IAutoMovieVector3 {
-      return HumanFrame.local(ladder.frame, p);
+      return humanFrameLocal(ladder.frame, p);
     }
 
     // Distance of a point to the nearest rung's axis, and height over its top.
@@ -107,7 +107,7 @@ export function climbCases(
       for (const side of ["left", "right"] as const) {
         if (toRung(grip(side, t)) <= 0.015) count++;
         if (
-          HumanFoot.sockets(who.body, bones, side).some(
+          humanFootSockets(who.body, bones, side).some(
             (s) => onTop(s.point) <= 0.015,
           )
         )

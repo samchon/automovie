@@ -20,7 +20,6 @@ import { humanArmTargetFromWrist } from "../../compose/internal/AutoMovieMotionH
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -30,6 +29,7 @@ import { humanSittingVolleyPhases } from "./humanSittingVolleyPhases";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * Shift a court-supported seat by pressing on one stationary palm, then release
@@ -104,7 +104,7 @@ function planHumanSittingVolley(
   // The floor pose owns the ground contact. The seat socket is an
   // anatomical anchor rather than the lowest point of the seated mesh.
   const seatPoint: IAutoMovieVector3 = seated.socket(body, low);
-  const heading: IAutoMovieQuaternion = HumanFrame.turn(low.yaw);
+  const heading: IAutoMovieQuaternion = humanFrameTurn(low.yaw);
   const left: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     heading,
     {

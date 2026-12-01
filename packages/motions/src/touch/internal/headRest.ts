@@ -33,7 +33,6 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { HeadRestData } from "./HeadRestData";
@@ -43,6 +42,7 @@ import { requireOtherPerformer } from "./requireOtherPerformer";
 import { touchClock } from "./touchClock";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanMaterialContactPreparePair } from "../../posture/internal/humanMaterialContactPreparePair";
 
 /*
  * Rest the head on a partner. The resting head's own region, the temple on the
@@ -276,8 +276,8 @@ function planHeadRest(
     new Set([ownBone]),
   );
   const otherBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([otherBone]);
-  const pair: ReturnType<typeof HumanMaterialContact.preparePair> =
-    HumanMaterialContact.preparePair(body, ownBone, partner.body, otherBone);
+  const pair: ReturnType<typeof humanMaterialContactPreparePair> =
+    humanMaterialContactPreparePair(body, ownBone, partner.body, otherBone);
   const result: IAutoMovieMotionHumanActionPlan = {
     ...plan,
     ...(clock.variations === undefined ? {} : { variations: clock.variations }),

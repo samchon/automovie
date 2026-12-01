@@ -19,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -29,6 +28,8 @@ import { HumanGraspUsePreparation } from "./HumanGraspUsePreparation";
 import { HumanGraspWorn } from "./HumanGraspWorn";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import { humanHeldGrasped } from "../../compose/internal/motionHumanHeld";
+import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
+import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";
 
 /*
  * A grasp chosen for what the tool is taken up for, and not only for the reach:
@@ -411,8 +412,8 @@ export namespace HumanGraspUse {
       return miss;
     }
     // The hand's own order of rolls, and its refinement's first sense with it.
-    const seeds: number[] = HumanFreedomChoice.turns(ROLL, props.side);
-    const roll: number = HumanFreedomChoice.chosen({
+    const seeds: number[] = humanFreedomChoiceTurns(ROLL, props.side);
+    const roll: number = humanFreedomChoiceChosen({
       tried: seeds.map((degrees: number): number[] => [degrees]),
       freedoms: [
         {

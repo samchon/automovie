@@ -13,11 +13,11 @@ import type {
   IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionPlaceVerdicts } from "./MotionPlaceVerdicts";
 import { everydayGestureSwings } from "./internal/everydayGestureSwings";
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 
 /*
  * The checks that a gesture performs its own goal, measured on the displayed
@@ -131,7 +131,7 @@ export function everydayGestureVerdicts(
       body,
       {
         root: root.translation,
-        yaw: HumanFrame.heading(root.rotation),
+        yaw: humanFrameHeading(root.rotation),
       },
       "right",
       palm(mid, "right").point,

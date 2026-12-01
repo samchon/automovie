@@ -11,8 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import { humanClearancePath } from "../../compose/internal/AutoMovieMotionHumanClearance";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import type { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { HumanObstacle } from "./HumanObstacle";
 import { stepOver } from "./stepOver";
 import type { stepOverPath } from "./stepOverPath";
@@ -20,6 +18,8 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 
 /*
  * A step over's swings (`stepOverPath`): the heights each sole must clear over
@@ -109,13 +109,13 @@ export function stepOverPathSwing(
     AutoMovieHumanSide,
     ReturnType<typeof prepareHumanFootPoint>[]
   > = {
-    left: HumanFoot.SOCKETS.map(
+    left: HUMAN_FOOT_SOCKETS.map(
       (
         point: IAutoMovieMotionHumanFoot.Socket,
       ): ReturnType<typeof prepareHumanFootPoint> =>
         prepareHumanFootPoint(body, "left", point),
     ),
-    right: HumanFoot.SOCKETS.map(
+    right: HUMAN_FOOT_SOCKETS.map(
       (
         point: IAutoMovieMotionHumanFoot.Socket,
       ): ReturnType<typeof prepareHumanFootPoint> =>
@@ -173,7 +173,7 @@ export function stepOverPathSwing(
     };
   }
   const trailRadius: number = Math.max(
-    ...HumanFoot.SOCKETS.map((socket): number =>
+    ...HUMAN_FOOT_SOCKETS.map((socket): number =>
       AutoMovieEngineVector3.length(humanFootOffset(body, trail, socket)),
     ),
   );
@@ -244,7 +244,7 @@ export function stepOverPathSwing(
                 height,
                 surface(side, z + point.z) - point.y,
                 side === lead
-                  ? envelopes[HumanFoot.SOCKETS[k]!](z + point.z) - point.y
+                  ? envelopes[HUMAN_FOOT_SOCKETS[k]!](z + point.z) - point.y
                   : -Infinity,
               );
             },
@@ -305,7 +305,7 @@ export namespace stepOverPathSwing {
     /*
      * The crossing's frame.
      */
-    framed: HumanFrame.IPrepared;
+    framed: IHumanFramePrepared;
 
     /*
      * The obstacle's near side along the heading, metres.

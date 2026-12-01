@@ -25,7 +25,6 @@ import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead"
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { prepareHumanTrunkPoint, prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { BackToBackData } from "./BackToBackData";
@@ -34,6 +33,7 @@ import { backToBackTogether } from "./backToBackTogether";
 import { kissBody } from "./kissBody";
 import { touchClock } from "./touchClock";
 import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanMaterialContactPreparePair } from "../../posture/internal/humanMaterialContactPreparePair";
 
 /*
  * Lean back against a seated partner's back. Each of the two reads its own and
@@ -299,8 +299,8 @@ function planBackToBack(
   const otherBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([otherBone]);
   const ownBones: ReturnType<typeof prepareHumanTrunkResolve> =
     prepareHumanTrunkResolve(body, new Set([ownBone]));
-  const paired: ReturnType<typeof HumanMaterialContact.preparePair> =
-    HumanMaterialContact.preparePair(body, ownBone, partner.body, otherBone);
+  const paired: ReturnType<typeof humanMaterialContactPreparePair> =
+    humanMaterialContactPreparePair(body, ownBone, partner.body, otherBone);
   const result: IAutoMovieMotionHumanActionPlan = {
     ...plan,
     events: [

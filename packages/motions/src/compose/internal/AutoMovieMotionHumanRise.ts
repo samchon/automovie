@@ -9,9 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanLegGoal } from "./AutoMovieMotionHumanLeg";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * A rise onto the toes: both feet turn about their toes' joints, which stay
@@ -39,12 +40,12 @@ export function humanRiseFoot(
   flat: IAutoMovieMotionHumanFoot.IPlacement,
   degrees: number,
 ): IAutoMovieMotionHumanFoot.IPlacement {
-  return HumanFoot.pivot(
+  return humanFootPivot(
     body,
     side,
     { type: "socket", socket: "mtp" },
     prepareHumanFootPoint(body, side, "mtp")(flat),
-    HumanFoot.heading(flat.rotation),
+    humanFootHeading(flat.rotation),
     -degrees,
   );
 }

@@ -35,7 +35,6 @@ import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase"
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -50,6 +49,7 @@ import { throwObjectCurve } from "./throwObjectCurve";
 import { throwObjectLaunch } from "./throwObjectLaunch";
 import { motionClockSequence } from "../../compose/internal/motionClock";
 import { motionMannerTime } from "../../compose/internal/motionManner";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * Throwing a held object to a target: overarm, underarm, or a gentle toss.
@@ -251,7 +251,7 @@ export namespace throwObject {
       return {
         point: humanArmTargetPoint(posture, origin),
         rotation: AutoMovieEngineQuaternion.multiply(
-          HumanFrame.turn(posture.yaw),
+          humanFrameTurn(posture.yaw),
           origin.rotation,
         ),
       };

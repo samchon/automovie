@@ -20,7 +20,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanPostureRaw } from "../../posture/internal/HumanPostureRaw";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { poleVaultBend } from "./poleVaultBend";
@@ -31,6 +30,7 @@ import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrame";
 import type { IWalkPoleFrameHand } from "../../compose/locomotion/walkPoleFrame";
 import type { IWalkPoleFrameGoal } from "../../compose/locomotion/walkPoleFrame";
 import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
+import { humanPostureRawTranslated } from "../../posture/internal/humanPostureRawTranslated";
 
 /*
  * A vault's swing on its bending pole (`poleVault.plan`): Linthorne's flexible
@@ -200,7 +200,7 @@ export function poleVaultSwinging(
       0,
       (chord - chord0) * degrees,
     );
-    const base: IAutoMovieMotionHumanPosture = HumanPostureRaw.translated(
+    const base: IAutoMovieMotionHumanPosture = humanPostureRawTranslated(
       turned,
       AutoMovieEngineVector3.add(turned.root, shift),
     );

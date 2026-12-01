@@ -35,7 +35,6 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -43,6 +42,8 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { fieldThrowKeys } from "./fieldThrowKeys";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * A field event's throw. In a circle the feet stand in the power position
@@ -271,17 +272,17 @@ export namespace fieldThrow {
     const facing: number = yaw - spec.turn;
     const out: Record<AutoMovieHumanSide, number> = {
       left: AutoMovieEngineMath.wrapDegrees(
-        HumanFoot.heading(context.entry.feet.left.rotation) - facing,
+        humanFootHeading(context.entry.feet.left.rotation) - facing,
       ),
       right: AutoMovieEngineMath.wrapDegrees(
-        HumanFoot.heading(context.entry.feet.right.rotation) - facing,
+        humanFootHeading(context.entry.feet.right.rotation) - facing,
       ),
     };
     function footAt(
       s: AutoMovieHumanSide,
       heading: number,
     ): IAutoMovieMotionHumanFoot.IPlacement {
-      return HumanFoot.pivot(
+      return humanFootPivot(
         body,
         s,
         { type: "socket", socket: "ball" },

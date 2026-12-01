@@ -30,12 +30,13 @@ import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase"
 import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { handGoals } from "../../everyday/internal/handGoals";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
 import { humanArmJointTrajectoryCarrier } from "../../compose/internal/motionHumanArmJointTrajectory";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * A relay baton pass, one role of it, performed over a run (`AutoMovieMotionHumanChain.over`):
@@ -229,7 +230,7 @@ export namespace relayPass {
       t: number,
       resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): IAutoMovieMotionHumanArmTarget.ISided {
-      const frame: HumanFrame.IPrepared = HumanFrame.prepare({
+      const frame: IHumanFramePrepared = humanFramePrepare({
         origin: { x: 0, y: 0, z: 0 },
         yaw: posture.yaw,
       });

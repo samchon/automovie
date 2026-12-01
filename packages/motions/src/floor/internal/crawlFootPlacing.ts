@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { crawlFeet } from "./crawlFeet";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 

@@ -32,7 +32,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanMountOn } from "../../lexicon/internal/HumanMountOn";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -50,6 +49,7 @@ import { sitPlace } from "./sitPlace";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { standingLegs } from "../../compose/locomotion/standingLegs";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * Sitting down on a chair, bench or stool from standing in front of it: the
@@ -304,7 +304,7 @@ export namespace sit {
         if (original.bearing === undefined)
           throw prepareSeatedMaterial.refusal("seat", seat.point);
         const gap: number = original.bearing.clearance;
-        const tolerance: number = HumanFoot.BEARING / 4;
+        const tolerance: number = HUMAN_FOOT_BEARING / 4;
         if (Math.abs(gap) <= tolerance) {
           goal = nominal;
           material = original.bearing;
@@ -358,7 +358,7 @@ export namespace sit {
         const maximum: number = 25;
         const reach: number = gap(maximum);
         const lean: number =
-          Math.abs(upright) <= HumanFoot.BEARING / 4
+          Math.abs(upright) <= HUMAN_FOOT_BEARING / 4
             ? 0
             : upright > 0 && reach <= 0
               ? AutoMovieEngineMath.bracketedCrossing({
@@ -375,7 +375,7 @@ export namespace sit {
         backMaterial = backrest.bearing(lowered(descent, 1));
         if (
           backMaterial === undefined ||
-          Math.abs(backMaterial.clearance) > HumanFoot.BEARING
+          Math.abs(backMaterial.clearance) > HUMAN_FOOT_BEARING
         )
           throw prepareSeatedMaterial.refusal("back", seat.backrest ?? "back");
       }

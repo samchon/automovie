@@ -21,11 +21,11 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
 import { HumanPrehension } from "./HumanPrehension";
 import { handshakeOffer } from "./handshakeOffer";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The meeting of a handshake (`motionMeeting`): one record for both
@@ -135,12 +135,12 @@ export namespace handshakeMeeting {
       ROLE,
       { role: ROLE, subject: context.params.partner },
     );
-    const point: IAutoMovieVector3 = HumanFrame.point(
+    const point: IAutoMovieVector3 = humanFramePoint(
       shared.frame,
       shared.contacts.meet!,
     );
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      HumanFrame.point(shared.frame, shared.contacts.along!),
+      humanFramePoint(shared.frame, shared.contacts.along!),
       point,
     );
     const seated: boolean = context.entry.supports.some(
