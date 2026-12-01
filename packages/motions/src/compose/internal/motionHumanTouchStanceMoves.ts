@@ -1,3 +1,4 @@
+import { checkHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -39,7 +40,6 @@ export function motionHumanTouchStanceMoves(
     body,
     feet,
     shoulder,
-    checkReach,
   }: IHumanTouchStanceMovesScope = scope;
   // A posture with the working girdle lifted and the heels raised.
   function moved(
@@ -105,7 +105,13 @@ export function motionHumanTouchStanceMoves(
     const wrist: IAutoMovieVector3 = props.wrist(posture, 0);
     return angleTo(
       posture,
-      checkReach(posture, wrist, prepareHumanPoseResolution()).root,
+      checkHumanReach(
+        body,
+        posture,
+        `${props.side}Arm`,
+        wrist,
+        prepareHumanPoseResolution(),
+      ).root,
       wrist,
     );
   }

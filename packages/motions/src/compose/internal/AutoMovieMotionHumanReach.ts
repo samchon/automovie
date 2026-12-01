@@ -10,7 +10,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkResolve, resolveHumanTrunk } from "./HumanTrunk";
+import { resolveHumanTrunk } from "./HumanTrunk";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
@@ -85,57 +85,6 @@ export function checkHumanReach(
   point: IAutoMovieVector3,
   resolution?: IAutoMoviePoseResolution.ISource,
 ): IAutoMovieMotionHumanReach.ICheck {
-  return checkOn(body, posture, limb, point, resolution);
-}
-
-/*
- * Bind only unchanged body/limb demand for varying raw root observations.
- */
-export function prepareHumanReachCheck(
-  body: IAutoMovieMotionHumanBody,
-  limb: IAutoMovieMotionHumanReach.Limb,
-): (
-  posture: IAutoMovieMotionHumanPosture,
-  point: IAutoMovieVector3,
-  resolution?: IAutoMoviePoseResolution.ISource,
-) => IAutoMovieMotionHumanReach.ICheck {
-  const read: ReturnType<typeof prepareHumanTrunkResolve> | undefined =
-    limb.endsWith("Arm")
-      ? prepareHumanTrunkResolve(
-          body,
-          SHOULDERS[limb === "leftArm" ? "left" : "right"],
-        )
-      : undefined;
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-    point: IAutoMovieVector3,
-    resolution?: IAutoMoviePoseResolution.ISource,
-  ): IAutoMovieMotionHumanReach.ICheck =>
-    checkOn(body, posture, limb, point, resolution, read);
-}
-
-/*
- * Actual goal-independent arm roots, with canonical FK owning their ancestry.
- */
-const SHOULDERS: Readonly<
-  Record<AutoMovieHumanSide, ReadonlySet<AutoMovieHumanoidBone>>
-> = {
-  left: new Set<AutoMovieHumanoidBone>(["leftUpperArm"]),
-  right: new Set<AutoMovieHumanoidBone>(["rightUpperArm"]),
-};
-
-/*
- * Preserve cold and prepared root/length policy before the common sphere
- * measure.
- */
-function checkOn(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  limb: IAutoMovieMotionHumanReach.Limb,
-  point: IAutoMovieVector3,
-  resolution?: IAutoMoviePoseResolution.ISource,
-  read?: ReturnType<typeof prepareHumanTrunkResolve>,
-): IAutoMovieMotionHumanReach.ICheck {
   const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
   if (limb.endsWith("Leg"))
     return measureHumanReach(
@@ -150,15 +99,7 @@ function checkOn(
       point,
     );
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    read === undefined
-      ? resolveHumanTrunk(
-          body,
-          posture,
-          undefined,
-          resolution,
-          SHOULDERS[side],
-        )
-      : read(posture, resolution);
+    resolveHumanTrunk(body, posture, undefined, resolution, SHOULDERS[side]);
   const shoulder: IAutoMovieResolvedBone | undefined = bones.get(
     `${side}UpperArm`,
   );
@@ -170,3 +111,13 @@ function checkOn(
     point,
   );
 }
+
+/*
+ * Actual goal-independent arm roots, with canonical FK owning their ancestry.
+ */
+const SHOULDERS: Readonly<
+  Record<AutoMovieHumanSide, ReadonlySet<AutoMovieHumanoidBone>>
+> = {
+  left: new Set<AutoMovieHumanoidBone>(["leftUpperArm"]),
+  right: new Set<AutoMovieHumanoidBone>(["rightUpperArm"]),
+};

@@ -3,10 +3,6 @@ import type {
   IAutoMovieMotionHumanTouchStance,
 } from "@automovie/interface";
 import type { HumanTouchStanceMovesShoulder } from "./HumanTouchStanceMovesShoulder";
-import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IAutoMoviePoseResolution } from "@automovie/interface";
-import type { IAutoMovieMotionHumanReach } from "@automovie/interface";
 
 /*
  * What a touch stance builds its posture moves from.
@@ -31,13 +27,4 @@ export interface IHumanTouchStanceMovesScope {
    * The working arm's shoulder girdle.
    */
   shoulder: HumanTouchStanceMovesShoulder;
-
-  /*
-   * The working arm's reach check.
-   */
-  checkReach: (
-  posture: IAutoMovieMotionHumanPosture,
-  point: IAutoMovieVector3,
-  resolution?: IAutoMoviePoseResolution.ISource,
-) => IAutoMovieMotionHumanReach.ICheck;
 }

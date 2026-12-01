@@ -13,7 +13,7 @@ import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { solveHumanLeanInto } from "./AutoMovieMotionHumanLeanInto";
 import { humanRangeDegrees } from "./AutoMovieMotionHumanRange";
-import { prepareHumanReachCheck } from "./AutoMovieMotionHumanReach";
+import { checkHumanReach } from "./AutoMovieMotionHumanReach";
 import { motionHumanTouchStanceMoves } from "./motionHumanTouchStanceMoves";
 import { motionHumanTouchStancePrimitives } from "./motionHumanTouchStancePrimitives";
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
@@ -69,12 +69,6 @@ export function solveHumanTouchStance(
 ): IAutoMovieMotionHumanTouchStance.IStance {
   const { body, standing, feet } = props;
   const shoulder: "leftShoulder" | "rightShoulder" = `${props.side}Shoulder`;
-  const checkReach: (
-  posture: IAutoMovieMotionHumanPosture,
-  point: IAutoMovieVector3,
-  resolution?: IAutoMoviePoseResolution.ISource,
-) => IAutoMovieMotionHumanReach.ICheck = prepareHumanReachCheck(body, `${props.side}Arm`);
-
   const {
     moved,
     twisted,
@@ -87,7 +81,6 @@ export function solveHumanTouchStance(
     body,
     feet,
     shoulder,
-    checkReach,
   });
 
   // The worst of the stroke's start, middle and end on a posture: how far
@@ -99,8 +92,10 @@ export function solveHumanTouchStance(
     let worst: IReach = { beyond: -Infinity, above: 0 };
     for (const progress of probes) {
       const wrist: IAutoMovieVector3 = props.wrist(posture, progress);
-      const check: IAutoMovieMotionHumanReach.ICheck = checkReach(
+      const check: IAutoMovieMotionHumanReach.ICheck = checkHumanReach(
+        body,
         posture,
+        `${props.side}Arm`,
         wrist,
         resolution,
       );
