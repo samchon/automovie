@@ -28,7 +28,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { motionIntervalProgress } from "./motionIntervalProgress";
 import { HumanArmTrajectoryInvalid } from "../../posture/internal/HumanArmTrajectoryInvalid";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { humanArmObservationMoved } from "./AutoMovieMotionHumanArmObservation";
 import type { IHumanArmObservationMoved } from "./AutoMovieMotionHumanArmObservation";
 import type { IHumanArmTrajectoryContextProblem } from "../../posture/internal/IHumanArmTrajectoryContextProblem";
@@ -297,7 +297,7 @@ export function humanArmFollowFollower(
       return HumanArmTrajectoryInvalid(context, 0, [q]).value;
     }
     const limit: number = Math.max(
-      HumanArmTrajectoryTerms.TOLERANCE,
+      HUMAN_ARM_TRAJECTORY_TOLERANCE,
       depth(current),
     );
     // Halvings below the model's tolerance (the depth it is compared at)
@@ -307,7 +307,7 @@ export function humanArmFollowFollower(
       Math.ceil(
         Math.log2(
           (Math.max(pace, tracked) * 1000) /
-            HumanArmTrajectoryTerms.TOLERANCE,
+            HUMAN_ARM_TRAJECTORY_TOLERANCE,
         ),
       ),
     );

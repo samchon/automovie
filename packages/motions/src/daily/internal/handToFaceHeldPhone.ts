@@ -27,7 +27,7 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPropHold } from "../../perform/internal/HumanPropHold";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
@@ -141,7 +141,7 @@ export function handToFaceHeldPhone(
         point,
         earPlace.point,
       );
-      if (miss > HumanArmTrajectoryTerms.TOLERANCE / 1000)
+      if (miss > HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000)
         throw refusal(
           seconds,
           `the displayed screen misses the ear by ${millimetres(miss)} mm`,

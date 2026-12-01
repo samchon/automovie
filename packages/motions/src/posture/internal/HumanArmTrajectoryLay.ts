@@ -9,7 +9,7 @@ import { HumanArmTrajectoryBridge } from "./HumanArmTrajectoryBridge";
 import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
 import { HumanArmTrajectoryEffector } from "./HumanArmTrajectoryEffector";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import type { IHumanArmTrajectoryLayScope } from "./IHumanArmTrajectoryLayScope";
 import type { IHumanArmTrajectoryLayLaid } from "./IHumanArmTrajectoryLayLaid";
 
@@ -80,7 +80,7 @@ export function HumanArmTrajectoryLay(
     let step: number = 0;
     now.forEach(
       (arm: IAutoMovieMotionHumanArmGeometry.IPlaced, a: number): void => {
-        for (const p of HumanArmTrajectoryTerms.SPEED)
+        for (const p of HUMAN_ARM_TRAJECTORY_SPEED)
           step = Math.max(
             step,
             AutoMovieEngineVector3.length(

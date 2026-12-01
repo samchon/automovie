@@ -25,7 +25,7 @@ import { humanPalmOnSphereResolutionOf } from "./humanPalmOnSphereResolutionOf";
  * the turn at which the palm, a half breadth either side of its centre
  * (`HumanHand.halfBreadth`), still covers the law's preferred
  * point: sin(band) = e / r. It is resolved to the turn that moves the
- * contact the model's millimetre (`HumanArmTrajectoryTerms.TOLERANCE`) over
+ * contact the model's millimetre (`HUMAN_ARM_TRAJECTORY_TOLERANCE`) over
  * the sphere's radius.
  */
 

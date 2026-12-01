@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 
 /*
@@ -48,7 +48,7 @@ export function HumanArmSurfaceLift(
   }
   // A supporting normal is a subgradient of the convex signed distance.
   if (AutoMovieEngineVector3.dot(normal, nearest.normal) >= 0) return local();
-  const resolution: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
+  const resolution: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
   let high: number =
     AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(shape.centre, contact),

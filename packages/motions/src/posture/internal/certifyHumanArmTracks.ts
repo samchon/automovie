@@ -4,7 +4,7 @@ import { encodeHumanArm } from "./encodeHumanArm";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
@@ -38,7 +38,7 @@ export function certifyHumanArmTracks(
   );
   if (
     HumanArmTrajectoryEvaluate(context, coordinates).worst.value >
-    HumanArmTrajectoryTerms.TOLERANCE
+    HUMAN_ARM_TRAJECTORY_TOLERANCE
   )
     return undefined;
   const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(context, coordinates);

@@ -130,7 +130,7 @@ export function motionHumanArmPlannedProblem(
     // punch's fist, a push's palms): the hold also takes the knots AutoKnots
     // places on the sites' own path (Vitenti et al. 2024, arXiv:2412.13423;
     // `prepareHumanAdaptiveKnots`) to the solver's own millimetre
-    // (`HumanArmTrajectoryTerms.TOLERANCE`), no finer than the frame grid, so
+    // (`HUMAN_ARM_TRAJECTORY_TOLERANCE`), no finer than the frame grid, so
     // the trajectory meets a fast site on waypoints of its own instead of the
     // optimiser fighting an interpolant too coarse for it.
     if (span.relax > span.ready)

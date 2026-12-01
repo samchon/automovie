@@ -6,7 +6,6 @@ import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/
 import { HumanArmTrajectoryContactContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactContinuation";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
 import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
 import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";

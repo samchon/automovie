@@ -16,7 +16,7 @@ import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import { humanLinkCertificateCertify } from "./humanLinkCertificateCertify";
 import { humanContactFreedomHeld } from "./HumanContactFreedom";
 import { humanContactFreedomPoint } from "./HumanContactFreedom";
@@ -192,7 +192,7 @@ export namespace HumanArmTrajectoryPairs {
           AutoMovieEngineVector3.distance(link.centre, s.centre) -
           link.radius -
           s.radius;
-        if (apart >= HumanArmTrajectoryTerms.REACH) {
+        if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
           HumanArmTrajectoryExcess.note(excess, bucket, -1000 * apart);
           continue;
         }

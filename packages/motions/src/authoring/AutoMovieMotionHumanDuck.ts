@@ -29,7 +29,7 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { resolveHumanTrunk } from "../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanArmTrajectoryTerms } from "../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { poseBones } from "../posture/internal/poseBones";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
@@ -318,7 +318,7 @@ const HEAD: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
 );
 
 /* The contact tolerance a crown is placed to, metres. */
-const CONTACT: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
+const CONTACT: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
 
 /*
  * A drop's root and legs over the keys: the root at each key's ducked place

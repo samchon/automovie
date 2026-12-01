@@ -16,7 +16,8 @@ import { HumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCirc
 import { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import { pinnedHumanArmContact } from "./HumanArmTrajectoryContactCircle";
@@ -68,7 +69,7 @@ export function HumanArmTrajectoryContactContinuation(
   // A frame this continuation replaces keeps the hand's frame its site asks.
   // A declared freedom holds it to `T.TURN` past the free turns
   // (`HumanArmTrajectoryContactCircle.pinned`). A rotation asked without one
-  // is the objective's preference (`HumanArmTrajectoryTerms.ROTATION`), which
+  // is the objective's preference (`HUMAN_ARM_TRAJECTORY_ROTATION`), which
   // the readmission does not weigh, so a replaced frame turns the hand no
   // farther off it than the trajectory it repairs did there: a path change is
   // kept only where it is valid and no costlier than what it replaces (OMPL
@@ -192,7 +193,7 @@ export function HumanArmTrajectoryContactContinuation(
         q,
         point.back[a]!,
       ]);
-      if (HumanArmTrajectoryEvaluate(point, at).worst.value > HumanArmTrajectoryTerms.TOLERANCE) continue;
+      if (HumanArmTrajectoryEvaluate(point, at).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
       // Try a Hermite span with the original adjoining physical rates.
       // Exact frame sites and swept intervals decide how much can be taken
       // directly; only the remainder needs scored swivels or a local solve.
@@ -243,7 +244,7 @@ export function HumanArmTrajectoryContactContinuation(
           );
           if (direction * (k - boundary) >= 0) {
             const meeting: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(local, joined);
-            if (meeting.worst.value <= HumanArmTrajectoryTerms.TOLERANCE) {
+            if (meeting.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
               const speed: number = fastest(c, from, k, meeting.placed);
               if (speed < best) {
                 best = speed;
@@ -315,10 +316,10 @@ export function HumanArmTrajectoryContactContinuation(
           if (unpinned) break;
           let tracked: number[][][] = seed;
           let measured: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(local, seed);
-          if (measured.worst.value > HumanArmTrajectoryTerms.TOLERANCE) {
+          if (measured.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
             const fit: ReturnType<typeof HumanArmOptimiser.optimise> =
               HumanArmOptimiser.optimise(local, seed);
-            if (fit.evaluation.worst.value > HumanArmTrajectoryTerms.TOLERANCE) break;
+            if (fit.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) break;
             tracked = fit.x;
             measured = fit.evaluation;
           }
@@ -454,7 +455,7 @@ function fastest(
       arm: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
       a: number,
     ): void => {
-      for (const probe of HumanArmTrajectoryTerms.SPEED) {
+      for (const probe of HUMAN_ARM_TRAJECTORY_SPEED) {
         const delta: IAutoMovieVector3 = HumanArmTrajectoryTravel.step(
           c.frames[a]![from]!,
           c.frames[a]![to]!,

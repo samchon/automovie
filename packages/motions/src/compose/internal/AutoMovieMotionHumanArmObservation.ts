@@ -28,7 +28,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { humanLimbGoalWorld } from "../../posture/internal/humanLimbGoalWorld";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
@@ -110,7 +110,7 @@ export function humanArmObservationReachingPose(
   // Mon-Williams and Tresilian 2018, `humanTimingAimed`);
   // the longest arc is the planner's to pace by (`longest`).
   const rate = maximumSpeed === undefined ? undefined : { peak: 0 };
-  const wrist: number = arcs(body, base, side, from, to, source, rate)[1]!;
+  const wrist: number = humanArmObservationArcs(body, base, side, from, to, source, rate)[1]!;
   const aimed: number = humanTimingAimed(wrist, 0);
   return maximumSpeed === undefined
     ? aimed
@@ -138,7 +138,7 @@ export function humanArmObservationLongest(
   to: IAutoMovieMotionHumanArmClearance.IArm,
   source?: IAutoMoviePoseResolution.ISource,
 ): number {
-  return Math.max(...arcs(body, base, side, from, to, source));
+  return Math.max(...humanArmObservationArcs(body, base, side, from, to, source));
 }
 
 /*
@@ -370,7 +370,7 @@ export interface IHumanArmObservationMoved {
  * trajectory model's tolerance (a millimetre), so `N = ⌈π √(πR / (24 ·
  * tol))⌉`.
  */
-function arcSamples(
+function humanArmObservationArcSamples(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   probes: readonly AutoMovieHumanoidBone[],
@@ -383,7 +383,7 @@ function arcSamples(
       ),
     ),
   );
-  const tolerance: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
+  const tolerance: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
   return Math.ceil(Math.PI * Math.sqrt((Math.PI * reach) / (24 * tolerance)));
 }
 
@@ -392,14 +392,14 @@ function arcSamples(
  * blend from one arm to another, metres, on an actual solved base
  * (`reachingPose`, `longest`).
  */
-function arcs(
+function humanArmObservationArcs(
   body: IAutoMovieMotionHumanBody,
   base: IAutoMoviePose,
   side: AutoMovieHumanSide,
   from: IAutoMovieMotionHumanArmClearance.IArm,
   to: IAutoMovieMotionHumanArmClearance.IArm,
   source?: IAutoMoviePoseResolution.ISource,
-  rate?: IArcsRate,
+  rate?: IHumanArmObservationArcsRate,
 ): number[] {
   const probes: readonly AutoMovieHumanoidBone[] = [
     `${side}LowerArm`,
@@ -435,7 +435,7 @@ function arcs(
     );
   }
   const length: number[] = [0, 0, 0];
-  const samples: number = arcSamples(body, side, probes);
+  const samples: number = humanArmObservationArcSamples(body, side, probes);
   let last: IAutoMovieVector3[] = points(0);
   for (let i: number = 1; i <= samples; ++i) {
     const time: number = i / samples;
@@ -457,6 +457,6 @@ function arcs(
   return length;
 }
 
-interface IArcsRate {
+interface IHumanArmObservationArcsRate {
   peak: number;
 }

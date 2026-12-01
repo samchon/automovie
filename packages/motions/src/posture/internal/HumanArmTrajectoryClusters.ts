@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import type { IHumanArmTrajectoryClustersCluster } from "./IHumanArmTrajectoryClustersCluster";
 
 /*
@@ -56,7 +56,7 @@ export function reachesHumanArmCluster(
 ): boolean {
   return (
     AutoMovieEngineVector3.distance(cluster.centre, centre) - cluster.radius - radius <
-    HumanArmTrajectoryTerms.REACH + MARGIN
+    HUMAN_ARM_TRAJECTORY_REACH + MARGIN
   );
 }
 

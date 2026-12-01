@@ -1,4 +1,4 @@
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 
 /*
  * The turn, degrees, that moves a contact on a sphere the model's
@@ -7,5 +7,5 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
  * Returns: The resolution, degrees.
  */
 export function humanPalmOnSphereResolutionOf(radius: number): number {
-  return (HumanArmTrajectoryTerms.TOLERANCE / 1000 / radius) * (180 / Math.PI);
+  return (HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000 / radius) * (180 / Math.PI);
 }

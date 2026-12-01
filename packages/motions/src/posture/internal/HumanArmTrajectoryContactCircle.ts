@@ -30,7 +30,10 @@ import {
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOUCH } from "./HUMAN_ARM_TRAJECTORY_TOUCH";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 import { placeHumanArmGeometry } from "./placeHumanArmGeometry";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
@@ -132,9 +135,9 @@ export function HumanArmTrajectoryContactCircle(
   // tolerance, metres: what the trajectory's admission accepts (a site
   // missed only past `HumanArmTrajectoryModel.TOLERANCE` beyond its disc), so a zero disc is not
   // asked to hold to the rounding of the fit.
-  // A touch is met exactly (`HumanArmTrajectoryTerms.TOUCH`).
+  // A touch is met exactly (`HUMAN_ARM_TRAJECTORY_TOUCH`).
   const reach: number =
-    site.touch === true ? HumanArmTrajectoryTerms.TOUCH / 1000 : site.disc + HumanArmTrajectoryTerms.TOLERANCE / 1000;
+    site.touch === true ? HUMAN_ARM_TRAJECTORY_TOUCH / 1000 : site.disc + HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
   const branches: IBranch[] = [];
   function add(
     offset: IAutoMovieVector3,
@@ -190,10 +193,10 @@ export function HumanArmTrajectoryContactCircle(
   // The pairs' cut (`HumanArmTrajectoryPairs.deepest`) that leaves unread
   // only pairs whose bounding spheres show them shallower than a refusal,
   // the skin and the tolerance: the candidate's verdict reads no other.
-  const refuses: number = -(HumanArmTrajectoryTerms.SKIN + HumanArmTrajectoryTerms.TOLERANCE);
+  const refuses: number = -(HUMAN_ARM_TRAJECTORY_SKIN + HUMAN_ARM_TRAJECTORY_TOLERANCE);
   // A probe's step past this refuses the candidate, millimetres.
   const limit: number =
-    prior === undefined ? Infinity : HumanArmTrajectoryModel.stepLimit(c, interval) + HumanArmTrajectoryTerms.TOLERANCE;
+    prior === undefined ? Infinity : HumanArmTrajectoryModel.stepLimit(c, interval) + HUMAN_ARM_TRAJECTORY_TOLERANCE;
   // The arm's coordinates at a swivel of a branch, before its ranges.
   function raw(branch: IBranch, swivel: number): number[] {
     const arm: IAutoMovieMotionHumanArmClearance.IArm = decodeHumanArm(
@@ -332,7 +335,7 @@ export function HumanArmTrajectoryContactCircle(
     const end: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
       prior === undefined ? undefined : from! < k ? placed : prior;
     if (start !== undefined && end !== undefined) {
-      for (const probe of HumanArmTrajectoryTerms.SPEED) {
+      for (const probe of HUMAN_ARM_TRAJECTORY_SPEED) {
         const delta: IAutoMovieVector3 = HumanArmTrajectoryTravel.step(
           c.frames[a]![interval]!,
           c.frames[a]![interval + 1]!,
@@ -367,7 +370,7 @@ export function HumanArmTrajectoryContactCircle(
         placed: end,
         path: [{ at: interval + 1, placed: end }],
       }))
-        if (1000 * (sweep.lower - sweep.clear) > HumanArmTrajectoryTerms.TOLERANCE) return undefined;
+        if (1000 * (sweep.lower - sweep.clear) > HUMAN_ARM_TRAJECTORY_TOLERANCE) return undefined;
     }
     return q;
   }
@@ -513,7 +516,7 @@ interface ICircle {
  * Whether an established pair's depth exceeds the same admission slack.
  */
 function rejectsPair(short: number): boolean {
-  return short - HumanArmTrajectoryTerms.SKIN > HumanArmTrajectoryTerms.TOLERANCE;
+  return short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE;
 }
 
 /*

@@ -18,7 +18,8 @@ import type {
 
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { poseBones } from "../../posture/internal/poseBones";
 import { WorkingSeatRidePlanData } from "./WorkingSeatRidePlanData";
@@ -161,14 +162,14 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
                       if (
                         (pair.bone === "head" || pair.bone === "neck") &&
                         pair.short >
-                          HumanArmTrajectoryTerms.SKIN +
-                            HumanArmTrajectoryTerms.TOLERANCE
+                          HUMAN_ARM_TRAJECTORY_SKIN +
+                            HUMAN_ARM_TRAJECTORY_TOLERANCE
                       )
                         neck = true;
             },
           } });
       if (
-        violation <= HumanArmTrajectoryTerms.TOLERANCE &&
+        violation <= HUMAN_ARM_TRAJECTORY_TOLERANCE &&
         this.#grounded(candidate, fit)
       ) {
         return publish(candidate, fit);

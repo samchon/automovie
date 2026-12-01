@@ -11,7 +11,7 @@ import { HumanArmTrajectoryMirror } from "./HumanArmTrajectoryMirror";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPace } from "./HumanArmTrajectoryPace";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
@@ -285,11 +285,11 @@ export namespace HumanArmTrajectoryStretch {
       // reading certifies its point and reverse-corner contacts before it
       // admits the trajectory or attributes a refusal only to its pace.
       const evaluation: HumanArmTrajectoryModel.IEvaluation =
-        knotted && (!dense || solved.evaluation.placement.value <= HumanArmTrajectoryTerms.TOLERANCE)
+        knotted && (!dense || solved.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
           ? HumanArmTrajectoryEvaluate(grid.fine, x)
           : solved.evaluation;
       played = { x, evaluation };
-      if (!knotted || evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE) break;
+      if (!knotted || evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) break;
       const knots: number[] = at.knots;
       // Each interval whose trajectory fails between its knots past the
       // tolerance: one of whose sweeps fails (the reading keeps an
@@ -300,7 +300,7 @@ export namespace HumanArmTrajectoryStretch {
         if (i + 1 >= knots.length || knots[i + 1]! - g < 2) return;
         for (const arm of evaluation.swept)
           for (const sweep of arm[g] ?? [])
-            if (1000 * (sweep.lower - sweep.clear) > HumanArmTrajectoryTerms.TOLERANCE)
+            if (1000 * (sweep.lower - sweep.clear) > HUMAN_ARM_TRAJECTORY_TOLERANCE)
               affected.add(i);
         for (let h: number = g + 1; h < knots[i + 1]!; ++h)
           if (evaluation.failing[h]) affected.add(i);
@@ -373,7 +373,7 @@ export namespace HumanArmTrajectoryStretch {
    * Returns: Whether its frame-grid reading is within the tolerance.
    */
   export function met(solved: ISolved): boolean {
-    return solved.played.evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE;
+    return solved.played.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE;
   }
 
   /*
@@ -399,7 +399,7 @@ export namespace HumanArmTrajectoryStretch {
     const span: number = at[n - 1]! - at[0]!;
     const reading: HumanArmTrajectoryModel.IEvaluation = last.played.evaluation;
     const worst: HumanArmTrajectoryModel.IWorst =
-      reading.placement.value > HumanArmTrajectoryTerms.TOLERANCE ? reading.placement : reading.worst;
+      reading.placement.value > HUMAN_ARM_TRAJECTORY_TOLERANCE ? reading.placement : reading.worst;
     const arms: string = last.problem.arms
       .map((a: HumanArmTrajectory.IArm): string => a.side)
       .join(" and ");

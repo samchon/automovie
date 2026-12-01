@@ -7,7 +7,7 @@ import { encodeHumanArm } from "./encodeHumanArm";
 import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
 import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
@@ -46,7 +46,7 @@ export function HumanArmTrajectoryAllowances(
   const anyRests: boolean = restLists.some(
     (rests): boolean => rests.length !== 0,
   );
-  const skin: number = HumanArmTrajectoryTerms.DEPTH;
+  const skin: number = HUMAN_ARM_TRAJECTORY_DEPTH;
   const allSkin: readonly number[] = [skin, skin, skin];
   const forearmRests: readonly number[] = [skin, 0, skin];
 
@@ -112,7 +112,7 @@ export function HumanArmTrajectoryAllowances(
   // corner keeps the tangle audit's reference depth in that segment; an
   // external collider has no own-body reference.
   function give(still: boolean): number {
-    return still ? 0 : HumanArmTrajectoryTerms.DEPTH;
+    return still ? 0 : HUMAN_ARM_TRAJECTORY_DEPTH;
   }
   function corner(
     frame: IAutoMovieMotionHumanArmGeometry.IFrame,

@@ -21,7 +21,7 @@ import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { prepareBendLower } from "../../compose/internal/prepareBendLower";
 import { bendLowerSolve } from "../../everyday/internal/bendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { pickUpPosture } from "./pickUpPosture";
@@ -124,7 +124,7 @@ export namespace pickUpLift {
     }
     // A straightening's share is resolved until what is left of it moves the
     // shoulder less than the arm planner's millimetre
-    // (`HumanArmTrajectoryTerms.TOLERANCE`): a finer share moves nothing the
+    // (`HUMAN_ARM_TRAJECTORY_TOLERANCE`): a finer share moves nothing the
     // camera or the arm's own fit reads. The shoulder's travel over the bracket
     // scales the bracket to that step.
     function shareStep(
@@ -138,7 +138,7 @@ export namespace pickUpLift {
       );
       return (
         Math.abs(to - from) *
-        Math.min(1, HumanArmTrajectoryTerms.TOLERANCE / 1000 / travel)
+        Math.min(1, HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000 / travel)
       );
     }
     // A foot that stepped stays where it landed: the stance straightens no

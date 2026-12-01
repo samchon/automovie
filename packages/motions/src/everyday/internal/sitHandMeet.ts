@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoM
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
@@ -188,9 +188,9 @@ function firstMeets(
         hands.some(
           (hand: number): boolean =>
             AutoMovieMotionHumanAuditTangleMargin.own(model, placed, hand, thigh, []).excess >
-              HumanArmTrajectoryTerms.DEPTH ||
+              HUMAN_ARM_TRAJECTORY_DEPTH ||
             AutoMovieMotionHumanAuditTangleMargin.own(model, placed, thigh, hand, []).excess >
-              HumanArmTrajectoryTerms.DEPTH,
+              HUMAN_ARM_TRAJECTORY_DEPTH,
         )
       ) {
         meets[side] = seconds;

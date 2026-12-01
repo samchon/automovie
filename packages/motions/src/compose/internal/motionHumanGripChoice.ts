@@ -25,7 +25,7 @@ import { humanGraspAround, humanGraspHand, humanGraspTarget } from "./HumanGrasp
 import { HumanGraspSearch } from "./HumanGraspSearch";
 import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
@@ -233,7 +233,7 @@ export function motionHumanGripChoice(
   // takes it, every turn and tilt fitted only for a grip the wrist cannot
   // hold as declared.
   const tolerance: number =
-    HumanArmTrajectoryTerms.TOLERANCE + AutoMovieEngineRomTolerance;
+    HUMAN_ARM_TRAJECTORY_TOLERANCE + AutoMovieEngineRomTolerance;
   const declared: IAutoMovieMotionHumanGrasp.IReach | undefined =
     present === undefined ? rank([0], [0]) : undefined;
   const held: boolean =

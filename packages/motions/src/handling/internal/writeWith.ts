@@ -28,7 +28,7 @@ import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarrie
 import type { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { pickUpPosture } from "./pickUpPosture";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
@@ -250,7 +250,7 @@ export namespace writeWith {
    * levers, so turning each lever about the normal through its point moves its
    * grip on a circle; the least equal turn of both that keeps the grips'
    * centres a hand's length and the arm planner's clearance
-   * (`HumanArmTrajectoryTerms.DEPTH` for each hand) apart over the whole stroke
+   * (`HUMAN_ARM_TRAJECTORY_DEPTH` for each hand) apart over the whole stroke
    * is found by bisection on that separation, which grows with the turn up to a
    * right angle. A hand closed on a handle lies within half its length of the
    * grip's centre, the palm's middle, so two hands whose grips stand a hand's
@@ -292,7 +292,7 @@ export namespace writeWith {
         AutoMovieEngineVector3.scale(up, AutoMovieEngineVector3.dot(v, up)),
       );
     }
-    const need: number = body.measure.hand + 2 * HumanArmTrajectoryTerms.DEPTH;
+    const need: number = body.measure.hand + 2 * HUMAN_ARM_TRAJECTORY_DEPTH;
     function grip(
       l: writeWith.ILever,
       q: IAutoMovieQuaternion,

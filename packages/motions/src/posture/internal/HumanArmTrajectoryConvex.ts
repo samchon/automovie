@@ -18,7 +18,13 @@ import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryRanges } from "./HumanArmTrajectoryRanges";
 import { HumanArmTrajectorySiteError } from "./HumanArmTrajectorySiteError";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
+import { HUMAN_ARM_TRAJECTORY_LENGTH } from "./HUMAN_ARM_TRAJECTORY_LENGTH";
+import { HUMAN_ARM_TRAJECTORY_LIFT } from "./HUMAN_ARM_TRAJECTORY_LIFT";
+import { HUMAN_ARM_TRAJECTORY_PATH } from "./HUMAN_ARM_TRAJECTORY_PATH";
+import { HUMAN_ARM_TRAJECTORY_ROTATION } from "./HUMAN_ARM_TRAJECTORY_ROTATION";
+import { HUMAN_ARM_TRAJECTORY_SITE } from "./HUMAN_ARM_TRAJECTORY_SITE";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
 import { humanArmSmoothGradient } from "./HumanArmTrajectorySmooth";
@@ -45,7 +51,7 @@ export namespace HumanArmTrajectoryConvex {
    * (exact in the accelerations, Gauss-Newton in the steps and the rotation)
    * and each constraint linearised, as soft l1 rows of weight `mu`, the domain
    * ranges too (only the trust region is hard). A pair enters only within
-   * trajopt's contact distance of its bound (`HumanArmTrajectoryTerms.CHECK`,
+   * trajopt's contact distance of its bound (`HUMAN_ARM_TRAJECTORY_CHECK`,
    * the fixed `max(dist_pen) + .04` m of `problem_description.cpp` line 549 at
    * commit 8da5bb00b690647318a12fa4f5dd7e6c8a0f501c, BSD-2-Clause; Schulman et
    * al. 2014, section IV-A, `d_check > d_safe`); every other constraint enters
@@ -146,7 +152,16 @@ export namespace HumanArmTrajectoryConvex {
         const after: IAutoMovieMotionHumanArmGeometry.IFrame =
           c.frames[a]![k + 1]!;
         const turn: IAutoMovieQuaternion = HumanArmTrajectoryTravel.back(before, after);
-        for (const probe of c.still ? [] : new Set([...HumanArmTrajectoryTerms.PATH, ...HumanArmTrajectoryTerms.SPEED])) {
+        // The path's probes, then the speed's not among them, each once.
+        for (const probe of c.still
+          ? []
+          : [
+              ...HUMAN_ARM_TRAJECTORY_PATH,
+              ...HUMAN_ARM_TRAJECTORY_SPEED.filter(
+                (speed: number): boolean =>
+                  !HUMAN_ARM_TRAJECTORY_PATH.includes(speed),
+              ),
+            ]) {
           const d: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
             HumanArmTrajectoryTravel.step(
               before,
@@ -174,19 +189,19 @@ export namespace HumanArmTrajectoryConvex {
                 : []),
             );
           }
-          if (HumanArmTrajectoryTerms.PATH.includes(probe))
+          if (HUMAN_ARM_TRAJECTORY_PATH.includes(probe))
             for (const e of HumanArmTrajectoryPairs.AXES) {
               const s: ILinear = step(e);
               if (s.idx.length > 0)
                 square(
-                  HumanArmTrajectoryTerms.LENGTH,
+                  HUMAN_ARM_TRAJECTORY_LENGTH,
                   AutoMovieEngineVector3.dot(d, e),
                   s.idx,
                   s.coef,
                 );
             }
           const length: number = AutoMovieEngineVector3.length(d);
-          if (HumanArmTrajectoryTerms.SPEED.includes(probe) && length > 1e-6) {
+          if (HUMAN_ARM_TRAJECTORY_SPEED.includes(probe) && length > 1e-6) {
             const s: ILinear = step(
               AutoMovieEngineVector3.scale(d, 1 / length),
             );
@@ -216,7 +231,7 @@ export namespace HumanArmTrajectoryConvex {
           // A step clear of its allowance gives no row: each of its ends lies
           // no nearer the shape than the step does, the step's distance the
           // least over its points.
-          if (d0 - lower > HumanArmTrajectoryTerms.CHECK) continue;
+          if (d0 - lower > HUMAN_ARM_TRAJECTORY_CHECK) continue;
 
           // The swept distance's gradient in each end, exact: the distance
           // is the least over the segment of a point's distance, so by the
@@ -301,7 +316,7 @@ export namespace HumanArmTrajectoryConvex {
             rows.push(...HumanArmTrajectorySiteError.equalities(error, 1000 * site.disc, `d|${a}|${k}`));
           } else {
             error.offsets.forEach((o: number, i: number): void => {
-              square(HumanArmTrajectoryTerms.SITE, o, error.index, error.offsetRows[i]!);
+              square(HUMAN_ARM_TRAJECTORY_SITE, o, error.index, error.offsetRows[i]!);
             });
             rows.push({
               key: `d|${a}|${k}`,
@@ -325,7 +340,7 @@ export namespace HumanArmTrajectoryConvex {
               u: Infinity,
               weight: mu,
             });
-            square(HumanArmTrajectoryTerms.LIFT, lift, v.idx, v.coef);
+            square(HUMAN_ARM_TRAJECTORY_LIFT, lift, v.idx, v.coef);
           }
           rows.push(...humanArmTrajectoryLimitRows(c, at0, jac, a, k, site, mu, index));
           if (site.rotation !== undefined) {
@@ -341,7 +356,7 @@ export namespace HumanArmTrajectoryConvex {
               HumanArmTrajectoryPairs.AXES) {
               const v: ILinear = along(a, k, jac[a]![k]!.hand, e);
               square(
-                HumanArmTrajectoryTerms.ROTATION,
+                HUMAN_ARM_TRAJECTORY_ROTATION,
                 AutoMovieEngineVector3.dot(r, e),
                 v.idx,
                 v.coef,
@@ -356,7 +371,7 @@ export namespace HumanArmTrajectoryConvex {
         for (const pair of (
           at.pairs[a]?.[k]?.deepest ?? new Map<number, HumanArmTrajectoryPairs.IPair>()
         ).values()) {
-          if (-pair.short > HumanArmTrajectoryTerms.CHECK) continue;
+          if (-pair.short > HUMAN_ARM_TRAJECTORY_CHECK) continue;
           const v: ILinear = along(
             a,
             k,
@@ -375,7 +390,7 @@ export namespace HumanArmTrajectoryConvex {
             u: Infinity,
             weight: mu,
           });
-          if (pair.rested) square(HumanArmTrajectoryTerms.LIFT, -pair.short, v.idx, v.coef);
+          if (pair.rested) square(HUMAN_ARM_TRAJECTORY_LIFT, -pair.short, v.idx, v.coef);
         }
         // The body's corners in the arm's own colliders: only the arm moves,
         // so the corner's distance falls by the shape's motion along its
@@ -384,7 +399,7 @@ export namespace HumanArmTrajectoryConvex {
           at.pairs[a]?.[k]?.embedded ??
           new Map<number, HumanArmTrajectoryOverlap.IEmbedded>()
         ).values()) {
-          if (-pair.short > HumanArmTrajectoryTerms.CHECK) continue;
+          if (-pair.short > HUMAN_ARM_TRAJECTORY_CHECK) continue;
           const p: IAutoMovieVector3 = pair.point;
           const g: IAutoMovieVector3 =
             AutoMovieEnginePhysics.physicalShapeNormal(
@@ -404,7 +419,7 @@ export namespace HumanArmTrajectoryConvex {
             u: Infinity,
             weight: mu,
           });
-          if (pair.rested) square(HumanArmTrajectoryTerms.LIFT, -pair.short, v.idx, v.coef);
+          if (pair.rested) square(HUMAN_ARM_TRAJECTORY_LIFT, -pair.short, v.idx, v.coef);
         }
         // The chart and coordinate domains, elastic, have one row owner.
         rows.push(...HumanArmTrajectoryRanges(c, a, k, arm[k]!, index, mu));
@@ -420,7 +435,7 @@ export namespace HumanArmTrajectoryConvex {
               new Map<string, HumanArmTrajectoryOverlap.ICrossing>()
             ).values()
           : []) {
-          if (-pair.short > HumanArmTrajectoryTerms.CHECK) continue;
+          if (-pair.short > HUMAN_ARM_TRAJECTORY_CHECK) continue;
           const a: number = pair.a;
           const b: number = 1 - a;
           const p: IAutoMovieVector3 = at.placed[a]![k]!.probes[pair.probe]![0];
@@ -445,7 +460,7 @@ export namespace HumanArmTrajectoryConvex {
             u: Infinity,
             weight: mu,
           });
-          if (pair.rested) square(HumanArmTrajectoryTerms.LIFT, -pair.short, s.idx, s.coef);
+          if (pair.rested) square(HUMAN_ARM_TRAJECTORY_LIFT, -pair.short, s.idx, s.coef);
         }
     if (variables === vars) return { n: vars, band, p, q, rows };
     // A still contact's auxiliary coordinates follow its joint coordinates.

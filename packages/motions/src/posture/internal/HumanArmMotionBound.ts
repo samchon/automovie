@@ -4,7 +4,8 @@ import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieQuaternion } from "@au
 import { resolveHumanArmChain } from "./resolveHumanArmChain";
 import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 import { readHumanArmCoordinateExcess } from "./HumanArmTrajectoryInvalid";
 import type { HumanArmSegment } from "./HumanArmSegment";
@@ -203,7 +204,7 @@ export namespace HumanArmMotionBound {
     if (
       !(
         HumanArmTrajectoryInvalid(c, state.k, state.q, false, state.tasks, excess).value <=
-        HumanArmTrajectoryTerms.TOLERANCE
+        HUMAN_ARM_TRAJECTORY_TOLERANCE
       )
     )
       return null;
@@ -220,7 +221,7 @@ export namespace HumanArmMotionBound {
    */
   export function margins(excess: HumanArmTrajectoryExcess.IExcess): number[] {
     return excess.values.map(
-      (value: number): number => HumanArmTrajectoryTerms.TOLERANCE + HumanArmTrajectoryTerms.SKIN - value,
+      (value: number): number => HUMAN_ARM_TRAJECTORY_TOLERANCE + HUMAN_ARM_TRAJECTORY_SKIN - value,
     );
   }
 
@@ -278,7 +279,7 @@ export namespace HumanArmMotionBound {
           if (value > worst) worst = value;
         }),
       );
-      to.ranged = worst <= HumanArmTrajectoryTerms.TOLERANCE;
+      to.ranged = worst <= HUMAN_ARM_TRAJECTORY_TOLERANCE;
     }
     if (!to.ranged) return false;
     const mine: IChain[] = chains(c, to);

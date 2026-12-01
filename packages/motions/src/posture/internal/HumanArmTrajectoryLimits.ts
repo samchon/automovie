@@ -10,7 +10,7 @@ import type {
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmTrajectoryLimitsRead } from "./IHumanArmTrajectoryLimitsRead";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
 import { humanArmCarriedJacobian } from "./HumanArmTrajectoryJacobians";
@@ -58,7 +58,7 @@ export function HumanArmTrajectoryLimits(
           contact,
           point,
           distance: 1000 * AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(contact, point)),
-          allowance: Math.max(0, 1000 * limit.bound - HumanArmTrajectoryTerms.TOLERANCE),
+          allowance: Math.max(0, 1000 * limit.bound - HUMAN_ARM_TRAJECTORY_TOLERANCE),
         };
       },
     ),
@@ -189,6 +189,6 @@ function skin(
     contact: nearest.point,
     point,
     distance: 1000 * Math.abs(nearest.distance),
-    allowance: Math.max(0, 1000 * bound - HumanArmTrajectoryTerms.TOLERANCE),
+    allowance: Math.max(0, 1000 * bound - HUMAN_ARM_TRAJECTORY_TOLERANCE),
   };
 }

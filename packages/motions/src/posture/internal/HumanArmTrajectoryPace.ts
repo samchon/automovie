@@ -8,7 +8,7 @@ import type {
 import { encodeHumanArm } from "./encodeHumanArm";
 import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 
 /*
@@ -67,7 +67,7 @@ export namespace HumanArmTrajectoryPace {
 
         // The arm's own travel, against its base (`HumanArmTrajectoryTravel`):
         // slowing the action slows nothing a carrier does.
-        for (const p of HumanArmTrajectoryTerms.SPEED) {
+        for (const p of HUMAN_ARM_TRAJECTORY_SPEED) {
           const d: IAutoMovieVector3 = HumanArmTrajectoryTravel.step(
             c.frames[a]![k]!,
             c.frames[a]![k + 1]!,

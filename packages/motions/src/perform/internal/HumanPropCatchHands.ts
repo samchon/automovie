@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { catchObjectSphereHands } from "../../throwing/internal/catchObjectSphereHands";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
@@ -129,7 +129,7 @@ export namespace HumanPropCatchHands {
     return (
       humanCollidersDistance(body, new Map([[hand, fitted]]), centre)
         .distance <=
-      sphere.radius + HumanArmTrajectoryTerms.TOUCH / 1000
+      sphere.radius + HUMAN_ARM_TRAJECTORY_TOUCH / 1000
     );
   }
 }

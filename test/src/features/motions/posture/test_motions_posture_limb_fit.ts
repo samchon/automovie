@@ -24,7 +24,7 @@ import { HumanLimbMirror } from "../../../../../packages/motions/src/posture/int
 
 /**
  * How near a fitted hand lies to its goal, metres: a millimetre, the goal
- * tolerance an arm's plan is solved to (`HumanArmTrajectoryTerms.TOLERANCE`).
+ * tolerance an arm's plan is solved to (`HUMAN_ARM_TRAJECTORY_TOLERANCE`).
  */
 const REACH: number = 1e-3;
 

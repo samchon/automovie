@@ -15,9 +15,9 @@ import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryPace } from "./HumanArmTrajectoryPace";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
-import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
+import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 
 /*
  * A laid trajectory's time-optimal timing along its own path, and the trajectory
@@ -68,7 +68,7 @@ export namespace HumanArmTrajectoryRetime {
     // that place's path derivative.
     const probes: number[][] = s.map((): number[] => []);
     x.forEach((arm: readonly (readonly number[])[], a: number): void => {
-      const local: number[][][] = HumanArmTrajectoryTerms.SPEED.map((): number[][] => []);
+      const local: number[][][] = HUMAN_ARM_TRAJECTORY_SPEED.map((): number[][] => []);
       s.forEach((_: number, k: number): void => {
         const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
         const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = placeHumanArm(
@@ -77,7 +77,7 @@ export namespace HumanArmTrajectoryRetime {
           arm[k]!,
           false,
         );
-        HumanArmTrajectoryTerms.SPEED.forEach((p: number, i: number): void => {
+        HUMAN_ARM_TRAJECTORY_SPEED.forEach((p: number, i: number): void => {
           const at: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
             AutoMovieEngineQuaternion.inverse(frame.parent.rotation),
             AutoMovieEngineVector3.subtract(placed.probes[p]![0], frame.parent.position),

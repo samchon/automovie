@@ -20,7 +20,7 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { humanArmTargetFromWrist } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -73,7 +73,7 @@ export function seatLadderAccessGrips(
   // The route's own wrist and elbow over an easing window, which the hand
   // eases from or into: solved here at knots AutoKnots places over the window
   // (Vitenti et al. 2024, arXiv:2412.13423) to the limb solver's millimetre
-  // (`HumanArmTrajectoryTerms.TOLERANCE`) and read between them from a knot
+  // (`HUMAN_ARM_TRAJECTORY_TOLERANCE`) and read between them from a knot
   // trajectory (`prepareHumanSampledTrajectory`), so a read resolves no posture. The
   // wrist's rotation is taken in the hemisphere of its rotation at the
   // window's start, so its components stay continuous whatever order the
@@ -118,7 +118,7 @@ export function seatLadderAccessGrips(
       },
       tolerance: {
         kind: "absolute",
-        absolute: HumanArmTrajectoryTerms.TOLERANCE / 1000,
+        absolute: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
       },
       step: HUMAN_ARM_TRAJECTORY_STEP,
     });

@@ -14,7 +14,7 @@ import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
 import { HumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
 import { HumanQuadraticInterior } from "./HumanQuadraticInterior";
 import { HumanQuadraticValue } from "./HumanQuadraticValue";
@@ -180,7 +180,7 @@ export namespace HumanArmOptimiser {
         session.point = undefined;
 
         // The rows are the iterate's own reading's pairs within trajopt's
-        // contact distance of their bounds (`HumanArmTrajectoryTerms.CHECK`).
+        // contact distance of their bounds (`HUMAN_ARM_TRAJECTORY_CHECK`).
         const built: IAutoMovieMotionHumanQuadraticProgram.IProblem =
           HumanArmTrajectoryConvex.convexify(
             read,
@@ -247,7 +247,7 @@ export namespace HumanArmOptimiser {
           });
           if (
             siteRows.some(
-              (row) => !HumanArmSiteStepFeasible(row, trust, HumanArmTrajectoryTerms.TOLERANCE),
+              (row) => !HumanArmSiteStepFeasible(row, trust, HUMAN_ARM_TRAJECTORY_TOLERANCE),
             )
           )
             return { trial: x, merit: Infinity, failed: true };

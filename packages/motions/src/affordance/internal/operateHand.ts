@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { operateInsert } from "./operateInsert";
 import { operateState } from "./operateState";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
@@ -321,7 +321,7 @@ export namespace operateHand {
    * a moving part without a sweep. The knots are the stroke's ends, and between
    * two knots the middle is solved and added only where the hint carried
    * linearly there misses the solved one by more than the arm planner's
-   * tolerance (`HumanArmTrajectoryTerms.TOLERANCE`; AutoKnots, Vitenti et al.
+   * tolerance (`HUMAN_ARM_TRAJECTORY_TOLERANCE`; AutoKnots, Vitenti et al.
    * 2024), down to `FINEST`, as `AutoMovieMotionHumanBend.track` keeps an
    * arm's elbow at knots in place of one cold solve per evaluated second.
    * Parameter context: The operation's context.
@@ -340,7 +340,7 @@ export namespace operateHand {
   ): Bend {
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const tolerance: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
+    const tolerance: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
     // The elbow's place in the arm's frame on a posture with a wrist.
     function local(
       posture: IAutoMovieMotionHumanPosture,

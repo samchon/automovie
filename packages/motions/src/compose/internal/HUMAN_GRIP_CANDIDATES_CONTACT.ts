@@ -1,4 +1,4 @@
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 
 /*
  * The grasps a hand may take an affordance by: the family a grasp search
@@ -28,4 +28,4 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
  */
 
 /* How deep a closing digit may end in the object, metres: the arm solver's tolerance. */
-export const HUMAN_GRIP_CANDIDATES_CONTACT: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
+export const HUMAN_GRIP_CANDIDATES_CONTACT: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;

@@ -50,7 +50,7 @@ import { HumanHeldEffector } from "../../handling/internal/HumanHeldEffector";
 import { HumanHeldUse } from "../../handling/internal/HumanHeldUse";
 import { planHumanHeldSupport } from "../../handling/internal/planHumanHeldSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { poseBones } from "../../posture/internal/poseBones";
 import { handToFaceArm } from "./handToFaceArm";
 import { handToFaceDrinkable } from "./handToFaceDrinkable";
@@ -153,7 +153,7 @@ export namespace handToFace {
    * joint ranges and the body), so they are sampled, as finely as the
    * admission tells two places apart: between neighbouring candidates no point
    * of the hand moves farther than the trajectory's tolerance
-   * (`HumanArmTrajectoryTerms.TOLERANCE`). The hand lies within its length of
+   * (`HUMAN_ARM_TRAJECTORY_TOLERANCE`). The hand lies within its length of
    * the turn's axis through the contact, so the step is that tolerance over
    * the hand's length, in radians: about 0.3 degrees on an average man.
    * Parameter body: The body.
@@ -163,7 +163,7 @@ export namespace handToFace {
     body: IAutoMovieMotionHumanActionContext["body"],
   ): number {
     return (
-      ((HumanArmTrajectoryTerms.TOLERANCE / 1000 / body.measure.hand) * 180) /
+      ((HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000 / body.measure.hand) * 180) /
       Math.PI
     );
   }

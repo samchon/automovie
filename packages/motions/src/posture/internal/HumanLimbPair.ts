@@ -36,7 +36,7 @@ import { compareHumanLimbPair } from "./compareHumanLimbPair";
 import { poseBones } from "./poseBones";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanLimbMirror } from "./HumanLimbMirror";
 import { readHumanLimbSeed } from "./readHumanLimbSeed";
 import { admitHumanLimbPose } from "./HumanLimbView";
@@ -332,7 +332,7 @@ function solved(
         ),
       ),
       contact,
-      disc: HumanArmTrajectoryTerms.TOLERANCE / 1000,
+      disc: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
       ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
       ...(goal.freedom === undefined ? {} : { freedom: goal.freedom }),
     };
@@ -384,7 +384,7 @@ function solved(
   // The segment clearance precheck is conservative. Admission by the
   // complete posed two-arm model is sufficient at this static instant.
   const initial: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(context, start);
-  if (independent || initial.worst.value <= HumanArmTrajectoryTerms.TOLERANCE) {
+  if (independent || initial.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
     assess?.inspect(initial);
     return {
       pose: both,
@@ -424,7 +424,7 @@ function solved(
           : frames,
     );
     const checked: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(context, candidate);
-    if (checked.worst.value <= HumanArmTrajectoryTerms.TOLERANCE) {
+    if (checked.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
       assess?.inspect(checked);
       return {
         pose: fitted.pose,

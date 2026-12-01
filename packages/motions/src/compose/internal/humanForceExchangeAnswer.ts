@@ -18,7 +18,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanForce } from "../../perform/internal/HumanForce";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -155,7 +155,7 @@ export function humanForceExchangeAnswer(
       );
     }
     const h: number = Math.sqrt(
-      (HumanArmTrajectoryTerms.TOLERANCE / 1000) * height,
+      (HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000) * height,
     );
     across =
       AutoMovieEngineVector3.dot(

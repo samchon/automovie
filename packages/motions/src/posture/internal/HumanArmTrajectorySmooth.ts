@@ -1,5 +1,5 @@
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_ACCELERATION } from "./HUMAN_ARM_TRAJECTORY_ACCELERATION";
 import type { IHumanArmTrajectorySmoothTerm } from "./IHumanArmTrajectorySmoothTerm";
 import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
 
@@ -50,7 +50,7 @@ export function HumanArmTrajectorySmooth(
         }
         if (index.length > 0)
           terms.push({
-            weight: HumanArmTrajectoryTerms.ACCELERATION,
+            weight: HUMAN_ARM_TRAJECTORY_ACCELERATION,
             index,
             coef,
             arm: a,
@@ -66,7 +66,7 @@ export function HumanArmTrajectorySmooth(
       for (let k: number = 1; k + 1 < n; ++k)
         free.forEach((d: number, f: number): void => {
           terms.push({
-            weight: HumanArmTrajectoryTerms.ACCELERATION,
+            weight: HUMAN_ARM_TRAJECTORY_ACCELERATION,
             index: [variable(a, k, f)],
             coef: [1],
             arm: a,

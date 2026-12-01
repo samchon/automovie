@@ -22,7 +22,8 @@ import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HumanArmTrajectoryRetime } from "./HumanArmTrajectoryRetime";
 import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
@@ -124,7 +125,7 @@ export function planHumanArmTrajectory(
     if (retimed.ratio <= 1) {
       const x: number[][][] = retimed.x;
       const evaluation: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(fine, x);
-      if (evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE) {
+      if (evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
         const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(fine, x);
         return {
           trajectories: problem.arms.map(
@@ -220,9 +221,9 @@ export function planHumanArmTrajectory(
         ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
           HumanArmTrajectoryPlayback(fine.setups, fine.times, x, a, rates),
       ),
-      admitted: evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE,
+      admitted: evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE,
       refused:
-        evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE ? "" : evaluation.worst.term,
+        evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE ? "" : evaluation.worst.term,
       read: { ...laid.read, x, evaluation },
     };
   }
@@ -314,7 +315,7 @@ export function planHumanArmTrajectory(
   );
   if (!HumanArmTrajectoryStretch.met(solved)) {
     const paceOnly: boolean =
-      solved.played.evaluation.placement.value <= HumanArmTrajectoryTerms.TOLERANCE &&
+      solved.played.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE &&
       solved.played.evaluation.worst.axis === "duration";
     const paced: AutoMovieMotionHumanRefusal | undefined =
       stretches && paceOnly
@@ -410,7 +411,7 @@ function repair(
           : x.map((arm: number[][]): number[][] => arm.slice(from, to + 1));
       const answer: ReturnType<typeof HumanArmOptimiser.optimise> =
         HumanArmOptimiser.optimise(local, seed);
-      if (answer.evaluation.worst.value > HumanArmTrajectoryTerms.TOLERANCE) {
+      if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
         complete = false;
         break;
       }
@@ -418,7 +419,7 @@ function repair(
         for (let k: number = from + 1; k < to; ++k)
           x[a]![k] = answer.x[a]![k - from]!;
     }
-    if (!complete || HumanArmTrajectoryEvaluate(fine, x).worst.value > HumanArmTrajectoryTerms.TOLERANCE) continue;
+    if (!complete || HumanArmTrajectoryEvaluate(fine, x).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
     const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(fine, x);
     return {
       trajectories: problem.arms.map(
@@ -467,14 +468,14 @@ function restInside(
   }
   for (let a: number = 0; a < placed.length; ++a) {
     for (const pair of HumanArmTrajectoryPairs.deepest(c, a, 0, placed[a]!, 0).values())
-      if (!pair.rested && pair.short - HumanArmTrajectoryTerms.SKIN > HumanArmTrajectoryTerms.TOLERANCE)
+      if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return refuse(
           a,
           pair.short,
           `${nameArmTrajectoryPair(c, a, 0, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
         );
     for (const pair of HumanArmTrajectoryOverlap.embedded(c, a, 0, placed[a]!, 0).values())
-      if (!pair.rested && pair.short - HumanArmTrajectoryTerms.SKIN > HumanArmTrajectoryTerms.TOLERANCE)
+      if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return refuse(
           a,
           pair.short,
@@ -483,7 +484,7 @@ function restInside(
   }
   if (placed.length === 2)
     for (const pair of HumanArmTrajectoryOverlap.crossing(c, 0, placed[0]!, placed[1]!, 0).values())
-      if (!pair.rested && pair.short - HumanArmTrajectoryTerms.SKIN > HumanArmTrajectoryTerms.TOLERANCE)
+      if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return refuse(
           pair.a,
           pair.short,

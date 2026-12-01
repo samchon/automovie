@@ -1,4 +1,4 @@
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 
 /*
@@ -6,7 +6,7 @@ import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHum
  * displayed sample (`prepareSupportInterval`): the lift that clears the held
  * legs of the floor is fitted exactly at knots AutoKnots places over the share
  * (Vitenti et al. 2024, arXiv:2412.13423; `prepareHumanSampledTrajectory`) to the
- * limb solver's millimetre (`HumanArmTrajectoryTerms.TOLERANCE`), no finer than
+ * limb solver's millimetre (`HUMAN_ARM_TRAJECTORY_TOLERANCE`), no finer than
  * the share one frame of the display's grid takes, and read between them from
  * the knots' minimum-jerk trajectory (Flash and Hogan 1985). Its interpolation and
  * Simpson integral tests both read each tested middle, so a lift that rises and
@@ -27,7 +27,7 @@ export function prepareSupportLiftTrajectory(
     sample: (share: number): number[] => [exact(share)],
     tolerance: {
       kind: "absolute",
-      absolute: HumanArmTrajectoryTerms.TOLERANCE / 1000,
+      absolute: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
     },
     step: least,
   });

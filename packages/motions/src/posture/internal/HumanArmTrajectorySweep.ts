@@ -16,7 +16,7 @@ import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectorySweepBound } from "./HumanArmTrajectorySweepBound";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
 import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
 import { humanArmLinkShapes } from "./HumanArmTrajectoryLinks";
@@ -177,7 +177,7 @@ export namespace HumanArmTrajectorySweep {
           AutoMovieEngineVector3.distance(link.centre, s.centre) -
             link.radius -
             s.radius <
-            HumanArmTrajectoryTerms.REACH + travelled + moving.shapes[shape]!
+            HUMAN_ARM_TRAJECTORY_REACH + travelled + moving.shapes[shape]!
         );
       });
     });

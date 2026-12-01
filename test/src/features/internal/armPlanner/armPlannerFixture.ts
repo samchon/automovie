@@ -28,7 +28,7 @@ import type { IHumanFixture } from "../fixtures/IHumanFixture";
 import { humanFixture } from "../fixtures/humanFixture";
 import { repositoryRoot } from "../repositoryRoot";
 import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
-import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import { HumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
 
@@ -37,7 +37,7 @@ import { HumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/
  * `armPlanner/` and read back as the planner's own inputs: the body, the knots,
  * the frame grid with each instant's trunk pose and the other bodies' colliders
  * within the arms' reach envelope (each planned shoulder's arm length plus the
- * convex model's contact distance, `HumanArmTrajectoryTerms.CHECK`), each arm's
+ * convex model's contact distance, `HUMAN_ARM_TRAJECTORY_CHECK`), each arm's
  * rest, return, goal arm and sites, and the laid trajectory's hold. A collider's
  * shapes and a pose are stored once and named by index at every instant that
  * reads them.
@@ -337,7 +337,7 @@ export namespace armPlannerFixture {
             HumanArmTrajectoryPairs.pad(placed[a]![g]!, site.contact),
             at.point,
           ) - site.disc;
-        if (miss > HumanArmTrajectoryTerms.TOLERANCE / 1000)
+        if (miss > HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000)
           out.push(
             `the ${c.setups[a]!.bones.hand} ${(1000 * miss).toFixed(1)} mm past its disc at ${stored.grid[g]!.toFixed(3)} s`,
           );
@@ -378,7 +378,7 @@ export namespace armPlannerFixture {
     // The model's reading of the played grid.
     const reading: HumanArmTrajectoryModel.IEvaluation =
       HumanArmTrajectoryEvaluate(c, x);
-    if (reading.worst.value > HumanArmTrajectoryTerms.TOLERANCE)
+    if (reading.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
       out.push(`the grid reading: ${reading.worst.what}`);
 
     // The first two derivatives must agree across each actual quintic join.

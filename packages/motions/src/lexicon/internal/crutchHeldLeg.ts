@@ -28,7 +28,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { CrutchHeldLegData } from "./CrutchHeldLegData";
 import { crutchHeldLegSweptDepth } from "./crutchHeldLegSweptDepth";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/walkFoot";
@@ -132,7 +132,7 @@ export function crutchHeldLeg(
             ? []
             : [
                 AutoMovieMotionHumanAuditTangleModel.excess(model, placed, i, j, targets) -
-                  HumanArmTrajectoryTerms.DEPTH,
+                  HUMAN_ARM_TRAJECTORY_DEPTH,
               ],
       ),
     );

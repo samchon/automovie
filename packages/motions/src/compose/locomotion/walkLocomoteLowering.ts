@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { walkReachGround } from "./walkReachGround";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
@@ -34,10 +34,10 @@ import { WALK_LEG_ROCKER } from "./walkLeg";
 
 /*
  * The lowering's tolerance, metres: the limb solver's place tolerance
- * (`HumanArmTrajectoryTerms.TOLERANCE`, a millimetre) the legs reach their
+ * (`HUMAN_ARM_TRAJECTORY_TOLERANCE`, a millimetre) the legs reach their
  * plants to.
  */
-export const WALK_LOCOMOTE_LOWERING_TOLERANCE: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
+export const WALK_LOCOMOTE_LOWERING_TOLERANCE: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
 
 /*
  * Each foot's rocker hand-overs, seconds (`walkStepFoot.rockers`).

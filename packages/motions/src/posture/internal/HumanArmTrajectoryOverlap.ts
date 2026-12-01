@@ -19,7 +19,8 @@ import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryShapeOwners } from "./HumanArmTrajectoryShapeOwners";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import { humanShapeFramingSphere } from "./HumanShapeFraming";
 import type { HumanArmTrajectoryShapeOwnersOwner } from "./HumanArmTrajectoryShapeOwnersOwner";
 import { reachesHumanArmCluster } from "./HumanArmTrajectoryClusters";
@@ -200,7 +201,7 @@ export namespace HumanArmTrajectoryOverlap {
         hand: gaps("hand"),
       };
       function near(owner: HumanArmTrajectoryShapeOwnersOwner): boolean[] {
-        return spaced[owner].map((gap: number): boolean => gap < HumanArmTrajectoryTerms.REACH);
+        return spaced[owner].map((gap: number): boolean => gap < HUMAN_ARM_TRAJECTORY_REACH);
       }
       const screened: Record<HumanArmTrajectoryShapeOwnersOwner, boolean[]> = {
         upper: near("upper"),
@@ -282,7 +283,7 @@ export namespace HumanArmTrajectoryOverlap {
                 ) -
                 shape.radius -
                 r;
-              if (apart >= HumanArmTrajectoryTerms.REACH) {
+              if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
                 HumanArmTrajectoryExcess.note(
                   excess,
                   HumanArmTrajectoryExcess.CROSSING,
@@ -445,9 +446,9 @@ export namespace HumanArmTrajectoryOverlap {
           ) - frame.bounds.hand.radius,
       };
       const close: Record<HumanArmTrajectoryShapeOwnersOwner, boolean> = {
-        upper: gap.upper < HumanArmTrajectoryTerms.REACH,
-        lower: gap.lower < HumanArmTrajectoryTerms.REACH,
-        hand: gap.hand < HumanArmTrajectoryTerms.REACH,
+        upper: gap.upper < HUMAN_ARM_TRAJECTORY_REACH,
+        lower: gap.lower < HUMAN_ARM_TRAJECTORY_REACH,
+        hand: gap.hand < HUMAN_ARM_TRAJECTORY_REACH,
       };
       // A segment's sphere screens its probes, not its shapes: a shape
       // stands off the corner by the sphere's gap less how far the segment's
@@ -468,7 +469,7 @@ export namespace HumanArmTrajectoryOverlap {
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(corner.point, shape.centre),
             ) - shape.radius;
-          if (apart >= HumanArmTrajectoryTerms.REACH) {
+          if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
             HumanArmTrajectoryExcess.note(excess, held[j]!, -1000 * apart);
             return;
           }
@@ -570,7 +571,7 @@ export namespace HumanArmTrajectoryOverlap {
               AutoMovieEngineVector3.distance(s.centre, shape.centre) -
               s.radius -
               shape.radius;
-            if (apart >= HumanArmTrajectoryTerms.REACH) {
+            if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
               HumanArmTrajectoryExcess.note(excess, held[j]!, -1000 * apart);
               return;
             }
@@ -583,7 +584,7 @@ export namespace HumanArmTrajectoryOverlap {
                   : "hand";
             const rested: boolean = c.lying(a, k, own, s.bone);
             const allowance: number = Math.min(
-              s.rigid === true || rested ? 0 : -HumanArmTrajectoryTerms.DEPTH,
+              s.rigid === true || rested ? 0 : -HUMAN_ARM_TRAJECTORY_DEPTH,
               s.pressed !== undefined &&
                 s.pressed.bones.includes(shape.bone as AutoMovieHumanoidBone)
                 ? -s.pressed.depth

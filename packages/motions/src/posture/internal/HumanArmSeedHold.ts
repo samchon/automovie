@@ -20,7 +20,7 @@ import { HumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCirc
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmWristShell } from "./HumanArmWristShell";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
@@ -120,7 +120,7 @@ export function HumanArmSeedHold(
           : 0;
       const beyond: number =
         1000 * (Math.max(required - reach, radial) - site.disc);
-      if (beyond > HumanArmTrajectoryTerms.TOLERANCE)
+      if (beyond > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "region",
@@ -158,7 +158,7 @@ export function HumanArmSeedHold(
     );
     if (continued.every((arm): boolean => arm !== undefined)) {
       const joined: number[][] = continued.map((arm): number[] => arm!);
-      if (HumanArmTrajectoryEvaluate(point, frame(point, joined)).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
+      if (HumanArmTrajectoryEvaluate(point, frame(point, joined)).worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return joined;
     }
   }
@@ -199,10 +199,10 @@ export function HumanArmSeedHold(
   }
   function attempt(q: readonly (readonly number[])[]): number[][] | undefined {
     const candidate: number[][][] = frame(point, q);
-    if (HumanArmTrajectoryEvaluate(anchored, candidate).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
+    if (HumanArmTrajectoryEvaluate(anchored, candidate).worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
       return candidate.map((arm: number[][]): number[] => arm[1]!);
     const at: IInstantAt = hard(anchored, candidate);
-    if (at.evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
+    if (at.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
       return at.x.map((arm: number[][]): number[] => arm[1]!);
     keep(at);
     return undefined;
@@ -224,7 +224,7 @@ export function HumanArmSeedHold(
       },
     );
     for (const q of HumanArmContactConfigurations(branches))
-      if (HumanArmTrajectoryEvaluate(point, frame(point, q)).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
+      if (HumanArmTrajectoryEvaluate(point, frame(point, q)).worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return q;
   }
   // If the nearest projection pins a contact against an obstacle, use the
@@ -237,7 +237,7 @@ export function HumanArmSeedHold(
       frame(point, q),
     );
     const exact: IInstantAt = hard(anchored, predictedContact.x);
-    if (exact.evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
+    if (exact.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
       return exact.x.map((arm: number[][]): number[] => arm[1]!);
     keep(exact);
   }
@@ -246,7 +246,7 @@ export function HumanArmSeedHold(
   // not rule out the rest of the disc.
   if (point.sites.some((sites) => (sites[1]?.disc ?? 0) > 0)) {
     const exact: IInstantAt = hard(anchored, closest!.x, "region");
-    if (exact.evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
+    if (exact.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
       return exact.x.map((arm: number[][]): number[] => arm[1]!);
     keep(exact);
   }
@@ -276,8 +276,8 @@ export function HumanArmSeedHold(
         const start: number[][][] = closest!.x;
         const exact: IInstantAt = hard(moved, start);
         if (
-          exact.evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE &&
-          HumanArmTrajectoryEvaluate(point, exact.x).worst.value <= HumanArmTrajectoryTerms.TOLERANCE
+          exact.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE &&
+          HumanArmTrajectoryEvaluate(point, exact.x).worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
         )
           return exact.x.map((arm: number[][]): number[] => arm[1]!);
       }
@@ -293,7 +293,7 @@ export function HumanArmSeedHold(
       const at: IInstantAt = hard(c, frame(c, q));
       return {
         x: at.x.map((arm: number[][]): number[] => arm[1]!),
-        met: at.evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE,
+        met: at.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE,
       };
     },
   );

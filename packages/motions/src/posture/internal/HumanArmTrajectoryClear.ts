@@ -11,7 +11,8 @@ import type {
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
 import { humanArmWaypointJacobian } from "./HumanArmTrajectoryJacobians";
 import { humanArmCarriedJacobian } from "./HumanArmTrajectoryJacobians";
@@ -148,11 +149,11 @@ export namespace HumanArmTrajectoryClear {
     region: number,
   ): IDetour | undefined {
     // The arm's deepest pair inside the transport past what the admission
-    // allows: a waypoint's pair past the skin's slack (`HumanArmTrajectoryTerms.SKIN`), or an
+    // allows: a waypoint's pair past the skin's slack (`HUMAN_ARM_TRAJECTORY_SKIN`), or an
     // interval's sweep past its bound (a sweep has no slack), read at the
     // interval's inner end. `excess` is how far past the admission it lies.
     let waypoint: number = -1;
-    let excess: number = HumanArmTrajectoryTerms.TOLERANCE;
+    let excess: number = HUMAN_ARM_TRAJECTORY_TOLERANCE;
     let deepest: number = 0;
     let swept: ISweptRow | undefined;
     {
@@ -165,8 +166,8 @@ export namespace HumanArmTrajectoryClear {
             ...pairs.deepest.values(),
             ...pairs.embedded.values(),
           ])
-            if (!pair.rested && pair.short - HumanArmTrajectoryTerms.SKIN > excess) {
-              excess = pair.short - HumanArmTrajectoryTerms.SKIN;
+            if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > excess) {
+              excess = pair.short - HUMAN_ARM_TRAJECTORY_SKIN;
               deepest = pair.short;
               waypoint = k;
               swept = undefined;
@@ -224,12 +225,12 @@ export namespace HumanArmTrajectoryClear {
           .map((v: IAutoMovieVector3): number =>
             AutoMovieEngineVector3.dot(v, g),
           ),
-        gain: deepest + HumanArmTrajectoryTerms.TOLERANCE,
+        gain: deepest + HUMAN_ARM_TRAJECTORY_TOLERANCE,
       });
     }
     // A declared rest is drawn to its contact, not cleared of it.
     for (const pair of pairs.deepest.values()) {
-      if (pair.rested || pair.short < -HumanArmTrajectoryTerms.TOLERANCE) continue;
+      if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
       const g: IAutoMovieVector3 = HumanArmShapes.normal(
         frame,
         pair.shape,
@@ -241,11 +242,11 @@ export namespace HumanArmTrajectoryClear {
           .map((v: IAutoMovieVector3): number =>
             AutoMovieEngineVector3.dot(v, g),
           ),
-        gain: pair.short + HumanArmTrajectoryTerms.TOLERANCE,
+        gain: pair.short + HUMAN_ARM_TRAJECTORY_TOLERANCE,
       });
     }
     for (const pair of pairs.embedded.values()) {
-      if (pair.rested || pair.short < -HumanArmTrajectoryTerms.TOLERANCE) continue;
+      if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
       const p: IAutoMovieVector3 = pair.point;
       const g: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalShapeNormal(
         pair.shape.pose,
@@ -259,7 +260,7 @@ export namespace HumanArmTrajectoryClear {
         coef: humanArmCarriedJacobian(at, all, arm, waypoint, pair.owner, p).map(
           (v: IAutoMovieVector3): number => -AutoMovieEngineVector3.dot(v, g),
         ),
-        gain: pair.short + HumanArmTrajectoryTerms.TOLERANCE,
+        gain: pair.short + HUMAN_ARM_TRAJECTORY_TOLERANCE,
       });
     }
     const step: number[] | undefined = least(rows, region);

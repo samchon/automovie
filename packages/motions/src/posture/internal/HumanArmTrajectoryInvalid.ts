@@ -6,7 +6,7 @@ import type { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import type { IHumanArmViolation } from "./IHumanArmViolation";
@@ -90,13 +90,13 @@ export function HumanArmTrajectoryInvalid(
         excess,
       ).values())
         note(
-          pair.short - HumanArmTrajectoryTerms.SKIN,
+          pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
           () =>
             `${nameArmTrajectoryPair(c, a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
         );
     for (const pair of HumanArmTrajectoryOverlap.embedded(c, a, k, placed[a]!, 0, excess).values())
       note(
-        pair.short - HumanArmTrajectoryTerms.SKIN,
+        pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
         () =>
           `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone}`,
       );
@@ -112,7 +112,7 @@ export function HumanArmTrajectoryInvalid(
       excess,
     ).values())
       note(
-        pair.short - HumanArmTrajectoryTerms.SKIN,
+        pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
         () =>
           `probe ${pair.probe} of the ${pair.a === 0 ? "first" : "second"} arm ${pair.short.toFixed(1)} mm inside the other's ${pair.bone}`,
       );

@@ -15,7 +15,7 @@ import { encodeHumanArm } from "../../posture/internal/encodeHumanArm";
 import { HumanArmSeed } from "../../posture/internal/HumanArmSeed";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryRetime } from "../../posture/internal/HumanArmTrajectoryRetime";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanArmTrajectoryTrajectory } from "./humanArmTrajectoryTrajectory";
 import { HUMAN_ARM_PLANNED_PEAK } from "./HUMAN_ARM_PLANNED_PEAK";
@@ -419,7 +419,7 @@ export function humanArmPlannedPlanned(
       if (laid.admitted) return true;
       if (
         (laid.read.evaluation?.placement.value ?? Infinity) >
-        HumanArmTrajectoryTerms.TOLERANCE
+        HUMAN_ARM_TRAJECTORY_TOLERANCE
       )
         return false;
       const context: (typeof laid.read)["context"] = laid.read.context;

@@ -8,7 +8,7 @@ import { HumanArmSeedHold } from "./HumanArmSeedHold";
 import { HumanArmSeedSpace } from "./HumanArmSeedSpace";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 
 /*
@@ -221,7 +221,7 @@ function path(
           HumanArmSeedSpace.split(q.slice(0, dims)),
           false,
           hold && q[dims]! >= 1,
-        ).value <= HumanArmTrajectoryTerms.TOLERANCE,
+        ).value <= HUMAN_ARM_TRAJECTORY_TOLERANCE,
       reading: (q: readonly number[]): HumanArmConnect.Cover | null => {
         const read: HumanArmMotionBound.IRead | null = HumanArmMotionBound.read(scene, configuration(q));
         return read === null

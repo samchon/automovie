@@ -14,7 +14,17 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryRangeExcess } from "./HumanArmTrajectoryRangeExcess";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_ACCELERATION } from "./HUMAN_ARM_TRAJECTORY_ACCELERATION";
+import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
+import { HUMAN_ARM_TRAJECTORY_LENGTH } from "./HUMAN_ARM_TRAJECTORY_LENGTH";
+import { HUMAN_ARM_TRAJECTORY_LIFT } from "./HUMAN_ARM_TRAJECTORY_LIFT";
+import { HUMAN_ARM_TRAJECTORY_PATH } from "./HUMAN_ARM_TRAJECTORY_PATH";
+import { HUMAN_ARM_TRAJECTORY_ROTATION } from "./HUMAN_ARM_TRAJECTORY_ROTATION";
+import { HUMAN_ARM_TRAJECTORY_SITE } from "./HUMAN_ARM_TRAJECTORY_SITE";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOUCH } from "./HUMAN_ARM_TRAJECTORY_TOUCH";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
@@ -154,7 +164,7 @@ export function HumanArmTrajectoryEvaluate(
   // The worst of every term but the speed (`HumanArmTrajectoryModel.IEvaluation.placement`).
   let placement: HumanArmTrajectoryModel.IWorst = worst;
   // A clearance miss refuses past its allowance, which keeps a margin below
-  // the audit's own skin (`HumanArmTrajectoryTerms.SKIN`).
+  // the audit's own skin (`HUMAN_ARM_TRAJECTORY_SKIN`).
   // The waypoint the loop below reads, where a violation noted is placed.
   let here: number = 0;
   const pairs: HumanArmTrajectoryModel.IEvaluation["pairs"] = x.map(
@@ -189,7 +199,7 @@ export function HumanArmTrajectoryEvaluate(
       v - slack > (bearing.get(here)?.value ?? -Infinity)
     )
       bearing.set(here, { value: v - slack, what });
-    if (v - slack > HumanArmTrajectoryTerms.TOLERANCE) {
+    if (v - slack > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
       failing[here] = true;
       if (interval >= 0) failing[interval] = true;
     }
@@ -225,7 +235,7 @@ export function HumanArmTrajectoryEvaluate(
           (after === undefined ? arm[Math.min(n - 1, k + 1)]! : after)[d]! -
           2 * arm[k]![d]! +
           (before === undefined ? arm[Math.max(0, k - 1)]! : before)[d]!;
-        objective += HumanArmTrajectoryTerms.ACCELERATION * acc * acc;
+        objective += HUMAN_ARM_TRAJECTORY_ACCELERATION * acc * acc;
       }
     // A still configuration drawn to its anchor.
     const anchor: readonly number[] | undefined = c.anchor?.[a];
@@ -233,7 +243,7 @@ export function HumanArmTrajectoryEvaluate(
       for (let k: number = 1; k + 1 < n; ++k)
         for (const d of c.free[a]!) {
           const off: number = arm[k]![d]! - anchor[d]!;
-          objective += HumanArmTrajectoryTerms.ACCELERATION * off * off;
+          objective += HUMAN_ARM_TRAJECTORY_ACCELERATION * off * off;
         }
     for (let k: number = 0; k + 1 < n; ++k) {
       here = k;
@@ -255,11 +265,11 @@ export function HumanArmTrajectoryEvaluate(
       }
       const dt: number = times[k + 1]! - times[k]!;
       const limit: number = HumanArmTrajectoryModel.stepLimit(c, k);
-      for (const p of c.still ? [] : HumanArmTrajectoryTerms.SPEED) {
+      for (const p of c.still ? [] : HUMAN_ARM_TRAJECTORY_SPEED) {
         const step: number = travel(p);
         // The path objective uses the elbow and wrist, whose travel also
         // bounds speed. Read every contributing probe just once.
-        if (HumanArmTrajectoryTerms.PATH.includes(p)) objective += HumanArmTrajectoryTerms.LENGTH * step * step;
+        if (HUMAN_ARM_TRAJECTORY_PATH.includes(p)) objective += HUMAN_ARM_TRAJECTORY_LENGTH * step * step;
         note(
           step - limit,
           "speed",
@@ -344,18 +354,18 @@ export function HumanArmTrajectoryEvaluate(
           () =>
             `the hand ${slide.toFixed(1)} mm off its site along the surface at ${times[k]!.toFixed(3)} s, beyond the region's ${(1000 * site.disc).toFixed(0)} mm`,
         );
-        objective += HumanArmTrajectoryTerms.SITE * slide * slide;
-        // A touch is met exactly (`HumanArmTrajectoryTerms.TOUCH`): its whole miss, across the
+        objective += HUMAN_ARM_TRAJECTORY_SITE * slide * slide;
+        // A touch is met exactly (`HUMAN_ARM_TRAJECTORY_TOUCH`): its whole miss, across the
         // surface and along it, past that fails the waypoint.
         if (site.touch === true) {
           const miss: number = AutoMovieEngineVector3.length(off);
-          if (miss > HumanArmTrajectoryTerms.TOUCH)
+          if (miss > HUMAN_ARM_TRAJECTORY_TOUCH)
             note(
               miss,
               "site",
               () =>
                 `the hand ${miss.toFixed(3)} mm off its touch at ${times[k]!.toFixed(3)} s`,
-              HumanArmTrajectoryTerms.TOUCH - HumanArmTrajectoryTerms.TOLERANCE,
+              HUMAN_ARM_TRAJECTORY_TOUCH - HUMAN_ARM_TRAJECTORY_TOLERANCE,
             );
         }
         note(
@@ -364,7 +374,7 @@ export function HumanArmTrajectoryEvaluate(
           () =>
             `the hand ${(-lift).toFixed(1)} mm inside its site at ${times[k]!.toFixed(3)} s`,
         );
-        objective += HumanArmTrajectoryTerms.LIFT * lift * lift;
+        objective += HUMAN_ARM_TRAJECTORY_LIFT * lift * lift;
         for (const limit of HumanArmTrajectoryLimits(site, at, placed[a]![k]!, c.frames[a]![k]!))
           note(
             limit.distance - limit.allowance,
@@ -379,7 +389,7 @@ export function HumanArmTrajectoryEvaluate(
             HumanArmTrajectoryPairs.held(at, site, placed[a]![k]!.hand)!,
             placed[a]![k]!.hand,
           );
-          objective += HumanArmTrajectoryTerms.ROTATION * turned * turned;
+          objective += HUMAN_ARM_TRAJECTORY_ROTATION * turned * turned;
           // A site that declares its contact's freedom holds the hand's frame
           // in every other turn (`HumanArmTrajectoryTerms.TURN`): a turn past it fails the waypoint,
           // read where it moves the hand's far end, a hand's length out, so
@@ -400,7 +410,7 @@ export function HumanArmTrajectoryEvaluate(
               "site",
               () =>
                 `the hand turned ${turned.toFixed(2)}° off its site's attitude at ${times[k]!.toFixed(3)} s`,
-              lever * AutoMovieEngineRomTolerance - HumanArmTrajectoryTerms.TOLERANCE,
+              lever * AutoMovieEngineRomTolerance - HUMAN_ARM_TRAJECTORY_TOLERANCE,
             );
           }
         }
@@ -414,10 +424,10 @@ export function HumanArmTrajectoryEvaluate(
         : undefined;
       const deepest: Map<number, HumanArmTrajectoryPairs.IPair> = !reads(k)
         ? new Map()
-        : (known?.deepest ?? HumanArmTrajectoryPairs.deepest(c, a, k, placed[a]![k]!, HumanArmTrajectoryTerms.CHECK));
+        : (known?.deepest ?? HumanArmTrajectoryPairs.deepest(c, a, k, placed[a]![k]!, HUMAN_ARM_TRAJECTORY_CHECK));
       const embedded: Map<number, HumanArmTrajectoryOverlap.IEmbedded> =
         known?.embedded ??
-        (reads(k) ? HumanArmTrajectoryOverlap.embedded(c, a, k, placed[a]![k]!, HumanArmTrajectoryTerms.CHECK) : new Map());
+        (reads(k) ? HumanArmTrajectoryOverlap.embedded(c, a, k, placed[a]![k]!, HUMAN_ARM_TRAJECTORY_CHECK) : new Map());
       pairs[a]![k] = { deepest, embedded };
       for (const pair of deepest.values()) {
         note(
@@ -425,10 +435,10 @@ export function HumanArmTrajectoryEvaluate(
           "probe",
           () =>
             `${nameArmTrajectoryPair(c, a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep at ${times[k]!.toFixed(3)} s`,
-          HumanArmTrajectoryTerms.SKIN,
+          HUMAN_ARM_TRAJECTORY_SKIN,
         );
         // A declared rest is drawn to where its segments meet.
-        if (pair.rested) objective += HumanArmTrajectoryTerms.LIFT * pair.short * pair.short;
+        if (pair.rested) objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
       }
       for (const pair of embedded.values()) {
         note(
@@ -436,9 +446,9 @@ export function HumanArmTrajectoryEvaluate(
           "embedded",
           () =>
             `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone} at ${times[k]!.toFixed(3)} s`,
-          HumanArmTrajectoryTerms.SKIN,
+          HUMAN_ARM_TRAJECTORY_SKIN,
         );
-        if (pair.rested) objective += HumanArmTrajectoryTerms.LIFT * pair.short * pair.short;
+        if (pair.rested) objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
       }
     }
     if (!c.still && (c.material?.parts[a] ?? -1) >= 0) {
@@ -478,7 +488,7 @@ export function HumanArmTrajectoryEvaluate(
       crossing[k] =
         (same(k) ? kept!.reading.crossing[k] : undefined) ??
         (reads(k)
-          ? HumanArmTrajectoryOverlap.crossing(c, k, placed[0]![k]!, placed[1]![k]!, HumanArmTrajectoryTerms.CHECK)
+          ? HumanArmTrajectoryOverlap.crossing(c, k, placed[0]![k]!, placed[1]![k]!, HUMAN_ARM_TRAJECTORY_CHECK)
           : new Map());
       for (const pair of crossing[k]!.values()) {
         here = k;
@@ -487,9 +497,9 @@ export function HumanArmTrajectoryEvaluate(
           "crossing",
           () =>
             `probe ${pair.probe} of the ${pair.a === 0 ? "first" : "second"} arm ${pair.short.toFixed(1)} mm inside the other's ${pair.bone} at ${times[k]!.toFixed(3)} s`,
-          HumanArmTrajectoryTerms.SKIN,
+          HUMAN_ARM_TRAJECTORY_SKIN,
         );
-        if (pair.rested) objective += HumanArmTrajectoryTerms.LIFT * pair.short * pair.short;
+        if (pair.rested) objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
       }
     }
   // A missed site or task point names what kept the hand off it: an

@@ -23,7 +23,7 @@ import { vclose } from "../../internal/vclose";
 
 /**
  * How near the held hand lies to its goal, metres: the arm's plan is solved to
- * a millimetre at its knots (`HumanArmTrajectoryTerms.TOLERANCE`), and the
+ * a millimetre at its knots (`HUMAN_ARM_TRAJECTORY_TOLERANCE`), and the
  * displayed fit places the hand on the same goal.
  */
 const REACH: number = 1e-3;

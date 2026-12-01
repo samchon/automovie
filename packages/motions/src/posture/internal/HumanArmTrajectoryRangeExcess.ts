@@ -1,10 +1,10 @@
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_RANGE } from "./HUMAN_ARM_TRAJECTORY_RANGE";
 
 /*
  * How far one arm's coordinates at a frame pass their hard ranges: each bounded
  * free coordinate's excess over its box and the shoulder chart's swing past its
- * disc, the largest, weighted by `HumanArmTrajectoryTerms.RANGE` into the
+ * disc, the largest, weighted by `HUMAN_ARM_TRAJECTORY_RANGE` into the
  * solver's tolerance units; negative or zero inside them. The same ranges the
  * convex model's elastic rows hold at every frame (`HumanArmTrajectoryRanges`)
  * and the projection holds at the knots (`HumanArmTrajectoryModel.ranged`),
@@ -28,5 +28,5 @@ export function HumanArmTrajectoryRangeExcess(
     if (b !== null && b !== undefined)
       excess = Math.max(excess, b[0] - v[d]!, v[d]! - b[1]);
   }
-  return HumanArmTrajectoryTerms.RANGE * excess;
+  return HUMAN_ARM_TRAJECTORY_RANGE * excess;
 }

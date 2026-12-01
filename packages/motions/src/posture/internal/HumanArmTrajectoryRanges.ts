@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_RANGE } from "./HUMAN_ARM_TRAJECTORY_RANGE";
 import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
 
 /*
@@ -16,7 +16,7 @@ import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
  * Parameter weight: The exact penalty's weight, the one every other constraint row
  * of the subproblem carries.
  * Returns: The chart-disc row where active and the exact coordinate boxes, each
- * in the tolerance units of `HumanArmTrajectoryTerms.RANGE`, as the
+ * in the tolerance units of `HUMAN_ARM_TRAJECTORY_RANGE`, as the
  * evaluation reads them (`HumanArmTrajectoryRangeExcess`).
  */
 export function HumanArmTrajectoryRanges(
@@ -33,9 +33,9 @@ export function HumanArmTrajectoryRanges(
     rows.push({
       key: `r|${a}|${k}`,
       index: [index(a, k, 0), index(a, k, 1)],
-      coef: [(HumanArmTrajectoryTerms.RANGE * v[0]!) / xy, (HumanArmTrajectoryTerms.RANGE * v[1]!) / xy],
+      coef: [(HUMAN_ARM_TRAJECTORY_RANGE * v[0]!) / xy, (HUMAN_ARM_TRAJECTORY_RANGE * v[1]!) / xy],
       l: -Infinity,
-      u: HumanArmTrajectoryTerms.RANGE * (humanArmSwingRadius(c, a) - xy),
+      u: HUMAN_ARM_TRAJECTORY_RANGE * (humanArmSwingRadius(c, a) - xy),
       weight,
     });
   c.free[a]!.forEach((d: number, f: number): void => {
@@ -44,9 +44,9 @@ export function HumanArmTrajectoryRanges(
     rows.push({
       key: `b|${a}|${k}|${d}`,
       index: [index(a, k, f)],
-      coef: [HumanArmTrajectoryTerms.RANGE],
-      l: HumanArmTrajectoryTerms.RANGE * (bound[0] - v[d]!),
-      u: HumanArmTrajectoryTerms.RANGE * (bound[1] - v[d]!),
+      coef: [HUMAN_ARM_TRAJECTORY_RANGE],
+      l: HUMAN_ARM_TRAJECTORY_RANGE * (bound[0] - v[d]!),
+      u: HUMAN_ARM_TRAJECTORY_RANGE * (bound[1] - v[d]!),
       weight,
     });
   });

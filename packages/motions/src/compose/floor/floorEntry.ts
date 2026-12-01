@@ -14,7 +14,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
@@ -286,7 +286,7 @@ export function floorEntryBetween(
   const sunkTo: number = sunk(to);
   // The rise at knots AutoKnots places over the blend's weight (Vitenti et
   // al. 2024, arXiv:2412.13423) to the limb solver's millimetre
-  // (`HumanArmTrajectoryTerms.TOLERANCE`), no finer than the blend's
+  // (`HUMAN_ARM_TRAJECTORY_TOLERANCE`), no finer than the blend's
   // clearance readings (`floorArmRoom.count`) space them.
   const rising: (seconds: number) => number[] = prepareHumanSampledTrajectory({
     from: 0,
@@ -301,7 +301,7 @@ export function floorEntryBetween(
     ],
     tolerance: {
       kind: "absolute",
-      absolute: HumanArmTrajectoryTerms.TOLERANCE / 1000,
+      absolute: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
     },
     step: 1 / floorArmRoomCount(body, from, to),
   });

@@ -32,7 +32,7 @@ import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TO
 import { prepareGroundedBalance } from "../../everyday/internal/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -102,10 +102,10 @@ export namespace legTouch {
 
   /*
    * The place tolerance the balance shift and the knee's placement settle to,
-   * metres: the limb solver's own (`HumanArmTrajectoryTerms.TOLERANCE`, a
+   * metres: the limb solver's own (`HUMAN_ARM_TRAJECTORY_TOLERANCE`, a
    * millimetre).
    */
-  export const TOLERANCE: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
+  export const TOLERANCE: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
 
   /*
    * Plan a touch with the leg.

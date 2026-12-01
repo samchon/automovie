@@ -11,7 +11,7 @@ import type {
 import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 import type { HumanArmSegment } from "./HumanArmSegment";
@@ -114,7 +114,7 @@ export function HumanArmTrajectoryWaypoint(
     normals,
     reachable: frames.map(
       (frame: IAutoMovieMotionHumanArmGeometry.IFrame, a: number): number[] =>
-        HumanArmShapes.reachable(frame, placed[a]!, HumanArmTrajectoryTerms.REACH),
+        HumanArmShapes.reachable(frame, placed[a]!, HUMAN_ARM_TRAJECTORY_REACH),
     ),
   };
 }

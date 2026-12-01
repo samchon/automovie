@@ -31,7 +31,7 @@ import type {
 } from "@automovie/interface";
 
 import { solveHumanPinch } from "../../posture/internal/solveHumanPinch";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HUMAN_DIGIT_COUPLING } from "../../posture/internal/HUMAN_DIGIT_COUPLING";
 import { fitHumanDigits } from "../../posture/internal/fitHumanDigits";
@@ -385,7 +385,7 @@ export namespace prepareSelectiveSetDownGrip {
     ): boolean;
   }
 
-  export const CONTACT: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
+  export const CONTACT: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
 
   /*
    * The pinch's pads: the thumb's and the index's distal phalanges, whose pulp

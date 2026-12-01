@@ -22,7 +22,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
@@ -136,7 +136,7 @@ export function test_motions_handling_pick_up_round_rail_reach(): void {
   );
   TestValidator.predicate(
     `the palm lies on the rail's surface (${(miss * 1000).toFixed(3)} mm from its axis)`,
-    Math.abs(miss - radius) <= HumanArmTrajectoryTerms.TOLERANCE / 1000,
+    Math.abs(miss - radius) <= HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
   );
 }
 

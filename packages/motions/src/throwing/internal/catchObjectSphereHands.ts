@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { poseBones } from "../../posture/internal/poseBones";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
@@ -251,4 +251,4 @@ function gap(
 }
 
 
-const CONTACT_PRECISION: number = HumanArmTrajectoryTerms.TOUCH / 1000;
+const CONTACT_PRECISION: number = HUMAN_ARM_TRAJECTORY_TOUCH / 1000;

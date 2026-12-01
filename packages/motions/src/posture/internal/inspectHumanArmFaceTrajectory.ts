@@ -11,7 +11,7 @@ import { resolveHumanArmChain } from "./resolveHumanArmChain";
 import type { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 
 /*
  * Inspect a fixed-parent arm's placed tool face against its active contact.
@@ -71,7 +71,7 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
   // For the swing vector r(azimuth) q, |q d(azimuth)| <= |dq|.
   const swingRate = (radius + steepest) / HUMAN_ARM_CHART_SCALE;
   const resolution = AutoMovieEngineRomTolerance * radians * levers[0]!;
-  const tolerance = HumanArmTrajectoryTerms.TOLERANCE / 1000;
+  const tolerance = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
   const misses: number[] = [];
   let uncertain: IInspection["uncertain"];
 

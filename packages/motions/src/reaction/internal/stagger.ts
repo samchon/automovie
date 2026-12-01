@@ -26,7 +26,7 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJ
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StaggerFeet } from "./StaggerFeet";
@@ -352,7 +352,7 @@ export namespace stagger {
     // the residual, and the shift is the sum of that series, read from the
     // residual with no shift and the one its shift leaves (`staggerShift`).
     // Each residual is read at knots AutoKnots places to the arm solver's own
-    // millimetre (`HumanArmTrajectoryTerms.TOLERANCE`).
+    // millimetre (`HUMAN_ARM_TRAJECTORY_TOLERANCE`).
     function residual(): (seconds: number) => IAutoMovieVector3 {
       const trajectory: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanAdaptiveKnots({
         from: 0,
@@ -370,7 +370,7 @@ export namespace stagger {
         },
         tolerance: {
           kind: "absolute",
-          absolute: HumanArmTrajectoryTerms.TOLERANCE / 1000,
+          absolute: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
         },
         maxKnots: frames,
       }).trajectory;

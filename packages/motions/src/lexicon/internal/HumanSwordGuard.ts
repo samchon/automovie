@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingSkill } from "../../striking/internal/StrikingSkill";
@@ -169,7 +169,7 @@ export namespace HumanSwordGuard {
                 {
                   from: 0,
                   to: reach,
-                  resolution: HumanArmTrajectoryTerms.TOLERANCE / 1000,
+                  resolution: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
                   unit: "m",
                 },
               ],

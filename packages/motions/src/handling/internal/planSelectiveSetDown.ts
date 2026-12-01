@@ -39,7 +39,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -591,7 +591,7 @@ export function planSelectiveSetDown(
   // problem the planner admits a knot by, not a trajectory. The miss is the
   // farthest any limit point of the fitted hand lies past its bound. A pinch
   // the arm holds at no turn is refused here, naming the nearest.
-  const tolerance: number = HumanArmTrajectoryTerms.TOLERANCE;
+  const tolerance: number = HUMAN_ARM_TRAJECTORY_TOLERANCE;
   function missOn(
     posture: IAutoMovieMotionHumanPosture,
     wrist: IAutoMovieRigidTransform,

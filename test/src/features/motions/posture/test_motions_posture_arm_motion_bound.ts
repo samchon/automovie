@@ -21,7 +21,7 @@ import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/p
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { HumanArmTrajectoryInvalid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryInvalid";
-import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
 
 /**
@@ -154,7 +154,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
     if (
       !(
         HumanArmTrajectoryInvalid(c, 0, q, false, false).value <=
-        HumanArmTrajectoryTerms.TOLERANCE
+        HUMAN_ARM_TRAJECTORY_TOLERANCE
       )
     )
       ++refused;

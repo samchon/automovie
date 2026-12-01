@@ -10,7 +10,7 @@ import type { IHumanArmBase } from "./IHumanArmBase";
 import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
 import type { HumanArmPart } from "./HumanArmPart";
@@ -20,7 +20,7 @@ import type { HumanArmSegment } from "./HumanArmSegment";
  * The objective and the constraints of an arms' trajectory
  * (`HumanArmTrajectory`), evaluated at an iterate; its context is built by
  * `HumanArmTrajectoryContext` and its convex model by
- * `HumanArmTrajectoryConvex`, both on the terms of `HumanArmTrajectoryTerms`.
+ * `HumanArmTrajectoryConvex`, both on the `HUMAN_ARM_TRAJECTORY_*` terms.
  *
  * Objective: each arm's squared coordinate accelerations; its elbow's and
  * wrist's squared Cartesian steps, CHOMP's arc length (Zucker et al. 2013, IJRR
@@ -83,7 +83,7 @@ export namespace HumanArmTrajectoryModel {
     on?: ISiteOn;
     /*
      * Whether the hand touches the site here (`IAutoMovieHumanLimbGoal.touch`):
-     * it is met to `HumanArmTrajectoryTerms.TOUCH` or the waypoint fails.
+     * it is met to `HUMAN_ARM_TRAJECTORY_TOUCH` or the waypoint fails.
      */
     touch?: true;
     /*
@@ -144,7 +144,7 @@ export namespace HumanArmTrajectoryModel {
    */
   export function stepLimit(c: IContext, k: number): number {
     const dt: number = c.times[k + 1]! - c.times[k]!;
-    return 1000 * c.speed((c.times[k]! + c.times[k + 1]!) / 2) * dt - HumanArmTrajectoryTerms.TOLERANCE;
+    return 1000 * c.speed((c.times[k]! + c.times[k + 1]!) / 2) * dt - HUMAN_ARM_TRAJECTORY_TOLERANCE;
   }
 
   /*

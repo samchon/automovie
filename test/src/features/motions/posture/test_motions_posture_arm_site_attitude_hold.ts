@@ -10,7 +10,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { placeHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_ROTATION";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -53,7 +53,7 @@ interface IReading {
  * 3. A slab freeing the turn about that axis absorbs it: no waypoint fails and
  *    the hold accepts.
  * 4. With or without a freedom, the turn is weighed: the objective rises by
- *    `HumanArmTrajectoryTerms.ROTATION` times the squared turn over the met
+ *    `HUMAN_ARM_TRAJECTORY_ROTATION` times the squared turn over the met
  *    site.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States which sites hold their rotation exactly, which only weigh it, and the reading the cases share.
@@ -153,7 +153,7 @@ export async function test_motions_posture_arm_site_attitude_hold(): Promise<voi
 
   // 4. The turn is weighed in the objective with or without a freedom.
   const met: IReading = read(hand, undefined);
-  const rise: number = HumanArmTrajectoryTerms.ROTATION * TURNED * TURNED;
+  const rise: number = HUMAN_ARM_TRAJECTORY_ROTATION * TURNED * TURNED;
   TestValidator.predicate(
     "the objective weighs the turn without a freedom",
     nclose(weighed.evaluation.objective - met.evaluation.objective, rise, 1e-3),

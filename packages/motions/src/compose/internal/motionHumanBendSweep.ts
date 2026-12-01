@@ -34,7 +34,7 @@ import type {
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { readHumanArmObstacleBones } from "../../posture/internal/readHumanArmObstacleBones";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { prepareHumanBendBound } from "./prepareHumanBendBound";
 import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
@@ -149,7 +149,7 @@ export function motionHumanBendSweep(
   // reading of the two segments the elbow's place moves, the upper arm and
   // the forearm, against the trunk and the legs, past each probe's reference
   // by no more than the skin the trajectory admits
-  // (`HumanArmTrajectoryTerms.DEPTH`). The reading is made on the chain's
+  // (`HUMAN_ARM_TRAJECTORY_DEPTH`). The reading is made on the chain's
   // placed body with only those two segments placed anew from the
   // candidate's joints, no pose resolved; its own broad phase proves a pair
   // clear from the parts' bounding spheres and reads the probes only of a
@@ -157,7 +157,7 @@ export function motionHumanBendSweep(
   const among: IAutoMovieMotionHumanAuditTangle.IAmong = {
     segments: new Set<AutoMovieHumanoidBone>([upperBone, lowerBone]),
     obstacles: readHumanArmObstacleBones(),
-    allowance: HumanArmTrajectoryTerms.DEPTH,
+    allowance: HUMAN_ARM_TRAJECTORY_DEPTH,
   };
   const profile: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     chain.profile();

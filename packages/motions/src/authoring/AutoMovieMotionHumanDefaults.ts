@@ -51,7 +51,7 @@ export namespace AutoMovieMotionHumanDefaults {
     "contact.point": entry("contact.point", 0.001, "m", {
       type: "derived",
       formula:
-        "the arm planner's solve tolerance, a millimetre (HumanArmTrajectoryTerms.TOLERANCE)",
+        "the arm planner's solve tolerance, a millimetre (HUMAN_ARM_TRAJECTORY_TOLERANCE)",
       from: [],
     }),
     "contact.turn": entry("contact.turn", AutoMovieEngineRomTolerance, "degrees", {
@@ -63,7 +63,7 @@ export namespace AutoMovieMotionHumanDefaults {
     "contact.touch": entry("contact.touch", 1e-6, "m", {
       type: "derived",
       formula:
-        "the precision a touch and a palms' closure are read to, a micrometre (HumanArmTrajectoryTerms.TOUCH)",
+        "the precision a touch and a palms' closure are read to, a micrometre (HUMAN_ARM_TRAJECTORY_TOUCH)",
       from: [],
     }),
     "reach.recourse": entry(

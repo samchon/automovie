@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
@@ -231,7 +231,7 @@ export function HumanSwordCutAt(
             // The blade leaned about the travel through the target, either
             // way as far as the cone admits, resolved to the lean that moves
             // the hand, as far from the target as the tool holds it, the
-            // model's millimetre (`HumanArmTrajectoryTerms.TOLERANCE`).
+            // model's millimetre (`HUMAN_ARM_TRAJECTORY_TOLERANCE`).
             ...(leans > 0
               ? {
                   family: {
@@ -241,7 +241,7 @@ export function HumanSwordCutAt(
                         from: 0,
                         to: leans,
                         resolution:
-                          (HumanArmTrajectoryTerms.TOLERANCE /
+                          (HUMAN_ARM_TRAJECTORY_TOLERANCE /
                             1000 /
                             (s.tool.length - back)) *
                           (180 / Math.PI),

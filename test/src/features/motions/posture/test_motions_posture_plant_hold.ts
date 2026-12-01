@@ -14,7 +14,7 @@ import { vclose } from "../../internal/vclose";
 
 /**
  * How near a planted end joint stays to its goal, metres: a millimetre, the
- * goal tolerance a limb is solved to (`HumanArmTrajectoryTerms.TOLERANCE`).
+ * goal tolerance a limb is solved to (`HUMAN_ARM_TRAJECTORY_TOLERANCE`).
  */
 const SLIP: number = 1e-3;
 

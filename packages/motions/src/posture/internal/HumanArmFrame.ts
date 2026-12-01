@@ -19,7 +19,7 @@ import { humanShapeFramingSphere } from "./HumanShapeFraming";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import type { IHumanArmBase } from "./IHumanArmBase";
 import { HumanArmShapes } from "./HumanArmShapes";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import { HumanColliderCorners } from "./HumanColliderCorners";
 import { poseBones } from "./poseBones";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
@@ -354,7 +354,7 @@ export function HumanArmFrame(
   const around: number =
     length +
     Math.max(bounds.upper.radius, bounds.lower.radius, bounds.hand.radius) +
-    HumanArmTrajectoryTerms.REACH;
+    HUMAN_ARM_TRAJECTORY_REACH;
 
   // Every probe of a segment lies within its extent of the segment's
   // origin (`IAutoMovieMotionHumanAuditTangleModel.IPart.extent`), so a

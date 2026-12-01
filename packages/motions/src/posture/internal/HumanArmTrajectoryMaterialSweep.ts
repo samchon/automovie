@@ -16,7 +16,9 @@ import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 
 /*
  * Find an interior hand-material violation on a free transport beside the
@@ -59,7 +61,7 @@ export function HumanArmTrajectoryMaterialSweep(
     for (const [key, pair] of contacts[j]?.deepest ?? []) {
       if (
         frame.shapes[pair.shape]!.part !== support ||
-        pair.short < -HumanArmTrajectoryTerms.CHECK ||
+        pair.short < -HUMAN_ARM_TRAJECTORY_CHECK ||
         frame.owners[pair.probe - HUMAN_ARM_SURFACE_PROBE] !== "hand"
       )
         continue;
@@ -77,8 +79,8 @@ export function HumanArmTrajectoryMaterialSweep(
     const shape = frame.shapes[pair.shape]!;
     const first: number = contacts[k]?.deepest.get(key)?.short ?? Infinity;
     const last: number = contacts[n]?.deepest.get(key)?.short ?? Infinity;
-    if (first > HumanArmTrajectoryTerms.SKIN + HumanArmTrajectoryTerms.TOLERANCE || last > HumanArmTrajectoryTerms.SKIN + HumanArmTrajectoryTerms.TOLERANCE) continue;
-    let worst: number = HumanArmTrajectoryTerms.TOLERANCE;
+    if (first > HUMAN_ARM_TRAJECTORY_SKIN + HUMAN_ARM_TRAJECTORY_TOLERANCE || last > HUMAN_ARM_TRAJECTORY_SKIN + HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
+    let worst: number = HUMAN_ARM_TRAJECTORY_TOLERANCE;
     let witness: Omit<HumanArmTrajectorySweep.ISwept, "near"> | undefined;
     const gap: ReturnType<typeof HumanArmShapes.prepareGap> = HumanArmShapes.prepareGap(
       frame,
@@ -105,7 +107,7 @@ export function HumanArmTrajectoryMaterialSweep(
       );
       if (
         travel === 0 ||
-        Math.min(first, last) + 1000 * travel <= HumanArmTrajectoryTerms.SKIN + worst
+        Math.min(first, last) + 1000 * travel <= HUMAN_ARM_TRAJECTORY_SKIN + worst
       )
         continue;
       const lower: number =
@@ -113,7 +115,7 @@ export function HumanArmTrajectoryMaterialSweep(
           c.allowed(a, k, probe, pair.shape),
           c.allowed(a, n, probe, pair.shape),
         ) -
-        HumanArmTrajectoryTerms.SKIN / 1000;
+        HUMAN_ARM_TRAJECTORY_SKIN / 1000;
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
         point,
         moved.point,
@@ -190,7 +192,7 @@ export function HumanArmTrajectoryMaterialSweep(
     );
     const point: IAutoMovieVector3 = arm.probes[sweep.probe]![0];
     const clear: number = HumanArmShapes.gap(actual, sweep.shape, point, point) - radius;
-    if (1000 * (sweep.lower - clear) > HumanArmTrajectoryTerms.TOLERANCE) result.push(sweep);
+    if (1000 * (sweep.lower - clear) > HUMAN_ARM_TRAJECTORY_TOLERANCE) result.push(sweep);
   }
   return result;
 }

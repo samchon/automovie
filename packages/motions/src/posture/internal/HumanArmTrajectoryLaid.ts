@@ -15,7 +15,8 @@ import { HumanArmTrajectoryLay } from "./HumanArmTrajectoryLay";
 import { HumanArmTrajectoryMirror } from "./HumanArmTrajectoryMirror";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import type { IHumanArmTrajectoryLayScope } from "./IHumanArmTrajectoryLayScope";
@@ -66,7 +67,7 @@ export namespace HumanArmTrajectoryLaid {
    * clinical alias turns a continuous arm into a jump): every arm of the group
    * blended on one share from its rest to its arm at the hold's first waypoint,
    * and from the hold's last to its return. The share is timed along the arc of
-   * the fastest bounded probe (`HumanArmTrajectoryTerms.SPEED`: elbow, wrist, fingertips) of any arm,
+   * the fastest bounded probe (`HUMAN_ARM_TRAJECTORY_SPEED`: elbow, wrist, fingertips) of any arm,
    * using minimum jerk (Flash and Hogan 1985). The straight trajectory fixes the
    * law's own pace, `HumanArmTrajectoryModel.UNIT` times its arc over the transport's seconds. The
    * arc is read on the first waypoint's base. The model measures actual speed
@@ -313,7 +314,7 @@ export namespace HumanArmTrajectoryLaid {
                         false,
                       );
                 if (before === undefined || previous === undefined) continue;
-                for (const p of HumanArmTrajectoryTerms.SPEED)
+                for (const p of HUMAN_ARM_TRAJECTORY_SPEED)
                   most = Math.max(
                     most,
                     AutoMovieEngineVector3.length(
@@ -392,7 +393,7 @@ export namespace HumanArmTrajectoryLaid {
       reading = HumanArmTrajectoryEvaluate(context, x, { reading, laid: relaid });
     for (
       let round: number = 0;
-      round < DETOURS && reading.worst.value > HumanArmTrajectoryTerms.TOLERANCE;
+      round < DETOURS && reading.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE;
       ++round
     ) {
       let moved: boolean = false;
@@ -460,8 +461,8 @@ export namespace HumanArmTrajectoryLaid {
             rates,
           ),
       ),
-      admitted: worst.value <= HumanArmTrajectoryTerms.TOLERANCE,
-      refused: worst.value <= HumanArmTrajectoryTerms.TOLERANCE ? "" : worst.term,
+      admitted: worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE,
+      refused: worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE ? "" : worst.term,
       read: { problem: read, of, context, x, rates, evaluation: reading },
     };
   }
