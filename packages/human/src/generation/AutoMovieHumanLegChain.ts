@@ -2,6 +2,7 @@ import {
   AutoMovieEngineLoftChain,
   AutoMovieEngineLoftContract,
   AutoMovieEngineSeamStation,
+  AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -29,8 +30,7 @@ import { AutoMovieHumanLegSampling } from "./AutoMovieHumanLegSampling";
 import { AutoMovieHumanLegSection } from "./AutoMovieHumanLegSection";
 import { AutoMovieHumanLegSectionLaw } from "./AutoMovieHumanLegSectionLaw";
 import { AutoMovieHumanLegStations } from "./AutoMovieHumanLegStations";
-import "./AutoMovieHumanLegVector";
-import { AutoMovieHumanLegChainData } from "./internal/AutoMovieHumanLegChainData";
+import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
 /**
  * One leg's chain `leg.<side>`: the layers between the ankle ring and the
  * crotch ring, each the section of {@link AutoMovieHumanLegSection} at its
@@ -107,21 +107,21 @@ export namespace AutoMovieHumanLegChain {
     );
     const ankleDepth: number = Math.min(
       ...law.ankleWorld.map((p: Vec3): number =>
-        AutoMovieHumanLegChainData.norm(
-          AutoMovieHumanLegChainData.sub(p, bones.ankle),
+        AutoMovieEngineSolidVector.norm(
+          AutoMovieHumanLegVector.sub(p, bones.ankle),
         ),
       ),
     );
     const hipDepth: number = Math.min(
       ...root.arc.map((p: Vec3): number =>
-        AutoMovieHumanLegChainData.norm(
-          AutoMovieHumanLegChainData.sub(p, bones.hip),
+        AutoMovieEngineSolidVector.norm(
+          AutoMovieHumanLegVector.sub(p, bones.hip),
         ),
       ),
       ...[0, 0.25, 0.5, 0.75, 1].map((f: number): number =>
-        AutoMovieHumanLegChainData.norm(
-          AutoMovieHumanLegChainData.sub(
-            AutoMovieHumanLegChainData.lerp(
+        AutoMovieEngineSolidVector.norm(
+          AutoMovieHumanLegVector.sub(
+            AutoMovieHumanLegVector.lerp(
               root.arc[root.arc.length - 1]!,
               root.arc[0]!,
               f,
