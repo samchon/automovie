@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanWalkFacing,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -53,6 +54,7 @@ export function walkStepsFootprints(
     progress,
     along$,
     towardAt,
+    entered,
   }: walkStepsFootprints.IScope = scope;
   // The footprints, and the pelvis's heading at each heel strike: midway
   // between the facings of the two feet it then stands on.
@@ -88,14 +90,22 @@ export function walkStepsFootprints(
       j === 1 ? landing : undefined;
     // A walk facing off its way closes a foot up rather than cross it, the closing pair's first footprint
     // too (the other foot's last still stands); an arrival's extra step turns and closing pair step round the standing foot.
+    // So do a travelling walk's opening steps that turn it about in place, round the foot it entered with
+    // until that foot has stepped: laid across the new facing from the path alone, a foot turned a quarter
+    // of a turn landed with its heel against the standing foot.
+    const opens: boolean = !inPlace && j <= turning;
+    const standing: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const other: walkHeading.ISeparated | undefined =
-      lastOf[side === "left" ? "right" : "left"];
+      lastOf[standing] ??
+      (opens
+        ? { point: entered[standing].ankle, lateral: rest(standing) }
+        : undefined);
     const flat: IAutoMovieVector3 = HumanFrame.point(
       { origin: path.at(distance), yaw: toward },
       { x: lateral, y: m.ankleHeight, z: 0 },
     );
     const laid: IAutoMovieVector3 =
-      extra > 0 && j > n - extra && other !== undefined
+      ((extra > 0 && j > n - extra) || opens) && other !== undefined
         ? walkHeading.around(other, toward, side, lateral, flat.y)
         : flat;
     const authored: IAutoMovieVector3 =
@@ -315,6 +325,11 @@ export namespace walkStepsFootprints {
      * Returns: The heading, degrees.
      */
     towardAt: (j: number) => number;
+
+    /*
+     * Each foot as the walk enters, flat on the floor.
+     */
+    entered: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
   }
 
   /*

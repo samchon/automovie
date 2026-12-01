@@ -9,6 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { WalkPace } from "./WalkPace";
 import { WalkPath } from "./WalkPath";
 import { WalkTurn } from "./WalkTurn";
@@ -24,8 +26,6 @@ import { walkStepsFootprints } from "./walkStepsFootprints";
 import { walkStepsPelvis } from "./walkStepsPelvis";
 import { walkStepsTempo } from "./walkStepsTempo";
 import { walkStride } from "./walkStride";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 
 /*
  * The footstep plan of a walk: footprints, their heel-strike and toe-off times,
@@ -46,7 +46,9 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
  * third and two thirds of the way, a stepping turn, and the closing pair faces
  * the arrival. A walk setting off away from the way it faces turns about over
  * its first footfalls, each foot turning no more per swing than in a standing
- * turn, and a footprint leans its leg no further than the ankle holds
+ * turn and stepping round the other foot, as an arrival's step turn does
+ * (`walkHeading.around`), and a footprint leans its leg no further than the
+ * ankle holds
  * (`walkHeading`). The pelvis's heading follows the footprints (`WalkTurn`): at
  * each heel strike it faces midway between the two feet it stands on, so no
  * foot needs more hip rotation than the hip's range. `WalkPace` owns the
@@ -436,6 +438,7 @@ export namespace walkSteps {
         progress,
         along$,
         towardAt,
+        entered: start,
       });
     const turn: WalkTurn = new WalkTurn(knots);
     function yawAt(t: number): number {
