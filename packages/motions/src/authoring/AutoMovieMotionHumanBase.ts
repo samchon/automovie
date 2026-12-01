@@ -1937,13 +1937,36 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Bear the body on any of its parts over contact windows, with keyed postures between.
+   * Bear the body on any of its parts, each over its own window, through keyed
+   * postures.
    *
-   * Modeled on towr `d6c6787`, `variables/nodes_variables_phase_based.h`: phase-based contacts.
+   * Use it to lean on a wall, vault, mantle, crawl, hold a plank or an exercise.
+   * For a body carried by hand and foot holds use `hang`; for walking use
+   * `AutoMovieMotionHumanStep.locomote`; for a held load add
+   * `AutoMovieMotionHumanCustody.carry`.
+   *
+   * Every contact stays on its target over its window, and a part that moves
+   * between two contacts lifts clear by `lift`. The postures are followed as
+   * closely as the contacts allow. With `balance: "static"`, the centre of mass
+   * stays over the supports at every key.
+   *
+   * Result: every channel over the phases; a contact window per support; an event
+   * at each key and at each contact's `from` and `to`. It ends on `ends`, or the
+   * base the last supports make. It reports no defaults. Skill and seed change
+   * nothing.
+   *
+   * Modeled on towr `d6c6787`, `variables/nodes_variables_phase_based.h`:
+   * phase-based contacts. Source: multi-contact stances (Bouyarmane and Kheddar
+   * 2010).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, contacts, postures and balance.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `contacts` when a second
+   *   has no support, or on `keys[i].at` out of order: order the instants and
+   *   overlap the supports; `reach` on `contacts[i].target` beyond the body: bring
+   *   it nearer; `base` on `balance` when the mass leaves the supports: widen them
+   *   or give `free`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function support<Instant extends string>(
@@ -1958,13 +1981,27 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Go down from standing onto the palms and knees, or face down.
+   * Go down from standing onto the palms and knees, or on to lying face down.
    *
-   * Modeled on Cheetah-Software `c71c5a1`, `FSM_State_RecoveryStand.cpp`: keyed whole-body transitions.
+   * Use it before `crawl`, `tumble` or a prone act. To lie on the back or a side
+   * use `lieDown`; to kneel use `kneelDown`.
+   *
+   * The body folds at the hips and knees, the palms land at `palms`, then the
+   * knees, then the chest for `prone`. The heading is kept.
+   *
+   * Result: every channel over the phases; plants on the feet, palms, knees and
+   * chest as each bears; events `palms` and `down`. It ends `crouched` or `lying`.
+   * It reports no defaults. Skill and seed change nothing.
+   *
+   * Modeled on Cheetah-Software `c71c5a1`, `FSM_State_RecoveryStand.cpp`: keyed
+   * whole-body transitions.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, the instants and the posture reached.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` when not entered
+   *   standing: stand first; `parameter` on `palms` when the instants do not
+   *   increase: order them.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function crawlDown<Instant extends string>(
@@ -1981,11 +2018,28 @@ export namespace AutoMovieMotionHumanBase {
   /**
    * Roll the body along the ground about one of its axes, to rest.
    *
-   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Ragdoll/Ragdoll.h`: a body posed while it rolls on contact.
+   * Use it for a log roll, turning over in bed, stop-drop-and-roll, a fall down
+   * stairs, a landing roll or a spin on the back or head. For a roll that starts
+   * and ends standing use `roll`.
+   *
+   * The body rolls without slipping: a `long` roll travels one girth a turn and a
+   * `transverse` one the length of the tucked back. A `vertical` spin stays on
+   * `on`. The rate falls to rest at `to`.
+   *
+   * Result: every channel over `[from, to]`; a contact window on each part while
+   * the ground bears it; events `turn1`, `turn2` and on at each whole turn. It
+   * ends `lying`. It reports no defaults. Skill and seed change nothing.
+   *
+   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Ragdoll/Ragdoll.h`: a posed
+   * body rolling on its contacts.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, axis, turns, window, shape and ground.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `turns` when 0: give a
+   *   turn; `base` on `base` for a `long` roll not entered lying: lie down first;
+   *   `parameter` on `to` when the window does not close after it opens: end it
+   *   later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function tumble<Instant extends string>(
@@ -2000,13 +2054,29 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Slide on a body part to a Coulomb friction stop.
+   * Slide on a body part until friction stops the body.
    *
-   * Modeled on bullet3 `d3afe76`, `btSequentialImpulseConstraintSolver`: sliding friction.
+   * Use it for a baseball slide, a tackle or a fall that carries on. For one
+   * sliding foot use `AutoMovieMotionHumanFoot.slide`; for runners or a board use
+   * `glide`.
+   *
+   * The body travels `v² / (2 μ g)` along its velocity and stops after `v / (μ g)`
+   * seconds, then rests to `to`. The joints keep the entry posture unless a part
+   * over it writes them.
+   *
+   * Result: the root and the bearing parts over `[from, to]`; a sliding contact
+   * window on `part`; events `slide` and `stopped`. It ends `seated` or `lying`.
+   * It reports no defaults. Skill and seed change nothing.
+   *
+   * Modeled on bullet3 `d3afe76`, `btSequentialImpulseConstraintSolver.h`: Coulomb
+   * sliding friction.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, part, window, velocity and friction.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `friction` when not
+   *   positive: give a positive one; `parameter` on `to` before the stop, with the
+   *   earliest second: end the window later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function slide<Instant extends string>(
