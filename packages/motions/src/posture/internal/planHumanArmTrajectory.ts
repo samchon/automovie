@@ -96,28 +96,30 @@ export function planHumanArmTrajectory(
   );
   if (inside !== undefined) throw inside;
 
-  // A laid course whose worst term is its speed is retimed along its own path
-  // (TOPP-RA, `HumanArmTrajectoryRetime`): its least duration within every
-  // joint's velocity limit and the law's own pace, its time map slowed to the
-  // span where the span holds it, and the retimed course read again in full,
-  // which admits it or hands it on. Where the least exceeds a span the law's
-  // own tempo sets (`stretches`), the caller is handed that least at once; a
+  // A laid course whose worst term is its speed has the transports its
+  // reading fails retimed along their own paths (TOPP-RA,
+  // `HumanArmTrajectoryRetime.transports`): each transport's least duration
+  // within every joint's velocity limit and the law's own pace, its time map
+  // slowed to its span where the span holds it, the holds kept at their
+  // instants (a held site moves with the clock), and the course read again in
+  // full, which admits it or hands it on. Where a transport's least exceeds
+  // its span and the law's own tempo sets the span (`stretches`), the caller
+  // is handed the whole span stretched by that transport's ratio at once; a
   // span an end of which a meeting fixes goes to the optimiser.
   if (
     course !== undefined &&
     warm === undefined &&
-    course.refused === "speed"
+    course.refused === "speed" &&
+    course.read.evaluation !== undefined
   ) {
     const span: number = fine.times[fine.n - 1]! - fine.times[0]!;
-    const timing: Retime.ITiming = Retime.timing(fine, course.read.x);
-    const least: number = timing.timed.times[timing.timed.times.length - 1]!;
-    if (timing.status === "ok" && least <= span) {
-      const x: number[][][] = Retime.retimed(
-        fine,
-        course.read.x,
-        timing.timed,
-        span,
-      );
+    const retimed: Retime.ITransports = Retime.transports(
+      fine,
+      course.read.x,
+      course.read.evaluation.failing,
+    );
+    if (retimed.ratio <= 1) {
+      const x: number[][][] = retimed.x;
       const evaluation: M.IEvaluation = M.evaluate(fine, x);
       if (evaluation.worst.value <= M.TOLERANCE) {
         const rates: Knots.IRates = Knots.bounded(fine, x);
@@ -139,7 +141,7 @@ export function planHumanArmTrajectory(
         value: span,
         feasible: {
           kind: "range",
-          minimum: Pace.duration(timing.status === "ok" ? least : Infinity),
+          minimum: Pace.duration(span * retimed.ratio),
           maximum: null,
           unit: "s",
         },

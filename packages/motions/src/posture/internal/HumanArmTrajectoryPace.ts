@@ -45,7 +45,7 @@ export namespace HumanArmTrajectoryPace {
    * Returns: The factor, at least 1.
    */
   export function slower(
-    c: M.IContext,
+    c: Pick<M.IContext, "n" | "times" | "frames" | "setups" | "speed">,
     x: readonly (readonly number[])[][],
     placed?: M.IEvaluation["placed"],
   ): number {

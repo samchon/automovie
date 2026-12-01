@@ -8,6 +8,7 @@ import { HUMAN_ARM_COORDINATE_ACCELERATIONS as ACCELERATIONS } from "./HUMAN_ARM
 import { HUMAN_ARM_COORDINATE_RATES as RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { HumanArmGeometry as G } from "./HumanArmGeometry";
 import { HumanArmTrajectoryKnots as Knots } from "./HumanArmTrajectoryKnots";
+import { HumanArmTrajectoryPace as Pace } from "./HumanArmTrajectoryPace";
 import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 import { HumanMinimumJerkSpline as S } from "./HumanMinimumJerkSpline";
@@ -23,6 +24,14 @@ import { HumanPathParameterization as TOPP } from "./HumanPathParameterization";
  * course plays (`HumanArmTrajectoryKnots.bounded`). The paper's premise is a
  * fixed path: a retimed course is read again in full, so whatever moves around
  * it in time is read at the new instants.
+ *
+ * A held site moves with the clock, so a hold's waypoints are pinned to their
+ * instants and only the transports between them are retimed
+ * (`transports`): each transport is laid rest to rest on the minimum-jerk law
+ * (`HumanArmTrajectoryLay`), so it is one TOPP-RA problem at rest at both ends
+ * over its own span: TOPP-RA from a path velocity of zero to zero
+ * (`HumanPathParameterization.parametrize`'s `start` and `end`, ported from
+ * hungpham2511/toppra 8a2a925, MIT, cpp/src/toppra/algorithm/toppra.cpp).
  */
 export namespace HumanArmTrajectoryRetime {
   /*
@@ -33,7 +42,7 @@ export namespace HumanArmTrajectoryRetime {
    * least duration that keeps every limit.
    */
   export function timing(
-    c: M.IContext,
+    c: IPath,
     x: readonly (readonly (readonly number[])[])[],
   ): ITiming {
     const s: readonly number[] = c.times;
@@ -136,7 +145,7 @@ export namespace HumanArmTrajectoryRetime {
    * Returns: Each arm's coordinates at each of the context's instants.
    */
   export function retimed(
-    c: M.IContext,
+    c: IPath,
     x: readonly (readonly (readonly number[])[])[],
     timed: TOPP.ITimed,
     span: number,
@@ -178,6 +187,115 @@ export namespace HumanArmTrajectoryRetime {
   }
 
   /*
+   * The course's transports that take part in a failing reading, each retimed
+   * on its own path between the two waypoints that pin it in time: the
+   * course's first and last waypoints, and every waypoint where an arm holds
+   * a site, whose state its instant fixes. Each such transport's least
+   * duration is its time-optimal timing at rest at both ends (`timing`), and
+   * where it fits the transport's span, the transport is slowed onto that span
+   * (`retimed`); the held waypoints keep their instants and coordinates.
+   * Parameter c: The context at the course's instants.
+   * Parameter x: Each arm's coordinates at each instant.
+   * Parameter failing: Whether each waypoint takes part in a failing reading.
+   * Returns: The course with each fitting transport retimed, and the largest
+   * ratio of a failing transport's least duration to its span: at most one
+   * when every failing transport fits its span.
+   */
+  export function transports(
+    c: M.IContext,
+    x: readonly (readonly (readonly number[])[])[],
+    failing: readonly boolean[],
+  ): ITransports {
+    const out: number[][][] = x.map(
+      (arm: readonly (readonly number[])[]): number[][] =>
+        arm.map((q: readonly number[]): number[] => [...q]),
+    );
+    let ratio: number = 0;
+    let from: number = 0;
+    for (let to: number = 1; to < c.n; ++to) {
+      if (to < c.n - 1 && !pinned(c, to)) continue;
+      let fails: boolean = false;
+      for (let k: number = from; k <= to; ++k) if (failing[k]) fails = true;
+      if (fails) {
+        const path: IPath = {
+          ...c,
+          n: to - from + 1,
+          open: false,
+          times: c.times.slice(from, to + 1),
+          frames: c.frames.map(
+            (
+              arm: IAutoMovieMotionHumanArmGeometry.IFrame[],
+            ): IAutoMovieMotionHumanArmGeometry.IFrame[] =>
+              arm.slice(from, to + 1),
+          ),
+        };
+        const own: number[][][] = out.map(
+          (arm: number[][]): number[][] => arm.slice(from, to + 1),
+        );
+        const span: number = c.times[to]! - c.times[from]!;
+        if (to - from === 1) {
+          // One interval between pinned waypoints, a hold's step: no path is
+          // left to retime, and the span its probes need is their speed over
+          // the pace (`HumanArmTrajectoryPace.slower`).
+          ratio = Math.max(ratio, Pace.slower(path, own));
+          from = to;
+          continue;
+        }
+        const timed: ITiming = timing(path, own);
+        const least: number =
+          timed.timed.times[timed.timed.times.length - 1]!;
+        if (timed.status !== "ok" || least === Infinity)
+          return { ratio: Infinity, x: out };
+        ratio = Math.max(ratio, least / span);
+        if (least <= span) {
+          const slowed: number[][][] = retimed(path, own, timed.timed, span);
+          out.forEach((arm: number[][], a: number): void => {
+            for (let k: number = from + 1; k < to; ++k)
+              arm[k] = slowed[a]![k - from]!;
+          });
+        }
+      }
+      from = to;
+    }
+    return { ratio, x: out };
+  }
+
+  /*
+   * What a course's timing reads: its instants, its arms' frames and setups,
+   * its coordinate ranges and the law's own pace.
+   */
+  export type IPath = Pick<
+    M.IContext,
+    | "times"
+    | "n"
+    | "open"
+    | "free"
+    | "bounds"
+    | "rest"
+    | "back"
+    | "frames"
+    | "setups"
+    | "speed"
+  >;
+
+  /*
+   * A course's transports retimed apart (`transports`).
+   */
+  export interface ITransports {
+    /*
+     * The largest ratio of a failing transport's least duration to its span;
+     * infinite where TOPP-RA found no timing.
+     */
+    ratio: number;
+
+    /*
+     * Each arm's coordinates at each instant, every fitting failing transport
+     * retimed.
+     */
+    x: number[][][];
+  }
+
+  /*
    * A course's timing.
    */
   export interface ITiming {
@@ -191,6 +309,15 @@ export namespace HumanArmTrajectoryRetime {
      */
     timed: TOPP.ITimed;
   }
+}
+
+/*
+ * Whether a waypoint is pinned to its instant: an arm holds a site there.
+ */
+function pinned(c: Pick<M.IContext, "sites">, k: number): boolean {
+  return c.sites.some(
+    (sites: readonly (M.ISite | undefined)[]): boolean => sites[k] !== undefined,
+  );
 }
 
 /*
